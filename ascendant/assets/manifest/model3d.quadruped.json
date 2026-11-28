@@ -9,53 +9,52 @@
  "creator": "lead",
  "reviewer": "keeper",
  "evidence_images": [
+  "res://assets/evidence/model_squirrel_s1.png",
   "res://assets/evidence/model_hare_q2.png",
   "res://assets/evidence/model3d_lineup_q3.png",
-  "res://assets/evidence/model3d_gamecam_q3.png",
   "res://assets/evidence/anim_stoat_atk.png",
-  "res://assets/evidence/model_vole_p9.png",
-  "res://assets/evidence/anim_hare_a2.png"
+  "res://assets/evidence/model_hare_p9.png"
  ],
  "scores": {
   "silhouette": {
-   "score": 6,
-   "evidence": "model3d_lineup_q3.png: hare, plume-tailed squirrel, long low stoat and blue mole are clearly different outlines, but every animal stands on thin pencil legs under a bulky tube torso."
+   "score": 7,
+   "evidence": "model3d_lineup_q3.png and model_squirrel_s1.png: squirrel plume, hare ears, long low stoat and blue mole are distinct from 6m away; the plume is a plain sausage."
   },
   "anatomical_coherence": {
    "score": 6,
-   "evidence": "model_hare_q2.png: thigh and shoulder bulges are now part of the torso with no shard creases, but legs are uniform tubes with no elbow or visible muscle, and the rump reads as a ball with a ring in the top view."
+   "evidence": "model_squirrel_s1.png: legs now taper with knee bulges and haunch joins the torso, but still end in peg-like feet and the body is a plain tube with a faint ribcage."
   },
   "surface_continuity": {
-   "score": 6,
-   "evidence": "model_hare_q2.png: seams and flaps from round 3 are gone and the torso is clean; the rump sphere and head join still show an abrupt ring-shaped transition at the shoulders in the top close-up."
+   "score": 7,
+   "evidence": "model_squirrel_s1.png: no creases, flaps or caps in the four views; the torso, head and tail join cleanly."
   },
   "material_style": {
    "score": 6,
-   "evidence": "model3d_lineup_q3.png: wood grain is replaced by soft tonal clumps and the outline fits ART_CONSTITUTION; the squirrel's magenta back patch is beyond the palette gamut and fur strokes in model_hare_q2.png still swirl like brushed hair."
+   "evidence": "model_squirrel_s1.png: magenta is gone and accents are analogous olive blotches within gamut; fur is a soft smooth tone with little strand or clump definition."
   },
   "face_eyes": {
    "score": 6,
-   "evidence": "model3d_gamecam_q3.png top-down: eyes are readable but the heavy lid arc and brow ring give each animal a droopy, sleepy look; muzzle remains smooth with no expression variation by species."
+   "evidence": "model_squirrel_s1.png: eyelids are raised but the brow arc still looks stern, and the front-view muzzle is a plain sphere with a nose dot."
   },
   "view_consistency": {
    "score": 7,
-   "evidence": "model_hare_q2.png and model3d_lineup_q3.png: side, 3/4, top and close-ups agree on proportions, fur and colour with no pops."
+   "evidence": "model_squirrel_s1.png: side, 3/4, front and top agree on proportions, tail curl and colour."
   },
   "variation_range": {
    "score": 7,
-   "evidence": "model3d_lineup_q3.png: six species differ in body length, leg height, tail type, ears and colour, with the stoat and hare at clearly different proportions; still one skeleton template."
+   "evidence": "model3d_lineup_q3.png: six species differ in length, height, tail type, ears and colour; still one skeleton template."
   },
   "game_camera_readability": {
    "score": 6,
-   "evidence": "model3d_gamecam_q3.png: species identity reads from tails, ears and colour in the overview, but faces and legs shrink to marks and the three brown rodents are close."
+   "evidence": "model3d_gamecam_q3.png: species read from tails and ears, but faces and legs shrink to marks and the brown rodents are close."
   },
   "performance": {
    "score": 6,
-   "evidence": "Earlier LOD0/1/2 of about 8.3k/3.4k/1.9k tris and 1.1 ms animation for 90 animals are credible, but there is still no real-GPU frame time or impostor evidence."
+   "evidence": "LOD0/1/2 of about 8.3k/3.4k/1.9k tris and 1.1 ms for 90 animals reported earlier; no real-GPU frame time or impostors exist."
   },
   "animation": {
    "score": 6,
-   "evidence": "anim_stoat_atk.png: lunge with head dive, anticipation and recovery are visible in 16 frames and the foot timing is eased; forelegs barely move in the lunge and only the stoat is shown, no walk or turn for other species."
+   "evidence": "anim_stoat_atk.png: lunge shows anticipation, head dive and recovery; only vole, hare and stoat have cycles seen, forelimbs barely move in the lunge."
   }
  },
  "critical_failures": [],
@@ -64,5 +63,5 @@
   "outputs_validated": 120,
   "deterministic_check_passed": true
  },
- "notes": "Round 4: 2 of 10 categories at the floor of 7 (view consistency, variation); the rest are 6. Real gains since round 3 (creases gone, fur no longer wood grain, attack cycle). Remains quarantined. Missing: real-GPU timing, impostors, walk/turn for non-vole species, shoulder rotation, palette clamp on patches."
+ "notes": "Round 5: 4 of 10 at the floor (silhouette, surface, view consistency, variation); six at 6. Exact blockers: anatomy 6 (peg feet, tube torso), material 6 (smooth fur), face 6 (stern brow, plain muzzle), game-cam 6, performance 6 (no GPU numbers), animation 6 (three species only)."
 }

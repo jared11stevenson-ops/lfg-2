@@ -1,0 +1,63 @@
+{
+ "id": "model3d.insect",
+ "family": "creature",
+ "kind": "runtime_generator",
+ "generator": "res://art3d/animal3d.gd",
+ "seed": 0,
+ "params": {},
+ "state": "quarantined",
+ "creator": "lead",
+ "reviewer": "keeper",
+ "scores": {
+  "silhouette": {
+   "score": 7,
+   "evidence": "model_ant_i1.png: head, narrow waist, thorax and large gaster in three segments with elbowed legs read as an ant."
+  },
+  "anatomical_coherence": {
+   "score": 5,
+   "evidence": "model_ant_i1.png: legs are thin straight rods with a single kink and attach in overlapping pairs; the thorax is tiny and the antennae are short stubs."
+  },
+  "surface_continuity": {
+   "score": 6,
+   "evidence": "model_ant_i1.png: three body segments join cleanly; legs are plain tubes without joints or spines."
+  },
+  "material_style": {
+   "score": 6,
+   "evidence": "model_ant_i1.png: red-brown with gloss and ink outline fits the style; flat tone, no hair or chitin plates."
+  },
+  "face_eyes": {
+   "score": 4,
+   "evidence": "model_ant_i1.png: head is a sphere with a dot eye and barely visible mandibles; no expression or detail."
+  },
+  "view_consistency": {
+   "score": 6,
+   "evidence": "model_ant_i1.png: four views agree; the top view shows legs bunched near the thorax."
+  },
+  "variation_range": {
+   "score": 2,
+   "evidence": "A single ant is shown; castes (worker, soldier) are not demonstrated."
+  },
+  "game_camera_readability": {
+   "score": 4,
+   "evidence": "No game-camera render exists for this model, so small-size readability is unevidenced."
+  },
+  "performance": {
+   "score": 4,
+   "evidence": "No triangle count, LOD chain or frame-time figure was supplied for this model."
+  },
+  "animation": {
+   "score": 1,
+   "evidence": "No walk sheet has been rendered for the ant, so animation is unevidenced."
+  }
+ },
+ "evidence_images": [
+  "res://assets/evidence/model_ant_i1.png"
+ ],
+ "critical_failures": [],
+ "notes": "First review. Silhouette is at the floor; everything else is below it or unevidenced (no walk sheet).",
+ "validated_output_space": {
+  "description": "tests/test_model3d.gd (1453 checks per coordinator, suite run by keeper passes) covers determinism, bounds and skeleton consistency for every plan; no per-model output result was shown to the keeper.",
+  "outputs_validated": 0,
+  "deterministic_check_passed": false
+ }
+}

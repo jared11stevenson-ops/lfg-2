@@ -1,0 +1,64 @@
+{
+ "id": "model3d.spider",
+ "family": "creature",
+ "kind": "runtime_generator",
+ "generator": "res://art3d/animal3d.gd",
+ "seed": 0,
+ "params": {},
+ "state": "quarantined",
+ "creator": "lead",
+ "reviewer": "keeper",
+ "scores": {
+  "silhouette": {
+   "score": 8,
+   "evidence": "model_weaver_sp2.png: eight long jointed legs, round abdomen and small head read instantly as a spider from every angle."
+  },
+  "anatomical_coherence": {
+   "score": 6,
+   "evidence": "model_weaver_sp2.png: eight legs with visible knee bands attach near one point, but all legs are identical tubes and the cephalothorax is small with tiny eyes."
+  },
+  "surface_continuity": {
+   "score": 6,
+   "evidence": "model_weaver_sp2.png: clean joins between abdomen and body, though leg segments are uniform cylinders with hard band rings."
+  },
+  "material_style": {
+   "score": 6,
+   "evidence": "model_weaver_sp2.png: deep purple with ink outline fits the constitution; no hair, sheen or markings on the abdomen."
+  },
+  "face_eyes": {
+   "score": 5,
+   "evidence": "model_weaver_sp2.png front: a cluster of tiny black dots and dark red fangs; menacing but eyes are illegible and there is no expression."
+  },
+  "view_consistency": {
+   "score": 7,
+   "evidence": "model_weaver_sp2.png: side, 3/4, front and top agree on proportions and leg layout."
+  },
+  "variation_range": {
+   "score": 3,
+   "evidence": "Only one weaver spider appears; no size or body variation shown."
+  },
+  "game_camera_readability": {
+   "score": 4,
+   "evidence": "No game-camera render exists for this model, so small-size readability is unevidenced."
+  },
+  "performance": {
+   "score": 4,
+   "evidence": "No triangle count, LOD chain or frame-time figure was supplied for this model."
+  },
+  "animation": {
+   "score": 6,
+   "evidence": "anim_weaver_walk.png: 16 frames show alternating legs lifting and placing with body rock; steps are small and stiff and the abdomen does not bob."
+  }
+ },
+ "evidence_images": [
+  "res://assets/evidence/model_weaver_sp2.png",
+  "res://assets/evidence/anim_weaver_walk.png"
+ ],
+ "critical_failures": [],
+ "notes": "First review. Strongest silhouette of the set (8) but only 2 of 10 at floor (silhouette, view consistency). Blockers: uniform tube legs, tiny eyes, no markings, one specimen, no game-cam or performance data.",
+ "validated_output_space": {
+  "description": "tests/test_model3d.gd (1453 checks per coordinator, suite run by keeper passes) covers determinism, bounds and skeleton consistency for every plan; no per-model output result was shown to the keeper.",
+  "outputs_validated": 0,
+  "deterministic_check_passed": false
+ }
+}

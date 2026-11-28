@@ -10,54 +10,56 @@
  "reviewer": "keeper",
  "scores": {
   "silhouette": {
-   "score": 6,
-   "evidence": "model_pike_p12.png and model_minnow_p12.png: clear fish outlines with dorsal, caudal and pelvic fins, but the supposed pike has a deep, short-snouted carp body and the two species have almost the same outline."
+   "score": 7,
+   "evidence": "model_pike_p13.png: slim long body, flat snout, rear dorsal and forked tail read as a pike and are now distinct from the deep-bodied minnow in model_minnow_p12.png."
   },
   "anatomical_coherence": {
-   "score": 5,
-   "evidence": "model_minnow_p12.png: the pelvic fin hangs below the belly with a visible gap and the pectoral is a small flap; fins are flat cut-outs attached at points, with no fin rays or base thickness."
+   "score": 6,
+   "evidence": "model_pike_p13.png: fins are leaf-shaped cut-outs and the pectoral and pelvic fins are thin stalks that look like small legs; no fin rays or base thickness."
   },
   "surface_continuity": {
    "score": 7,
-   "evidence": "model_pike_p12.png: the body is a clean continuous loft from snout to peduncle with no seams, flaps or caps in any of the four views; fins join without visible shards."
+   "evidence": "model_pike_p13.png: body is a continuous clean loft in all four views with no seams or shards."
   },
   "material_style": {
    "score": 6,
-   "evidence": "model_minnow_p12.png: banded cyan body with an inked edge fits the style, but the periwinkle fins are saturated beyond the ART_CONSTITUTION gamut and there are no scales or sheen."
+   "evidence": "model_pike_p13.png: calm green with pale belly and inked outline fits the style; flat tone, no scales or sheen."
   },
   "face_eyes": {
-   "score": 5,
-   "evidence": "model_pike_p12.png front and top: eyes are huge glossy beads with a cartoon highlight that look googly rather than predatory or alert; the mouth is a tiny dash and the gill plate is a pale slash."
+   "score": 6,
+   "evidence": "model_pike_p13.png: eyes are much smaller and more alert, but the front view still shows two bulging beads and the mouth is a dash."
   },
   "view_consistency": {
    "score": 7,
-   "evidence": "model_pike_p12.png and model_minnow_p12.png: side, 3/4, front and top agree on proportions, fins and colour."
+   "evidence": "model_pike_p13.png: all four views agree on proportions and fin placement."
   },
   "variation_range": {
-   "score": 4,
-   "evidence": "Pike and minnow in model_pike_p12.png and model_minnow_p12.png share nearly the same body, differing mainly in colour and size; no eel, flat, armoured or deep-bodied extremes are shown."
+   "score": 5,
+   "evidence": "model_pike_p13.png versus model_minnow_p12.png: two clearly different fish, but still two; no eel, flat or armoured form."
   },
   "game_camera_readability": {
    "score": 4,
-   "evidence": "No game-camera render of the fish was supplied, and the gloss on the oversized eyes would likely dominate at small size; this is unevidenced."
+   "evidence": "No game-camera render exists for this model, so small-size readability is unevidenced."
   },
   "performance": {
    "score": 7,
-   "evidence": "About 2.7k tris per fish as reported is within budget for dozens of fish on screen; no GPU frame-time measurement exists, so the score assumes the stated count."
+   "evidence": "About 2.7k tris per fish as reported is well within budget for large shoals; no GPU timing was provided."
   },
   "animation": {
-   "score": 3,
-   "evidence": "A swimming skeleton is claimed but no animation frames of the fish were provided, so no swim cycle, tail beat or fin motion can be assessed."
+   "score": 6,
+   "evidence": "anim_pike_swim.png: 16 frames show a tail beat with a body wave and fin sweep; amplitude is small and the pectoral stalks flutter oddly, only the pike is shown."
   }
  },
  "evidence_images": [
+  "res://assets/evidence/model_pike_p13.png",
+  "res://assets/evidence/anim_pike_swim.png",
   "res://assets/evidence/model_pike_p12.png",
   "res://assets/evidence/model_minnow_p12.png"
  ],
  "critical_failures": [],
- "notes": "First review. Static surface is the cleanest of the three models but animation is unevidenced, variation is thin and the pike is not pike-shaped. Quarantined.",
+ "notes": "Round 5: 4 of 10 at the floor (silhouette, surface, view consistency, performance). Blockers: anatomy 6 (fin construction), material 6, face 6, variation 5, game-cam unevidenced, animation 6.",
  "validated_output_space": {
-  "description": "tests/test_model3d.gd reported (926 checks incl. suite) for fish; the per-fish determinism result was not shown, so only the coordinator's claim is recorded.",
+  "description": "tests/test_model3d.gd (1453 checks per coordinator, suite run by keeper passes) covers determinism, bounds and skeleton consistency for every plan; no per-model output result was shown to the keeper.",
   "outputs_validated": 0,
   "deterministic_check_passed": false
  }

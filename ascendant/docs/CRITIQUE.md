@@ -132,3 +132,28 @@ Top-5 fixes: 1) show the swim animation (tail beat, body wave, fin motion) as fr
 
 ### Closest to approval
 None is close. The fish has the cleanest static surface and the quadruped the most evidence, but each has at least seven categories below 7 (quadruped 8, fish 8 counting unevidenced animation and game-cam, avian 9 plus a critical failure). What blocks the quadruped most directly is thin stilt legs, droopy faces, unmeasured GPU cost, and animation for only three species.
+
+## 3D review, round 5 (six models)
+tools/run_tests.sh: 2244 checks pass (keeper rerun). Gate: 12 manifests, 1 approved (terrain shader), 11 quarantined, 0 failed. **No 3D model is approved.** Order of columns: Sil / Anat / Surf / Mat / Face / Views / Var / GameCam / Perf / Anim.
+
+| Model | Scores | At floor 7 | Exact blockers |
+|---|---|---|---|
+| Quadruped | 7/6/7/6/6/7/7/6/6/6 | 4 | peg feet and tube torso, smooth fur, stern brow and plain muzzle, no GPU timing, animation for 3 species only |
+| Avian | 6/5/6/6/5/6/3/4/4/4 | 0 | stiff plank wing, planted legs, one bird, game-cam and performance unevidenced |
+| Fish | 7/6/7/6/6/7/5/4/7/6 | 4 | fin construction (stalk pectorals), flat colour, bulgy front-view eyes, only two species, no game-cam |
+| Frog | 6/5/5/5/5/6/2/4/4/1 | 0 | no hop frames, awkward folded hind legs, flank creases, off-gamut green and orange, floating mouth bar |
+| Spider | 8/6/6/6/5/7/3/4/4/6 | 2 | uniform tube legs, illegible eyes, no markings or hair, one specimen |
+| Insect/ant | 7/5/6/6/4/6/2/4/4/1 | 1 | no walk sheet, straight rod legs, bead head, one specimen |
+
+**Rook:** the round-4 critical failure (floating feathers) is resolved: no feather appears detached in any of the 16 frames of anim_rook_fly6.png. The price is that the wing is now a stiff paddle without a fanned feather surface, so the flight reads weaker than fly3 did in silhouette.
+
+### Top-3 fixes per model
+- Quadruped: (1) real paws and thicker foot structure, shoulder/elbow rotation, ribcage definition; (2) fur strands/clumps and calmer brow, per-species muzzle; (3) real-GPU timing and cycles for all species.
+- Avian: (1) restore a fanned, layered wing that stays attached; (2) legs with thigh and tarsus, retracted in flight, body pitch and bob; (3) second species, game-cam render, tri count.
+- Fish: (1) fins with rays and bases, remove stalk pectorals; (2) scales/sheen and subtle palette variation; (3) a third, differently shaped fish plus game-cam render.
+- Frog: (1) render the hop; (2) rebuild hind legs and remove flank creases and the floating mouth bar; (3) bring colours into the constitution gamut and soften eyes.
+- Spider: (1) tapered legs with hair and varied segment length; (2) readable eye cluster and abdomen markings; (3) size variation and game-cam render.
+- Insect: (1) render the walk (tripod gait); (2) jointed, tapered legs with proper thorax attachment and longer antennae; (3) caste variants and a real head with mandibles.
+
+### Can the 3D quadruped be approved as a hero asset?
+No. It has 4 of 10 at 7 and the other six are exactly 6, with no GPU frame time and animation for only three species. The nearest gaps are anatomy (feet, ribcage), face, fur material and measured performance. It is the closest model to approval, not close to approved. Spider has the best silhouette but only two categories at floor.

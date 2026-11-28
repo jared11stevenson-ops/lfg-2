@@ -1,0 +1,63 @@
+{
+ "id": "model3d.frog",
+ "family": "creature",
+ "kind": "runtime_generator",
+ "generator": "res://art3d/animal3d.gd",
+ "seed": 0,
+ "params": {},
+ "state": "quarantined",
+ "creator": "lead",
+ "reviewer": "keeper",
+ "scores": {
+  "silhouette": {
+   "score": 6,
+   "evidence": "model_frog_r2.png: low crouch, bulging eyes and splayed hind feet read as a frog in side and front views."
+  },
+  "anatomical_coherence": {
+   "score": 5,
+   "evidence": "model_frog_r2.png: hind legs fold awkwardly under and out from the flank with a visible fold line; a blue throat sac pokes out under the chin."
+  },
+  "surface_continuity": {
+   "score": 5,
+   "evidence": "model_frog_r2.png side view: crease lines run across the flank and back, and the black mouth line floats as a separate bar under the chin."
+  },
+  "material_style": {
+   "score": 5,
+   "evidence": "model_frog_r2.png: saturated lime green with orange eyes exceeds the constitution gamut and the blue-grey throat clashes; ink outline is fine."
+  },
+  "face_eyes": {
+   "score": 5,
+   "evidence": "model_frog_r2.png: huge orange eyes with a black horizontal smear for a pupil look glossy and blank; nostrils are tiny dots."
+  },
+  "view_consistency": {
+   "score": 6,
+   "evidence": "model_frog_r2.png: four views agree on body and limbs; the fold on the flank appears only in the side view."
+  },
+  "variation_range": {
+   "score": 2,
+   "evidence": "A single frog is shown; no other amphibian forms."
+  },
+  "game_camera_readability": {
+   "score": 4,
+   "evidence": "No game-camera render exists for this model, so small-size readability is unevidenced."
+  },
+  "performance": {
+   "score": 4,
+   "evidence": "No triangle count, LOD chain or frame-time figure was supplied for this model."
+  },
+  "animation": {
+   "score": 1,
+   "evidence": "A hop rig exists per the creator but no hop frames were rendered, so no animation can be assessed."
+  }
+ },
+ "evidence_images": [
+  "res://assets/evidence/model_frog_r2.png"
+ ],
+ "critical_failures": [],
+ "notes": "First review. Floor 7 missed in 9 of 10. Blockers: no animation frames, awkward legs and flank creases, off-gamut colour, one specimen, no game-cam or performance data.",
+ "validated_output_space": {
+  "description": "tests/test_model3d.gd (1453 checks per coordinator, suite run by keeper passes) covers determinism, bounds and skeleton consistency for every plan; no per-model output result was shown to the keeper.",
+  "outputs_validated": 0,
+  "deterministic_check_passed": false
+ }
+}
