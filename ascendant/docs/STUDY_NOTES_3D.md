@@ -79,3 +79,63 @@ Not readable (HTTP 403/503, so NOT studied): Animation Mentor quadruped tutorial
 8. Body proportions per species checked against facts above (stoat tube torso, tail > 1/3 length; hare long tibia/tarsus; mole broad humerus/shovel hand and rotation).
 9. Skinning: <=3 influences, ring-wise weights, smooth falloff at joints; twist handled by bone chain not blending.
 10. Keep measuring: tearing metric, silhouette metric; add foot-slip metric (stance foot should not slide) and a gait-duty verification test.
+
+---
+# Part 3 — Primary-source reading (PDFs extracted with local `pdftotext`)
+
+Quality flags: [P] primary text read in full/part by me; [S] secondary summary by a subagent; [X] could not read.
+
+## Source status
+- [P] Hecker et al., *Real-time Motion Retargeting to Highly Varied User-Created Morphologies* (Spore, SIGGRAPH 2008).
+- [P] Kavan, *SIGGRAPH 2014 Skinning course, Part I: Direct Skinning Methods* (first ~60%; weight-design part II not in this file).
+- [P-partial] Kavan et al., *Skinning with Dual Quaternions* (grepped, not read in full).
+- [P-partial] Alqaham et al., *16 Ways to Gallop* (abstract/intro only).
+- [S] SIGGRAPH HyperGraph pages for Lasseter (5 of ~11); ASW Academy toon-line lecture (outline only); Pressbooks appendicular skeleton chapter; Muybridge via archive.org OCR summary; 3 Blender Artists threads.
+- [X] Blender manual (GitHub paths 404), Reddit (tool blocks it), Polycount/CG Cookie (403), Lasseter PDF (404), Xrd shading PDF (503), Gutenberg (503). Blender weight-paint tools remain UNSTUDIED.
+
+## A. Spore animation (Hecker) — most relevant to procedural animals
+- Morphology-independent animation: author in a generalized space, specialize per body. Movement modes: rest-relative, limb-length scaling, creature-size scaling, ground-relative (0=rest height, 1=ground), target-relative.
+- **Gait = duty factor + per-foot step-trigger offset per leg group.** Legs clustered into groups of roughly equal length; group length ratios approximated by small rational numbers set relative cycle frequency. Speed maps to gait parameters via authored tables for 1–6 feet, procedurally generated for >=7 feet. Foot flight arc is a normalized path scaled by leg length. Hips translate/rotate as feet move. Different leg groups can be in different gait styles at once.
+- **Particle IK:** skeleton as 3-DOF particles with 1-DOF length constraints, SHAKE/Jakobsen-style nonlinear length correction, soft constraints allowed to stretch/compress. Two phases: spine first, limbs second. Aim preconditioner (rotate+scale limb toward goal before iterating) is what gives natural poses. They tried CCD, Jacobian, constrained dynamics and found them slower and harder to tune. Spine uses splines between IK branch points plus anti-buckling toward rest pose. Limbs may compress to 10% in the spine phase; reconstruction clamps stretch to 10%/120%.
+- **Jiggles:** parts not driven by IK get highly damped passive secondary motion that never feeds back into keyed motion (their first version, which did feed back, hurt animators' work).
+- Cost: ~0.2 ms/frame for 25 bodies (2008 CPU). Pass rate ~90% on stochastic test grid of creatures x animations — a model for my own test grid.
+- Lessons: semantic info from a human beats algorithmic discovery; generalization needs a validation grid across many morphologies; "branching" per morphology is a last resort.
+- **Applicable to me:** (1) replace the single diagonal trot with duty-factor + phase-offset gaits per leg group; (2) feet planted during stance (no slip) as a test; (3) spine bends before limbs; (4) passive jiggle for ears/tails that does not feed back; (5) a creature x animation validation grid.
+
+## B. Skinning theory (Kavan)
+- LBS: v' = sum_j w_j T_j v. Weights >=0, sum to 1; GPU norm is <=4 influences/vertex. Rigid (1-influence) skinning is the old alternative.
+- Candy-wrapper: blending rotations linearly is not a rotation; 0.5*I + 0.5*Rz(180) is a rank-1 projection that collapses an edge loop to a point. **Cannot be fixed by weight painting** — only by more parameters, nonlinear blending, or extra bones/correctives.
+- Dual quaternion skinning (DQS): blend unit dual quaternions linearly then normalize; must pick consistent sign (double cover). Eliminates candy-wrapper; no explicit centre of rotation. **Limits:** cannot represent non-uniform scale/shear (workaround: rescale rest pose first, then DQS); **bulging on bend** (reduces to spherical blending about the joint); not a true manifold average (minor).
+- Fixes: Maya blends LBS+DQS but any LBS re-introduces candy-wrapper; swing-twist deformer (LBS for swing, SLERP for twist) avoids both; stretchable/twistable bones via endpoint weight; spline/OCD deformers; example-based (MWE, animation space).
+- **Applicable to me:** Godot's skinning is LBS. For limbs I should (a) keep bend joints modest in angle, (b) add twist-distribution by splitting a long segment's weights along its length across 2–3 bones where twist matters (wings, forelimbs), (c) never expect weights alone to fix twist collapse, (d) keep ≤4 influences.
+
+## C. Lasseter principles via HyperGraph [S]
+- Squash/stretch preserves volume; stretch along motion; rigid parts don't deform.
+- Heavier parts lag farther and stop slower (follow-through); overlap starts the next action before the last ends; secondary action stays subordinate to primary.
+- Anticipation precedes action and signals weight. Timing (spacing) conveys mass.
+- Directly mappable: tails/ears as lagged damped chains with per-joint stiffness; anticipation crouch before bound/jump/strike.
+
+## D. Toon outline (ASW) [S, outline only]
+- Inverted hull; per-vertex width via vertex-colour alpha (0.5 default; 0 = none, 1 = double); depth offset in vertex colour to hide interior lines; separate smoothed normal set for outlines when lighting normals are hard/spherised; width must scale with distance*tan(FOV/2) for constant on-screen weight; gaps in creases closed by ~0 width verts; no line at mesh intersections.
+- My `ink_outline.gdshader` has constant world width and no per-vertex control: concrete gap.
+
+## E. Anatomy (Pressbooks, [S]) and gaits
+- Mammal pectoral girdle: scapula with spine, clavicle often reduced; girdle connects to trunk only via muscle sling => scapula slides, which is why shoulders need a scapula bone driven partially by the humerus. Pelvis fused, acetabulum lateral. Limb = stylopod / zeugopod / autopod. Calcaneal lever lengthens ankle extensors; olecranon lever for elbow extension. Birds: fused carpometacarpus, furcula, reduced fibula, fused tarsometatarsus, crouched stance. Frogs: elongated ilium for jump muscles. The chapter has NO plantigrade/digitigrade/unguligrade content — those stay from Part 1.
+- Muybridge [S-OCR]: walk order is invariant (hind, fore on same side, then other hind, fore); trot is diagonal pairs with two suspensions; canter/gallop spring from a fore foot; dog gallop is rotary with two suspensions. Numeric figures in the summary conflict with the verbatim text, so not used.
+- 16 Ways to Gallop [P-partial]: transverse vs rotary footfall sequences show no energetic difference; number of flight phases matters (none best at low speed, two best at high speed). So a speed-dependent suspension phase is justified.
+
+## F. Rigging practice from forums [S, 2010–2014, Blender 2.4–2.6]
+- Experienced voices (Cessen, K_Horseman, kastoria, GordGoodwin): shoulder is three problems — pivot placement, scapula following, deltoid deformation. Auto weights rarely work unaltered; remove upper-arm influence from torso and test by dropping the arm. Loops should wrap around the limb root, not run straight down. IK target must not be a child of its own chain. Test by posing extreme shoulders/hips.
+- Disagreement on rest pose and shape-keys vs bones is unresolved in the threads.
+
+## Gaps (honest)
+Blender manual/weight tools, Reddit, Polycount, Xrd shading model, DQS paper body, Lasseter paper body, Part II of the skinning course (weights), and any real hands-on modelling in a DCC. I have read about rigging; I have not practised it in Blender, and I will not claim that I have.
+
+## Plan for the model pass (not started)
+1. Fix bone ordering rule (parent index < child) before any scapula work; add a test.
+2. Quadruped: scapula bone driven ~0.4–0.5 by upper leg; duty-factor gaits (walk ~0.6–0.75, trot 0.5, gallop <0.4) with speed-driven selection; feet planted in stance; foot-slip test.
+3. Spider: 8 legs, alternating tetrapod, duty ~0.65, more segments, small joint ranges. Ant: tripod.
+4. Fish: amplitude envelope growing toward the tail; frequency scales with speed. Frog: crouch / takeoff / flight / forelimb landing. Bird: humerus-ulna-hand chain with fold on upstroke.
+5. Ears/tails: passive damped chains that do not feed back.
+6. Outline shader: per-vertex width + distance/FOV compensation.
+7. Re-run all metrics; resubmit to the Keeper; nothing 3D ships until approved.
