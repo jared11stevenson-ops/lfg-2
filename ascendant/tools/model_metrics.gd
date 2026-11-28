@@ -1,5 +1,5 @@
 extends SceneTree
-## Automated model quality metrics (run headless). Edge filter: rest length > 0.02 (model units, body ~1.0) so buried micro-triangles do not dominate.
+## Automated model quality metrics (run headless). Every triangle, edges > 0.005 (0.5% of body length). Reports max stretch AND min compression (posed/rest).
 
 ##  1. TEAR: CPU-skin every vertex through animation frames; report max triangle-edge stretch vs rest.
 ##  2. PALETTE: saturation/value gamut over random genomes.
@@ -28,20 +28,24 @@ func _max_stretch(an: Animal3D, frames: Array) -> Dictionary:
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var rest := {}
-	var worst := 1.0; var worst_info := ""
+	var worst := 1.0; var worst_info := ""; var mn := 1.0; var max_abs := 0.0; var abs_info := ""
 	var edges: Array = []
 	for f in range(0, idx.size(), 3):
-		if (f / 3) % 3 != 0: continue                       # sample every third triangle
 		for e in 3:
 			var a := idx[f + e]; var b := idx[f + (e + 1) % 3]
 			var l := v[a].distance_to(v[b])
-			if l > 0.02: edges.append([a, b, l])
+			if l > 0.005: edges.append([a, b, l])
 	for fr in frames:
 		an.animate(fr[0], fr[1], fr[2])
 		if fr.size() > 3 and fr[3]: an.call(fr[3])
 		var sp := _skin_positions(an)
 		for e in edges:
 			var r: float = sp[e[0]].distance_to(sp[e[1]]) / e[2]
+			mn = minf(mn, r)
+			var da := absf(sp[e[0]].distance_to(sp[e[1]]) - e[2])
+			if da > max_abs:
+				max_abs = da
+				abs_info = "spd=%.1f rest=(%.2f,%.2f,%.2f)" % [fr[1], v[e[0]].x, v[e[0]].y, v[e[0]].z]
 			if r > worst:
 				worst = r
 				var bi: PackedInt32Array = arr[Mesh.ARRAY_BONES]
@@ -51,7 +55,7 @@ func _max_stretch(an: Animal3D, frames: Array) -> Dictionary:
 					for k in 4:
 						if (arr[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array)[q * 4 + k] > 0.05: bn.append(names[bi[q * 4 + k]])
 				worst_info = "spd=%.1f rest_pos=(%.2f,%.2f,%.2f) bones=%s" % [fr[1], v[e[0]].x, v[e[0]].y, v[e[0]].z, str(bn)]
-	return {"max_stretch": worst, "at": worst_info, "edges": edges.size()}
+	return {"max_stretch": worst, "min_compress": mn, "max_abs": max_abs, "abs_at": abs_info, "at": worst_info, "edges": edges.size()}
 
 func _initialize():
 	var out_path := ""
@@ -73,19 +77,26 @@ func _initialize():
 	var seqs := {"warm": warm, "run": gait, "walk": slow, "turn": turn, "idle": idle}
 	var plans := [["quad", "hare", 0], ["quad", "stoat", 0], ["quad", "mole", 0], ["avian", "rook", 4], ["fish", "pike", 6], ["frog", "frog", 1], ["spider", "weaver", 2], ["insect", "ant", 3]]
 	print("%-8s %-8s %8s  %s" % ["plan", "species", "stretch", "worst at"])
+	var NG := 8
 	for pl in plans:
 		var arch := Archetypes.by_id(pl[1])
-		var an := Animal3D.new().setup(Archetypes.make_genome(arch, rng, 0.0), arch["bp"], 5)
-		root.add_child(an)
-		await process_frame
-		var all_frames: Array = []
-		for k in seqs: all_frames.append_array(seqs[k])
-		if pl[0] == "frog": all_frames.append_array([[0.05, 0.0, 0.0, "hop"]] + (func(): var a2 := []; for i in 40: a2.append([0.03, 0.0, 0.0]); return a2).call())
-		if pl[0] == "avian": for i in 40: all_frames.append([0.05, 1.0, 0.0])
-		var r := _max_stretch(an, all_frames)
-		report["tear"][pl[1]] = r
-		print("%-8s %-8s %8.2f  %s" % [pl[0], pl[1], r["max_stretch"], r["at"]])
-		an.queue_free()
+		var worst_s := 1.0; var worst_c := 1.0; var worst_at := ""; var worst_a := 0.0; var worst_aat := ""
+		for gi in NG:
+			var an := Animal3D.new().setup(Archetypes.make_genome(arch, rng, 0.0 if gi == 0 else 0.06), arch["bp"], 5 + gi)
+			root.add_child(an)
+			await process_frame
+			var all_frames: Array = []
+			for k in seqs: all_frames.append_array(seqs[k])
+			if pl[0] == "frog": all_frames.append_array([[0.05, 0.0, 0.0, "hop"]] + (func(): var a2 := []; for i in 40: a2.append([0.03, 0.0, 0.0]); return a2).call())
+			if pl[0] == "avian": for i in 40: all_frames.append([0.05, 1.0, 0.0])
+			if pl[0] == "quad": all_frames.append_array([[0.05, 0.3, 0.0, "attack"]] + (func(): var a3 := []; for i in 20: a3.append([0.05, 0.3, 0.0]); return a3).call())
+			var r := _max_stretch(an, all_frames)
+			if r["max_stretch"] > worst_s: worst_s = r["max_stretch"]; worst_at = r["at"]
+			worst_c = minf(worst_c, r["min_compress"])
+			if r["max_abs"] > worst_a: worst_a = r["max_abs"]; worst_aat = r["abs_at"]
+			an.queue_free()
+		report["tear"][pl[1]] = {"max_stretch": worst_s, "min_compress": worst_c, "max_abs_edge_change": worst_a, "abs_at": worst_aat, "genomes": NG, "at": worst_at}
+		print("%-8s %-8s abs %.3f  ratio-stretch %5.2f  compress %4.2f  (%d genomes) abs at %s" % [pl[0], pl[1], worst_a, worst_s, worst_c, NG, worst_aat])
 	# palette gamut across many genomes
 	var smax := 0.0; var vmin := 1.0; var vmax := 0.0; var bad := 0
 	for i in 400:

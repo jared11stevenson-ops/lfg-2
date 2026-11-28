@@ -139,7 +139,7 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 		var lift_t := tail_scale * (0.06 + 0.12 * speed * (1 + k) * 0.5 + 0.04 * sin(t * 0.9 + k) * idle)
 		_set_local(q.B_TAIL0 + k, Quaternion(Vector3.UP, swing) * Quaternion(Vector3.BACK, lift_t))
 	# --- legs: diagonal trot; foot path = ellipse (stance slides back, swing lifts and carries forward)
-	var stride: float = 0.1 * (0.5 + 0.8 * speed) * (ph["limb_len"] / ph["L"] * 3.0)
+	var stride: float = 0.07 * (0.5 + 0.8 * speed) * (ph["limb_len"] / ph["L"] * 3.0)
 	var lift := 0.06 + 0.06 * speed
 	var order := [0.0, PI, PI, 0.0]       # FR, FL, HR, HL: diagonal pairs move together
 	for k in 4:

@@ -293,7 +293,7 @@ static func build(ph: Dictionary) -> Dictionary:
 			var hock_b := 0.5 * exp(-pow((t - 0.64) / 0.06, 2.0))               # hock / wrist
 			var thick: float = lr * (1.0 + (1.0 * ph["burrow"] if front else 0.0)) * (taper + knee_b + hock_b)
 			var drum := 1.0 - smoothstep(0.0, 0.5, t)
-			thick += (W * (0.2 if not front else 0.15) * drum * drum) if not reptile else 0.0
+			thick += (W * (0.07 if not front else 0.05) * drum * drum) if not reptile else 0.0
 			var paw := smoothstep(0.82, 0.95, t)
 			var domed := pow(clampf(t / 0.3, 0.02, 1.0), 0.6)
 			lrad.append(Vector2(thick * (1.0 + 0.7 * paw) * domed, thick * (1.0 - 0.45 * paw) * domed))

@@ -124,8 +124,9 @@ func test_spider_and_insect_valid_deterministic_bounded() -> void:
 			check(a["names"].size() == a["parent"].size() and a["rest"].size() == a["names"].size(), "skeleton arrays consistent")
 
 func test_no_mesh_tearing_under_animation() -> void:
-	# CPU-skin every vertex through run/idle poses; no triangle edge (>2cm at rest) may stretch beyond the limit.
-	var limits := {"hare": 2.2, "stoat": 2.2, "mole": 2.2, "rook": 1.6, "pike": 1.5, "frog": 1.6, "weaver": 1.5, "ant": 1.5}
+	# CPU-skin through run/walk/idle poses; max ABSOLUTE edge-length change (body length = 1.0) must stay under the limit.
+	# (Ratios are not used: tiny blend-zone edges make ratios meaningless. See docs/MODELS3D.md.)
+	var limits := {"hare": 0.07, "stoat": 0.075, "mole": 0.045, "rook": 0.02, "pike": 0.015, "frog": 0.03, "weaver": 0.02, "ant": 0.035}
 	var rng := RandomNumberGenerator.new(); rng.seed = 31
 	for id in limits:
 		var arch := Archetypes.by_id(id)
@@ -134,10 +135,10 @@ func test_no_mesh_tearing_under_animation() -> void:
 		var arr := (an.info["mesh"] as ArrayMesh).surface_get_arrays(0)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
-		var worst := 1.0
+		var worst := 0.0
 		for step in 70:
 			an.animate(0.05, 0.9 if step > 20 else 0.5, 0.0)
-			if step % 7 != 0 or step < 25: continue
+			if step % 6 != 0 or step < 24: continue
 			var skel: Skeleton3D = an.skel
 			var xf: Array = []
 			for b in skel.get_bone_count(): xf.append(skel.get_bone_global_pose(b) * skel.get_bone_global_rest(b).affine_inverse())
@@ -148,10 +149,10 @@ func test_no_mesh_tearing_under_animation() -> void:
 					var wt: float = w[i * 4 + k]
 					if wt > 0.0: p += (xf[bones[i * 4 + k]] as Transform3D) * v[i] * wt; ws += wt
 				sp[i] = p / maxf(ws, 0.0001) if ws > 0.0 else v[i]
-			for f in range(0, idx.size(), 9):
+			for f in range(0, idx.size(), 3):
 				for e in 3:
-					var a := idx[f + e]; var b2 := idx[f + (e + 1) % 3]
-					var l := v[a].distance_to(v[b2])
-					if l > 0.02: worst = maxf(worst, sp[a].distance_to(sp[b2]) / l)
-		check(worst <= limits[id], "%s max edge stretch %.2f exceeds %.2f" % [id, worst, limits[id]])
+					var a2 := idx[f + e]; var b2 := idx[f + (e + 1) % 3]
+					var l := v[a2].distance_to(v[b2])
+					if l > 0.005: worst = maxf(worst, absf(sp[a2].distance_to(sp[b2]) - l))
+		check(worst <= limits[id], "%s max abs edge change %.3f exceeds %.3f" % [id, worst, limits[id]])
 		an.queue_free()
