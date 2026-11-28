@@ -51,3 +51,29 @@ func _ph(id: String, rng: RandomNumberGenerator) -> Dictionary:
 	var a := Archetypes.by_id(id)
 	var ph := Phenotype.build(Archetypes.make_genome(a, rng, 0.0), a["bp"]); ph["seed"] = 1
 	return ph
+
+func test_avian_and_fish_valid_deterministic() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 321
+	for bp in [Genome.BP.AVIAN, Genome.BP.FISH]:
+		for i in 40:
+			var g := Genome.random_for(bp, rng)
+			var ph := Phenotype.build(g, bp); ph["seed"] = 200 + i
+			var a: Dictionary = Avian3D.build(ph) if bp == Genome.BP.AVIAN else Fish3D.build(ph)
+			var b: Dictionary = Avian3D.build(ph) if bp == Genome.BP.AVIAN else Fish3D.build(ph)
+			assert_eq(_hash(a["mesh"]), _hash(b["mesh"]), "deterministic (bp %d)" % bp)
+			check(a["errors"].is_empty(), "valid %s: %s" % [Genome.BP_NAMES[bp], str(a["errors"])])
+			var aabb: AABB = (a["mesh"] as ArrayMesh).get_aabb()
+			check(aabb.size.x < 2.4 and aabb.size.y < 1.8 and aabb.size.z < 1.8, "bounds %s" % str(aabb.size))
+			check(a["tris"] > 300 and a["tris"] < 16000, "tri budget %d" % a["tris"])
+
+func test_lod_reduces_triangles() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 4
+	var a := Archetypes.by_id("hare")
+	var ph := Phenotype.build(Archetypes.make_genome(a, rng, 0.0), a["bp"]); ph["seed"] = 2
+	var counts := []
+	for q in [1.0, 0.5, 0.25]:
+		Loft.quality = q
+		counts.append(Quad3D.build(ph)["tris"])
+	Loft.quality = 1.0
+	check(counts[0] > counts[1] and counts[1] > counts[2], "LOD tiers strictly reduce triangles %s" % str(counts))
+	check(counts[2] < 2500, "distant LOD under 2.5k tris (%d)" % counts[2])

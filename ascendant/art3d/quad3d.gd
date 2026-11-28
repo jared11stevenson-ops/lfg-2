@@ -179,7 +179,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		var a := W * prof * (1.0 + 0.06 * (1.0 - t))
 		var b := bh * prof * (1.0 + 0.04 * (1.0 - t)) * (1.0 if t > 0.1 else 1.0)
 		tr.append(Vector2(maxf(a, 0.003), maxf(b, 0.003))); tsq.append(2.0)
-		toff.append(-bh * 0.1 * prof + bh * 0.07 * exp(-pow((t - 0.72) / 0.14, 2.0)))       # sagging belly, raised withers
+		toff.append(-bh * 0.1 * prof + bh * 0.04 * exp(-pow((t - 0.72) / 0.16, 2.0)))       # sagging belly, raised withers
 	var tsplit0 := (-0.1 * st - TX0) / (TX1 - TX0); var tsplit1 := (0.08 - TX0) / (TX1 - TX0)
 	m.add(tp, tr, _paint(ph, "torso"), 24, tsq, toff, Vector3.UP, _bf_chain([[0.0, B_SP0], [tsplit0, B_SP1], [tsplit1, B_SP2]], 0.14))
 	# ---------------------------------------------------------------- head, blended into the shoulders
@@ -187,12 +187,12 @@ static func build(ph: Dictionary) -> Dictionary:
 	var hx0 := 0.04                                  # starts well inside the chest
 	var skull_x := 0.22 + hr * 0.5
 	var hy: float = H + bh * 0.3
-	var hp: Array = Loft.curve([Vector3(hx0, H + bh * 0.08, 0), Vector3(0.14, H + bh * 0.12, 0), Vector3(skull_x - hr * 0.5, hy, 0), Vector3(skull_x + hr * 0.3, hy - hr * 0.05, 0), Vector3(skull_x + hr * 0.9 + snout_len * 0.4, hy - hr * 0.28, 0), Vector3(skull_x + hr * 0.95 + snout_len, hy - hr * 0.42, 0)], 20, true)
+	var hp: Array = Loft.curve([Vector3(hx0, H + bh * 0.14, 0), Vector3(0.14, H + bh * 0.24, 0), Vector3(skull_x - hr * 0.5, hy, 0), Vector3(skull_x + hr * 0.3, hy - hr * 0.05, 0), Vector3(skull_x + hr * 0.9 + snout_len * 0.4, hy - hr * 0.28, 0), Vector3(skull_x + hr * 0.95 + snout_len, hy - hr * 0.42, 0)], 20, true)
 	var hrad: Array = []; var hsq: Array = []
 	for i in hp.size():
 		var t := float(i) / (hp.size() - 1)
 		var a: float; var b: float
-		var chest_a := W * 0.84; var chest_b := bh * 0.86
+		var chest_a := W * 0.88; var chest_b := bh * 0.98
 		if t < 0.34:
 			var k := smoothstep(0.0, 1.0, t / 0.34)
 			a = lerpf(chest_a, hr * 0.98, k); b = lerpf(chest_b, hr * 0.98, k)
@@ -269,7 +269,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	for k in 4:
 		var hx: float = legs[k][0]; var s: int = legs[k][1]
 		var front := hx > 0.0
-		var zz := s * W * (0.6 if not reptile else 1.05)
+		var zz := s * W * (0.5 if not reptile else 1.05)
 		var hip := Vector3(hx, clear + bh * 0.95, zz)
 		var pts: Array
 		if reptile:
@@ -287,7 +287,7 @@ static func build(ph: Dictionary) -> Dictionary:
 			var hock_b := 0.4 * exp(-pow((t - 0.64) / 0.06, 2.0))               # hock / wrist
 			var thick: float = lr * (1.0 + (0.5 * ph["burrow"] if front else 0.0)) * (taper + knee_b + hock_b)
 			var drum := 1.0 - smoothstep(0.0, 0.5, t)
-			thick += (W * (0.3 if not front else 0.22) * drum * drum) if not reptile else 0.0
+			thick += (W * (0.26 if not front else 0.19) * drum * drum) if not reptile else 0.0
 			var paw := smoothstep(0.82, 0.95, t)
 			var domed := pow(clampf(t / 0.16, 0.02, 1.0), 0.55)
 			lrad.append(Vector2(thick * (1.0 + 0.7 * paw) * domed, thick * (1.0 - 0.45 * paw) * domed))

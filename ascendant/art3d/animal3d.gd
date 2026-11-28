@@ -31,6 +31,7 @@ func rebuild() -> Animal3D:
 	var res: Dictionary
 	match ph["bp"]:
 		Genome.BP.AVIAN: res = Avian3D.build(ph)
+		Genome.BP.FISH: res = Fish3D.build(ph)
 		_: res = Quad3D.build(ph)
 	Loft.quality = 1.0
 	info = res
@@ -83,7 +84,11 @@ func _set_local(i: int, q: Quaternion, pos_offset: Vector3 = Vector3.ZERO) -> vo
 
 ## Advance the pose. spd: 0 idle .. 1 full run; heading changes bend the spine (turn -1..1).
 func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0) -> void:
-	if skel == null or info.get("anim", "quad") != "quad": return
+	if skel == null: return
+	if info.get("anim", "quad") == "fish":
+		_animate_fish(dt, spd)
+		return
+	if info.get("anim", "quad") != "quad": return
 	t += dt
 	speed = lerpf(speed, spd, clampf(dt * 8.0, 0.0, 1.0))
 	turn = lerpf(turn, turn_rate, clampf(dt * 6.0, 0.0, 1.0))
@@ -148,3 +153,17 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 		# paw stays flat to the ground unless lifted (then pitches with the swing)
 		var pitch := Quaternion(Vector3.BACK, -0.35 * clampf(fy / maxf(lift, 0.001), 0.0, 1.0) * speed)
 		_set_local(lb + 2, R2.inverse() * pitch)
+
+func _animate_fish(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 6.0, 0.0, 1.0))
+	gait_phase += dt * (2.5 + 7.0 * speed)
+	var amp := 0.1 + 0.22 * speed
+	for i in 4:     # s1..s4: undulation travels tailward with phase lag, amplitude grows toward the tail
+		var q := Quaternion(Vector3.UP, sin(gait_phase - 0.9 * i) * amp * (0.35 + 0.28 * i))
+		skel.set_bone_pose_rotation(Fish3D.B_S1 + i, q)
+	skel.set_bone_pose_rotation(Fish3D.B_S0, Quaternion(Vector3.UP, -sin(gait_phase) * amp * 0.15))
+	var flap := sin(t * (3.0 + 5.0 * speed)) * 0.4
+	skel.set_bone_pose_rotation(Fish3D.B_PL, Quaternion(Vector3.FORWARD, flap))
+	skel.set_bone_pose_rotation(Fish3D.B_PR, Quaternion(Vector3.FORWARD, -flap))
+	skel.set_bone_pose_position(Fish3D.B_ROOT, skel.get_bone_rest(Fish3D.B_ROOT).origin + Vector3(0, 0.01 * sin(t * 1.4), 0))
