@@ -141,7 +141,7 @@ func test_no_mesh_tearing_under_animation() -> void:
 			if step % 6 != 0 or step < 24: continue
 			var skel: Skeleton3D = an.skel
 			var xf: Array = []
-			for b in skel.get_bone_count(): xf.append(skel.get_bone_global_pose(b) * skel.get_bone_global_rest(b).affine_inverse())
+			for b in skel.get_bone_count(): xf.append(an.pose_global(b) * _rest_global(skel, b).affine_inverse())
 			var sp := PackedVector3Array(); sp.resize(v.size())
 			for i in v.size():
 				var p := Vector3.ZERO; var ws := 0.0
@@ -156,3 +156,61 @@ func test_no_mesh_tearing_under_animation() -> void:
 					if l > 0.005: worst = maxf(worst, absf(sp[a2].distance_to(sp[b2]) - l))
 		check(worst <= limits[id], "%s max abs edge change %.3f exceeds %.3f" % [id, worst, limits[id]])
 		an.queue_free()
+
+func test_bone_parents_precede_children() -> void:
+	# Godot's Skeleton3D.set_bone_parent requires parent index < bone index (study notes, Part 3).
+	var rng := RandomNumberGenerator.new(); rng.seed = 77
+	for bp in [Genome.BP.QUAD, Genome.BP.REPTILE, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT]:
+		var ph := Phenotype.build(Genome.random_for(bp, rng), bp); ph["seed"] = 4
+		var an := Animal3D.new()
+		an.ph = ph; an.rebuild()
+		var par: Array = an.info["parent"]
+		for i in par.size():
+			check(par[i] < i, "bp %d bone %d has parent %d (must be lower index)" % [bp, i, par[i]])
+		an.queue_free()
+
+func test_quad_gait_duty_factor_and_planted_feet() -> void:
+	# Hildebrand: walk duty > 0.5, trot ~0.5, gallop < 0.5. Stance foot must not slide against the ground
+	# (foot x relative to body moves at constant speed during stance) and must stay on the ground plane.
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	var arch := Archetypes.by_id("hare")
+	var duties := {}
+	for spd in [0.2, 0.5, 0.95]:
+		var an := Animal3D.new().setup(Archetypes.make_genome(arch, rng, 0.0), arch["bp"], 5)
+		tree_root.add_child(an)
+		for i in 60: an.animate(0.02, spd, 0.0)       # settle speed filter
+		var lb: int = Quad3D.B_LEG0 + 2 * 3 + 2         # hind-right paw bone
+		var ys: Array = []; var xs: Array = []
+		for i in 400:
+			an.animate(0.005, spd, 0.0)
+			var g: Transform3D = an.pose_global(lb)
+			ys.append(g.origin.y); xs.append(g.origin.x)
+		var ymin: float = ys.min(); var ymax: float = ys.max()
+		var thr := ymin + (ymax - ymin) * 0.15
+		var ground := 0
+		for y in ys: if y <= thr: ground += 1
+		var d := float(ground) / ys.size()
+		duties[spd] = d
+		check(ymax - ymin > 0.004, "paw lifts during swing at speed %.2f" % spd)
+		# stance slip: during ground contact, x velocity should be near-constant (low variance of dx)
+		var dxs: Array = []
+		for i in range(1, ys.size()):
+			if ys[i] <= ymin + 0.0002 and ys[i - 1] <= ymin + 0.0002: dxs.append(xs[i] - xs[i - 1])
+		if dxs.size() > 8:
+			var mean := 0.0
+			for q in dxs: mean += q
+			mean /= dxs.size()
+			var worst := 0.0
+			for q in dxs: worst = maxf(worst, absf(q - mean))
+			check(worst <= absf(mean) * 0.6 + 0.0004, "stance foot slides unevenly at speed %.2f (worst %.5f mean %.5f)" % [spd, worst, mean])
+		an.queue_free()
+	check(duties[0.2] > duties[0.95] + 0.05, "duty factor falls with speed: %s" % str(duties))
+
+func _rest_global(skel: Skeleton3D, i: int) -> Transform3D:
+	var g := Transform3D.IDENTITY
+	var chain: Array = []
+	var b := i
+	while b >= 0:
+		chain.append(b); b = skel.get_bone_parent(b)
+	for k in range(chain.size() - 1, -1, -1): g = g * skel.get_bone_rest(chain[k])
+	return g

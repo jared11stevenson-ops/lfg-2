@@ -94,8 +94,10 @@ const B_HEAD := 5
 const B_TAIL0 := 6
 const B_TAIL1 := 7
 const B_TAIL2 := 8
-const B_LEG0 := 9     # then per leg 3 bones: upper, lower, paw  (legs: FR, FL, HR, HL)
-const BONE_COUNT := 21
+const B_SCAP0 := 9    # right/left shoulder blade (slides on the ribcage; front legs hang from it)
+const B_SCAP1 := 10
+const B_LEG0 := 11    # then per leg 3 bones: upper, lower, paw  (legs: FR, FL, HR, HL)
+const BONE_COUNT := 23
 
 ## Leg skinning: top of the limb is shared with the body bone (no tearing at the hip), then upper -> lower -> paw.
 ## Joint positions along the (cosine-eased) leg loft: knee at control point 2 of 6, ankle at 4 of 6.
@@ -303,7 +305,7 @@ static func build(ph: Dictionary) -> Dictionary:
 			var ry: float = lrad[li].y
 			lrad[li] = Vector2(lrad[li].x, minf(ry, maxf(lp[li].y + 0.004, 0.004)))
 		var lb: int = B_LEG0 + k * 3
-		var anchor_bone: int = B_SP2 if front else B_SP0
+		var anchor_bone: int = (B_SCAP0 + (0 if s > 0 else 1)) if front else B_SP0
 		rest[lb] = hip
 		rest[lb + 1] = pts[maxi(pts.size() - 4, 1)] if not reptile else pts[1]
 		rest[lb + 2] = pts[pts.size() - 2]
@@ -346,15 +348,16 @@ static func build(ph: Dictionary) -> Dictionary:
 				var tip := o + Vector3(hr * (0.42 - 0.05 * w), hr * (0.06 - 0.16 * w), s * hr * (0.8 + 0.1 * w))
 				var mid := (o + tip) * 0.5 + Vector3(hr * 0.08, hr * 0.09, 0)
 				fine.add([o, mid, tip], [Vector2(hr * 0.006, hr * 0.006), Vector2(hr * 0.0045, hr * 0.0045), Vector2(hr * 0.0015, hr * 0.0015)], _paint(ph, "whisker"), 4, [], [], Vector3.UP, _bf_const(B_HEAD))
+	rest[B_SCAP0] = Vector3(0.1, H + bh * 0.62, W * 0.3); rest[B_SCAP1] = Vector3(0.1, H + bh * 0.62, -W * 0.3)
 	rest[B_ROOT] = Vector3(0.0, H, 0.0)
 	rest[B_SP0] = Vector3(-0.2 * st, H, 0.0); rest[B_SP1] = Vector3(-0.02, H, 0.0); rest[B_SP2] = Vector3(0.14, H + bh * 0.1, 0.0)
 	rest[B_NECK] = Vector3(0.2, H + bh * 0.2, 0.0); rest[B_HEAD] = Vector3(skull_x - hr * 0.3, hy, 0.0)
-	var parent: Array = [-1, 0, 1, 2, 3, 4, 1, 6, 7]
-	var names: Array = ["root", "spine0", "spine1", "spine2", "neck", "head", "tail0", "tail1", "tail2"]
+	var parent: Array = [-1, 0, 1, 2, 3, 4, 1, 6, 7, B_SP2, B_SP2]
+	var names: Array = ["root", "spine0", "spine1", "spine2", "neck", "head", "tail0", "tail1", "tail2", "scapR", "scapL"]
 	var legn := ["FR", "FL", "HR", "HL"]
 	for k in 4:
 		var front2: bool = k < 2
-		parent.append(B_SP2 if front2 else B_SP0); parent.append(B_LEG0 + k * 3); parent.append(B_LEG0 + k * 3 + 1)
+		parent.append((B_SCAP0 + k) if front2 else B_SP0); parent.append(B_LEG0 + k * 3); parent.append(B_LEG0 + k * 3 + 1)
 		names.append(legn[k] + "_upper"); names.append(legn[k] + "_lower"); names.append(legn[k] + "_paw")
 	var mesh := m.to_mesh()
 	if fine.verts.size() > 0: _append_surface(mesh, fine)

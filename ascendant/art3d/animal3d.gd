@@ -81,6 +81,18 @@ static func _arc(from: Vector3, to: Vector3) -> Quaternion:
 	var axis := a.cross(b).normalized()
 	return Quaternion(axis, acos(clampf(d, -1.0, 1.0)))
 
+## Global pose computed from the local poses just written. Skeleton3D.get_bone_global_pose is only refreshed
+## on a rendered frame, so reading it inside animate() would lag a frame (and is stale in headless tests).
+func pose_global(i: int) -> Transform3D:
+	var chain: Array = []
+	var b := i
+	while b >= 0:
+		chain.append(b); b = skel.get_bone_parent(b)
+	var g := Transform3D.IDENTITY
+	for k in range(chain.size() - 1, -1, -1):
+		g = g * skel.get_bone_pose(chain[k])
+	return g
+
 func _set_local(i: int, q: Quaternion, pos_offset: Vector3 = Vector3.ZERO) -> void:
 	skel.set_bone_pose_rotation(i, q)
 	skel.set_bone_pose_position(i, skel.get_bone_rest(i).origin + pos_offset)
@@ -141,26 +153,34 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 	# --- legs: diagonal trot; foot path = ellipse (stance slides back, swing lifts and carries forward)
 	var stride: float = 0.07 * (0.5 + 0.8 * speed) * (ph["limb_len"] / ph["L"] * 3.0)
 	var lift := 0.06 + 0.06 * speed
-	var order := [0.0, PI, PI, 0.0]       # FR, FL, HR, HL: diagonal pairs move together
+	# Gait repertoire (Hildebrand): duty factor falls and footfall offsets change with speed.
+	# Offsets are fractions of the cycle for FR, FL, HR, HL.  walk = lateral sequence, trot = diagonal pairs, gallop = transverse.
+	var w_trot := smoothstep(0.15, 0.45, speed)
+	var w_gal := smoothstep(0.68, 0.95, speed)
+	var duty := lerpf(lerpf(0.72, 0.52, w_trot), 0.38, w_gal)
+	var off_walk := [0.25, 0.75, 0.0, 0.5]
+	var off_trot := [0.0, 0.5, 0.5, 0.0]
+	var off_gal := [0.55, 0.45, 0.1, 0.0]
 	for k in 4:
 		var lb: int = q.B_LEG0 + k * 3
-		var anchor: int = q.B_SP2 if k < 2 else q.B_SP0
-		var phase: float = gait_phase + order[k]
-		var swing := sin(phase) > 0.0
-		# stance: foot slides back at constant speed; swing: eased lift-and-carry (no scissoring, soft touchdown)
-		var cyc := fposmod(phase, TAU) / TAU
+		var anchor: int = (q.B_SCAP0 + k) if k < 2 else q.B_SP0
+		var o: float = lerpf(lerpf(off_walk[k], off_trot[k], w_trot), off_gal[k], w_gal)
+		var cyc := fposmod(gait_phase / TAU + o, 1.0)
 		var fx: float
 		var fy := 0.0
-		if cyc < 0.55:
-			fx = lerpf(stride, -stride, cyc / 0.55) * speed
+		if cyc < duty:      # stance: foot planted, slides back at constant speed relative to the body
+			fx = lerpf(stride, -stride, cyc / duty) * speed
 		else:
-			var sw := (cyc - 0.55) / 0.45
+			var sw := (cyc - duty) / (1.0 - duty)
 			var e := sw * sw * (3.0 - 2.0 * sw)
 			fx = lerpf(-stride, stride, e) * speed
 			fy = sin(sw * PI) * lift * speed
+		if k < 2:           # scapula rides the ribcage: follows ~40% of the limb swing (the shoulder is a muscle sling, not a joint)
+			var sd := maxf(float(ph["limb_len"]) / float(ph["L"]) * 2.0, 0.08)
+			_set_local(anchor, Quaternion(Vector3.BACK, clampf(0.4 * fx / sd, -0.35, 0.35)))
 		var rest_hip: Vector3 = rest[lb]; var rest_knee: Vector3 = rest[lb + 1]; var rest_foot: Vector3 = rest[lb + 2]
 		# hip position now: anchor bone's current global pose applied to its rest offset
-		var anchor_g := skel.get_bone_global_pose(anchor)
+		var anchor_g := pose_global(anchor)
 		var hip_now: Vector3 = anchor_g * (rest_hip - rest[anchor])
 		var foot_target := Vector3(rest_foot.x + fx + (0.07 * atk if k < 2 else -0.02 * atk), rest_foot.y + fy + (0.05 * atk if k < 2 else 0.0), rest_foot.z)
 		var l1 := rest_hip.distance_to(rest_knee); var l2 := rest_knee.distance_to(rest_foot)
