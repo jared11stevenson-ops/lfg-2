@@ -23,8 +23,8 @@ func _initialize():
 	cam.position = Vector3(0.0, 0.3, 2.0); cam.look_at(Vector3(0, 0.27, 0), Vector3.UP)
 	var sheet := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
 	# warm up so speed ramps to target
-	for i in 30: an.animate(1.0 / 30.0, spd)
-	var cycle := TAU / (3.0 + 7.0 * spd)
+	for i in 60: an.animate(1.0 / 30.0, spd)
+	var cycle := TAU / (3.0 + 7.0 * maxf(spd, 0.0)) if spd > 0.05 else 5.0
 	for f in 8:
 		for i in 3: an.animate(cycle / 8.0 / 3.0, spd)
 		for i in 3: await process_frame

@@ -8,21 +8,23 @@ uniform vec3 rim_color : source_color = vec3(0.65, 0.78, 1.0);
 uniform float rim_power = 2.6;
 uniform float rim_amount = 0.32;
 uniform float fur_scale = 70.0;
-uniform float fur_amount = 0.10;
+uniform float fur_amount = 0.085;
 varying vec3 obj_pos;
 varying float soft;
+varying vec2 fuv;
 
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 p){ vec3 i = floor(p); vec3 f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x), mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x), f.y),
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x), mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x), f.y), f.z); }
 
-void vertex(){ obj_pos = VERTEX; soft = COLOR.a; }
+void vertex(){ obj_pos = VERTEX; soft = COLOR.a; fuv = UV; }
 
 void fragment(){
   vec3 base = COLOR.rgb;
   // directional fur strokes: stretched noise along body axis (x) gives a combed look
-  float strokes = vn(vec3(obj_pos.x * fur_scale * 0.35, obj_pos.y * fur_scale, obj_pos.z * fur_scale));
+  // strokes run along each part's own length (UV.x = distance along the loft), fine across it (UV.y = around)
+  float strokes = vn(vec3(fuv.x * 14.0, fuv.y * 260.0, 0.5)) * 0.5 + vn(vec3(fuv.x * 40.0 + 3.0, fuv.y * 520.0, 1.5)) * 0.5;
   base *= 1.0 + (strokes - 0.5) * fur_amount * 2.0 * soft;
   ALBEDO = base;
   ROUGHNESS = 1.0;

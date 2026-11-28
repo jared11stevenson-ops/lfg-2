@@ -11,6 +11,8 @@ var idx := PackedInt32Array()
 var bones := PackedInt32Array()       # 4 per vertex (optional skinning)
 var weights := PackedFloat32Array()
 var skinned := false
+var uvs := PackedVector2Array()
+static var quality := 1.0     # LOD: 1 = full, 0.45 = mid, 0.2 = distant
 
 static func sgnpow(v: float, e: float) -> float:
 	return signf(v) * pow(absf(v), e)
@@ -36,8 +38,11 @@ static func curve(ctrl: Array, n: int, ease_ends: bool = false) -> Array:
 ## bone_fn: optional Callable(u: float) -> Array[[bone, weight], ...] (up to 4)
 func add(pts: Array, radii: Array, paint: Callable, ring_n: int = 20, sq: Array = [], yoff: Array = [], up_ref: Vector3 = Vector3.UP, bone_fn: Callable = Callable(), cap_start: bool = true, cap_end: bool = true) -> void:
 	var n := pts.size()
+	ring_n = maxi(6, int(round(ring_n * quality)))
 	var base := verts.size()
 	var centers: Array = []
+	var cum := PackedFloat32Array(); cum.resize(n)
+	for ci in range(1, n): cum[ci] = cum[ci - 1] + (pts[ci] - pts[ci - 1]).length()
 	var side_prev := Vector3.ZERO
 	for i in n:
 		var t: Vector3
@@ -68,6 +73,7 @@ func add(pts: Array, radii: Array, paint: Callable, ring_n: int = 20, sq: Array 
 			var p: Vector3 = pts[i] + side * (a * sgnpow(cx, e)) + up * (b * sgnpow(sx, e) + yo)
 			verts.append(p); norms.append(Vector3.ZERO)
 			cols.append(Color.WHITE)
+			uvs.append(Vector2(cum[i], float(j) / ring_n * TAU * 0.5 * (a + b)))
 			if skinned or bone_fn.is_valid():
 				skinned = true
 				var bw: Array = bone_fn.call(uu) if bone_fn.is_valid() else [[0, 1.0]]
@@ -88,7 +94,7 @@ func add(pts: Array, radii: Array, paint: Callable, ring_n: int = 20, sq: Array 
 		var si := 0 if cap == 0 else n - 1
 		var cp: Vector3 = centers[si]
 		var ci := verts.size()
-		verts.append(cp); norms.append(Vector3.ZERO); cols.append(Color.WHITE)
+		verts.append(cp); norms.append(Vector3.ZERO); cols.append(Color.WHITE); uvs.append(Vector2(cum[si], 0.0))
 		if skinned:
 			var bw2: Array = bone_fn.call(float(si) / maxf(n - 1, 1)) if bone_fn.is_valid() else [[0, 1.0]]
 			for k in 4:
@@ -139,6 +145,7 @@ func _tri_dir(a: int, b: int, c: int, outward: Vector3) -> void:
 
 ## UV-sphere with its own paint callback (eyes, nose, paw pads, claws as cones via add()).
 func add_sphere(c: Vector3, r: Vector3, paint: Callable, rings: int = 12, segs: int = 16, bone: int = -1) -> void:
+	rings = maxi(4, int(round(rings * quality))); segs = maxi(6, int(round(segs * quality)))
 	var base := verts.size()
 	for i in rings + 1:
 		var ph := PI * i / rings
@@ -148,6 +155,7 @@ func add_sphere(c: Vector3, r: Vector3, paint: Callable, rings: int = 12, segs: 
 			verts.append(c + Vector3(d.x * r.x, d.y * r.y, d.z * r.z))
 			norms.append(Vector3(d.x / r.x, d.y / r.y, d.z / r.z).normalized())
 			cols.append(paint.call(c + Vector3(d.x * r.x, d.y * r.y, d.z * r.z), d, float(i) / rings, float(j) / segs))
+			uvs.append(Vector2(float(i) / rings * PI * r.y, float(j) / segs * TAU * r.x))
 			if skinned:
 				bones.append(maxi(bone, 0)); bones.append(0); bones.append(0); bones.append(0)
 				weights.append(1.0); weights.append(0.0); weights.append(0.0); weights.append(0.0)
@@ -165,6 +173,7 @@ func to_mesh() -> ArrayMesh:
 	arr[Mesh.ARRAY_NORMAL] = norms
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_INDEX] = idx
+	arr[Mesh.ARRAY_TEX_UV] = uvs
 	if skinned:
 		arr[Mesh.ARRAY_BONES] = bones
 		arr[Mesh.ARRAY_WEIGHTS] = weights

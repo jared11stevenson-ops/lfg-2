@@ -16,17 +16,23 @@ var gait_phase := 0.0
 var speed := 0.0             # 0..1 normalized locomotion speed
 var turn := 0.0
 
-func setup(genome: PackedFloat32Array, bp: int, seed_: int = 1) -> Animal3D:
+var lod := 0
+static var LOD_Q := [1.0, 0.5, 0.25]
+
+func setup(genome: PackedFloat32Array, bp: int, seed_: int = 1, lod_: int = 0) -> Animal3D:
+	lod = lod_
 	ph = Phenotype.build(genome, bp)
 	ph["seed"] = seed_
 	return rebuild()
 
 func rebuild() -> Animal3D:
 	if skel: skel.queue_free()
+	Loft.quality = LOD_Q[clampi(lod, 0, 2)]
 	var res: Dictionary
 	match ph["bp"]:
 		Genome.BP.AVIAN: res = Avian3D.build(ph)
 		_: res = Quad3D.build(ph)
+	Loft.quality = 1.0
 	info = res
 	model_height = res["height"]
 	rest = res["rest"]; parent = res["parent"]
@@ -83,22 +89,31 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 	turn = lerpf(turn, turn_rate, clampf(dt * 6.0, 0.0, 1.0))
 	gait_phase += dt * (3.0 + 7.0 * speed) * (1.0 if speed > 0.02 else 0.0)
 	var q := Quad3D
-	var amp := 0.05 + 0.1 * speed
+	var amp := 0.1 + 0.14 * speed
 	var wave := sin(gait_phase)
-	# --- spine: lateral sway + bob; neck/head counter-rotate to keep the gaze steady; tail follows with delay
-	_set_local(q.B_ROOT, Quaternion.IDENTITY, Vector3(0.0, 0.012 * sin(gait_phase * 2.0) * speed + 0.004 * sin(t * 1.6), 0.0))
-	_set_local(q.B_SP0, Quaternion(Vector3.UP, -wave * amp * 0.5 + turn * 0.08))
-	_set_local(q.B_SP1, Quaternion(Vector3.UP, wave * amp * 0.3 + turn * 0.12))
-	_set_local(q.B_SP2, Quaternion(Vector3.UP, wave * amp * 0.45 + turn * 0.1))
-	var breath := 0.012 * sin(t * 2.3)
-	_set_local(q.B_NECK, Quaternion(Vector3.UP, -wave * amp * 0.5 + turn * 0.18) * Quaternion(Vector3.BACK, breath - 0.03 * speed))
-	_set_local(q.B_HEAD, Quaternion(Vector3.UP, -wave * amp * 0.25) * Quaternion(Vector3.BACK, 0.03 * sin(t * 1.1)))
+	var idle := 1.0 - smoothstep(0.0, 0.25, speed)
+	var gallop := smoothstep(0.7, 1.0, speed)
+	# --- spine: lateral undulation + sagittal flex (gallop bounds), bob, shoulder/hip counter-roll
+	var bob := 0.012 + 0.03 * speed
+	_set_local(q.B_ROOT, Quaternion.IDENTITY, Vector3(0.0, bob * absf(sin(gait_phase)) + 0.004 * sin(t * 1.6) * idle, 0.0))
+	var flex := sin(gait_phase * 2.0) * (0.03 + 0.1 * gallop)
+	_set_local(q.B_SP0, Quaternion(Vector3.UP, -wave * amp * 0.55 + turn * 0.1) * Quaternion(Vector3.BACK, flex * 0.7 + 0.02 * sin(t * 1.4) * idle))
+	_set_local(q.B_SP1, Quaternion(Vector3.UP, wave * amp * 0.35 + turn * 0.16) * Quaternion(Vector3.BACK, -flex * 0.4))
+	_set_local(q.B_SP2, Quaternion(Vector3.UP, wave * amp * 0.5 + turn * 0.14) * Quaternion(Vector3.BACK, -flex * 0.6))
+	# --- neck/head: counter-rotate against body sway (gaze stability); idle = slow scanning with pauses + breathing
+	var scan := sin(t * 0.55) * 0.55 * idle * smoothstep(-0.3, 0.5, sin(t * 0.23))
+	var sniff := (0.07 * sin(t * 6.0) * smoothstep(0.6, 0.9, sin(t * 0.37))) * idle
+	var breath := 0.014 * sin(t * 2.3)
+	_set_local(q.B_NECK, Quaternion(Vector3.UP, -wave * amp * 0.55 + turn * 0.28 + scan * 0.5) * Quaternion(Vector3.BACK, breath - 0.05 * speed + sniff))
+	_set_local(q.B_HEAD, Quaternion(Vector3.UP, -wave * amp * 0.3 + scan * 0.6 + turn * 0.12) * Quaternion(Vector3.BACK, 0.05 * sin(t * 1.1) + sniff * 1.5 + 0.04 * speed))
+	# --- tail: follow-through (phase lag down the chain), swings wider with speed/turn
 	for k in 3:
-		var tq := Quaternion(Vector3.UP, sin(gait_phase * 0.9 - 0.9 * (k + 1)) * (0.18 + 0.2 * speed) + sin(t * 1.3 - k) * 0.08 - turn * 0.12)
-		_set_local(q.B_TAIL0 + k, tq * Quaternion(Vector3.BACK, 0.06))
+		var swing := sin(gait_phase * 0.9 - 1.1 * (k + 1)) * (0.2 + 0.3 * speed) + sin(t * 1.3 - k) * 0.1 * (1.0 + idle) - turn * 0.2
+		var lift_t := 0.06 + 0.12 * speed * (1 + k) * 0.5 + 0.04 * sin(t * 0.9 + k) * idle
+		_set_local(q.B_TAIL0 + k, Quaternion(Vector3.UP, swing) * Quaternion(Vector3.BACK, lift_t))
 	# --- legs: diagonal trot; foot path = ellipse (stance slides back, swing lifts and carries forward)
 	var stride: float = 0.1 * (0.5 + 0.8 * speed) * (ph["limb_len"] / ph["L"] * 3.0)
-	var lift := 0.05 + 0.04 * speed
+	var lift := 0.06 + 0.06 * speed
 	var order := [0.0, PI, PI, 0.0]       # FR, FL, HR, HL: diagonal pairs move together
 	for k in 4:
 		var lb: int = q.B_LEG0 + k * 3

@@ -59,6 +59,7 @@ static func _append_surface(mesh: ArrayMesh, l: Loft) -> void:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = l.verts; arr[Mesh.ARRAY_NORMAL] = l.norms; arr[Mesh.ARRAY_COLOR] = l.cols; arr[Mesh.ARRAY_INDEX] = l.idx
+	arr[Mesh.ARRAY_TEX_UV] = l.uvs
 	arr[Mesh.ARRAY_BONES] = l.bones; arr[Mesh.ARRAY_WEIGHTS] = l.weights
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 
@@ -135,12 +136,19 @@ static func _bf_chain(stops: Array, fade: float = 0.12) -> Callable:
 			if w > 0.0: return [[stops[i][1], 1.0]]
 		return [[stops[stops.size() - 1][1], 1.0]]
 
+static func _interp(stops: Array, t: float) -> float:
+	for i in stops.size() - 1:
+		if t <= stops[i + 1][0]:
+			var k: float = (t - stops[i][0]) / maxf(stops[i + 1][0] - stops[i][0], 1e-5)
+			return lerpf(stops[i][1], stops[i + 1][1], smoothstep(0.0, 1.0, k))
+	return stops[stops.size() - 1][1]
+
 ## Returns {mesh: ArrayMesh, ink: Color, height: float, errors: Array, rest: Array, parent: Array, names: Array}
 static func build(ph: Dictionary) -> Dictionary:
 	var L: float = ph["L"]
 	var W: float = ph["W"] / L                      # half-width (relative to body length 1.0)
 	var reptile: bool = ph["bp"] == Genome.BP.REPTILE
-	var leg: float = clampf(ph["limb_len"] / L * 0.8, 0.09, 0.3)
+	var leg: float = clampf(ph["limb_len"] / L * 1.0, 0.09, 0.36)
 	if reptile: leg *= 0.5
 	var bh: float = W * (1.0 if not reptile else 0.7)   # half height of torso
 	var clear: float = leg * 0.55                        # belly clearance
@@ -161,15 +169,14 @@ static func build(ph: Dictionary) -> Dictionary:
 		var t := 0.5 - 0.5 * cos(PI * float(i) / (N - 1))
 		tp.append(Vector3(lerpf(TX0, TX1, t), H + bh * 0.16 * sin(t * PI) + (bh * 0.1 * t), 0))
 	var tr: Array = []; var tsq: Array = []; var toff: Array = []
+	var stops := [[0.0, 0.0], [0.05, 0.5], [0.18, 0.97], [0.46, 0.91], [0.72, 1.02], [1.0, 0.88]]     # hips -> waist -> ribcage -> chest
 	for i in N:
 		var t := 0.5 - 0.5 * cos(PI * float(i) / (N - 1))
-		var prof: float
-		if t < 0.5: prof = pow(sin(t * PI), 0.62)
-		else: prof = 1.0 - 0.15 * (t - 0.5) * 2.0       # no front taper: the torso end is buried inside the head
-		var a := W * prof * (1.0 + 0.1 * (1.0 - t))
-		var b := bh * prof * (1.0 + 0.06 * (1.0 - t))
-		if i == 0: a = maxf(a, 0.003); b = maxf(b, 0.003)
-		tr.append(Vector2(maxf(a, 0.003), maxf(b, 0.003))); tsq.append(2.0); toff.append(-bh * 0.1 * prof)
+		var prof := _interp(stops, t)
+		var a := W * prof * (1.0 + 0.06 * (1.0 - t))
+		var b := bh * prof * (1.0 + 0.04 * (1.0 - t)) * (1.0 if t > 0.1 else 1.0)
+		tr.append(Vector2(maxf(a, 0.003), maxf(b, 0.003))); tsq.append(2.0)
+		toff.append(-bh * 0.1 * prof + bh * 0.07 * exp(-pow((t - 0.72) / 0.14, 2.0)))       # sagging belly, raised withers
 	var tsplit0 := (-0.1 * st - TX0) / (TX1 - TX0); var tsplit1 := (0.08 - TX0) / (TX1 - TX0)
 	m.add(tp, tr, _paint(ph, "torso"), 24, tsq, toff, Vector3.UP, _bf_chain([[0.0, B_SP0], [tsplit0, B_SP1], [tsplit1, B_SP2]], 0.14))
 	# ---------------------------------------------------------------- head, blended into the shoulders
@@ -207,21 +214,21 @@ static func build(ph: Dictionary) -> Dictionary:
 			return c
 	# nose pad (heart-ish: wide, slightly flat) with two nostrils
 	m.add_sphere(nose_p + Vector3(hr * 0.02, hr * 0.03, 0), Vector3(hr * 0.24, hr * 0.17, hr * 0.27), hard.call(Color(0.2, 0.12, 0.14).lerp(ph["pal"]["accent"], 0.15)), 10, 14, B_HEAD)
-	for s2 in [-1, 1]:
+	for s2 in ([-1, 1] if Loft.quality >= 0.7 else []):
 		m.add_sphere(nose_p + Vector3(hr * 0.2, hr * 0.03, s2 * hr * 0.1), Vector3(hr * 0.06, hr * 0.045, hr * 0.07), hard.call(Color(0.03, 0.02, 0.03)), 6, 8, B_HEAD)
 	# muzzle volume: whisker pads + cheek puffs (the bulge that makes a rodent/lagomorph face read as a face)
-	for s2 in [-1, 1]:
+	for s2 in ([-1, 1] if Loft.quality >= 0.5 else []):
 		var pad := nose_p + Vector3(-hr * 0.55, -hr * 0.16, s2 * hr * 0.3)
 		m.add_sphere(pad, Vector3(hr * 0.4, hr * 0.3, hr * 0.3), _paint(ph, "head"), 10, 14, B_HEAD)
 	m.add_sphere(nose_p + Vector3(-hr * 0.5, -hr * 0.42, 0.0), Vector3(hr * 0.42, hr * 0.2, hr * 0.38), _paint(ph, "head").call(Vector3(0, -1, 0), Vector3(0, -1, 0), 0.0, 0.0) if false else _belly_paint(ph), 8, 12, B_HEAD)   # chin
 	# mouth line: a thin dark curve from under the nose, splitting and sweeping back along each side
-	for s2 in [-1, 1]:
+	for s2 in ([-1, 1] if Loft.quality >= 0.7 else []):
 		var mp0 := nose_p + Vector3(-hr * 0.05, -hr * 0.2, s2 * hr * 0.02)
 		var mp1 := nose_p + Vector3(-hr * 0.35, -hr * 0.3, s2 * hr * 0.26)
 		var mp2 := nose_p + Vector3(-hr * 0.8, -hr * 0.25, s2 * hr * 0.42)
 		m.add([mp0, mp1, mp2], [Vector2(hr * 0.022, hr * 0.022), Vector2(hr * 0.026, hr * 0.026), Vector2(hr * 0.014, hr * 0.014)], hard.call(dk), 6, [], [], Vector3.UP, _bf_const(B_HEAD))
 	# eyes: socket (dark rim), eyeball, upper lid -> an actual expressive eye instead of a dot
-	var er_: float = hr * (0.13 + 0.07 * ph["eye_size"])
+	var er_: float = hr * (0.17 + 0.08 * ph["eye_size"])
 	var ei := int((hp.size() - 1) * 0.55)               # station whose true cross-section we sit the eye on
 	var ecen: Vector3 = hp[ei]
 	var ea: float = hrad[ei].x; var eb_: float = hrad[ei].y
@@ -231,9 +238,9 @@ static func build(ph: Dictionary) -> Dictionary:
 		var outn := Vector3(0.12, sin(ang) / maxf(eb_, 0.001), s2 * cos(ang) / maxf(ea, 0.001)).normalized()
 		var look := outn
 		var ec: Vector3 = surf + outn * er_ * 0.05
-		m.add_sphere(surf - outn * er_ * 0.55, Vector3.ONE * er_ * 1.12, hard.call(ph["pal"]["dark"].darkened(0.35)), 10, 14, B_HEAD)   # socket: only a thin rim shows
+		if Loft.quality >= 0.5: m.add_sphere(surf - outn * er_ * 0.55, Vector3.ONE * er_ * 1.12, hard.call(ph["pal"]["dark"].darkened(0.35)), 10, 14, B_HEAD)   # socket: only a thin rim shows
 		m.add_sphere(ec, Vector3.ONE * er_, _eye_paint(ph, look), 14, 18, B_HEAD)
-		m.add_sphere(ec + Vector3(-er_ * 0.08, er_ * 0.74, 0) + outn * er_ * 0.06, Vector3(er_ * 1.0, er_ * 0.36, er_ * 1.0), _paint(ph, "head"), 8, 14, B_HEAD)   # upper lid (fur) frames the eye
+		if Loft.quality >= 0.5: m.add_sphere(ec + Vector3(-er_ * 0.08, er_ * 1.02, 0) + outn * er_ * 0.0, Vector3(er_ * 1.0, er_ * 0.3, er_ * 1.0), _paint(ph, "head"), 8, 14, B_HEAD)   # raised upper lid: alert, not sleepy
 	# ears: rounded cups (vole/mole) to tall blades (hare) - size and roundness from the ear gene
 	var er: float = ph["ear"]
 	for s in [-1, 1]:
@@ -253,8 +260,8 @@ static func build(ph: Dictionary) -> Dictionary:
 		var erad2: Array = []
 		for r_ in erad: erad2.append(Vector2(r_.x * 0.66, r_.y * 0.6))
 		m.add(ep2, erad2, _paint(ph, "ear_in"), 12, [], [], Vector3(1, 0, 0), _bf_const(B_HEAD), false, true)
-	# ---------------------------------------------------------------- legs: haunch/shoulder mass + tapered limb
-	var lr: float = clampf(ph["limb_w"] / L * 1.15, 0.02, 0.05) * (1.0 + 0.35 * ph["armor"])
+	# ---------------------------------------------------------------- legs: thigh -> knee -> shin -> hock/wrist -> slender metatarsus -> paw
+	var lr: float = clampf(ph["limb_w"] / L * 0.95, 0.017, 0.04) * (1.0 + 0.35 * ph["armor"])
 	var legs := [[0.1, 1], [0.1, -1], [-0.18 * st, 1], [-0.18 * st, -1]]
 	for k in 4:
 		var hx: float = legs[k][0]; var s: int = legs[k][1]
@@ -265,31 +272,36 @@ static func build(ph: Dictionary) -> Dictionary:
 		if reptile:
 			pts = [hip, hip + Vector3(0, -leg * 0.1, s * leg * 0.9), hip + Vector3(0.02, -leg * 0.7, s * leg * 1.15), Vector3(hx + 0.07, 0.012, zz + s * leg * 1.2)]
 		elif front:
-			pts = [hip + Vector3(0, -bh * 0.15, 0), hip + Vector3(-0.012, -bh * 0.55, 0), Vector3(hx - 0.035, clear + leg * 0.3, zz + s * 0.006), Vector3(hx + 0.0, clear * 0.5 + leg * 0.08, zz + s * 0.006), Vector3(hx + 0.035, 0.014, zz + s * 0.006), Vector3(hx + 0.085, 0.01, zz + s * 0.006)]
+			pts = [hip + Vector3(0, -bh * 0.15, 0), hip + Vector3(-0.012, -bh * 0.55, 0), Vector3(hx - 0.04, clear + leg * 0.46, zz + s * 0.006), Vector3(hx + 0.012, clear * 0.35 + leg * 0.15, zz + s * 0.006), Vector3(hx + 0.03, 0.016, zz + s * 0.006), Vector3(hx + 0.09, 0.01, zz + s * 0.006)]
 		else:
-			pts = [hip + Vector3(0.0, -bh * 0.15, 0), hip + Vector3(0.02, -bh * 0.6, 0), Vector3(hx + 0.045, clear + leg * 0.28, zz + s * 0.006), Vector3(hx - 0.05, clear * 0.5 + leg * 0.1, zz + s * 0.006), Vector3(hx - 0.02, 0.014, zz + s * 0.006), Vector3(hx + 0.065, 0.01, zz + s * 0.006)]
-		var lp: Array = Loft.curve(pts, 14, true)
+			pts = [hip + Vector3(0.0, -bh * 0.15, 0), hip + Vector3(0.025, -bh * 0.6, 0), Vector3(hx + 0.065, clear + leg * 0.5, zz + s * 0.006), Vector3(hx - 0.055, clear * 0.4 + leg * 0.2, zz + s * 0.006), Vector3(hx - 0.03, 0.016, zz + s * 0.006), Vector3(hx + 0.06, 0.01, zz + s * 0.006)]
+		var lp: Array = Loft.curve(pts, 16, true)
 		var lrad: Array = []; var lsq: Array = []
 		for i in lp.size():
 			var t := float(i) / (lp.size() - 1)
-			var drum := (1.0 - smoothstep(0.0, 0.55, t))
-			var thick: float = lr * (1.0 + (0.55 * ph["burrow"] if front else 0.0)) * lerpf(1.5, 0.62, smoothstep(0.0, 0.8, t)) + (W * (0.34 if not front else 0.26) * drum * drum if not reptile else 0.0)
-			var paw := smoothstep(0.74, 0.92, t)
-			var domed := pow(clampf(t / 0.2, 0.02, 1.0), 0.55)      # rounded top: the limb starts as a dome buried in the body
-			lrad.append(Vector2(thick * (1.0 + 0.55 * paw) * domed, thick * (1.0 - 0.5 * paw) * domed))
+			var taper := lerpf(1.45, 0.5, smoothstep(0.0, 0.7, t))            # slender lower leg
+			var knee_b := 0.28 * exp(-pow((t - 0.42) / 0.07, 2.0))              # knee / elbow
+			var hock_b := 0.4 * exp(-pow((t - 0.64) / 0.06, 2.0))               # hock / wrist
+			var thick: float = lr * (1.0 + (0.5 * ph["burrow"] if front else 0.0)) * (taper + knee_b + hock_b)
+			var drum := 1.0 - smoothstep(0.0, 0.5, t)
+			thick += (W * (0.3 if not front else 0.22) * drum * drum) if not reptile else 0.0
+			var paw := smoothstep(0.82, 0.95, t)
+			var domed := pow(clampf(t / 0.16, 0.02, 1.0), 0.55)
+			lrad.append(Vector2(thick * (1.0 + 0.7 * paw) * domed, thick * (1.0 - 0.45 * paw) * domed))
 			lsq.append(2.0)
 		lrad[lrad.size() - 1] = lrad[lrad.size() - 1] * 0.3
 		var lb: int = B_LEG0 + k * 3
 		var anchor_bone: int = B_SP2 if front else B_SP0
-		rest[lb] = lp[0] if false else hip
-		rest[lb + 1] = pts[maxi(pts.size() - 3, 1)] if not reptile else pts[1]
+		rest[lb] = hip
+		rest[lb + 1] = pts[maxi(pts.size() - 4, 1)] if not reptile else pts[1]
 		rest[lb + 2] = pts[pts.size() - 2]
 		m.add(lp, lrad, _paint(ph, "leg"), 14, lsq, [], Vector3.UP, _leg_bf(anchor_bone, lb))
 		var toe: Vector3 = lp[lp.size() - 1]
-		var cl: float = 0.01 + (0.07 if front else 0.03) * ph["burrow"]
-		for c in 3:
-			var off := (c - 1) * lr * 0.62
-			m.add([toe + Vector3(-0.004, 0.003, off), toe + Vector3(cl * 0.9, 0.0, off * 1.2)], [Vector2(lr * 0.2, lr * 0.16), Vector2(lr * 0.02, lr * 0.02)], _paint(ph, "claw"), 6, [], [], Vector3.UP, _bf_const(lb + 2))
+		if Loft.quality >= 0.5:
+			var cl: float = 0.01 + (0.07 if front else 0.03) * ph["burrow"]
+			for c in 3:
+				var off := (c - 1) * lr * 0.62
+				m.add([toe + Vector3(-0.004, 0.003, off), toe + Vector3(cl * 0.9, 0.0, off * 1.2)], [Vector2(lr * 0.2, lr * 0.16), Vector2(lr * 0.02, lr * 0.02)], _paint(ph, "claw"), 6, [], [], Vector3.UP, _bf_const(lb + 2))
 	# ---------------------------------------------------------------- tail
 	var tl: float = clampf(ph["tail_len"] / L, 0.08, 0.9)
 	var rump := Vector3(TX0 + 0.03, H + bh * 0.02, 0)
@@ -314,7 +326,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	rest[B_TAIL0] = tail_pts[0]; rest[B_TAIL1] = tail_pts[tail_pts.size() / 3]; rest[B_TAIL2] = tail_pts[2 * tail_pts.size() / 3]
 	m.add(tail_pts, trad, _paint(ph, "tail"), 14, [], [], Vector3.UP, _bf_chain([[0.0, B_TAIL0], [0.33, B_TAIL1], [0.66, B_TAIL2]], 0.12))
 	# ---------------------------------------------------------------- whiskers (rooted on the whisker pads, un-outlined)
-	if ph["snout"] > 0.2 and not reptile:
+	if ph["snout"] > 0.2 and not reptile and Loft.quality >= 0.5:
 		for s in [-1, 1]:
 			for w in 3:
 				var o := nose_p + Vector3(-hr * 0.55 + hr * 0.07 * (w % 2), hr * (-0.04 - 0.08 * w), s * hr * 0.5)
