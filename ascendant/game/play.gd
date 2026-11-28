@@ -100,6 +100,23 @@ func _found_bloodline(arch_id: String) -> void:
 	cam.position = c.position
 	_set_player_cam()
 
+## Multiplayer/server use: create a mortal individual for a joining player without making it THE local player.
+func spawn_player_critter(arch_id: String) -> Critter:
+	var best_r := -1; var best_sp := -1; var best_n := 0.0
+	for r in EcoSim.RW * EcoSim.RH:
+		for d in sim.pops[r]:
+			if sim.species[d["sp"]]["arch"] == arch_id and d["n"] > best_n and sim.water[r] < 0.5: best_n = d["n"]; best_r = r; best_sp = d["sp"]
+	if best_r < 0:
+		for r in EcoSim.RW * EcoSim.RH:
+			for d in sim.pops[r]:
+				if d["n"] > best_n and sim.water[r] < 0.6: best_n = d["n"]; best_r = r; best_sp = d["sp"]
+	var d0: Dictionary
+	for d in sim.pops[best_r]:
+		if d["sp"] == best_sp: d0 = d
+	var c := _make_critter(d0["g"].duplicate(), sim.species[best_sp]["bp"], best_sp, world.region_center(best_r), 0.45)
+	c.is_player = true
+	return c
+
 func _set_player_cam() -> void:
 	var L: float = player.ph["L"]
 	var z := clampf(90.0 / L, 0.9, 2.2)

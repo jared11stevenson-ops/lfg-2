@@ -46,3 +46,6 @@ Civilizations emerged in 5/5 worlds at ~year 100. Civ species per world: Ash Roo
 ## Tick 7
 - tools/gen_validate.gd (run via tools/shot.sh): 7 body plans x 8 random genomes = 56/56 deterministic (pixel-identical), bounded, non-degenerate (docs/validation/creature_gen.json). Validates STRUCTURE, not beauty; no negative control yet. Runtime: invalid phenotypes are repaired at spawn (test_invalid_body_is_repaired_at_spawn).
 - Keeper critique top actions still open: mammals read as lizards, UI text clipping on world cards, grey biome contrast, uniform ringed eyes, civ camera framing.
+
+## Tick 9: multiplayer prototype (see docs/MULTIPLAYER.md)
+Real 3-process test passes (server + 2 clients, PvP kill attributed server-side). Gaps: graphical client, persistence, PvP rules/laws/safe zones, per-player spawn bubbles, auth.
