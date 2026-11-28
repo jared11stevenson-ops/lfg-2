@@ -6,7 +6,7 @@ extends RefCounted
 
 const RW := 32
 const RH := 32
-const MASS_BP := [1.0, 0.35, 0.03, 0.006, 0.12, 0.5, 0.4]
+const MASS_BP := [1.0, 0.35, 0.03, 0.006, 0.12, 0.5, 0.4, 0.25, 0.05, 0.3]
 const GI := {}  # filled lazily
 
 var seed_: int = 1
@@ -82,8 +82,10 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 
 func _habitable_for(bp: int, tmpl: Dictionary, r: int) -> bool:
 	var w := water[r]
-	var aquatic: bool = bp == Genome.BP.FISH
+	var aquatic: bool = Genome.aquatic_bp(bp)
+	if bp == Genome.BP.CRUST: return w > 0.6         # deep-sea crabs live on the deep floor only
 	if aquatic: return w > 0.35
+	if bp == Genome.BP.MOLLUSC: return w < 0.8 and (moist[r] > 0.3 or w > 0.15)
 	if w > 0.92: return false
 	if bp == Genome.BP.AMPHIB: return w > 0.15 or moist[r] > 0.5
 	return true
@@ -185,8 +187,8 @@ func _step_region(r: int, sphase: float) -> void:
 			# aquatic/terrestrial separation
 			var aq_i := T(gi, "aqua"); var aq_j := T(gj, "aqua")
 			var overlap := 1.0 - absf(aq_i - aq_j) * 0.8
-			if bps[j] == Genome.BP.FISH and bps[i] != Genome.BP.FISH and aq_i < 0.5: overlap *= 0.4
-			if bps[i] == Genome.BP.FISH and bps[j] != Genome.BP.FISH: overlap *= 0.6
+			if Genome.aquatic_bp(bps[j]) and not Genome.aquatic_bp(bps[i]) and aq_i < 0.5: overlap *= 0.4
+			if Genome.aquatic_bp(bps[i]) and not Genome.aquatic_bp(bps[j]): overlap *= 0.6
 			var w := E[j] * s * maxf(overlap, 0.05)
 			wts[j] = w; elig += w
 		if elig <= 0.0: continue
@@ -220,7 +222,7 @@ func _step_region(r: int, sphase: float) -> void:
 		var tt := temp[r] + sphase * 0.12 * season_amp[r]
 		var stress := maxf(0.0, tt - 0.5) * (1.0 - T(g, "heat")) + maxf(0.0, 0.5 - tt) * (1.0 - T(g, "cold"))
 		var aqs := 0.0
-		if bps[i] == Genome.BP.FISH: aqs = 0.0 if water[r] > 0.35 else 1.0
+		if Genome.aquatic_bp(bps[i]): aqs = 0.0 if water[r] > 0.35 else 1.0
 		else: aqs = maxf(0.0, water[r] - 0.7) * (1.0 - T(g, "aqua")) * 1.2 + maxf(0.0, 0.25 - water[r]) * T(g, "aqua") * 0.4
 		if bps[i] == Genome.BP.AMPHIB: aqs += maxf(0.0, 0.3 - moist[r]) * 0.8
 		var mort := 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.5 + stress * 0.25 + aqs * 0.25
@@ -244,9 +246,9 @@ func fitness(g: PackedFloat32Array, bp: int, c: Dictionary) -> float:
 	var tt: float = c["temp"]
 	f -= (maxf(0.0, tt - 0.5) * (1.0 - T(g, "heat")) + maxf(0.0, 0.5 - tt) * (1.0 - T(g, "cold"))) * 1.4
 	var w: float = c["water"]
-	if bp != Genome.BP.FISH:
+	if not Genome.aquatic_bp(bp):
 		f += (w - 0.35) * (T(g, "aqua") - 0.4) * 0.9
-	f -= T(g, "aqua") * 0.08 * (1.0 - w) if bp != Genome.BP.FISH else 0.0
+	f -= T(g, "aqua") * 0.08 * (1.0 - w) if not Genome.aquatic_bp(bp) else 0.0
 	var cr := T(g, "carniv")
 	var size := T(g, "size")
 	# foraging
@@ -348,7 +350,7 @@ func _migrate() -> void:
 				if not in_bounds(nx, ny): continue
 				var nr := idx(nx, ny)
 				if not _habitable_for(bp, {}, nr): continue
-				if bp != Genome.BP.FISH and T(g, "aqua") < 0.5 and bp != Genome.BP.AVIAN and water[nr] > 0.8: continue
+				if not Genome.aquatic_bp(bp) and T(g, "aqua") < 0.5 and bp != Genome.BP.AVIAN and water[nr] > 0.8: continue
 				var sc := plant[nr] / maxf(plant_k[nr], 1.0) + rng.randf() * 0.4
 				if sc > bests: bests = sc; best = nr
 			if best >= 0 and rng.randf() < mob and d["n"] > 3.0:

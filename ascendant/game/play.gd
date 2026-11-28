@@ -125,8 +125,8 @@ func _set_player_cam() -> void:
 func _make_critter(g: PackedFloat32Array, bp: int, sp: int, pos: Vector2, age_frac: float = -1.0) -> Critter:
 	var c := Critter.new()
 	c.setup(g, bp, sp, sim.species[sp]["name"], world, age_frac)
-	c.position = world.random_land_near(pos, 120.0, rng, bp == Genome.BP.FISH)
-	if bp == Genome.BP.FISH and not world.is_water(c.position): c.position = pos
+	c.position = world.random_land_near(pos, 120.0, rng, Genome.aquatic_bp(bp))
+	if Genome.aquatic_bp(bp) and not world.is_water(c.position): c.position = pos
 	world.add_child(c)
 	critters.append(c)
 	c.died.connect(_on_died)
@@ -494,7 +494,7 @@ func _spawn_around(initial: bool) -> void:
 					Genome.constrain(g, bp)
 					var c := _make_critter(g, bp, d["sp"], world.region_center(r), -1.0)
 					c.civ_id = d.get("civ", -1)
-					c.position = world.random_land_near(world.region_center(r), 120.0, rng, bp == Genome.BP.FISH)
+					c.position = world.random_land_near(world.region_center(r), 120.0, rng, Genome.aquatic_bp(bp))
 					cur += 1
 					if is_instance_valid(player) and c.position.distance_to(player.position) < 260.0 and not backdrop:
 						c.position += (c.position - player.position).normalized() * 260.0

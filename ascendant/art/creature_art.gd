@@ -25,6 +25,9 @@ static func draw(item: CanvasItem, ph: Dictionary, pose: Dictionary) -> void:
 		Genome.BP.AVIAN: _avian(item, rid, under, over, ph, pose)
 		Genome.BP.AMPHIB: _amphib(item, rid, under, over, ph, pose)
 		Genome.BP.FISH: _fish(item, rid, under, over, ph, pose)
+		Genome.BP.MEDUSA: _medusa(item, rid, under, over, ph, pose)
+		Genome.BP.MOLLUSC: _mollusc(item, rid, under, over, ph, pose)
+		Genome.BP.CRUST: _crust(item, rid, under, over, ph, pose)
 	if pose.get("hurt", 0.0) > 0.01:
 		var hh: float = pose["hurt"]
 		var r: float = ph["L"] * 0.5
@@ -625,3 +628,167 @@ static func _fish(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch,
 	for s in [-1, 1]:
 		_eye(eb, item, spl[3] + Vector2(0, s * wl[3] * 0.6), maxf(W * 0.28, 2.0) * (0.6 + 0.5 * ph["eye_size"]), pal, rot)
 	eb.flush(rid)
+
+
+## Jellyfish: translucent pulsing bell (jet on the contraction), trailing oral arms and fine tentacles.
+static func _medusa(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch, ph: Dictionary, pose: Dictionary) -> void:
+	var pal: Dictionary = ph["pal"]
+	var rot: float = pose.get("rot", 0.0)
+	var L: float = ph["L"]
+	var t: float = pose.get("t", 0.0)
+	var spd: float = pose.get("spd", 0.0)
+	var ink: Color = pal["ink"]
+	var lw := _line_w(ph)
+	var pulse := sin(t * (2.2 + 3.0 * spd) * 1.6)            # 1 = contracted
+	var R := L * 0.3 * (1.0 - 0.14 * pulse)
+	var Ry := L * 0.3 * (1.0 + 0.18 * pulse)
+	var glass: Color = pal["belly"].lerp(Color(0.85, 0.92, 1.0), 0.45)
+	glass.a = 0.78
+	var tent_n := 9
+	var tl: float = ph["tail_len"] * 1.1
+	# tentacles first (behind the bell): thin trailing curves with a travelling wave
+	for i in tent_n:
+		var u := float(i) / (tent_n - 1) * 2.0 - 1.0
+		var pts := PackedVector2Array()
+		for k in 8:
+			var f := float(k) / 7.0
+			pts.append(Vector2(-R * 0.5 - f * tl * (0.8 + 0.2 * hsh(ph.get("seed", 1), i)), u * Ry * (0.85 + 0.6 * f) + sin(t * 3.0 - f * 5.0 + i) * L * 0.035 * f))
+		var tc: Color = pal["accent"]; tc.a = 0.55
+		item.draw_polyline(pts, tc, maxf(lw * 0.6, 0.8), true)
+	# oral arms: 4 frilled ribbons
+	for i in 4:
+		var u := (i - 1.5) * 0.35
+		var pts := PackedVector2Array()
+		for k in 6:
+			var f := float(k) / 5.0
+			pts.append(Vector2(-R * 0.2 - f * tl * 0.45, u * Ry * 0.5 + sin(t * 2.4 - f * 4.0 + i * 1.3) * L * 0.04 * f))
+		var ac: Color = pal["base"].lerp(pal["accent"], 0.5); ac.a = 0.7
+		item.draw_polyline(pts, ac, maxf(lw * 2.0, 2.0), true)
+	# bell
+	Ink.dome(over, Vector2.ZERO, R, Ry, 0.0, glass, rot, 24, _pattern_fn_dome(ph))
+	over.flush(rid)
+	Ink.dome_outline(item, Vector2.ZERO, R, Ry, 0.0, Color(ink.r, ink.g, ink.b, 0.55), lw * 0.9)
+	# radial canals + gonad ring: what makes it read as a moon jelly from above
+	var cc: Color = pal["accent"]; cc.a = 0.5
+	for i in 8:
+		var a := TAU * i / 8.0
+		item.draw_line(Vector2.ZERO, Vector2(cos(a) * R * 0.9, sin(a) * Ry * 0.9), cc, 1.0, true)
+	for i in 4:
+		var a := TAU * (i + 0.5) / 4.0
+		var gc: Color = pal["accent"].lightened(0.1); gc.a = 0.7
+		item.draw_circle(Vector2(cos(a) * R * 0.38, sin(a) * Ry * 0.38), R * 0.14, gc)
+	item.draw_arc(Vector2.ZERO, R * 0.97, 0.0, TAU, 28, Color(1, 1, 1, 0.25), 1.5, true)
+
+static func _pattern_fn_dome(ph: Dictionary) -> Callable:
+	return Callable()
+
+## Snail: soft foot that stretches/contracts, retractable eyestalks, spiral shell on the back.
+static func _mollusc(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch, ph: Dictionary, pose: Dictionary) -> void:
+	var pal: Dictionary = ph["pal"]
+	var rot: float = pose.get("rot", 0.0)
+	var L: float = ph["L"]
+	var t: float = pose.get("t", 0.0)
+	var phase: float = pose.get("phase", 0.0)
+	var spd: float = pose.get("spd", 0.0)
+	var ink: Color = pal["ink"]
+	var lw := _line_w(ph)
+	var N := 10
+	var spine := PackedVector2Array(); var widths := PackedFloat32Array()
+	var W: float = ph["W"] * 0.75
+	for i in N:
+		var f := float(i) / (N - 1)
+		# pedal wave: the foot rides a slow muscular ripple, strongest when moving
+		var wave := sin(f * 7.0 - phase * 0.6) * W * 0.12 * (0.2 + spd)
+		spine.append(Vector2(L * (0.5 - f * 0.95) + wave, 0))
+		widths.append(maxf(W * (0.2 + 0.8 * pow(sin(clampf(f * 0.9 + 0.08, 0.0, 1.0) * PI), 0.7)) * (1.0 - 0.5 * f * f), 0.8))
+	var spl := Ink.smooth(Array(spine), 3)
+	var wl := PackedFloat32Array()
+	for i in spl.size():
+		var f := float(i) / (spl.size() - 1) * (N - 1)
+		var i0 := int(f); var i1 := mini(i0 + 1, N - 1)
+		wl.append(lerpf(widths[i0], widths[i1], f - i0))
+	var skin: Color = pal["belly"].lerp(pal["base"], 0.4)
+	var body := Ink.strip(over, spl, wl, skin, rot, Color(0, 0, 0, 0), Callable(), 4)
+	over.flush(rid)
+	Ink.outline_poly(item, body["left"], body["right"], ink, lw)
+	# eyestalks (retract when the shell-withdraw buff is active -> pose["hurt"] also tucks them)
+	var tuck := clampf(pose.get("hurt", 0.0) * 2.0, 0.0, 1.0)
+	var hp := spl[0]
+	for s in [-1, 1]:
+		var base_p := hp + Vector2(-W * 0.2, s * W * 0.35)
+		var tip := base_p + Vector2(L * 0.12 * (1.0 - tuck), s * L * 0.08 * (1.0 - tuck) + sin(t * 1.3 + s) * L * 0.012)
+		item.draw_line(base_p, tip, skin.darkened(0.15), maxf(W * 0.12, 1.4), true)
+		var eb := Ink.Batch.new()
+		_eye(eb, item, tip, maxf(W * 0.14, 1.5), pal, rot)
+		eb.flush(rid)
+	# spiral shell
+	var sc := spl[int(spl.size() * 0.55)] + Vector2(0, 0)
+	var SR := L * 0.27
+	Ink.dome(over, sc, SR, SR * 0.95, 0.0, pal["accent"].lerp(pal["base"], 0.3).darkened(0.05), rot, 22)
+	over.flush(rid)
+	Ink.dome_outline(item, sc, SR, SR * 0.95, 0.0, ink, lw * 1.2)
+	var spiral := PackedVector2Array()
+	for k in 40:
+		var a := float(k) / 39.0 * TAU * 2.6
+		var rr := SR * 0.92 * (1.0 - float(k) / 39.0 * 0.92)
+		spiral.append(sc + Vector2(cos(a) * rr * 0.98, sin(a) * rr * 0.93))
+	item.draw_polyline(spiral, Color(ink.r, ink.g, ink.b, 0.7), lw * 0.9, true)
+	var shine := Color(1, 1, 1, 0.3)
+	item.draw_arc(sc, SR * 0.7, -2.3, -1.0, 8, shine, 1.8, true)
+
+## Deep-sea crab: broad pale carapace, two crusher claws, three jointed leg pairs, eyestalks.
+static func _crust(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch, ph: Dictionary, pose: Dictionary) -> void:
+	var pal: Dictionary = ph["pal"]
+	var rot: float = pose.get("rot", 0.0)
+	var L: float = ph["L"]
+	var t: float = pose.get("t", 0.0)
+	var phase: float = pose.get("phase", 0.0)
+	var spd: float = pose.get("spd", 0.0)
+	var ink: Color = pal["ink"]
+	var lw := _line_w(ph)
+	var body_w: float = L * 0.3; var body_l: float = L * 0.26
+	var leg_l := L * 0.3
+	# legs: 3 per side, alternating metachronal wave; crabs scuttle (stride is lateral-ish, drawn as in/out swing)
+	for s in [-1, 1]:
+		for k in 3:
+			var hip := Vector2(body_l * (0.35 - k * 0.38), s * body_w * 0.8)
+			var ph_ := phase * 0.8 + k * 1.1 + (PI if s > 0 else 0.0)
+			var swing := sin(ph_) * leg_l * 0.35 * (0.1 + spd)
+			var lift := maxf(cos(ph_), 0.0) * leg_l * 0.15 * spd
+			var foot := hip + Vector2((k - 1) * L * 0.07 + swing, s * (leg_l * 1.15 + lift))
+			var knee := _ik(hip, foot, leg_l * 0.7, leg_l * 0.7, float(s)) 
+			var lc: Color = pal["dark"].lerp(pal["base"], 0.45)
+			item.draw_polyline(PackedVector2Array([hip, knee, foot]), ink, maxf(lw * 3.2, 3.2), true)
+			item.draw_polyline(PackedVector2Array([hip, knee, foot]), lc, maxf(lw * 2.0, 2.0), true)
+	# claws: upper arm + big crusher (one larger, like real crabs, chosen deterministically)
+	for s in [-1, 1]:
+		var big := 1.0 if (int(ph.get("seed", 1)) % 2 == 0) == (s > 0) else 0.7
+		var sh := Vector2(body_l * 0.85, s * body_w * 0.55)
+		var snap := sin(t * 2.0 + s) * 0.08 + (0.3 * maxf(sin(phase), 0.0) * spd)
+		var elbow := sh + Vector2(L * 0.2, s * L * 0.2)
+		var hand := elbow + Vector2(L * 0.12, s * L * -0.02)
+		item.draw_line(sh, elbow, ink, maxf(lw * 3.6, 3.6), true)
+		item.draw_line(sh, elbow, pal["base"].darkened(0.1), maxf(lw * 2.3, 2.3), true)
+		var cr := L * 0.09 * big
+		for jaw in [-1, 1]:
+			var tip := hand + Vector2(cr * 2.0, jaw * (cr * 0.7 - snap * cr * 2.5) + s * 0.0)
+			var pts := PackedVector2Array([hand + Vector2(0, jaw * cr * 0.2), hand + Vector2(cr * 0.9, jaw * cr), tip])
+			item.draw_colored_polygon(pts, pal["accent"].darkened(0.1))
+			item.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[0]]), ink, lw, true)
+		item.draw_circle(hand, cr * 0.95, pal["accent"])
+		item.draw_arc(hand, cr * 0.95, 0.0, TAU, 14, ink, lw, true)
+	# carapace
+	Ink.dome(over, Vector2.ZERO, body_l * 1.15, body_w, 0.0, pal["base"], rot, 24)
+	over.flush(rid)
+	Ink.dome_outline(item, Vector2.ZERO, body_l * 1.15, body_w, 0.0, ink, lw * 1.4)
+	var ridge := Color(pal["dark"].r, pal["dark"].g, pal["dark"].b, 0.5)
+	item.draw_arc(Vector2(-body_l * 0.1, 0), body_w * 0.6, -0.9, 0.9, 10, ridge, 1.6, true)
+	item.draw_arc(Vector2(body_l * 0.2, 0), body_w * 0.35, -1.0, 1.0, 10, ridge, 1.3, true)
+	# eyestalks (deep-sea crabs: small, pale eyes)
+	for s in [-1, 1]:
+		var base_p := Vector2(body_l * 1.0, s * body_w * 0.28)
+		var tip := base_p + Vector2(L * 0.05, s * L * 0.04)
+		item.draw_line(base_p, tip, ink, maxf(lw * 2.0, 2.0), true)
+		var eb := Ink.Batch.new()
+		_eye(eb, item, tip, maxf(L * 0.025 * (0.6 + 0.8 * ph["eye_size"]), 1.5), pal, rot)
+		eb.flush(rid)

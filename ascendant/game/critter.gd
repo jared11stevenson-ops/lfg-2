@@ -89,7 +89,7 @@ func max_speed() -> float:
 	if flying: s *= 1.5
 	elif world.is_water(position):
 		s *= 1.25 if ph["swims"] else (0.4 if not flying else 1.0)
-	elif ph["bp"] == Genome.BP.FISH: s *= 0.2
+	elif Genome.aquatic_bp(ph["bp"]): s *= 0.2
 	if stun > 0.0: s *= 0.25
 	if burrowed: s *= 0.6
 	if energy < 0.15: s *= 0.6
@@ -164,7 +164,10 @@ func ability_name() -> String:
 	if ph["secrete"] > 0.5 and bp == Genome.BP.ARACH: return "Silk shot"
 	if bp == Genome.BP.AMPHIB: return "Tongue lash"
 	if ph["digs"]: return "Burrow ambush"
-	if bp == Genome.BP.FISH: return "Tail burst"
+	if bp == Genome.BP.MEDUSA: return "Stinging pulse"
+	if bp == Genome.BP.MOLLUSC: return "Shell withdraw"
+	if bp == Genome.BP.CRUST: return "Claw snap"
+	if Genome.aquatic_bp(bp): return "Tail burst"
 	return "Pounce"
 
 func use_ability() -> bool:
@@ -203,6 +206,34 @@ func use_ability() -> bool:
 			else:
 				burrowed = false; buff_t = 3.0; abil_cd = 3.0
 			return true
+		"Stinging pulse":      # bell contracts: a ring of nematocysts stuns everything close
+			if stamina < 0.3: return false
+			stamina -= 0.3; abil_cd = 4.0
+			for c in world.get_meta("critters") as Array:
+				var o: Critter = c
+				if o == self or not is_instance_valid(o): continue
+				if (o.position - position).length() < radius() + 90.0:
+					o.stun = 1.6; o.hurt = 0.3; o.take_hit(ph["bite"] * 0.6, self, Vector2.ZERO)
+			world.call("fx_ring", position, Color(0.8, 0.6, 1.0, 0.8), 110.0)
+			return true
+		"Shell withdraw":
+			if stamina < 0.3: return false
+			stamina -= 0.3; abil_cd = 5.0; buff_t = 3.0; vel = Vector2.ZERO
+			world.call("fx_ring", position, Color(0.8, 0.75, 0.6, 0.7), 40.0)
+			return true
+		"Claw snap":
+			if stamina < 0.3: return false
+			stamina -= 0.3; abil_cd = 2.5
+			var tgt: Critter = null; var td := radius() + 80.0
+			for c in world.get_meta("critters") as Array:
+				var o: Critter = c
+				if o == self or not is_instance_valid(o) or not o.targetable(): continue
+				var d := o.position - position
+				if d.length() < td and absf(angle_difference(heading, d.angle())) < 0.9:
+					tgt = o; td = d.length()
+			if tgt: tgt.take_hit(ph["bite"] * 2.6, self, dir * 40.0)
+			world.call("fx_ring", position + dir * 50.0, Color(1.0, 0.6, 0.4, 0.8), 45.0)
+			return true
 		"Tail burst":
 			stamina -= 0.2; abil_cd = 2.5; vel = dir * max_speed() * 3.0; return true
 		_:
@@ -239,13 +270,13 @@ func tick(dt: float) -> void:
 	if wat and not ph["swims"] and not flying and world.deep_water(position):
 		stamina -= dt * 0.35
 		if stamina <= 0.0: hp -= dt * 2.0
-	if not wat and bp == Genome.BP.FISH:
+	if not wat and Genome.aquatic_bp(bp):
 		hp -= dt * 1.5
 		if hp <= 0.0: die(null)
 	# art pose
 	var spd := clampf(vel.length() / maxf(ph["speed"], 1.0), 0.0, 1.5)
 	art.pose["spd"] = spd
-	art.pose["phase"] = art.pose.get("phase", 0.0) + dt * (4.0 + 9.0 * spd) * (1.0 if bp != Genome.BP.FISH else 0.7)
+	art.pose["phase"] = art.pose.get("phase", 0.0) + dt * (4.0 + 9.0 * spd) * (1.0 if not Genome.aquatic_bp(bp) else 0.7)
 	art.pose["t"] = art.pose.get("t", 0.0) + dt
 	art.pose["turn"] = lerpf(art.pose.get("turn", 0.0), clampf(turn, -1.0, 1.0), 0.2)
 	art.pose["flying"] = flying
@@ -277,7 +308,7 @@ func _move(dt: float) -> void:
 	var lim := world.world_px() - 20.0
 	np = np.clamp(Vector2(20, 20), Vector2(lim, lim))
 	# fish cannot leave water
-	if bp == Genome.BP.FISH and not world.is_water(np): vel = Vector2.ZERO; np = position
+	if Genome.aquatic_bp(bp) and not world.is_water(np): vel = Vector2.ZERO; np = position
 	position = np
 
 func _think(dt: float) -> void:
@@ -310,7 +341,7 @@ func _think(dt: float) -> void:
 	if state == "wander" or state == "graze":
 		if energy < 0.55 and carniv < 0.8 and rng.randf() < 0.6: state = "graze"
 		elif position.distance_to(wander_to) < 24.0 or rng.randf() < 0.05:
-			wander_to = world.random_land_near(position, 260.0, rng, bp == Genome.BP.FISH)
+			wander_to = world.random_land_near(position, 260.0, rng, Genome.aquatic_bp(bp))
 			if civ_id >= 0 and rng.randf() < 0.75:
 				var home := world.civ_spot(civ_id, rng)
 				if home != Vector2.ZERO: wander_to = home + Vector2(rng.randf_range(-70, 70), rng.randf_range(-70, 70))

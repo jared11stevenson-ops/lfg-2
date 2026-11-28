@@ -3,7 +3,8 @@ extends RefCounted
 ## Genome (+ bauplan) -> expressed body: shared by the renderer, combat and the simulation so that
 ## what you SEE is what the creature CAN DO.
 
-const BASE_LEN := [62.0, 44.0, 34.0, 28.0, 56.0, 64.0, 58.0]  # per BP, px at size=0.5 (world scale 1px ~ 1.2cm)
+const BASE_LEN := [62.0, 44.0, 34.0, 28.0, 56.0, 64.0, 58.0, 40.0, 24.0, 36.0]
+const SPEED_MUL := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.35, 0.1, 0.8]  # drifting jellyfish, crawling snail  # per BP, px at size=0.5 (world scale 1px ~ 1.2cm)
 
 static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	var G := func(n: String) -> float: return g[Genome.IDX[n]]
@@ -40,6 +41,7 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	var mass: float = pow(L / 40.0, 3.0) * lerpf(0.8, 1.6, girth)
 	ph["mass"] = mass
 	ph["speed"] = (60.0 + 140.0 * G.call("speed")) * pow(maxf(L, 10.0) / 50.0, 0.25) * (1.0 + 0.2 * G.call("limb"))
+	ph["speed"] *= SPEED_MUL[bp]
 	ph["strength"] = (0.4 + 1.6 * G.call("strength")) * pow(maxf(mass, 0.05), 0.5)
 	ph["hp"] = 8.0 + 18.0 * pow(maxf(mass, 0.05), 0.55) * lerpf(0.8, 1.5, G.call("stamina")) * (1.0 + G.call("armor"))
 	# metabolism: bigger bodies, faster metabolism, bigger brains cost more (the evolutionary trade-offs)
@@ -47,7 +49,7 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	ph["lifespan"] = lerpf(0.6, 1.6, G.call("lifespan")) * (1.0 + 0.4 * (1.0 - G.call("metab")))
 	ph["bite"] = (0.5 + 1.5 * G.call("strength")) * (0.6 + 0.5 * ph["head_r"] / 8.0) * (1.0 + G.call("aggr") * 0.4)
 	ph["flies"] = bp == Genome.BP.AVIAN or (bp == Genome.BP.INSECT and G.call("wing") > 0.5)
-	ph["swims"] = bp == Genome.BP.FISH or G.call("aqua") > 0.55
+	ph["swims"] = Genome.aquatic_bp(bp) or G.call("aqua") > 0.55
 	ph["digs"] = G.call("burrow") > 0.55
 	ph["climbs"] = G.call("climb") > 0.55
 	ph["dex"] = G.call("c_manip") * lerpf(0.5, 1.0, G.call("limb"))

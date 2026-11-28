@@ -35,6 +35,9 @@ func rebuild() -> Animal3D:
 		Genome.BP.AMPHIB: res = Frog3D.build(ph)
 		Genome.BP.ARACH: res = Spider3D.build(ph)
 		Genome.BP.INSECT: res = Insect3D.build(ph)
+		Genome.BP.MEDUSA: res = Medusa3D.build(ph)
+		Genome.BP.MOLLUSC: res = Mollusc3D.build(ph)
+		Genome.BP.CRUST: res = Crab3D.build(ph)
 		_: res = Quad3D.build(ph)
 	Loft.quality = 1.0
 	info = res
@@ -118,6 +121,15 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 		return
 	if info.get("anim", "quad") == "fish":
 		_animate_fish(dt, spd)
+		return
+	if info.get("anim", "quad") == "medusa":
+		_animate_medusa(dt, spd)
+		return
+	if info.get("anim", "quad") == "mollusc":
+		_animate_mollusc(dt, spd)
+		return
+	if info.get("anim", "quad") == "crab":
+		_animate_crab(dt, spd)
 		return
 	if info.get("anim", "quad") != "quad": return
 	t += dt
@@ -342,3 +354,86 @@ func _animate_insect(dt: float, spd: float) -> void:
 		skel.set_bone_pose_rotation(bb, Quaternion(Vector3.UP, side * (swing * speed + groom)))
 		skel.set_bone_pose_rotation(bb + 1, Quaternion(Vector3.FORWARD * float(side), -0.55 * lift * speed - 0.4 * absf(groom)))
 		skel.set_bone_pose_rotation(bb + 2, Quaternion(Vector3.FORWARD * float(side), 0.35 * lift * speed))
+
+
+## Jellyfish: rhythmic bell pulse (fast contraction, slow recovery) jets it upward; arms and tentacles lag behind
+## the bell in a travelling wave (heavier/longer parts lag more - follow-through), and drift sideways with speed.
+func _animate_medusa(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 5.0, 0.0, 1.0))
+	gait_phase += dt * (2.2 + 2.6 * speed)
+	var q := Medusa3D
+	var ph_ := fposmod(gait_phase, TAU) / TAU
+	var pulse := sin(ph_ * PI / 0.35) if ph_ < 0.35 else 0.0            # sharp contraction over 35% of the cycle
+	var recover := (ph_ - 0.35) / 0.65 if ph_ >= 0.35 else 0.0
+	var squeeze := pulse * 0.85 if ph_ < 0.35 else maxf(0.0, 1.0 - recover * 1.4) * 0.15
+	skel.set_bone_pose_scale(q.B_BELL, Vector3(1.0 - 0.14 * squeeze, 1.0 + 0.1 * squeeze, 1.0 - 0.14 * squeeze))
+	var lift := (0.03 * pulse) if ph_ < 0.35 else (-0.012 * recover)
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0.0, lift + 0.01 * sin(t * 0.9), 0.0))
+	skel.set_bone_pose_rotation(q.B_BELL, Quaternion(Vector3.BACK, 0.04 * sin(t * 0.7)) * Quaternion(Vector3.RIGHT, 0.04 * sin(t * 0.5 + 1.0)))
+	var trail := 0.25 * speed
+	for k in q.N_ARM:
+		var lag := gait_phase - 1.2
+		skel.set_bone_pose_rotation(q.B_ARM0 + 2 * k, Quaternion(Vector3.BACK, trail + 0.18 * sin(lag + k)) * Quaternion(Vector3.RIGHT, 0.12 * sin(lag * 0.9 + k * 1.7)))
+		skel.set_bone_pose_rotation(q.B_ARM0 + 2 * k + 1, Quaternion(Vector3.BACK, trail * 0.6 + 0.28 * sin(lag - 0.9 + k)) * Quaternion(Vector3.RIGHT, 0.18 * sin(lag * 0.9 - 0.9 + k * 1.7)))
+	for k in q.N_TEN:
+		for j in 3:
+			var lg := gait_phase - 1.0 - 0.8 * j
+			skel.set_bone_pose_rotation(q.B_TEN0 + 3 * k + j, Quaternion(Vector3.BACK, trail * 0.5 + (0.12 + 0.07 * j) * sin(lg + k * 0.9)) * Quaternion(Vector3.RIGHT, (0.1 + 0.06 * j) * sin(lg * 0.8 + k * 1.9 + 1.0)))
+
+## Snail: pedal waves ripple head->tail (direct wave, 'foot bones' lift in turn), eyestalks swivel and retract when hurt, shell sways.
+var retract := 0.0
+func _animate_mollusc(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 4.0, 0.0, 1.0))
+	gait_phase += dt * (1.6 + 2.0 * speed) * (1.0 if speed > 0.02 else 0.15)
+	var q := Mollusc3D
+	attack_t = maxf(attack_t - dt * 1.2, 0.0)
+	retract = lerpf(retract, 1.0 if attack_t > 0.0 else 0.0, clampf(dt * 5.0, 0.0, 1.0))
+	var w := 0.04 + 0.12 * speed
+	skel.set_bone_pose_rotation(q.B_F2, Quaternion(Vector3.BACK, w * sin(gait_phase)))
+	skel.set_bone_pose_rotation(q.B_F1, Quaternion(Vector3.BACK, w * sin(gait_phase - 1.6)))
+	skel.set_bone_pose_rotation(q.B_F0, Quaternion(Vector3.BACK, w * sin(gait_phase - 3.2)))
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0, 0.004 * sin(gait_phase * 2.0) * speed, 0))
+	skel.set_bone_pose_rotation(q.B_HEAD, Quaternion(Vector3.UP, 0.12 * sin(t * 0.6)) * Quaternion(Vector3.BACK, -0.1 * retract))
+	for s in [-1, 1]:
+		var sb: int = q.B_STL if s < 0 else q.B_STR
+		var scan := 0.5 * sin(t * 0.8 + s * 1.3) * (1.0 - retract)
+		skel.set_bone_pose_rotation(sb, Quaternion(Vector3.UP, scan * 0.5) * Quaternion(Vector3.BACK, 0.25 * sin(t * 1.9 + s) * (1.0 - retract) - 1.2 * retract))
+		skel.set_bone_pose_scale(sb, Vector3(1.0 - 0.5 * retract, 1.0 - 0.6 * retract, 1.0 - 0.5 * retract))
+	skel.set_bone_pose_rotation(q.B_SHELL, Quaternion(Vector3.BACK, 0.03 * sin(gait_phase - 0.6) * (0.4 + speed)) * Quaternion(Vector3.RIGHT, 0.0))
+
+## Crab: alternating-tetrapod scuttle (duty ~0.65), claws held up and snapping; idle = slow claw sway and eye-level bob.
+func _animate_crab(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 8.0, 0.0, 1.0))
+	gait_phase += dt * (3.5 + 8.0 * speed) * (1.0 if speed > 0.02 else 0.0)
+	var q := Crab3D
+	attack_t = maxf(attack_t - dt * 2.4, 0.0)
+	var atk := sin((1.0 - attack_t) * PI) if attack_t > 0.0 else 0.0
+	var idle := 1.0 - smoothstep(0.0, 0.2, speed)
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0, 0.008 * speed * absf(sin(gait_phase * 2.0)) + 0.004 * sin(t * 1.4) * idle, 0))
+	skel.set_bone_pose_rotation(q.B_BODY, Quaternion(Vector3.UP, 0.05 * sin(gait_phase) * speed) * Quaternion(Vector3.RIGHT, 0.03 * sin(gait_phase * 2.0) * speed))
+	const DUTY := 0.65
+	var group := [0, 1, 0, 1, 1, 0, 1, 0]
+	for k in 8:
+		var side := -1 if k < 4 else 1
+		var cyc := fposmod(gait_phase / TAU + (0.5 if group[k] == 1 else 0.0), 1.0)
+		var swing := 0.0; var lift := 0.0
+		if cyc < DUTY: swing = lerpf(0.28, -0.28, cyc / DUTY)
+		else:
+			var e := (cyc - DUTY) / (1.0 - DUTY)
+			swing = lerpf(-0.28, 0.28, e * e * (3.0 - 2.0 * e)); lift = sin(e * PI)
+		var bb: int = q.B_LEG0 + 3 * k
+		var twitch := 0.04 * sin(t * 2.3 + k * 1.9) * idle
+		skel.set_bone_pose_rotation(bb, Quaternion(Vector3.UP, swing * speed + twitch))
+		skel.set_bone_pose_rotation(bb + 1, Quaternion(Vector3.FORWARD * float(side), -0.5 * lift * speed))
+		skel.set_bone_pose_rotation(bb + 2, Quaternion(Vector3.FORWARD * float(side), 0.3 * lift * speed))
+	for s in 2:
+		var side := -1 if s == 0 else 1
+		var cb: int = q.B_CL0 + 3 * s
+		var sway := 0.12 * sin(t * 0.9 + s * 2.0) * idle + 0.1 * sin(gait_phase + s * PI) * speed
+		skel.set_bone_pose_rotation(cb, Quaternion(Vector3.UP, side * (-0.15 - 0.4 * atk) + sway) * Quaternion(Vector3.BACK, 0.18 * atk))
+		skel.set_bone_pose_rotation(cb + 1, Quaternion(Vector3.UP, side * -0.1 * atk))
+		var snap := (0.5 + 0.5 * sin(t * 7.0 + s * 3.0)) * (atk * 0.6 + 0.12 * idle * smoothstep(0.6, 0.9, sin(t * 0.37 + s)))
+		skel.set_bone_pose_rotation(cb + 2, Quaternion(Vector3.UP, side * -snap * 0.5))

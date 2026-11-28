@@ -90,7 +90,7 @@ func test_frog_valid_and_rig_consistent() -> void:
 func test_rig_bone_indices_in_range() -> void:
 	# every skinned vertex must reference an existing bone, or the engine silently collapses geometry
 	var rng := RandomNumberGenerator.new(); rng.seed = 12
-	for bp in [Genome.BP.QUAD, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT]:
+	for bp in [Genome.BP.QUAD, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT, Genome.BP.MEDUSA, Genome.BP.MOLLUSC, Genome.BP.CRUST]:
 		var ph := Phenotype.build(Genome.random_for(bp, rng), bp); ph["seed"] = 9
 		var res: Dictionary = Quad3D.build(ph)
 		match bp:
@@ -99,6 +99,9 @@ func test_rig_bone_indices_in_range() -> void:
 			Genome.BP.AMPHIB: res = Frog3D.build(ph)
 			Genome.BP.ARACH: res = Spider3D.build(ph)
 			Genome.BP.INSECT: res = Insect3D.build(ph)
+			Genome.BP.MEDUSA: res = Medusa3D.build(ph)
+			Genome.BP.MOLLUSC: res = Mollusc3D.build(ph)
+			Genome.BP.CRUST: res = Crab3D.build(ph)
 		var nb: int = res["names"].size()
 		for si in (res["mesh"] as ArrayMesh).get_surface_count():
 			var arr := (res["mesh"] as ArrayMesh).surface_get_arrays(si)
@@ -126,7 +129,7 @@ func test_spider_and_insect_valid_deterministic_bounded() -> void:
 func test_no_mesh_tearing_under_animation() -> void:
 	# CPU-skin through run/walk/idle poses; max ABSOLUTE edge-length change (body length = 1.0) must stay under the limit.
 	# (Ratios are not used: tiny blend-zone edges make ratios meaningless. See docs/MODELS3D.md.)
-	var limits := {"hare": 0.07, "stoat": 0.075, "mole": 0.045, "rook": 0.02, "pike": 0.015, "frog": 0.03, "weaver": 0.02, "ant": 0.035}
+	var limits := {"hare": 0.07, "stoat": 0.075, "mole": 0.045, "rook": 0.02, "pike": 0.015, "frog": 0.03, "weaver": 0.02, "ant": 0.035, "moonjelly": 0.05, "mossnail": 0.03, "abysscrab": 0.04}
 	var rng := RandomNumberGenerator.new(); rng.seed = 31
 	for id in limits:
 		var arch := Archetypes.by_id(id)
@@ -160,7 +163,7 @@ func test_no_mesh_tearing_under_animation() -> void:
 func test_bone_parents_precede_children() -> void:
 	# Godot's Skeleton3D.set_bone_parent requires parent index < bone index (study notes, Part 3).
 	var rng := RandomNumberGenerator.new(); rng.seed = 77
-	for bp in [Genome.BP.QUAD, Genome.BP.REPTILE, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT]:
+	for bp in [Genome.BP.QUAD, Genome.BP.REPTILE, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT, Genome.BP.MEDUSA, Genome.BP.MOLLUSC, Genome.BP.CRUST]:
 		var ph := Phenotype.build(Genome.random_for(bp, rng), bp); ph["seed"] = 4
 		var an := Animal3D.new()
 		an.ph = ph; an.rebuild()
@@ -214,3 +217,27 @@ func _rest_global(skel: Skeleton3D, i: int) -> Transform3D:
 		chain.append(b); b = skel.get_bone_parent(b)
 	for k in range(chain.size() - 1, -1, -1): g = g * skel.get_bone_rest(chain[k])
 	return g
+
+func test_new_bodyplans_valid_deterministic_and_in_budget() -> void:
+	# jellyfish, snail and deep-sea crab: valid meshes, deterministic, bounded triangle budget, validated phenotype
+	var rng := RandomNumberGenerator.new(); rng.seed = 808
+	for id in ["moonjelly", "mossnail", "abysscrab"]:
+		var arch := Archetypes.by_id(id)
+		for i in 25:
+			var g := Archetypes.make_genome(arch, rng, 0.08)
+			var ph := Phenotype.build(g, arch["bp"]); ph["seed"] = i
+			check(Phenotype.validate(ph).is_empty(), "%s phenotype invalid %s" % [id, str(Phenotype.validate(ph))])
+			var a: Dictionary = {}
+			match arch["bp"]:
+				Genome.BP.MEDUSA: a = Medusa3D.build(ph)
+				Genome.BP.MOLLUSC: a = Mollusc3D.build(ph)
+				Genome.BP.CRUST: a = Crab3D.build(ph)
+			var b: Dictionary = {}
+			match arch["bp"]:
+				Genome.BP.MEDUSA: b = Medusa3D.build(ph)
+				Genome.BP.MOLLUSC: b = Mollusc3D.build(ph)
+				Genome.BP.CRUST: b = Crab3D.build(ph)
+			assert_eq(_hash(a["mesh"]), _hash(b["mesh"]), "%s deterministic" % id)
+			check(a["errors"].is_empty(), "%s valid %s" % [id, str(a["errors"])])
+			check(a["tris"] <= 12000, "%s tris %d over budget" % [id, a["tris"]])
+			check(a["names"].size() == a["parent"].size() and a["rest"].size() == a["names"].size(), "%s skeleton arrays consistent" % id)

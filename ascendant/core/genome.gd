@@ -3,8 +3,8 @@ extends RefCounted
 ## Heritable genome: a fixed-length vector of loci in [0,1]. Body plan (clade) is NOT a gene:
 ## it is lineage-fixed developmental constraint, so descendants stay recognisably related.
 
-enum BP { QUAD, AMPHIB, ARACH, INSECT, AVIAN, REPTILE, FISH }
-const BP_NAMES := ["quadruped", "amphibian", "arachnid", "insect", "avian", "reptile", "fish"]
+enum BP { QUAD, AMPHIB, ARACH, INSECT, AVIAN, REPTILE, FISH, MEDUSA, MOLLUSC, CRUST }
+const BP_NAMES := ["quadruped", "amphibian", "arachnid", "insect", "avian", "reptile", "fish", "jellyfish", "snail", "deep crab"]
 
 const NAMES: Array[String] = [
 	"size", "elong", "girth", "limb", "head", "snout", "tail", "ear", "wing", "spine",
@@ -38,8 +38,12 @@ static func blank() -> PackedFloat32Array:
 	return g
 
 ## Bauplan-specific constraints (what the developmental program forbids / forces).
-const COG_CAP := [1.0, 0.65, 0.6, 0.5, 0.85, 0.7, 0.6]    # neuron budget per body plan
-const MANIP_CAP := [0.9, 0.55, 0.7, 0.65, 0.75, 0.7, 0.15]   # per body plan: what the anatomy can physically handle
+const COG_CAP := [1.0, 0.65, 0.6, 0.5, 0.85, 0.7, 0.6, 0.12, 0.25, 0.5]    # neuron budget per body plan
+const MANIP_CAP := [0.9, 0.55, 0.7, 0.65, 0.75, 0.7, 0.15, 0.0, 0.0, 0.7]   # per body plan: what the anatomy can physically handle
+## Body plans that cannot leave the water (fish, jellyfish, deep-sea crabs).
+static func aquatic_bp(bp: int) -> bool:
+	return bp == BP.FISH or bp == BP.MEDUSA or bp == BP.CRUST
+
 static func constrain(g: PackedFloat32Array, bp: int) -> void:
 	set_g(g, "c_manip", minf(get_g(g, "c_manip"), MANIP_CAP[bp]))
 	for cn in COG:
@@ -65,6 +69,20 @@ static func constrain(g: PackedFloat32Array, bp: int) -> void:
 			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0)
 			set_g(g, "aqua", 1.0); set_g(g, "burrow", minf(get_g(g, "burrow"), 0.2))
 			set_g(g, "climb", 0.0)
+		BP.MEDUSA:      # bell + tentacles: no limbs, nerve net, drifts
+			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0); set_g(g, "snout", 0.0)
+			set_g(g, "aqua", 1.0); set_g(g, "burrow", 0.0); set_g(g, "climb", 0.0)
+			set_g(g, "armor", minf(get_g(g, "armor"), 0.1)); set_g(g, "speed", minf(get_g(g, "speed"), 0.35))
+			set_g(g, "size", minf(get_g(g, "size"), 0.9))
+		BP.MOLLUSC:     # shelled, slow, moist-skinned
+			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0); set_g(g, "snout", 0.1)
+			set_g(g, "armor", maxf(get_g(g, "armor"), 0.45)); set_g(g, "speed", minf(get_g(g, "speed"), 0.12))
+			set_g(g, "size", minf(get_g(g, "size"), 0.7)); set_g(g, "burrow", minf(get_g(g, "burrow"), 0.4))
+		BP.CRUST:       # armoured benthic crab: deep, cold, dark
+			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0)
+			set_g(g, "aqua", 1.0); set_g(g, "climb", 0.0)
+			set_g(g, "armor", maxf(get_g(g, "armor"), 0.5)); set_g(g, "speed", minf(get_g(g, "speed"), 0.55))
+			set_g(g, "size", minf(get_g(g, "size"), 0.85))
 
 static func mutate(g: PackedFloat32Array, bp: int, rng: RandomNumberGenerator, rate: float = 0.12, sd: float = 0.06) -> PackedFloat32Array:
 	var o := g.duplicate()
