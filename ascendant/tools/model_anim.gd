@@ -26,8 +26,10 @@ func _initialize():
 	# warm up so speed ramps to target
 	for i in 60: an.animate(1.0 / 30.0, spd)
 	var cycle := TAU / (3.0 + 7.0 * maxf(spd, 0.0)) if spd > 0.05 else 5.0
+	if mode == "hop": cycle = 1.0 / 1.4 * 1.05
 	for f in 8:
 		if mode == "attack" and f == 1: an.attack()
+		if mode == "hop" and f == 0: an.hop()
 		var tr := 0.0
 		if mode == "turn": tr = 1.0 if f < 4 else -1.0
 		for i in 3: an.animate(cycle / 8.0 / 3.0, spd, tr)
@@ -37,7 +39,7 @@ func _initialize():
 		sheet.blit_rect(img, Rect2i(0, 0, 320, 180), Vector2i((f % 4) * 320, (f / 4) * 180))
 	cam.position = Vector3(1.2, 0.7, 1.3); cam.look_at(Vector3(0, 0.25, 0), Vector3.UP)
 	for f in 8:
-		if mode == "attack" and f == 1: an.attack()
+		if mode == "hop" and f == 0: an.hop()
 		var tr2 := 0.0
 		if mode == "turn": tr2 = 1.0 if f < 4 else -1.0
 		for i in 3: an.animate(cycle / 8.0 / 3.0, spd, tr2)

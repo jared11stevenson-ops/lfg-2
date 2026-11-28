@@ -252,9 +252,9 @@ func _animate_frog(dt: float, spd: float) -> void:
 	skel.set_bone_pose_rotation(q.B_HEAD, Quaternion(Vector3.BACK, -0.25 * ext + 0.1 * crouch + 0.03 * sin(t * 0.9)) * Quaternion(Vector3.UP, 0.25 * sin(t * 0.5) * (1.0 - hop_t)))
 	for sd in [-1, 1]:
 		var hb: int = q.B_HL if sd < 0 else q.B_HR
-		skel.set_bone_pose_rotation(hb, Quaternion(Vector3.FORWARD * float(sd), -0.9 * ext + 0.4 * crouch))
-		skel.set_bone_pose_rotation(hb + 1, Quaternion(Vector3.FORWARD * float(sd), 1.5 * ext - 0.5 * crouch))
-		skel.set_bone_pose_rotation(hb + 2, Quaternion(Vector3.FORWARD * float(sd), -0.9 * ext))
+		skel.set_bone_pose_rotation(hb, Quaternion(Vector3.FORWARD * float(sd), -0.45 * ext + 0.4 * crouch))
+		skel.set_bone_pose_rotation(hb + 1, Quaternion(Vector3.FORWARD * float(sd), 0.7 * ext - 0.5 * crouch))
+		skel.set_bone_pose_rotation(hb + 2, Quaternion(Vector3.FORWARD * float(sd), -0.35 * ext))
 		var fb: int = q.B_FL if sd < 0 else q.B_FR
 		skel.set_bone_pose_rotation(fb, Quaternion(Vector3.BACK, -0.5 * air + 0.2 * crouch))
 		skel.set_bone_pose_rotation(fb + 1, Quaternion(Vector3.BACK, 0.7 * air))
