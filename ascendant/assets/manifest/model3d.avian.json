@@ -9,55 +9,59 @@
  "creator": "lead",
  "reviewer": "keeper",
  "evidence_images": [
+  "res://assets/evidence/model_rook_fly5.png",
+  "res://assets/evidence/anim_rook_fly3.png",
   "res://assets/evidence/model_rook_b1.png"
  ],
  "scores": {
   "silhouette": {
    "score": 6,
-   "evidence": "model_rook_b1.png side view reads as a crow/rook with a strong beak and tail, but the neck is a short bulb and the body a plain bean."
+   "evidence": "model_rook_fly5.png: the open-wing top view reads as a bird in flight and the side view as a corvid, but folded wings are a stack of separate planks and the body is a plain bean."
   },
   "anatomical_coherence": {
    "score": 5,
-   "evidence": "Wing is a separate stack of flat planks that sits on the flank with no shoulder joint; only a single thin stick leg is visible from the side with no thigh feathering; front view shows the wings as flippers sticking out."
+   "evidence": "model_rook_fly5.png: wing arm is a ball bolted to the shoulder with feathers fanning from it, and each leg is a single thin stick with no thigh feathering or tarsus bend."
   },
   "surface_continuity": {
-   "score": 5,
-   "evidence": "Primaries are flat strips with comb-like tail edges (top view); wing and body do not blend; feathering is a noise texture with no layered coverts."
+   "score": 4,
+   "evidence": "anim_rook_fly3.png: frames 3, 4, 6 and 9-10 show detached oval feather pieces floating beside the wing and above the back; the wing does not form a continuous surface during flapping."
   },
   "material_style": {
    "score": 6,
-   "evidence": "Blue-violet plumage with inked edge fits the constitution; no sheen or feather direction."
+   "evidence": "model_rook_fly5.png: blue-violet plumage with inked edges matches ART_CONSTITUTION; feather tone is uniform and no sheen or layered coverts are visible."
   },
   "face_eyes": {
-   "score": 4,
-   "evidence": "Pink eye with a heavy lid makes the rook look hungover; beak is a smooth wedge without nostril or gape line; no head feather detail."
+   "score": 5,
+   "evidence": "model_rook_fly5.png front view: darker eyes are an improvement, but the beak is still a smooth wedge with no nostril or gape, and the eye in anim_rook_fly3.png keeps a pink ring that reads as sick."
   },
   "view_consistency": {
    "score": 6,
-   "evidence": "The four views agree on body, beak and tail; the wings read differently in front and top."
+   "evidence": "model_rook_fly5.png: four views agree on body, beak, tail and wing arm; the front view shows the wings as short flippers that do not match the top view span."
   },
   "variation_range": {
    "score": 3,
-   "evidence": "Only one bird (a single rook in model_rook_b1.png) was shown; nothing demonstrates variation across avian species."
+   "evidence": "Only one rook is shown across all evidence; nothing demonstrates a range of bird species or sizes."
   },
   "game_camera_readability": {
    "score": 4,
-   "evidence": "No game-camera render of the rook exists; only the turnaround model_rook_b1.png was supplied, so small-size readability is unevidenced."
+   "evidence": "No game-camera render of the bird exists; at the small size the feather planks and thin legs would be lost, and this is unevidenced."
   },
   "performance": {
    "score": 4,
-   "evidence": "No triangle count, LOD chain or frame-time measurement was reported for the rook; performance is entirely unevidenced."
+   "evidence": "No triangle count, LOD or frame-time report was supplied for the rook, and the per-feather bone rig has an unknown runtime cost."
   },
   "animation": {
-   "score": 1,
-   "evidence": "No animation of any kind: the rook is a static mesh with no skeleton, no flap, no hop and no idle."
+   "score": 4,
+   "evidence": "anim_rook_fly3.png: wings flap with a visible fan but feathers pop and detach, the body does not bob or pitch, and the legs stay planted as if standing during flight."
   }
  },
- "critical_failures": [],
+ "critical_failures": [
+  "detached floating feather meshes during the flap cycle (anim_rook_fly3.png frames 3, 4, 6, 9-10)"
+ ],
  "validated_output_space": {
-  "description": "NOT VALIDATED: first static avian model, no automated determinism or validity test reported.",
+  "description": "NOT VALIDATED: no per-output validity or determinism result was reported for the avian model.",
   "outputs_validated": 0,
   "deterministic_check_passed": false
  },
- "notes": "First-pass bird. Needs wing joint and layered feathers, leg pair visible, eye and beak redesign, skeleton, flight and hop animation, LOD, tests."
+ "notes": "Round 4: skeleton, wing arm and open-wing view are real progress, but floating feathers are a critical failure under the anatomy rule (no floating parts). Quarantined."
 }

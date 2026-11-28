@@ -114,3 +114,21 @@ Evidence: model_vole_p9, model_hare_p9, anim_hare_a2, anim_vole_idle, model3d_cr
 
 ## Avian (rook) first look
 model_rook_b1.png: silhouette reads as a corvid and the blue-violet inked plumage fits the style, but: the wing is a stack of flat planks with no shoulder joint and sticks out like flippers from the front; one thin stick leg with no thigh; tail is a comb; pink lidded eye makes the bird look hungover; beak a plain wedge; static, no skeleton, no count of triangles, no test. Scores 6/5/5/6/4/6 with variation, game-cam, performance and animation at 3/4/4/1. Quarantined as assets/manifest/model3d.avian.json.
+
+## 3D review, round 4 (quadruped, avian, fish)
+tools/run_tests.sh: 1717 checks pass (keeper rerun). Gate: 9 manifests, 1 approved (terrain shader), 8 quarantined, 0 failed. **No 3D model is approved.** Floor 7 in every category.
+
+### Quadruped (R3 -> R4)
+Silhouette 6->6, anatomy 6->6, surface 5->6 (shard creases gone), material 6->6 (wood grain gone; magenta squirrel patch off-gamut), face 6->6 (droopy lids), view consistency 7->7, variation 6->7, game-cam 5->6, performance 6->6, animation 5->6 (stoat lunge reads). Two of ten at 7.
+Top-5 fixes: 1) legs: replace uniform pencil tubes with tapered limbs, elbows and shoulder rotation, thicker for burrowers; 2) lift eyelids and give species-specific brow/muzzle expressions; 3) clamp pattern accents to the constitution gamut and remove the squirrel's magenta; 4) walk, turn and idle for every species, not only vole/hare/stoat; 5) real-GPU frame time with 90 animals plus impostors.
+
+### Avian
+Silhouette 6, anatomy 5, surface 4, material 6, face 5, view consistency 6, variation 3, game-cam 4, performance 4, animation 4. **Critical failure: detached feather meshes float beside the wing in the flap cycle** (anim_rook_fly3.png frames 3, 4, 6, 9-10).
+Top-5 fixes: 1) bind every feather to the wing surface so none detach, with covert layers filling gaps; 2) real legs with thigh feathering and a tarsus bend, retracted in flight; 3) body pitch and bob during flap, tail steering; 4) beak with nostril, gape and shading, remove the pink eye ring; 5) triangle count, LOD, and a second bird species.
+
+### Fish (first review)
+Silhouette 6, anatomy 5, surface 7, material 6, face 5, view consistency 7, variation 4, game-cam 4, performance 7 (2.7k tris as stated), animation 3 (no frames supplied).
+Top-5 fixes: 1) show the swim animation (tail beat, body wave, fin motion) as frames; 2) make the pike actually pike-shaped (long body, flat snout, rear dorsal), distinct from the minnow; 3) shrink the googly eyes and give a real mouth and jaw; 4) fins with rays, thickness and attached bases, close the pelvic fin gap; 5) tone fin colours into the palette gamut and add scales or sheen.
+
+### Closest to approval
+None is close. The fish has the cleanest static surface and the quadruped the most evidence, but each has at least seven categories below 7 (quadruped 8, fish 8 counting unevidenced animation and game-cam, avian 9 plus a critical failure). What blocks the quadruped most directly is thin stilt legs, droopy faces, unmeasured GPU cost, and animation for only three species.

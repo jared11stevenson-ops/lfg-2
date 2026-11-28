@@ -9,54 +9,53 @@
  "creator": "lead",
  "reviewer": "keeper",
  "evidence_images": [
+  "res://assets/evidence/model_hare_q2.png",
+  "res://assets/evidence/model3d_lineup_q3.png",
+  "res://assets/evidence/model3d_gamecam_q3.png",
+  "res://assets/evidence/anim_stoat_atk.png",
   "res://assets/evidence/model_vole_p9.png",
-  "res://assets/evidence/model_hare_p9.png",
-  "res://assets/evidence/anim_hare_a2.png",
-  "res://assets/evidence/anim_vole_idle.png",
-  "res://assets/evidence/model3d_crowd90.png",
-  "res://assets/evidence/model_vole_f5.png",
-  "res://assets/evidence/model3d_lineup_l2.png"
+  "res://assets/evidence/anim_hare_a2.png"
  ],
  "scores": {
   "silhouette": {
    "score": 6,
-   "evidence": "model_hare_p9.png: long ears, raised haunch and slender legs now read unmistakably as a hare; model_vole_p9.png side view is still a fat tube and shows a hard stepped shelf where the waist meets the withers."
+   "evidence": "model3d_lineup_q3.png: hare, plume-tailed squirrel, long low stoat and blue mole are clearly different outlines, but every animal stands on thin pencil legs under a bulky tube torso."
   },
   "anatomical_coherence": {
    "score": 6,
-   "evidence": "model_hare_p9.png: knee, hock and metatarsus are legible and the hare stands believably; foreleg is a straight stilt with no visible elbow, thigh still a flat flap on the flank, and the vole's torso step looks like a box lid, not a ribcage."
+   "evidence": "model_hare_q2.png: thigh and shoulder bulges are now part of the torso with no shard creases, but legs are uniform tubes with no elbow or visible muscle, and the rump reads as a ball with a ring in the top view."
   },
   "surface_continuity": {
-   "score": 5,
-   "evidence": "model_vole_p9.png: hard crease at waist/withers and a visible flap edge on the thigh; anim_hare_a2.png frames 3-4 and 8 show the thigh flap folding and popping against the torso during the run."
+   "score": 6,
+   "evidence": "model_hare_q2.png: seams and flaps from round 3 are gone and the torso is clean; the rump sphere and head join still show an abrupt ring-shaped transition at the shoulders in the top close-up."
   },
   "material_style": {
    "score": 6,
-   "evidence": "model_vole_p9.png top view: directional fur strokes are parallel wavy lines that read as wood grain across the whole back instead of fur clumps; outline and violet shadow still match ART_CONSTITUTION; model3d_crowd90.png shows saturated yellow, green and blue patches beyond the constitution gamut (saturation <= 0.62)."
+   "evidence": "model3d_lineup_q3.png: wood grain is replaced by soft tonal clumps and the outline fits ART_CONSTITUTION; the squirrel's magenta back patch is beyond the palette gamut and fur strokes in model_hare_q2.png still swirl like brushed hair."
   },
   "face_eyes": {
    "score": 6,
-   "evidence": "model_vole_p9.png 3/4 view: eyes are larger with catchlights, but the heavy upper lid still gives the vole a grumpy frown; hare face is better; front view muzzle remains a smooth sphere."
+   "evidence": "model3d_gamecam_q3.png top-down: eyes are readable but the heavy lid arc and brow ring give each animal a droopy, sleepy look; muzzle remains smooth with no expression variation by species."
   },
   "view_consistency": {
    "score": 7,
-   "evidence": "model_vole_p9.png and model_hare_p9.png: four views agree on proportions, ears, tail and fur direction."
+   "evidence": "model_hare_q2.png and model3d_lineup_q3.png: side, 3/4, top and close-ups agree on proportions, fur and colour with no pops."
   },
   "variation_range": {
-   "score": 6,
-   "evidence": "model3d_crowd90.png: tails, ears, patterns and colours vary across 90 animals, and the hare is clearly distinct from the vole; most of the crowd is still the same body mass and leg length, as the coordinator notes."
+   "score": 7,
+   "evidence": "model3d_lineup_q3.png: six species differ in body length, leg height, tail type, ears and colour, with the stoat and hare at clearly different proportions; still one skeleton template."
   },
   "game_camera_readability": {
-   "score": 5,
-   "evidence": "model3d_crowd90.png: at crowd scale animals read as colourful tube shapes; the plume tails and hare ears help, but faces are invisible, legs are lost, and overlapping bodies merge into stripes."
+   "score": 6,
+   "evidence": "model3d_gamecam_q3.png: species identity reads from tails, ears and colour in the overview, but faces and legs shrink to marks and the three brown rodents are close."
   },
   "performance": {
    "score": 6,
-   "evidence": "LOD0/1/2 about 8.3k/3.4k/1.9k tris and 1.1 ms/frame animation for 90 animals are credible; the crowd scene took about 240 ms/frame on llvmpipe, which says nothing about a GPU; no real-hardware frame time, no impostors, so the budget is unproven rather than failed."
+   "evidence": "Earlier LOD0/1/2 of about 8.3k/3.4k/1.9k tris and 1.1 ms animation for 90 animals are credible, but there is still no real-GPU frame time or impostor evidence."
   },
   "animation": {
-   "score": 5,
-   "evidence": "anim_hare_a2.png: a real diagonal gait with reach, a spine flex and head counter-motion is visible; but legs scissor stiffly, forelegs stay straight, no airborne phase for a hare run, thigh flaps fold. anim_vole_idle.png shows a believable subtle head scan and ear flick, but little breathing is visible in stills."
+   "score": 6,
+   "evidence": "anim_stoat_atk.png: lunge with head dive, anticipation and recovery are visible in 16 frames and the foot timing is eased; forelegs barely move in the lunge and only the stoat is shown, no walk or turn for other species."
   }
  },
  "critical_failures": [],
@@ -65,5 +64,5 @@
   "outputs_validated": 120,
   "deterministic_check_passed": true
  },
- "notes": "Round 3: clear progress (hare anatomy, run and idle animation, LOD, directional fur) but 8 of 10 categories below the floor of 7. Remains quarantined. Missing: GPU frame times, impostors, walk and turn cycles, non-vole idle, torso step fix, fur not reading as wood grain."
+ "notes": "Round 4: 2 of 10 categories at the floor of 7 (view consistency, variation); the rest are 6. Real gains since round 3 (creases gone, fur no longer wood grain, attack cycle). Remains quarantined. Missing: real-GPU timing, impostors, walk/turn for non-vole species, shoulder rotation, palette clamp on patches."
 }
