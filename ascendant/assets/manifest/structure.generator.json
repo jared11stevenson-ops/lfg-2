@@ -44,5 +44,5 @@
   "outputs_validated": 0,
   "deterministic_check_passed": false
  },
- "notes": "Close to approvable; needs a deterministic output test and larger evidence at game zoom."
+ "notes": "Close to approvable; needs a deterministic output test and larger evidence at game zoom. Keeper: gen_validate covers creatures only; structures still lack a determinism check."
 }

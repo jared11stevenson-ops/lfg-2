@@ -27,3 +27,10 @@ Reviewed by eye: lineup_v2, mammals_v1, structure_gallery_v1, civ_real_seed12, u
 4. Write a determinism test for creature/structure draw output across N seeds (unblocks approval).
 5. Contrast pass on rocky biome; fix viewport sizing in captures.
 6. Make playtest bots actually fight; report kills and deaths by cause.
+
+# Critique, final consolidation pass
+- Tests: 791 checks pass (rerun by keeper). Generator validation exists: 56/56 deterministic renders, but it checks determinism, fill and bounds, not beauty. It cannot see that mammals still look like lizards.
+- creature.generator stays quarantined: determinism requirement now met, readability score still 5 (below floor). No fresh multi-plan lineup was rendered after the eye-shape change; I will not approve from stale images. Submit a new lineup capture.
+- Multiplayer is a real protocol test (server + 2 headless bot processes, server-attributed kill), correctly described as a prototype in docs/MULTIPLAYER.md. It is PARTIAL: no graphical client, no persistence, no PvP governance (anyone may kill anyone anywhere, which the design forbids), no auth, no load test.
+- play4.png (Ash Rook flying over water): bird silhouette and fan tail read well and the HUD is clean; the hotkey bar no longer collides with the message box. Water is pleasant but large and empty, with no life or depth cues.
+- Still open from pass 1: mammal body plan, UI clipping on ui_new, boulder density, bots with zero kills, hand-tuned cognition payoffs, structure generator without determinism test.

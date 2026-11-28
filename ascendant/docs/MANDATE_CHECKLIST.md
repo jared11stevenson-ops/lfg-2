@@ -1,6 +1,6 @@
 # ASCENDANT mandate checklist
 
-Sections 1-28 are the keeper's grouping of the condensed mandate (the original spec text was not available verbatim). Status values: NOT STARTED / PARTIAL / VERIFIED. VERIFIED requires real evidence (a run, a render, a test). Last updated by keeper after critic pass 1 (772 test checks, oracle t1-t10, playtest run1-3, 7 reviewed captures).
+Sections 1-28 are the keeper's grouping of the condensed mandate (the original spec text was not available verbatim). Status values: NOT STARTED / PARTIAL / VERIFIED. VERIFIED requires real evidence (a run, a render, a test). Last updated by keeper after consolidation pass (791 test checks, gen_validate, MULTIPLAYER.md; earlier: 772 checks, oracle t1-t10, playtest run1-3, 7 reviewed captures).
 
 
 ## 1 Core gameplay loop
@@ -100,8 +100,8 @@ Sections 1-28 are the keeper's grouping of the condensed mandate (the original s
 
 | Done | Requirement | Status | Evidence |
 |---|---|---|---|
-| [ ] | Server-authoritative design | NOT STARTED | - |
-| [ ] | Tested with separate real clients (never claim otherwise) | NOT STARTED | - |
+| [ ] | Server-authoritative design | PARTIAL | docs/MULTIPLAYER.md: server runs sim, clients send only clamped inputs; no client-position or damage message. Only code/protocol reviewed in docs, no security audit |
+| [ ] | Tested with separate real clients (never claim otherwise) | PARTIAL | tools/mp_test.sh: 1 server + 2 client processes on localhost, PvP kill attributed server-side (per docs/MULTIPLAYER.md). MISSING: graphical client, persistence, PvP governance/safe zones, auth/anti-cheat, lag compensation, load test, non-localhost test; clients are headless bots |
 
 ## 13 Procedural art - identity
 
@@ -117,7 +117,7 @@ Sections 1-28 are the keeper's grouping of the condensed mandate (the original s
 | [x] | Manifests + schema | VERIFIED | assets/manifest/_schema.json, tests/test_asset_gate.gd |
 | [x] | Validation gate (reviewer!=creator, evidence images, floors, critical failures) | VERIFIED | tools/asset_gate.gd on tests/fixtures/manifests: 2 pass, 7 fail as intended |
 | [x] | Approved-only runtime registry | VERIFIED | assets/approved_registry.gd; test_registry_only_approved |
-| [ ] | Runtime generators: generator + validated output space; per-output deterministic validation | PARTIAL | Manifest requirement enforced in gate; no actual per-output validator or real generator yet |
+| [ ] | Runtime generators: generator + validated output space; per-output deterministic validation | PARTIAL | docs/validation/creature_gen.json: 56/56 deterministic across 7 body plans (creatures only; structures not covered) |
 | [ ] | Real approved assets with rendered evidence (none yet) | PARTIAL | 1 approved: terrain.painterly_shader (static). Generators unapproved: no deterministic output validator |
 
 ## 15 Animation
@@ -182,7 +182,7 @@ Sections 1-28 are the keeper's grouping of the condensed mandate (the original s
 | Done | Requirement | Status | Evidence |
 |---|---|---|---|
 | [x] | Test harness (tools/run_tests.sh) | VERIFIED | `tools/run_tests.sh` 97 checks pass (2026-11-28) |
-| [x] | Unit tests for genetics/sim/gate | VERIFIED | tools/run_tests.sh: 772 checks pass across 8 files (genetics, sim determinism, gate, save) |
+| [x] | Unit tests for genetics/sim/gate | VERIFIED | tools/run_tests.sh: 791 passed 0 failed across 9 files; runner now fails on SCRIPT ERROR |
 | [x] | CI-style one command run | VERIFIED | tools/run_tests.sh |
 
 ## 24 Persistence/save
@@ -204,7 +204,7 @@ Sections 1-28 are the keeper's grouping of the condensed mandate (the original s
 | Done | Requirement | Status | Evidence |
 |---|---|---|---|
 | [ ] | No fake simulation | PARTIAL | oracle outputs are real runs; cognition payoffs hand-tuned, disclosed in commits |
-| [x] | No fabricated test results | VERIFIED | keeper reran tools/run_tests.sh: 772 passed 0 failed |
+| [x] | No fabricated test results | VERIFIED | keeper reran tools/run_tests.sh: 791 passed 0 failed |
 | [ ] | No empty menus | PARTIAL | title, new world, settings, craft, heirloom ledger screens render with content; text clipping remains (ui_new.png) |
 | [ ] | Honest reporting (PROGRESS/CRITIQUE) | PARTIAL | docs/PROGRESS.md exists; CRITIQUE.md pending lead commits |
 

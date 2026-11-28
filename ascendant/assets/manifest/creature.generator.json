@@ -41,9 +41,9 @@
  },
  "critical_failures": [],
  "validated_output_space": {
-  "description": "NOT YET VALIDATED: no automated check of rendered outputs across seeds exists.",
-  "outputs_validated": 0,
-  "deterministic_check_passed": false
+  "description": "tools/gen_validate.gd (docs/validation/creature_gen.json): 7 body plans x 8 random genomes rendered twice, identical pixels, silhouette fill 0.34-0.72, bounds respected. Covers determinism, coverage, bounds only.",
+  "outputs_validated": 56,
+  "deterministic_check_passed": true
  },
- "notes": "Held in quarantine: mammal heads/ears/limbs weak, no deterministic output validation."
+ "notes": "Keeper re-check: determinism evidence now exists (56/56), so the runtime-generator requirement is met. Approval still blocked: readability scored 5 (below floor 6) from mammals_v1/lineup_v2, and no new lineup render exists since the eye-shape change (edb1d96). Resubmit with a fresh lineup of all body plans."
 }
