@@ -19,9 +19,9 @@ const LIST := [
 	{"id": "skink", "name": "Salt Skink", "bp": 5, "g": {"size": 0.35, "elong": 0.8, "limb": 0.35, "tail": 0.9, "carniv": 0.7, "speed": 0.7, "heat": 0.9, "cold": 0.1, "hue": 0.14, "sat": 0.7, "val": 0.6, "pat": 0.25, "camo": 0.7, "fertility": 0.6}},
 	{"id": "minnow", "name": "Glass Minnow", "bp": 6, "g": {"size": 0.15, "social": 0.9, "carniv": 0.3, "speed": 0.7, "fertility": 1.0, "hue": 0.52, "sat": 0.5, "val": 0.7, "pat": 0.25, "camo": 0.5}},
 	{"id": "pike", "name": "Moss Pike", "bp": 6, "g": {"size": 0.7, "elong": 0.9, "carniv": 1.0, "aggr": 0.9, "speed": 0.8, "strength": 0.7, "hue": 0.28, "sat": 0.55, "val": 0.4, "pat": 0.5, "camo": 0.8, "fertility": 0.5}},
-	{"id": "moonjelly", "name": "Moon Jelly", "bp": 7, "g": {"size": 0.45, "tail": 0.8, "girth": 0.7, "aqua": 1.0, "carniv": 0.7, "toxin": 0.75, "speed": 0.1, "vision": 0.15, "social": 0.3, "fertility": 0.95, "hue": 0.78, "sat": 0.35, "val": 0.8, "pat": 0.2, "camo": 0.55}},
+	{"id": "moonjelly", "name": "Moon Jelly", "bp": 7, "g": {"size": 0.45, "tail": 0.8, "girth": 0.7, "aqua": 1.0, "carniv": 0.3, "toxin": 0.75, "speed": 0.1, "vision": 0.15, "social": 0.3, "fertility": 0.95, "hue": 0.78, "sat": 0.35, "val": 0.8, "pat": 0.2, "camo": 0.55}},
 	{"id": "mossnail", "name": "Moss Snail", "bp": 8, "g": {"size": 0.25, "girth": 0.8, "limb": 0.0, "carniv": 0.0, "armor": 0.65, "secrete": 0.85, "speed": 0.02, "fertility": 0.6, "smell": 0.6, "vision": 0.1, "hue": 0.2, "sat": 0.4, "val": 0.5, "pat": 0.5, "pat_i": 0.7, "burrow": 0.2}},
-	{"id": "abysscrab", "name": "Abyss Crab", "bp": 9, "g": {"size": 0.5, "girth": 0.7, "limb": 0.7, "armor": 0.85, "strength": 0.75, "speed": 0.3, "carniv": 0.55, "vision": 0.12, "smell": 0.8, "cold": 0.95, "heat": 0.0, "aqua": 1.0, "hue": 0.03, "sat": 0.45, "val": 0.72, "pat": 0.3, "camo": 0.4, "c_manip": 0.5}},
+	{"id": "abysscrab", "name": "Abyss Crab", "bp": 9, "g": {"size": 0.5, "girth": 0.7, "limb": 0.7, "armor": 0.85, "strength": 0.75, "speed": 0.3, "carniv": 0.3, "vision": 0.12, "smell": 0.8, "cold": 0.95, "heat": 0.0, "aqua": 1.0, "hue": 0.03, "sat": 0.45, "val": 0.72, "pat": 0.3, "camo": 0.4, "c_manip": 0.5}},
 ]
 
 static func by_id(id: String) -> Dictionary:
