@@ -2,12 +2,13 @@ extends SceneTree
 ## 3D model review sheet: 4 views (side, 3/4 front, front, top) of each requested animal on one image.
 ## tools/shot.sh res://tools/model_turnaround.gd species=vole tag=v1
 func _initialize():
-	var ids := ["vole"]; var tag := "v1"; var jitter := 0.0; var close := false; var face := false
+	var ids := ["vole"]; var tag := "v1"; var jitter := 0.0; var close := false; var face := false; var fly := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("species="): ids = a.substr(8).split(",")
 		if a.begins_with("tag="): tag = a.substr(4)
 		if a == "close": close = true
 		if a == "face": face = true
+		if a == "fly": fly = true
 	var we := WorldEnvironment.new(); var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.74, 0.78, 0.66)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.62, 0.66, 0.85); env.ambient_light_energy = 0.55
@@ -32,6 +33,8 @@ func _initialize():
 		var sc := 0.9 / maxf(an.ph["L"] / 100.0 * 1.0, 0.2)
 		an.scale = Vector3.ONE * (1.0 / 1.0)
 		root.add_child(an)
+		if fly:
+			for i in 40: an.animate(0.03, 1.0)
 		print(id, " tris=", an.info["tris"], " errors=", an.info["errors"], " height=", an.model_height)
 		var sheet := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
 		for vi in views.size():

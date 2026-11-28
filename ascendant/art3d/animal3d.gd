@@ -89,6 +89,9 @@ func attack() -> void:
 
 func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0) -> void:
 	if skel == null: return
+	if info.get("anim", "quad") == "bird":
+		_animate_bird(dt, spd)
+		return
 	if info.get("anim", "quad") == "fish":
 		_animate_fish(dt, spd)
 		return
@@ -182,3 +185,36 @@ func _animate_fish(dt: float, spd: float) -> void:
 	skel.set_bone_pose_rotation(Fish3D.B_PL, Quaternion(Vector3.FORWARD, flap))
 	skel.set_bone_pose_rotation(Fish3D.B_PR, Quaternion(Vector3.FORWARD, -flap))
 	skel.set_bone_pose_position(Fish3D.B_ROOT, skel.get_bone_rest(Fish3D.B_ROOT).origin + Vector3(0, 0.01 * sin(t * 1.4), 0))
+
+## Birds: perched (head scan, tail flick, wing shuffle) -> flight (wings open and flap, body bobs, head steady).
+func _animate_bird(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 5.0, 0.0, 1.0))
+	var fly := smoothstep(0.45, 0.7, speed)
+	gait_phase += dt * (6.0 + 8.0 * fly) * (1.0 if fly > 0.01 else 0.0)
+	var perched := 1.0 - fly
+	skel.set_bone_pose_position(Avian3D.B_ROOT, skel.get_bone_rest(Avian3D.B_ROOT).origin + Vector3(0, 0.02 * fly * sin(gait_phase * 1.0) + 0.004 * sin(t * 1.7) * perched, 0))
+	skel.set_bone_pose_rotation(Avian3D.B_BODY, Quaternion(Vector3.BACK, -0.35 * fly + 0.02 * sin(t * 1.3)) * Quaternion(Vector3.UP, 0.03 * sin(t * 0.7) * perched))
+	var scan := sin(t * 0.8) * 0.7 * perched * smoothstep(-0.3, 0.5, sin(t * 0.31))
+	skel.set_bone_pose_rotation(Avian3D.B_NECK, Quaternion(Vector3.UP, scan * 0.5) * Quaternion(Vector3.BACK, 0.12 * sin(t * 1.1) * perched + 0.3 * fly))
+	skel.set_bone_pose_rotation(Avian3D.B_HEAD, Quaternion(Vector3.UP, scan * 0.6) * Quaternion(Vector3.BACK, -0.08 * fly + 0.05 * sin(t * 2.2) * perched))
+	skel.set_bone_pose_rotation(Avian3D.B_TAIL, Quaternion(Vector3.BACK, 0.1 * sin(t * 1.6) * perched - 0.18 * fly + 0.1 * sin(gait_phase) * fly))
+	var flap_ang := sin(gait_phase) * 0.7 * fly
+	for sd2 in [1, -1]:
+		var arm_b: int = Avian3D.B_WL_UP if sd2 > 0 else Avian3D.B_WR_UP
+		skel.set_bone_pose_rotation(arm_b, Quaternion(Vector3.RIGHT, sd2 * flap_ang) * Quaternion(Vector3.UP, sd2 * 1.45 * fly))
+	for fd in info["feathers"]:
+		var sd: int = fd["side"]; var k: float = fd["k"]; var row: int = fd["row"]
+		var sh: Vector3 = fd["shoulder"]; var rr: Vector3 = fd["rest"]
+		# open-wing root: primaries fan out along the span, coverts fill the inboard part, layered by row
+		var span: float = (0.27 if row == 0 else (0.2 if row == 1 else 0.13)) * k + (0.03 if row > 0 else 0.07)
+		var open_root := Vector3(sh.x - 0.02 - 0.015 * k, sh.y + 0.012 * row, sh.z + sd * span)
+		var sweep := 0.12 + 0.42 * k * (1.0 if row == 0 else 0.55)
+		var Rx := Quaternion(Vector3.RIGHT, sd * flap_ang + sd * 0.0)
+		var pos_open: Vector3 = sh + Rx * (open_root - sh)
+		var q_open := Rx * Quaternion(Vector3.UP, sd * sweep)
+		var pos: Vector3 = rr.lerp(pos_open, fly)
+		var q := Quaternion.IDENTITY.slerp(q_open, fly)
+		var bi: int = fd["bone"]
+		skel.set_bone_pose_rotation(bi, q)
+		skel.set_bone_pose_position(bi, skel.get_bone_rest(bi).origin + (pos - rr))
