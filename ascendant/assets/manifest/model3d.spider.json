@@ -55,7 +55,7 @@
   "res://assets/evidence/anim_weaver_walk.png"
  ],
  "critical_failures": [],
- "notes": "First review. Strongest silhouette of the set (8) but only 2 of 10 at floor (silhouette, view consistency). Blockers: uniform tube legs, tiny eyes, no markings, one specimen, no game-cam or performance data.",
+ "notes": "First review. Strongest silhouette of the set (8) but only 2 of 10 at floor (silhouette, view consistency). Blockers: uniform tube legs, tiny eyes, no markings, one specimen, no game-cam or performance data. Round 6: no new visual evidence for this model; scores unchanged. Tearing metric for it is low (see docs/validation/model_metrics.json) which is necessary, not sufficient.",
  "validated_output_space": {
   "description": "tests/test_model3d.gd (1453 checks per coordinator, suite run by keeper passes) covers determinism, bounds and skeleton consistency for every plan; no per-model output result was shown to the keeper.",
   "outputs_validated": 0,

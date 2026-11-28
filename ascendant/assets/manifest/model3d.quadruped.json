@@ -13,7 +13,11 @@
   "res://assets/evidence/model_hare_q2.png",
   "res://assets/evidence/model3d_lineup_q3.png",
   "res://assets/evidence/anim_stoat_atk.png",
-  "res://assets/evidence/model_hare_p9.png"
+  "res://assets/evidence/model_hare_p9.png",
+  "res://assets/evidence/anim_hare_m1.png",
+  "res://assets/evidence/model3d_lineup_u1.png",
+  "res://assets/evidence/vm_compare.png",
+  "res://assets/evidence/model_hare_t6.png"
  ],
  "scores": {
   "silhouette": {
@@ -22,19 +26,19 @@
   },
   "anatomical_coherence": {
    "score": 6,
-   "evidence": "model_squirrel_s1.png: legs now taper with knee bulges and haunch joins the torso, but still end in peg-like feet and the body is a plain tube with a faint ribcage."
+   "evidence": "model_hare_t6.png: small brown paws and tapered legs are better, but hare legs remain thin stilts under a bulky torso and anim_hare_m1.png run frames show legs scissoring with a stretched shoulder (metric says ~2x edge stretch)."
   },
   "surface_continuity": {
    "score": 7,
    "evidence": "model_squirrel_s1.png: no creases, flaps or caps in the four views; the torso, head and tail join cleanly."
   },
   "material_style": {
-   "score": 6,
-   "evidence": "model_squirrel_s1.png: magenta is gone and accents are analogous olive blotches within gamut; fur is a soft smooth tone with little strand or clump definition."
+   "score": 7,
+   "evidence": "model3d_lineup_u1.png and model_hare_t6.png: fur is now clumped mottling with soft tonal variation and olive accents inside the palette; reads as fur at game distance and fits ART_CONSTITUTION."
   },
   "face_eyes": {
    "score": 6,
-   "evidence": "model_squirrel_s1.png: eyelids are raised but the brow arc still looks stern, and the front-view muzzle is a plain sphere with a nose dot."
+   "evidence": "model_hare_t6.png and vm_compare.png: brows are calmer and eyes have a catchlight, but the lid arc still reads somewhat tired and the front-view muzzle is a smooth sphere."
   },
   "view_consistency": {
    "score": 7,
@@ -54,7 +58,7 @@
   },
   "animation": {
    "score": 6,
-   "evidence": "anim_stoat_atk.png: lunge shows anticipation, head dive and recovery; only vole, hare and stoat have cycles seen, forelimbs barely move in the lunge."
+   "evidence": "anim_hare_m1.png: run after skinning fixes shows reach and a body wave without visible tearing, yet legs cross stiffly and there is no airborne phase or cycles for all species."
   }
  },
  "critical_failures": [],
@@ -63,5 +67,5 @@
   "outputs_validated": 120,
   "deterministic_check_passed": true
  },
- "notes": "Round 5: 4 of 10 at the floor (silhouette, surface, view consistency, variation); six at 6. Exact blockers: anatomy 6 (peg feet, tube torso), material 6 (smooth fur), face 6 (stern brow, plain muzzle), game-cam 6, performance 6 (no GPU numbers), animation 6 (three species only)."
+ "notes": "Round 6: 5 of 10 at 7 (silhouette, surface, material, view consistency, variation). Blockers: anatomy 6 (stilt legs, ~2x shoulder stretch), face 6, game-cam 6, performance 6 (no GPU time), animation 6. vole/mole silhouette overlap is 0.24, under the creator's own 0.35 target."
 }

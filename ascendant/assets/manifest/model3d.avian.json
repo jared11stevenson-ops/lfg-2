@@ -11,20 +11,21 @@
  "evidence_images": [
   "res://assets/evidence/anim_rook_fly6.png",
   "res://assets/evidence/model_rook_fly5.png",
-  "res://assets/evidence/anim_rook_fly3.png"
+  "res://assets/evidence/anim_rook_fly3.png",
+  "res://assets/evidence/model_rook_t6.png"
  ],
  "scores": {
   "silhouette": {
-   "score": 6,
-   "evidence": "anim_rook_fly6.png: the corvid outline reads in every frame, but the wing is a single stiff paddle and the body a plain bean."
+   "score": 7,
+   "evidence": "model_rook_t6.png: open-wing top and front views read as a bird with spread primaries, and the side view reads as a corvid; strongest outline the rook has had."
   },
   "anatomical_coherence": {
-   "score": 5,
-   "evidence": "anim_rook_fly6.png: wing arm is a ball at the shoulder with a rigid blade, and the leg is a single thin stick that stays planted through the flap."
+   "score": 6,
+   "evidence": "model_rook_t6.png: wing arm with layered primaries attached at a shoulder ball now looks like a wing, but legs are still single thin sticks without thigh feathering."
   },
   "surface_continuity": {
-   "score": 6,
-   "evidence": "anim_rook_fly6.png: across all 16 frames the feathers ride with the wing and none appear detached (round 4 floaters gone); the wing is now a rigid blade, not a fanned surface."
+   "score": 7,
+   "evidence": "model_rook_t6.png: feathers fan from a continuous wing arm, no detached parts or planks in four views; tearing metric 1.39 reported for the rook."
   },
   "material_style": {
    "score": 6,
@@ -35,8 +36,8 @@
    "evidence": "anim_rook_fly6.png: eye is a small dark bead, improved, but the beak is still a smooth wedge with no nostril or gape."
   },
   "view_consistency": {
-   "score": 6,
-   "evidence": "model_rook_fly5.png: body, beak and tail agree across views; the front wing span does not match the top view."
+   "score": 7,
+   "evidence": "model_rook_t6.png: front, side and top wing span and pose now agree, unlike the earlier front-view flippers."
   },
   "variation_range": {
    "score": 3,
@@ -61,5 +62,5 @@
   "outputs_validated": 0,
   "deterministic_check_passed": false
  },
- "notes": "Round 5: the detached-feather critical failure is resolved in anim_rook_fly6.png (no floating feathers in 16 frames); but the wing lost its feather fan and reads as a plank. 8 of 10 below floor. Blockers: anatomy, face, variation (one bird), unevidenced game-cam/performance, stiff flight animation."
+ "notes": "Round 6: fanned attached wing restores the silhouette and surface; no new flight frames were supplied, so animation stays 4. 3 of 10 at 7. Blockers: legs, face (smooth beak), one bird only, game-cam/performance unevidenced, flight animation not re-rendered."
 }

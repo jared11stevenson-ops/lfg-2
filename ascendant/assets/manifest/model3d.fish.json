@@ -57,7 +57,7 @@
   "res://assets/evidence/model_minnow_p12.png"
  ],
  "critical_failures": [],
- "notes": "Round 5: 4 of 10 at the floor (silhouette, surface, view consistency, performance). Blockers: anatomy 6 (fin construction), material 6, face 6, variation 5, game-cam unevidenced, animation 6.",
+ "notes": "Round 5: 4 of 10 at the floor (silhouette, surface, view consistency, performance). Blockers: anatomy 6 (fin construction), material 6, face 6, variation 5, game-cam unevidenced, animation 6. Round 6: no new visual evidence for this model; scores unchanged. Tearing metric for it is low (see docs/validation/model_metrics.json) which is necessary, not sufficient.",
  "validated_output_space": {
   "description": "tests/test_model3d.gd (1453 checks per coordinator, suite run by keeper passes) covers determinism, bounds and skeleton consistency for every plan; no per-model output result was shown to the keeper.",
   "outputs_validated": 0,

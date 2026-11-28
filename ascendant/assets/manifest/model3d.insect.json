@@ -54,7 +54,7 @@
   "res://assets/evidence/model_ant_i1.png"
  ],
  "critical_failures": [],
- "notes": "First review. Silhouette is at the floor; everything else is below it or unevidenced (no walk sheet).",
+ "notes": "First review. Silhouette is at the floor; everything else is below it or unevidenced (no walk sheet). Round 6: no new visual evidence for this model; scores unchanged. Tearing metric for it is low (see docs/validation/model_metrics.json) which is necessary, not sufficient.",
  "validated_output_space": {
   "description": "tests/test_model3d.gd (1453 checks per coordinator, suite run by keeper passes) covers determinism, bounds and skeleton consistency for every plan; no per-model output result was shown to the keeper.",
   "outputs_validated": 0,

@@ -157,3 +157,29 @@ tools/run_tests.sh: 2244 checks pass (keeper rerun). Gate: 12 manifests, 1 appro
 
 ### Can the 3D quadruped be approved as a hero asset?
 No. It has 4 of 10 at 7 and the other six are exactly 6, with no GPU frame time and animation for only three species. The nearest gaps are anatomy (feet, ribcage), face, fur material and measured performance. It is the closest model to approval, not close to approved. Spider has the best silhouette but only two categories at floor.
+
+## 3D review, round 6 and audit of the creator's metrics
+tools/run_tests.sh: 2252 checks pass (keeper rerun). Gate: 12 manifests, 1 approved, 11 quarantined, 0 failed.
+
+### Scores now (Sil/Anat/Surf/Mat/Face/Views/Var/GameCam/Perf/Anim)
+Quadruped 7/6/7/7/6/7/7/6/6/6 (5 at floor). Avian 7/6/7/6/5/7/3/4/4/4 (3). Fish 7/6/7/6/6/7/5/4/7/6 (4, no new visual). Frog 6/5/5/6/5/6/3/4/4/2 (0). Spider 8/6/6/6/5/7/3/4/4/6 (2, no new visual). Ant 7/5/6/6/4/6/2/4/4/1 (1, no new visual). Evidence for each is in assets/manifest/model3d.*.json.
+**No model clears the floor in all ten categories.** The quadruped, closest, still has five categories at 6.
+
+### Biggest remaining blockers
+- Quadruped: stilt legs and ~2x shoulder stretch, face, no real-GPU timing, animation for few species.
+- Avian: no flight frames since the wing rebuild, legs, one bird.
+- Fish: fin and face quality unreviewed visually since round 5, one more species needed, no game-cam.
+- Frog: floating mouth bar, hind legs, flank creases, no hop frames.
+- Spider: uniform tube legs, eyes, one specimen. Ant: no walk sheet, rod legs, bead head.
+- All: no game-camera render of the new models, no performance on real hardware.
+
+### Are the metrics honest?
+Useful: they found real skinning bugs and the frog/toad clone (0.01 overlap), and the palette check has 400 genomes.
+Weaknesses, ranked:
+1. Stretch only. The tear metric reports edge lengthening (ratio >= 1) and never compression, collapse, volume loss ("candy wrapper" twists) or self-penetration; a limb that crushes to zero length passes.
+2. Thresholds are fitted to the output: the limit for the quadruped (2.2) is just above measured values, and an edge that doubles in length is visibly torn, so the limit proves "not worse than now", not "good". The json shows stoat 2.23, above the 2.2 limit, while the test samples fewer frames and passes; the committed json and the test disagree.
+3. Gameable and incomplete sampling: edges under 2 cm are dropped (a 2 cm filter lets dense micro-triangles in the worst joints hide), only every third triangle (or ninth in the test) is checked, one genome per species with seed 31, and the animation sets omit extreme poses (full gallop, attack, turn at high speed in the test).
+4. Silhouette: one orthographic side view, rest pose, one genome per species; 1-IoU without alignment tuning; pairs below its own 0.35 target (frog/toad 0.20, vole/mole 0.24) are still accepted as "fixed" in docs; adding a tail or ear lifts the number without making animals distinguishable, and colour, animation and top view are ignored.
+5. Palette gamut: measured on the palette dictionary, not on rendered pixels, so shader tint, patch overlays and lighting can leave the gamut unseen.
+6. Nothing measures what the Keeper rubric cares about: face appeal, leg anatomy, float or penetration, game-camera readability, GPU cost, animation quality. These stay human judgments and must have fresh renders.
+Recommendation: report compression and min edge ratios, per-triangle (not sampled) worst case, no edge filter below 0.5 cm, 20 genomes per species, and make the test limit tighter than 2.0 for quadrupeds.
