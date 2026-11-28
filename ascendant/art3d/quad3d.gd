@@ -153,9 +153,9 @@ static func _interp(stops: Array, t: float) -> float:
 ## Returns {mesh: ArrayMesh, ink: Color, height: float, errors: Array, rest: Array, parent: Array, names: Array}
 static func build(ph: Dictionary) -> Dictionary:
 	var L: float = ph["L"]
-	var W: float = clampf(_spread(ph["W"] / L, 0.18, 1.7), 0.09, 0.27)      # half-width (relative to body length 1.0); spread so species differ clearly
+	var W: float = clampf(_spread(ph["W"] / L, 0.18, 2.2), 0.09, 0.27)      # half-width (relative to body length 1.0); spread so species differ clearly
 	var reptile: bool = ph["bp"] == Genome.BP.REPTILE
-	var leg: float = clampf(_spread(ph["limb_len"] / L, 0.26, 1.7), 0.08, 0.4)
+	var leg: float = clampf(_spread(ph["limb_len"] / L, 0.26, 2.7), 0.08, 0.4)
 	if reptile: leg *= 0.5
 	var bh: float = W * (1.0 if not reptile else 0.7)   # half height of torso
 	var clear: float = leg * 0.55                        # belly clearance
@@ -189,7 +189,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	var tsplit0 := (-0.1 * st - TX0) / (TX1 - TX0); var tsplit1 := (0.08 - TX0) / (TX1 - TX0)
 	m.add(tp, tr, _paint(ph, "torso"), 24, tsq, toff, Vector3.UP, _bf_chain([[0.0, B_SP0], [tsplit0, B_SP1], [tsplit1, B_SP2]], 0.2))
 	# ---------------------------------------------------------------- head, blended into the shoulders
-	var snout_len: float = hr * (0.45 + 0.95 * ph["snout"])
+	var snout_len: float = hr * (0.3 + 1.6 * ph["snout"])
 	var hx0 := 0.04                                  # starts well inside the chest
 	var skull_x := 0.22 + hr * 0.5
 	var hy: float = H + bh * 0.3
@@ -291,7 +291,7 @@ static func build(ph: Dictionary) -> Dictionary:
 			var taper := lerpf(1.7, 0.62, smoothstep(0.0, 0.62, t))            # strong upper limb tapering to a slim shin
 			var knee_b := 0.42 * exp(-pow((t - 0.42) / 0.075, 2.0))              # knee / elbow
 			var hock_b := 0.5 * exp(-pow((t - 0.64) / 0.06, 2.0))               # hock / wrist
-			var thick: float = lr * (1.0 + (0.5 * ph["burrow"] if front else 0.0)) * (taper + knee_b + hock_b)
+			var thick: float = lr * (1.0 + (1.0 * ph["burrow"] if front else 0.0)) * (taper + knee_b + hock_b)
 			var drum := 1.0 - smoothstep(0.0, 0.5, t)
 			thick += (W * (0.2 if not front else 0.15) * drum * drum) if not reptile else 0.0
 			var paw := smoothstep(0.82, 0.95, t)
@@ -299,6 +299,9 @@ static func build(ph: Dictionary) -> Dictionary:
 			lrad.append(Vector2(thick * (1.0 + 0.7 * paw) * domed, thick * (1.0 - 0.45 * paw) * domed))
 			lsq.append(2.0)
 		lrad[lrad.size() - 1] = lrad[lrad.size() - 1] * 0.3
+		for li in lrad.size():      # a limb section may never reach below the ground plane
+			var ry: float = lrad[li].y
+			lrad[li] = Vector2(lrad[li].x, minf(ry, maxf(lp[li].y + 0.004, 0.004)))
 		var lb: int = B_LEG0 + k * 3
 		var anchor_bone: int = B_SP2 if front else B_SP0
 		rest[lb] = hip

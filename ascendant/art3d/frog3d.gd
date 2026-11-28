@@ -66,8 +66,11 @@ static func _eye_paint(ph: Dictionary, look: Vector3) -> Callable:
 
 static func build(ph: Dictionary) -> Dictionary:
 	var L: float = ph["L"]
-	var W: float = clampf(ph["W"] / L * 1.25, 0.16, 0.3)
-	var H := 0.2
+	var stock: float = clampf((ph["W"] / L - 0.17) / 0.07, 0.0, 1.0)          # 0 = slim frog, 1 = stocky toad
+	var W: float = clampf(ph["W"] / L * 1.25 * lerpf(0.9, 1.3, stock), 0.15, 0.36)
+	var BH: float = lerpf(0.12, 0.27, stock)                                    # body height
+	var LS: float = lerpf(1.4, 0.62, stock) * clampf(ph["limb_len"] / L / 0.3, 0.8, 1.2)   # hind-leg length: long frog, short toad
+	var H := 0.12 + BH * 0.45
 	var m := Loft.new(); m.skinned = true
 	var rest: Array = []; rest.resize(BONES)
 	# ---------------------------------------------------------------- body + head as ONE continuous loft (no seam)
@@ -77,7 +80,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	for i in tp.size():
 		var t := 0.5 - 0.5 * cos(PI * float(i) / (tp.size() - 1))
 		var f := _interp(stops, t)
-		var hh := lerpf(0.19, 0.075, smoothstep(0.55, 0.95, t))              # tall body, flat head
+		var hh := lerpf(BH, 0.075, smoothstep(0.55, 0.95, t))              # tall body, flat head
 		tr.append(Vector2(maxf(W * f * (1.0 if t < 0.55 else lerpf(1.0, 0.9, (t - 0.55) / 0.45)), 0.004), maxf(hh * f, 0.004)))
 		toff.append(-0.02 * f)
 	m.add(tp, tr, _col(ph, "body"), 26, [], toff, Vector3.UP, func(u): return [[B_BODY, 1.0 - smoothstep(0.35, 0.55, u)], [B_HEAD, smoothstep(0.35, 0.55, u)]])
@@ -102,9 +105,10 @@ static func build(ph: Dictionary) -> Dictionary:
 	for s in [-1, 1]:
 		var base_b: int = B_HL if s < 0 else B_HR
 		var hip := Vector3(-0.24, H + 0.06, s * W * 0.62)
-		var knee := Vector3(0.0, H + 0.0, s * (W + 0.1))
-		var ankle := Vector3(-0.2, 0.05, s * (W + 0.17))
-		var foot := Vector3(0.08, 0.012, s * (W + 0.2))
+		var knee := hip + Vector3(0.24 * LS, -0.06 * LS, s * 0.1 * LS + s * (W * 0.38))
+		var ankle := hip + Vector3(0.04 * LS, -(H + 0.0) * 0.8, s * (0.17 * LS + W * 0.38))
+		ankle.y = 0.05
+		var foot := Vector3(hip.x + 0.32 * LS, 0.012, s * (W + 0.2 * LS))
 		rest[base_b] = hip; rest[base_b + 1] = knee; rest[base_b + 2] = ankle
 		var lp: Array = Loft.curve([hip + Vector3(0.02, 0.0, -s * 0.05), hip, knee, ankle, foot], 16, true)
 		var lrr: Array = []

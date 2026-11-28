@@ -1,0 +1,13 @@
+species silhouette areas (px at 160): ["vole=2900", "hare=2415", "reedgnaw=3550", "mole=3000", "squirrel=3366", "stoat=1789", "frog=1998", "toad=2031", "weaver=2685", "ant=2187", "rook=1972", "kestrel=1895", "skink=1968", "minnow=2430", "pike=1747"]
+10 MOST SIMILAR pairs (1-IoU; <0.35 = hard to tell apart at a distance):
+  0.20  frog vs toad
+  0.24  vole vs mole
+  0.36  hare vs squirrel
+  0.39  reedgnaw vs squirrel
+  0.39  vole vs reedgnaw
+  0.40  hare vs reedgnaw
+  0.40  rook vs kestrel
+  0.41  vole vs hare
+  0.42  stoat vs skink
+  0.44  vole vs minnow
+closest pair within the SAME body plan: 0.20
