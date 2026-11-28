@@ -2,11 +2,12 @@ extends SceneTree
 ## 3D model review sheet: 4 views (side, 3/4 front, front, top) of each requested animal on one image.
 ## tools/shot.sh res://tools/model_turnaround.gd species=vole tag=v1
 func _initialize():
-	var ids := ["vole"]; var tag := "v1"; var jitter := 0.0; var close := false
+	var ids := ["vole"]; var tag := "v1"; var jitter := 0.0; var close := false; var face := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("species="): ids = a.substr(8).split(",")
 		if a.begins_with("tag="): tag = a.substr(4)
 		if a == "close": close = true
+		if a == "face": face = true
 	var we := WorldEnvironment.new(); var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.74, 0.78, 0.66)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.62, 0.66, 0.85); env.ambient_light_energy = 0.55
@@ -22,6 +23,8 @@ func _initialize():
 	var views := [["side", Vector3(0.0, 0.28, 2.3), Vector3(0.0, 0.32, 0.0)], ["three_quarter", Vector3(1.5, 0.75, 1.7), Vector3(0.0, 0.3, 0.0)], ["front", Vector3(2.3, 0.35, 0.0), Vector3(0.0, 0.32, 0.0)], ["top", Vector3(0.05, 2.5, 0.35), Vector3(0.0, 0.0, 0.0)]]
 	if close:
 		views = [["hind_side", Vector3(-0.15, 0.2, 1.1), Vector3(-0.15, 0.17, 0.0)], ["hind_34", Vector3(-1.0, 0.45, 0.9), Vector3(-0.15, 0.18, 0.0)], ["front_leg", Vector3(0.45, 0.2, 1.0), Vector3(0.12, 0.17, 0.0)], ["rear", Vector3(-1.4, 0.3, 0.0), Vector3(-0.15, 0.2, 0.0)]]
+	if face:
+		views = [["face_front", Vector3(1.0, 0.36, 0.0), Vector3(0.45, 0.34, 0.0)], ["face_side", Vector3(0.45, 0.34, 0.9), Vector3(0.45, 0.33, 0.0)], ["face_34", Vector3(0.95, 0.5, 0.65), Vector3(0.45, 0.33, 0.0)], ["face_top", Vector3(0.48, 1.1, 0.12), Vector3(0.45, 0.3, 0.0)]]
 	for id in ids:
 		var arch := Archetypes.by_id(id)
 		var g := Archetypes.make_genome(arch, rng, 0.0)

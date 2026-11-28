@@ -1,0 +1,42 @@
+extends SceneTree
+## Walk-cycle review strip: 8 frames across one gait cycle, side view (+ one 3/4 frame row).
+## tools/shot.sh res://tools/model_anim.gd species=vole tag=a1 speed=0.7
+func _initialize():
+	var id := "vole"; var tag := "a1"; var spd := 0.7
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("species="): id = a.substr(8)
+		if a.begins_with("tag="): tag = a.substr(4)
+		if a.begins_with("speed="): spd = float(a.substr(6))
+	var we := WorldEnvironment.new(); var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.74, 0.78, 0.66)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.62, 0.66, 0.85); env.ambient_light_energy = 0.55
+	we.environment = env; root.add_child(we)
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-52, -38, 0); sun.light_energy = 1.15; sun.shadow_enabled = true; root.add_child(sun)
+	var ground := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(6, 6); ground.mesh = pm
+	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.5, 0.58, 0.38); ground.material_override = gm; root.add_child(ground)
+	var cam := Camera3D.new(); cam.fov = 32.0; root.add_child(cam)
+	await process_frame
+	var rng := RandomNumberGenerator.new(); rng.seed = 7
+	var arch := Archetypes.by_id(id)
+	var an := Animal3D.new().setup(Archetypes.make_genome(arch, rng, 0.0), arch["bp"], 77)
+	root.add_child(an)
+	cam.position = Vector3(0.0, 0.3, 2.0); cam.look_at(Vector3(0, 0.27, 0), Vector3.UP)
+	var sheet := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
+	# warm up so speed ramps to target
+	for i in 30: an.animate(1.0 / 30.0, spd)
+	var cycle := TAU / (3.0 + 7.0 * spd)
+	for f in 8:
+		for i in 3: an.animate(cycle / 8.0 / 3.0, spd)
+		for i in 3: await process_frame
+		var img := root.get_viewport().get_texture().get_image()
+		img.resize(320, 180)
+		sheet.blit_rect(img, Rect2i(0, 0, 320, 180), Vector2i((f % 4) * 320, (f / 4) * 180))
+	cam.position = Vector3(1.2, 0.7, 1.3); cam.look_at(Vector3(0, 0.25, 0), Vector3.UP)
+	for f in 8:
+		for i in 3: an.animate(cycle / 8.0 / 3.0, spd)
+		for i in 3: await process_frame
+		var img2 := root.get_viewport().get_texture().get_image()
+		img2.resize(320, 180)
+		sheet.blit_rect(img2, Rect2i(0, 0, 320, 180), Vector2i((f % 4) * 320, 360 + (f / 4) * 180))
+	sheet.save_png("res://captures/anim_%s_%s.png" % [id, tag])
+	quit()

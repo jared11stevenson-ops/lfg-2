@@ -1,12 +1,20 @@
 class_name Animal3D
 extends Node3D
-## A renderable 3D animal: mesh + painterly shader + ink outline. Built from genome/phenotype only.
+## A renderable, animated 3D animal: skinned mesh + painterly shader + ink outline, driven by a procedural
+## skeleton (spine/neck/head/tail + 3-bone legs solved with analytic two-bone IK from a gait generator).
 static var _shader: Shader
 static var _ink_shader: Shader
 var ph: Dictionary = {}
 var model_height := 0.5
+var skel: Skeleton3D
 var mesh_inst: MeshInstance3D
 var info: Dictionary = {}
+var rest: Array = []
+var parent: Array = []
+var t := 0.0
+var gait_phase := 0.0
+var speed := 0.0             # 0..1 normalized locomotion speed
+var turn := 0.0
 
 func setup(genome: PackedFloat32Array, bp: int, seed_: int = 1) -> Animal3D:
 	ph = Phenotype.build(genome, bp)
@@ -14,22 +22,111 @@ func setup(genome: PackedFloat32Array, bp: int, seed_: int = 1) -> Animal3D:
 	return rebuild()
 
 func rebuild() -> Animal3D:
-	if mesh_inst: mesh_inst.queue_free()
-	var res: Dictionary
-	match ph["bp"]:
-		Genome.BP.QUAD, Genome.BP.REPTILE: res = Quad3D.build(ph)
-		_: res = Quad3D.build(ph)      # other plans are not built yet: NOT approved for use
+	if skel: skel.queue_free()
+	var res: Dictionary = Quad3D.build(ph)
 	info = res
 	model_height = res["height"]
+	rest = res["rest"]; parent = res["parent"]
 	if _shader == null:
 		_shader = load("res://art3d/shaders/painterly.gdshader")
 		_ink_shader = load("res://art3d/shaders/ink_outline.gdshader")
+	skel = Skeleton3D.new()
+	var names: Array = res["names"]
+	for i in names.size():
+		skel.add_bone(names[i])
+	for i in names.size():
+		skel.set_bone_parent(i, parent[i])
+		var rp: Vector3 = rest[i] if rest[i] is Vector3 else Vector3.ZERO
+		var pp: Vector3 = Vector3.ZERO if parent[i] < 0 else (rest[parent[i]] if rest[parent[i]] is Vector3 else Vector3.ZERO)
+		skel.set_bone_rest(i, Transform3D(Basis(), rp - pp))
+	skel.reset_bone_poses()
+	add_child(skel)
+	var skin := Skin.new()
+	for i in names.size():
+		skin.add_bind(i, skel.get_bone_global_rest(i).affine_inverse())
 	var mat := ShaderMaterial.new(); mat.shader = _shader
 	var ink := ShaderMaterial.new(); ink.shader = _ink_shader
 	ink.set_shader_parameter("ink", res["ink"]); ink.set_shader_parameter("width", 0.007)
 	mat.next_pass = ink
 	mesh_inst = MeshInstance3D.new()
 	mesh_inst.mesh = res["mesh"]
-	mesh_inst.material_override = mat
-	add_child(mesh_inst)
+	mesh_inst.set_surface_override_material(0, mat)
+	if mesh_inst.mesh.get_surface_count() > 1:
+		var fine_mat := ShaderMaterial.new(); fine_mat.shader = _shader
+		mesh_inst.set_surface_override_material(1, fine_mat)
+	skel.add_child(mesh_inst)
+	mesh_inst.skin = skin
+	mesh_inst.skeleton = NodePath("..")
 	return self
+
+# ------------------------------------------------------------------ animation
+static func _arc(from: Vector3, to: Vector3) -> Quaternion:
+	var a := from.normalized(); var b := to.normalized()
+	var d := a.dot(b)
+	if d > 0.99999: return Quaternion.IDENTITY
+	if d < -0.99999: return Quaternion(Vector3.FORWARD if absf(a.x) < 0.9 else Vector3.UP, PI)
+	var axis := a.cross(b).normalized()
+	return Quaternion(axis, acos(clampf(d, -1.0, 1.0)))
+
+func _set_local(i: int, q: Quaternion, pos_offset: Vector3 = Vector3.ZERO) -> void:
+	skel.set_bone_pose_rotation(i, q)
+	skel.set_bone_pose_position(i, skel.get_bone_rest(i).origin + pos_offset)
+
+## Advance the pose. spd: 0 idle .. 1 full run; heading changes bend the spine (turn -1..1).
+func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0) -> void:
+	if skel == null: return
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 8.0, 0.0, 1.0))
+	turn = lerpf(turn, turn_rate, clampf(dt * 6.0, 0.0, 1.0))
+	gait_phase += dt * (3.0 + 7.0 * speed) * (1.0 if speed > 0.02 else 0.0)
+	var q := Quad3D
+	var amp := 0.05 + 0.1 * speed
+	var wave := sin(gait_phase)
+	# --- spine: lateral sway + bob; neck/head counter-rotate to keep the gaze steady; tail follows with delay
+	_set_local(q.B_ROOT, Quaternion.IDENTITY, Vector3(0.0, 0.012 * sin(gait_phase * 2.0) * speed + 0.004 * sin(t * 1.6), 0.0))
+	_set_local(q.B_SP0, Quaternion(Vector3.UP, -wave * amp * 0.5 + turn * 0.08))
+	_set_local(q.B_SP1, Quaternion(Vector3.UP, wave * amp * 0.3 + turn * 0.12))
+	_set_local(q.B_SP2, Quaternion(Vector3.UP, wave * amp * 0.45 + turn * 0.1))
+	var breath := 0.012 * sin(t * 2.3)
+	_set_local(q.B_NECK, Quaternion(Vector3.UP, -wave * amp * 0.5 + turn * 0.18) * Quaternion(Vector3.BACK, breath - 0.03 * speed))
+	_set_local(q.B_HEAD, Quaternion(Vector3.UP, -wave * amp * 0.25) * Quaternion(Vector3.BACK, 0.03 * sin(t * 1.1)))
+	for k in 3:
+		var tq := Quaternion(Vector3.UP, sin(gait_phase * 0.9 - 0.9 * (k + 1)) * (0.18 + 0.2 * speed) + sin(t * 1.3 - k) * 0.08 - turn * 0.12)
+		_set_local(q.B_TAIL0 + k, tq * Quaternion(Vector3.BACK, 0.06))
+	# --- legs: diagonal trot; foot path = ellipse (stance slides back, swing lifts and carries forward)
+	var stride: float = 0.1 * (0.5 + 0.8 * speed) * (ph["limb_len"] / ph["L"] * 3.0)
+	var lift := 0.05 + 0.04 * speed
+	var order := [0.0, PI, PI, 0.0]       # FR, FL, HR, HL: diagonal pairs move together
+	for k in 4:
+		var lb: int = q.B_LEG0 + k * 3
+		var anchor: int = q.B_SP2 if k < 2 else q.B_SP0
+		var phase: float = gait_phase + order[k]
+		var swing := sin(phase) > 0.0
+		var fx := cos(phase) * stride * speed
+		var fy := maxf(0.0, sin(phase)) * lift * speed
+		var rest_hip: Vector3 = rest[lb]; var rest_knee: Vector3 = rest[lb + 1]; var rest_foot: Vector3 = rest[lb + 2]
+		# hip position now: anchor bone's current global pose applied to its rest offset
+		var anchor_g := skel.get_bone_global_pose(anchor)
+		var hip_now: Vector3 = anchor_g * (rest_hip - rest[anchor])
+		var foot_target := Vector3(rest_foot.x + fx, rest_foot.y + fy, rest_foot.z)
+		var l1 := rest_hip.distance_to(rest_knee); var l2 := rest_knee.distance_to(rest_foot)
+		var to_foot := foot_target - hip_now
+		var dist := clampf(to_foot.length(), absf(l1 - l2) + 0.002, l1 + l2 - 0.002)
+		var dir := to_foot.normalized()
+		var along := (l1 * l1 - l2 * l2 + dist * dist) / (2.0 * dist)
+		var hgt := sqrt(maxf(l1 * l1 - along * along, 0.0))
+		# knee bends the same way as at rest (pole vector from the rest pose)
+		var rest_dir := (rest_foot - rest_hip).normalized()
+		var pole := (rest_knee - rest_hip) - rest_dir * (rest_knee - rest_hip).dot(rest_dir)
+		pole = (pole - dir * pole.dot(dir))
+		pole = pole.normalized() if pole.length() > 1e-5 else Vector3.FORWARD
+		var knee_now := hip_now + dir * along + pole * hgt
+		var d1 := knee_now - hip_now; var d2 := foot_target - knee_now
+		var R1 := _arc(rest_knee - rest_hip, d1)
+		var R2 := _arc(rest_foot - rest_knee, d2)
+		var anchor_rot: Quaternion = anchor_g.basis.get_rotation_quaternion()
+		_set_local(lb, anchor_rot.inverse() * R1, (anchor_g.affine_inverse() * hip_now) - (rest_hip - rest[anchor]) * 0.0 - skel.get_bone_rest(lb).origin)
+		_set_local(lb + 1, R1.inverse() * R2)
+		# paw stays flat to the ground unless lifted (then pitches with the swing)
+		var pitch := Quaternion(Vector3.BACK, -0.35 * clampf(fy / maxf(lift, 0.001), 0.0, 1.0) * speed)
+		_set_local(lb + 2, R2.inverse() * pitch)
