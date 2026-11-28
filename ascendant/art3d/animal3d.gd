@@ -137,7 +137,7 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 	var flex := sin(gait_phase * 2.0) * (0.03 + 0.1 * gallop)
 	_set_local(q.B_SP0, Quaternion(Vector3.UP, -wave * amp * 0.55 + turn * 0.1) * Quaternion(Vector3.BACK, flex * 0.7 + 0.02 * sin(t * 1.4) * idle))
 	_set_local(q.B_SP1, Quaternion(Vector3.UP, wave * amp * 0.35 + turn * 0.16) * Quaternion(Vector3.BACK, -flex * 0.4))
-	_set_local(q.B_SP2, Quaternion(Vector3.UP, wave * amp * 0.5 + turn * 0.14) * Quaternion(Vector3.BACK, -flex * 0.6 - 0.22 * atk))
+	_set_local(q.B_SP2, Quaternion(Vector3.UP, wave * amp * 0.3 + turn * 0.14) * Quaternion(Vector3.BACK, -flex * 0.35 - 0.22 * atk))
 	# --- neck/head: counter-rotate against body sway (gaze stability); idle = slow scanning with pauses + breathing
 	var scan := sin(t * 0.55) * 0.55 * idle * smoothstep(-0.3, 0.5, sin(t * 0.23))
 	var sniff := (0.07 * sin(t * 6.0) * smoothstep(0.6, 0.9, sin(t * 0.37))) * idle

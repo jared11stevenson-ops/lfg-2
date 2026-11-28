@@ -103,11 +103,14 @@ const BONE_COUNT := 23
 ## Joint positions along the (cosine-eased) leg loft: knee at control point 2 of 6, ankle at 4 of 6.
 const KNEE_U := 0.436
 const ANKLE_U := 0.705
-static func _leg_bf(anchor: int, lb: int) -> Callable:
+static func _leg_bf(anchor: int, lb: int, anchor2: int = -1) -> Callable:
 	return func(u: float) -> Array:
 		var fa := 0.115
 		if u < 0.26:
 			var w := smoothstep(0.0, 0.26, u)
+			if anchor2 >= 0:      # shoulder: top of the limb is shared between scapula and ribcage so it cannot shear off the torso
+				var top := 1.0 - w * 0.92
+				return [[anchor, top * 0.5], [anchor2, top * 0.5], [lb, w * 0.92]]
 			return [[anchor, 1.0 - w * 0.92], [lb, w * 0.92]]
 		if u < KNEE_U - fa: return [[lb, 1.0]]
 		if u < KNEE_U + fa:
@@ -309,7 +312,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		rest[lb] = hip
 		rest[lb + 1] = pts[maxi(pts.size() - 4, 1)] if not reptile else pts[1]
 		rest[lb + 2] = pts[pts.size() - 2]
-		m.add(lp, lrad, _paint(ph, "leg"), 20, lsq, [], Vector3.UP, _leg_bf(anchor_bone, lb))
+		m.add(lp, lrad, _paint(ph, "leg"), 20, lsq, [], Vector3.UP, _leg_bf(anchor_bone, lb, B_SP2 if front else -1))
 		var toe: Vector3 = lp[lp.size() - 1]
 		m.add_sphere(lp[lp.size() - 2] + Vector3(0.018, 0.0, 0.0), Vector3(0.036, 0.016, lr * 1.5), _paint(ph, "paw"), 8, 12, lb + 2)      # real paw: broad pad under the toes
 		if Loft.quality >= 0.5:
