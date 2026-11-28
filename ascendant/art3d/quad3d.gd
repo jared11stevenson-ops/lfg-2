@@ -19,17 +19,20 @@ static func _paint(ph: Dictionary, part: String) -> Callable:
 		var soft := 1.0
 		match part:
 			"torso", "neck", "tail":
+				# organic, noise-warped, soft-edged markings (never geometric)
+				var warp := sin(p.x * 17.0 + p.z * 23.0) * 0.05 + sin(p.y * 29.0 + p.x * 11.0) * 0.04
 				if kind == 1:
-					var s := sin(p.x * 26.0 + float(seed_ % 7))
-					if s > 0.35: c = c.lerp(dark, (0.45 + 0.4 * inten) * clampf(1.0 - down * 1.5, 0.0, 1.0))
+					var s := sin((p.x + warp) * 26.0 + float(seed_ % 7))
+					c = c.lerp(dark, smoothstep(0.25, 0.5, s) * (0.45 + 0.4 * inten) * clampf(1.0 - down * 1.5, 0.0, 1.0))
 				elif kind == 2:
-					var q := sin(p.x * 31.0 + p.z * 17.0 + float(seed_)) * sin(p.z * 29.0 - p.x * 13.0)
-					if q > 0.55 and down < 0.5: c = c.lerp(acc.lerp(dark, 0.4), 0.55 + 0.3 * inten)
+					var q := sin((p.x + warp) * 31.0 + p.z * 17.0 + float(seed_)) * sin(p.z * 29.0 - p.x * 13.0 + warp * 8.0)
+					c = c.lerp(acc.lerp(dark, 0.45), smoothstep(0.42, 0.62, q) * (0.55 + 0.3 * inten) * (1.0 - smoothstep(0.2, 0.6, down)))
 				elif kind == 3:
-					if n.y > 0.45 and p.x > -0.18 and p.x < 0.14: c = c.lerp(acc, 0.35 + 0.4 * inten)
+					var m1 := smoothstep(0.3, 0.7, n.y) * smoothstep(-0.2 + warp, 0.0 + warp, p.x + 0.2) * (1.0 - smoothstep(0.08 + warp, 0.2 + warp, p.x))
+					c = c.lerp(acc, m1 * (0.3 + 0.35 * inten))
 				elif kind == 4:
-					if part == "tail" and sin(p.x * 34.0) > 0.2: c = c.lerp(dark, 0.6)
-					elif n.y > 0.8: c = c.lerp(dark, 0.5)
+					if part == "tail": c = c.lerp(dark, smoothstep(0.2, 0.45, sin(p.x * 34.0)) * 0.6)
+					c = c.lerp(dark, smoothstep(0.7, 0.92, n.y) * 0.45)
 			"head":
 				# darker facial mask around the eyes, lighter muzzle underside
 				if p.x > 0.0 and absf(n.z) > 0.3 and n.y > -0.2 and n.y < 0.5: c = c.lerp(dark, 0.18 + 0.2 * inten)
@@ -77,7 +80,8 @@ static func build(ph: Dictionary) -> Dictionary:
 	var fur: float = ph["fur"]
 	var m := Loft.new()
 	# ---------------------------------------------------------------- torso: egg-shaped, arched back
-	var TX0 := -0.3; var TX1 := 0.16
+	var st: float = clampf(ph.get("stretch", 1.0), 0.85, 1.35)
+	var TX0 := -0.3 * st; var TX1 := 0.16
 	var tp: Array = []
 	var N := 20
 	for i in N:
@@ -146,7 +150,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		m.add(ep2, erad2, _paint(ph, "ear_in"), 12, [], [], Vector3(1, 0, 0), Callable(), false, true)
 	# ---------------------------------------------------------------- legs: haunch/shoulder mass + tapered limb
 	var lr: float = clampf(ph["limb_w"] / L * 1.15, 0.02, 0.05) * (1.0 + 0.35 * ph["armor"])
-	var legs := [[0.1, 1], [0.1, -1], [-0.18, 1], [-0.18, -1]]
+	var legs := [[0.1, 1], [0.1, -1], [-0.18 * st, 1], [-0.18 * st, -1]]
 	for k in 4:
 		var hx: float = legs[k][0]; var s: int = legs[k][1]
 		var front := hx > 0.0
@@ -164,7 +168,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		for i in lp.size():
 			var t := float(i) / (lp.size() - 1)
 			var drum := (1.0 - smoothstep(0.0, 0.55, t))
-			var thick := lr * lerpf(1.5, 0.62, smoothstep(0.0, 0.8, t)) + (W * (0.34 if not front else 0.26) * drum * drum if not reptile else 0.0)
+			var thick: float = lr * (1.0 + (0.55 * ph["burrow"] if front else 0.0)) * lerpf(1.5, 0.62, smoothstep(0.0, 0.8, t)) + (W * (0.34 if not front else 0.26) * drum * drum if not reptile else 0.0)
 			var paw := smoothstep(0.74, 0.92, t)
 			var domed := pow(clampf(t / 0.2, 0.02, 1.0), 0.55)      # rounded top: the limb starts as a dome buried in the body
 			lrad.append(Vector2(thick * (1.0 + 0.55 * paw) * domed, thick * (1.0 - 0.5 * paw) * domed))
@@ -172,7 +176,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		lrad[lrad.size() - 1] = lrad[lrad.size() - 1] * 0.3
 		m.add(lp, lrad, _paint(ph, "leg"), 14, lsq)
 		var toe: Vector3 = lp[lp.size() - 1]
-		var cl: float = 0.01 + 0.028 * ph["burrow"]
+		var cl: float = 0.01 + (0.07 if front else 0.03) * ph["burrow"]
 		for c in 3:
 			var off := (c - 1) * lr * 0.62
 			m.add([toe + Vector3(-0.004, 0.003, off), toe + Vector3(cl * 0.9, 0.0, off * 1.2)], [Vector2(lr * 0.2, lr * 0.16), Vector2(lr * 0.02, lr * 0.02)], _paint(ph, "claw"), 6)
