@@ -245,7 +245,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		var ec: Vector3 = surf + outn * er_ * 0.05
 		if Loft.quality >= 0.5: m.add_sphere(surf - outn * er_ * 0.55, Vector3.ONE * er_ * 1.12, hard.call(ph["pal"]["dark"].darkened(0.35)), 10, 14, B_HEAD)   # socket: only a thin rim shows
 		m.add_sphere(ec, Vector3.ONE * er_, _eye_paint(ph, look), 14, 18, B_HEAD)
-		if Loft.quality >= 0.5: m.add_sphere(ec + Vector3(-er_ * 0.08, er_ * 1.22, 0), Vector3(er_ * 1.0, er_ * 0.22, er_ * 1.0), _paint(ph, "head"), 8, 14, B_HEAD)   # raised upper lid: alert, not sleepy
+		if Loft.quality >= 0.5: m.add_sphere(ec + Vector3(-er_ * 0.08, er_ * 1.22, 0), Vector3(er_ * 1.0, er_ * 0.16, er_ * 1.0), _paint(ph, "head"), 8, 14, B_HEAD)   # thin raised lid: alert, calm brow
 	# ears: rounded cups (vole/mole) to tall blades (hare) - size and roundness from the ear gene
 	var er: float = ph["ear"]
 	for s in ([-1, 1] if er > 0.06 else []):
@@ -302,6 +302,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		rest[lb + 2] = pts[pts.size() - 2]
 		m.add(lp, lrad, _paint(ph, "leg"), 20, lsq, [], Vector3.UP, _leg_bf(anchor_bone, lb))
 		var toe: Vector3 = lp[lp.size() - 1]
+		m.add_sphere(lp[lp.size() - 2] + Vector3(0.018, 0.0, 0.0), Vector3(0.036, 0.016, lr * 1.5), _paint(ph, "paw"), 8, 12, lb + 2)      # real paw: broad pad under the toes
 		if Loft.quality >= 0.5:
 			var cl: float = 0.01 + (0.07 if front else 0.03) * ph["burrow"]
 			for c in 3:

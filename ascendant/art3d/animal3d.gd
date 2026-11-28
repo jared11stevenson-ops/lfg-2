@@ -223,7 +223,7 @@ func _animate_bird(dt: float, spd: float) -> void:
 		var sd: int = fd["side"]; var k: float = fd["k"]; var row: int = fd["row"]
 		var sh: Vector3 = fd["shoulder"]; var rr: Vector3 = fd["rest"]
 		var aq2: Quaternion = arm_q[sd]
-		var fan := Quaternion(Vector3.UP, -sd * fly * (0.1 + 0.5 * k * (1.0 if row == 0 else 0.5)))
+		var fan := Quaternion(Vector3.UP, -sd * fly * (0.05 + 0.95 * k * (1.0 if row == 0 else (0.7 if row == 1 else 0.45))))
 		var pos: Vector3 = sh + aq2 * (rr - sh)
 		var bi: int = fd["bone"]
 		skel.set_bone_pose_rotation(bi, aq2 * fan)

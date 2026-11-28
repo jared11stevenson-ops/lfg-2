@@ -41,6 +41,8 @@ static func _col(ph: Dictionary, part: String) -> Callable:
 				soft = 0.6
 			"fin":
 				c = acc.lerp(base, 0.55).lerp(dark, 0.15); soft = 0.35
+				var ray := smoothstep(0.55, 0.9, absf(sin(p.z * 160.0 + p.y * 160.0 + p.x * 40.0)))      # fin rays
+				c = c.lerp(dark, ray * 0.3).lerp(base, smoothstep(0.0, 0.3, 0.3 - v * 0.0) * 0.0)
 				c = c.lerp(dark, clampf(v, 0.0, 1.0) * 0.25)
 			"gill":
 				c = belly.lerp(base, 0.35).lightened(0.05); soft = 0.5
@@ -103,7 +105,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	_fin(m, Vector3(0.1, H + W * 1.1, 0), Vector3(-1, 0.25, 0), Vector3.BACK, fin_len, W * 0.7, ph, B_S1)
 	_fin(m, Vector3(-0.12, H - W * 1.0, 0), Vector3(-1, -0.3, 0), Vector3.BACK, 0.16, W * 0.5, ph, B_S2)
 	for s in [-1, 1]:
-		_fin(m, Vector3(0.18, H - W * 0.4, s * W * 0.4), Vector3(-0.8, -0.35, s * 0.5), Vector3.UP, 0.16, W * 0.35, ph, B_PL if s > 0 else B_PR)
+		_fin(m, Vector3(0.18, H - W * 0.4, s * W * 0.4), Vector3(-0.8, -0.35, s * 0.5), Vector3.UP, 0.16, W * 0.55, ph, B_PL if s > 0 else B_PR)
 		_fin(m, Vector3(0.02, H - W * 0.95, s * W * 0.2), Vector3(-0.7, -0.5, s * 0.35), Vector3.UP, 0.1, W * 0.25, ph, B_S1)
 	var tail_root := Vector3(-0.34 * st, H, 0)
 	var tl: float = 0.2 + 0.25 * ph["tail_len"] / L

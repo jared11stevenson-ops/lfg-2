@@ -60,7 +60,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	# head: slightly flattened capsule
 	var hp: Array = Loft.curve([Vector3(0.18, H + 0.03, 0), Vector3(0.27, H + 0.035, 0), Vector3(0.36, H + 0.025, 0), Vector3(0.42, H + 0.01, 0)], 10, true)
 	var hrr: Array = []
-	var hs: float = clampf(ph["head_r"] / L * 1.6, 0.07, 0.12)
+	var hs: float = clampf(ph["head_r"] / L * 2.1, 0.095, 0.15)
 	for i in hp.size():
 		var t := float(i) / (hp.size() - 1)
 		var prof := pow(sin(clampf(0.06 + t * 0.88, 0.0, 1.0) * PI), 0.55)
@@ -72,7 +72,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		m.add_sphere(hc + Vector3(0.03, 0.012, s * hs * 0.82), Vector3(0.026, 0.03, 0.02) * (0.8 + 0.6 * ph["eye_size"]), _col(ph, "eye"), 8, 12, B_HEAD)
 		# mandibles: curved toothed jaws sized by bite
 		var mb := Vector3(0.41, H + 0.0, s * 0.03)
-		var ml: float = 0.035 + 0.05 * clampf(ph["bite"] / 2.0, 0.0, 1.0)
+		var ml: float = 0.05 + 0.07 * clampf(ph["bite"] / 2.0, 0.0, 1.0)
 		m.add([mb, mb + Vector3(ml * 0.6, -0.004, s * ml * 0.1), mb + Vector3(ml, 0.0, -s * ml * 0.4)], [Vector2(0.014, 0.012), Vector2(0.011, 0.01), Vector2(0.003, 0.003)], _col(ph, "mand"), 6, [], [], Vector3.UP, _bc(B_HEAD))
 	# antennae: elbowed, 2 segments (scape long, funiculus bent), each with its own bone
 	var parent: Array = [-1, 0, 0, 2]
@@ -80,8 +80,8 @@ static func build(ph: Dictionary) -> Dictionary:
 	for s in [-1, 1]:
 		var ab: int = B_ANT + (0 if s < 0 else 2)
 		var a0 := Vector3(0.4, H + 0.05, s * 0.035)
-		var a1 := a0 + Vector3(0.1, 0.07, s * 0.07)
-		var a2 := a1 + Vector3(0.11, 0.0, s * 0.045)
+		var a1 := a0 + Vector3(0.14, 0.09, s * 0.08)
+		var a2 := a1 + Vector3(0.17, 0.0, s * 0.06)
 		rest[ab] = a0; rest[ab + 1] = a1
 		parent.append(B_HEAD); parent.append(ab)
 		names.append("antL%d" % (ab)); names.append("antL%d" % (ab + 1))
@@ -108,7 +108,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		var lr_: Array = []
 		for i in lp.size():
 			var t := float(i) / (lp.size() - 1)
-			var th: float = thick * (1.2 - 0.75 * t) * (1.0 + 0.3 * exp(-pow((t - 0.5) / 0.08, 2.0)))
+			var th: float = thick * (1.7 - 1.1 * pow(t, 0.7)) * (1.0 + 0.35 * exp(-pow((t - 0.5) / 0.09, 2.0)))
 			lr_.append(Vector2(maxf(th, 0.003), maxf(th, 0.003)))
 		m.add(lp, lr_, _col(ph, "leg"), 8, [], [], Vector3.UP, func(u): return [[B_THX, 1.0 - smoothstep(0.0, 0.2, u)], [bb, smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.38, 0.52, u))], [bb + 1, smoothstep(0.38, 0.52, u) * (1.0 - smoothstep(0.68, 0.82, u))], [bb + 2, smoothstep(0.68, 0.82, u)]])
 	rest[B_ROOT] = Vector3(0, H, 0); rest[B_ABD] = Vector3(-0.15, H + 0.03, 0); rest[B_THX] = Vector3(0.04, H + 0.02, 0); rest[B_HEAD] = Vector3(0.24, H + 0.03, 0)

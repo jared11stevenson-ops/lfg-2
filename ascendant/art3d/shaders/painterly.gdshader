@@ -26,8 +26,8 @@ void fragment(){
   // strokes run along each part's own length (UV.x = distance along the loft), fine across it (UV.y = around)
   float strokes = vn(vec3(fuv.x * 14.0, fuv.y * 260.0, 0.5)) * 0.5 + vn(vec3(fuv.x * 40.0 + 3.0, fuv.y * 520.0, 1.5)) * 0.5;
   // soft tonal clumps (large scale) + faint directional strokes (small scale): reads as fur, not grain
-  float clump = vn(obj_pos * 14.0) * 0.6 + vn(obj_pos * 31.0 + 5.0) * 0.4;
-  base *= 1.0 + (clump - 0.5) * 0.16 * soft + (strokes - 0.5) * fur_amount * 2.0 * soft;
+  float clump = vn(obj_pos * 22.0) * 0.5 + vn(obj_pos * 55.0 + 5.0) * 0.5;
+  base *= 1.0 + (clump - 0.5) * 0.3 * soft + (strokes - 0.5) * fur_amount * 2.0 * soft;
   ALBEDO = base;
   ROUGHNESS = 1.0;
   float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);

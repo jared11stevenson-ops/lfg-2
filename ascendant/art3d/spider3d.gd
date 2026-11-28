@@ -28,7 +28,7 @@ static func _col(ph: Dictionary, part: String) -> Callable:
 			"leg":
 				c = base.lerp(dark, 0.3)
 				if sin(p.x * 80.0 + p.z * 80.0 + float(seed_)) > 0.7 and absf(sin(u * 40.0)) > 0.5: c = c.lerp(acc, 0.25)
-				if v > 0.0 and u > 0.45 and u < 0.58: c = c.lerp(acc, 0.35)     # pale joint band
+				c = c.lerp(c.lightened(0.25), smoothstep(0.75, 0.95, absf(sin(p.x * 130.0 + p.z * 90.0 + p.y * 60.0))) * 0.35)    # bristles
 			"fang": c = Color(0.18, 0.1, 0.08); soft = 0.0
 			"eye": c = Color(0.03, 0.03, 0.05); soft = 0.0
 			"pad": c = dark.darkened(0.2)
@@ -65,7 +65,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	var rows := [[0.0, 0.0, 0.016], [0.034, 0.0, 0.016], [0.0, 0.05, 0.011], [0.0, -0.05, 0.011], [-0.034, 0.075, 0.012], [-0.034, -0.075, 0.012], [-0.07, 0.055, 0.01], [-0.07, -0.055, 0.01]]
 	for r in rows:
 		var rr_: float = r[2]
-		m.add_sphere(e0 + Vector3(r[0] * 0.2 + 0.015, 0.012 - absf(r[0]) * 0.1, r[1] * 0.45), Vector3.ONE * rr_, _col(ph, "eye"), 6, 9, B_HEAD)
+		m.add_sphere(e0 + Vector3(r[0] * 0.2 + 0.015, 0.012 - absf(r[0]) * 0.1, r[1] * 0.45), Vector3.ONE * rr_ * 1.5, _col(ph, "eye"), 8, 10, B_HEAD)
 	# chelicerae + fangs
 	for s in [-1, 1]:
 		var c0 := Vector3(0.36, H + 0.0, s * 0.03)
@@ -95,7 +95,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		var lr_: Array = []
 		for i in lp.size():
 			var t := float(i) / (lp.size() - 1)
-			var th: float = thick * (1.25 - 0.85 * t) * (1.0 + 0.25 * exp(-pow((t - 0.4) / 0.07, 2.0)))
+			var th: float = thick * (1.55 - 1.2 * pow(t, 0.8)) * (1.0 + 0.3 * exp(-pow((t - 0.4) / 0.08, 2.0))) * (1.0 + 0.2 * sin(float(k) * 1.3))
 			lr_.append(Vector2(maxf(th, 0.004), maxf(th, 0.004)))
 		m.add(lp, lr_, _col(ph, "leg"), 8, [], [], Vector3.UP, func(u): return [[B_THX, 1.0 - smoothstep(0.0, 0.18, u)], [bb, smoothstep(0.0, 0.18, u) * (1.0 - smoothstep(0.36, 0.5, u))], [bb + 1, smoothstep(0.36, 0.5, u) * (1.0 - smoothstep(0.68, 0.8, u))], [bb + 2, smoothstep(0.68, 0.8, u)]])
 		m.add_sphere(knee, Vector3.ONE * thick * 1.2, _col(ph, "leg"), 6, 8, bb)

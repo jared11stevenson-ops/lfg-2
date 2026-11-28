@@ -39,7 +39,7 @@ static func _col(ph: Dictionary, part: String) -> Callable:
 			"nose", "mouth": c = Color(0.1, 0.07, 0.07); soft = 0.0
 			"lid": c = base.lerp(dark, 0.3); soft = 0.4
 		# wet skin: cool specular-like sheen on upward faces
-		c = c.lerp(Color(0.85, 0.95, 1.0), clampf(n.y * 1.5 - 0.95, 0.0, 1.0) * 0.3)
+		c = c.lerp(Color(0.85, 0.95, 1.0), clampf(n.y * 1.5 - 0.95, 0.0, 1.0) * 0.18)
 		c.a = soft
 		return c
 
@@ -51,7 +51,7 @@ static func _interp(stops: Array, t: float) -> float:
 	return stops[stops.size() - 1][1]
 
 static func _eye_paint(ph: Dictionary, look: Vector3) -> Callable:
-	var iris: Color = Color(0.78, 0.6, 0.2).lerp(ph["pal"]["base"], 0.25)
+	var iris: Color = Color(0.62, 0.48, 0.2).lerp(ph["pal"]["base"], 0.35)
 	return func(p: Vector3, d: Vector3, u: float, v: float) -> Color:
 		var f := d.dot(look)
 		var c := iris.darkened(0.25)
@@ -94,7 +94,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	# nostrils + wide mouth line
 	for s in [-1, 1]:
 		m.add_sphere(Vector3(0.47, H + 0.09, s * 0.035), Vector3(0.01, 0.008, 0.01), _col(ph, "nose"), 5, 8, B_HEAD)
-		m.add([Vector3(0.5, H + 0.0, s * 0.01), Vector3(0.36, H - 0.01, s * 0.11), Vector3(0.2, H + 0.01, s * W * 0.85)], [Vector2(0.004, 0.004), Vector2(0.005, 0.005), Vector2(0.004, 0.004)], _col(ph, "mouth"), 5, [], [], Vector3.UP, _bc(B_HEAD))
+		pass   # mouth line removed: floating geometry read as a black bar; the head shading carries the lip line
 	# throat sac (pulses when breathing)
 	m.add_sphere(Vector3(0.3, H - 0.04, 0), Vector3(0.1, 0.06, 0.12), _col(ph, "throat"), 10, 14, B_THROAT)
 	# ---------------------------------------------------------------- hind legs: folded Z, long webbed feet
