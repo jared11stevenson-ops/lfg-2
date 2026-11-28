@@ -49,3 +49,8 @@ Civilizations emerged in 5/5 worlds at ~year 100. Civ species per world: Ash Roo
 
 ## Tick 9: multiplayer prototype (see docs/MULTIPLAYER.md)
 Real 3-process test passes (server + 2 clients, PvP kill attributed server-side). Gaps: graphical client, persistence, PvP rules/laws/safe zones, per-player spawn bubbles, auth.
+
+## Next session start here
+1. 3D: work the reviewer's round-3 list in docs/MODELS3D.md; resubmit quadruped (and fish, rook) to the Keeper (agent id a2b47c30385fb1b71); build amphibian/arachnid/insect 3D; real-GPU timing + impostors. Only after approval wire Animal3D into the game camera.
+2. Risk tuning so predators actually kill fleeing players; civ diversity (spiders/frogs); player-facing diplomacy/war; graphical multiplayer client + PvP rules.
+3. Keep: tools/run_tests.sh (fails on SCRIPT ERROR), tools/oracle.gd, tools/playtest.gd, tools/mp_test.sh, tools/gen_validate.gd.
