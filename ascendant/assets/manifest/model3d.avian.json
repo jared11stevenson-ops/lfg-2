@@ -38,19 +38,19 @@
   },
   "variation_range": {
    "score": 3,
-   "evidence": "One bird only; no evidence of variation."
+   "evidence": "Only one bird (a single rook in model_rook_b1.png) was shown; nothing demonstrates variation across avian species."
   },
   "game_camera_readability": {
    "score": 4,
-   "evidence": "No game-camera render of the rook."
+   "evidence": "No game-camera render of the rook exists; only the turnaround model_rook_b1.png was supplied, so small-size readability is unevidenced."
   },
   "performance": {
    "score": 4,
-   "evidence": "No triangle count or LOD reported."
+   "evidence": "No triangle count, LOD chain or frame-time measurement was reported for the rook; performance is entirely unevidenced."
   },
   "animation": {
    "score": 1,
-   "evidence": "None, no skeleton, no flap or hop."
+   "evidence": "No animation of any kind: the rook is a static mesh with no skeleton, no flap, no hop and no idle."
   }
  },
  "critical_failures": [],
