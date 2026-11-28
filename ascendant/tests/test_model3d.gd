@@ -90,13 +90,15 @@ func test_frog_valid_and_rig_consistent() -> void:
 func test_rig_bone_indices_in_range() -> void:
 	# every skinned vertex must reference an existing bone, or the engine silently collapses geometry
 	var rng := RandomNumberGenerator.new(); rng.seed = 12
-	for bp in [Genome.BP.QUAD, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB]:
+	for bp in [Genome.BP.QUAD, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT]:
 		var ph := Phenotype.build(Genome.random_for(bp, rng), bp); ph["seed"] = 9
 		var res: Dictionary = Quad3D.build(ph)
 		match bp:
 			Genome.BP.AVIAN: res = Avian3D.build(ph)
 			Genome.BP.FISH: res = Fish3D.build(ph)
 			Genome.BP.AMPHIB: res = Frog3D.build(ph)
+			Genome.BP.ARACH: res = Spider3D.build(ph)
+			Genome.BP.INSECT: res = Insect3D.build(ph)
 		var nb: int = res["names"].size()
 		for si in (res["mesh"] as ArrayMesh).get_surface_count():
 			var arr := (res["mesh"] as ArrayMesh).surface_get_arrays(si)
@@ -106,3 +108,17 @@ func test_rig_bone_indices_in_range() -> void:
 			for k in bones.size():
 				if w[k] > 0.0 and (bones[k] < 0 or bones[k] >= nb): bad += 1
 			assert_eq(bad, 0, "bone index out of range in bp %d surface %d" % [bp, si])
+
+func test_spider_and_insect_valid_deterministic_bounded() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 555
+	for bp in [Genome.BP.ARACH, Genome.BP.INSECT]:
+		for i in 40:
+			var ph := Phenotype.build(Genome.random_for(bp, rng), bp); ph["seed"] = 400 + i
+			var a: Dictionary = Spider3D.build(ph) if bp == Genome.BP.ARACH else Insect3D.build(ph)
+			var b: Dictionary = Spider3D.build(ph) if bp == Genome.BP.ARACH else Insect3D.build(ph)
+			assert_eq(_hash(a["mesh"]), _hash(b["mesh"]), "deterministic bp %d" % bp)
+			check(a["errors"].is_empty(), "valid %s" % str(a["errors"]))
+			var aabb: AABB = (a["mesh"] as ArrayMesh).get_aabb()
+			check(aabb.size.x < 2.2 and aabb.size.z < 2.2 and aabb.size.y < 1.2, "bounds %s" % str(aabb.size))
+			check(aabb.position.y > -0.03 and aabb.position.y < 0.05, "feet on ground (min y %.3f)" % aabb.position.y)
+			check(a["names"].size() == a["parent"].size() and a["rest"].size() == a["names"].size(), "skeleton arrays consistent")

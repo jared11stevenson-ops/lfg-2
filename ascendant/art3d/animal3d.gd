@@ -33,6 +33,8 @@ func rebuild() -> Animal3D:
 		Genome.BP.AVIAN: res = Avian3D.build(ph)
 		Genome.BP.FISH: res = Fish3D.build(ph)
 		Genome.BP.AMPHIB: res = Frog3D.build(ph)
+		Genome.BP.ARACH: res = Spider3D.build(ph)
+		Genome.BP.INSECT: res = Insect3D.build(ph)
 		_: res = Quad3D.build(ph)
 	Loft.quality = 1.0
 	info = res
@@ -90,6 +92,12 @@ func attack() -> void:
 
 func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0) -> void:
 	if skel == null: return
+	if info.get("anim", "quad") == "insect":
+		_animate_insect(dt, spd)
+		return
+	if info.get("anim", "quad") == "spider":
+		_animate_spider(dt, spd)
+		return
 	if info.get("anim", "quad") == "frog":
 		_animate_frog(dt, spd)
 		return
@@ -250,3 +258,63 @@ func _animate_frog(dt: float, spd: float) -> void:
 		var fb: int = q.B_FL if sd < 0 else q.B_FR
 		skel.set_bone_pose_rotation(fb, Quaternion(Vector3.BACK, -0.5 * air + 0.2 * crouch))
 		skel.set_bone_pose_rotation(fb + 1, Quaternion(Vector3.BACK, 0.7 * air))
+
+## Spider: alternating-tetrapod gait (legs 0,3 + 5,6 vs 1,2 + 4,7), abdomen sway, idle leg-tip twitches and body bob.
+func _animate_spider(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 8.0, 0.0, 1.0))
+	gait_phase += dt * (4.0 + 10.0 * speed) * (1.0 if speed > 0.02 else 0.0)
+	var q := Spider3D
+	var idle := 1.0 - smoothstep(0.0, 0.2, speed)
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0, 0.012 * speed * absf(sin(gait_phase)) + 0.004 * sin(t * 1.5) * idle, 0))
+	skel.set_bone_pose_rotation(q.B_ABD, Quaternion(Vector3.UP, 0.12 * sin(gait_phase * 0.5) * speed + 0.05 * sin(t * 0.9) * idle) * Quaternion(Vector3.BACK, 0.06 * sin(t * 1.3)))
+	skel.set_bone_pose_rotation(q.B_HEAD, Quaternion(Vector3.UP, 0.15 * sin(t * 0.7) * idle))
+	var group := [0, 1, 1, 0, 1, 0, 0, 1]
+	for k in 8:
+		var side := -1 if k < 4 else 1
+		var bb: int = q.B_LEG0 + 3 * k
+		var ph_ := gait_phase + (PI if group[k] == 1 else 0.0)
+		var cyc := fposmod(ph_, TAU) / TAU
+		var swing := 0.0; var lift := 0.0
+		if cyc < 0.5: swing = lerpf(0.3, -0.3, cyc / 0.5)
+		else:
+			var e := (cyc - 0.5) / 0.5
+			swing = lerpf(-0.3, 0.3, e * e * (3.0 - 2.0 * e)); lift = sin(e * PI)
+		swing *= speed
+		lift *= speed
+		var twitch := 0.05 * sin(t * 3.0 + k * 1.7) * idle * (1.0 if k % 3 == 0 else 0.3)
+		skel.set_bone_pose_rotation(bb, Quaternion(Vector3.UP, side * (swing + twitch)) * Quaternion(Vector3.BACK, 0.0))
+		skel.set_bone_pose_rotation(bb + 1, Quaternion(Vector3.FORWARD * float(side), -0.5 * lift) )
+		skel.set_bone_pose_rotation(bb + 2, Quaternion(Vector3.FORWARD * float(side), 0.35 * lift))
+
+## Insect: alternating tripod gait, antennae sweep, abdomen counter-sway; idle = antenna probing + grooming twitch.
+func _animate_insect(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 8.0, 0.0, 1.0))
+	gait_phase += dt * (5.0 + 12.0 * speed) * (1.0 if speed > 0.02 else 0.0)
+	var q := Insect3D
+	var idle := 1.0 - smoothstep(0.0, 0.2, speed)
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0, 0.01 * speed * absf(sin(gait_phase)), 0))
+	skel.set_bone_pose_rotation(q.B_ABD, Quaternion(Vector3.UP, -0.14 * sin(gait_phase) * speed + 0.04 * sin(t * 1.1) * idle) * Quaternion(Vector3.BACK, 0.05 * sin(t * 1.7) + 0.06 * speed))
+	skel.set_bone_pose_rotation(q.B_HEAD, Quaternion(Vector3.UP, 0.12 * sin(gait_phase) * speed + 0.25 * sin(t * 0.6) * idle * smoothstep(-0.2, 0.6, sin(t * 0.21))))
+	for sd in [-1, 1]:
+		var ab: int = q.B_ANT + (0 if sd < 0 else 2)
+		var sweep := sin(t * (2.2 + 1.5 * speed) + (0.0 if sd < 0 else 1.7))
+		skel.set_bone_pose_rotation(ab, Quaternion(Vector3.UP, sd * 0.28 * sweep) * Quaternion(Vector3.BACK, 0.1 * sin(t * 1.3)))
+		skel.set_bone_pose_rotation(ab + 1, Quaternion(Vector3.UP, sd * 0.35 * sin(t * 3.1 + 1.0)) * Quaternion(Vector3.BACK, 0.2 * sin(t * 2.0)))
+	for k in 6:
+		var side := -1 if k < 3 else 1
+		var idx := k % 3
+		var tripod: int = (idx + (0 if side < 0 else 1)) % 2
+		var ph_ := gait_phase + (PI if tripod == 1 else 0.0)
+		var cyc := fposmod(ph_, TAU) / TAU
+		var swing := 0.0; var lift := 0.0
+		if cyc < 0.5: swing = lerpf(0.35, -0.35, cyc / 0.5)
+		else:
+			var e := (cyc - 0.5) / 0.5
+			swing = lerpf(-0.35, 0.35, e * e * (3.0 - 2.0 * e)); lift = sin(e * PI)
+		var bb: int = q.B_LEG0 + 3 * k
+		var groom := 0.35 * sin(t * 9.0) * idle * (1.0 if k == 0 and sin(t * 0.17) > 0.8 else 0.0)
+		skel.set_bone_pose_rotation(bb, Quaternion(Vector3.UP, side * (swing * speed + groom)))
+		skel.set_bone_pose_rotation(bb + 1, Quaternion(Vector3.FORWARD * float(side), -0.55 * lift * speed - 0.4 * absf(groom)))
+		skel.set_bone_pose_rotation(bb + 2, Quaternion(Vector3.FORWARD * float(side), 0.35 * lift * speed))

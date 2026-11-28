@@ -245,7 +245,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		var ec: Vector3 = surf + outn * er_ * 0.05
 		if Loft.quality >= 0.5: m.add_sphere(surf - outn * er_ * 0.55, Vector3.ONE * er_ * 1.12, hard.call(ph["pal"]["dark"].darkened(0.35)), 10, 14, B_HEAD)   # socket: only a thin rim shows
 		m.add_sphere(ec, Vector3.ONE * er_, _eye_paint(ph, look), 14, 18, B_HEAD)
-		if Loft.quality >= 0.5: m.add_sphere(ec + Vector3(-er_ * 0.08, er_ * 1.02, 0) + outn * er_ * 0.0, Vector3(er_ * 1.0, er_ * 0.3, er_ * 1.0), _paint(ph, "head"), 8, 14, B_HEAD)   # raised upper lid: alert, not sleepy
+		if Loft.quality >= 0.5: m.add_sphere(ec + Vector3(-er_ * 0.08, er_ * 1.22, 0), Vector3(er_ * 1.0, er_ * 0.22, er_ * 1.0), _paint(ph, "head"), 8, 14, B_HEAD)   # raised upper lid: alert, not sleepy
 	# ears: rounded cups (vole/mole) to tall blades (hare) - size and roundness from the ear gene
 	var er: float = ph["ear"]
 	for s in ([-1, 1] if er > 0.06 else []):
@@ -266,7 +266,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		for r_ in erad: erad2.append(Vector2(r_.x * 0.66, r_.y * 0.6))
 		m.add(ep2, erad2, _paint(ph, "ear_in"), 12, [], [], Vector3(1, 0, 0), _bf_const(B_HEAD), false, true)
 	# ---------------------------------------------------------------- legs: thigh -> knee -> shin -> hock/wrist -> slender metatarsus -> paw
-	var lr: float = clampf(ph["limb_w"] / L * 0.8, 0.014, 0.032) * (1.0 + 0.35 * ph["armor"])
+	var lr: float = clampf(ph["limb_w"] / L * 0.9, 0.015, 0.036) * (1.0 + 0.35 * ph["armor"])
 	var legs := [[0.1, 1], [0.1, -1], [-0.18 * st, 1], [-0.18 * st, -1]]
 	for k in 4:
 		var hx: float = legs[k][0]; var s: int = legs[k][1]
@@ -284,9 +284,9 @@ static func build(ph: Dictionary) -> Dictionary:
 		var lrad: Array = []; var lsq: Array = []
 		for i in lp.size():
 			var t := float(i) / (lp.size() - 1)
-			var taper := lerpf(1.45, 0.5, smoothstep(0.0, 0.7, t))            # slender lower leg
-			var knee_b := 0.28 * exp(-pow((t - 0.42) / 0.07, 2.0))              # knee / elbow
-			var hock_b := 0.4 * exp(-pow((t - 0.64) / 0.06, 2.0))               # hock / wrist
+			var taper := lerpf(1.7, 0.62, smoothstep(0.0, 0.62, t))            # strong upper limb tapering to a slim shin
+			var knee_b := 0.42 * exp(-pow((t - 0.42) / 0.075, 2.0))              # knee / elbow
+			var hock_b := 0.5 * exp(-pow((t - 0.64) / 0.06, 2.0))               # hock / wrist
 			var thick: float = lr * (1.0 + (0.5 * ph["burrow"] if front else 0.0)) * (taper + knee_b + hock_b)
 			var drum := 1.0 - smoothstep(0.0, 0.5, t)
 			thick += (W * (0.2 if not front else 0.15) * drum * drum) if not reptile else 0.0
