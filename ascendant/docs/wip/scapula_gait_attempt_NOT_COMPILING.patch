@@ -1,0 +1,185 @@
+diff --git a/ascendant/art3d/animal3d.gd b/ascendant/art3d/animal3d.gd
+index b7bfe82..0d8d775 100644
+--- a/ascendant/art3d/animal3d.gd
++++ b/ascendant/art3d/animal3d.gd
+@@ -111,7 +111,7 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
+ 	t += dt
+ 	speed = lerpf(speed, spd, clampf(dt * 8.0, 0.0, 1.0))
+ 	turn = lerpf(turn, turn_rate, clampf(dt * 6.0, 0.0, 1.0))
+-	gait_phase += dt * (3.0 + 7.0 * speed) * (1.0 if speed > 0.02 else 0.0)
++	gait_phase += dt * TAU * lerpf(0.7, 2.4, speed) * (1.0 if speed > 0.02 else 0.0)      # strides/second rise with speed
+ 	var q := Quad3D
+ 	attack_t = maxf(attack_t - dt * 2.2, 0.0)
+ 	var atk := sin((1.0 - attack_t) * PI) if attack_t > 0.0 else 0.0     # lunge: lean, thrust head, lift forelegs
+@@ -138,28 +138,32 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
+ 		var swing := tail_scale * sin(gait_phase * 0.9 - 1.1 * (k + 1)) * (0.2 + 0.3 * speed) + sin(t * 1.3 - k) * 0.1 * (1.0 + idle) - turn * 0.2
+ 		var lift_t := tail_scale * (0.06 + 0.12 * speed * (1 + k) * 0.5 + 0.04 * sin(t * 0.9 + k) * idle)
+ 		_set_local(q.B_TAIL0 + k, Quaternion(Vector3.UP, swing) * Quaternion(Vector3.BACK, lift_t))
+-	# --- legs: diagonal trot; foot path = ellipse (stance slides back, swing lifts and carries forward)
++	# --- legs: speed-dependent gait (Hildebrand footfall patterns): walk = 4-beat lateral sequence, trot = diagonal 2-beat, gallop = bounding pairs
++	var walk_w := 1.0 - smoothstep(0.35, 0.55, speed)
++	var gal_w := smoothstep(0.75, 0.95, speed)
++	var trot_w := clampf(1.0 - walk_w - gal_w, 0.0, 1.0)
++	var duty := 0.65 * walk_w + 0.5 * trot_w + 0.33 * gal_w          # fraction of the cycle a foot is on the ground
++	var offs_walk := [0.75, 0.25, 0.5, 0.0]       # FR, FL, HR, HL (cycle fractions): HL, FL, HR, FR in sequence
++	var offs_trot := [0.0, 0.5, 0.5, 0.0]
++	var offs_gal := [0.52, 0.45, 0.07, 0.0]       # transverse gallop: hind pair then fore pair
+ 	var stride: float = 0.07 * (0.5 + 0.8 * speed) * (ph["limb_len"] / ph["L"] * 3.0)
+ 	var lift := 0.06 + 0.06 * speed
+-	var order := [0.0, PI, PI, 0.0]       # FR, FL, HR, HL: diagonal pairs move together
++	var cycle_pos := gait_phase / TAU
+ 	for k in 4:
+ 		var lb: int = q.B_LEG0 + k * 3
+ 		var anchor: int = q.B_SP2 if k < 2 else q.B_SP0
+-		var phase: float = gait_phase + order[k]
+-		var swing := sin(phase) > 0.0
+-		# stance: foot slides back at constant speed; swing: eased lift-and-carry (no scissoring, soft touchdown)
+-		var cyc := fposmod(phase, TAU) / TAU
++		var off: float = offs_walk[k] * walk_w + offs_trot[k] * trot_w + offs_gal[k] * gal_w
++		var cyc := fposmod(cycle_pos + off, 1.0)
+ 		var fx: float
+ 		var fy := 0.0
+-		if cyc < 0.55:
+-			fx = lerpf(stride, -stride, cyc / 0.55) * speed
++		if cyc < duty:
++			fx = lerpf(stride, -stride, cyc / duty) * speed                # stance: foot slides back at ground speed
+ 		else:
+-			var sw := (cyc - 0.55) / 0.45
+-			var e := sw * sw * (3.0 - 2.0 * sw)
++			var sw := (cyc - duty) / maxf(1.0 - duty, 0.01)
++			var e := sw * sw * (3.0 - 2.0 * sw)                            # swing: eased carry, soft touchdown
+ 			fx = lerpf(-stride, stride, e) * speed
+ 			fy = sin(sw * PI) * lift * speed
+ 		var rest_hip: Vector3 = rest[lb]; var rest_knee: Vector3 = rest[lb + 1]; var rest_foot: Vector3 = rest[lb + 2]
+-		# hip position now: anchor bone's current global pose applied to its rest offset
+ 		var anchor_g := skel.get_bone_global_pose(anchor)
+ 		var hip_now: Vector3 = anchor_g * (rest_hip - rest[anchor])
+ 		var foot_target := Vector3(rest_foot.x + fx + (0.07 * atk if k < 2 else -0.02 * atk), rest_foot.y + fy + (0.05 * atk if k < 2 else 0.0), rest_foot.z)
+@@ -169,7 +173,6 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
+ 		var dir := to_foot.normalized()
+ 		var along := (l1 * l1 - l2 * l2 + dist * dist) / (2.0 * dist)
+ 		var hgt := sqrt(maxf(l1 * l1 - along * along, 0.0))
+-		# knee bends the same way as at rest (pole vector from the rest pose)
+ 		var rest_dir := (rest_foot - rest_hip).normalized()
+ 		var pole := (rest_knee - rest_hip) - rest_dir * (rest_knee - rest_hip).dot(rest_dir)
+ 		pole = (pole - dir * pole.dot(dir))
+@@ -179,11 +182,24 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
+ 		var R1 := _arc(rest_knee - rest_hip, d1)
+ 		var R2 := _arc(rest_foot - rest_knee, d2)
+ 		var anchor_rot: Quaternion = anchor_g.basis.get_rotation_quaternion()
+-		_set_local(lb, anchor_rot.inverse() * R1, (anchor_g.affine_inverse() * hip_now) - (rest_hip - rest[anchor]) * 0.0 - skel.get_bone_rest(lb).origin)
++		if k < 2:
++			# SCAPULA: the shoulder blade follows ~40% of the upper-leg swing about the same pivot, so the shoulder skin slides
++			# with the leg instead of the leg shearing out of a fixed torso. The upper leg keeps its global pose (feet unchanged).
++			var sb: int = q.B_SC0 + k
++			var rs := Quaternion.IDENTITY.slerp(anchor_rot.inverse() * R1, 0.4)
++			_set_local(sb, rs)
++			_set_local(lb, (anchor_rot * rs).inverse() * R1)
++		else:
++			_set_local(lb, anchor_rot.inverse() * R1, (anchor_g.affine_inverse() * hip_now) - skel.get_bone_rest(lb).origin)
+ 		_set_local(lb + 1, R1.inverse() * R2)
+-		# paw stays flat to the ground unless lifted (then pitches with the swing)
+ 		var pitch := Quaternion(Vector3.BACK, -0.35 * clampf(fy / maxf(lift, 0.001), 0.0, 1.0) * speed)
+ 		_set_local(lb + 2, R2.inverse() * pitch)
++	# --- ears: follow-through (lag behind the head's motion, flick occasionally)
++	for ear_i in 2:
++		var sd := -1.0 if ear_i == 0 else 1.0
++		var lag := sin(gait_phase * 2.0 - 1.1 + ear_i * 0.4) * 0.16 * speed + (-turn * 0.25 * sd)
++		var flick := 0.35 * smoothstep(0.92, 1.0, sin(t * 0.9 + ear_i * 2.1) * sin(t * 4.3)) * idle
++		skel.set_bone_pose_rotation(q.B_EAR0 + ear_i, Quaternion(Vector3.BACK, lag * 0.8 + 0.04 * sin(t * 1.3 + ear_i)) * Quaternion(Vector3.RIGHT, sd * (0.5 * lag + flick)))
+ 
+ func _animate_fish(dt: float, spd: float) -> void:
+ 	t += dt
+diff --git a/ascendant/art3d/quad3d.gd b/ascendant/art3d/quad3d.gd
+index 39dbafd..a7f33c9 100644
+--- a/ascendant/art3d/quad3d.gd
++++ b/ascendant/art3d/quad3d.gd
+@@ -95,7 +95,9 @@ const B_TAIL0 := 6
+ const B_TAIL1 := 7
+ const B_TAIL2 := 8
+ const B_LEG0 := 9     # then per leg 3 bones: upper, lower, paw  (legs: FR, FL, HR, HL)
+-const BONE_COUNT := 21
++const B_SC0 := 21     # scapulae (right = 21, left = 22): shoulder blade slides on the ribcage, follows the leg at partial strength
++const B_EAR0 := 23    # ears (left = 23, right = 24): spring/lag follow-through
++const BONE_COUNT := 25
+ 
+ ## Leg skinning: top of the limb is shared with the body bone (no tearing at the hip), then upper -> lower -> paw.
+ ## Joint positions along the (cosine-eased) leg loft: knee at control point 2 of 6, ankle at 4 of 6.
+@@ -187,7 +189,20 @@ static func build(ph: Dictionary) -> Dictionary:
+ 		tr.append(Vector2(maxf(a, 0.003), maxf(b, 0.003))); tsq.append(2.0)
+ 		toff.append(-bh * 0.1 * prof + bh * 0.04 * exp(-pow((t - 0.72) / 0.16, 2.0)))       # sagging belly, raised withers
+ 	var tsplit0 := (-0.1 * st - TX0) / (TX1 - TX0); var tsplit1 := (0.08 - TX0) / (TX1 - TX0)
+-	m.add(tp, tr, _paint(ph, "torso"), 24, tsq, toff, Vector3.UP, _bf_chain([[0.0, B_SP0], [tsplit0, B_SP1], [tsplit1, B_SP2]], 0.2))
++	var torso_chain: Callable = _bf_chain([[0.0, B_SP0], [tsplit0, B_SP1], [tsplit1, B_SP2]], 0.2)
++	var u_sh := (0.1 - TX0) / (TX1 - TX0)
++	var torso_bf := func(u: float, v: float) -> Array:
++		var base: Array = torso_chain.call(u)
++		var th := TAU * v
++		var side := cos(th)                           # +1 = right flank, -1 = left flank
++		var s_u := smoothstep(u_sh - 0.28, u_sh - 0.04, u)
++		var w := 0.5 * s_u * pow(maxf(absf(side), 0.0), 1.4) * (0.55 + 0.45 * clampf(-sin(th) + 0.5, 0.0, 1.0))   # more on the flank/belly side than the spine line
++		if w < 0.02: return base
++		var out: Array = []
++		for b in base: out.append([b[0], b[1] * (1.0 - w)])
++		out.append([B_SC0 if side > 0.0 else B_SC0 + 1, w])
++		return out
++	m.add(tp, tr, _paint(ph, "torso"), 24, tsq, toff, Vector3.UP, torso_bf)
+ 	# ---------------------------------------------------------------- head, blended into the shoulders
+ 	var snout_len: float = hr * (0.3 + 1.6 * ph["snout"])
+ 	var hx0 := 0.04                                  # starts well inside the chest
+@@ -262,13 +277,15 @@ static func build(ph: Dictionary) -> Dictionary:
+ 			var t := float(i) / (ep.size() - 1)
+ 			var rr := ew * pow(maxf(1.0 - pow(t, 2.6), 0.0), 0.55)
+ 			erad.append(Vector2(maxf(rr, 0.004), maxf(rr * (0.22 if er > 0.5 else 0.3) , 0.003)))
+-		m.add(ep, erad, _paint(ph, "ear"), 14, [], [], Vector3(1, 0, 0), _bf_const(B_HEAD), false, true)
++		var ear_b: int = B_EAR0 + (0 if s < 0 else 1)
++		rest[ear_b] = eb
++		m.add(ep, erad, _paint(ph, "ear"), 14, [], [], Vector3(1, 0, 0), func(u): return [[B_HEAD, 1.0 - smoothstep(0.0, 0.5, u)], [ear_b, smoothstep(0.0, 0.5, u)]], false, true)
+ 		# inner ear: slightly smaller loft nudged forward so the pink face shows
+ 		var ep2: Array = []
+ 		for q in ep: ep2.append(q + Vector3(hr * 0.045, 0.0, 0.0))
+ 		var erad2: Array = []
+ 		for r_ in erad: erad2.append(Vector2(r_.x * 0.66, r_.y * 0.6))
+-		m.add(ep2, erad2, _paint(ph, "ear_in"), 12, [], [], Vector3(1, 0, 0), _bf_const(B_HEAD), false, true)
++		m.add(ep2, erad2, _paint(ph, "ear_in"), 12, [], [], Vector3(1, 0, 0), func(u): return [[B_HEAD, 1.0 - smoothstep(0.0, 0.5, u)], [ear_b, smoothstep(0.0, 0.5, u)]], false, true)
+ 	# ---------------------------------------------------------------- legs: thigh -> knee -> shin -> hock/wrist -> slender metatarsus -> paw
+ 	var lr: float = clampf(ph["limb_w"] / L * 0.9, 0.015, 0.036) * (1.0 + 0.35 * ph["armor"])
+ 	var legs := [[0.1, 1], [0.1, -1], [-0.18 * st, 1], [-0.18 * st, -1]]
+@@ -303,8 +320,9 @@ static func build(ph: Dictionary) -> Dictionary:
+ 			var ry: float = lrad[li].y
+ 			lrad[li] = Vector2(lrad[li].x, minf(ry, maxf(lp[li].y + 0.004, 0.004)))
+ 		var lb: int = B_LEG0 + k * 3
+-		var anchor_bone: int = B_SP2 if front else B_SP0
++		var anchor_bone: int = (B_SC0 + k) if front else B_SP0
+ 		rest[lb] = hip
++		if front: rest[B_SC0 + k] = hip
+ 		rest[lb + 1] = pts[maxi(pts.size() - 4, 1)] if not reptile else pts[1]
+ 		rest[lb + 2] = pts[pts.size() - 2]
+ 		m.add(lp, lrad, _paint(ph, "leg"), 20, lsq, [], Vector3.UP, _leg_bf(anchor_bone, lb))
+@@ -354,8 +372,12 @@ static func build(ph: Dictionary) -> Dictionary:
+ 	var legn := ["FR", "FL", "HR", "HL"]
+ 	for k in 4:
+ 		var front2: bool = k < 2
+-		parent.append(B_SP2 if front2 else B_SP0); parent.append(B_LEG0 + k * 3); parent.append(B_LEG0 + k * 3 + 1)
++		parent.append((B_SC0 + k) if front2 else B_SP0); parent.append(B_LEG0 + k * 3); parent.append(B_LEG0 + k * 3 + 1)
+ 		names.append(legn[k] + "_upper"); names.append(legn[k] + "_lower"); names.append(legn[k] + "_paw")
+ 	var mesh := m.to_mesh()
+ 	if fine.verts.size() > 0: _append_surface(mesh, fine)
++	parent.append(B_SP2); parent.append(B_SP2); names.append("scapula_R"); names.append("scapula_L")
++	parent.append(B_HEAD); parent.append(B_HEAD); names.append("ear_L"); names.append("ear_R")
++	for eb2 in 2:
++		if not (rest[B_EAR0 + eb2] is Vector3): rest[B_EAR0 + eb2] = rest[B_HEAD]      # earless species: bones exist but carry no mesh
+ 	return {"mesh": mesh, "ink": ph["pal"]["ink"], "height": H + bh, "errors": m.validate(), "tris": m.idx.size() / 3, "rest": rest, "parent": parent, "names": names, "clear": clear, "leg": leg}
+diff --git a/ascendant/tools/model_anim.gd b/ascendant/tools/model_anim.gd
+index e7ddd3f..4ef2299 100644
+--- a/ascendant/tools/model_anim.gd
++++ b/ascendant/tools/model_anim.gd
+@@ -25,7 +25,7 @@ func _initialize():
+ 	var sheet := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
+ 	# warm up so speed ramps to target
+ 	for i in 60: an.animate(1.0 / 30.0, spd)
+-	var cycle := TAU / (3.0 + 7.0 * maxf(spd, 0.0)) if spd > 0.05 else 5.0
++	var cycle := 1.0 / lerpf(0.7, 2.4, maxf(spd, 0.0)) if spd > 0.05 else 5.0
+ 	if mode == "hop": cycle = 1.0 / 1.4 * 1.05
+ 	for f in 8:
+ 		if mode == "attack" and f == 1: an.attack()
