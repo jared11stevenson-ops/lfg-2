@@ -63,3 +63,28 @@ No critical failure is claimed, but the face and legs are close to one.
 
 ## Still missing entirely
 Animation, skeleton/rig, walk cycle, game-camera render, aquatic/avian/insect 3D plans (only quadruped template), texture seam close-ups. Nothing here may enter the game until re-reviewed.
+
+## 3D quadruped review, round 2
+New evidence: model_vole_f5 (face close-ups), model_vole_p8, model_hare_p8, model3d_gamecam_l2, model3d_lineup_l2, anim_vole_a1. **Verdict: still QUARANTINED** (floor 7; only view consistency reaches it).
+
+| Category | R1 | R2 | Evidence |
+|---|---|---|---|
+| Silhouette | 6 | 6 | Plume and long-body variants help; vole/mole/gnawer still one fat tube with stub legs; short-legged animals merge at game-cam |
+| Anatomy | 5 | 5 | Thigh/shoulder still rounded blocks on a tube; legs are posts with no hock or wrist; no waist or shoulder rise |
+| Surface continuity | 5 | 6 | Nape and head join fixed, disc gone; flank creases and hard-rimmed paddle tail remain |
+| Material / style | 6 | 6 | Constitution-consistent; fur directionless, patches read as paint blocks |
+| Face / eyes | 4 | 6 | Nostrils, sockets, lids, catchlight are real progress; half-closed lids look sleepy on all species, muzzle front is a plain sphere, eyes a few pixels at game-cam |
+| View consistency | 6 | 7 | Four views agree |
+| Variation | 5 | 6 | Six species differ in tail, ears, paws, pattern; one template and size |
+| Game-cam readability | 4 | 5 | Identity from tail/ears/colour only; faces and legs unreadable |
+| Performance | 6 | 5 | ~8.1k tris (45% over 5-6k target) plus ink outline pass about 16k effective |
+| Animation (new) | - | 4 | 16 frames show only small leg swaps; no body, head or tail motion |
+
+**Triangle budget:** ~8.1k per animal is not acceptable as-is for 60-90 on-screen creatures. That is ~0.5-0.7M base tris, roughly double with outlines, with no LOD/instancing evidence and no measurement on target hardware. Acceptable only if far creatures drop to ~1.5-2k via LOD and distant ones become sprites/impostors.
+
+## Next top-5 fixes
+1. Anatomy: build legs with visible hock/wrist and longer shins, add shoulder blade rise, waist and ribcage taper, so the body is not a tube.
+2. Animation: add body bob, spine flex, head counter-motion, tail follow-through, and idle/run/turn cycles; show 3D frames across at least four species.
+3. Performance: LOD chain (8k, 3k, 1k, impostor), instanced outline, measured frame time with 90 animals in a real scene.
+4. Face: raise eyelids (alert default, lids as expression), larger eyes sized for game-cam, brow/muzzle shape differing per species.
+5. Variation and fur: vary size and leg proportions strongly per species and add directional fur strokes in the shader; remove hard rims on tails and thigh creases.

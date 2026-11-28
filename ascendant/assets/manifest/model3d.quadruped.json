@@ -9,48 +9,56 @@
  "creator": "lead",
  "reviewer": "keeper",
  "evidence_images": [
+  "res://assets/evidence/model_vole_f5.png",
+  "res://assets/evidence/model_vole_p8.png",
+  "res://assets/evidence/model_hare_p8.png",
+  "res://assets/evidence/model3d_gamecam_l2.png",
+  "res://assets/evidence/model3d_lineup_l2.png",
+  "res://assets/evidence/anim_vole_a1.png",
   "res://assets/evidence/model_vole_p6.png",
-  "res://assets/evidence/model_vole_p6close.png",
-  "res://assets/evidence/model_hare_p6.png",
   "res://assets/evidence/model_mole_p7.png",
   "res://assets/evidence/model_stoat_p7.png"
  ],
  "scores": {
   "silhouette": {
    "score": 6,
-   "evidence": "Side views in model_vole_p6.png and model_stoat_p7.png read as a rodent/mustelid, and the hare's tall ears are distinct, but vole, mole and gnawer share one capsule torso and differ mainly by tail and colour."
+   "evidence": "model3d_lineup_l2.png: squirrel plume tail and stoat long body are now distinct from the hare's ears, but vole, mole and gnawer remain the same fat tube with stub legs; at game-cam angle the four short-legged animals merge."
   },
   "anatomical_coherence": {
    "score": 5,
-   "evidence": "model_vole_p6close.png: thighs are faceted slab-like blocks stuck to the flank with a visible crease, no believable hip/knee/hock, forelegs hang straight; ears sit on the back of the skull almost at the neck in side view."
+   "evidence": "model_vole_p8.png and anim_vole_a1.png: thigh and shoulder masses are still rounded blocks stuck on a tube torso; legs are short posts with no visible hock or wrist; torso has no waist, ribcage or shoulder blade rise."
   },
   "surface_continuity": {
-   "score": 5,
-   "evidence": "model_vole_p6close.png shows hard facets on thighs and a step where head meets shoulder; the tail is a flat paddle with a rim line, and the top view shows an overlapping disc under the vole's head."
+   "score": 6,
+   "evidence": "model_vole_f5.png: nape blend and head-body join are much cleaner and the disc under the head is gone; creases remain where thigh meets flank (model_vole_p8.png side view) and the paddle tail still has a hard rim."
   },
   "material_style": {
    "score": 6,
-   "evidence": "Painterly fur mottling and ink outline match ART_CONSTITUTION (violet shadow, inked edge) in all five captures, but the grain is a uniform noise with no fur direction, and the dark outline thickens unevenly."
+   "evidence": "model3d_gamecam_l2.png: ink outline, violet shadow and mottled fur fit ART_CONSTITUTION; fur is still directionless noise, patches on the squirrel and stoat read as paint blocks, outline weight varies."
   },
   "face_eyes": {
-   "score": 4,
-   "evidence": "Front views show a black hole for the nose with no muzzle structure, whisker bundles floating off the cheeks, and the eye is a tiny bright dot high on the head; no expression, brow or mouth in any capture."
+   "score": 6,
+   "evidence": "model_vole_f5.png: nose pad with nostrils, lidded eyes with catchlight, chin and mouth line are real progress; heavy half-closed lids read sleepy or sad on every species, front muzzle is a featureless sphere, and in model3d_gamecam_l2.png the eyes are a few pixels."
   },
   "view_consistency": {
-   "score": 6,
-   "evidence": "Four views of the vole agree on proportions and colour; shadows and ground plane differ per view but the model itself is stable."
+   "score": 7,
+   "evidence": "model_vole_p8.png and model_hare_p8.png: side, 3/4, front and top agree on proportions, ear and tail placement and colour; no pops between views."
   },
   "variation_range": {
-   "score": 5,
-   "evidence": "hare, mole, stoat and vole (p6/p7 captures) are one body template with changed tail, ears and colour; no large, small, aquatic or burrower proportions seen; 120-genome test checks validity, not appearance."
+   "score": 6,
+   "evidence": "model3d_lineup_l2.png shows six species with different tails, ears, paws and patterns, all still one quadruped template at near the same size; no extreme proportions (large, tiny, long-legged, aquatic)."
   },
   "game_camera_readability": {
-   "score": 4,
-   "evidence": "No render at game camera distance or in a scene exists; at turnaround scale the legs and face detail are the weakest parts, so small-size readability is unproven."
+   "score": 5,
+   "evidence": "model3d_gamecam_l2.png: species identity comes mostly from tail, ears and colour; faces and legs are unreadable at that size; the three brown/blue stubby animals are confusable."
   },
   "performance": {
-   "score": 6,
-   "evidence": "tests/test_model3d.gd bounds triangles to 500-12000; actual per-species count not reported in the evidence, so the 5-6k target is unverified."
+   "score": 5,
+   "evidence": "Reported ~8.1k tris per animal, 45% over the 5-6k target, and the ink outline pass renders the mesh again, so effective load is about 16k tris per animal; 60-90 on screen is roughly 0.5-0.7M base tris (about 1.3M with outlines) with no LOD or instancing shown. Not measured on target hardware."
+  },
+  "animation": {
+   "score": 4,
+   "evidence": "anim_vole_a1.png: 16 frames show only small leg swaps; no visible body bob, spine flex, head or tail motion, and no gait for other species; a skeleton exists but no weight/contact reads."
   }
  },
  "critical_failures": [],
@@ -59,5 +67,5 @@
   "outputs_validated": 120,
   "deterministic_check_passed": true
  },
- "notes": "3D tier floor is 7 per category. Five categories are below it, so approval is impossible. Missing evidence: game-camera render, animation/skeleton, walk cycle, lineup of all species, small-size render, per-species triangle counts, texture seam closeups."
+ "notes": "Second review: clear improvement (face, continuity, species cues, game-cam render, skeleton) but 7 of 10 categories remain below the 3D floor of 7, so it stays quarantined. Evidence still missing: gait for non-vole species, run/idle/turn animations, LOD or instancing performance on a real scene with 60-90 animals, non-quadruped plans."
 }
