@@ -318,6 +318,12 @@ func show_diplomacy() -> void:
 				var b := Button.new(); b.text = "Propose peace"; b.pressed.connect(func(): cmd.emit("peace", o.id); close_modal()); hb.add_child(b)
 			else:
 				var b2 := Button.new(); b2.text = "Declare war"; b2.pressed.connect(func(): cmd.emit("war", o.id); close_modal()); hb.add_child(b2)
+	var camps := g.cities.values().filter(func(c): return g.players[c.owner].indep and p.explored[g.idx(c.pos)] == 1)
+	if not camps.is_empty():
+		var h := Label.new(); h.text = "Free Camps (befriend for %d gold, or conquer them)" % g.befriend_cost(p); h.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75)); vb.add_child(h)
+		for c in camps:
+			var b := Button.new(); b.text = "Befriend %s (pop %d)" % [c.cname, c.pop]; b.disabled = p.gold < g.befriend_cost(p)
+			b.pressed.connect(func(): cmd.emit("befriend", c.id)); vb.add_child(b)
 	_close_btn(vb)
 
 # ------------------------------------------------------------------ age transition

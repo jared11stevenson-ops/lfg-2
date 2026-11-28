@@ -254,7 +254,7 @@ func max_hp(u: Unit) -> float:
 	return 100.0 * (1.0 + m.get("hp", 0.0))
 
 func max_mp(u: Unit) -> int:
-	return {"settler": 2, "scout": 4, "melee": 2, "ranged": 2}[u.kind]
+	return {"settler": 2, "scout": 4, "melee": 2, "ranged": 2, "commander": 2}[u.kind]
 
 func unit_name(u: Unit) -> String:
 	var rc := race_of(players[u.owner])
@@ -262,6 +262,7 @@ func unit_name(u: Unit) -> String:
 		"settler": return "Settler"
 		"scout": return "Scout"
 		"melee": return rc.melee_unit
+		"commander": return "Commander"
 		_: return rc.ranged_unit
 
 func unit_at(p: Vector2i, owner_filter: int = -2) -> Array:
@@ -282,9 +283,14 @@ func strength(u: Unit, attacking: bool) -> float:
 	var m := mods(p)
 	if u.kind == "settler": return 1.0
 	if u.kind == "scout": return 5.0
-	var base: Array = RData.UNIT_TIERS[u.kind][mini(u.tier, 2)]
+	var table := "melee" if u.kind == "commander" else u.kind
+	var base: Array = RData.UNIT_TIERS[table][mini(u.tier, 2)]
 	var s: float = base[0] if attacking else base[1]
-	s *= 1.0 + m.get("melee" if u.kind == "melee" else "ranged", 0.0)
+	if u.kind == "commander": s *= 0.75
+	s *= 1.0 + m.get("ranged" if u.kind == "ranged" else "melee", 0.0)
+	for o in units.values():
+		if o.owner == u.owner and o.kind == "commander" and o != u and Hex.dist(o.pos, u.pos) <= 1:
+			s *= 1.15; break
 	if not attacking:
 		s *= 1.0 + m.get("def", 0.0) + RData.TERRAIN[tile(u.pos).t][5]
 		if u.fortified: s *= 1.2
@@ -527,6 +533,7 @@ func item_cost(c: City, item: String) -> int:
 	if item == "settler": return int(RData.SETTLER_COST * (1.0 + m.get("settler_cost", 0.0)) * uc)
 	if item == "scout": return int(RData.SCOUT_COST * uc)
 	if item == "melee" or item == "ranged": return int(RData.UNIT_TIERS[item][mini(age, 2)][2] * uc)
+	if item == "commander": return int(70.0 * uc)
 	if item == "ubld": return int(RData.RACES[players[c.owner].race].ubuilding[6])
 	if item.begins_with("wonder:"): return int(_wonder(item.substr(7))[2])
 	if item.begins_with("bld:"): return int(RData.BUILDINGS[item.substr(4)][1])
@@ -539,6 +546,7 @@ func item_name(c: City, item: String) -> String:
 		"scout": return "Scout"
 		"melee": return rc.melee_unit
 		"ranged": return rc.ranged_unit
+		"commander": return "Commander (+15% to nearby units)"
 		"ubld": return rc.ubuilding[0]
 	if item.begins_with("bld:"): return RData.BUILDINGS[item.substr(4)][0]
 	if item.begins_with("wonder:"): return "Wonder: " + _wonder(item.substr(7))[1]
@@ -546,7 +554,7 @@ func item_name(c: City, item: String) -> String:
 
 func available_items(c: City) -> Array:
 	var p: Player = players[c.owner]
-	var out: Array = ["settler", "scout", "melee", "ranged"]
+	var out: Array = ["settler", "scout", "melee", "ranged", "commander"]
 	for id in RData.BUILDINGS:
 		var b: Array = RData.BUILDINGS[id]
 		if c.buildings.has(id): continue
@@ -776,6 +784,8 @@ func start_player_turn(p: Player) -> void:
 		if u.hp < max_hp(u):
 			var c := city_at(u.pos)
 			var heal := 5.0
+			for o in units.values():
+				if o.owner == p.id and o.kind == "commander" and o != u and Hex.dist(o.pos, u.pos) <= 1: heal += 8.0; break
 			if c != null and c.owner == p.id: heal = 20.0
 			elif tile(u.pos).owner == p.id: heal = 10.0
 			elif u.fortified: heal = 8.0
@@ -858,7 +868,7 @@ func _complete(c: City, cost: float) -> void:
 			c.pop -= 1
 			_spawn_unit(c.owner, "settler", c.pos)
 			note.emit(p.id, "%s trained a Settler." % c.cname, "good")
-		"scout", "melee", "ranged":
+		"scout", "melee", "ranged", "commander":
 			var u := _spawn_unit(c.owner, item, c.pos)
 			note.emit(p.id, "%s trained: %s." % [c.cname, unit_name(u)], "good")
 		"ubld":
@@ -1089,3 +1099,29 @@ static func load_from(path: String) -> RGame:
 	var g := RGame.new()
 	g.from_dict(data)
 	return g
+
+
+# ================================================================== independents
+func befriend_cost(p: Player) -> int:
+	return int(100.0 * (1.0 + mods(p).get("buy", 0.0)))
+
+func befriend(pid: int, c: City) -> bool:
+	var p: Player = players[pid]
+	if not players[c.owner].indep or p.explored[idx(c.pos)] != 1: return false
+	var cost := befriend_cost(p)
+	if p.gold < cost: return false
+	p.gold -= cost
+	var old := c.owner
+	c.owner = pid
+	c.is_city = false
+	for u in units.values():
+		if u.owner == old and Hex.dist(u.pos, c.pos) <= 1: u.owner = pid
+	for q in Hex.ring(c.pos, 2, W, H):
+		var tl: Dictionary = tile(q)
+		if tl.owner == old: tl.owner = pid
+	add_legacy(p, "eco", 6.0)
+	note.emit(pid, "%s joins you peacefully!" % c.cname, "good")
+	city_changed.emit(c)
+	_check_eliminated(old)
+	update_visibility(p)
+	return true

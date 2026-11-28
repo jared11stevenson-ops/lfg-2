@@ -18,4 +18,8 @@ Headless AI game: `godot --headless --script tools/test_game.gd -- <seed> <turns
 Screenshot: `godot res://scenes/main.tscn -- --race=2 --seed=3 --autoplay=12 --select=city --shot=/tmp/a.png --lowfx`
 
 ## Not done (honest list)
-No naval units or commanders/army packing, no independent powers, no save/load, no multiplayer. Leaders are simple bonuses, not full attribute trees. Balance is untuned and only AI-vs-AI games and screenshots were tested - no full human playthrough on a real GPU.
+No naval units, no multiplayer. Leaders are simple bonuses, not full attribute trees. Balance is untuned and only AI-vs-AI games and screenshots were tested - no full human playthrough on a real GPU.
+
+## Added since
+Save\/load (autosave each turn, Continue button), nine wonders, four independent Free Camps (conquer or befriend for gold in Diplomacy), attribute points from Legacy tiers, Commanders (+15% strength and extra healing to units next to them), tutorial hints, AI that spends its gold.
+Rules API test (what the UI calls): `godot --headless --script tools/test_human.gd`.

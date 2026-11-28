@@ -3,6 +3,7 @@ extends Node3D
 ## Command line (after --):  --race=2 --leader=0 --seed=7  --shot=/tmp/a.png --autoplay=20 --select=city --lowfx
 
 const SETTLER_MODEL := {"model": "res://assets/characters/outfits/Male_Peasant.gltf", "rig": "ual", "height": 0.9, "squash": Vector3.ONE}
+const COMMANDER_MODEL := {"model": "res://assets/characters/kaykit/Knight.glb", "rig": "kaykit", "height": 0.95, "squash": Vector3.ONE}
 const SCOUT_MODEL := {"model": "res://assets/characters/kaykit/Rogue_Hooded.glb", "rig": "kaykit", "height": 0.8, "squash": Vector3.ONE}
 
 var g: RGame
@@ -282,7 +283,7 @@ func _on_city_changed(c: RGame.City) -> void:
 # ------------------------------------------------------------------ units
 func _make_view(u: RGame.Unit) -> Dictionary:
 	var rc: Dictionary = RData.RACES[g.players[u.owner].race]
-	var model: Dictionary = SETTLER_MODEL if u.kind == "settler" else (SCOUT_MODEL if u.kind == "scout" else rc)
+	var model: Dictionary = SETTLER_MODEL if u.kind == "settler" else (SCOUT_MODEL if u.kind == "scout" else (COMMANDER_MODEL if u.kind == "commander" else rc))
 	var a := BCActor.new()
 	add_child(a)
 	a.setup(model)
@@ -520,6 +521,10 @@ func _on_cmd(kind: String, arg) -> void:
 			if selected_city != null and g.buy(selected_city): BCAudio.sfx("handleCoins", -6.0)
 		"upgrade":
 			if selected_city != null: g.upgrade_town(selected_city)
+		"befriend":
+			var cc: RGame.City = g.cities.get(arg, null)
+			if cc != null and g.befriend(0, cc): BCAudio.sfx("handleCoins", -4.0); ui.close_modal()
+			else: ui.set_tooltip("Cannot befriend (needs %d gold and the camp explored)." % g.befriend_cost(p))
 		"war": g.declare_war(0, arg)
 		"peace":
 			if g.propose_peace(0, arg): ui.set_tooltip("They accept peace.")
@@ -536,7 +541,7 @@ func _on_cmd(kind: String, arg) -> void:
 			ui.close_modal()
 			_rebuild_after_age()
 		"restart": get_tree().reload_current_scene()
-	if kind in ["found", "fortify", "sleep", "skip", "prod", "buy", "upgrade", "war", "peace", "research", "civic"]:
+	if kind in ["found", "fortify", "sleep", "skip", "prod", "buy", "upgrade", "war", "peace", "research", "civic", "befriend"]:
 		_after_action()
 	if g.game_over and kind != "restart": pass
 
