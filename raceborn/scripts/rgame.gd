@@ -487,7 +487,8 @@ func _check_eliminated(pid: int) -> void:
 	p.alive = false
 	for u in units.values().duplicate():
 		if u.owner == pid: _remove_unit(u)
-	note.emit(0, "The %s have been eliminated!" % RData.RACES[p.race].name, "war")
+	if not p.indep: note.emit(0, "The %s have been eliminated!" % RData.RACES[p.race].name, "war")
+	else: note.emit(0, "A Free Camp has fallen.", "info")
 	var alive := players.filter(func(x): return x.alive and not x.indep)
 	if alive.size() == 1: _finish(alive[0].id, "domination")
 	elif not players[0].alive: _finish(-1, "eliminated")
