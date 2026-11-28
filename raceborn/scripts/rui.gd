@@ -142,6 +142,8 @@ func show_start() -> void:
 		b.text = "%s\n%s" % [ld.name, ld.desc]; b.custom_minimum_size = Vector2(230, 60)
 		b.pressed.connect(func(): start_leader = i)
 		hb.add_child(b)
+	if FileAccess.file_exists("user://raceborn_save.json"):
+		var cont := Button.new(); cont.text = "Continue saved game"; cont.pressed.connect(func(): close_modal(); cmd.emit("continue", null)); vb.add_child(cont)
 	var go := Button.new(); go.text = "Begin"; go.add_theme_font_size_override("font_size", 22)
 	go.pressed.connect(func(): close_modal(); start_game.emit(start_race, start_leader))
 	vb.add_child(go)
@@ -238,7 +240,7 @@ func show_selection(unit: RGame.Unit, city: RGame.City) -> void:
 	y.add_theme_color_override("font_color", Color(0.78, 0.74, 0.62)); sel_box.add_child(y)
 	if not c.buildings.is_empty():
 		var bl := Label.new(); var names: Array = []
-		for b in c.buildings: names.append(RData.RACES[p.race].ubuilding[0] if b == "ubld" else RData.BUILDINGS[b][0])
+		for b in c.buildings: names.append(RData.RACES[p.race].ubuilding[0] if b == "ubld" else (g._wonder(b.substr(2))[1] if b.begins_with("w:") else RData.BUILDINGS[b][0]))
 		bl.text = "Built: " + ", ".join(names); bl.add_theme_color_override("font_color", Color(0.6, 0.57, 0.5)); sel_box.add_child(bl)
 	var cur := "Producing: " + (g.item_name(c, c.producing) + " %d/%d" % [c.prod, g.item_cost(c, c.producing)] if c.producing != "" else "nothing")
 	var cl := Label.new(); cl.text = cur; sel_box.add_child(cl)
@@ -285,6 +287,12 @@ func show_legacy() -> void:
 		var pb := ProgressBar.new(); pb.max_value = 90.0; pb.value = minf(90.0, p.legacy[k]); pb.custom_minimum_size = Vector2(240, 16); pb.show_percentage = false
 		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(pb)
 		var v := Label.new(); v.text = " %d" % p.legacy[k]; hb.add_child(v)
+	var ap := Label.new(); ap.text = "Attribute points: %d  (each tier reached grants one; each point adds a permanent +5%% bonus)" % p.attr_points
+	ap.add_theme_color_override("font_color", Color("ffd35a")); vb.add_child(ap)
+	var ab := HBoxContainer.new(); vb.add_child(ab)
+	for e in [["mil", "Military"], ["eco", "Economic"], ["cul", "Cultural"], ["sci", "Scientific"]]:
+		var b := Button.new(); b.text = "+ %s (%d)" % [e[1], p.attrs[e[0]]]; b.disabled = p.attr_points <= 0
+		b.pressed.connect(func(): cmd.emit("attr", e[0]); close_modal()); ab.add_child(b)
 	var sc := Label.new(); sc.text = "Score: %d" % g.score(p); sc.add_theme_font_size_override("font_size", 20); vb.add_child(sc)
 	var hist := Label.new(); var races: Array = []
 	for r in p.past_races: races.append(RData.RACES[r].name)
@@ -296,7 +304,7 @@ func show_diplomacy() -> void:
 	var p: RGame.Player = g.players[0]
 	var vb := _modal("Diplomacy", 700)
 	for o in g.players:
-		if o.id == 0: continue
+		if o.id == 0 or o.indep: continue
 		var hb := HBoxContainer.new(); vb.add_child(hb)
 		var rc: Dictionary = RData.RACES[o.race]
 		var l := Label.new()
@@ -347,7 +355,7 @@ func show_game_over() -> void:
 	var vb := _modal("VICTORY" if good else "DEFEAT", 640)
 	var kinds := {"score": "The final Age is over. Scores decide.", "domination": "One empire remains.", "eliminated": "Your people are gone."}
 	var l := Label.new(); l.text = kinds.get(g.win_kind, "") + "\nWinner: %s" % (RData.RACES[g.players[g.winner].race].name if g.winner >= 0 else "none"); vb.add_child(l)
-	var rows := g.players.duplicate()
+	var rows := g.players.filter(func(x): return not x.indep)
 	rows.sort_custom(func(a, b): return g.score(a) > g.score(b))
 	for p in rows:
 		var t := Label.new(); t.text = "%s - %d points (%d cities)" % [RData.RACES[p.race].name, g.score(p), g.city_of(p).size()]

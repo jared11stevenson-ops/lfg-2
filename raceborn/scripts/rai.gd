@@ -23,7 +23,7 @@ static func take_turn(g: RGame, p: RGame.Player) -> void:
 
 static func _diplomacy(g: RGame, p: RGame.Player) -> void:
 	for o in g.players:
-		if o == p or not o.alive: continue
+		if o == p or not o.alive or o.indep: continue
 		if p.at_war.has(o.id):
 			if p.war_turns.get(o.id, 0) > 8 and g.rng.randf() < 0.12:
 				if o.is_ai: g.propose_peace(p.id, o.id)
@@ -50,8 +50,12 @@ static func _cities(g: RGame, p: RGame.Player) -> void:
 				for b in ["bld:workshop", "bld:granary", "bld:library", "bld:market", "ubld", "bld:temple", "bld:walls"]:
 					if g.available_items(c).has(b) and (b != "bld:walls" or p.at_war.size() > 0):
 						pick = b; break
+				if pick == "" and c.is_city and c.yields.prod >= 4.0:
+					for it in g.available_items(c):
+						if it.begins_with("wonder:"): pick = it; break
 				if pick == "": pick = "ranged" if defenders >= 1 and g.rng.randf() < 0.5 else "melee"
 			g.set_production(c, pick)
+		if c.is_city and c.producing != "" and p.gold > g.buy_cost(c) + 120.0: g.buy(c)
 		if not c.is_city:
 			if p.gold > 150.0 and c.pop >= 3: g.upgrade_town(c)
 			elif c.producing != "" and p.gold > g.buy_cost(c) + 40.0: g.buy(c)

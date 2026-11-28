@@ -25,6 +25,7 @@ var selected_unit: RGame.Unit = null
 var selected_city: RGame.City = null
 var skipped := {}
 var started := false
+const SAVE := "user://raceborn_save.json"
 
 # camera
 var cam: Camera3D
@@ -53,6 +54,11 @@ func _ready() -> void:
 		_begin(int(args.race), int(args.get("leader", 0)))
 	else:
 		ui.show_start()
+		if args.has("shot"):
+			for i in 20: await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(args.shot)
+			print("shot saved (title)")
+			get_tree().quit()
 
 func _build_environment() -> void:
 	var we := WorldEnvironment.new()
@@ -89,8 +95,18 @@ func _build_environment() -> void:
 
 # ------------------------------------------------------------------ game start
 func _begin(race: int, leader: int) -> void:
-	g = RGame.new()
-	g.new_game(int(args.get("seed", randi() % 100000)), race, leader, 3)
+	var ng := RGame.new()
+	ng.new_game(int(args.get("seed", randi() % 100000)), race, leader, 3)
+	_setup(ng, true)
+
+func _continue() -> void:
+	var ng := RGame.load_from(SAVE)
+	if ng == null:
+		ui.set_tooltip("No valid save found."); return
+	_setup(ng, false)
+
+func _setup(ng: RGame, fresh: bool) -> void:
+	g = ng
 	g.note.connect(_on_note)
 	g.unit_moved.connect(_on_unit_moved)
 	g.unit_removed.connect(_on_unit_removed)
@@ -100,6 +116,7 @@ func _begin(race: int, leader: int) -> void:
 	_build_map()
 	ui.build(g)
 	started = true
+	if fresh and not args.has("shot"): _run_hints()
 	# focus on the start
 	for u in g.units.values():
 		if u.owner == 0:
@@ -249,15 +266,15 @@ func _on_city_changed(c: RGame.City) -> void:
 	var i := 0
 	for b in c.buildings:
 		if i >= offs.size(): break
-		var mesh: String = "building_tavern" if b == "ubld" else RData.BUILDINGS[b][8]
+		var mesh: String = "building_tavern" if b == "ubld" else ("building_tower_A" if b.begins_with("w:") else RData.BUILDINGS[b][8])
 		var bn := BCAssets.building(mesh, col)
 		bn.position = offs[i]; bn.scale = Vector3.ONE * 0.75
 		n2.add_child(bn); i += 1
 	var l := Label3D.new()
-	l.text = "%s [%d]" % [c.cname, c.pop]
+	l.text = "%s [%d]%s" % [c.cname, c.pop, " *" if c.buildings.any(func(b): return b.begins_with("w:")) else ""]
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.font_size = 40; l.pixel_size = 0.012; l.outline_size = 12; l.no_depth_test = true
-	l.modulate = RData.RACES[g.players[c.owner].race].color.lightened(0.35)
+	l.modulate = RData.RACES[g.players[c.owner].race].color.lightened(0.35) if not g.players[c.owner].indep else Color(0.8, 0.8, 0.8)
 	l.position = Vector3(0, 4.6 if c.is_city else 2.6, 0)
 	n2.add_child(l)
 	if g.players[0].explored.size() > 0: n2.visible = g.players[0].explored[g.idx(c.pos)] == 1
@@ -463,6 +480,7 @@ func _end_turn() -> void:
 	skipped.clear()
 	BCAudio.sfx("bookFlip1", -6.0)
 	g.end_turn()
+	if not g.game_over: g.save_to(SAVE)
 	_refresh_fog()
 	ui.refresh()
 	_update_next()
@@ -506,6 +524,9 @@ func _on_cmd(kind: String, arg) -> void:
 		"peace":
 			if g.propose_peace(0, arg): ui.set_tooltip("They accept peace.")
 			else: ui.set_tooltip("They refuse (war must last 4+ turns; they must feel pressed).")
+		"attr":
+			g.spend_attr(p, arg); ui.refresh()
+		"continue": _continue()
 		"transition": ui.show_transition()
 		"crisis":
 			g.resolve_crisis(arg)
@@ -609,3 +630,18 @@ func _run_shot() -> void:
 	get_viewport().get_texture().get_image().save_png(args.shot)
 	print("shot saved turn ", g.turn, " age ", g.age, " cities ", g.cities.size(), " units ", g.units.size())
 	get_tree().quit()
+
+
+func _run_hints() -> void:
+	var hints: Array = [
+		"Welcome! Click your Settler, then press B to found your capital (cities need 3+ tiles between them).",
+		"Right-click a tile to move or attack. Press Space for the next unit; when nothing is left, it ends the turn.",
+		"Choose what your city builds from the panel at the bottom-left. Settlers (2 pop) let you expand.",
+		"Technology (T) and Civics (C) give permanent bonuses. Legacy (L) tracks your path across Ages.",
+		"Grey Free Camps hold gold and glory - capture one with melee units. Declare war on rivals in Diplomacy (D).",
+		"When the Age bar fills, a crisis strikes and you choose a NEW race. Your cities and Legacy carry over.",
+	]
+	for h in hints:
+		if g == null or g.game_over: return
+		ui.add_note(h, "age")
+		await get_tree().create_timer(7.0).timeout

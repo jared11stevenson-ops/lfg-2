@@ -59,6 +59,10 @@ class Player extends RefCounted:
 	var income := {"gold": 0.0, "sci": 0.0, "cul": 0.0, "food": 0.0, "prod": 0.0}
 	var past_races: Array = []
 	var chosen_next := -1
+	var indep := false
+	var attrs := {"mil": 0, "eco": 0, "cul": 0, "sci": 0}
+	var attr_points := 0
+	var wonders: Array = []
 
 var rng := RandomNumberGenerator.new()
 var seed_value := 0
@@ -74,7 +78,8 @@ var winner := -1
 var win_kind := ""
 var transition := ""             # "" | "crisis" | "race"
 var crisis_id := -1
-var notes: Array = []            # [{player, text, kind, pos}]
+var notes: Array = []
+var wonders_built := {}          # wonder id -> player id
 
 signal note(player: int, text: String, kind: String)
 signal unit_moved(u: Unit, from: Vector2i, to: Vector2i)
@@ -84,6 +89,11 @@ signal unit_removed(u: Unit)
 signal age_transition
 signal finished(winner: int, kind: String)
 
+const WONDERS := [
+	[["terraces", "Hanging Terraces", 120, {"food": 0.10}, "eco"], ["forum_g", "Great Forum", 130, {"gold": 0.10}, "eco"], ["obelisk", "Obelisk of Ages", 140, {"cul": 0.10}, "cul"]],
+	[["observatory", "Arcane Observatory", 200, {"sci": 0.15}, "sci"], ["bazaar", "Grand Bazaar", 210, {"gold": 0.15}, "eco"], ["cathedral", "Cathedral of Echoes", 220, {"cul": 0.15}, "cul"]],
+	[["foundry", "Aether Foundry", 320, {"prod": 0.15}, "eco"], ["exchange", "World Exchange", 330, {"gold": 0.20}, "eco"], ["skyspire", "Skyspire", 350, {"sci": 0.20, "cul": 0.10}, "sci"]],
+]
 const CRISES := [
 	["Plague", "A sickness spreads through the jars of your cities.", {"food": -0.25}, {"food": -0.10}],
 	["Civil Unrest", "Your people grow restless and cynical.", {"cul": -0.30}, {"cul": -0.10}],
@@ -122,7 +132,39 @@ func new_game(p_seed: int, human_race: int, human_leader: int, n_ai: int = 3) ->
 			for u in units.values().duplicate():
 				if u.owner == p.id and u.kind == "settler":
 					found_city(u)
+	_add_independents(4)
 	age_notes("Antiquity begins. Found your first city with the Settler.", 0)
+
+func _add_independents(n: int) -> void:
+	var real := players.size()
+	var spots: Array = []
+	for a in 400:
+		if spots.size() >= n: break
+		var q := Vector2i(rng.randi_range(2, W - 3), rng.randi_range(2, H - 3))
+		if not _land_ok(q) or tile(q).city != -1 or tile(q).owner != -1: continue
+		var ok := true
+		for c in cities.values():
+			if Hex.dist(c.pos, q) < 6: ok = false
+		for s2 in spots:
+			if Hex.dist(s2, q) < 7: ok = false
+		if ok: spots.append(q)
+	for i in spots.size():
+		var p := Player.new()
+		p.id = players.size(); p.indep = true; p.is_ai = true
+		p.race = 5; p.leader = 0
+		p.explored.resize(W * H); p.visible.resize(W * H)
+		players.append(p)
+		for o in players:
+			if o != p:
+				p.at_war[o.id] = true; o.at_war[p.id] = true
+				p.war_turns[o.id] = 0; o.war_turns[p.id] = 0
+		var settler := _spawn_unit(p.id, "settler", spots[i])
+		var city := found_city(settler)
+		if city != null:
+			city.cname = "Free Camp %d" % (i + 1)
+			city.pop = 2
+		_spawn_unit(p.id, "melee", spots[i]); _spawn_unit(p.id, "melee", spots[i])
+	# independents never join the age/race cycle
 
 func age_notes(text: String, pid: int) -> void:
 	note.emit(pid, text, "age")
@@ -440,7 +482,7 @@ func _check_eliminated(pid: int) -> void:
 	for u in units.values().duplicate():
 		if u.owner == pid: _remove_unit(u)
 	note.emit(0, "The %s have been eliminated!" % RData.RACES[p.race].name, "war")
-	var alive := players.filter(func(x): return x.alive)
+	var alive := players.filter(func(x): return x.alive and not x.indep)
 	if alive.size() == 1: _finish(alive[0].id, "domination")
 	elif not players[0].alive: _finish(-1, "eliminated")
 
@@ -457,7 +499,7 @@ func found_city(u: Unit) -> City:
 	city.id = next_id; next_id += 1
 	city.owner = u.owner
 	city.pos = u.pos
-	city.cname = _city_name(p)
+	city.cname = _city_name(p) if not p.indep else "Free Camp"
 	city.is_city = not cities.values().any(func(c): return c.owner == u.owner)
 	city.hp = 100.0
 	cities[city.id] = city
@@ -486,6 +528,7 @@ func item_cost(c: City, item: String) -> int:
 	if item == "scout": return int(RData.SCOUT_COST * uc)
 	if item == "melee" or item == "ranged": return int(RData.UNIT_TIERS[item][mini(age, 2)][2] * uc)
 	if item == "ubld": return int(RData.RACES[players[c.owner].race].ubuilding[6])
+	if item.begins_with("wonder:"): return int(_wonder(item.substr(7))[2])
 	if item.begins_with("bld:"): return int(RData.BUILDINGS[item.substr(4)][1])
 	return 9999
 
@@ -498,6 +541,7 @@ func item_name(c: City, item: String) -> String:
 		"ranged": return rc.ranged_unit
 		"ubld": return rc.ubuilding[0]
 	if item.begins_with("bld:"): return RData.BUILDINGS[item.substr(4)][0]
+	if item.begins_with("wonder:"): return "Wonder: " + _wonder(item.substr(7))[1]
 	return "-"
 
 func available_items(c: City) -> Array:
@@ -510,7 +554,16 @@ func available_items(c: City) -> Array:
 		if id == "walls" and not c.is_city: continue
 		out.append("bld:" + id)
 	if not c.buildings.has("ubld"): out.append("ubld")
+	if c.is_city:
+		for w in WONDERS[mini(age, 2)]:
+			if not wonders_built.has(w[0]): out.append("wonder:" + w[0])
 	return out
+
+func _wonder(id: String) -> Array:
+	for a in WONDERS:
+		for w in a:
+			if w[0] == id: return w
+	return []
 
 func set_production(c: City, item: String) -> bool:
 	if not available_items(c).has(item): return false
@@ -560,6 +613,13 @@ func mods(p: Player) -> Dictionary:
 	for path in p.tiers:
 		for i in p.tiers[path]: add.call(tier_bonus[path])
 	for tm in p.temp_mods: add.call(tm.mods)
+	for wid in p.wonders:
+		for a in WONDERS:
+			for w in a:
+				if w[0] == wid: add.call(w[3])
+	var attr_bonus := {"mil": {"melee": 0.05, "ranged": 0.05, "def": 0.03}, "eco": {"gold": 0.05, "prod": 0.03}, "cul": {"cul": 0.05}, "sci": {"sci": 0.05}}
+	for path in p.attrs:
+		for i in p.attrs[path]: add.call(attr_bonus[path])
 	return out
 
 func tile_yield(p: Vector2i) -> Dictionary:
@@ -594,6 +654,7 @@ func compute_city(c: City, taken: Dictionary) -> void:
 		for k in y: y[k] += e[2][k]
 	var rc: Dictionary = RData.RACES[p.race]
 	for bid in c.buildings:
+		if bid.begins_with("w:"): continue
 		if bid == "ubld":
 			var u: Array = rc.ubuilding
 			y.food += u[1]; y.prod += u[2]; y.gold += u[3]; y.sci += u[4]; y.cul += u[5]
@@ -653,6 +714,7 @@ func add_legacy(p: Player, path: String, amount: float) -> void:
 	var thresholds := [20.0, 50.0, 90.0]
 	while p.tiers[path] < 3 and p.legacy[path] >= thresholds[p.tiers[path]]:
 		p.tiers[path] += 1
+		p.attr_points += 1
 		var names := {"mil": "Military", "eco": "Economic", "cul": "Cultural", "sci": "Scientific"}
 		note.emit(p.id, "Legacy: %s path tier %d reached! (+8%% permanent bonus)" % [names[path], p.tiers[path]], "good")
 
@@ -803,7 +865,19 @@ func _complete(c: City, cost: float) -> void:
 			c.buildings.append("ubld"); add_legacy(p, "eco", 2.0)
 			note.emit(p.id, "%s built the %s." % [c.cname, RData.RACES[p.race].ubuilding[0]], "good")
 		_:
-			if item.begins_with("bld:"):
+			if item.begins_with("wonder:"):
+				var wid := item.substr(7)
+				if wonders_built.has(wid):
+					c.prod += cost
+					note.emit(p.id, "Another empire completed that wonder first.", "bad"); c.producing = ""; return
+				var w := _wonder(wid)
+				wonders_built[wid] = p.id
+				p.wonders.append(wid)
+				c.buildings.append("w:" + wid)
+				add_legacy(p, w[4], 10.0)
+				p.age_progress += 5.0
+				for o in players: if not o.indep: note.emit(o.id, "%s completes the wonder %s!" % [RData.RACES[p.race].name, w[1]], "age")
+			elif item.begins_with("bld:"):
 				c.buildings.append(item.substr(4)); add_legacy(p, "eco", 2.0)
 				note.emit(p.id, "%s built %s." % [c.cname, RData.BUILDINGS[item.substr(4)][0]], "good")
 	c.producing = ""
@@ -815,7 +889,7 @@ func end_turn() -> void:
 	var human: Player = players[0]
 	process_economy(human)
 	for p in players:
-		if p.is_ai and p.alive:
+		if p.is_ai and p.alive and not p.indep:
 			RAI.take_turn(self, p)
 			process_economy(p)
 	turn += 1
@@ -829,7 +903,7 @@ func end_turn() -> void:
 func _check_age() -> void:
 	var triggered := false
 	for p in players:
-		if p.alive and p.age_progress >= RData.AGE_TARGET: triggered = true
+		if p.alive and not p.indep and p.age_progress >= RData.AGE_TARGET: triggered = true
 	if not triggered: return
 	if age >= 2:
 		_finish_by_score()
@@ -848,13 +922,13 @@ func resolve_crisis(mitigate: bool) -> void:
 	else:
 		h.temp_mods.append({"mods": cr[2], "turns": 6})
 	for p in players:
-		if p.is_ai: p.temp_mods.append({"mods": cr[2], "turns": 6})
+		if p.is_ai and not p.indep: p.temp_mods.append({"mods": cr[2], "turns": 6})
 	transition = "race"
 
 func free_races() -> Array:
 	var taken := {}
 	for p in players:
-		if p.alive and p.id != 0: taken[p.race] = true
+		if p.alive and p.id != 0 and not p.indep: taken[p.race] = true
 	var out: Array = []
 	for i in RData.RACES.size():
 		if not taken.has(i) and i != players[0].race: out.append(i)
@@ -867,11 +941,11 @@ func choose_race(race_idx: int) -> void:
 	human.past_races.append(human.race)
 	human.race = race_idx
 	for p in players:
-		if p.is_ai and p.alive:
+		if p.is_ai and p.alive and not p.indep:
 			var opts := free_races().filter(func(i): return i != race_idx)
 			var taken := {}
 			for q in players:
-				if q != p and q.id != 0: taken[q.race] = true
+				if q != p and q.id != 0 and not q.indep: taken[q.race] = true
 			opts = opts.filter(func(i): return not taken.has(i))
 			if not opts.is_empty():
 				p.past_races.append(p.race)
@@ -880,7 +954,7 @@ func choose_race(race_idx: int) -> void:
 	transition = ""
 	for p in players:
 		p.age_progress = 0.0
-		pick_next_research(p); pick_next_civic(p)
+		if not p.indep: pick_next_research(p); pick_next_civic(p)
 	for u in units.values():
 		u.tier = age
 		u.hp = minf(max_hp(u), u.hp + 30.0)
@@ -911,3 +985,107 @@ func _finish(w: int, kind: String) -> void:
 	winner = w
 	win_kind = kind
 	finished.emit(w, kind)
+
+
+# ================================================================== attributes
+func spend_attr(p: Player, path: String) -> bool:
+	if p.attr_points <= 0 or not p.attrs.has(path): return false
+	p.attr_points -= 1
+	p.attrs[path] += 1
+	return true
+
+# ================================================================== save / load
+func _v2(v: Vector2i) -> Array: return [v.x, v.y]
+func _fromv2(a) -> Vector2i: return Vector2i(int(a[0]), int(a[1]))
+func _ikeys(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d: out[int(k)] = d[k]
+	return out
+func _fkeys(d: Dictionary, as_int: bool) -> Dictionary:
+	var out := {}
+	for k in d: out[k] = int(d[k]) if as_int else float(d[k])
+	return out
+
+func to_dict() -> Dictionary:
+	var pl: Array = []
+	for p in players:
+		pl.append({"id": p.id, "race": p.race, "leader": p.leader, "is_ai": p.is_ai, "alive": p.alive, "gold": p.gold,
+			"techs": p.techs, "civics": p.civics, "research": p.research, "research_prog": p.research_prog,
+			"civic": p.civic, "civic_prog": p.civic_prog, "legacy": p.legacy, "tiers": p.tiers, "age_progress": p.age_progress,
+			"temp_mods": p.temp_mods, "at_war": p.at_war.keys(), "war_turns": p.war_turns, "explored": Array(p.explored),
+			"kills": p.kills, "income": p.income, "past_races": p.past_races, "indep": p.indep, "attrs": p.attrs,
+			"attr_points": p.attr_points, "wonders": p.wonders})
+	var cl: Array = []
+	for c in cities.values():
+		cl.append({"id": c.id, "owner": c.owner, "cname": c.cname, "pos": _v2(c.pos), "pop": c.pop, "food": c.food, "prod": c.prod,
+			"producing": c.producing, "buildings": c.buildings, "hp": c.hp, "is_city": c.is_city})
+	var ul: Array = []
+	for u in units.values():
+		ul.append({"id": u.id, "owner": u.owner, "kind": u.kind, "pos": _v2(u.pos), "hp": u.hp, "mp": u.mp, "fortified": u.fortified,
+			"sleeping": u.sleeping, "path": u.path.map(func(q): return _v2(q)), "attacked": u.attacked, "tier": u.tier})
+	var tl: Array = []
+	for t in tiles: tl.append([t.t, t.res, t.owner, t.city])
+	return {"version": 1, "seed": seed_value, "turn": turn, "age": age, "next_id": next_id, "transition": transition, "crisis_id": crisis_id,
+		"wonders_built": wonders_built, "rng_state": str(rng.state), "players": pl, "cities": cl, "units": ul, "tiles": tl,
+		"game_over": game_over, "winner": winner, "win_kind": win_kind}
+
+func from_dict(d: Dictionary) -> void:
+	seed_value = int(d.seed); turn = int(d.turn); age = int(d.age); next_id = int(d.next_id)
+	transition = d.transition; crisis_id = int(d.crisis_id)
+	wonders_built = d.wonders_built
+	for k in wonders_built: wonders_built[k] = int(wonders_built[k])
+	rng.seed = seed_value
+	rng.state = int(d.rng_state)
+	game_over = d.game_over; winner = int(d.winner); win_kind = d.win_kind
+	tiles.clear()
+	for t in d.tiles: tiles.append({"t": int(t[0]), "res": t[1], "owner": int(t[2]), "city": int(t[3])})
+	players.clear()
+	for e in d.players:
+		var p := Player.new()
+		p.id = int(e.id); p.race = int(e.race); p.leader = int(e.leader); p.is_ai = e.is_ai; p.alive = e.alive
+		p.gold = float(e.gold); p.techs = e.techs; p.civics = e.civics; p.research = e.research; p.research_prog = float(e.research_prog)
+		p.civic = e.civic; p.civic_prog = float(e.civic_prog)
+		p.legacy = _fkeys(e.legacy, false); p.tiers = _fkeys(e.tiers, true)
+		p.age_progress = float(e.age_progress)
+		p.temp_mods = e.temp_mods
+		for tm in p.temp_mods: tm.turns = int(tm.turns)
+		for o in e.at_war: p.at_war[int(o)] = true
+		for k in e.war_turns: p.war_turns[int(k)] = int(e.war_turns[k])
+		p.explored.resize(W * H); p.visible.resize(W * H)
+		for i in W * H: p.explored[i] = int(e.explored[i])
+		p.kills = int(e.kills); p.income = e.income
+		p.past_races = e.past_races.map(func(x): return int(x))
+		p.indep = e.indep; p.attrs = _fkeys(e.attrs, true); p.attr_points = int(e.attr_points); p.wonders = e.wonders
+		players.append(p)
+	cities.clear(); units.clear()
+	for e in d.cities:
+		var c := City.new()
+		c.id = int(e.id); c.owner = int(e.owner); c.cname = e.cname; c.pos = _fromv2(e.pos); c.pop = int(e.pop)
+		c.food = float(e.food); c.prod = float(e.prod); c.producing = e.producing; c.buildings = e.buildings
+		c.hp = float(e.hp); c.is_city = e.is_city
+		cities[c.id] = c
+	for e in d.units:
+		var u := Unit.new()
+		u.id = int(e.id); u.owner = int(e.owner); u.kind = e.kind; u.pos = _fromv2(e.pos); u.hp = float(e.hp); u.mp = int(e.mp)
+		u.fortified = e.fortified; u.sleeping = e.sleeping; u.attacked = e.attacked; u.tier = int(e.tier)
+		for q in e.path: u.path.append(_fromv2(q))
+		units[u.id] = u
+	for p in players:
+		if not p.is_ai: update_visibility(p)
+		elif p.id == 0: update_visibility(p)
+	update_visibility(players[0])
+
+func save_to(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null: return false
+	f.store_string(JSON.stringify(to_dict()))
+	return true
+
+static func load_from(path: String) -> RGame:
+	if not FileAccess.file_exists(path): return null
+	var f := FileAccess.open(path, FileAccess.READ)
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY: return null
+	var g := RGame.new()
+	g.from_dict(data)
+	return g
