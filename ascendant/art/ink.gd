@@ -162,7 +162,7 @@ static func palette(hue: float, sat: float, val: float, acc: float, pat_i: float
 	var base := Color.from_hsv(h, s, v)
 	var belly := Color.from_hsv(fmod(h + 0.03, 1.0), s * 0.45, minf(v + 0.28, 0.95))
 	# accent snaps to harmony angles: analogous / split-complement / complement
-	var snaps := [0.08, -0.08, 0.17, -0.17, 0.42]
+	var snaps := [0.06, -0.06, 0.12, -0.12, 0.17]
 	var ang: float = snaps[int(acc * 4.999)]
 	var accent := Color.from_hsv(fmod(h + ang + 1.0, 1.0), clampf(s * 0.8 + 0.04, 0.0, 0.38), clampf(v + 0.08, 0.3, 0.88))
 	var dark := base.darkened(0.35)

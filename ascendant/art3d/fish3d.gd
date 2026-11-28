@@ -40,7 +40,7 @@ static func _col(ph: Dictionary, part: String) -> Callable:
 				if ph["pat"] == 1 and sin(p.x * 40.0) > 0.4 and n.y > -0.2: c = c.lerp(dark, 0.45)
 				soft = 0.6
 			"fin":
-				c = acc.lerp(base, 0.35); soft = 0.35
+				c = acc.lerp(base, 0.55).lerp(dark, 0.15); soft = 0.35
 				c = c.lerp(dark, clampf(v, 0.0, 1.0) * 0.25)
 			"gill":
 				c = belly.lerp(base, 0.35).lightened(0.05); soft = 0.5
@@ -70,7 +70,8 @@ static func _fin(m: Loft, root: Vector3, dir: Vector3, up: Vector3, len: float, 
 
 static func build(ph: Dictionary) -> Dictionary:
 	var L: float = ph["L"]
-	var W: float = clampf(ph["W"] / L * 0.9, 0.08, 0.22)
+	var el: float = clampf(ph.get("stretch", 1.0), 0.85, 1.35)
+	var W: float = clampf(ph["W"] / L * 0.9 / pow(el, 1.6), 0.06, 0.22)        # elongated fish (pike) are slimmer, not just longer
 	var H := 0.32                                    # swim height
 	var m := Loft.new(); m.skinned = true
 	# body: x from nose (+0.5) to tail peduncle (-0.34)
@@ -79,7 +80,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	var st: float = clampf(ph.get("stretch", 1.0), 0.85, 1.35)
 	for i in N:
 		var t := 0.5 - 0.5 * cos(PI * float(i) / (N - 1))       # 0 = nose
-		pts.append(Vector3(lerpf(0.5, -0.34 * st, t), H + 0.012 * sin(t * PI), 0))
+		pts.append(Vector3(lerpf(0.5 + 0.06 * (el - 1.0) * 3.0, -0.34 * st, t), H + 0.012 * sin(t * PI), 0))
 		var prof := pow(sin(clampf(0.03 + t * 0.94, 0.0, 1.0) * PI), 0.7) if t < 0.62 else lerpf(pow(sin(clampf(0.03 + 0.62 * 0.94, 0, 1) * PI), 0.7), 0.1, smoothstep(0.62, 1.0, t))
 		prof = maxf(prof, 0.04)
 		rad.append(Vector2(W * 0.5 * prof, W * 1.15 * prof))     # compressed laterally, deep vertically
@@ -94,7 +95,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	for s in [-1, 1]:
 		var look := Vector3(0.3, 0.1, s * 0.95).normalized()
 		var ec := Vector3(0.4, H + W * 0.22, s * W * 0.46)
-		m.add_sphere(ec, Vector3.ONE * W * (0.2 + 0.14 * ph["eye_size"]), _eye_paint(ph, look), 12, 16, B_S0)
+		m.add_sphere(ec, Vector3.ONE * minf(W * (0.14 + 0.08 * ph["eye_size"]), 0.05), _eye_paint(ph, look), 12, 16, B_S0)
 	# mouth line
 	m.add([Vector3(0.485, H - W * 0.1, 0.0), Vector3(0.42, H - W * 0.16, W * 0.3)], [Vector2(0.004, 0.004), Vector2(0.004, 0.004)], func(p, n, u, v): return Color(0.1, 0.06, 0.07, 0.0), 5, [], [], Vector3.UP, func(_u): return [[B_S0, 1.0]])
 	# dorsal fin (vertical sail), anal fin, pelvic pair, pectoral pair (own bones), lunate tail

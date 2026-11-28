@@ -32,6 +32,7 @@ func rebuild() -> Animal3D:
 	match ph["bp"]:
 		Genome.BP.AVIAN: res = Avian3D.build(ph)
 		Genome.BP.FISH: res = Fish3D.build(ph)
+		Genome.BP.AMPHIB: res = Frog3D.build(ph)
 		_: res = Quad3D.build(ph)
 	Loft.quality = 1.0
 	info = res
@@ -89,6 +90,9 @@ func attack() -> void:
 
 func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0) -> void:
 	if skel == null: return
+	if info.get("anim", "quad") == "frog":
+		_animate_frog(dt, spd)
+		return
 	if info.get("anim", "quad") == "bird":
 		_animate_bird(dt, spd)
 		return
@@ -200,21 +204,49 @@ func _animate_bird(dt: float, spd: float) -> void:
 	skel.set_bone_pose_rotation(Avian3D.B_HEAD, Quaternion(Vector3.UP, scan * 0.6) * Quaternion(Vector3.BACK, -0.08 * fly + 0.05 * sin(t * 2.2) * perched))
 	skel.set_bone_pose_rotation(Avian3D.B_TAIL, Quaternion(Vector3.BACK, 0.1 * sin(t * 1.6) * perched - 0.18 * fly + 0.1 * sin(gait_phase) * fly))
 	var flap_ang := sin(gait_phase) * 0.7 * fly
+	var arm_q := {}
 	for sd2 in [1, -1]:
 		var arm_b: int = Avian3D.B_WL_UP if sd2 > 0 else Avian3D.B_WR_UP
-		skel.set_bone_pose_rotation(arm_b, Quaternion(Vector3.RIGHT, sd2 * flap_ang) * Quaternion(Vector3.UP, sd2 * 1.45 * fly))
+		var aq := Quaternion(Vector3.RIGHT, sd2 * flap_ang) * Quaternion(Vector3.UP, sd2 * 1.45 * fly)
+		arm_q[sd2] = aq
+		skel.set_bone_pose_rotation(arm_b, aq)
+	# every feather root rides the SAME rigid transform as its wing arm (so none can detach); only the fan angle differs
 	for fd in info["feathers"]:
 		var sd: int = fd["side"]; var k: float = fd["k"]; var row: int = fd["row"]
 		var sh: Vector3 = fd["shoulder"]; var rr: Vector3 = fd["rest"]
-		# open-wing root: primaries fan out along the span, coverts fill the inboard part, layered by row
-		var span: float = (0.27 if row == 0 else (0.2 if row == 1 else 0.13)) * k + (0.03 if row > 0 else 0.07)
-		var open_root := Vector3(sh.x - 0.02 - 0.015 * k, sh.y + 0.012 * row, sh.z + sd * span)
-		var sweep := 0.12 + 0.42 * k * (1.0 if row == 0 else 0.55)
-		var Rx := Quaternion(Vector3.RIGHT, sd * flap_ang + sd * 0.0)
-		var pos_open: Vector3 = sh + Rx * (open_root - sh)
-		var q_open := Rx * Quaternion(Vector3.UP, sd * sweep)
-		var pos: Vector3 = rr.lerp(pos_open, fly)
-		var q := Quaternion.IDENTITY.slerp(q_open, fly)
+		var aq2: Quaternion = arm_q[sd]
+		var fan := Quaternion(Vector3.UP, -sd * fly * (0.1 + 0.5 * k * (1.0 if row == 0 else 0.5)))
+		var pos: Vector3 = sh + aq2 * (rr - sh)
 		var bi: int = fd["bone"]
-		skel.set_bone_pose_rotation(bi, q)
+		skel.set_bone_pose_rotation(bi, aq2 * fan)
 		skel.set_bone_pose_position(bi, skel.get_bone_rest(bi).origin + (pos - rr))
+
+## Frog: breathing throat pulse + eye bob at rest; hop = crouch -> explosive leg extension -> flight -> landing.
+var hop_t := 0.0
+func hop() -> void:
+	hop_t = 1.0
+func _animate_frog(dt: float, spd: float) -> void:
+	t += dt
+	hop_t = maxf(hop_t - dt * 1.4, 0.0)
+	var p := 1.0 - hop_t if hop_t > 0.0 else 1.0
+	# phase curve: 0-0.25 crouch, 0.25-0.4 launch, 0.4-0.8 air, 0.8-1.0 land
+	var crouch := 0.0; var ext := 0.0; var air := 0.0
+	if hop_t > 0.0:
+		if p < 0.25: crouch = p / 0.25
+		elif p < 0.4: crouch = 1.0 - (p - 0.25) / 0.15; ext = (p - 0.25) / 0.15
+		elif p < 0.8: ext = 1.0; air = sin((p - 0.4) / 0.4 * PI)
+		else: ext = 1.0 - (p - 0.8) / 0.2; crouch = 0.5 * (p - 0.8) / 0.2
+	var q := Frog3D
+	var breath := 0.5 + 0.5 * sin(t * 2.4)
+	skel.set_bone_pose_scale(q.B_THROAT, Vector3.ONE * (1.0 + 0.35 * breath))
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0.05 * air, 0.22 * air - 0.03 * crouch, 0))
+	skel.set_bone_pose_rotation(q.B_BODY, Quaternion(Vector3.BACK, 0.35 * ext * (1.0 - air * 0.3) - 0.08 * crouch + 0.01 * sin(t * 2.4)))
+	skel.set_bone_pose_rotation(q.B_HEAD, Quaternion(Vector3.BACK, -0.25 * ext + 0.1 * crouch + 0.03 * sin(t * 0.9)) * Quaternion(Vector3.UP, 0.25 * sin(t * 0.5) * (1.0 - hop_t)))
+	for sd in [-1, 1]:
+		var hb: int = q.B_HL if sd < 0 else q.B_HR
+		skel.set_bone_pose_rotation(hb, Quaternion(Vector3.FORWARD * float(sd), -0.9 * ext + 0.4 * crouch))
+		skel.set_bone_pose_rotation(hb + 1, Quaternion(Vector3.FORWARD * float(sd), 1.5 * ext - 0.5 * crouch))
+		skel.set_bone_pose_rotation(hb + 2, Quaternion(Vector3.FORWARD * float(sd), -0.9 * ext))
+		var fb: int = q.B_FL if sd < 0 else q.B_FR
+		skel.set_bone_pose_rotation(fb, Quaternion(Vector3.BACK, -0.5 * air + 0.2 * crouch))
+		skel.set_bone_pose_rotation(fb + 1, Quaternion(Vector3.BACK, 0.7 * air))
