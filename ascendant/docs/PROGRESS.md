@@ -25,3 +25,22 @@ See MANDATE_CHECKLIST.md.
 - VERIFIED (captures): creature lineup (captures/lineup_v2.png), structure gallery (CONSTRUCTED FIXTURE), title screen with live simulated backdrop (ui_title.png), world creation (ui_new.png), crafting workbench (craft_bench.png), real ant civilization from sim output (civ_real_seed12.png).
 - VERIFIED (Oracle, docs/oracle/*.json): ecosystem runs 600-1000 seasons at ~100-180 ms/season (1024 regions); sapience emerged in different species per world (ants, rooks, minnows, hares, voles); fixes driven by Oracle: speciation rate limiter, shelter-demand explosion, per-deme civ spam -> merge, fish with no architecture, cognition genes drifting to 1.0 (anatomical manipulator caps + convex brain cost).
 - KNOWN FAILURES / NOT DONE: mammal art weak (heads/ears); no multiplayer (NOT implemented — no claim); no tutorial hints yet; player cannot yet interact with civilizations directly (trade/diplomacy/raids as gameplay); ruins have no loot/rediscovery; no bot playstyle suite; audio untested by ear (synth only); mobile perf unmeasured.
+
+## STATUS at consolidation (tick 10) — read this first
+ASCENDANT is NOT a finished game. It is a playable, tested foundation of the core loop with real simulation underneath.
+
+VERIFIED BY RUNNING (this session):
+- `tools/check.sh` clean; `tools/run_tests.sh`: 791 checks, 0 failures (fails on engine SCRIPT ERRORs).
+- Evolution/ecology/civilization simulation, deterministic by seed, survives save/load (test_save_load). Oracle: docs/oracle/t8-t10.json (5 seeds x 500 seasons): civilizations in 5/5 worlds from varied species (rook, hare, reed-gnawer, vole, squirrel, minnow, ant, mole in earlier runs); ecosystem 100-155 ms/season.
+- Creature generator: 56/56 deterministic, bounded renders (docs/validation/creature_gen.json); invalid bodies repaired at spawn.
+- Player loop: movement, strike/dodge/body-specific ability, grazing/eating, gathering, property-based crafting, heirloom ledger with item history, mate choice + practice inheritance, heirs/permadeath, trade-for-knowledge, ruin search, contextual hints, procedural audio, save/load, title + world creation + settings + pause.
+- Multiplayer: authoritative-server PROTOTYPE verified with 3 processes (see docs/MULTIPLAYER.md).
+- Bot playtests (docs/playtest/run1-3.json) run clean; predation unit test passes after fixing a real close-range-miss bug.
+
+KNOWN WEAKNESSES (do not treat as done):
+- Mammal art still reads as lizards/salamanders (captures/lineup_v3.png). UI text clipping, low-contrast grey biome, boulder density, empty water.
+- Only terrain shader is quarantine-approved; creature/structure generators, props, UI kit, mammal plan remain quarantined (assets/manifest).
+- Cognition payoffs are hand-tuned numbers (Oracle t8-t10); spiders/frogs/toads/skinks/stoats never reached civilization in tests.
+- Bot players are almost never killed (risk too low); combat/permadeath evidence is thin.
+- Multiplayer: no graphical client, persistence, PvP laws/safe zones, auth, load test.
+- Missing entirely: observer mode UI, branching timelines, performance on mobile, accessibility beyond settings toggles, wars/diplomacy as player gameplay, wide set of structures' gameplay function (they exist as art + sim effects), tutorial beyond hints.

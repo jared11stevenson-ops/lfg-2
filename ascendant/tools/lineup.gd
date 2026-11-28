@@ -16,5 +16,5 @@ func _initialize():
 		root.add_child(c)
 		k += 1
 	for i in 4: await process_frame
-	root.get_viewport().get_texture().get_image().save_png("res://captures/lineup_v2.png")
+	root.get_viewport().get_texture().get_image().save_png("res://captures/lineup_v3.png")
 	quit()
