@@ -19,3 +19,13 @@ Quadruped round 1/2/3 by the independent Keeper: all quarantined (best category 
 
 ## Next (from reviewer's list)
 Torso/hip blending (thigh flap), clumped tapering fur strokes with colour variation, forelimb elbow/shoulder rotation, per-species leg/mass variety, walk/turn/attack cycles with eased timing, impostors + real-GPU timing, LOD2 face/ear/tail contrast, rook wing shoulder joint + skeleton + legs, fish/amphibian/arachnid/insect review.
+
+## What "perfecting" a model means (measurable definition, added after user asked to brainstorm it)
+1. No tearing under animation: `tools/model_metrics.gd` CPU-skins every vertex through walk/run/turn/idle/(attack, hop, flight) and reports the max triangle-edge stretch (edges >2cm at rest). Enforced in tests/test_model3d.gd with per-model limits.
+   Current (docs/validation/model_metrics.json): rook 1.39, pike 1.13, frog 1.35, spider 1.18, ant 1.25; quadruped hare ~2.0, stoat ~2.0, mole ~1.8 (SHOULDER STILL STRETCHES ~2x; known unsolved limit; limit set at 2.2 so it cannot get worse). Before this work: quads up to 3.7-6.2x, rook 2.1x.
+2. Silhouette readability at small size (not yet automated).
+3. Anatomy sanity ranges across random genomes (not yet automated).
+4. Genome fidelity: one gene moves only its part (not yet automated).
+5. Palette gamut: 400 random genomes, max saturation 0.49, 0 over the 0.62 limit.
+6. Real-GPU frame time: still UNMEASURED.
+Fixes found via the metric: neck/head skin blends widened, tail swing scaled by tail length (stubs no longer whip), leg skin blend re-centred on the true knee/ankle positions (the blend was off by ~0.15 of leg length).

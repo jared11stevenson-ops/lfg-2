@@ -98,18 +98,22 @@ const B_LEG0 := 9     # then per leg 3 bones: upper, lower, paw  (legs: FR, FL, 
 const BONE_COUNT := 21
 
 ## Leg skinning: top of the limb is shared with the body bone (no tearing at the hip), then upper -> lower -> paw.
+## Joint positions along the (cosine-eased) leg loft: knee at control point 2 of 6, ankle at 4 of 6.
+const KNEE_U := 0.436
+const ANKLE_U := 0.705
 static func _leg_bf(anchor: int, lb: int) -> Callable:
 	return func(u: float) -> Array:
-		if u < 0.22:
-			var w := smoothstep(0.0, 0.22, u)
-			return [[anchor, 1.0 - w], [lb, w]]
-		if u < 0.4: return [[lb, 1.0]]
-		if u < 0.56:
-			var w2 := smoothstep(0.4, 0.56, u)
+		var fa := 0.115
+		if u < 0.26:
+			var w := smoothstep(0.0, 0.26, u)
+			return [[anchor, 1.0 - w * 0.92], [lb, w * 0.92]]
+		if u < KNEE_U - fa: return [[lb, 1.0]]
+		if u < KNEE_U + fa:
+			var w2 := smoothstep(KNEE_U - fa, KNEE_U + fa, u)
 			return [[lb, 1.0 - w2], [lb + 1, w2]]
-		if u < 0.76: return [[lb + 1, 1.0]]
-		if u < 0.9:
-			var w3 := smoothstep(0.76, 0.9, u)
+		if u < ANKLE_U - fa: return [[lb + 1, 1.0]]
+		if u < ANKLE_U + fa:
+			var w3 := smoothstep(ANKLE_U - fa, ANKLE_U + fa, u)
 			return [[lb + 1, 1.0 - w3], [lb + 2, w3]]
 		return [[lb + 2, 1.0]]
 
@@ -183,7 +187,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		tr.append(Vector2(maxf(a, 0.003), maxf(b, 0.003))); tsq.append(2.0)
 		toff.append(-bh * 0.1 * prof + bh * 0.04 * exp(-pow((t - 0.72) / 0.16, 2.0)))       # sagging belly, raised withers
 	var tsplit0 := (-0.1 * st - TX0) / (TX1 - TX0); var tsplit1 := (0.08 - TX0) / (TX1 - TX0)
-	m.add(tp, tr, _paint(ph, "torso"), 24, tsq, toff, Vector3.UP, _bf_chain([[0.0, B_SP0], [tsplit0, B_SP1], [tsplit1, B_SP2]], 0.14))
+	m.add(tp, tr, _paint(ph, "torso"), 24, tsq, toff, Vector3.UP, _bf_chain([[0.0, B_SP0], [tsplit0, B_SP1], [tsplit1, B_SP2]], 0.2))
 	# ---------------------------------------------------------------- head, blended into the shoulders
 	var snout_len: float = hr * (0.45 + 0.95 * ph["snout"])
 	var hx0 := 0.04                                  # starts well inside the chest
@@ -207,7 +211,7 @@ static func build(ph: Dictionary) -> Dictionary:
 			a = hr * lerpf(0.2, 0.96, tap) * (0.9 + 0.1 * tap); b = hr * lerpf(0.18, 0.88, tap)
 		if i == hp.size() - 1: a = maxf(a * 0.5, 0.004); b = maxf(b * 0.5, 0.004)
 		hrad.append(Vector2(a, b)); hsq.append(2.0)
-	m.add(hp, hrad, _paint(ph, "head"), 22, hsq, [], Vector3.UP, _bf_chain([[0.0, B_SP2], [0.18, B_NECK], [0.4, B_HEAD]], 0.1), false, true)
+	m.add(hp, hrad, _paint(ph, "head"), 22, hsq, [], Vector3.UP, _bf_chain([[0.0, B_SP2], [0.2, B_NECK], [0.45, B_HEAD]], 0.2), false, true)
 	var head_c: Vector3 = hp[int((hp.size() - 1) * 0.5)]
 	var nose_p: Vector3 = hp[hp.size() - 1]
 	var dk := Color(0.1, 0.07, 0.09)

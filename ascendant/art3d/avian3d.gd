@@ -100,7 +100,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		var t := float(i) / (np.size() - 1)
 		var a := lerpf(W * 0.78, hr * 0.92, smoothstep(0.0, 1.0, t))
 		nr.append(Vector2(a, a * 0.98))
-	m.add(np, nr, _col(ph, "head"), 18, [], [], Vector3.UP, func(u): return [[B_BODY, 1.0 - smoothstep(0.0, 0.5, u)], [B_NECK, smoothstep(0.0, 0.5, u) * (1.0 - smoothstep(0.6, 1.0, u))], [B_HEAD, smoothstep(0.6, 1.0, u)]], false, false)
+	m.add(np, nr, _col(ph, "head"), 18, [], [], Vector3.UP, func(u): return [[B_BODY, 1.0 - smoothstep(0.0, 0.5, u)], [B_NECK, smoothstep(0.0, 0.5, u) * (1.0 - smoothstep(0.35, 1.0, u))], [B_HEAD, smoothstep(0.35, 1.0, u)]], false, false)
 	var head_c := Vector3(hx + 0.02, hy, 0)
 	m.add_sphere(head_c, Vector3(hr * 1.08, hr * 0.98, hr * 0.96), _col(ph, "head"), 14, 20, B_HEAD)
 	# beak: upper (curved, hooked tip) + lower mandible; length from snout gene

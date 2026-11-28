@@ -130,12 +130,13 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 	var scan := sin(t * 0.55) * 0.55 * idle * smoothstep(-0.3, 0.5, sin(t * 0.23))
 	var sniff := (0.07 * sin(t * 6.0) * smoothstep(0.6, 0.9, sin(t * 0.37))) * idle
 	var breath := 0.014 * sin(t * 2.3)
-	_set_local(q.B_NECK, Quaternion(Vector3.UP, -wave * amp * 0.55 + turn * 0.28 + scan * 0.5) * Quaternion(Vector3.BACK, breath - 0.05 * speed + sniff - 0.32 * atk))
+	_set_local(q.B_NECK, Quaternion(Vector3.UP, (-wave * amp * 0.55 + turn * 0.28 + scan * 0.5) * 0.7) * Quaternion(Vector3.BACK, breath - 0.05 * speed + sniff - 0.32 * atk))
 	_set_local(q.B_HEAD, Quaternion(Vector3.UP, -wave * amp * 0.3 + scan * 0.6 + turn * 0.12) * Quaternion(Vector3.BACK, 0.05 * sin(t * 1.1) + sniff * 1.5 + 0.04 * speed - 0.22 * atk))
 	# --- tail: follow-through (phase lag down the chain), swings wider with speed/turn
+	var tail_scale := clampf(float(ph["tail_len"]) / float(ph["L"]) / 0.45, 0.15, 1.2)      # a stub barely moves; a long tail whips
 	for k in 3:
-		var swing := sin(gait_phase * 0.9 - 1.1 * (k + 1)) * (0.2 + 0.3 * speed) + sin(t * 1.3 - k) * 0.1 * (1.0 + idle) - turn * 0.2
-		var lift_t := 0.06 + 0.12 * speed * (1 + k) * 0.5 + 0.04 * sin(t * 0.9 + k) * idle
+		var swing := tail_scale * sin(gait_phase * 0.9 - 1.1 * (k + 1)) * (0.2 + 0.3 * speed) + sin(t * 1.3 - k) * 0.1 * (1.0 + idle) - turn * 0.2
+		var lift_t := tail_scale * (0.06 + 0.12 * speed * (1 + k) * 0.5 + 0.04 * sin(t * 0.9 + k) * idle)
 		_set_local(q.B_TAIL0 + k, Quaternion(Vector3.UP, swing) * Quaternion(Vector3.BACK, lift_t))
 	# --- legs: diagonal trot; foot path = ellipse (stance slides back, swing lifts and carries forward)
 	var stride: float = 0.1 * (0.5 + 0.8 * speed) * (ph["limb_len"] / ph["L"] * 3.0)

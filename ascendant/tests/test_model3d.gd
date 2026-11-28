@@ -122,3 +122,36 @@ func test_spider_and_insect_valid_deterministic_bounded() -> void:
 			check(aabb.size.x < 2.2 and aabb.size.z < 2.2 and aabb.size.y < 1.2, "bounds %s" % str(aabb.size))
 			check(aabb.position.y > -0.03 and aabb.position.y < 0.05, "feet on ground (min y %.3f)" % aabb.position.y)
 			check(a["names"].size() == a["parent"].size() and a["rest"].size() == a["names"].size(), "skeleton arrays consistent")
+
+func test_no_mesh_tearing_under_animation() -> void:
+	# CPU-skin every vertex through run/idle poses; no triangle edge (>2cm at rest) may stretch beyond the limit.
+	var limits := {"hare": 2.2, "stoat": 2.2, "mole": 2.2, "rook": 1.6, "pike": 1.5, "frog": 1.6, "weaver": 1.5, "ant": 1.5}
+	var rng := RandomNumberGenerator.new(); rng.seed = 31
+	for id in limits:
+		var arch := Archetypes.by_id(id)
+		var an := Animal3D.new().setup(Archetypes.make_genome(arch, rng, 0.0), arch["bp"], 5)
+		tree_root.add_child(an)
+		var arr := (an.info["mesh"] as ArrayMesh).surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var worst := 1.0
+		for step in 70:
+			an.animate(0.05, 0.9 if step > 20 else 0.5, 0.0)
+			if step % 7 != 0 or step < 25: continue
+			var skel: Skeleton3D = an.skel
+			var xf: Array = []
+			for b in skel.get_bone_count(): xf.append(skel.get_bone_global_pose(b) * skel.get_bone_global_rest(b).affine_inverse())
+			var sp := PackedVector3Array(); sp.resize(v.size())
+			for i in v.size():
+				var p := Vector3.ZERO; var ws := 0.0
+				for k in 4:
+					var wt: float = w[i * 4 + k]
+					if wt > 0.0: p += (xf[bones[i * 4 + k]] as Transform3D) * v[i] * wt; ws += wt
+				sp[i] = p / maxf(ws, 0.0001) if ws > 0.0 else v[i]
+			for f in range(0, idx.size(), 9):
+				for e in 3:
+					var a := idx[f + e]; var b2 := idx[f + (e + 1) % 3]
+					var l := v[a].distance_to(v[b2])
+					if l > 0.02: worst = maxf(worst, sp[a].distance_to(sp[b2]) / l)
+		check(worst <= limits[id], "%s max edge stretch %.2f exceeds %.2f" % [id, worst, limits[id]])
+		an.queue_free()

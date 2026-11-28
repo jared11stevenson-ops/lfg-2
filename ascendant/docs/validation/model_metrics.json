@@ -1,0 +1,51 @@
+{
+  "palette": {
+    "max_saturation": 0.49,
+    "max_value": 0.95,
+    "min_value": 0.23,
+    "over_limit_0.62": 0,
+    "samples": 400
+  },
+  "tear": {
+    "ant": {
+      "at": "spd=0.9 rest_pos=(-0.34,0.08,-0.41) bones=[\"L2_b\", \"L2_c\", \"L2_b\", \"L2_c\"]",
+      "edges": 2358,
+      "max_stretch": 1.25309021183385
+    },
+    "frog": {
+      "at": "spd=0.7 rest_pos=(0.29,0.21,0.07) bones=[\"throat\", \"throat\"]",
+      "edges": 3626,
+      "max_stretch": 1.34999044410713
+    },
+    "hare": {
+      "at": "spd=0.9 rest_pos=(0.12,0.35,0.12) bones=[\"spine2\", \"FR_upper\", \"FR_upper\"]",
+      "edges": 4580,
+      "max_stretch": 2.67712066981535
+    },
+    "mole": {
+      "at": "spd=0.9 rest_pos=(-0.15,0.22,0.12) bones=[\"HR_upper\", \"spine0\", \"HR_upper\"]",
+      "edges": 4182,
+      "max_stretch": 2.10314496441561
+    },
+    "pike": {
+      "at": "spd=0.9 rest_pos=(0.53,0.35,0.01) bones=[\"s0\", \"s1\", \"s0\", \"s1\"]",
+      "edges": 1246,
+      "max_stretch": 1.13474813815478
+    },
+    "rook": {
+      "at": "spd=0.6 rest_pos=(0.13,0.47,-0.12) bones=[\"body\", \"neck\", \"body\", \"neck\"]",
+      "edges": 5785,
+      "max_stretch": 1.38652411781576
+    },
+    "stoat": {
+      "at": "spd=0.9 rest_pos=(0.11,0.19,-0.10) bones=[\"FL_upper\", \"spine2\", \"FL_upper\"]",
+      "edges": 4125,
+      "max_stretch": 2.37871237895182
+    },
+    "weaver": {
+      "at": "spd=0.9 rest_pos=(-0.07,0.24,0.05) bones=[\"thorax\", \"L7_a\", \"thorax\", \"L7_a\"]",
+      "edges": 3097,
+      "max_stretch": 1.17958942682946
+    }
+  }
+}
