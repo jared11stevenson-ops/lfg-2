@@ -30,3 +30,15 @@ Torso/hip blending (thigh flap), clumped tapering fur strokes with colour variat
 5. Palette gamut: 400 random genomes, max saturation 0.49, 0 over the 0.62 limit.
 6. Real-GPU frame time: still UNMEASURED.
 Fixes found via the metric: neck/head skin blends widened, tail swing scaled by tail length (stubs no longer whip), leg skin blend re-centred on the true knee/ankle positions (the blend was off by ~0.15 of leg length).
+
+## Study-driven pass 1 (applied techniques)
+Done:
+- Quadruped rig: added scapula bones (parent spine2, children = front legs; parent<child preserved by inserting them before the leg bones). The scapula follows ~40% of the limb swing.
+- Quadruped gait repertoire: duty factor 0.72 -> 0.52 -> 0.38 and footfall offsets blend walk (lateral sequence) -> trot (diagonal) -> gallop (transverse) with speed.
+- Spider duty factor 0.65, insect tripod duty 0.6 (planted legs overlap, as in the notes).
+- `Animal3D.pose_global()` computes global poses from local poses; the old code read `Skeleton3D.get_bone_global_pose`, which only updates on a rendered frame (one-frame lag in IK, stale in headless).
+- **Correction:** `test_no_mesh_tearing_under_animation` previously read stale global poses in headless, so it compared the rest mesh with itself and could not fail. It now uses `pose_global`. The numeric limits were set from `tools/model_metrics.gd`, which does await frames, and the corrected test passes at those limits.
+- New tests: parent index < child for all rigs; hare duty factor falls with speed; paw lifts; stance foot velocity is steady.
+Not done / still open:
+- Quadruped shoulder still shows a visible flap at gallop (see captures/anim_hare_g0.95.png). Hare tearing 0.055, stoat 0.067 (limit 0.07/0.075), basically unchanged.
+- No bounding gait for hare/stoat/squirrel, no spider 7-segment legs, no frog crouch/takeoff phases, no bird hand/ulna fold, no passive ear/tail chains, no per-vertex outline width. Models remain unapproved.

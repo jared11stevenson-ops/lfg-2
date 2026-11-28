@@ -297,9 +297,10 @@ func _animate_spider(dt: float, spd: float) -> void:
 		var ph_ := gait_phase + (PI if group[k] == 1 else 0.0)
 		var cyc := fposmod(ph_, TAU) / TAU
 		var swing := 0.0; var lift := 0.0
-		if cyc < 0.5: swing = lerpf(0.3, -0.3, cyc / 0.5)
+		const DUTY := 0.65      # spider walk duty factor 0.6-0.75 (study notes): legs spend most of the cycle planted
+		if cyc < DUTY: swing = lerpf(0.3, -0.3, cyc / DUTY)
 		else:
-			var e := (cyc - 0.5) / 0.5
+			var e := (cyc - DUTY) / (1.0 - DUTY)
 			swing = lerpf(-0.3, 0.3, e * e * (3.0 - 2.0 * e)); lift = sin(e * PI)
 		swing *= speed
 		lift *= speed
@@ -330,9 +331,10 @@ func _animate_insect(dt: float, spd: float) -> void:
 		var ph_ := gait_phase + (PI if tripod == 1 else 0.0)
 		var cyc := fposmod(ph_, TAU) / TAU
 		var swing := 0.0; var lift := 0.0
-		if cyc < 0.5: swing = lerpf(0.35, -0.35, cyc / 0.5)
+		const DUTY := 0.6      # spider walk duty factor ~0.6 (tripod): legs spend most of the cycle planted
+		if cyc < DUTY: swing = lerpf(0.35, -0.35, cyc / DUTY)
 		else:
-			var e := (cyc - 0.5) / 0.5
+			var e := (cyc - DUTY) / (1.0 - DUTY)
 			swing = lerpf(-0.35, 0.35, e * e * (3.0 - 2.0 * e)); lift = sin(e * PI)
 		var bb: int = q.B_LEG0 + 3 * k
 		var groom := 0.35 * sin(t * 9.0) * idle * (1.0 if k == 0 and sin(t * 0.17) > 0.8 else 0.0)
