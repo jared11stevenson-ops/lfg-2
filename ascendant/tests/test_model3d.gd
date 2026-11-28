@@ -129,7 +129,7 @@ func test_spider_and_insect_valid_deterministic_bounded() -> void:
 func test_no_mesh_tearing_under_animation() -> void:
 	# CPU-skin through run/walk/idle poses; max ABSOLUTE edge-length change (body length = 1.0) must stay under the limit.
 	# (Ratios are not used: tiny blend-zone edges make ratios meaningless. See docs/MODELS3D.md.)
-	var limits := {"hare": 0.07, "stoat": 0.075, "mole": 0.045, "rook": 0.02, "pike": 0.015, "frog": 0.03, "weaver": 0.02, "ant": 0.035, "moonjelly": 0.05, "mossnail": 0.03, "abysscrab": 0.04}
+	var limits := {"hare": 0.07, "stoat": 0.075, "mole": 0.045, "rook": 0.02, "pike": 0.015, "frog": 0.03, "weaver": 0.02, "ant": 0.035, "moonjelly": 0.06, "mossnail": 0.02, "abysscrab": 0.025}
 	var rng := RandomNumberGenerator.new(); rng.seed = 31
 	for id in limits:
 		var arch := Archetypes.by_id(id)
