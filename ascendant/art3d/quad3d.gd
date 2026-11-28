@@ -136,6 +136,9 @@ static func _bf_chain(stops: Array, fade: float = 0.12) -> Callable:
 			if w > 0.0: return [[stops[i][1], 1.0]]
 		return [[stops[stops.size() - 1][1], 1.0]]
 
+static func _spread(v: float, mean: float, k: float) -> float:
+	return mean + (v - mean) * k
+
 static func _interp(stops: Array, t: float) -> float:
 	for i in stops.size() - 1:
 		if t <= stops[i + 1][0]:
@@ -146,14 +149,14 @@ static func _interp(stops: Array, t: float) -> float:
 ## Returns {mesh: ArrayMesh, ink: Color, height: float, errors: Array, rest: Array, parent: Array, names: Array}
 static func build(ph: Dictionary) -> Dictionary:
 	var L: float = ph["L"]
-	var W: float = ph["W"] / L                      # half-width (relative to body length 1.0)
+	var W: float = clampf(_spread(ph["W"] / L, 0.18, 1.7), 0.09, 0.27)      # half-width (relative to body length 1.0); spread so species differ clearly
 	var reptile: bool = ph["bp"] == Genome.BP.REPTILE
-	var leg: float = clampf(ph["limb_len"] / L * 1.0, 0.09, 0.36)
+	var leg: float = clampf(_spread(ph["limb_len"] / L, 0.26, 1.7), 0.08, 0.4)
 	if reptile: leg *= 0.5
 	var bh: float = W * (1.0 if not reptile else 0.7)   # half height of torso
 	var clear: float = leg * 0.55                        # belly clearance
 	var H: float = clear + bh                            # torso centre height
-	var hr: float = maxf(clampf(ph["head_r"] / L, 0.08, 0.2), W * 0.78)
+	var hr: float = maxf(clampf(_spread(ph["head_r"] / L, 0.123, 2.0), 0.075, 0.2), W * 0.7)
 	var fur: float = ph["fur"]
 	var m := Loft.new()
 	m.skinned = true
@@ -243,7 +246,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		if Loft.quality >= 0.5: m.add_sphere(ec + Vector3(-er_ * 0.08, er_ * 1.02, 0) + outn * er_ * 0.0, Vector3(er_ * 1.0, er_ * 0.3, er_ * 1.0), _paint(ph, "head"), 8, 14, B_HEAD)   # raised upper lid: alert, not sleepy
 	# ears: rounded cups (vole/mole) to tall blades (hare) - size and roundness from the ear gene
 	var er: float = ph["ear"]
-	for s in [-1, 1]:
+	for s in ([-1, 1] if er > 0.06 else []):
 		var eb := head_c + Vector3(-hr * 0.12, hr * 0.74, s * hr * 0.6)
 		var eh: float = hr * (0.38 + 1.9 * er)
 		var ew: float = hr * (0.34 + 0.34 * er)
