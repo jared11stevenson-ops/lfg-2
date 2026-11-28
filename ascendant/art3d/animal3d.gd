@@ -265,6 +265,7 @@ func _animate_frog(dt: float, spd: float) -> void:
 		elif p < 0.4: crouch = 1.0 - (p - 0.25) / 0.15; ext = (p - 0.25) / 0.15
 		elif p < 0.8: ext = 1.0; air = sin((p - 0.4) / 0.4 * PI)
 		else: ext = 1.0 - (p - 0.8) / 0.2; crouch = 0.5 * (p - 0.8) / 0.2
+	var reach := smoothstep(0.6, 0.8, p) * (1.0 if hop_t > 0.0 else 0.0)      # forelimbs swing out to take the landing first (frogs land forelimb-first)
 	var q := Frog3D
 	var breath := 0.5 + 0.5 * sin(t * 2.4)
 	skel.set_bone_pose_scale(q.B_THROAT, Vector3.ONE * (1.0 + 0.35 * breath))
@@ -277,8 +278,8 @@ func _animate_frog(dt: float, spd: float) -> void:
 		skel.set_bone_pose_rotation(hb + 1, Quaternion(Vector3.FORWARD * float(sd), 0.7 * ext - 0.5 * crouch))
 		skel.set_bone_pose_rotation(hb + 2, Quaternion(Vector3.FORWARD * float(sd), -0.35 * ext))
 		var fb: int = q.B_FL if sd < 0 else q.B_FR
-		skel.set_bone_pose_rotation(fb, Quaternion(Vector3.BACK, -0.5 * air + 0.2 * crouch))
-		skel.set_bone_pose_rotation(fb + 1, Quaternion(Vector3.BACK, 0.7 * air))
+		skel.set_bone_pose_rotation(fb, Quaternion(Vector3.BACK, -0.5 * air * (1.0 - reach) + 0.5 * reach * air + 0.2 * crouch))
+		skel.set_bone_pose_rotation(fb + 1, Quaternion(Vector3.BACK, 0.7 * air * (1.0 - reach) - 0.25 * reach * air))
 
 ## Spider: alternating-tetrapod gait (legs 0,3 + 5,6 vs 1,2 + 4,7), abdomen sway, idle leg-tip twitches and body bob.
 func _animate_spider(dt: float, spd: float) -> void:
