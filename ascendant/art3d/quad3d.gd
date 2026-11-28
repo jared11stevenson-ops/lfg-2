@@ -294,17 +294,18 @@ static func build(ph: Dictionary) -> Dictionary:
 	var tl: float = clampf(ph["tail_len"] / L, 0.08, 0.9)
 	var rump := Vector3(TX0 + 0.03, H + bh * 0.02, 0)
 	var plume: bool = fur > 0.7 and ph["climb"] > 0.6          # squirrel-style plume, curled up over the back
+	if plume: tl = minf(tl, 0.58)
 	var tail_pts: Array
 	if plume:
-		tail_pts = Loft.curve([rump, rump + Vector3(-tl * 0.22, bh * 0.25, 0), rump + Vector3(-tl * 0.34, bh * 0.2 + tl * 0.5, 0), rump + Vector3(-tl * 0.1, bh * 0.2 + tl * 0.92, 0)], 14, true)
+		tail_pts = Loft.curve([rump, rump + Vector3(-tl * 0.18, bh * 0.3, 0), rump + Vector3(-tl * 0.3, bh * 0.3 + tl * 0.42, 0), rump + Vector3(tl * 0.02, bh * 0.35 + tl * 0.72, 0)], 14, true)
 	else:
 		tail_pts = Loft.curve([rump, rump + Vector3(-tl * 0.3, bh * 0.1, 0), rump + Vector3(-tl * 0.65, bh * 0.05 + tl * 0.12, 0), rump + Vector3(-tl, tl * 0.1, 0)], 12, true)
 	var trad: Array = []
-	var paddle: bool = ph["aqua"] > 0.72
+	var paddle: bool = ph["aqua"] > 0.8 and ph["fur"] > 0.5
 	for i in tail_pts.size():
 		var t := float(i) / (tail_pts.size() - 1)
 		var base_r := W * 0.3 * (1.0 - 0.72 * t)
-		if plume: base_r = W * (0.3 + 0.75 * sin(clampf(t * 1.05, 0.0, 1.0) * PI * 0.85)) * (1.0 - 0.25 * t * t)
+		if plume: base_r = W * (0.3 + 0.55 * sin(clampf(t * 1.05, 0.0, 1.0) * PI * 0.85)) * (1.0 - 0.2 * t * t)
 		elif fur > 0.6: base_r = W * 0.42 * (0.8 + 0.45 * sin(t * PI)) * (1.0 - 0.5 * t * t)
 		var a := base_r; var b := base_r
 		if paddle: a = W * (0.2 + 0.55 * sin(clampf(t * 0.9 + 0.1, 0, 1) * PI)); b = W * 0.17 * (1.0 - 0.3 * t)
