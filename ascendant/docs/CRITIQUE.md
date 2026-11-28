@@ -88,3 +88,29 @@ New evidence: model_vole_f5 (face close-ups), model_vole_p8, model_hare_p8, mode
 3. Performance: LOD chain (8k, 3k, 1k, impostor), instanced outline, measured frame time with 90 animals in a real scene.
 4. Face: raise eyelids (alert default, lids as expression), larger eyes sized for game-cam, brow/muzzle shape differing per species.
 5. Variation and fur: vary size and leg proportions strongly per species and add directional fur strokes in the shader; remove hard rims on tails and thigh creases.
+
+## 3D quadruped review, round 3
+Evidence: model_vole_p9, model_hare_p9, anim_hare_a2, anim_vole_idle, model3d_crowd90. **Verdict: still QUARANTINED.** Only view consistency reaches 7.
+
+| Category | R1 | R2 | R3 | Evidence |
+|---|---|---|---|---|
+| Silhouette | 6 | 6 | 6 | Hare now unmistakable; vole still a fat tube with a stepped shelf at the withers |
+| Anatomy | 5 | 5 | 6 | Hare knee/hock/metatarsus legible; foreleg a straight stilt, thigh a flat flap, torso step reads as a box lid |
+| Surface continuity | 5 | 6 | 5 | New hard crease at waist/withers; thigh flap folds and pops in run frames |
+| Material / style | 6 | 6 | 6 | Directional fur reads as wood grain on the back; crowd shows saturation beyond the constitution gamut |
+| Face / eyes | 4 | 6 | 6 | Bigger eyes with catchlights; vole still frowns; muzzle front is a plain sphere |
+| View consistency | 6 | 7 | 7 | Agrees |
+| Variation | 5 | 6 | 6 | Hare vs vole differ; most of the crowd shares body mass and leg length |
+| Game-cam readability | 4 | 5 | 5 | Crowd reads as coloured tubes; faces and legs lost |
+| Performance | 6 | 5 | 6 | LOD 8.3k/3.4k/1.9k and 1.1 ms animation are credible; GPU frame time unmeasured (240 ms on llvmpipe is meaningless), no impostors |
+| Animation | - | 4 | 5 | Real diagonal gait, spine flex, head counter-motion; scissoring legs, straight forelegs, no airborne phase, thigh folds |
+
+### Next top-5 fixes
+1. Fix the torso: remove the stepped shelf at waist/withers, give a continuous spine curve and a ribcage taper; stop the thigh flap from folding (blend the hip mass).
+2. Fur shader: break the parallel stripes into clumped, tapering strokes with colour variation; clamp saturation to the constitution gamut (yellow/green/blue crowd patches violate it).
+3. Legs: add elbows and shoulder rotation to the foreleg; vary leg length and body mass strongly per species so the crowd is not one template.
+4. Animation: add flight phase for the hare, walk/turn/attack cycles, ease timings to remove scissoring; show more than the vole and hare.
+5. Measure on real GPU hardware with 90 animals, add impostors for far animals, and report frame time; resolve readability by boosting face/ear/tail contrast at LOD2.
+
+## Avian (rook) first look
+model_rook_b1.png: silhouette reads as a corvid and the blue-violet inked plumage fits the style, but: the wing is a stack of flat planks with no shoulder joint and sticks out like flippers from the front; one thin stick leg with no thigh; tail is a comb; pink lidded eye makes the bird look hungover; beak a plain wedge; static, no skeleton, no count of triangles, no test. Scores 6/5/5/6/4/6 with variation, game-cam, performance and animation at 3/4/4/1. Quarantined as assets/manifest/model3d.avian.json.

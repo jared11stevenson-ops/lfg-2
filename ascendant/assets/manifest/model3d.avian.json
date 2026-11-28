@@ -1,0 +1,63 @@
+{
+ "id": "model3d.avian",
+ "family": "creature",
+ "kind": "runtime_generator",
+ "generator": "res://art3d/animal3d.gd",
+ "seed": 0,
+ "params": {},
+ "state": "quarantined",
+ "creator": "lead",
+ "reviewer": "keeper",
+ "evidence_images": [
+  "res://assets/evidence/model_rook_b1.png"
+ ],
+ "scores": {
+  "silhouette": {
+   "score": 6,
+   "evidence": "model_rook_b1.png side view reads as a crow/rook with a strong beak and tail, but the neck is a short bulb and the body a plain bean."
+  },
+  "anatomical_coherence": {
+   "score": 5,
+   "evidence": "Wing is a separate stack of flat planks that sits on the flank with no shoulder joint; only a single thin stick leg is visible from the side with no thigh feathering; front view shows the wings as flippers sticking out."
+  },
+  "surface_continuity": {
+   "score": 5,
+   "evidence": "Primaries are flat strips with comb-like tail edges (top view); wing and body do not blend; feathering is a noise texture with no layered coverts."
+  },
+  "material_style": {
+   "score": 6,
+   "evidence": "Blue-violet plumage with inked edge fits the constitution; no sheen or feather direction."
+  },
+  "face_eyes": {
+   "score": 4,
+   "evidence": "Pink eye with a heavy lid makes the rook look hungover; beak is a smooth wedge without nostril or gape line; no head feather detail."
+  },
+  "view_consistency": {
+   "score": 6,
+   "evidence": "The four views agree on body, beak and tail; the wings read differently in front and top."
+  },
+  "variation_range": {
+   "score": 3,
+   "evidence": "One bird only; no evidence of variation."
+  },
+  "game_camera_readability": {
+   "score": 4,
+   "evidence": "No game-camera render of the rook."
+  },
+  "performance": {
+   "score": 4,
+   "evidence": "No triangle count or LOD reported."
+  },
+  "animation": {
+   "score": 1,
+   "evidence": "None, no skeleton, no flap or hop."
+  }
+ },
+ "critical_failures": [],
+ "validated_output_space": {
+  "description": "NOT VALIDATED: first static avian model, no automated determinism or validity test reported.",
+  "outputs_validated": 0,
+  "deterministic_check_passed": false
+ },
+ "notes": "First-pass bird. Needs wing joint and layered feathers, leg pair visible, eye and beak redesign, skeleton, flight and hop animation, LOD, tests."
+}
