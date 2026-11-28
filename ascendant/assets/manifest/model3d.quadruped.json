@@ -1,0 +1,63 @@
+{
+ "id": "model3d.quadruped",
+ "family": "creature",
+ "kind": "runtime_generator",
+ "generator": "res://art3d/quad3d.gd",
+ "seed": 0,
+ "params": {},
+ "state": "quarantined",
+ "creator": "lead",
+ "reviewer": "keeper",
+ "evidence_images": [
+  "res://assets/evidence/model_vole_p6.png",
+  "res://assets/evidence/model_vole_p6close.png",
+  "res://assets/evidence/model_hare_p6.png",
+  "res://assets/evidence/model_mole_p7.png",
+  "res://assets/evidence/model_stoat_p7.png"
+ ],
+ "scores": {
+  "silhouette": {
+   "score": 6,
+   "evidence": "Side views in model_vole_p6.png and model_stoat_p7.png read as a rodent/mustelid, and the hare's tall ears are distinct, but vole, mole and gnawer share one capsule torso and differ mainly by tail and colour."
+  },
+  "anatomical_coherence": {
+   "score": 5,
+   "evidence": "model_vole_p6close.png: thighs are faceted slab-like blocks stuck to the flank with a visible crease, no believable hip/knee/hock, forelegs hang straight; ears sit on the back of the skull almost at the neck in side view."
+  },
+  "surface_continuity": {
+   "score": 5,
+   "evidence": "model_vole_p6close.png shows hard facets on thighs and a step where head meets shoulder; the tail is a flat paddle with a rim line, and the top view shows an overlapping disc under the vole's head."
+  },
+  "material_style": {
+   "score": 6,
+   "evidence": "Painterly fur mottling and ink outline match ART_CONSTITUTION (violet shadow, inked edge) in all five captures, but the grain is a uniform noise with no fur direction, and the dark outline thickens unevenly."
+  },
+  "face_eyes": {
+   "score": 4,
+   "evidence": "Front views show a black hole for the nose with no muzzle structure, whisker bundles floating off the cheeks, and the eye is a tiny bright dot high on the head; no expression, brow or mouth in any capture."
+  },
+  "view_consistency": {
+   "score": 6,
+   "evidence": "Four views of the vole agree on proportions and colour; shadows and ground plane differ per view but the model itself is stable."
+  },
+  "variation_range": {
+   "score": 5,
+   "evidence": "hare, mole, stoat and vole (p6/p7 captures) are one body template with changed tail, ears and colour; no large, small, aquatic or burrower proportions seen; 120-genome test checks validity, not appearance."
+  },
+  "game_camera_readability": {
+   "score": 4,
+   "evidence": "No render at game camera distance or in a scene exists; at turnaround scale the legs and face detail are the weakest parts, so small-size readability is unproven."
+  },
+  "performance": {
+   "score": 6,
+   "evidence": "tests/test_model3d.gd bounds triangles to 500-12000; actual per-species count not reported in the evidence, so the 5-6k target is unverified."
+  }
+ },
+ "critical_failures": [],
+ "validated_output_space": {
+  "description": "tests/test_model3d.gd: mesh-hash determinism, validity across 120 genomes, left/right symmetry, triangle budget 500-12000. Rendered review covers only 4 species of one quadruped template.",
+  "outputs_validated": 120,
+  "deterministic_check_passed": true
+ },
+ "notes": "3D tier floor is 7 per category. Five categories are below it, so approval is impossible. Missing evidence: game-camera render, animation/skeleton, walk cycle, lineup of all species, small-size render, per-species triangle counts, texture seam closeups."
+}

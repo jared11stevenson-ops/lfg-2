@@ -34,3 +34,32 @@ Reviewed by eye: lineup_v2, mammals_v1, structure_gallery_v1, civ_real_seed12, u
 - Multiplayer is a real protocol test (server + 2 headless bot processes, server-attributed kill), correctly described as a prototype in docs/MULTIPLAYER.md. It is PARTIAL: no graphical client, no persistence, no PvP governance (anyone may kill anyone anywhere, which the design forbids), no auth, no load test.
 - play4.png (Ash Rook flying over water): bird silhouette and fan tail read well and the HUD is clean; the hotkey bar no longer collides with the message box. Water is pleasant but large and empty, with no life or depth cues.
 - Still open from pass 1: mammal body plan, UI clipping on ui_new, boulder density, bots with zero kills, hand-tuned cognition payoffs, structure generator without determinism test.
+
+# 3D quadruped review
+Evidence: captures/model_vole_p6, model_vole_p6close, model_hare_p6, model_mole_p7, model_stoat_p7. Tests: tools/run_tests.sh 1395 checks pass (includes test_model3d: determinism, 120-genome validity, symmetry, tri budget). Manifest: assets/manifest/model3d.quadruped.json.
+
+**Verdict: QUARANTINED. Not approved.** Tier floor is 7 in every category; five categories are below it.
+
+| Category | Score | Evidence |
+|---|---|---|
+| Silhouette / species readability | 6 | Rodent and mustelid read; hare ears distinct; vole, mole and gnawer are the same capsule with a different tail |
+| Anatomical coherence | 5 | Thighs are faceted slabs glued to the flank, no hip/knee/hock logic, straight foreleg posts, ears at the back of the skull |
+| Surface continuity | 5 | Facets and creases on thighs, step at head/shoulder, flat paddle tail with rim line, overlapping disc under the head in top view |
+| Material / style cohesion | 6 | Ink outline and violet shadows match the constitution; fur is uniform noise without direction |
+| Face / eyes | 4 | Nose is a black hole in front view, whiskers float off the cheeks, eye is a tiny dot, no mouth or expression |
+| View consistency | 6 | Four views agree on form |
+| Variation range | 5 | One template recoloured; no aquatic, burrower or large/small extremes shown |
+| Game-camera readability | 4 | No game-camera render exists |
+| Performance | 6 | Test bounds tris to 500-12000; real counts are not reported, 5-6k unverified |
+
+No critical failure is claimed, but the face and legs are close to one.
+
+## Ranked fixes
+1. Rebuild the face: muzzle volume with a nose pad, mouth line, eye set into a socket with lid and highlight, whiskers rooted in pads.
+2. Rebuild limbs as continuous hip-thigh-shin-foot lofts with knee/hock bend per archetype; blend into the torso instead of faceted blocks.
+3. Fix surface continuity: smooth head-neck-shoulder join, replace the flat paddle tail with a tapered/furred loft, remove the disc under the head.
+4. Produce the missing evidence: game-camera render in-scene, small-size lineup of all species, per-species tri counts.
+5. Differentiate species by proportion (head size, torso length, limb ratio, ear shape), then re-render; add directional fur and ink thickness control.
+
+## Still missing entirely
+Animation, skeleton/rig, walk cycle, game-camera render, aquatic/avian/insect 3D plans (only quadruped template), texture seam close-ups. Nothing here may enter the game until re-reviewed.
