@@ -23,7 +23,10 @@ func setup(genome: PackedFloat32Array, bp: int, seed_: int = 1) -> Animal3D:
 
 func rebuild() -> Animal3D:
 	if skel: skel.queue_free()
-	var res: Dictionary = Quad3D.build(ph)
+	var res: Dictionary
+	match ph["bp"]:
+		Genome.BP.AVIAN: res = Avian3D.build(ph)
+		_: res = Quad3D.build(ph)
 	info = res
 	model_height = res["height"]
 	rest = res["rest"]; parent = res["parent"]
@@ -74,7 +77,7 @@ func _set_local(i: int, q: Quaternion, pos_offset: Vector3 = Vector3.ZERO) -> vo
 
 ## Advance the pose. spd: 0 idle .. 1 full run; heading changes bend the spine (turn -1..1).
 func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0) -> void:
-	if skel == null: return
+	if skel == null or info.get("anim", "quad") != "quad": return
 	t += dt
 	speed = lerpf(speed, spd, clampf(dt * 8.0, 0.0, 1.0))
 	turn = lerpf(turn, turn_rate, clampf(dt * 6.0, 0.0, 1.0))
