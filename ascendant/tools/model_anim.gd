@@ -2,11 +2,12 @@ extends SceneTree
 ## Walk-cycle review strip: 8 frames across one gait cycle, side view (+ one 3/4 frame row).
 ## tools/shot.sh res://tools/model_anim.gd species=vole tag=a1 speed=0.7
 func _initialize():
-	var id := "vole"; var tag := "a1"; var spd := 0.7
+	var id := "vole"; var tag := "a1"; var spd := 0.7; var mode := "gait"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("species="): id = a.substr(8)
 		if a.begins_with("tag="): tag = a.substr(4)
 		if a.begins_with("speed="): spd = float(a.substr(6))
+		if a.begins_with("mode="): mode = a.substr(5)
 	var we := WorldEnvironment.new(); var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.74, 0.78, 0.66)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.62, 0.66, 0.85); env.ambient_light_energy = 0.55
@@ -26,14 +27,20 @@ func _initialize():
 	for i in 60: an.animate(1.0 / 30.0, spd)
 	var cycle := TAU / (3.0 + 7.0 * maxf(spd, 0.0)) if spd > 0.05 else 5.0
 	for f in 8:
-		for i in 3: an.animate(cycle / 8.0 / 3.0, spd)
+		if mode == "attack" and f == 1: an.attack()
+		var tr := 0.0
+		if mode == "turn": tr = 1.0 if f < 4 else -1.0
+		for i in 3: an.animate(cycle / 8.0 / 3.0, spd, tr)
 		for i in 3: await process_frame
 		var img := root.get_viewport().get_texture().get_image()
 		img.resize(320, 180)
 		sheet.blit_rect(img, Rect2i(0, 0, 320, 180), Vector2i((f % 4) * 320, (f / 4) * 180))
 	cam.position = Vector3(1.2, 0.7, 1.3); cam.look_at(Vector3(0, 0.25, 0), Vector3.UP)
 	for f in 8:
-		for i in 3: an.animate(cycle / 8.0 / 3.0, spd)
+		if mode == "attack" and f == 1: an.attack()
+		var tr2 := 0.0
+		if mode == "turn": tr2 = 1.0 if f < 4 else -1.0
+		for i in 3: an.animate(cycle / 8.0 / 3.0, spd, tr2)
 		for i in 3: await process_frame
 		var img2 := root.get_viewport().get_texture().get_image()
 		img2.resize(320, 180)

@@ -29,7 +29,7 @@ static func _paint(ph: Dictionary, part: String) -> Callable:
 					c = c.lerp(acc.lerp(dark, 0.45), smoothstep(0.42, 0.62, q) * (0.55 + 0.3 * inten) * (1.0 - smoothstep(0.2, 0.6, down)))
 				elif kind == 3:
 					var m1 := smoothstep(0.3, 0.7, n.y) * smoothstep(-0.2 + warp, 0.0 + warp, p.x + 0.2) * (1.0 - smoothstep(0.08 + warp, 0.2 + warp, p.x))
-					c = c.lerp(acc, m1 * (0.3 + 0.35 * inten))
+					c = c.lerp(acc.lerp(base, 0.45), m1 * (0.22 + 0.25 * inten))
 				elif kind == 4:
 					if part == "tail": c = c.lerp(dark, smoothstep(0.2, 0.45, sin(p.x * 34.0)) * 0.6)
 					c = c.lerp(dark, smoothstep(0.7, 0.92, n.y) * 0.45)
@@ -172,11 +172,13 @@ static func build(ph: Dictionary) -> Dictionary:
 		var t := 0.5 - 0.5 * cos(PI * float(i) / (N - 1))
 		tp.append(Vector3(lerpf(TX0, TX1, t), H + bh * 0.16 * sin(t * PI) + (bh * 0.1 * t), 0))
 	var tr: Array = []; var tsq: Array = []; var toff: Array = []
-	var stops := [[0.0, 0.0], [0.05, 0.5], [0.18, 0.97], [0.46, 0.91], [0.72, 1.02], [1.0, 0.88]]     # hips -> waist -> ribcage -> chest
+	var stops := [[0.0, 0.0], [0.05, 0.5], [0.18, 0.97], [0.46, 0.91], [0.72, 1.02], [1.0, 0.7]]     # hips -> waist -> ribcage -> chest
 	for i in N:
 		var t := 0.5 - 0.5 * cos(PI * float(i) / (N - 1))
 		var prof := _interp(stops, t)
-		var a := W * prof * (1.0 + 0.06 * (1.0 - t))
+		var hip_t := (-0.18 * st - TX0) / (TX1 - TX0); var sh_t := (0.1 - TX0) / (TX1 - TX0)
+		var bulge := 0.16 * exp(-pow((t - hip_t) / 0.11, 2.0)) + 0.1 * exp(-pow((t - sh_t) / 0.1, 2.0))
+		var a := W * prof * (1.0 + 0.06 * (1.0 - t) + bulge)
 		var b := bh * prof * (1.0 + 0.04 * (1.0 - t)) * (1.0 if t > 0.1 else 1.0)
 		tr.append(Vector2(maxf(a, 0.003), maxf(b, 0.003))); tsq.append(2.0)
 		toff.append(-bh * 0.1 * prof + bh * 0.04 * exp(-pow((t - 0.72) / 0.16, 2.0)))       # sagging belly, raised withers
@@ -192,7 +194,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	for i in hp.size():
 		var t := float(i) / (hp.size() - 1)
 		var a: float; var b: float
-		var chest_a := W * 0.88; var chest_b := bh * 0.98
+		var chest_a := W * 0.78; var chest_b := bh * 0.9
 		if t < 0.34:
 			var k := smoothstep(0.0, 1.0, t / 0.34)
 			a = lerpf(chest_a, hr * 0.98, k); b = lerpf(chest_b, hr * 0.98, k)
@@ -264,20 +266,20 @@ static func build(ph: Dictionary) -> Dictionary:
 		for r_ in erad: erad2.append(Vector2(r_.x * 0.66, r_.y * 0.6))
 		m.add(ep2, erad2, _paint(ph, "ear_in"), 12, [], [], Vector3(1, 0, 0), _bf_const(B_HEAD), false, true)
 	# ---------------------------------------------------------------- legs: thigh -> knee -> shin -> hock/wrist -> slender metatarsus -> paw
-	var lr: float = clampf(ph["limb_w"] / L * 0.95, 0.017, 0.04) * (1.0 + 0.35 * ph["armor"])
+	var lr: float = clampf(ph["limb_w"] / L * 0.8, 0.014, 0.032) * (1.0 + 0.35 * ph["armor"])
 	var legs := [[0.1, 1], [0.1, -1], [-0.18 * st, 1], [-0.18 * st, -1]]
 	for k in 4:
 		var hx: float = legs[k][0]; var s: int = legs[k][1]
 		var front := hx > 0.0
 		var zz := s * W * (0.5 if not reptile else 1.05)
-		var hip := Vector3(hx, clear + bh * 0.95, zz)
+		var hip := Vector3(hx, clear + bh * 1.05, zz * 0.6)
 		var pts: Array
 		if reptile:
 			pts = [hip, hip + Vector3(0, -leg * 0.1, s * leg * 0.9), hip + Vector3(0.02, -leg * 0.7, s * leg * 1.15), Vector3(hx + 0.07, 0.012, zz + s * leg * 1.2)]
 		elif front:
-			pts = [hip + Vector3(0, -bh * 0.15, 0), hip + Vector3(-0.012, -bh * 0.55, 0), Vector3(hx - 0.04, clear + leg * 0.46, zz + s * 0.006), Vector3(hx + 0.012, clear * 0.35 + leg * 0.15, zz + s * 0.006), Vector3(hx + 0.03, 0.016, zz + s * 0.006), Vector3(hx + 0.09, 0.01, zz + s * 0.006)]
+			pts = [hip + Vector3(0, -bh * 0.1, 0), hip + Vector3(-0.012, -bh * 0.5, (zz - hip.z) * 0.5), Vector3(hx - 0.04, clear + leg * 0.46, zz + s * 0.006), Vector3(hx + 0.012, clear * 0.35 + leg * 0.15, zz + s * 0.006), Vector3(hx + 0.03, 0.016, zz + s * 0.006), Vector3(hx + 0.09, 0.01, zz + s * 0.006)]
 		else:
-			pts = [hip + Vector3(0.0, -bh * 0.15, 0), hip + Vector3(0.025, -bh * 0.6, 0), Vector3(hx + 0.065, clear + leg * 0.5, zz + s * 0.006), Vector3(hx - 0.055, clear * 0.4 + leg * 0.2, zz + s * 0.006), Vector3(hx - 0.03, 0.016, zz + s * 0.006), Vector3(hx + 0.06, 0.01, zz + s * 0.006)]
+			pts = [hip + Vector3(0.0, -bh * 0.1, 0), hip + Vector3(0.025, -bh * 0.55, (zz - hip.z) * 0.5), Vector3(hx + 0.065, clear + leg * 0.5, zz + s * 0.006), Vector3(hx - 0.055, clear * 0.4 + leg * 0.2, zz + s * 0.006), Vector3(hx - 0.03, 0.016, zz + s * 0.006), Vector3(hx + 0.06, 0.01, zz + s * 0.006)]
 		var lp: Array = Loft.curve(pts, 16, true)
 		var lrad: Array = []; var lsq: Array = []
 		for i in lp.size():
@@ -287,9 +289,9 @@ static func build(ph: Dictionary) -> Dictionary:
 			var hock_b := 0.4 * exp(-pow((t - 0.64) / 0.06, 2.0))               # hock / wrist
 			var thick: float = lr * (1.0 + (0.5 * ph["burrow"] if front else 0.0)) * (taper + knee_b + hock_b)
 			var drum := 1.0 - smoothstep(0.0, 0.5, t)
-			thick += (W * (0.26 if not front else 0.19) * drum * drum) if not reptile else 0.0
+			thick += (W * (0.2 if not front else 0.15) * drum * drum) if not reptile else 0.0
 			var paw := smoothstep(0.82, 0.95, t)
-			var domed := pow(clampf(t / 0.16, 0.02, 1.0), 0.55)
+			var domed := pow(clampf(t / 0.3, 0.02, 1.0), 0.6)
 			lrad.append(Vector2(thick * (1.0 + 0.7 * paw) * domed, thick * (1.0 - 0.45 * paw) * domed))
 			lsq.append(2.0)
 		lrad[lrad.size() - 1] = lrad[lrad.size() - 1] * 0.3
@@ -298,7 +300,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		rest[lb] = hip
 		rest[lb + 1] = pts[maxi(pts.size() - 4, 1)] if not reptile else pts[1]
 		rest[lb + 2] = pts[pts.size() - 2]
-		m.add(lp, lrad, _paint(ph, "leg"), 14, lsq, [], Vector3.UP, _leg_bf(anchor_bone, lb))
+		m.add(lp, lrad, _paint(ph, "leg"), 20, lsq, [], Vector3.UP, _leg_bf(anchor_bone, lb))
 		var toe: Vector3 = lp[lp.size() - 1]
 		if Loft.quality >= 0.5:
 			var cl: float = 0.01 + (0.07 if front else 0.03) * ph["burrow"]

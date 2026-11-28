@@ -2,13 +2,13 @@ shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_disabled;
 // "Illuminated Bestiary" 3D: hue-shifted 3-band ramp, cool rim, fur-stroke speckle. Vertex colour = albedo.
 // COLOR.a is a "soft" channel: 1 = fur/feather/skin fuzz (rim + speckle), 0 = hard (eye, claw, nose).
-uniform vec3 shadow_tint : source_color = vec3(0.42, 0.38, 0.78);
+uniform vec3 shadow_tint : source_color = vec3(0.5, 0.46, 0.74);
 uniform vec3 warm_tint : source_color = vec3(1.08, 0.98, 0.82);
 uniform vec3 rim_color : source_color = vec3(0.65, 0.78, 1.0);
 uniform float rim_power = 2.6;
-uniform float rim_amount = 0.32;
+uniform float rim_amount = 0.18;
 uniform float fur_scale = 70.0;
-uniform float fur_amount = 0.085;
+uniform float fur_amount = 0.05;
 varying vec3 obj_pos;
 varying float soft;
 varying vec2 fuv;
@@ -25,7 +25,9 @@ void fragment(){
   // directional fur strokes: stretched noise along body axis (x) gives a combed look
   // strokes run along each part's own length (UV.x = distance along the loft), fine across it (UV.y = around)
   float strokes = vn(vec3(fuv.x * 14.0, fuv.y * 260.0, 0.5)) * 0.5 + vn(vec3(fuv.x * 40.0 + 3.0, fuv.y * 520.0, 1.5)) * 0.5;
-  base *= 1.0 + (strokes - 0.5) * fur_amount * 2.0 * soft;
+  // soft tonal clumps (large scale) + faint directional strokes (small scale): reads as fur, not grain
+  float clump = vn(obj_pos * 14.0) * 0.6 + vn(obj_pos * 31.0 + 5.0) * 0.4;
+  base *= 1.0 + (clump - 0.5) * 0.16 * soft + (strokes - 0.5) * fur_amount * 2.0 * soft;
   ALBEDO = base;
   ROUGHNESS = 1.0;
   float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);

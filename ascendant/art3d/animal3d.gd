@@ -83,6 +83,10 @@ func _set_local(i: int, q: Quaternion, pos_offset: Vector3 = Vector3.ZERO) -> vo
 	skel.set_bone_pose_position(i, skel.get_bone_rest(i).origin + pos_offset)
 
 ## Advance the pose. spd: 0 idle .. 1 full run; heading changes bend the spine (turn -1..1).
+var attack_t := 0.0     # 0..1 lunge progress
+func attack() -> void:
+	attack_t = 1.0
+
 func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0) -> void:
 	if skel == null: return
 	if info.get("anim", "quad") == "fish":
@@ -94,23 +98,25 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 	turn = lerpf(turn, turn_rate, clampf(dt * 6.0, 0.0, 1.0))
 	gait_phase += dt * (3.0 + 7.0 * speed) * (1.0 if speed > 0.02 else 0.0)
 	var q := Quad3D
+	attack_t = maxf(attack_t - dt * 2.2, 0.0)
+	var atk := sin((1.0 - attack_t) * PI) if attack_t > 0.0 else 0.0     # lunge: lean, thrust head, lift forelegs
 	var amp := 0.1 + 0.14 * speed
 	var wave := sin(gait_phase)
 	var idle := 1.0 - smoothstep(0.0, 0.25, speed)
 	var gallop := smoothstep(0.7, 1.0, speed)
 	# --- spine: lateral undulation + sagittal flex (gallop bounds), bob, shoulder/hip counter-roll
 	var bob := 0.012 + 0.03 * speed
-	_set_local(q.B_ROOT, Quaternion.IDENTITY, Vector3(0.0, bob * absf(sin(gait_phase)) + 0.004 * sin(t * 1.6) * idle, 0.0))
+	_set_local(q.B_ROOT, Quaternion.IDENTITY, Vector3(0.06 * atk, bob * absf(sin(gait_phase)) + 0.004 * sin(t * 1.6) * idle + 0.015 * atk, 0.0))
 	var flex := sin(gait_phase * 2.0) * (0.03 + 0.1 * gallop)
 	_set_local(q.B_SP0, Quaternion(Vector3.UP, -wave * amp * 0.55 + turn * 0.1) * Quaternion(Vector3.BACK, flex * 0.7 + 0.02 * sin(t * 1.4) * idle))
 	_set_local(q.B_SP1, Quaternion(Vector3.UP, wave * amp * 0.35 + turn * 0.16) * Quaternion(Vector3.BACK, -flex * 0.4))
-	_set_local(q.B_SP2, Quaternion(Vector3.UP, wave * amp * 0.5 + turn * 0.14) * Quaternion(Vector3.BACK, -flex * 0.6))
+	_set_local(q.B_SP2, Quaternion(Vector3.UP, wave * amp * 0.5 + turn * 0.14) * Quaternion(Vector3.BACK, -flex * 0.6 - 0.22 * atk))
 	# --- neck/head: counter-rotate against body sway (gaze stability); idle = slow scanning with pauses + breathing
 	var scan := sin(t * 0.55) * 0.55 * idle * smoothstep(-0.3, 0.5, sin(t * 0.23))
 	var sniff := (0.07 * sin(t * 6.0) * smoothstep(0.6, 0.9, sin(t * 0.37))) * idle
 	var breath := 0.014 * sin(t * 2.3)
-	_set_local(q.B_NECK, Quaternion(Vector3.UP, -wave * amp * 0.55 + turn * 0.28 + scan * 0.5) * Quaternion(Vector3.BACK, breath - 0.05 * speed + sniff))
-	_set_local(q.B_HEAD, Quaternion(Vector3.UP, -wave * amp * 0.3 + scan * 0.6 + turn * 0.12) * Quaternion(Vector3.BACK, 0.05 * sin(t * 1.1) + sniff * 1.5 + 0.04 * speed))
+	_set_local(q.B_NECK, Quaternion(Vector3.UP, -wave * amp * 0.55 + turn * 0.28 + scan * 0.5) * Quaternion(Vector3.BACK, breath - 0.05 * speed + sniff - 0.32 * atk))
+	_set_local(q.B_HEAD, Quaternion(Vector3.UP, -wave * amp * 0.3 + scan * 0.6 + turn * 0.12) * Quaternion(Vector3.BACK, 0.05 * sin(t * 1.1) + sniff * 1.5 + 0.04 * speed - 0.22 * atk))
 	# --- tail: follow-through (phase lag down the chain), swings wider with speed/turn
 	for k in 3:
 		var swing := sin(gait_phase * 0.9 - 1.1 * (k + 1)) * (0.2 + 0.3 * speed) + sin(t * 1.3 - k) * 0.1 * (1.0 + idle) - turn * 0.2
@@ -125,13 +131,22 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 		var anchor: int = q.B_SP2 if k < 2 else q.B_SP0
 		var phase: float = gait_phase + order[k]
 		var swing := sin(phase) > 0.0
-		var fx := cos(phase) * stride * speed
-		var fy := maxf(0.0, sin(phase)) * lift * speed
+		# stance: foot slides back at constant speed; swing: eased lift-and-carry (no scissoring, soft touchdown)
+		var cyc := fposmod(phase, TAU) / TAU
+		var fx: float
+		var fy := 0.0
+		if cyc < 0.55:
+			fx = lerpf(stride, -stride, cyc / 0.55) * speed
+		else:
+			var sw := (cyc - 0.55) / 0.45
+			var e := sw * sw * (3.0 - 2.0 * sw)
+			fx = lerpf(-stride, stride, e) * speed
+			fy = sin(sw * PI) * lift * speed
 		var rest_hip: Vector3 = rest[lb]; var rest_knee: Vector3 = rest[lb + 1]; var rest_foot: Vector3 = rest[lb + 2]
 		# hip position now: anchor bone's current global pose applied to its rest offset
 		var anchor_g := skel.get_bone_global_pose(anchor)
 		var hip_now: Vector3 = anchor_g * (rest_hip - rest[anchor])
-		var foot_target := Vector3(rest_foot.x + fx, rest_foot.y + fy, rest_foot.z)
+		var foot_target := Vector3(rest_foot.x + fx + (0.07 * atk if k < 2 else -0.02 * atk), rest_foot.y + fy + (0.05 * atk if k < 2 else 0.0), rest_foot.z)
 		var l1 := rest_hip.distance_to(rest_knee); var l2 := rest_knee.distance_to(rest_foot)
 		var to_foot := foot_target - hip_now
 		var dist := clampf(to_foot.length(), absf(l1 - l2) + 0.002, l1 + l2 - 0.002)
