@@ -1125,3 +1125,40 @@ func befriend(pid: int, c: City) -> bool:
 	_check_eliminated(old)
 	update_visibility(p)
 	return true
+
+
+# ================================================================== previews / info
+## Expected (no randomness) damage for the UI: {"dmg": x, "counter": y, "kill": bool}
+func preview_attack(u: Unit, target: Vector2i) -> Dictionary:
+	var out := {"dmg": 0.0, "counter": 0.0, "kill": false}
+	var enemies := enemy_units_at(target, u.owner)
+	var a := strength(u, true)
+	if not enemies.is_empty():
+		var defender: Unit = enemies[0]
+		for e in enemies:
+			if strength(e, false) > strength(defender, false): defender = e
+		var d := strength(defender, false)
+		var city := city_at(target)
+		if city != null and city.is_city: d *= 1.15
+		out.dmg = 30.0 * pow(1.041, a - d)
+		if u.kind == "melee" or u.kind == "commander": out.counter = 30.0 * pow(1.041, d - a) * 0.8
+		out.kill = out.dmg >= defender.hp
+	else:
+		var c: City = city_at(target)
+		if c != null:
+			var d := 24.0 + c.pop * 3.0 + (10.0 if c.buildings.has("walls") else 0.0)
+			d *= 1.0 + mods(players[c.owner]).get("def", 0.0)
+			out.dmg = 30.0 * pow(1.041, a - d)
+			if u.kind == "melee" or u.kind == "commander": out.counter = 30.0 * pow(1.041, d - a) * 0.6
+			out.kill = out.dmg >= c.hp
+	return out
+
+func tile_summary(p: Vector2i) -> String:
+	var tl: Dictionary = tile(p)
+	var y := tile_yield(p)
+	var t := "%s" % RData.TERRAIN[tl.t][0]
+	if tl.res != "": t += " (%s)" % RData.RESOURCES[tl.res][0]
+	t += "  |  Food %d  Prod %d  Gold %d" % [y.food, y.prod, y.gold]
+	if y.cul > 0.0: t += "  Cul %d" % y.cul
+	if tl.owner >= 0: t += "  |  Owned by the %s" % ("Free Folk" if players[tl.owner].indep else RData.RACES[players[tl.owner].race].name)
+	return t

@@ -540,6 +540,11 @@ func _on_cmd(kind: String, arg) -> void:
 			g.choose_race(arg)
 			ui.close_modal()
 			_rebuild_after_age()
+		"minimap":
+			g_target = Hex.world(arg.x, arg.y)
+		"save":
+			ui.set_tooltip("Game saved." if g.save_to(SAVE) else "Save failed.")
+		"quit": get_tree().quit()
 		"restart": get_tree().reload_current_scene()
 	if kind in ["found", "fortify", "sleep", "skip", "prod", "buy", "upgrade", "war", "peace", "research", "civic", "befriend"]:
 		_after_action()
@@ -591,7 +596,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			g_target += b * Vector3(-ev.relative.x, 0, -ev.relative.y) * g_dist * 0.002
 		var h := _tile_under(ev.position)
 		hover_hex.visible = h.x >= 0
-		if h.x >= 0: hover_hex.position = Hex.world_v(h) + Vector3(0, 0.1, 0)
+		if h.x >= 0:
+			hover_hex.position = Hex.world_v(h) + Vector3(0, 0.1, 0)
+			_hover_info(h)
 	elif ev is InputEventKey and ev.pressed:
 		match ev.keycode:
 			KEY_SPACE, KEY_ENTER: _next()
@@ -605,7 +612,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			KEY_D: ui.show_diplomacy()
 			KEY_ESCAPE:
 				if ui.modal != null: ui.close_modal()
-				else: _deselect()
+				elif selected_unit != null or selected_city != null: _deselect()
+				else: ui.show_menu()
 			KEY_M: audio.toggle_mute()
 
 # ------------------------------------------------------------------ screenshots (testing)
@@ -650,3 +658,16 @@ func _run_hints() -> void:
 		if g == null or g.game_over: return
 		ui.add_note(h, "age")
 		await get_tree().create_timer(7.0).timeout
+
+
+func _hover_info(h: Vector2i) -> void:
+	if g.players[0].explored[g.idx(h)] != 1:
+		ui.set_tooltip("Unexplored"); return
+	var t := g.tile_summary(h)
+	var u := selected_unit
+	if u != null and g.can_attack(u, h):
+		var pv := g.preview_attack(u, h)
+		t += "\nATTACK: deal ~%d, take ~%d%s" % [pv.dmg, pv.counter, "  (KILL)" if pv.kill else ""]
+	elif u != null and g.reachable(u).has(h):
+		t += "\nRight-click to move here"
+	ui.set_tooltip(t)

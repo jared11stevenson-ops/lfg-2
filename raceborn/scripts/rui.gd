@@ -20,6 +20,8 @@ var tooltip: Label
 var start_race := 2
 var start_leader := 0
 var last_sel_key := ""
+var minimap: TextureRect
+var mini_img: Image
 
 const KIND_COL := {"good": Color("9ee6a8"), "bad": Color("ff8a78"), "war": Color("ff6a55"), "age": Color("ffd35a"), "info": Color("d8ccb4")}
 
@@ -81,6 +83,16 @@ func build(p_game: RGame) -> void:
 	next_btn.add_theme_font_size_override("font_size", 22)
 	next_btn.pressed.connect(func(): cmd.emit("next", null))
 	root.add_child(next_btn)
+	mini_img = Image.create(RData.MAP_W, RData.MAP_H, false, Image.FORMAT_RGBA8)
+	minimap = TextureRect.new()
+	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	minimap.offset_left = -RData.MAP_W * 6 - 10; minimap.offset_right = -10; minimap.offset_top = 64; minimap.offset_bottom = 64 + RData.MAP_H * 6
+	minimap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	minimap.stretch_mode = TextureRect.STRETCH_SCALE
+	minimap.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	minimap.mouse_filter = Control.MOUSE_FILTER_STOP
+	minimap.gui_input.connect(_minimap_input)
+	root.add_child(minimap)
 	tooltip = Label.new()
 	tooltip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	tooltip.offset_right = -12; tooltip.offset_bottom = -76; tooltip.offset_left = -520; tooltip.offset_top = -130
@@ -90,6 +102,35 @@ func build(p_game: RGame) -> void:
 	tooltip.add_theme_color_override("font_outline_color", Color.BLACK)
 	tooltip.add_theme_constant_override("outline_size", 6)
 	root.add_child(tooltip)
+
+func _minimap_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		var sz := minimap.size
+		cmd.emit("minimap", Vector2i(int(ev.position.x / sz.x * RData.MAP_W), int(ev.position.y / sz.y * RData.MAP_H)))
+
+func update_minimap() -> void:
+	if g == null or minimap == null: return
+	var p: RGame.Player = g.players[0]
+	var terr := {RData.T.OCEAN: Color(0.15, 0.3, 0.6), RData.T.GRASS: Color(0.35, 0.65, 0.3), RData.T.FOREST: Color(0.15, 0.4, 0.2), RData.T.HILLS: Color(0.5, 0.45, 0.25), RData.T.MOUNTAIN: Color(0.5, 0.5, 0.52)}
+	for i in RData.MAP_W * RData.MAP_H:
+		var c := Vector2i(i % RData.MAP_W, i / RData.MAP_W)
+		var col := Color(0.02, 0.02, 0.04)
+		if p.explored[i] == 1:
+			var tl: Dictionary = g.tiles[i]
+			col = terr[tl.t]
+			if tl.owner >= 0: col = col.lerp(RData.RACES[g.players[tl.owner].race].color if not g.players[tl.owner].indep else Color(0.8, 0.8, 0.8), 0.45)
+			if p.visible[i] == 0: col = col.darkened(0.35)
+		mini_img.set_pixelv(c, col)
+	for ct in g.cities.values():
+		if p.explored[g.idx(ct.pos)] == 1: mini_img.set_pixelv(ct.pos, Color.WHITE)
+	for u in g.units.values():
+		if u.owner == 0: mini_img.set_pixelv(u.pos, Color(1, 1, 0.3))
+	minimap.texture = ImageTexture.create_from_image(mini_img)
+
+func show_menu() -> void:
+	var vb := _modal("Paused", 380)
+	for e in [["Resume", "resume"], ["Save game", "save"], ["Restart", "restart"], ["Quit", "quit"]]:
+		var b := Button.new(); b.text = e[0]; b.pressed.connect(func(): close_modal(); cmd.emit(e[1], null)); vb.add_child(b)
 
 func close_modal() -> void:
 	if modal != null:
@@ -170,6 +211,7 @@ func refresh() -> void:
 	var cs := "Civic: %s %d/%d" % [cv[1], p.civic_prog, cv[2]] if not cv.is_empty() else "Civic: choose"
 	research_label.text = rs + "   " + cs
 	next_btn.text = _next_text
+	update_minimap()
 	if g.transition != "" and modal == null: cmd.emit("transition", null)
 
 var _next_text := "End Turn"
