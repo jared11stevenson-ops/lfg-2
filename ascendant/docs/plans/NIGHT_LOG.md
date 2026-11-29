@@ -35,3 +35,8 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 ## 13:00 UTC
 - Ambition rebalance (sim/civ.gd choose_ambition divisors). t700 seeds 21/22/23 eco/mil/tech: 2/3/9, 6/6/6, 16/4/5 (was ~80% economic). Seed 21 now tech-heavy; small sample.
 - Open: rook/hare civ-count dominance, Keeper 3D remediation.
+
+## 14:00 UTC
+- Superlinear dawn crowd penalty (ecosim.gd). society_report t900: seed 21 rook civs 11 (was 37 alive-ish counts earlier), seed 22 rook 4 / hare 4 (was hare 33). Earlier counts used the pre-ceiling build too, so part of the drop is the schism ceiling, not only this change.
+- Per-society ambition is near-uniform (rooks 11/11 technological): society priors dominate; revisit if variety within a society is wanted.
+- Tests 4441 pass.

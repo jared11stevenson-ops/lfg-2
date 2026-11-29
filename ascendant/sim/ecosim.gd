@@ -606,7 +606,7 @@ func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 		var same := 0
 		var soc_id: String = Society.id_for(species[d["sp"]]["arch"], species[d["sp"]]["bp"])
 		for c in civs: if c.get("society", "") == soc_id and c["collapsed"] < 0: same += 1       # one lineage's cultures diffuse, they do not re-found endlessly
-		crowd = 1.0 + 1.0 * same
+		crowd = 1.0 + float(same) * (1.0 + 0.25 * float(same))     # superlinear: a lineage that already runs many cultures founds new ones ever more slowly
 	if d["civ"] < 0 and live_civs < Civ.MAX_LIVE_CIVS + 25 and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (Invention.effective_manip(g) > 0.28 or g[Genome.I_SECRETE] > 0.5 or g[Genome.I_BURROW] > 0.5):      # any manipulator will do: hand, tail, bill, claw, jaw
 		# a deme that joins an existing culture of its species is not a new "dawn of mind"; only a newly founded civ is
 		var civs_before := civs.size()
