@@ -53,3 +53,4 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 
 ## 18:00 UTC (user-directed new priority)
 - Space programme gate implemented (see plan). Tests 4445 pass. The user asked to continue past 10:00 PT, so the overnight trigger is left enabled for now.
+- 18:00-18:30: steps 1-5 of the user's "space is the prize of a world power" plan landed (power gate, upkeep/debt, prereq tech graph slice, era crises, HUD blocker line). Tests 4547 pass. Open: full tech tree depth, seed-23 no-orbit diagnosis, silent run deaths.

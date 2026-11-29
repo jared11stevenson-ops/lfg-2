@@ -715,7 +715,9 @@ static func _ambition_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float
 	# upkeep: standing works, a wide realm and rivalries all cost; a treasury can run into debt (floor -60), and debt breeds unrest and stalls research
 	var hostile := 0
 	for k in civ["rel"]: if float(civ["rel"][k]) < -0.5: hostile += 1
-	var upkeep: float = (0.0012 * float(civ["structures"].size()) + 0.015 * float(civ["regions"].size()) + 0.12 * float(mini(hostile, 4))) * (1.0 + 0.1 * float(civ["era"]))
+	civ["income"] = prod * (1.0 if fedm > 0.5 else 0.3)
+	# upkeep is a share of what the realm earns: works and a wide realm eat into it, rivalries and war footing eat more (so wealth cannot pile up without bound)
+	var upkeep: float = prod * clampf(0.30 + 0.0015 * float(civ["structures"].size()) + 0.01 * float(civ["regions"].size()) + 0.08 * float(mini(hostile, 4)), 0.3, 1.15) + 0.0012 * float(civ["structures"].size())
 	civ["upkeep"] = upkeep
 	civ["wealth"] = maxf(civ["wealth"] - upkeep, -60.0)
 	if civ["wealth"] < 0.0: civ["unrest"] = clampf(civ["unrest"] + 0.004, 0.0, 2.0)
@@ -915,10 +917,10 @@ static func _space_programme(sim: EcoSim, civ: Dictionary) -> bool:
 	var prog: float = civ.get("space_prog", 0.0)
 	var rank: int = int(civ.get("power_rank", 999))
 	var leading: bool = rank <= sim.power_leaders or sim.hegemon == civ["id"]
-	var stable: bool = civ["unrest"] < 0.9 and civ["vassal_of"] < 0
+	var stable: bool = civ["unrest"] < 1.3 and civ["vassal_of"] < 0
 	var funded: bool = civ["wealth"] >= 10.0
 	if leading and stable and funded:
-		civ["wealth"] -= SPACE_COST
+		civ["wealth"] -= maxf(SPACE_COST, 0.45 * float(civ.get("income", 0.0)))     # the programme takes nearly half of what the state earns
 		var before := int(prog * 4.0)
 		prog += 1.0 / SPACE_TICKS
 		civ["space_prog"] = prog
@@ -943,7 +945,7 @@ static func orbit_blocker_text(sim: EcoSim, civ: Dictionary) -> String:
 		if not know.has(need): return "Orbit: invent a launcher (needs %s)" % ", ".join(Invention.PREREQ["launcher"].filter(func(f): return not know.has(f)))
 	if _count(civ, "port") < 1: return "Orbit: build a spaceport"
 	if rank > sim.power_leaders and sim.hegemon != civ.get("id", -1): return "Orbit: rank %d of the world powers; must be top %d" % [rank, sim.power_leaders]
-	if float(civ.get("unrest", 0.0)) >= 0.9: return "Orbit: unrest at home stalls the programme"
+	if float(civ.get("unrest", 0.0)) >= 1.3: return "Orbit: unrest at home stalls the programme"
 	if float(civ.get("wealth", 0.0)) < 10.0: return "Orbit: the treasury cannot fund a programme"
 	return "Space programme %d%%" % int(100.0 * float(civ.get("space_prog", 0.0)))
 

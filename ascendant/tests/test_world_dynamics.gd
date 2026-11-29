@@ -210,7 +210,7 @@ func test_space_programme_needs_a_leading_stable_funded_power() -> void:
 	for t in 800: done = done or Civ._space_programme(sim, broke)
 	check(not done, "an empty treasury stalls the programme")
 	var poor_unrest := Civ.found(sim, best, br)
-	poor_unrest["wealth"] = 1000.0; poor_unrest["power_rank"] = 1; poor_unrest["unrest"] = 1.5
+	poor_unrest["wealth"] = 1000.0; poor_unrest["power_rank"] = 1; poor_unrest["unrest"] = 1.6
 	for t in 800: done = done or Civ._space_programme(sim, poor_unrest)
 	check(not done, "a people in unrest cannot sustain a programme")
 
