@@ -14,3 +14,9 @@ Done: pollution accounting with recovery and per-region base capacity; resource 
 Measured: ~100 -> ~84 ms/tick at ~3100 demes (noisy; other jobs ran concurrently). Experiment (new build) at year 312: 55 live civs, 6 settled sky, 30 colonies, fertility 1.7x start, pollution mean 0.013 (max 0.8).
 Tried and dropped: equilibrium-skip selection (never triggers), doubled-mobility migration (doubles demes), neighbour cache in migration (no gain).
 Open: hegemon dynamics, knowledge loss, HUD, late-era art, calibration of normal-start pacing, per-society analysis of the running experiment (use checkpoint_report.gd on sent.ckpt).
+
+## 09:59-10:15 UTC (scheduled session 3, run continuously)
+Planned: docs/plans/2026-11-29-1000.md (found a real bug: collapse left demes tagged to the dead civ so lineages could never re-found).
+Done: collapse frees demes with partial heritage (era-2, older crafts); dawn accepts any manipulator; secretion as a fabrication route (limbless secretors can build); transcended peoples release their lands; hegemon fatigue + coalition; trophic population floor; late-era structure art (kiln, mill, signal net, launch spire, mind vault); HUD civilisation panel.
+Measured: experiment on new build to year 437 showed the space race broadening (hares 7 civs in orbit, voles 6, rooks 6 all transcended, kestrels 2); land fertility 1.96x start, pollution mean 0.019 (no ecological collapse in this build). Fresh 300-year run on the heritage build in progress (sent_e.out), resumed long run in progress (sent_d.out).
+Open: verify heritage run restores one-shot lineages (checkpoint_report on sent_e.ckpt), era-by-society fairness harness, aquatic lag re-measure after secretion change, knowledge loss/archives, disease on trade routes, HUD polish.
