@@ -80,10 +80,12 @@ static func build(ph: Dictionary) -> Dictionary:
 		parent.append(B_BODY); parent.append(wb); parent.append(wb + 1)
 		names.append("W%d_arm" % s); names.append("W%d_fore" % s); names.append("W%d_hand" % s)
 		var wbf := func(u: float) -> Array:
-			if u < 0.24: return [[B_BODY, 1.0 - smoothstep(0.0, 0.24, u)], [wb, smoothstep(0.0, 0.24, u)]]
-			if u < 0.4: return [[wb, 1.0 - smoothstep(0.24, 0.4, u)], [wb + 1, smoothstep(0.24, 0.4, u)]]
-			if u < 0.64: return [[wb + 1, 1.0 - smoothstep(0.5, 0.64, u)], [wb + 2, smoothstep(0.5, 0.64, u)]]
-			return [[wb + 2, 1.0]]
+			# long overlapping cross-fades down the wing: neighbouring bones never pull a thin membrane apart
+			var w_body := 1.0 - smoothstep(0.0, 0.3, u)
+			var w_arm := smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.25, 0.6, u))
+			var w_fore := smoothstep(0.25, 0.6, u) * (1.0 - smoothstep(0.55, 0.9, u))
+			var w_hand := smoothstep(0.55, 0.9, u)
+			return [[B_BODY, w_body], [wb, w_arm], [wb + 1, w_fore], [wb + 2, w_hand]]
 		# arm bones (thin tube)
 		var ap: Array = Loft.curve([sh, el, wr, tip], 14, true)
 		var ard: Array = []

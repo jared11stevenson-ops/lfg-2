@@ -394,7 +394,7 @@ func _animate_medusa(dt: float, spd: float) -> void:
 	var pulse := sin(ph_ * PI / 0.35) if ph_ < 0.35 else 0.0            # sharp contraction over 35% of the cycle
 	var recover := (ph_ - 0.35) / 0.65 if ph_ >= 0.35 else 0.0
 	var squeeze := pulse * 0.85 if ph_ < 0.35 else maxf(0.0, 1.0 - recover * 1.4) * 0.15
-	skel.set_bone_pose_scale(q.B_BELL, Vector3(1.0 - 0.26 * squeeze, 1.0 + 0.2 * squeeze, 1.0 - 0.26 * squeeze))
+	skel.set_bone_pose_scale(q.B_BELL, Vector3(1.0 - 0.2 * squeeze, 1.0 + 0.15 * squeeze, 1.0 - 0.2 * squeeze))
 	var lift := (0.03 * pulse) if ph_ < 0.35 else (-0.012 * recover)
 	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0.0, lift + 0.01 * sin(t * 0.9), 0.0))
 	skel.set_bone_pose_rotation(q.B_BELL, Quaternion(Vector3.BACK, 0.04 * sin(t * 0.7)) * Quaternion(Vector3.RIGHT, 0.04 * sin(t * 0.5 + 1.0)))
