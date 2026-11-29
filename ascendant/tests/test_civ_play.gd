@@ -11,7 +11,7 @@ func _fixture(ps: PlayScene, collapsed: bool) -> Dictionary:
 
 func test_ruin_rediscovery() -> void:
 	var ps := PlayScene.new(); ps.autoplay_input = false
-	tree_root.add_child(ps); ps.start_new(31, "weaver", 10)
+	tree_root.add_child(ps); ps.start_new(35, "weaver", 10)
 	_fixture(ps, true)
 	var found := false
 	for k in 12:
@@ -26,7 +26,7 @@ func test_ruin_rediscovery() -> void:
 
 func test_trade_for_knowledge() -> void:
 	var ps := PlayScene.new(); ps.autoplay_input = false
-	tree_root.add_child(ps); ps.start_new(32, "weaver", 10)
+	tree_root.add_child(ps); ps.start_new(35, "weaver", 10)
 	var civ := _fixture(ps, false)
 	var tribe: Critter = ps._make_critter(ps.player.genome, ps.player.bp, ps.player.sp, ps.player.position, 0.5)
 	tribe.civ_id = civ["id"]; tribe.position = ps.player.position + Vector2(40, 0)

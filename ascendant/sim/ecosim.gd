@@ -6,7 +6,7 @@ extends RefCounted
 
 const RW := 32
 const RH := 32
-const MASS_BP := [1.0, 0.35, 0.03, 0.006, 0.12, 0.5, 0.4, 0.25, 0.05, 0.3]
+const MASS_BP := [1.0, 0.35, 0.03, 0.006, 0.12, 0.5, 0.4, 0.25, 0.05, 0.3, 0.03, 0.004]
 const GI := {}  # filled lazily
 
 var seed_: int = 1
@@ -124,6 +124,8 @@ func _habitable_for(bp: int, tmpl: Dictionary, r: int) -> bool:
 	var aquatic: bool = Genome.aquatic_bp(bp)
 	if bp == Genome.BP.CRUST: return w > 0.6         # deep-sea crabs live on the deep floor only
 	if aquatic: return w > 0.35
+	if bp == Genome.BP.BAT: return w < 0.85 and (trees[r] > 0.12 or elev[r] > 0.6)        # needs a roost: forest or cliffs/caves
+	if bp == Genome.BP.WORM: return w < 0.6 and moist[r] > 0.35 and (trees[r] > 0.1 or elev[r] > 0.55)   # damp, dark ground
 	if bp == Genome.BP.MOLLUSC: return w < 0.8 and (moist[r] > 0.3 or w > 0.15)
 	if w > 0.92: return false
 	if bp == Genome.BP.AMPHIB: return w > 0.15 or moist[r] > 0.5
@@ -259,7 +261,8 @@ func _step_region(r: int, sphase: float) -> void:
 	# --- demography + selection
 	var ctx := {"temp": temp[r], "water": water[r], "trees": trees[r], "soil": soil[r], "plant": clampf(B / K, 0.0, 1.0),
 		"pressure": pressure, "pred_v": pred_v, "pred_s": pred_s, "amp": season_amp[r], "div": clampf(cnt / 8.0, 0.0, 1.0),
-		"prey": clampf(prey_total / 300.0, 0.0, 1.0), "scar": 1.0 - plant_fed}
+		"prey": clampf(prey_total / 300.0, 0.0, 1.0), "scar": 1.0 - plant_fed,
+		"dark": clampf(0.2 + trees[r] * 0.6 + (0.3 if elev[r] > 0.6 else 0.0), 0.0, 1.0)}
 	var dead := []
 	for i in cnt:
 		var d: Dictionary = ds[i]
@@ -315,6 +318,10 @@ func fitness(g: PackedFloat32Array, bp: int, c: Dictionary) -> float:
 	f -= (1.0 - cr) * c["scar"] * size * 0.7
 	var hunt := 0.4 * T(g, "speed") + 0.3 * T(g, "vision") + 0.3 * T(g, "aggr") + 0.2 * T(g, "c_coop") * T(g, "social") + 0.25 * T(g, "strength")
 	f += cr * c["prey"] * hunt * 1.2
+	# darkness niche: lures work best under canopy and in caves; echolocation beats vision there; both are paid for
+	f += cr * T(g, "glow") * c["dark"] * 0.45
+	f += cr * T(g, "hearing") * c["dark"] * (0.2 if bp == Genome.BP.BAT else 0.05)
+	f -= T(g, "glow") * (0.1 + 0.15 * c["pressure"])
 	# predation avoidance
 	var pp: float = c["pressure"]
 	var def: float = 0.4 * T(g, "speed") * (1.0 - c["pred_s"] * 0.3) + 0.35 * T(g, "camo") * (1.0 - c["pred_v"] * 0.6) + 0.35 * T(g, "armor") + 0.25 * (T(g, "hearing") + T(g, "vision")) * 0.5 + 0.3 * T(g, "burrow") * c["soil"] + 0.3 * T(g, "climb") * c["trees"] + 0.25 * T(g, "social") * (0.5 + T(g, "c_comm")) + 0.25 * T(g, "toxin")

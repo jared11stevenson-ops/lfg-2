@@ -3,8 +3,8 @@ extends RefCounted
 ## Genome (+ bauplan) -> expressed body: shared by the renderer, combat and the simulation so that
 ## what you SEE is what the creature CAN DO.
 
-const BASE_LEN := [62.0, 44.0, 34.0, 28.0, 56.0, 64.0, 58.0, 40.0, 24.0, 36.0]
-const SPEED_MUL := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.35, 0.1, 0.8]  # drifting jellyfish, crawling snail  # per BP, px at size=0.5 (world scale 1px ~ 1.2cm)
+const BASE_LEN := [62.0, 44.0, 34.0, 28.0, 56.0, 64.0, 58.0, 40.0, 24.0, 36.0, 38.0, 22.0]
+const SPEED_MUL := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.35, 0.1, 0.8, 1.0, 0.05]  # drifting jellyfish, crawling snail  # per BP, px at size=0.5 (world scale 1px ~ 1.2cm)
 
 static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	var G := func(n: String) -> float: return g[Genome.IDX[n]]
@@ -25,6 +25,7 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	ph["limb_w"] = L * lerpf(0.03, 0.06, G.call("girth") * 0.6 + G.call("strength") * 0.4)
 	ph["wing"] = G.call("wing")
 	ph["fur"] = G.call("fur")
+	ph["glow"] = G.call("glow")
 	ph["aqua"] = G.call("aqua")
 	ph["burrow"] = G.call("burrow")
 	ph["climb"] = G.call("climb")
@@ -48,7 +49,7 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	ph["upkeep"] = (0.4 + pow(maxf(mass, 0.02), 0.75)) * lerpf(0.7, 1.5, G.call("metab")) * (1.0 + 0.9 * Genome.brain_cost(g)) * (1.0 + 0.3 * G.call("armor"))
 	ph["lifespan"] = lerpf(0.6, 1.6, G.call("lifespan")) * (1.0 + 0.4 * (1.0 - G.call("metab")))
 	ph["bite"] = (0.5 + 1.5 * G.call("strength")) * (0.6 + 0.5 * ph["head_r"] / 8.0) * (1.0 + G.call("aggr") * 0.4)
-	ph["flies"] = bp == Genome.BP.AVIAN or (bp == Genome.BP.INSECT and G.call("wing") > 0.5)
+	ph["flies"] = bp == Genome.BP.AVIAN or bp == Genome.BP.BAT or (bp == Genome.BP.INSECT and G.call("wing") > 0.5)
 	ph["swims"] = Genome.aquatic_bp(bp) or G.call("aqua") > 0.55
 	ph["digs"] = G.call("burrow") > 0.55
 	ph["climbs"] = G.call("climb") > 0.55

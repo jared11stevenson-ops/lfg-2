@@ -3,8 +3,8 @@ extends RefCounted
 ## Heritable genome: a fixed-length vector of loci in [0,1]. Body plan (clade) is NOT a gene:
 ## it is lineage-fixed developmental constraint, so descendants stay recognisably related.
 
-enum BP { QUAD, AMPHIB, ARACH, INSECT, AVIAN, REPTILE, FISH, MEDUSA, MOLLUSC, CRUST }
-const BP_NAMES := ["quadruped", "amphibian", "arachnid", "insect", "avian", "reptile", "fish", "jellyfish", "snail", "deep crab"]
+enum BP { QUAD, AMPHIB, ARACH, INSECT, AVIAN, REPTILE, FISH, MEDUSA, MOLLUSC, CRUST, BAT, WORM }
+const BP_NAMES := ["quadruped", "amphibian", "arachnid", "insect", "avian", "reptile", "fish", "jellyfish", "snail", "deep crab", "bat", "glow worm"]
 
 const NAMES: Array[String] = [
 	"size", "elong", "girth", "limb", "head", "snout", "tail", "ear", "wing", "spine",
@@ -13,9 +13,9 @@ const NAMES: Array[String] = [
 	"armor", "toxin", "camo", "secrete",
 	"c_spatial", "c_memory", "c_comm", "c_coop", "c_manip", "c_plan", "c_curio", "c_learn",
 	"heat", "cold", "aqua", "burrow", "climb",
-	"hue", "sat", "val", "pat", "pat_i", "acc_hue", "fur",
+	"hue", "sat", "val", "pat", "pat_i", "acc_hue", "fur", "glow",
 ]
-const N := 47
+const N := 48
 static var IDX: Dictionary = _build_idx()
 static func _build_idx() -> Dictionary:
 	var d := {}
@@ -38,8 +38,8 @@ static func blank() -> PackedFloat32Array:
 	return g
 
 ## Bauplan-specific constraints (what the developmental program forbids / forces).
-const COG_CAP := [1.0, 0.65, 0.6, 0.5, 0.85, 0.7, 0.6, 0.12, 0.25, 0.5]    # neuron budget per body plan
-const MANIP_CAP := [0.9, 0.55, 0.7, 0.65, 0.75, 0.7, 0.15, 0.0, 0.0, 0.7]   # per body plan: what the anatomy can physically handle
+const COG_CAP := [1.0, 0.65, 0.6, 0.5, 0.85, 0.7, 0.6, 0.12, 0.25, 0.5, 0.75, 0.05]    # neuron budget per body plan
+const MANIP_CAP := [0.9, 0.55, 0.7, 0.65, 0.75, 0.7, 0.15, 0.0, 0.0, 0.7, 0.5, 0.0]   # per body plan: what the anatomy can physically handle
 ## Body plans that cannot leave the water (fish, jellyfish, deep-sea crabs).
 static func aquatic_bp(bp: int) -> bool:
 	return bp == BP.FISH or bp == BP.MEDUSA or bp == BP.CRUST
@@ -78,6 +78,15 @@ static func constrain(g: PackedFloat32Array, bp: int) -> void:
 			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0); set_g(g, "snout", 0.1)
 			set_g(g, "armor", maxf(get_g(g, "armor"), 0.45)); set_g(g, "speed", minf(get_g(g, "speed"), 0.12))
 			set_g(g, "size", minf(get_g(g, "size"), 0.7)); set_g(g, "burrow", minf(get_g(g, "burrow"), 0.4))
+		BP.BAT:         # leathery-winged night flier: echolocation, roosts hanging
+			set_g(g, "wing", maxf(get_g(g, "wing"), 0.6)); set_g(g, "ear", maxf(get_g(g, "ear"), 0.4))
+			set_g(g, "size", minf(get_g(g, "size"), 0.55)); set_g(g, "hearing", maxf(get_g(g, "hearing"), 0.6))
+			set_g(g, "vision", minf(get_g(g, "vision"), 0.55)); set_g(g, "climb", maxf(get_g(g, "climb"), 0.5))
+			set_g(g, "aqua", minf(get_g(g, "aqua"), 0.2)); set_g(g, "burrow", 0.0)
+		BP.WORM:        # luminous larva: tiny, legless, lures prey with light
+			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0); set_g(g, "snout", 0.05); set_g(g, "limb", 0.0)
+			set_g(g, "size", minf(get_g(g, "size"), 0.25)); set_g(g, "speed", minf(get_g(g, "speed"), 0.08))
+			set_g(g, "glow", maxf(get_g(g, "glow"), 0.7)); set_g(g, "aqua", minf(get_g(g, "aqua"), 0.3)); set_g(g, "climb", minf(get_g(g, "climb"), 0.4))
 		BP.CRUST:       # armoured benthic crab: deep, cold, dark
 			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0)
 			set_g(g, "aqua", 1.0); set_g(g, "climb", 0.0)
@@ -95,7 +104,7 @@ static func mutate(g: PackedFloat32Array, bp: int, rng: RandomNumberGenerator, r
 static func cross(a: PackedFloat32Array, b: PackedFloat32Array, rng: RandomNumberGenerator) -> PackedFloat32Array:
 	# Linked blocks (morphology, physiology, senses, cognition, colour) inherit together mostly.
 	var o := a.duplicate()
-	var blocks := [[0, 10], [10, 19], [19, 27], [27, 35], [35, 40], [40, 47]]
+	var blocks := [[0, 10], [10, 19], [19, 27], [27, 35], [35, 40], [40, 48]]
 	for bl in blocks:
 		var from_b := rng.randf() < 0.5
 		for i in range(bl[0], bl[1]):

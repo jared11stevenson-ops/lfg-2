@@ -160,6 +160,7 @@ func dodge() -> bool:
 
 ## Anatomy-specific special ability (never the same for every body)
 func ability_name() -> String:
+	if bp == Genome.BP.WORM: return "Lure flash"
 	if ph["flies"]: return "Take flight"
 	if ph["secrete"] > 0.5 and bp == Genome.BP.ARACH: return "Silk shot"
 	if bp == Genome.BP.AMPHIB: return "Tongue lash"
@@ -205,6 +206,16 @@ func use_ability() -> bool:
 				burrowed = true; abil_cd = 0.5
 			else:
 				burrowed = false; buff_t = 3.0; abil_cd = 3.0
+			return true
+		"Lure flash":         # a bright pulse dazzles anything close (and draws curious prey in)
+			if stamina < 0.3: return false
+			stamina -= 0.3; abil_cd = 4.5
+			for c in world.get_meta("critters") as Array:
+				var o: Critter = c
+				if o == self or not is_instance_valid(o): continue
+				if (o.position - position).length() < radius() + 120.0:
+					o.stun = 1.2
+			world.call("fx_ring", position, Color(0.7, 1.0, 0.5, 0.85), 120.0)
 			return true
 		"Stinging pulse":      # bell contracts: a ring of nematocysts stuns everything close
 			if stamina < 0.3: return false

@@ -28,6 +28,8 @@ static func draw(item: CanvasItem, ph: Dictionary, pose: Dictionary) -> void:
 		Genome.BP.MEDUSA: _medusa(item, rid, under, over, ph, pose)
 		Genome.BP.MOLLUSC: _mollusc(item, rid, under, over, ph, pose)
 		Genome.BP.CRUST: _crust(item, rid, under, over, ph, pose)
+		Genome.BP.BAT: _bat(item, rid, under, over, ph, pose)
+		Genome.BP.WORM: _worm(item, rid, under, over, ph, pose)
 	if pose.get("hurt", 0.0) > 0.01:
 		var hh: float = pose["hurt"]
 		var r: float = ph["L"] * 0.5
@@ -792,3 +794,94 @@ static func _crust(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch
 		var eb := Ink.Batch.new()
 		_eye(eb, item, tip, maxf(L * 0.025 * (0.6 + 0.8 * ph["eye_size"]), 1.5), pal, rot)
 		eb.flush(rid)
+
+
+## Bat: furred body, huge ears, and leathery membrane wings stretched over long finger bones (scalloped trailing edge).
+static func _bat(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch, ph: Dictionary, pose: Dictionary) -> void:
+	var pal: Dictionary = ph["pal"]
+	var rot: float = pose.get("rot", 0.0)
+	var L: float = ph["L"]
+	var t: float = pose.get("t", 0.0)
+	var spd: float = pose.get("spd", 0.0)
+	var flying: bool = pose.get("flying", false)
+	var ink: Color = pal["ink"]
+	var lw := _line_w(ph)
+	var span: float = L * (0.95 + 0.8 * ph["wing"])
+	var flap := sin(t * (9.0 if flying else 2.0)) * (0.55 if flying else 0.06)
+	var mem: Color = pal["base"].lerp(pal["dark"], 0.35)
+	mem.a = 0.95
+	for s in [-1, 1]:
+		var sh := Vector2(L * 0.08, s * L * 0.12)
+		var reach := span * 0.5 * (cos(flap) if flying else 0.42)
+		# five finger bones fan from the wrist; membrane polygon follows their tips with a scalloped trailing edge
+		var wrist := sh + Vector2(-span * 0.05, s * reach * 0.55)
+		var tips := PackedVector2Array()
+		for k in 5:
+			var f := float(k) / 4.0
+			tips.append(wrist + Vector2(-reach * (0.1 + f * 0.75), s * reach * (0.5 - f * 0.45) * (1.0 if flying else 0.6)))
+		var poly := PackedVector2Array([sh])
+		poly.append(wrist)
+		for k in 5:
+			poly.append(tips[k])
+			if k < 4: poly.append((tips[k] + tips[k + 1]) * 0.5 + Vector2(reach * 0.06, 0))      # scallop between fingers
+		poly.append(Vector2(-L * 0.28, s * L * 0.14))
+		item.draw_colored_polygon(poly, mem)
+		item.draw_polyline(poly + PackedVector2Array([poly[0]]), ink, lw, true)
+		for k in 5:
+			item.draw_line(wrist, tips[k], ink, maxf(lw * 0.9, 1.0), true)
+		item.draw_line(sh, wrist, ink, maxf(lw * 1.4, 1.6), true)
+	# body, head, ears
+	Ink.dome(over, Vector2.ZERO, L * 0.26, L * 0.13, 0.0, pal["base"], rot, 20)
+	over.flush(rid)
+	Ink.dome_outline(item, Vector2.ZERO, L * 0.26, L * 0.13, 0.0, ink, lw)
+	var hp := Vector2(L * 0.3, 0)
+	var hr: float = L * 0.1
+	for s in [-1, 1]:
+		var eb := hp + Vector2(-hr * 0.2, s * hr * 0.6)
+		var ear := PackedVector2Array([eb, eb + Vector2(-hr * 0.2, s * hr * 1.9), eb + Vector2(hr * 0.7, s * hr * 0.9)])
+		item.draw_colored_polygon(ear, pal["base"].darkened(0.1))
+		item.draw_polyline(PackedVector2Array([ear[0], ear[1], ear[2], ear[0]]), ink, lw * 0.9, true)
+	Ink.dome(over, hp, hr * 1.1, hr, 0.0, pal["base"], rot, 14)
+	over.flush(rid)
+	Ink.dome_outline(item, hp, hr * 1.1, hr, 0.0, ink, lw)
+	var nose := hp + Vector2(hr * 1.0, 0)
+	item.draw_circle(nose, hr * 0.28, pal["accent"].darkened(0.3))
+	var eb2 := Ink.Batch.new()
+	for s in [-1, 1]: _eye(eb2, item, hp + Vector2(hr * 0.35, s * hr * 0.45), maxf(hr * 0.2, 1.3), pal, rot)
+	eb2.flush(rid)
+
+## Glow worm: segmented larva with a pulsing luminous tail and a soft halo.
+static func _worm(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch, ph: Dictionary, pose: Dictionary) -> void:
+	var pal: Dictionary = ph["pal"]
+	var rot: float = pose.get("rot", 0.0)
+	var L: float = ph["L"]
+	var t: float = pose.get("t", 0.0)
+	var phase: float = pose.get("phase", 0.0)
+	var spd: float = pose.get("spd", 0.0)
+	var ink: Color = pal["ink"]
+	var lw := _line_w(ph)
+	var glow: float = ph["glow"]
+	var pulse := 0.65 + 0.35 * sin(t * 1.7)
+	var glc := Color(0.7, 1.0, 0.45)
+	var N := 9
+	var tail := Vector2.ZERO
+	# halo first (behind the body): several translucent discs
+	var tailp := Vector2(-L * 0.45, sin(-phase * 0.6 + N) * L * 0.03 * (0.3 + spd))
+	for k in 4:
+		var hc := glc; hc.a = 0.09 * glow * pulse
+		item.draw_circle(tailp, L * (0.45 - k * 0.09) * (0.6 + glow * 0.6), hc)
+	for i in N:
+		var f := float(i) / (N - 1)
+		var c := Vector2(L * (0.45 - f * 0.9), sin(f * 5.0 - phase * 0.6) * L * 0.03 * (0.3 + spd))
+		var r: float = L * 0.085 * (0.6 + 0.6 * sin(clampf(f * 0.9 + 0.08, 0.0, 1.0) * PI) ) * (1.0 - 0.15 * f)
+		var col: Color = pal["base"].lerp(pal["belly"], 0.3)
+		if i >= N - 2:
+			col = col.lerp(glc, glow * pulse).lightened(0.15 * glow)
+		Ink.dome(over, c, r * 1.15, r, 0.0, col, rot, 12)
+		over.flush(rid)
+		Ink.dome_outline(item, c, r * 1.15, r, 0.0, ink, lw * 0.9, 14)
+	var head := Vector2(L * 0.5, 0)
+	var eb := Ink.Batch.new()
+	_eye(eb, item, head + Vector2(L * 0.02, -L * 0.03), maxf(L * 0.02, 1.2), pal, rot)
+	_eye(eb, item, head + Vector2(L * 0.02, L * 0.03), maxf(L * 0.02, 1.2), pal, rot)
+	eb.flush(rid)
