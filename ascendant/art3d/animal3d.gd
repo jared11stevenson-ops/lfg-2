@@ -3,6 +3,7 @@ extends Node3D
 ## A renderable, animated 3D animal: skinned mesh + painterly shader + ink outline, driven by a procedural
 ## skeleton (spine/neck/head/tail + 3-bone legs solved with analytic two-bone IK from a gait generator).
 static var _shader: Shader
+static var _glass_shader: Shader = null
 static var _ink_shader: Shader
 var ph: Dictionary = {}
 var model_height := 0.5
@@ -67,6 +68,9 @@ func rebuild() -> Animal3D:
 	for i in names.size():
 		skin.add_bind(i, skel.get_bone_global_rest(i).affine_inverse())
 	var mat := ShaderMaterial.new(); mat.shader = _shader
+	if res.get("glass", false):         # jellyfish: translucent bell
+		if _glass_shader == null: _glass_shader = load("res://art3d/shaders/painterly_glass.gdshader")
+		mat.shader = _glass_shader
 	var ink := ShaderMaterial.new(); ink.shader = _ink_shader
 	ink.set_shader_parameter("ink", res["ink"]); ink.set_shader_parameter("width", 0.007)
 	mat.next_pass = ink
@@ -390,7 +394,7 @@ func _animate_medusa(dt: float, spd: float) -> void:
 	var pulse := sin(ph_ * PI / 0.35) if ph_ < 0.35 else 0.0            # sharp contraction over 35% of the cycle
 	var recover := (ph_ - 0.35) / 0.65 if ph_ >= 0.35 else 0.0
 	var squeeze := pulse * 0.85 if ph_ < 0.35 else maxf(0.0, 1.0 - recover * 1.4) * 0.15
-	skel.set_bone_pose_scale(q.B_BELL, Vector3(1.0 - 0.14 * squeeze, 1.0 + 0.1 * squeeze, 1.0 - 0.14 * squeeze))
+	skel.set_bone_pose_scale(q.B_BELL, Vector3(1.0 - 0.26 * squeeze, 1.0 + 0.2 * squeeze, 1.0 - 0.26 * squeeze))
 	var lift := (0.03 * pulse) if ph_ < 0.35 else (-0.012 * recover)
 	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0.0, lift + 0.01 * sin(t * 0.9), 0.0))
 	skel.set_bone_pose_rotation(q.B_BELL, Quaternion(Vector3.BACK, 0.04 * sin(t * 0.7)) * Quaternion(Vector3.RIGHT, 0.04 * sin(t * 0.5 + 1.0)))

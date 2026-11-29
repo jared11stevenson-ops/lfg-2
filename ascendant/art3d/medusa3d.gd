@@ -12,7 +12,7 @@ const BONE_COUNT := 28
 
 static func _col(ph: Dictionary, part: String) -> Callable:
 	var pal: Dictionary = ph["pal"]
-	var base: Color = pal["base"].lerp(Color(0.85, 0.92, 1.0), 0.4)
+	var base: Color = pal["base"].lerp(Color(0.8, 0.88, 1.0), 0.22).darkened(0.08)
 	var belly: Color = pal["belly"]; var dark: Color = pal["dark"]; var acc: Color = pal["accent"]
 	return func(p: Vector3, n: Vector3, u: float, v: float) -> Color:
 		var c := base
@@ -96,4 +96,4 @@ static func build(ph: Dictionary) -> Dictionary:
 	for k in N_TEN:
 		parent.append(B_BELL); parent.append(B_TEN0 + 3 * k); parent.append(B_TEN0 + 3 * k + 1)
 		names.append("ten%d_a" % k); names.append("ten%d_b" % k); names.append("ten%d_c" % k)
-	return {"mesh": m.to_mesh(), "ink": ph["pal"]["ink"], "height": H + Hb, "errors": m.validate(), "tris": m.idx.size() / 3, "rest": rest, "parent": parent, "names": names, "anim": "medusa"}
+	return {"mesh": m.to_mesh(), "ink": ph["pal"]["ink"], "height": H + Hb, "errors": m.validate(), "tris": m.idx.size() / 3, "rest": rest, "parent": parent, "names": names, "anim": "medusa", "glass": true}
