@@ -823,6 +823,11 @@ static func _unrest_step(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	if civ["vassal_of"] >= 0: u += 0.012
 	if sim.hegemon == civ["id"]: u += 0.006          # the burden of ruling the world: overextension grows with tenure
 	u -= 0.008
+	# a rich state can buy order (garrisons, courts, grain doles) at a price in wealth per region held; it only offsets a moderate overreach
+	var w: float = float(civ.get("wealth", 0.0)); var nreg: int = civ["regions"].size()
+	if u > 0.3 and w > 20.0 + 1.5 * nreg:
+		civ["wealth"] = w - 1.2 * nreg
+		u -= 0.03
 	civ["unrest"] = clampf(u, 0.0, 2.0)
 	if civ["unrest"] >= 1.5 and civ["regions"].size() >= 4 and sim.tick - int(civ.get("last_schism", -999)) > 120 and sim.rng.randf() < 0.05:
 		# the world has room for only so many peoples, but an empire stretched to twice what its governance can hold breaks regardless
