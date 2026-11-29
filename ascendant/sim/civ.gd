@@ -214,7 +214,10 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 	if civ["famine_t"] == 6:
 		civ["culture"]["famine"] += 1
 		sim.events.append({"tick": sim.tick, "type": "famine", "text": "Famine grips %s" % civ["name"], "sp": civ["sp"], "region": civ["home"]})
-	if pop < 12.0 or civ["famine_t"] > 30:
+	# how few a people can be before it dies out depends on its trophic place: predators (pike, snappers, crabs, stoats) are rare by nature,
+	# so a fixed floor of 12 made every predator culture "collapse by attrition" however well it lived (seen in the year-312 report)
+	var min_pop: float = 12.0 * (1.0 - 0.6 * clampf(float(civ["g"][Genome.I_CARNIV]), 0.0, 1.0))
+	if pop < min_pop or civ["famine_t"] > 30:
 		_collapse(sim, civ, "starvation" if civ["famine_t"] > 30 else "attrition")
 		return
 	# leader succession: only peoples that actually have leaders (ant workers decide by pheromone feedback, spiders live alone)
@@ -561,12 +564,16 @@ static func interact(sim: EcoSim) -> void:
 			var kin: bool = a.get("society", "") == b.get("society", "x")     # kin cultures squabble but do not wage wars of conquest on each other
 			var thr_a := 0.2 if (a["ambition"] == "military" and not kin) else -0.7
 			var thr_b := 0.2 if (b["ambition"] == "military" and not kin) else -0.7
+			# the coalition: everyone with a grievance against the world ruler is quicker to fight it, and fights harder
+			var coal := 1.0
+			if sim.hegemon == b["id"]: thr_a = maxf(thr_a, -0.25); coal = 2.2
+			elif sim.hegemon == a["id"]: thr_b = maxf(thr_b, -0.25); coal = 2.2
 			if Society.profile(a)["war"] in ["avoid", "withdraw", "reciprocal"]: thr_a = -99.0       # these peoples never open a war
 			if Society.profile(b)["war"] in ["avoid", "withdraw", "reciprocal"]: thr_b = -99.0
-			if float(a["rel"][b["id"]]) < thr_a and sim.rng.randf() < 0.045:
+			if float(a["rel"][b["id"]]) < thr_a and sim.rng.randf() < 0.045 * (coal if sim.hegemon == b["id"] else 1.0):
 				a["war_t_" + str(b["id"])] = sim.tick; b["war_t_" + str(a["id"])] = sim.tick
 				_raid(sim, a, b)
-			elif float(b["rel"][a["id"]]) < thr_b and sim.rng.randf() < 0.045:
+			elif float(b["rel"][a["id"]]) < thr_b and sim.rng.randf() < 0.045 * (coal if sim.hegemon == a["id"] else 1.0):
 				a["war_t_" + str(b["id"])] = sim.tick; b["war_t_" + str(a["id"])] = sim.tick
 				_raid(sim, b, a)
 
@@ -745,6 +752,7 @@ static func _unrest_step(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	u += 0.012 * (civ["regions"].size() - limit)
 	if civ["famine_t"] > 3: u += 0.02
 	if civ["vassal_of"] >= 0: u += 0.012
+	if sim.hegemon == civ["id"]: u += 0.006          # the burden of ruling the world: overextension grows with tenure
 	u -= 0.008
 	civ["unrest"] = clampf(u, 0.0, 2.0)
 	if civ["unrest"] >= 1.5 and civ["regions"].size() >= 4 and sim.tick - int(civ.get("last_schism", -999)) > 120 and sim.rng.randf() < 0.05:

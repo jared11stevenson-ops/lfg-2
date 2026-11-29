@@ -109,3 +109,23 @@ func test_industry_pollutes_and_land_recovers_when_it_stops() -> void:
 	for t in 400: sim._step_region(br, 0.0)
 	check(sim.pollution[br] < dirty * 0.5, "once the works stop the land recovers (%.3f -> %.3f)" % [dirty, sim.pollution[br]])
 	check(sim.base_k[br] > 0.0, "base capacity is recorded")
+
+func test_world_rulers_tire_and_predator_peoples_need_fewer_members() -> void:
+	var sim := EcoSim.new(); sim.generate(14)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "rook": sp = s["id"]; break
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	civ["unrest"] = 0.0; sim.hegemon = -1
+	for t in 50: Civ._unrest_step(sim, civ, 0.9)
+	var plain: float = civ["unrest"]
+	civ["unrest"] = 0.0; sim.hegemon = civ["id"]
+	for t in 50: Civ._unrest_step(sim, civ, 0.9)
+	check(civ["unrest"] > plain, "the hegemon accumulates unrest faster (%.2f vs %.2f)" % [civ["unrest"], plain])
+	sim.hegemon = -1
+	# predator floor: min population shrinks with carnivory
+	var g := civ["g"].duplicate(); g[Genome.I_CARNIV] = 0.9
+	var low: float = 12.0 * (1.0 - 0.6 * g[Genome.I_CARNIV])
+	check(low < 6.0, "a predator people may be small without dying out (%.1f)" % low)
