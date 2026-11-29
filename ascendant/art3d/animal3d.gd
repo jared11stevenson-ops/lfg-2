@@ -177,8 +177,8 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 	var scan := sin(t * 0.55) * 0.55 * idle * smoothstep(-0.3, 0.5, sin(t * 0.23))
 	var sniff := (0.07 * sin(t * 6.0) * smoothstep(0.6, 0.9, sin(t * 0.37))) * idle
 	var breath := 0.014 * sin(t * 2.3)
-	_set_local(q.B_NECK, Quaternion(Vector3.UP, (-wave * amp * 0.55 + turn * 0.28 + scan * 0.5) * 0.7) * Quaternion(Vector3.BACK, breath - 0.05 * speed + sniff - 0.32 * atk))
-	_set_local(q.B_HEAD, Quaternion(Vector3.UP, -wave * amp * 0.3 + scan * 0.6 + turn * 0.12) * Quaternion(Vector3.BACK, 0.05 * sin(t * 1.1) + sniff * 1.5 + 0.04 * speed - 0.22 * atk))
+	_set_local(q.B_NECK, Quaternion(Vector3.UP, (-wave * amp * 0.55 + turn * 0.28 + scan * 0.5) * 0.7) * Quaternion(Vector3.BACK, breath - 0.05 * speed + sniff - 0.1 * atk))
+	_set_local(q.B_HEAD, Quaternion(Vector3.UP, -wave * amp * 0.3 + scan * 0.6 + turn * 0.12) * Quaternion(Vector3.BACK, 0.05 * sin(t * 1.1) + sniff * 1.5 + 0.04 * speed - 0.08 * atk))
 	# --- tail: follow-through (phase lag down the chain), swings wider with speed/turn
 	var tail_scale := clampf(float(ph["tail_len"]) / float(ph["L"]) / 0.45, 0.15, 1.2)      # a stub barely moves; a long tail whips
 	for k in 3:

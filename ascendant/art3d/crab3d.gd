@@ -25,7 +25,7 @@ static func _col(ph: Dictionary, part: String) -> Callable:
 				c = c.lerp(c.lightened(0.2), gr * 0.3)
 				c = c.lerp(dark, smoothstep(0.55, 0.9, absf(sin((p.x - 0.02) * 22.0 + absf(p.z) * 7.0))) * 0.25 * clampf(n.y, 0.0, 1.0))   # carapace grooves
 				if ph["pat"] != 0 and sin(p.z * 30.0 + float(seed_)) > 0.75: c = c.lerp(acc, 0.35 * ph["pat_i"])
-			"claw": c = base.lerp(acc, 0.3).lightened(0.05); c = c.lerp(c.lightened(0.2), smoothstep(0.6, 0.95, absf(sin(p.x * 70.0 + p.z * 40.0))) * 0.2); soft = 0.65
+			"claw": c = base.lerp(acc, 0.12).darkened(0.06); c = c.lerp(c.lightened(0.2), smoothstep(0.6, 0.95, absf(sin(p.x * 70.0 + p.z * 40.0))) * 0.2); soft = 0.65
 			"tip": c = acc.darkened(0.3); soft = 0.3
 			"leg":
 				c = base.lerp(dark, 0.3)
@@ -38,7 +38,7 @@ static func _col(ph: Dictionary, part: String) -> Callable:
 
 static func build(ph: Dictionary) -> Dictionary:
 	var L: float = ph["L"]
-	var legs_len: float = clampf(ph["limb_len"] / L * 0.9, 0.16, 0.3)
+	var legs_len: float = clampf(ph["limb_len"] / L * 1.2, 0.22, 0.38)
 	var Wc: float = clampf(ph["W"] / L * 2.0, 0.26, 0.42)         # carapace half-width
 	var H := legs_len * 0.36 + 0.05                                # body centre height
 	var m := Loft.new(); m.skinned = true
@@ -98,7 +98,7 @@ static func build(ph: Dictionary) -> Dictionary:
 			m.add(fp, frd, _col(ph, "tip") if false else _col(ph, "claw"), 8, [], [], Vector3.UP, _bc(fb))
 			m.add_sphere(f0 + Vector3(pr * 1.7, 0, bend), Vector3.ONE * pr * 0.06, _col(ph, "tip"), 4, 6, fb)
 	# legs: coxa out, merus up and out, carpus/propodus down to a pointed dactyl on the ground
-	var thick: float = 0.026 + 0.012 * ph["strength"]
+	var thick: float = 0.022 + 0.01 * ph["strength"]
 	for k in 8:
 		var side := -1 if k < 4 else 1
 		var idx := k % 4
@@ -106,7 +106,7 @@ static func build(ph: Dictionary) -> Dictionary:
 		var spread := (idx - 1.5) * 0.09
 		var knee := root_p + Vector3(spread * 0.5, legs_len * 0.55, side * legs_len * 0.55)
 		var ankle := root_p + Vector3(spread, legs_len * 0.2, side * legs_len * 1.05)
-		var foot := Vector3(root_p.x + spread * 1.4, 0.008, side * (Wc * 0.8 + legs_len * 1.2))
+		var foot := Vector3(root_p.x + spread * 1.8, 0.008, side * (Wc * 0.8 + legs_len * 1.35))
 		var bb: int = B_LEG0 + 3 * k
 		rest[bb] = root_p; rest[bb + 1] = knee; rest[bb + 2] = ankle
 		parent.append(B_BODY); parent.append(bb); parent.append(bb + 1)
