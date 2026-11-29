@@ -74,6 +74,32 @@ func _draw() -> void:
 	draw_string(f, tr.position + Vector2(12, 26), "Year %d · %s" % [play.year(), play.season_name()], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, INK)
 	draw_string(f, tr.position + Vector2(12, 46), "%d species alive · %d lost" % [alive, play.sim.species.size() - alive], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.2))
 	draw_string(f, tr.position + Vector2(12, 62), "%d dawns of mind" % play.sim.sapient_events.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.2))
+	# the civilisation panel: your own people (if any), the world ruler and the race to the sky
+	var sim: EcoSim = play.sim
+	var lines2: Array = []
+	var mine: Dictionary = {}
+	if is_instance_valid(p):
+		for c in sim.civs:
+			if c["collapsed"] < 0 and c["sp"] == p.sp and (mine.is_empty() or c["era"] > mine["era"]): mine = c
+	if not mine.is_empty():
+		var mtxt := "Your people: %s" % Civ.ERA_NAMES[mine["era"]]
+		if int(mine.get("colonies", 0)) > 0: mtxt += " · %d colonies" % mine["colonies"]
+		if mine.get("transcended_t", -1) >= 0: mtxt = "Your people: transcended"
+		lines2.append(mtxt)
+		lines2.append("Seeks %s · %s route" % [mine["ambition"], mine["path"]])
+	if sim.hegemon >= 0:
+		var h: Dictionary = sim.civs[sim.hegemon]
+		lines2.append("Ruler of the world: %s" % h["name"])
+	if sim.space_first >= 0:
+		var fz: Dictionary = sim.civs[sim.space_first]
+		lines2.append("First to orbit: %s (year %d)" % [fz["name"], int(fz["orbit_t"]) / 4])
+	if sim.transcended_first >= 0:
+		lines2.append("First to transcend: %s" % sim.civs[sim.transcended_first]["name"])
+	if lines2.size() > 0:
+		var cr2 := Rect2(size.x - 250, 92, 236, 14 + lines2.size() * 17)
+		_panel(cr2, 0.85)
+		for i in lines2.size():
+			draw_string(f, cr2.position + Vector2(12, 20 + i * 17), lines2[i], HORIZONTAL_ALIGNMENT_LEFT, 214, 12, INK.lightened(0.1))
 	# teaching hint
 	if play.current_hint != "" and is_instance_valid(p):
 		var hr := Rect2(size.x * 0.5 - 330, size.y - 148, 660, 44)
