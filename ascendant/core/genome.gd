@@ -75,6 +75,7 @@ static func _build_idx() -> Dictionary:
 	return d
 
 const COG := ["c_spatial", "c_memory", "c_comm", "c_coop", "c_manip", "c_plan", "c_curio", "c_learn"]
+const COG_IDX := [27, 28, 29, 30, 31, 32, 33, 34]      # indices of COG in NAMES (checked by a test)
 
 static func get_g(g: PackedFloat32Array, name: String) -> float:
 	return g[IDX[name]]
@@ -107,63 +108,64 @@ static func aquatic_bp(bp: int) -> bool:
 	return bp == BP.FISH or bp == BP.MEDUSA or bp == BP.CRUST or bp == BP.SEAHORSE
 
 static func constrain(g: PackedFloat32Array, bp: int) -> void:
-	set_g(g, "c_manip", minf(get_g(g, "c_manip"), MANIP_CAP[bp]))
-	set_g(g, "grip", minf(get_g(g, "grip"), GRIP_CAP[bp]))
-	for cn in COG:
-		set_g(g, cn, minf(get_g(g, cn), maxf(COG_CAP[bp], cog_cap_floor)))
+	g[I_C_MANIP] = clampf(minf(g[I_C_MANIP], MANIP_CAP[bp]), 0.0, 1.0)
+	g[I_GRIP] = clampf(minf(g[I_GRIP], GRIP_CAP[bp]), 0.0, 1.0)
+	var cog_cap: float = maxf(COG_CAP[bp], cog_cap_floor)
+	for ci in COG_IDX:
+		if g[ci] > cog_cap: g[ci] = cog_cap
 	match bp:
 		BP.ARACH, BP.INSECT:
-			set_g(g, "size", minf(get_g(g, "size"), 0.8))     # tracheal/book-lung scaling limit
-			set_g(g, "snout", 0.1); set_g(g, "ear", 0.0)
-			set_g(g, "fur", minf(get_g(g, "fur"), 0.35))
+			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.8), 0.0, 1.0)     # tracheal/book-lung scaling limit
+			g[I_SNOUT] = clampf(0.1, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0)
+			g[I_FUR] = clampf(minf(g[I_FUR], 0.35), 0.0, 1.0)
 			if bp == BP.ARACH:
-				set_g(g, "wing", 0.0)
+				g[I_WING] = clampf(0.0, 0.0, 1.0)
 		BP.QUAD, BP.REPTILE:
-			set_g(g, "wing", 0.0)
+			g[I_WING] = clampf(0.0, 0.0, 1.0)
 			if bp == BP.REPTILE:
-				set_g(g, "fur", 0.0); set_g(g, "ear", 0.0)
+				g[I_FUR] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0)
 		BP.AMPHIB:
-			set_g(g, "wing", 0.0); set_g(g, "fur", 0.0); set_g(g, "ear", 0.0)
-			set_g(g, "tail", 0.0)
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0)
+			g[I_TAIL] = clampf(0.0, 0.0, 1.0)
 		BP.AVIAN:
-			set_g(g, "wing", maxf(get_g(g, "wing"), 0.35)); set_g(g, "ear", 0.0)
-			set_g(g, "size", minf(get_g(g, "size"), 0.85))    # flight mass limit
+			g[I_WING] = clampf(maxf(g[I_WING], 0.35), 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0)
+			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.85), 0.0, 1.0)    # flight mass limit
 		BP.FISH:
-			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0)
-			set_g(g, "aqua", 1.0); set_g(g, "burrow", minf(get_g(g, "burrow"), 0.2))
-			set_g(g, "climb", 0.0)
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0)
+			g[I_AQUA] = clampf(1.0, 0.0, 1.0); g[I_BURROW] = clampf(minf(g[I_BURROW], 0.2), 0.0, 1.0)
+			g[I_CLIMB] = clampf(0.0, 0.0, 1.0)
 		BP.MEDUSA:      # bell + tentacles: no limbs, nerve net, drifts
-			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0); set_g(g, "snout", 0.0)
-			set_g(g, "aqua", 1.0); set_g(g, "burrow", 0.0); set_g(g, "climb", 0.0)
-			set_g(g, "armor", minf(get_g(g, "armor"), 0.1)); set_g(g, "speed", minf(get_g(g, "speed"), 0.35))
-			set_g(g, "size", minf(get_g(g, "size"), 0.9))
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0); g[I_SNOUT] = clampf(0.0, 0.0, 1.0)
+			g[I_AQUA] = clampf(1.0, 0.0, 1.0); g[I_BURROW] = clampf(0.0, 0.0, 1.0); g[I_CLIMB] = clampf(0.0, 0.0, 1.0)
+			g[I_ARMOR] = clampf(minf(g[I_ARMOR], 0.1), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.35), 0.0, 1.0)
+			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.9), 0.0, 1.0)
 		BP.MOLLUSC:     # shelled, slow, moist-skinned
-			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0); set_g(g, "snout", 0.1)
-			set_g(g, "armor", maxf(get_g(g, "armor"), 0.45)); set_g(g, "speed", minf(get_g(g, "speed"), 0.12))
-			set_g(g, "size", minf(get_g(g, "size"), 0.7)); set_g(g, "burrow", minf(get_g(g, "burrow"), 0.4))
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0); g[I_SNOUT] = clampf(0.1, 0.0, 1.0)
+			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], 0.45), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.12), 0.0, 1.0)
+			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.7), 0.0, 1.0); g[I_BURROW] = clampf(minf(g[I_BURROW], 0.4), 0.0, 1.0)
 		BP.BAT:         # leathery-winged night flier: echolocation, roosts hanging
-			set_g(g, "wing", maxf(get_g(g, "wing"), 0.6)); set_g(g, "ear", maxf(get_g(g, "ear"), 0.4))
-			set_g(g, "size", minf(get_g(g, "size"), 0.55)); set_g(g, "hearing", maxf(get_g(g, "hearing"), 0.6))
-			set_g(g, "vision", minf(get_g(g, "vision"), 0.55)); set_g(g, "climb", maxf(get_g(g, "climb"), 0.5))
-			set_g(g, "aqua", minf(get_g(g, "aqua"), 0.2)); set_g(g, "burrow", 0.0)
+			g[I_WING] = clampf(maxf(g[I_WING], 0.6), 0.0, 1.0); g[I_EAR] = clampf(maxf(g[I_EAR], 0.4), 0.0, 1.0)
+			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.55), 0.0, 1.0); g[I_HEARING] = clampf(maxf(g[I_HEARING], 0.6), 0.0, 1.0)
+			g[I_VISION] = clampf(minf(g[I_VISION], 0.55), 0.0, 1.0); g[I_CLIMB] = clampf(maxf(g[I_CLIMB], 0.5), 0.0, 1.0)
+			g[I_AQUA] = clampf(minf(g[I_AQUA], 0.2), 0.0, 1.0); g[I_BURROW] = clampf(0.0, 0.0, 1.0)
 		BP.WORM:        # luminous larva: tiny, legless, lures prey with light
-			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0); set_g(g, "snout", 0.05); set_g(g, "limb", 0.0)
-			set_g(g, "size", minf(get_g(g, "size"), 0.25)); set_g(g, "speed", minf(get_g(g, "speed"), 0.08))
-			set_g(g, "glow", maxf(get_g(g, "glow"), 0.7)); set_g(g, "aqua", minf(get_g(g, "aqua"), 0.3)); set_g(g, "climb", minf(get_g(g, "climb"), 0.4))
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0); g[I_SNOUT] = clampf(0.05, 0.0, 1.0); g[I_LIMB] = clampf(0.0, 0.0, 1.0)
+			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.25), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.08), 0.0, 1.0)
+			g[I_GLOW] = clampf(maxf(g[I_GLOW], 0.7), 0.0, 1.0); g[I_AQUA] = clampf(minf(g[I_AQUA], 0.3), 0.0, 1.0); g[I_CLIMB] = clampf(minf(g[I_CLIMB], 0.4), 0.0, 1.0)
 		BP.SEAHORSE:    # upright, bony-plated, slow; anchors by a prehensile tail; camouflaged ambusher
-			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0); set_g(g, "snout", maxf(get_g(g, "snout"), 0.6))
-			set_g(g, "aqua", 1.0); set_g(g, "climb", 0.0); set_g(g, "burrow", 0.0)
-			set_g(g, "speed", minf(get_g(g, "speed"), 0.15)); set_g(g, "size", minf(get_g(g, "size"), 0.3))
-			set_g(g, "armor", maxf(get_g(g, "armor"), 0.3)); set_g(g, "camo", maxf(get_g(g, "camo"), 0.5))
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0); g[I_SNOUT] = clampf(maxf(g[I_SNOUT], 0.6), 0.0, 1.0)
+			g[I_AQUA] = clampf(1.0, 0.0, 1.0); g[I_CLIMB] = clampf(0.0, 0.0, 1.0); g[I_BURROW] = clampf(0.0, 0.0, 1.0)
+			g[I_SPEED] = clampf(minf(g[I_SPEED], 0.15), 0.0, 1.0); g[I_SIZE] = clampf(minf(g[I_SIZE], 0.3), 0.0, 1.0)
+			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], 0.3), 0.0, 1.0); g[I_CAMO] = clampf(maxf(g[I_CAMO], 0.5), 0.0, 1.0)
 		BP.TURTLE:      # armoured river ambusher with a worm-like lure; long-lived
-			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0)
-			set_g(g, "armor", maxf(get_g(g, "armor"), 0.7)); set_g(g, "speed", minf(get_g(g, "speed"), 0.3))
-			set_g(g, "aqua", maxf(get_g(g, "aqua"), 0.6)); set_g(g, "lifespan", maxf(get_g(g, "lifespan"), 0.7)); set_g(g, "burrow", minf(get_g(g, "burrow"), 0.3))
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0)
+			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], 0.7), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.3), 0.0, 1.0)
+			g[I_AQUA] = clampf(maxf(g[I_AQUA], 0.6), 0.0, 1.0); g[I_LIFESPAN] = clampf(maxf(g[I_LIFESPAN], 0.7), 0.0, 1.0); g[I_BURROW] = clampf(minf(g[I_BURROW], 0.3), 0.0, 1.0)
 		BP.CRUST:       # armoured benthic crab: deep, cold, dark
-			set_g(g, "wing", 0.0); set_g(g, "ear", 0.0); set_g(g, "fur", 0.0)
-			set_g(g, "aqua", 1.0); set_g(g, "climb", 0.0)
-			set_g(g, "armor", maxf(get_g(g, "armor"), 0.5)); set_g(g, "speed", minf(get_g(g, "speed"), 0.55))
-			set_g(g, "size", minf(get_g(g, "size"), 0.85))
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0)
+			g[I_AQUA] = clampf(1.0, 0.0, 1.0); g[I_CLIMB] = clampf(0.0, 0.0, 1.0)
+			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], 0.5), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.55), 0.0, 1.0)
+			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.85), 0.0, 1.0)
 
 static func mutate(g: PackedFloat32Array, bp: int, rng: RandomNumberGenerator, rate: float = 0.12, sd: float = 0.06) -> PackedFloat32Array:
 	var o := g.duplicate()

@@ -190,6 +190,11 @@ static func _leader_name(sim: EcoSim) -> String:
 	return a[sim.rng.randi() % a.size()] + a[sim.rng.randi() % a.size()].to_lower() + ["n", "r", "s", "x", "l"][sim.rng.randi() % 5]
 
 # ------------------------------------------------------------------ per-season step
+static var profiling := false
+static var prof := {}
+static func _tm(key: String, t0: int) -> void:
+	prof[key] = int(prof.get(key, 0)) + Time.get_ticks_usec() - t0
+
 static func step(sim: EcoSim, civ: Dictionary) -> void:
 	if civ["collapsed"] >= 0: return
 	# population & hunger from the living demes
@@ -200,6 +205,7 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 				pop += d["n"]; fed += d["fed"]; cnt += 1
 				d["civ"] = civ["id"]
 	civ["pop"] = pop
+	_recount(civ)
 	var fedm := minf(fed / maxf(cnt, 1) * (1.0 + 0.4 * (Society.bonus(civ, "food") - 1.0)) + 0.05 * civ.get("domestic", {}).size(), 1.0)
 	if fedm < 0.45: civ["famine_t"] += 1
 	else: civ["famine_t"] = maxi(civ["famine_t"] - 1, 0)
@@ -217,20 +223,40 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 		var ttl: String = String(prof["title"])
 		var verb := "takes the founding chamber after" if prof["gov"] == "queen" else "succeeds"
 		sim.events.append({"tick": sim.tick, "type": "succession", "text": "%s %s %s as %s of %s" % [civ["leader"], verb, old, ttl if ttl != "" else "head", civ["name"]], "sp": civ["sp"], "region": civ["home"]})
-	if sim.tick % 5 == civ["id"] % 5: _refresh_genome(sim, civ)
-	_era_step(sim, civ, pop, fedm)
-	_space_step(sim, civ)
-	_ambition_step(sim, civ, pop, fedm)
-	_unrest_step(sim, civ, fedm)
-	_domestication_step(sim, civ)
-	_discover(sim, civ)
+	if profiling:
+		var _t := Time.get_ticks_usec(); if sim.tick % 5 == civ["id"] % 5: _refresh_genome(sim, civ); _tm("refresh", _t)
+	else: if sim.tick % 5 == civ["id"] % 5: _refresh_genome(sim, civ)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _era_step(sim, civ, pop, fedm); _tm("era", _t)
+	else: _era_step(sim, civ, pop, fedm)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _space_step(sim, civ); _tm("space", _t)
+	else: _space_step(sim, civ)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _ambition_step(sim, civ, pop, fedm); _tm("ambition", _t)
+	else: _ambition_step(sim, civ, pop, fedm)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _unrest_step(sim, civ, fedm); _tm("unrest", _t)
+	else: _unrest_step(sim, civ, fedm)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _domestication_step(sim, civ); _tm("domest", _t)
+	else: _domestication_step(sim, civ)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _discover(sim, civ); _tm("discover", _t)
+	else: _discover(sim, civ)
 	var caps: Dictionary = civ["caps"]
 	var ops: float = (caps["excavate"] + caps["deposit"] + caps["bind"] + caps["weave"] + caps["reinforce"]) / 5.0
 	civ["bp_pts"] += pop * 0.03 * (0.5 + ops * 1.5) * (1.0 if fedm > 0.6 else 0.4) * (1.0 + 0.3 * civ["era"])
-	_build(sim, civ, fedm)
-	_decay(sim, civ)
-	_effects(sim, civ)
-	_expand(sim, civ, fedm)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _build(sim, civ, fedm); _tm("build", _t)
+	else: _build(sim, civ, fedm)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _decay(sim, civ); _tm("decay", _t)
+	else: _decay(sim, civ)
+	if profiling:
+		var _t := Time.get_ticks_usec(); _effects(sim, civ); _tm("effects", _t)
+	else: _effects(sim, civ)
+	var _t := Time.get_ticks_usec(); _expand(sim, civ, fedm); if profiling: _tm("expand", _t)
 
 static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	var g: PackedFloat32Array = civ["g"]
@@ -274,11 +300,19 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 		civ["culture"]["inventions"] += 1
 		sim.events.append({"tick": sim.tick, "type": "invention", "text": "%s devise the %s" % [civ["name"], Invention.design_name(fn, design)], "sp": civ["sp"], "region": r})
 
+## Alive structures of a kind. Counted once per tick per civ into a cache (rebuilt by _recount), because every build/ambition/space decision asks several times.
 static func _count(civ: Dictionary, kind: String) -> int:
+	if civ.has("_cnt"): return int(civ["_cnt"].get(kind, 0))
 	var n := 0
 	for s in civ["structures"]:
 		if s["kind"] == kind and s["state"] == "alive": n += 1
 	return n
+
+static func _recount(civ: Dictionary) -> void:
+	var c := {}
+	for s in civ["structures"]:
+		if s["state"] == "alive": c[s["kind"]] = int(c.get(s["kind"], 0)) + 1
+	civ["_cnt"] = c
 
 static func _build(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	var caps: Dictionary = civ["caps"]
@@ -310,6 +344,7 @@ static func _build(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	var r: int = civ["regions"][sim.rng.randi() % civ["regions"].size()]
 	var pos := _place(sim, civ, r, style, layer)
 	if pos == Vector2i(-1, -1): return
+	if civ.has("_cnt"): civ["_cnt"][need] = int(civ["_cnt"].get(need, 0)) + 1
 	civ["structures"].append({"kind": need, "style": style, "tile": pos, "region": r, "hp": 1.0, "state": "alive", "built": sim.tick, "age": 0, "civ": civ["id"], "layer": layer, "era": civ["era"]})
 	if sim.tick - int(civ.get("last_build_ev", -99)) > 24:
 		civ["last_build_ev"] = sim.tick
@@ -348,14 +383,13 @@ static func _layer_for(civ: Dictionary, need: String, style: String) -> String:
 static func _place(sim: EcoSim, civ: Dictionary, r: int, style: String, layer: String = "") -> Vector2i:
 	var aquatic := (layer if layer != "" else _layer_of(style)) == "aquatic"
 	var cx := (r % EcoSim.RW) * 8 + 4; var cy := (r / EcoSim.RW) * 8 + 4
+	var used := {}
+	for s0 in civ["structures"]: used[s0["tile"]] = true
 	for k in 40:
 		var rad := 1.5 + k * 0.18
 		var a := sim.rng.randf() * TAU
 		var t := Vector2i(clampi(cx + int(cos(a) * rad * 2.0), (r % EcoSim.RW) * 8, (r % EcoSim.RW) * 8 + 7), clampi(cy + int(sin(a) * rad * 2.0), (r / EcoSim.RW) * 8, (r / EcoSim.RW) * 8 + 7))
-		var taken := false
-		for s in civ["structures"]:
-			if s["tile"] == t: taken = true; break
-		if taken: continue
+		if used.has(t): continue
 		var wat: float = sim.water[r]
 		if aquatic != (wat > 0.35) and style != "dam": continue
 		return t
@@ -377,6 +411,7 @@ static func _decay(sim: EcoSim, civ: Dictionary) -> void:
 		s["hp"] -= rate * (1.0 - 0.7 * care * minf(civ["bp_pts"] / 10.0 + 0.3, 1.0))
 		if s["hp"] <= 0.0: s["state"] = "ruin"; s["hp"] = 0.4; s["ruin_t"] = sim.tick
 	civ["structures"] = keep
+	_recount(civ)
 
 static func _effects(sim: EcoSim, civ: Dictionary) -> void:
 	if civ["era"] >= 3:       # industry has a price: fouled land bears less
@@ -400,7 +435,9 @@ static func _effects(sim: EcoSim, civ: Dictionary) -> void:
 
 ## Infrastructure harms other civs' structures in the same region (and records who did it).
 static func _harm_region(sim: EcoSim, culprit: Dictionary, r: int, kind: String, key: String, val: String, dmg: float) -> void:
-	for other in sim.civs:
+	# only civs that actually hold this region can be harmed here (index built once per tick in EcoSim)
+	for oid in sim.region_civs.get(r, []):
+		var other: Dictionary = sim.civs[oid]
 		if other["id"] == culprit["id"] or other["collapsed"] >= 0: continue
 		for s in other["structures"]:
 			if s["region"] == r and s["state"] == "alive" and s[key] == val:
@@ -573,6 +610,7 @@ static func _annex(sim: EcoSim, w: Dictionary, l: Dictionary) -> void:
 		if st["region"] == best and st["state"] == "alive": moved.append(st)
 	for st in moved:
 		l["structures"].erase(st); st["civ"] = w["id"]; w["structures"].append(st)
+	w.erase("_cnt"); l.erase("_cnt")
 	w["culture"]["victory"] += 1
 	sim.events.append({"tick": sim.tick, "type": "conquest", "text": "%s annex land from %s" % [w["name"], l["name"]], "sp": w["sp"], "region": best})
 	if l["regions"].is_empty(): _collapse(sim, l, "conquest")
@@ -702,6 +740,7 @@ static func _schism(sim: EcoSim, civ: Dictionary) -> void:
 	for st in civ["structures"].duplicate():
 		if moved.has(st["region"]):
 			civ["structures"].erase(st); st["civ"] = nc["id"]; nc["structures"].append(st)
+	civ.erase("_cnt"); nc.erase("_cnt")
 	sim.civs.append(nc)
 	for r in moved:
 		for d in sim.pops[r]:

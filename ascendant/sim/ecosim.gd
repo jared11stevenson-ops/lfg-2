@@ -29,7 +29,10 @@ var shock := PackedFloat32Array()  # per-region plant multiplier from droughts/w
 var temp_off := 0.0               # global temperature offset from cold snaps, heat waves and volcanic winters (decays)
 var plague := {}                  # active plague: {sp, regions:{r:true}, end}
 var disasters := 0
-var space_first := -1             # civ id that reached orbit first, or -1
+var region_civs := {}              # region -> ids of living civs holding it (rebuilt each tick before civs act)
+var space_first := -1
+var profiling := false
+var prof := {}             # civ id that reached orbit first, or -1
 var history: Array = []           # key events retired from the rolling event log (bounded)
 var _hab_count := -1
 var civs: Array = []
@@ -288,6 +291,13 @@ func step_slice(budget_usec: int) -> bool:
 				_ph = 1; _ph_i = 0
 			1: _migrate(); _ph = 2; _ph_i = 0
 			2:
+				if _ph_i == 0:
+					region_civs = {}
+					for c0 in civs:
+						if c0["collapsed"] < 0:
+							for r0 in c0["regions"]:
+								if not region_civs.has(r0): region_civs[r0] = []
+								region_civs[r0].append(c0["id"])
 				while _ph_i < civs.size():
 					Civ.step(self, civs[_ph_i])
 					_ph_i += 1
@@ -346,6 +356,7 @@ func _step_region(r: int, sphase: float) -> void:
 	plant[r] = clampf(B, 0.0, K * 1.2)
 	var pred_v := pv / maxf(pw, 1.0); var pred_s := ps / maxf(pw, 1.0)
 	var pressure := clampf(pred_n / (nonpred_n * 0.25 + 8.0), 0.0, 1.5)
+	var _tp := Time.get_ticks_usec() if profiling else 0
 	# --- predation
 	var meal := PackedFloat32Array(); meal.resize(cnt); meal.fill(0.0)
 	var lost := PackedFloat32Array(); lost.resize(cnt); lost.fill(0.0)   # prey energy lost
@@ -384,6 +395,7 @@ func _step_region(r: int, sphase: float) -> void:
 				f = minf(f, E[j] * 0.55 - lost[j])
 				if f > 0.0:
 					lost[j] += f; meal[i] += f * 0.8   # 20% inefficiency
+	if profiling: prof["predation"] = int(prof.get("predation", 0)) + Time.get_ticks_usec() - _tp
 	# --- invertebrate/soil fauna: a renewable background prey pool (worms, beetles, flies) that small predators and
 	# insectivores can top up from when no catchable vertebrate/insect deme is present. Without it moles, frogs and
 	# skinks starve in a world whose only small prey is a handful of ant colonies.
@@ -448,8 +460,11 @@ func _step_region(r: int, sphase: float) -> void:
 		d["n"] = maxf(newn, 0.0)
 		d["age"] += 1
 		ctx["sapient"] = 1.0 if d["civ"] >= 0 else 0.0
+		var _ts := Time.get_ticks_usec() if profiling else 0
 		if (tick + r + i) % SELECT_EVERY == 0: _select(d, ctx, bps[i], r, float(SELECT_EVERY))     # staggered: each deme adapts every few ticks, with the step scaled to match
+		if profiling: prof["select"] = int(prof.get("select", 0)) + Time.get_ticks_usec() - _ts; _ts = Time.get_ticks_usec()
 		_cognition_step(d, r, bps[i])
+		if profiling: prof["cognition"] = int(prof.get("cognition", 0)) + Time.get_ticks_usec() - _ts
 		if d["n"] < 0.8: dead.append(d)
 	for d in dead:
 		ds.erase(d)
@@ -504,36 +519,33 @@ func fitness(g: PackedFloat32Array, bp: int, c: Dictionary) -> float:
 	f += g[Genome.I_AQUA] * g[Genome.I_SOCIAL] * g[Genome.I_C_COOP] * 0.4 * c["water"] * 0.5                   # schooling coordination
 	return f
 
-const SELECT_EVERY := 3
+const SELECT_EVERY := 5
 
+## Uniform noise with the same variance as a Gaussian (sd*sqrt(12)): selection does not need bell-shaped mutations, and it is several times cheaper.
+## Three trial variants, unrolled over typed arrays: this is the hottest loop in the whole simulation.
 func _select(d: Dictionary, ctx: Dictionary, bp: int, r: int, m: float = 1.0) -> void:
 	var g: PackedFloat32Array = d["g"]
 	var sd: float = d["sd"]
-	var K := 4
-	var vs: Array = []; var fs := PackedFloat32Array()
-	for k in K:
-		var v := g.duplicate()
-		for i in Genome.N:
-			v[i] = clampf(g[i] + rng.randfn(0.0, sd), 0.0, 1.0)
-		Genome.constrain(v, bp)
-		vs.append(v); fs.append(fitness(v, bp, ctx))
-	var mean_f := 0.0
-	for f in fs: mean_f += f
-	mean_f /= K
-	var var_f := 0.0
-	for f in fs: var_f += (f - mean_f) * (f - mean_f)
-	var sf := sqrt(var_f / K) + 0.02
+	var amp := sd * 3.4641
+	var v0 := g.duplicate(); var v1 := g.duplicate(); var v2 := g.duplicate()
+	for i in Genome.N:
+		var gi := g[i]
+		v0[i] = clampf(gi + (rng.randf() - 0.5) * amp, 0.0, 1.0)
+		v1[i] = clampf(gi + (rng.randf() - 0.5) * amp, 0.0, 1.0)
+		v2[i] = clampf(gi + (rng.randf() - 0.5) * amp, 0.0, 1.0)
+	Genome.constrain(v0, bp); Genome.constrain(v1, bp); Genome.constrain(v2, bp)
+	var f0 := fitness(v0, bp, ctx); var f1 := fitness(v1, bp, ctx); var f2 := fitness(v2, bp, ctx)
+	var mean_f := (f0 + f1 + f2) / 3.0
+	var d0 := f0 - mean_f; var d1 := f1 - mean_f; var d2 := f2 - mean_f
+	var sf := sqrt((d0 * d0 + d1 * d1 + d2 * d2) / 3.0) + 0.02
 	var lr := (0.9 + 0.5 * float(ctx.get("sapient", 0.0))) * m
-	for i in Genome.N:
-		var step_ := 0.0
-		for k in K:
-			step_ += (fs[k] - mean_f) / sf * (vs[k][i] - g[i])
-		g[i] = clampf(g[i] + lr * step_ / K * 0.5, 0.0, 1.0)
-	# drift: small demes wander
+	var k0 := d0 / sf * lr / 6.0; var k1 := d1 / sf * lr / 6.0; var k2 := d2 / sf * lr / 6.0      # lr * step / K * 0.5 with K = 3
 	var nn: float = d["n"]
-	var drift := sd * 0.9 / sqrt(maxf(nn, 2.0)) * sqrt(m)
+	var dm := (sd * 0.9 / sqrt(maxf(nn, 2.0)) * sqrt(m)) * 3.4641     # drift: small demes wander
 	for i in Genome.N:
-		g[i] = clampf(g[i] + rng.randfn(0.0, drift), 0.0, 1.0)
+		var gi := g[i]
+		var st := k0 * (v0[i] - gi) + k1 * (v1[i] - gi) + k2 * (v2[i] - gi)
+		g[i] = clampf(gi + st + (rng.randf() - 0.5) * dm, 0.0, 1.0)
 	Genome.constrain(g, bp)
 	d["g"] = g
 	d["sd"] = clampf(sd * pow(0.992, m) + (0.0007 + (0.0006 if nn > 50.0 else 0.0)) * m, 0.02, 0.075)
@@ -569,6 +581,10 @@ func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 			events.append({"tick": tick, "type": "dawn", "text": "%s awaken to shared culture" % species[d["sp"]]["name"], "sp": d["sp"], "region": r})
 
 # ------------------------------------------------------------------ migration / speciation
+const NB_DX := [1, -1, 0, 0]
+const NB_DY := [0, 0, 1, -1]
+const NO_TEMPLATE := {}
+
 func _migrate() -> void:
 	var moves: Array = []
 	for r in RW * RH:
@@ -580,10 +596,10 @@ func _migrate() -> void:
 			var x := r % RW; var y := r / RW
 			var best := -1; var bests := -1.0
 			for k in 4:
-				var nx: int = x + [1, -1, 0, 0][k]; var ny: int = y + [0, 0, 1, -1][k]
+				var nx: int = x + NB_DX[k]; var ny: int = y + NB_DY[k]
 				if not in_bounds(nx, ny): continue
 				var nr := idx(nx, ny)
-				if not _habitable_for(bp, {}, nr): continue
+				if not _habitable_for(bp, NO_TEMPLATE, nr): continue
 				if not Genome.aquatic_bp(bp) and g[Genome.I_AQUA] < 0.5 and bp != Genome.BP.AVIAN and water[nr] > 0.8: continue
 				var sc := plant[nr] / maxf(plant_k[nr], 1.0) + rng.randf() * 0.4
 				if sc > bests: bests = sc; best = nr
