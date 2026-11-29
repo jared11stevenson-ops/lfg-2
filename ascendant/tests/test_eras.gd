@@ -1,0 +1,65 @@
+extends "res://tests/test_case.gd"
+## Primitive -> advanced: eras, branching technology paths, processed materials, ambitions.
+
+func _g(id: String, seed_: int = 3) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_
+	return Archetypes.make_genome(Archetypes.by_id(id), rng, 0.0)
+
+func test_tech_path_follows_anatomy() -> void:
+	assert_eq(Civ.tech_path(_g("weaver"), Genome.BP.ARACH), "biological", "silk spinners go biological")
+	assert_eq(Civ.tech_path(_g("pike"), Genome.BP.FISH), "hydraulic", "fish go hydraulic")
+	assert_eq(Civ.tech_path(_g("mole"), Genome.BP.QUAD), "subterranean", "burrowers go deep")
+	assert_eq(Civ.tech_path(_g("rook"), Genome.BP.AVIAN), "aerial", "fliers go aerial")
+	var g := _g("hare"); Genome.set_g(g, "c_manip", 0.9); Genome.set_g(g, "c_plan", 0.9); Genome.set_g(g, "burrow", 0.0); Genome.set_g(g, "secrete", 0.0)
+	assert_eq(Civ.tech_path(g, Genome.BP.QUAD), "thermal", "dexterous land planners reach for fire and metal")
+
+func test_processed_materials_are_gated_by_era_and_route() -> void:
+	check(Materials.processed_for(0, "thermal").is_empty() and Materials.processed_for(1, "biological").is_empty(), "primitive peoples have only raw materials")
+	check("bronze" in Materials.processed_for(2, "thermal") and not ("bronze" in Materials.processed_for(2, "biological")), "bronze is a thermal-route metal")
+	check("steel" in Materials.processed_for(3, "thermal") and not ("steel" in Materials.processed_for(3, "hydraulic")), "steel needs the thermal route")
+	check("biopolymer" in Materials.processed_for(3, "biological"), "biological route reaches engineered polymers")
+	check("metamaterial" in Materials.processed_for(6, "hydraulic"), "every route converges on the top-era materials")
+	for k in Materials.PROCESSED:
+		for p in Materials.PROPS: check(Materials.prop(k, p) >= 0.0 and Materials.prop(k, p) <= 1.0, "%s.%s in range" % [k, p])
+
+func test_advanced_functions_need_advanced_materials_and_minds() -> void:
+	var g := _g("rook")
+	for k in ["c_manip", "c_plan", "c_learn", "c_memory", "c_spatial"]: Genome.set_g(g, k, 0.9)
+	# a circuit needs a conductor: no raw material is one
+	var raw := Materials.available(0.5, 0.6, 0.6, 0.6, 0.0, false)
+	var d_raw := Invention.best_design("circuit", raw, g)
+	check(not Invention.evaluate("circuit", d_raw, g)["ok"], "no circuit from raw materials")
+	var adv := raw.duplicate(); adv.append_array(Materials.processed_for(4, "thermal"))
+	check(Invention.evaluate("circuit", Invention.best_design("circuit", adv, g), g)["ok"], "a circuit works once metals exist")
+	# the same materials in a body that cannot plan still fail
+	var dull := _g("vole"); Genome.set_g(dull, "c_plan", 0.1)
+	check(not Invention.evaluate("circuit", Invention.best_design("circuit", adv, dull), dull)["ok"], "a mind that cannot plan cannot build circuits")
+	check(Invention.era_of("cut") == 0 and Invention.era_of("circuit") == 4 and Invention.era_of("mind_core") == 6, "functions carry their era")
+
+func test_era_advance_needs_knowledge_not_just_time() -> void:
+	var sim := EcoSim.new(); sim.generate(5)
+	var g := _g("rook")
+	for k in ["c_comm", "c_coop", "c_learn", "c_memory", "c_plan", "c_manip"]: Genome.set_g(g, k, 0.8)
+	var civ := {"id": 0, "name": "Test", "sp": 0, "home": 0, "era": 0, "xp": 5000.0, "know": {}, "g": g, "ambition": "technological", "vassal_of": -1}
+	sim.civs.append(civ)
+	Civ._era_step(sim, civ, 200.0, 1.0)
+	assert_eq(civ["era"], 0, "huge xp but no inventions: still primitive")
+	for fn in ["cut", "bind", "dig"]: civ["know"][fn] = {"score": 0.7, "design": {}, "tick": 0, "name": fn}
+	Civ._era_step(sim, civ, 200.0, 1.0)
+	assert_eq(civ["era"], 1, "enough knowledge: Settled age")
+	Civ._era_step(sim, civ, 200.0, 1.0)
+	assert_eq(civ["era"], 1, "next era needs a function of the previous era (a wheel or kiln), not just more xp")
+	for fn in ["pound", "pierce", "lever"]: civ["know"][fn] = {"score": 0.7, "design": {}, "tick": 0, "name": fn}
+	Civ._era_step(sim, civ, 200.0, 1.0)
+	assert_eq(civ["era"], 2, "with era-1 knowledge it reaches the Engineered age")
+
+func test_primitive_civs_cannot_raise_advanced_structures() -> void:
+	check(Civ.STRUCT_ERA["shelter"] == 0 and Civ.STRUCT_ERA["factory"] == 3 and Civ.STRUCT_ERA["core"] == 6, "structure kinds are era-gated")
+	check(Civ.ERA_XP.size() == Civ.ERA_NAMES.size() and Civ.ERA_XP[6] > Civ.ERA_XP[5], "xp ladder is monotone and complete")
+
+func test_every_civ_has_an_ambition_path_and_era() -> void:
+	var sim := EcoSim.new(); sim.generate(11)
+	for t in 320: sim.step()
+	check(sim.civs.size() > 0, "a civilisation emerged")
+	for c in sim.civs:
+		check(c["ambition"] in Civ.AMBITIONS and c["path"] != "" and c["era"] >= 0 and c["era"] < Civ.ERA_NAMES.size(), "civ %s has ambition/path/era" % c["name"])
