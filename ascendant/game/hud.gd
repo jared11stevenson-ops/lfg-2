@@ -87,6 +87,7 @@ func _draw() -> void:
 		if mine.get("transcended_t", -1) >= 0: mtxt = "Your people: transcended"
 		lines2.append(mtxt)
 		lines2.append("Seeks %s · %s route" % [mine.get("ambition", "?"), mine.get("path", "?")])
+		lines2.append(Civ.orbit_blocker_text(sim, mine))
 	if sim.hegemon >= 0:
 		var h: Dictionary = sim.civs[sim.hegemon]
 		lines2.append("Ruler of the world: %s" % h["name"])

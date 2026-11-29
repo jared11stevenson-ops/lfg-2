@@ -229,3 +229,15 @@ func test_upkeep_drains_wealth_and_debt_breeds_unrest() -> void:
 	civ["wealth"] = -500.0
 	Civ._ambition_step(sim, civ, 0.0, 1.0)
 	check(civ["wealth"] >= -60.0, "debt has a floor")
+
+func test_orbit_blocker_text_names_the_real_obstacle() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var civ := {"id": 1, "era": 3, "know": {}, "unrest": 0.0, "wealth": 100.0, "power_rank": 9}
+	check("age" in Civ.orbit_blocker_text(sim, civ), "an early people is told to advance")
+	civ["era"] = 5
+	check("launcher" in Civ.orbit_blocker_text(sim, civ), "then to invent a launcher")
+	civ["know"] = {"launcher": {}}
+	civ["_cnt"] = {"port": 1}
+	check("rank" in Civ.orbit_blocker_text(sim, civ), "then to become a leading power")
+	civ["power_rank"] = 1
+	check("Space programme" in Civ.orbit_blocker_text(sim, civ), "and finally the programme itself is shown")

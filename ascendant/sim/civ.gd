@@ -933,6 +933,20 @@ static func _space_programme(sim: EcoSim, civ: Dictionary) -> bool:
 			sim.events.append({"tick": sim.tick, "type": "space", "text": "%s's space programme falters (%s)" % [civ["name"], "no longer a leading power" if not leading else ("unrest at home" if not stable else "an empty treasury")], "sp": civ["sp"], "region": civ["home"]})
 	return prog >= 1.0
 
+## One line for the HUD: what stands between this people and orbit.
+static func orbit_blocker_text(sim: EcoSim, civ: Dictionary) -> String:
+	if civ.get("orbit_t", -1) >= 0: return "In orbit since tick %d" % int(civ["orbit_t"])
+	var rank: int = int(civ.get("power_rank", 999))
+	if int(civ.get("era", 0)) < 5: return "Orbit: reach the %s age first (now %s)" % [ERA_NAMES[5], ERA_NAMES[int(civ.get("era", 0))]]
+	var know: Dictionary = civ.get("know", {})
+	for need in ["launcher"]:
+		if not know.has(need): return "Orbit: invent a launcher (needs %s)" % ", ".join(Invention.PREREQ["launcher"].filter(func(f): return not know.has(f)))
+	if _count(civ, "port") < 1: return "Orbit: build a spaceport"
+	if rank > sim.power_leaders and sim.hegemon != civ.get("id", -1): return "Orbit: rank %d of the world powers; must be top %d" % [rank, sim.power_leaders]
+	if float(civ.get("unrest", 0.0)) >= 0.9: return "Orbit: unrest at home stalls the programme"
+	if float(civ.get("wealth", 0.0)) < 10.0: return "Orbit: the treasury cannot fund a programme"
+	return "Space programme %d%%" % int(100.0 * float(civ.get("space_prog", 0.0)))
+
 ## After the sky is settled: colonies on other bodies (they cost wealth, add dominion, and can be struck by rivals),
 ## then transcendence, the terminal state of a people that has built a mind core and filled its sky.
 static func _sky_arc(sim: EcoSim, civ: Dictionary) -> void:
