@@ -38,6 +38,8 @@ func rebuild() -> Animal3D:
 		Genome.BP.MEDUSA: res = Medusa3D.build(ph)
 		Genome.BP.MOLLUSC: res = Mollusc3D.build(ph)
 		Genome.BP.CRUST: res = Crab3D.build(ph)
+		Genome.BP.BAT: res = Bat3D.build(ph)
+		Genome.BP.WORM: res = Worm3D.build(ph)
 		_: res = Quad3D.build(ph)
 	Loft.quality = 1.0
 	info = res
@@ -73,6 +75,11 @@ func rebuild() -> Animal3D:
 	skel.add_child(mesh_inst)
 	mesh_inst.skin = skin
 	mesh_inst.skeleton = NodePath("..")
+	if res.has("light_pos") and float(ph["glow"]) > 0.2:      # bioluminescence: a real light so glow worms light up their surroundings
+		light_node = OmniLight3D.new()
+		light_node.light_color = res["light_color"]; light_node.omni_range = 1.6; light_node.light_energy = float(ph["glow"]) * 0.6
+		light_node.position = res["light_pos"]
+		add_child(light_node)
 	return self
 
 # ------------------------------------------------------------------ animation
@@ -130,6 +137,12 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 		return
 	if info.get("anim", "quad") == "crab":
 		_animate_crab(dt, spd)
+		return
+	if info.get("anim", "quad") == "bat":
+		_animate_bat(dt, spd)
+		return
+	if info.get("anim", "quad") == "worm":
+		_animate_worm(dt, spd)
 		return
 	if info.get("anim", "quad") != "quad": return
 	t += dt
@@ -437,3 +450,35 @@ func _animate_crab(dt: float, spd: float) -> void:
 		skel.set_bone_pose_rotation(cb + 1, Quaternion(Vector3.UP, side * -0.1 * atk))
 		var snap := (0.5 + 0.5 * sin(t * 7.0 + s * 3.0)) * (atk * 0.6 + 0.12 * idle * smoothstep(0.6, 0.9, sin(t * 0.37 + s)))
 		skel.set_bone_pose_rotation(cb + 2, Quaternion(Vector3.UP, side * -snap * 0.5))
+
+
+## Bat: fast deep wingbeats (down-stroke with the hand folding on the up-stroke), body rocks against the beat, ears swivel; idle = slow breathing.
+func _animate_bat(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 5.0, 0.0, 1.0))
+	gait_phase += dt * (7.0 + 9.0 * speed)
+	var q := Bat3D
+	var beat := sin(gait_phase)
+	var amp := 0.3 + 0.28 * speed
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0, 0.025 * beat * (0.5 + speed) + 0.004 * sin(t * 1.3), 0))
+	skel.set_bone_pose_rotation(q.B_BODY, Quaternion(Vector3.BACK, -0.1 * beat * speed - 0.15 * speed))
+	skel.set_bone_pose_rotation(q.B_HEAD, Quaternion(Vector3.UP, 0.3 * sin(t * 0.9) * (1.0 - speed)) * Quaternion(Vector3.BACK, 0.08 * beat * speed))
+	for sd in [-1, 1]:
+		var wb: int = q.B_WL if sd < 0 else q.B_WR
+		skel.set_bone_pose_rotation(wb, Quaternion(Vector3.RIGHT, sd * beat * amp))
+		skel.set_bone_pose_rotation(wb + 1, Quaternion(Vector3.RIGHT, sd * beat * amp * 0.55) * Quaternion(Vector3.UP, sd * 0.1))
+		var up := maxf(-beat, 0.0)       # hand folds in during the up-stroke
+		skel.set_bone_pose_rotation(wb + 2, Quaternion(Vector3.RIGHT, sd * (beat * amp * 0.4 + 0.5 * up)) * Quaternion(Vector3.UP, sd * 0.35 * up))
+
+## Glow worm: peristaltic crawl (a wave of bending travelling tail-to-head), light pulses slowly, brighter when disturbed.
+var light_node: OmniLight3D = null
+func _animate_worm(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 5.0, 0.0, 1.0))
+	gait_phase += dt * (2.0 + 4.0 * speed)
+	var q := Worm3D
+	for i in q.N_SEG:
+		var w := 0.08 + 0.22 * speed
+		skel.set_bone_pose_rotation(q.B_SEG0 + i, Quaternion(Vector3.UP, w * sin(gait_phase - i * 0.8)) * Quaternion(Vector3.BACK, 0.05 * sin(gait_phase * 2.0 - i * 1.1) * speed))
+	if light_node and is_instance_valid(light_node):
+		light_node.light_energy = float(ph["glow"]) * (0.45 + 0.35 * sin(t * 1.7)) * (1.0 + 0.5 * speed)
