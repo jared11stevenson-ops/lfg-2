@@ -43,6 +43,8 @@ static func shelter_style(caps: Dictionary, bp: int) -> String:
 
 const COSTS := {"shelter": 8.0, "store": 6.0, "farm": 9.0, "water_work": 18.0, "road": 5.0, "defense": 12.0, "workshop": 14.0, "monument": 30.0}
 
+const RUIN_LIFE := 400
+
 static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 	var sp: int = deme["sp"]
 	# a deme near a living civ of its own species joins it (one culture spreads; it does not re-found itself)
@@ -202,12 +204,20 @@ static func _place(sim: EcoSim, civ: Dictionary, r: int, style: String) -> Vecto
 
 static func _decay(sim: EcoSim, civ: Dictionary) -> void:
 	var care := 1.0 if civ["pop"] > 20 else 0.4
+	var keep: Array = []
 	for s in civ["structures"]:
 		s["age"] += 1
+		if s["state"] == "ruin":
+			# ruins weather away: a landmark for a few centuries, not forever (keeps the world and the save file bounded)
+			if not s.has("ruin_t"): s["ruin_t"] = sim.tick
+			if sim.tick - int(s["ruin_t"]) > RUIN_LIFE: continue
+			keep.append(s); continue
+		keep.append(s)
 		if s["state"] != "alive": continue
 		var rate: float = 0.004 * (1.4 if s["layer"] == "elevated" else 1.0) * (1.0 + (1.0 - civ["caps"]["reinforce"]) * 0.5)
 		s["hp"] -= rate * (1.0 - 0.7 * care * minf(civ["bp_pts"] / 10.0 + 0.3, 1.0))
-		if s["hp"] <= 0.0: s["state"] = "ruin"; s["hp"] = 0.4
+		if s["hp"] <= 0.0: s["state"] = "ruin"; s["hp"] = 0.4; s["ruin_t"] = sim.tick
+	civ["structures"] = keep
 
 static func _effects(sim: EcoSim, civ: Dictionary) -> void:
 	for s in civ["structures"]:
@@ -269,6 +279,8 @@ static func interact(sim: EcoSim) -> void:
 					if absi(ra % EcoSim.RW - rb % EcoSim.RW) <= 2 and absi(ra / EcoSim.RW - rb / EcoSim.RW) <= 2: close = true
 			if not close: continue
 			var rel: float = float(a["rel"].get(b["id"], 0.0))
+			if not a["rel"].has(b["id"]) and a["sp"] == b["sp"]: rel = 0.5          # same species: kin start friendly
+			rel *= 0.97                                                              # grudges and friendships fade without new events
 			# trade: complementary knowledge or materials drifts relations up and spreads techniques
 			var gain := false
 			for fn in b["know"]:
@@ -280,11 +292,15 @@ static func interact(sim: EcoSim) -> void:
 						sim.events.append({"tick": sim.tick, "type": "trade", "text": "%s learn the %s from %s" % [a["name"], b["know"][fn]["name"], b["name"]], "sp": a["sp"], "region": a["home"]})
 			if gain: rel += 0.1
 			a["rel"][b["id"]] = clampf(rel, -2.0, 2.0)
-			b["rel"][a["id"]] = clampf(float(b["rel"].get(a["id"], 0.0)), -2.0, 2.0)
-			# war when hostile
-			if float(a["rel"][b["id"]]) < -0.7 and sim.rng.randf() < 0.1:
+			b["rel"][a["id"]] = clampf(float(b["rel"].get(a["id"], 0.0)) * 0.97, -2.0, 2.0)
+			# war when hostile, with exhaustion: a pair that just fought rests for a generation
+			var last: int = int(a.get("war_t_" + str(b["id"]), -999))
+			if sim.tick - last < 30: continue
+			if float(a["rel"][b["id"]]) < -0.7 and sim.rng.randf() < 0.06:
+				a["war_t_" + str(b["id"])] = sim.tick; b["war_t_" + str(a["id"])] = sim.tick
 				_raid(sim, a, b)
-			elif float(b["rel"][a["id"]]) < -0.7 and sim.rng.randf() < 0.1:
+			elif float(b["rel"][a["id"]]) < -0.7 and sim.rng.randf() < 0.06:
+				a["war_t_" + str(b["id"])] = sim.tick; b["war_t_" + str(a["id"])] = sim.tick
 				_raid(sim, b, a)
 
 static func _raid(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
