@@ -54,3 +54,16 @@ func test_bonus_grows_with_era_through_the_ladder() -> void:
 func test_peaceful_peoples_never_open_wars() -> void:
 	for id in ["hare", "frog", "toad", "minnow", "moonjelly", "mossnail", "nightbat"]:
 		check(Society.PROFILES[id]["war"] in ["avoid", "withdraw", "reciprocal"], "%s does not wage wars of aggression" % id)
+
+func test_new_lineages_have_real_world_grounded_societies() -> void:
+	for id in ["seahorse", "oarfish", "snapper", "porcupine"]:
+		check(Society.PROFILES.has(id) and Archetypes.by_id(id).size() > 0, "%s exists with a society" % id)
+	check(Society.PROFILES["seahorse"]["gov"] == "pair" and Society.PROFILES["seahorse"]["war"] == "avoid", "seahorses bond in pairs and avoid war")
+	check(Society.PROFILES["porcupine"]["war"] == "withdraw" and Society.PROFILES["porcupine"]["bonus"]["def"] > 1.4, "porcupines defend rather than attack")
+	check(Society.PROFILES["snapper"]["bonus"]["def"] >= 1.4 and Society.PROFILES["snapper"]["growth"] == "hold", "snapping turtles hold ambush territories")
+	var ph := Phenotype.build(Archetypes.make_genome(Archetypes.by_id("porcupine"), RandomNumberGenerator.new(), 0.0), Genome.BP.QUAD)
+	check(ph["quills"] > 0.5, "the porcupine genome expresses quills (%.2f)" % ph["quills"])
+	var ph2 := Phenotype.build(Archetypes.make_genome(Archetypes.by_id("vole"), RandomNumberGenerator.new(), 0.0), Genome.BP.QUAD)
+	check(ph2["quills"] == 0.0, "a vole has none")
+	var oar := Phenotype.build(Archetypes.make_genome(Archetypes.by_id("oarfish"), RandomNumberGenerator.new(), 0.0), Genome.BP.FISH)
+	check(oar["stretch"] > 2.5, "oarfish are ribbons (stretch %.2f)" % oar["stretch"])

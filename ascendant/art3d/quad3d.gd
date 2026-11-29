@@ -320,6 +320,21 @@ static func build(ph: Dictionary) -> Dictionary:
 			for c in 3:
 				var off := (c - 1) * lr * 0.62
 				m.add([toe + Vector3(-0.004, 0.003, off), toe + Vector3(cl * 0.9, 0.0, off * 1.2)], [Vector2(lr * 0.2, lr * 0.16), Vector2(lr * 0.02, lr * 0.02)], _paint(ph, "claw"), 6, [], [], Vector3.UP, _bf_const(lb + 2))
+	# ---------------------------------------------------------------- quills (porcupine and any mammal lineage whose armour evolves high)
+	var qk: float = ph["quills"]
+	if qk > 0.25 and Loft.quality >= 0.5:
+		var nq := int((24 + 26 * qk) * (1.0 if Loft.quality >= 0.9 else 0.5))
+		var qrng := RandomNumberGenerator.new(); qrng.seed = int(ph.get("seed", 1)) * 7919 + 13
+		for i in nq:
+			var f := 0.12 + 0.88 * float(i) / (nq - 1)
+			var x := lerpf(TX0, TX1, f)
+			var zz := qrng.randf_range(-1.0, 1.0)
+			var y0 := H + bh * (0.85 + 0.15 * sin(f * PI)) * sqrt(maxf(1.0 - zz * zz, 0.15)) + bh * 0.1 * f
+			var base := Vector3(x, y0, zz * W * 0.8)
+			var dir := Vector3(-0.55 - 0.2 * qrng.randf(), 0.9, zz * 0.9).normalized()
+			var ql: float = (0.07 + 0.07 * qk) * qrng.randf_range(0.75, 1.2)
+			var qb: int = B_SP0 if x < -0.1 * st else (B_SP1 if x < 0.08 else B_SP2)
+			m.add([base - dir * 0.01, base + dir * ql * 0.55, base + dir * ql], [Vector2(0.007, 0.007), Vector2(0.005, 0.005), Vector2(0.0012, 0.0012)], _paint(ph, "claw"), 5, [], [], Vector3.UP, _bf_const(qb))
 	# ---------------------------------------------------------------- tail
 	var tl: float = clampf(ph["tail_len"] / L, 0.08, 0.9)
 	var rump := Vector3(TX0 + 0.03, H + bh * 0.02, 0)

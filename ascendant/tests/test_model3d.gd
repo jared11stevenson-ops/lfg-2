@@ -90,7 +90,7 @@ func test_frog_valid_and_rig_consistent() -> void:
 func test_rig_bone_indices_in_range() -> void:
 	# every skinned vertex must reference an existing bone, or the engine silently collapses geometry
 	var rng := RandomNumberGenerator.new(); rng.seed = 12
-	for bp in [Genome.BP.QUAD, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT, Genome.BP.MEDUSA, Genome.BP.MOLLUSC, Genome.BP.CRUST, Genome.BP.BAT, Genome.BP.WORM]:
+	for bp in [Genome.BP.QUAD, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT, Genome.BP.MEDUSA, Genome.BP.MOLLUSC, Genome.BP.CRUST, Genome.BP.BAT, Genome.BP.WORM, Genome.BP.SEAHORSE, Genome.BP.TURTLE]:
 		var ph := Phenotype.build(Genome.random_for(bp, rng), bp); ph["seed"] = 9
 		var res: Dictionary = Quad3D.build(ph)
 		match bp:
@@ -104,6 +104,8 @@ func test_rig_bone_indices_in_range() -> void:
 			Genome.BP.CRUST: res = Crab3D.build(ph)
 			Genome.BP.BAT: res = Bat3D.build(ph)
 			Genome.BP.WORM: res = Worm3D.build(ph)
+			Genome.BP.SEAHORSE: res = Seahorse3D.build(ph)
+			Genome.BP.TURTLE: res = Turtle3D.build(ph)
 		var nb: int = res["names"].size()
 		for si in (res["mesh"] as ArrayMesh).get_surface_count():
 			var arr := (res["mesh"] as ArrayMesh).surface_get_arrays(si)
@@ -131,7 +133,7 @@ func test_spider_and_insect_valid_deterministic_bounded() -> void:
 func test_no_mesh_tearing_under_animation() -> void:
 	# CPU-skin through run/walk/idle poses; max ABSOLUTE edge-length change (body length = 1.0) must stay under the limit.
 	# (Ratios are not used: tiny blend-zone edges make ratios meaningless. See docs/MODELS3D.md.)
-	var limits := {"hare": 0.07, "stoat": 0.075, "mole": 0.045, "rook": 0.02, "pike": 0.015, "frog": 0.03, "weaver": 0.02, "ant": 0.035, "moonjelly": 0.06, "mossnail": 0.02, "abysscrab": 0.025, "nightbat": 0.06, "glowworm": 0.05}
+	var limits := {"hare": 0.07, "stoat": 0.075, "mole": 0.045, "rook": 0.02, "pike": 0.015, "frog": 0.03, "weaver": 0.02, "ant": 0.035, "moonjelly": 0.06, "mossnail": 0.02, "abysscrab": 0.025, "nightbat": 0.06, "glowworm": 0.05, "seahorse": 0.06, "snapper": 0.06, "porcupine": 0.075, "oarfish": 0.03}
 	var rng := RandomNumberGenerator.new(); rng.seed = 31
 	for id in limits:
 		var arch := Archetypes.by_id(id)
@@ -165,7 +167,7 @@ func test_no_mesh_tearing_under_animation() -> void:
 func test_bone_parents_precede_children() -> void:
 	# Godot's Skeleton3D.set_bone_parent requires parent index < bone index (study notes, Part 3).
 	var rng := RandomNumberGenerator.new(); rng.seed = 77
-	for bp in [Genome.BP.QUAD, Genome.BP.REPTILE, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT, Genome.BP.MEDUSA, Genome.BP.MOLLUSC, Genome.BP.CRUST, Genome.BP.BAT, Genome.BP.WORM]:
+	for bp in [Genome.BP.QUAD, Genome.BP.REPTILE, Genome.BP.AVIAN, Genome.BP.FISH, Genome.BP.AMPHIB, Genome.BP.ARACH, Genome.BP.INSECT, Genome.BP.MEDUSA, Genome.BP.MOLLUSC, Genome.BP.CRUST, Genome.BP.BAT, Genome.BP.WORM, Genome.BP.SEAHORSE, Genome.BP.TURTLE]:
 		var ph := Phenotype.build(Genome.random_for(bp, rng), bp); ph["seed"] = 4
 		var an := Animal3D.new()
 		an.ph = ph; an.rebuild()
@@ -223,7 +225,7 @@ func _rest_global(skel: Skeleton3D, i: int) -> Transform3D:
 func test_new_bodyplans_valid_deterministic_and_in_budget() -> void:
 	# jellyfish, snail and deep-sea crab: valid meshes, deterministic, bounded triangle budget, validated phenotype
 	var rng := RandomNumberGenerator.new(); rng.seed = 808
-	for id in ["moonjelly", "mossnail", "abysscrab", "nightbat", "glowworm"]:
+	for id in ["moonjelly", "mossnail", "abysscrab", "nightbat", "glowworm", "seahorse", "snapper"]:
 		var arch := Archetypes.by_id(id)
 		for i in 25:
 			var g := Archetypes.make_genome(arch, rng, 0.08)
@@ -236,6 +238,8 @@ func test_new_bodyplans_valid_deterministic_and_in_budget() -> void:
 				Genome.BP.CRUST: a = Crab3D.build(ph)
 				Genome.BP.BAT: a = Bat3D.build(ph)
 				Genome.BP.WORM: a = Worm3D.build(ph)
+				Genome.BP.SEAHORSE: a = Seahorse3D.build(ph)
+				Genome.BP.TURTLE: a = Turtle3D.build(ph)
 			var b: Dictionary = {}
 			match arch["bp"]:
 				Genome.BP.MEDUSA: b = Medusa3D.build(ph)
@@ -243,6 +247,8 @@ func test_new_bodyplans_valid_deterministic_and_in_budget() -> void:
 				Genome.BP.CRUST: b = Crab3D.build(ph)
 				Genome.BP.BAT: b = Bat3D.build(ph)
 				Genome.BP.WORM: b = Worm3D.build(ph)
+				Genome.BP.SEAHORSE: b = Seahorse3D.build(ph)
+				Genome.BP.TURTLE: b = Turtle3D.build(ph)
 			assert_eq(_hash(a["mesh"]), _hash(b["mesh"]), "%s deterministic" % id)
 			check(a["errors"].is_empty(), "%s valid %s" % [id, str(a["errors"])])
 			check(a["tris"] <= 12000, "%s tris %d over budget" % [id, a["tris"]])

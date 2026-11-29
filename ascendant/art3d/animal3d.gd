@@ -40,6 +40,8 @@ func rebuild() -> Animal3D:
 		Genome.BP.CRUST: res = Crab3D.build(ph)
 		Genome.BP.BAT: res = Bat3D.build(ph)
 		Genome.BP.WORM: res = Worm3D.build(ph)
+		Genome.BP.SEAHORSE: res = Seahorse3D.build(ph)
+		Genome.BP.TURTLE: res = Turtle3D.build(ph)
 		_: res = Quad3D.build(ph)
 	Loft.quality = 1.0
 	info = res
@@ -58,6 +60,8 @@ func rebuild() -> Animal3D:
 		var pp: Vector3 = Vector3.ZERO if parent[i] < 0 else (rest[parent[i]] if rest[parent[i]] is Vector3 else Vector3.ZERO)
 		skel.set_bone_rest(i, Transform3D(Basis(), rp - pp))
 	skel.reset_bone_poses()
+	if res.has("scale"):
+		skel.scale = Vector3.ONE * float(res["scale"]); model_height *= float(res["scale"])      # builders for tall bodies (seahorse) normalise to the common scale here
 	add_child(skel)
 	var skin := Skin.new()
 	for i in names.size():
@@ -143,6 +147,12 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 		return
 	if info.get("anim", "quad") == "worm":
 		_animate_worm(dt, spd)
+		return
+	if info.get("anim", "quad") == "seahorse":
+		_animate_seahorse(dt, spd)
+		return
+	if info.get("anim", "quad") == "turtle":
+		_animate_turtle(dt, spd)
 		return
 	if info.get("anim", "quad") != "quad": return
 	t += dt
@@ -482,3 +492,49 @@ func _animate_worm(dt: float, spd: float) -> void:
 		skel.set_bone_pose_rotation(q.B_SEG0 + i, Quaternion(Vector3.UP, w * sin(gait_phase - i * 0.8)) * Quaternion(Vector3.BACK, 0.05 * sin(gait_phase * 2.0 - i * 1.1) * speed))
 	if light_node and is_instance_valid(light_node):
 		light_node.light_energy = float(ph["glow"]) * (0.45 + 0.35 * sin(t * 1.7)) * (1.0 + 0.5 * speed)
+
+
+## Seahorse: upright and nearly still; the dorsal fin ripples at high frequency, the trunk sways gently, the tail curls and uncurls
+## (gripping a holdfast at rest, trailing straighter when it moves), the head pitches to track.
+func _animate_seahorse(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 5.0, 0.0, 1.0))
+	var q := Seahorse3D
+	gait_phase += dt * (12.0 + 18.0 * speed)
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0, 0.012 * sin(t * 1.2) + 0.01 * speed, 0))
+	skel.set_bone_pose_rotation(q.B_TRUNK, Quaternion(Vector3.BACK, 0.05 * sin(t * 0.9) - 0.12 * speed) * Quaternion(Vector3.UP, 0.05 * sin(t * 0.6)))
+	skel.set_bone_pose_rotation(q.B_HEAD, Quaternion(Vector3.BACK, 0.1 * sin(t * 1.3 + 1.0) + 0.2 * speed) * Quaternion(Vector3.UP, 0.25 * sin(t * 0.5) * (1.0 - speed)))
+	var uncurl := 0.35 * speed
+	for k in 3:
+		skel.set_bone_pose_rotation(q.B_T0 + k, Quaternion(Vector3.BACK, (0.35 - uncurl) * (1.0 + 0.2 * sin(t * 0.7 + k)) * (1.0 if k == 0 else 1.15)))
+	skel.set_bone_pose_rotation(q.B_FIN, Quaternion(Vector3.UP, 0.18 * sin(gait_phase)))
+
+## Snapping turtle: slow crawl (planted most of the cycle), head sways; idle = mouth gaping with the tongue lure wriggling; attack = snap.
+func _animate_turtle(dt: float, spd: float) -> void:
+	t += dt
+	speed = lerpf(speed, spd, clampf(dt * 5.0, 0.0, 1.0))
+	gait_phase += dt * (1.4 + 3.0 * speed) * (1.0 if speed > 0.02 else 0.0)
+	attack_t = maxf(attack_t - dt * 2.5, 0.0)
+	var q := Turtle3D
+	var atk := sin((1.0 - attack_t) * PI) if attack_t > 0.0 else 0.0
+	var idle := 1.0 - smoothstep(0.0, 0.2, speed)
+	skel.set_bone_pose_rotation(q.B_BODY, Quaternion(Vector3.UP, 0.04 * sin(gait_phase) * speed) * Quaternion(Vector3.RIGHT, 0.02 * sin(gait_phase * 2.0) * speed))
+	skel.set_bone_pose_position(q.B_ROOT, skel.get_bone_rest(q.B_ROOT).origin + Vector3(0, 0.004 * absf(sin(gait_phase)) * speed, 0))
+	skel.set_bone_pose_rotation(q.B_HEAD, Quaternion(Vector3.UP, 0.25 * sin(t * 0.4) * idle + 0.06 * sin(gait_phase) * speed) * Quaternion(Vector3.BACK, 0.05 * sin(t * 0.9) - 0.3 * atk))
+	var gape := (0.5 + 0.5 * sin(t * 0.7)) * 0.45 * idle + 0.7 * atk
+	skel.set_bone_pose_rotation(q.B_JAW, Quaternion(Vector3.BACK, -gape + 0.9 * atk * (1.0 - atk)))
+	skel.set_bone_pose_rotation(q.B_TONGUE, Quaternion(Vector3.UP, 0.7 * sin(t * 9.0)) * Quaternion(Vector3.BACK, 0.25 * sin(t * 7.0 + 1.0)))
+	skel.set_bone_pose_scale(q.B_TONGUE, Vector3(1.0 + 0.4 * gape, 1.0, 1.0))
+	const DUTY := 0.8
+	for k in 4:
+		var side := 1 if (k % 2 == 0) else -1
+		var cyc := fposmod(gait_phase / TAU + (0.0 if k in [0, 3] else 0.5), 1.0)
+		var swing := 0.0; var lift := 0.0
+		if cyc < DUTY: swing = lerpf(0.4, -0.4, cyc / DUTY)
+		else:
+			var e := (cyc - DUTY) / (1.0 - DUTY)
+			swing = lerpf(-0.4, 0.4, e * e * (3.0 - 2.0 * e)); lift = sin(e * PI)
+		skel.set_bone_pose_rotation(q.B_LEG0 + 2 * k, Quaternion(Vector3.UP, swing * speed) * Quaternion(Vector3.FORWARD * float(side), 0.0))
+		skel.set_bone_pose_rotation(q.B_LEG0 + 2 * k + 1, Quaternion(Vector3.FORWARD * float(side), -0.5 * lift * speed))
+	skel.set_bone_pose_rotation(q.B_TAIL0, Quaternion(Vector3.UP, 0.2 * sin(gait_phase - 1.0) * (0.3 + speed) + 0.05 * sin(t * 0.8)))
+	skel.set_bone_pose_rotation(q.B_TAIL1, Quaternion(Vector3.UP, 0.25 * sin(gait_phase - 2.0) * (0.3 + speed)))
