@@ -60,12 +60,25 @@ const PROCESSED := {
 	"metamaterial":{"era": 6, "path": "any", "hard": 0.95, "flex": 0.4, "dens": 0.1, "sharp": 0.4, "tens": 1.0, "insul": 0.9, "buoy": 0.7, "water": 1.0, "stick": 0.0, "brit": 0.0, "cond": 0.6},
 }
 
-## Processed materials a civilisation of this era and technological route can make.
-static func processed_for(era: int, path: String) -> Array:
+## Land resources each route needs within reach of the people (geography decides who can advance):
+## thermal: fuel (forest) + ore (hills); hydraulic: water + mineral stock (hills or seabed); subterranean: ore + deep rock;
+## biological: fertile soil for its secretions; aerial: plant fibre; "any" materials need nothing special (by then they are synthesised).
+const ROUTE_NEEDS := {"thermal": ["fuel", "ore"], "hydraulic": ["water", "ore"], "subterranean": ["ore", "deep"], "biological": ["soil"], "aerial": ["fiber"]}
+## Specific materials can add to the route's needs.
+const EXTRA_NEEDS := {"brick": ["clay"], "lime_cement": ["lime"], "glass": ["sand"]}
+
+## Processed materials a civilisation of this era and technological route can make, given the resources `have` (a set of tags) it can reach.
+static func processed_for(era: int, path: String, have: Dictionary = {}) -> Array:
 	var out := []
 	for k in PROCESSED:
 		var m: Dictionary = PROCESSED[k]
-		if int(m["era"]) <= era and (m["path"] == "any" or m["path"] == path): out.append(k)
+		if int(m["era"]) > era or not (m["path"] == "any" or m["path"] == path): continue
+		if m["path"] != "any" and not have.is_empty():
+			var ok := true
+			for need in ROUTE_NEEDS.get(m["path"], []) + EXTRA_NEEDS.get(k, []):
+				if not have.has(need): ok = false; break
+			if not ok: continue
+		out.append(k)
 	return out
 
 ## Which raw materials can this species+region supply? (biology gates materials: only silk-makers have silk)

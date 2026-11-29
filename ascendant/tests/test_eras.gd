@@ -63,3 +63,20 @@ func test_every_civ_has_an_ambition_path_and_era() -> void:
 	check(sim.civs.size() > 0, "a civilisation emerged")
 	for c in sim.civs:
 		check(c["ambition"] in Civ.AMBITIONS and c["path"] != "" and c["era"] >= 0 and c["era"] < Civ.ERA_NAMES.size(), "civ %s has ambition/path/era" % c["name"])
+
+func test_geography_gates_processed_materials() -> void:
+	var flat := {"soil": true, "fiber": true}                                   # plains: no fuel, no ore
+	var hills := {"fuel": true, "ore": true, "deep": true, "clay": true, "lime": true, "sand": true, "water": true}
+	check(not ("bronze" in Materials.processed_for(2, "thermal", flat)) and "bronze" in Materials.processed_for(2, "thermal", hills), "bronze needs forest fuel and hill ore")
+	check(not ("cast_copper" in Materials.processed_for(2, "subterranean", flat)) and "cast_copper" in Materials.processed_for(2, "subterranean", hills), "deep metals need rock")
+	check("lacquer" in Materials.processed_for(2, "biological", flat), "biological materials need only soil, so a plains people can still advance")
+	check("steel" in Materials.processed_for(3, "thermal", hills) and not ("brick" in Materials.processed_for(2, "thermal", {"fuel": true, "ore": true})), "brick also needs clay")
+	check("polymer" in Materials.processed_for(4, "any", {}), "late-era synthetic materials need no local resource")
+	var sim := EcoSim.new(); sim.generate(3)
+	var have := {}
+	var found_deep := false
+	for r in sim.pops.size():
+		var h := {}
+		Civ.region_resources(sim, r, h)
+		if sim.water[r] > 0.7: check(h.has("ore") and h.has("deep"), "seabed offers ore and deep rock to aquatic peoples"); found_deep = true; break
+	check(found_deep, "the world has deep water to test")

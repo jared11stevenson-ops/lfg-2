@@ -260,6 +260,23 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 	else: _effects(sim, civ)
 	var _t := Time.get_ticks_usec(); _expand(sim, civ, fedm); if profiling: _tm("expand", _t)
 
+## Resource tags a region offers (see Materials.ROUTE_NEEDS). Seabed counts as ore/deep rock/minerals for peoples that live under water.
+static func region_resources(sim: EcoSim, r: int, have: Dictionary) -> void:
+	if sim.trees[r] > 0.25: have["fuel"] = true; have["fiber"] = true
+	if sim.elev[r] > 0.5: have["ore"] = true
+	if sim.elev[r] > 0.65: have["deep"] = true
+	if sim.water[r] > 0.2 and sim.water[r] < 0.98: have["water"] = true; have["clay"] = true
+	if sim.water[r] > 0.6: have["ore"] = true; have["deep"] = true; have["lime"] = true       # seabed nodules, shell limestone
+	if sim.elev[r] > 0.5: have["lime"] = true
+	if sim.fert[r] > 0.4: have["soil"] = true
+	if sim.water[r] > 0.2 or sim.moist[r] < 0.35: have["sand"] = true
+	if sim.moist[r] > 0.3 and sim.trees[r] > 0.1: have["fiber"] = true
+
+static func civ_resources(sim: EcoSim, civ: Dictionary) -> Dictionary:
+	var have := {}
+	for r in civ["regions"]: region_resources(sim, r, have)
+	return have
+
 static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	var g: PackedFloat32Array = civ["g"]
 	var era: int = civ["era"]
@@ -269,7 +286,7 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	if sim.rng.randf() > rate: return
 	var r: int = civ["regions"][sim.rng.randi() % civ["regions"].size()]
 	var pool := Materials.available(sim.water[r], sim.trees[r], sim.elev[r], sim.soil[r], g[Genome.I_SECRETE], sim.temp[r] > 0.65 and sim.moist[r] < 0.3)
-	pool.append_array(Materials.processed_for(era, civ["path"]))
+	pool.append_array(Materials.processed_for(era, civ["path"], civ_resources(sim, civ)))
 	# which problem to attack: only functions of the reached era or earlier, leaning to the newest and to the people's ambition
 	var allowed: Array = []
 	for f in Invention.FUNCS:
