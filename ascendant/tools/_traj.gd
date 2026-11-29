@@ -2,10 +2,10 @@ extends SceneTree
 func _initialize():
 	var sim := EcoSim.new()
 	sim.generate(1)
-	var marks := [0, 2, 5, 10, 20, 40, 80, 160]
-	var names := ["Meadow Vole", "Dune Hare", "Ember Stoat", "Marsh Frog", "Glass Minnow", "Moss Pike", "Ash Rook", "Sun Kestrel", "Velvet Mole"]
+	var marks := [0, 5, 20, 40, 80, 160, 280]
+	var names := ["Moss Snail", "Lantern Worm", "Dusk Bat", "Moon Jelly", "Abyss Crab", "Meadow Vole", "Dew Weaver", "Quarry Ant", "Ember Stoat"]
 	print("tick   " + "  ".join(names.map(func(n): return n.substr(0, 8))))
-	for t in 161:
+	for t in 281:
 		if t in marks:
 			var tot := {}
 			for r in sim.pops.size():

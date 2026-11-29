@@ -96,7 +96,7 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 			for c in good:
 				_add_deme(c[2], sid, maxf(14.0, (30.0 + rng.randf() * 40.0) * 0.15) if a["bp"] != 3 else 400.0, Archetypes.make_genome(a, rng, 0.03))
 				placed += 1
-			tries = 9999
+			tries = 9999 if placed > 0 else 0       # nothing catchable anywhere (e.g. a worm too small for any prey deme): it lives on the soil-fauna pool, so seed it normally
 		while placed < want and tries < 600:
 			tries += 1
 			var r := rng.randi() % n
