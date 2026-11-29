@@ -774,9 +774,10 @@ static func _unrest_step(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	u -= 0.008
 	civ["unrest"] = clampf(u, 0.0, 2.0)
 	if civ["unrest"] >= 1.5 and civ["regions"].size() >= 4 and sim.tick - int(civ.get("last_schism", -999)) > 120 and sim.rng.randf() < 0.05:
-		var live := 0
-		for c in sim.civs: if c["collapsed"] < 0: live += 1
-		if live < MAX_LIVE_CIVS: _schism(sim, civ)
+		# the world has room for only so many peoples, but an empire stretched to twice what its governance can hold breaks regardless
+		# (otherwise the cap protects the very giants that should fall: a 82-region ant empire at maximum unrest held for 400 years)
+		var overstretched: bool = float(civ["regions"].size()) >= 2.0 * limit
+		if sim.live_civs < MAX_LIVE_CIVS or overstretched: _schism(sim, civ)
 
 ## Civil war: the far half of an overstretched culture breaks away as a new civilisation (same people, same knowledge, bitter feud).
 static func _schism(sim: EcoSim, civ: Dictionary) -> void:

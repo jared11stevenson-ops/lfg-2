@@ -149,3 +149,22 @@ func test_a_fallen_people_can_rise_again_remembering_less() -> void:
 	check(sim.heritage[sp]["know"].has("cut") and sim.heritage[sp]["know"].has("engine") and not sim.heritage[sp]["know"].has("circuit"), "they keep the older crafts, not the latest")
 	var again := Civ.found(sim, best, br)
 	check(again["era"] == 3 and again["know"].has("engine") and not sim.heritage.has(sp), "the new culture starts from that heritage, which is then used up")
+
+func test_overstretched_empire_breaks_even_when_the_world_is_full() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "ant": sp = s["id"]; break
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	var regs: Array = []
+	for k in 40: regs.append(br + k)
+	civ["regions"] = regs; civ["unrest"] = 2.0
+	sim.live_civs = 200          # far past the cap on living peoples
+	var before := sim.civs.size()
+	for t in 300:
+		sim.tick += 1
+		Civ._unrest_step(sim, civ, 0.9)
+		if sim.civs.size() > before: break
+	check(sim.civs.size() > before, "an empire stretched far beyond its governance fragments even in a full world")
