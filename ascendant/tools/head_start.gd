@@ -18,9 +18,17 @@ func _initialize():
 	for r in sim.pops.size():
 		for d in sim.pops[r]:
 			if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
+	# a people with a 300-year lead is not a handful of animals: give every deme of the lineage a settled population to start from
+	for r in sim.pops.size():
+		for d in sim.pops[r]:
+			if d["sp"] == sp: d["n"] = maxf(d["n"], 250.0)
+	bn = maxf(bn, 250.0)
 	var civ := Civ.found(sim, best, br)
 	print("t0  founding %s: %s  (ambition %s, path %s, society %s) in region %d, deme n=%.0f" % [args["species"], civ["name"], civ["ambition"], civ["path"], civ["society"], br, bn])
 	print("    genes: manip %.2f plan %.2f curio %.2f learn %.2f comm %.2f coop %.2f secrete %.2f social %.2f" % [Genome.get_g(best["g"], "c_manip"), Genome.get_g(best["g"], "c_plan"), Genome.get_g(best["g"], "c_curio"), Genome.get_g(best["g"], "c_learn"), Genome.get_g(best["g"], "c_comm"), Genome.get_g(best["g"], "c_coop"), Genome.get_g(best["g"], "secrete"), Genome.get_g(best["g"], "social")])
+	for r in sim.pops.size():
+		for d in sim.pops[r]:
+			if d["sp"] == sp and d["civ"] < 0 and absi(r % EcoSim.RW - br % EcoSim.RW) <= 2 and absi(r / EcoSim.RW - br / EcoSim.RW) <= 2: civ["regions"].append(r)      # the lineage's neighbouring demes join the culture
 	var my_id: int = civ["id"]
 	print("head start: the other species first wake at about tick %d; this one at 0 (%d years earlier than the world's first dawn is expected)" % [head_ticks / 4, head_ticks / 4])
 	for t in total:
