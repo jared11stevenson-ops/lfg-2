@@ -24,6 +24,8 @@ var events: Array = []           # {tick,type,text,sp,region}
 var stats_hist: Array = []
 var sapient_events: Array = []
 var debug_name := ""
+var hegemon := -1                 # civ id holding world hegemony, or -1
+var _hab_count := -1
 var civs: Array = []
 var last_global_split := -99
 var stab := PackedFloat32Array()
@@ -67,7 +69,7 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 		stab[i] = 1.0
 	pops.clear()
 	for i in n: pops.append([])
-	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0
+	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0; hegemon = -1; _hab_count = -1
 	# seed founders into suitable regions
 	# herbivores/omnivores first, predators last: a predator seeded where nothing edible lives starves in ~7 ticks
 	var ordered: Array = founders.duplicate()
@@ -162,6 +164,7 @@ func step() -> void:
 	_migrate()
 	for c in civs: Civ.step(self, c)
 	if tick % 3 == 0: Civ.interact(self)
+	if tick % 8 == 0: Civ.update_dominion(self)
 	if tick % 6 == 0:
 		_speciate()
 	_cull()
@@ -290,6 +293,8 @@ func _step_region(r: int, sphase: float) -> void:
 		var fert := (0.5 + T(g, "fertility") * 1.5) / (0.5 + pow(mass[i], 0.3))
 		# space/territory limit: small bodies pack denser, but no deme grows without bound (food was the only brake before)
 		var cap_n := 500.0 / (sqrt(maxf(mass[i], 0.0001)) + 0.05)
+		var cid: int = d["civ"]
+		if cid >= 0 and cid < civs.size(): cap_n *= 1.0 + 0.35 * int(civs[cid].get("era", 0))      # farms, cities and industry house more of a people
 		var crowd := clampf(nn / cap_n, 0.0, 1.0)
 		var birth := 0.16 * fert * clampf((d["fed"] - 0.45) / 0.4, 0.0, 1.0) * (1.0 - crowd * crowd)
 		# social species reproduce better near conspecific mass; Allee effect for tiny demes
@@ -557,12 +562,12 @@ func _record() -> void:
 # ------------------------------------------------------------------ persistence
 func save_dict() -> Dictionary:
 	return {"v": 1, "seed": seed_, "tick": tick, "rng_state": rng.state, "elev": elev, "moist": moist, "temp": temp, "water": water, "trees": trees, "soil": soil, "fert": fert,
-		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs,
+		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon,
 		"stats": stats_hist, "lgs": last_global_split}
 
 func load_dict(d: Dictionary) -> void:
 	seed_ = d["seed"]; tick = d["tick"]; rng.seed = seed_; rng.state = d["rng_state"]
 	elev = d["elev"]; moist = d["moist"]; temp = d["temp"]; water = d["water"]; trees = d["trees"]; soil = d["soil"]; fert = d["fert"]
 	plant = d["plant"]; plant_k = d["plant_k"]; season_amp = d["season_amp"]; stab = d["stab"]
-	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]
+	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1))
 	stats_hist = d["stats"]; last_global_split = d["lgs"]

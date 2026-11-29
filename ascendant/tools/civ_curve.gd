@@ -15,10 +15,19 @@ func _initialize():
 			for c in sim.civs:
 				if c["collapsed"] < 0: alive += 1
 				else: col += 1
-			print("t%4d  civs founded %3d  alive %3d  collapsed %3d  species alive %d" % [sim.tick, sim.civs.size(), alive, col, _alive_species(sim)])
+			var eras := [0, 0, 0, 0, 0, 0, 0]; var amb := {"economic": 0, "military": 0, "technological": 0}; var top := 0
+			for c in sim.civs:
+				if c["collapsed"] < 0:
+					eras[c["era"]] += 1; amb[c["ambition"]] += 1; top = maxi(top, c["era"])
+			print("t%4d  civs founded %3d  alive %3d  collapsed %3d  species alive %d | alive by era %s  ambitions %s  top era %s  hegemon %s" % [sim.tick, sim.civs.size(), alive, col, _alive_species(sim), str(eras), str(amb), Civ.ERA_NAMES[top], str(sim.hegemon)])
 	var by_sp := {}
 	for c in sim.civs: by_sp[sim.species[c["sp"]]["name"]] = by_sp.get(sim.species[c["sp"]]["name"], 0) + 1
 	print("civs by species: ", by_sp)
+	var paths := {}
+	for c in sim.civs: paths[c["path"]] = paths.get(c["path"], 0) + 1
+	print("tech paths: ", paths)
+	for e in sim.events:
+		if e["type"] in ["hegemony", "era", "conquest", "vassal"] and (e["type"] != "era" or e["text"].contains("Orbital") or e["text"].contains("Ascendant") or e["text"].contains("Electric")): print("  t%d %s" % [e["tick"], e["text"]])
 	quit()
 
 func _alive_species(sim: EcoSim) -> int:
