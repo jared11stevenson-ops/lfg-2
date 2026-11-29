@@ -101,3 +101,12 @@ static func bonus(civ: Dictionary, key: String) -> float:
 static func innovation_for_era(civ: Dictionary, era: int) -> String:
 	var lad: Array = profile(civ)["ladder"]
 	return lad[clampi(era - 1, 0, lad.size() - 1)][0]
+
+
+## Ambition prior per lineage [economic, military, technological]: what a people is inclined to seek before its own traits and land weigh in.
+const AMB := {
+	"ant": [0.15, 0.35, 0.0], "weaver": [0.0, 0.0, 0.35], "glowworm": [0.2, 0.0, 0.1], "rook": [0.1, 0.0, 0.4], "kestrel": [0.0, 0.4, 0.1],
+	"reedgnaw": [0.4, 0.0, 0.15], "mole": [0.0, 0.1, 0.3], "vole": [0.25, 0.0, 0.0], "squirrel": [0.35, 0.0, 0.1], "stoat": [0.0, 0.55, 0.0],
+	"hare": [0.25, 0.0, 0.0], "frog": [0.25, 0.0, 0.1], "toad": [0.0, 0.1, 0.2], "skink": [0.0, 0.25, 0.1], "minnow": [0.3, 0.0, 0.0],
+	"pike": [0.0, 0.4, 0.0], "moonjelly": [0.2, 0.0, 0.1], "mossnail": [0.0, 0.0, 0.35], "abysscrab": [0.1, 0.35, 0.05], "nightbat": [0.35, 0.0, 0.15],
+}

@@ -76,12 +76,13 @@ static func tech_path(g: PackedFloat32Array, bp: int) -> String:
 	return best
 
 ## What this people seeks: economic, military or technological dominion, from body, mind and surroundings.
-static func choose_ambition(sim: EcoSim, g: PackedFloat32Array, bp: int, caps: Dictionary, r: int) -> String:
+static func choose_ambition(sim: EcoSim, g: PackedFloat32Array, bp: int, caps: Dictionary, r: int, soc: String = "") -> String:
 	var T := func(n: String) -> float: return g[Genome.IDX[n]]
 	var mil: float = 0.5 * T.call("aggr") + 0.3 * T.call("strength") + 0.2 * T.call("armor") + 0.15 * T.call("toxin") + (0.2 if T.call("carniv") > 0.6 else 0.0) + 0.3 * (1.0 - sim.fert[r])
 	var eco: float = 0.4 * T.call("c_comm") + 0.35 * T.call("c_coop") + 0.3 * T.call("social") + 0.3 * float(caps["transport"]) + 0.25 * float(caps["cultivate"]) + 0.3 * sim.fert[r]
 	var tec: float = 0.45 * T.call("c_curio") + 0.35 * T.call("c_manip") + 0.3 * T.call("c_plan") + 0.2 * T.call("c_learn") + 0.15 * absf(sim.elev[r] - 0.5)
-	var scores := {"military": mil / 1.65, "economic": eco / 1.9, "technological": tec / 1.45}
+	var pri: Array = Society.AMB.get(soc, [0.0, 0.0, 0.0])
+	var scores := {"military": mil / 1.65 + pri[1], "economic": eco / 1.9 + pri[0], "technological": tec / 1.45 + pri[2]}
 	var best := "economic"; var bv := -1.0
 	for k in scores:
 		var v: float = scores[k] + sim.rng.randf() * 0.12
@@ -139,7 +140,7 @@ static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 		"caps": caps, "g": deme["g"].duplicate(), "know": {}, "structures": [], "bp_pts": 6.0, "pop": deme["n"],
 		"culture": {"raided": 0, "flooded": 0, "famine": 0, "victory": 0, "traded": 0, "sky_raids": 0, "inventions": 0},
 		"rel": {}, "famine_t": 0, "leader": _leader_name(sim), "leader_born": sim.tick, "law": "", "heirlooms": [], "state": "tribe",
-		"society": Society.id_for(sim.species[sp]["arch"], bp), "era": 0, "xp": 0.0, "path": tech_path(deme["g"], bp), "ambition": choose_ambition(sim, deme["g"], bp, caps, r), "wealth": 0.0, "vassal_of": -1, "dominion": 0.0,
+		"society": Society.id_for(sim.species[sp]["arch"], bp), "era": 0, "xp": 0.0, "path": tech_path(deme["g"], bp), "ambition": choose_ambition(sim, deme["g"], bp, caps, r, Society.id_for(sim.species[sp]["arch"], bp)), "wealth": 0.0, "vassal_of": -1, "dominion": 0.0,
 	}
 	var prof: Dictionary = Society.PROFILES[civ["society"]]
 	if prof["gov"] == "none": civ["leader"] = ""                       # solitary territories and leaderless swarms: nobody rules
@@ -518,21 +519,27 @@ static func _ambition_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float
 		if o["collapsed"] >= 0:
 			civ["vassal_of"] = -1
 			sim.events.append({"tick": sim.tick, "type": "vassal", "text": "%s throw off the fall of %s and stand free" % [civ["name"], o["name"]], "sp": civ["sp"], "region": civ["home"]})
+		elif civ["era"] >= o["era"] and civ["pop"] > o["pop"] * 0.7 and sim.rng.randf() < 0.04:
+			civ["vassal_of"] = -1
+			sim.events.append({"tick": sim.tick, "type": "vassal", "text": "%s rise against %s and break free" % [civ["name"], o["name"]], "sp": civ["sp"], "region": civ["home"]})
 		else:
 			var tribute: float = prod * 0.25
 			civ["wealth"] -= tribute; o["wealth"] += tribute
-	if civ["ambition"] != "economic" or sim.tick % 8 != civ["id"] % 8 or civ["wealth"] < 45.0: return
+	var vcost_base := 45.0
+	if civ["ambition"] != "economic" or sim.tick % 8 != civ["id"] % 8 or civ["wealth"] < vcost_base: return
 	# economic dominion: wealth buys a weaker neighbour into its sphere (or, failing that, land)
 	for other in sim.civs:
 		if other["id"] == civ["id"] or other["collapsed"] >= 0 or other["vassal_of"] >= 0 or sim.hegemon == other["id"]: continue
-		if other["pop"] > civ["pop"] * 0.9 or other["era"] > civ["era"] + 1: continue
+		if other["pop"] > civ["pop"] * 0.9 or other["era"] > civ["era"]: continue
+		var price: float = vcost_base + 0.4 * other["pop"] + 35.0 * other["era"]        # absorbing a developed people is expensive
+		if civ["wealth"] < price: continue
 		if float(civ["rel"].get(other["id"], 0.0)) < -0.8: continue
 		var near := false
 		for ra in civ["regions"]:
 			for rb in other["regions"]:
 				if absi(ra % EcoSim.RW - rb % EcoSim.RW) <= 3 and absi(ra / EcoSim.RW - rb / EcoSim.RW) <= 3: near = true
 		if not near: continue
-		civ["wealth"] -= 45.0
+		civ["wealth"] -= price
 		other["vassal_of"] = civ["id"]
 		civ["rel"][other["id"]] = float(civ["rel"].get(other["id"], 0.0)) + 0.3
 		sim.events.append({"tick": sim.tick, "type": "vassal", "text": "%s bring %s into their sphere of trade" % [civ["name"], other["name"]], "sp": civ["sp"], "region": civ["home"]})
