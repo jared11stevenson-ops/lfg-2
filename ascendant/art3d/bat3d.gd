@@ -89,16 +89,27 @@ static func build(ph: Dictionary) -> Dictionary:
 		var ard: Array = []
 		for i in ap.size(): ard.append(Vector2(0.012 * (1.0 - 0.5 * float(i) / (ap.size() - 1)), 0.012 * (1.0 - 0.5 * float(i) / (ap.size() - 1))))
 		m.add(ap, ard, _col(ph, "bone"), 6, [], [], Vector3.UP, wbf)
-		# membrane: a wide flat ribbon along the arm line, chord shrinking to the tip; trailing edge swept back
+		# membrane: an inner panel (shoulder -> wrist, with camber) plus three hand panels fanning from the wrist to separate finger tips,
+		# so the trailing edge is scalloped between fingers instead of one rigid plank
 		var mp: Array = []; var mrd: Array = []
-		var back := 0.0
-		for i in 12:
-			var f := float(i) / 11.0
-			var base_pt: Vector3 = Loft.curve([sh, el, wr, tip], 12, true)[mini(i, 11)] if false else sh.lerp(tip, f) + Vector3(0, 0.03 * sin(f * PI), 0)
-			var chord: float = (0.2 * pow(1.0 - f, 1.3) + 0.035) * (0.9 + 0.3 * ph["wing"])
-			mp.append(base_pt + Vector3(-chord, 0, 0))                   # ribbon centre sits half a chord behind the bone line
+		for i in 9:
+			var f := float(i) / 8.0
+			var base_pt: Vector3 = sh.lerp(wr, f) + Vector3(0, 0.025 * sin(f * PI) - 0.015 * f, 0)
+			var chord: float = (0.2 - 0.06 * f) * (0.9 + 0.3 * ph["wing"])
+			mp.append(base_pt + Vector3(-chord, 0, 0))
 			mrd.append(Vector2(maxf(chord, 0.004), 0.004))
 		m.add(mp, mrd, _col(ph, "membrane"), 8, [], [], Vector3.UP, wbf, true, true)
+		for k in 3:
+			var fa := float(k) / 2.0
+			var tipk := wr + Vector3(-0.1 - 0.12 * fa, -0.015 - 0.01 * fa, s * span * (0.34 - 0.2 * fa))
+			var pp: Array = []; var prd: Array = []
+			for i in 7:
+				var f2 := float(i) / 6.0
+				var pt := wr.lerp(tipk, f2) + Vector3(0, -0.012 * sin(f2 * PI), 0)
+				var ch: float = (0.12 - 0.09 * f2) * (0.9 + 0.3 * ph["wing"])
+				pp.append(pt + Vector3(-ch * 0.5, 0, 0))
+				prd.append(Vector2(maxf(ch * 0.5, 0.004), 0.004))
+			m.add(pp, prd, _col(ph, "membrane"), 6, [], [], Vector3.UP, _bc(wb + 2), true, true)
 		# finger ribs fanning back from the wrist
 		for k in 3:
 			var fa := float(k) / 2.0
