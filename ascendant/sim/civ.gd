@@ -253,6 +253,9 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 	# how few a people can be before it dies out depends on its trophic place: predators (pike, snappers, crabs, stoats) are rare by nature,
 	# so a fixed floor of 12 made every predator culture "collapse by attrition" however well it lived (seen in the year-312 report)
 	var min_pop: float = 12.0 * (1.0 - 0.6 * clampf(float(civ["g"][Genome.I_CARNIV]), 0.0, 1.0))
+	# a rare kind of animal is not a dying one: judge attrition against what this people has itself been (its peak numbers), not an absolute headcount
+	civ["peak_pop"] = maxf(float(civ.get("peak_pop", 0.0)), pop)
+	min_pop = minf(min_pop, maxf(3.0, 0.4 * float(civ["peak_pop"])))
 	if (pop < min_pop or civ["famine_t"] > 30) and sim.tick >= int(civ.get("grace_until", 0)):      # experiments may grant a founding grace period
 		_collapse(sim, civ, "starvation" if civ["famine_t"] > 30 else "attrition")
 		return
@@ -560,7 +563,7 @@ static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 				d["ratchet"] = maxf(d["ratchet"], 90.0)
 	for s in civ["structures"]:
 		if s["state"] == "alive": s["state"] = "ruin"; s["hp"] = minf(s["hp"], 0.8)
-	sim.events.append({"tick": sim.tick, "type": "collapse", "text": "%s collapses (%s); %d structures stand abandoned" % [civ["name"], why, civ["structures"].size()], "sp": civ["sp"], "region": civ["home"]})
+	sim.events.append({"tick": sim.tick, "type": "collapse", "text": "%s collapses (%s); %d structures stand abandoned [%s, age %d, pop %.0f, %d regions, era %d, unrest %.2f]" % [civ["name"], why, civ["structures"].size(), civ.get("origin", "dawn"), sim.tick - int(civ["founded"]), float(civ.get("pop", 0.0)), civ["regions"].size(), civ["era"], float(civ["unrest"])], "sp": civ["sp"], "region": civ["home"]})
 
 ## Knowledge and conflict between neighbouring civilizations.
 static func interact(sim: EcoSim) -> void:
@@ -857,7 +860,7 @@ static func _schism(sim: EcoSim, civ: Dictionary) -> void:
 	regs.sort_custom(func(a, b): return absi(a % EcoSim.RW - home % EcoSim.RW) + absi(a / EcoSim.RW - home / EcoSim.RW) > absi(b % EcoSim.RW - home % EcoSim.RW) + absi(b / EcoSim.RW - home / EcoSim.RW))
 	var moved: Array = regs.slice(0, maxi(1, regs.size() / 2))
 	var nc: Dictionary = civ.duplicate(true)
-	nc["id"] = sim.civs.size(); nc["regions"] = moved.duplicate(); nc["home"] = moved[0]; nc["founded"] = sim.tick; nc["collapsed"] = -1
+	nc["id"] = sim.civs.size(); nc["regions"] = moved.duplicate(); nc["home"] = moved[0]; nc["founded"] = sim.tick; nc["collapsed"] = -1; nc["origin"] = "schism"
 	nc["name"] = _civ_name(sim, civ["sp"]); nc["leader"] = "" if civ["leader"] == "" else _leader_name(sim); nc["leader_born"] = sim.tick
 	nc["last_schism"] = sim.tick; civ["last_schism"] = sim.tick
 	nc["structures"] = []; nc["unrest"] = 0.1; nc["vassal_of"] = -1; nc["allies"] = []; nc["wealth"] = civ["wealth"] * 0.4; nc["rel"] = {civ["id"]: -1.0}

@@ -93,7 +93,7 @@ func _initialize() -> void:
 	for e in sim.history + sim.events:
 		if e["type"] in ["era", "space", "conquest", "collapse", "crisis", "hegemony"] and e["sp"] in chosen: log.append("- t%d %s" % [e["tick"], e["text"]])
 	for e in sim.history + sim.events:
-		if e["type"] == "collapse": print("  t%d %s" % [e["tick"], e["text"]])
+		if e["type"] == "collapse": print("  t%d [%s] %s" % [e["tick"], sim.species[e["sp"]]["arch"], e["text"]])
 	print("first to orbit: %s" % (sim.civs[sim.space_first]["name"] if sim.space_first >= 0 else "none"))
 	if args["out"] != "":
 		var f := FileAccess.open(args["out"], FileAccess.WRITE); f.store_string("\n".join(log)); f.close()

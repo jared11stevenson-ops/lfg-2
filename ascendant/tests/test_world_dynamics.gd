@@ -241,3 +241,19 @@ func test_orbit_blocker_text_names_the_real_obstacle() -> void:
 	check("rank" in Civ.orbit_blocker_text(sim, civ), "then to become a leading power")
 	civ["power_rank"] = 1
 	check("Space programme" in Civ.orbit_blocker_text(sim, civ), "and finally the programme itself is shown")
+
+func test_a_rare_kind_of_people_is_not_collapsed_by_a_headcount_it_never_had() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	for d in sim.pops[br]: if d["sp"] == civ["sp"]: d["n"] = 8.0
+	civ["peak_pop"] = 9.0; civ["famine_t"] = 0
+	sim.tick = 500
+	Civ.step(sim, civ)
+	check(civ["collapsed"] < 0, "a small, always-small people (pop 8, peak 9) survives")
+	for d in sim.pops[br]: if d["sp"] == civ["sp"]: d["n"] = 2.0
+	civ["peak_pop"] = 200.0
+	Civ.step(sim, civ)
+	check(civ["collapsed"] >= 0, "a people that has fallen from 200 to 2 does collapse")
