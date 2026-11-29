@@ -76,6 +76,11 @@ func _initialize():
 	for i in 30: atk.append([0.05, 0.3, 0.0, "attack" if i == 2 else ""])
 	var seqs := {"warm": warm, "run": gait, "walk": slow, "turn": turn, "idle": idle}
 	var plans := [["quad", "hare", 0], ["quad", "stoat", 0], ["quad", "mole", 0], ["avian", "rook", 4], ["fish", "pike", 6], ["frog", "frog", 1], ["spider", "weaver", 2], ["insect", "ant", 3], ["medusa", "moonjelly", 7], ["mollusc", "mossnail", 8], ["crab", "abysscrab", 9], ["bat", "nightbat", 10], ["worm", "glowworm", 11], ["seahorse", "seahorse", 12], ["turtle", "snapper", 13], ["quad", "porcupine", 0], ["fish", "oarfish", 6]]
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("only="): only = a.substr(5)
+	if only != "":
+		plans = plans.filter(func(pl): return only.split(",").has(pl[1]))
 	print("%-8s %-8s %8s  %s" % ["plan", "species", "stretch", "worst at"])
 	var NG := 8
 	for pl in plans:
