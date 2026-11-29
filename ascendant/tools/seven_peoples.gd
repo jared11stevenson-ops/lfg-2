@@ -50,7 +50,7 @@ func _initialize() -> void:
 	var ids: Array = []
 	for sp in chosen:
 		var civ := Civ.found(sim, best[sp]["d"], best[sp]["r"])
-		civ["grace_until"] = 150          # equal footing: every founding people gets the same grace period before attrition can end it
+		civ["grace_until"] = sim.tick + 150          # equal footing: every founding people gets the same grace period before attrition can end it
 		var br: int = best[sp]["r"]
 		for r in sim.pops.size():
 			if absi(r % EcoSim.RW - br % EcoSim.RW) <= 2 and absi(r / EcoSim.RW - br / EcoSim.RW) <= 2:

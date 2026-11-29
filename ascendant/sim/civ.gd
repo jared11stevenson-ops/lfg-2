@@ -184,7 +184,7 @@ static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 	var bp: int = sim.species[sp]["bp"]
 	var caps := capabilities(deme["g"], bp)
 	var civ := {
-		"id": sim.civs.size(), "sp": sp, "bp": bp, "name": _civ_name(sim, sp), "home": r, "regions": [r], "founded": sim.tick, "collapsed": -1,
+		"id": sim.civs.size(), "sp": sp, "bp": bp, "name": _civ_name(sim, sp), "home": r, "regions": [r], "founded": sim.tick, "collapsed": -1, "grace_until": sim.tick + 60,
 		"caps": caps, "g": deme["g"].duplicate(), "know": {}, "structures": [], "bp_pts": 6.0, "pop": deme["n"],
 		"culture": {"raided": 0, "flooded": 0, "famine": 0, "victory": 0, "traded": 0, "sky_raids": 0, "inventions": 0},
 		"rel": {}, "famine_t": 0, "leader": _leader_name(sim), "leader_born": sim.tick, "law": "", "heirlooms": [], "state": "tribe",
@@ -860,7 +860,7 @@ static func _schism(sim: EcoSim, civ: Dictionary) -> void:
 	regs.sort_custom(func(a, b): return absi(a % EcoSim.RW - home % EcoSim.RW) + absi(a / EcoSim.RW - home / EcoSim.RW) > absi(b % EcoSim.RW - home % EcoSim.RW) + absi(b / EcoSim.RW - home / EcoSim.RW))
 	var moved: Array = regs.slice(0, maxi(1, regs.size() / 2))
 	var nc: Dictionary = civ.duplicate(true)
-	nc["id"] = sim.civs.size(); nc["regions"] = moved.duplicate(); nc["home"] = moved[0]; nc["founded"] = sim.tick; nc["collapsed"] = -1; nc["origin"] = "schism"
+	nc["id"] = sim.civs.size(); nc["regions"] = moved.duplicate(); nc["home"] = moved[0]; nc["founded"] = sim.tick; nc["collapsed"] = -1; nc["origin"] = "schism"; nc["peak_pop"] = 0.0; nc["grace_until"] = sim.tick + 60
 	nc["name"] = _civ_name(sim, civ["sp"]); nc["leader"] = "" if civ["leader"] == "" else _leader_name(sim); nc["leader_born"] = sim.tick
 	nc["last_schism"] = sim.tick; civ["last_schism"] = sim.tick
 	nc["structures"] = []; nc["unrest"] = 0.1; nc["vassal_of"] = -1; nc["allies"] = []; nc["wealth"] = civ["wealth"] * 0.4; nc["rel"] = {civ["id"]: -1.0}
