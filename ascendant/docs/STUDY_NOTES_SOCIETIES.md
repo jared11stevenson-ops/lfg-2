@@ -3,7 +3,6 @@ Purpose: every sapient species in ASCENDANT must build a *different* society and
 equivalent lives. Sources: subagent digests of Wikipedia pages (secondary; check key numbers against primary papers before modelling).
 Quality tags: [V] verbatim page text read; [S] from a model summary of unread text; [I] inference, not in any source.
 Fetch gaps: Aphid-ant mutualism, Echolocation in bats, Spider territoriality, Firefly larva, Bird culture pages returned 404.
-Part: aquatic/colonial (fish, jellyfish, crabs, snails) pending at the time of writing.
 
 ## Ants and termites (Quarry Ant, and the "colonial builder" archetype)
 - Eusocial: sterile castes, queens, no leader; foraging is leaderless positive feedback on pheromone trails [V]. Leafcutter workers come in four size castes with set roles; tasks shift with age outward from the queen [V].
@@ -54,7 +53,13 @@ Part: aquatic/colonial (fish, jellyfish, crabs, snails) pending at the time of w
 => Design: bats = reciprocity networks, roost-cities, acoustic information economy; frogs/toads = water-site-bound chorus societies with chemical defences and nursery engineering; skinks = sun-dependent territorial burrowers.
 
 ## Aquatic and colonial: fish, jellyfish, crabs, snails (Glass Minnow, Moss Pike, Moon Jelly, Abyss Crab, Moss Snail)
-(report pending — to be appended)
+- Pufferfish (Torquigener albomaculosus): a single male sculpts a ~2 m sand circle with ridges and a central maze in 7-9 days at 10-30 m depth, decorating with shells; larger males push sand further, which females may read as a quality cue; no manipulators, fins and belly only [V]. Stickleback males bind weed nests with spiggin, a kidney secretion [V].
+- Shoaling vs schooling: schooling adds synchronised swimming; herring schools hold a spacing matched to copepod jump length, so prey cannot escape [V]. Pike: ambush, territorial, cannibal when food is scarce [V]. 80-95% of carnivores hunt alone; cooperative hunters share meat in proportion to participation [V].
+- Siphonophores (and Portuguese man o' war): colonies of zooids that develop from one zygote, physiologically connected, division of labour by budding; sit-and-wait nematocyst predators; some use red-fluorescent flicking lures; Physalia has no propulsion [V]. Most jellyfish have no brain, only a nerve net [S].
+- Crabs: hermit crabs hollow out and reuse gastropod shells for generations, exchange shells in vacancy chains and fight over them (size disparity reduces fights); anemones on shells are a mutualist defence; some terrestrial species adopt artificial shells [V]. Decorator crabs attach material with hooked setae, ~75% of Majoidea decorate [V]. Coconut crab opens coconuts with its claws [S]. Kiwa hirsuta, a vent crab, appears to farm chemosynthetic bacteria on its setae [V, weakly cited].
+- Snails: additive spiral shell growth from the mantle, calcium-limited; ~1 mm/s; hermaphrodites; moisture-bound; associative learning documented [V].
+- No fetched source documents tool MANUFACTURE in any of these groups [V]; the definition used by the source requires holding or manipulating objects [V].
+=> Design: fish = fin-sculpted fixed works and signalling, school logic; jelly = colony-level anatomy, drifting, lures; crabs = portable equipment (shell/anemone/decoration), exchange economies, vent bacteria farms; snails = slow biological engineering (shell, mucus trails), withdraw-defence.
 
 ## Cross-cutting findings for the simulation
 1. NO real animal here uses metal, fire or machines; the closest analogues are extended phenotypes (nests, webs, mounds, dams), agriculture (fungus, tubers, herding), caching and cumulative tool culture (crows). Advanced technology must therefore arise by extending each body plan's own native practice, not by a shared human-like ladder.
