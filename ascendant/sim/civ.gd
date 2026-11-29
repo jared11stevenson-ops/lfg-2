@@ -81,7 +81,7 @@ static func choose_ambition(sim: EcoSim, g: PackedFloat32Array, bp: int, caps: D
 	var mil: float = 0.5 * T.call("aggr") + 0.3 * T.call("strength") + 0.2 * T.call("armor") + 0.15 * T.call("toxin") + (0.2 if T.call("carniv") > 0.6 else 0.0) + 0.3 * (1.0 - sim.fert[r])
 	var eco: float = 0.4 * T.call("c_comm") + 0.35 * T.call("c_coop") + 0.3 * T.call("social") + 0.3 * float(caps["transport"]) + 0.25 * float(caps["cultivate"]) + 0.3 * sim.fert[r]
 	var tec: float = 0.45 * T.call("c_curio") + 0.35 * T.call("c_manip") + 0.3 * T.call("c_plan") + 0.2 * T.call("c_learn") + 0.15 * absf(sim.elev[r] - 0.5)
-	var scores := {"military": mil, "economic": eco, "technological": tec}
+	var scores := {"military": mil / 1.65, "economic": eco / 1.9, "technological": tec / 1.45}
 	var best := "economic"; var bv := -1.0
 	for k in scores:
 		var v: float = scores[k] + sim.rng.randf() * 0.12
@@ -108,7 +108,8 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 	var ci := sim.cog_index(g)
 	var know_pts := 0.0
 	for fn in civ["know"]: know_pts += float(civ["know"][fn]["score"]) * (1.0 + 0.25 * Invention.era_of(fn))
-	var gain := 0.5 * clampf(sqrt(pop / 60.0), 0.3, 1.6) * clampf(ci / 0.4, 0.6, 1.4) * (1.0 if fedm > 0.55 else 0.25) + know_pts * 0.02
+	var gain := 0.22 * clampf(sqrt(pop / 60.0), 0.3, 1.6) * clampf(ci / 0.4, 0.6, 1.4) * (1.0 if fedm > 0.55 else 0.25) + know_pts * 0.01
+	gain *= Society.bonus(civ, "research")
 	match civ["ambition"]:
 		"technological": gain *= 1.5
 		"military": gain *= 0.85
@@ -117,7 +118,7 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 	var nxt := era + 1
 	if civ["xp"] >= ERA_XP[nxt] and _keystone(civ, nxt):
 		civ["era"] = nxt
-		sim.events.append({"tick": sim.tick, "type": "era", "text": "%s enter the %s age" % [civ["name"], ERA_NAMES[nxt]], "sp": civ["sp"], "region": civ["home"]})
+		sim.events.append({"tick": sim.tick, "type": "era", "text": "%s enter the %s age: %s" % [civ["name"], ERA_NAMES[nxt], Society.innovation_for_era(civ, nxt)], "sp": civ["sp"], "region": civ["home"]})
 
 const RUIN_LIFE := 400
 
@@ -138,11 +139,14 @@ static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 		"caps": caps, "g": deme["g"].duplicate(), "know": {}, "structures": [], "bp_pts": 6.0, "pop": deme["n"],
 		"culture": {"raided": 0, "flooded": 0, "famine": 0, "victory": 0, "traded": 0, "sky_raids": 0, "inventions": 0},
 		"rel": {}, "famine_t": 0, "leader": _leader_name(sim), "leader_born": sim.tick, "law": "", "heirlooms": [], "state": "tribe",
-		"era": 0, "xp": 0.0, "path": tech_path(deme["g"], bp), "ambition": choose_ambition(sim, deme["g"], bp, caps, r), "wealth": 0.0, "vassal_of": -1, "dominion": 0.0,
+		"society": Society.id_for(sim.species[sp]["arch"], bp), "era": 0, "xp": 0.0, "path": tech_path(deme["g"], bp), "ambition": choose_ambition(sim, deme["g"], bp, caps, r), "wealth": 0.0, "vassal_of": -1, "dominion": 0.0,
 	}
+	var prof: Dictionary = Society.PROFILES[civ["society"]]
+	if prof["gov"] == "none": civ["leader"] = ""                       # solitary territories and leaderless swarms: nobody rules
+	civ["leader_title"] = prof["title"]
 	deme["civ"] = civ["id"]
 	sim.civs.append(civ)
-	sim.events.append({"tick": sim.tick, "type": "civ", "text": "The %s found %s (%s dwellers) and seek %s dominion by the %s way" % [sim.species[sp]["name"], civ["name"], caps["home_layer"], civ["ambition"], civ["path"]], "sp": sp, "region": r})
+	sim.events.append({"tick": sim.tick, "type": "civ", "text": "The %s found %s (%s dwellers, %s society) and seek %s dominion by the %s way" % [sim.species[sp]["name"], civ["name"], caps["home_layer"], Society.PROFILES[civ["society"]]["growth"], civ["ambition"], civ["path"]], "sp": sp, "region": r})
 	return civ
 
 static func _civ_name(sim: EcoSim, sp: int) -> String:
@@ -165,7 +169,7 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 				pop += d["n"]; fed += d["fed"]; cnt += 1
 				d["civ"] = civ["id"]
 	civ["pop"] = pop
-	var fedm := fed / maxf(cnt, 1)
+	var fedm := minf(fed / maxf(cnt, 1) * (1.0 + 0.4 * (Society.bonus(civ, "food") - 1.0)), 1.0)
 	if fedm < 0.45: civ["famine_t"] += 1
 	else: civ["famine_t"] = maxi(civ["famine_t"] - 1, 0)
 	if civ["famine_t"] == 6:
@@ -174,11 +178,14 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 	if pop < 12.0 or civ["famine_t"] > 30:
 		_collapse(sim, civ, "starvation" if civ["famine_t"] > 30 else "attrition")
 		return
-	# leader succession
-	if sim.tick - civ["leader_born"] > 80 + sim.rng.randi() % 40:
+	# leader succession: only peoples that actually have leaders (ant workers decide by pheromone feedback, spiders live alone)
+	var prof: Dictionary = Society.profile(civ)
+	if prof["gov"] != "none" and sim.tick - civ["leader_born"] > (200 if prof["gov"] == "queen" else 80) + sim.rng.randi() % 40:
 		var old: String = civ["leader"]
 		civ["leader"] = _leader_name(sim); civ["leader_born"] = sim.tick
-		sim.events.append({"tick": sim.tick, "type": "succession", "text": "%s succeeds %s as head of %s" % [civ["leader"], old, civ["name"]], "sp": civ["sp"], "region": civ["home"]})
+		var ttl: String = String(prof["title"])
+		var verb := "takes the founding chamber after" if prof["gov"] == "queen" else "succeeds"
+		sim.events.append({"tick": sim.tick, "type": "succession", "text": "%s %s %s as %s of %s" % [civ["leader"], verb, old, ttl if ttl != "" else "head", civ["name"]], "sp": civ["sp"], "region": civ["home"]})
 	_era_step(sim, civ, pop, fedm)
 	_ambition_step(sim, civ, pop, fedm)
 	_discover(sim, civ)
@@ -195,6 +202,7 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	var era: int = civ["era"]
 	var rate := sqrt(civ["pop"]) * 0.012 * EcoSim.T(g, "c_curio") * (0.3 + EcoSim.T(g, "c_manip")) * (0.3 + EcoSim.T(g, "c_plan")) * (1.0 + 0.25 * era)
 	if civ["ambition"] == "technological": rate *= 1.5
+	rate *= Society.bonus(civ, "research")
 	if sim.rng.randf() > rate: return
 	var r: int = civ["regions"][sim.rng.randi() % civ["regions"].size()]
 	var pool := Materials.available(sim.water[r], sim.trees[r], sim.elev[r], sim.soil[r], EcoSim.T(g, "secrete"), sim.temp[r] > 0.65 and sim.moist[r] < 0.3)
@@ -208,7 +216,10 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	if roll < 0.4:
 		var frontier: Array = allowed.filter(func(f): return Invention.era_of(f) >= era - 1 and not civ["know"].has(f))
 		if not frontier.is_empty(): fn = frontier[sim.rng.randi() % frontier.size()]
-	elif roll < 0.65:
+	elif roll < 0.55:
+		var pref: Array = (Society.profile(civ)["fn"] as Array).filter(func(f): return allowed.has(f))     # what this kind of animal habitually works on
+		if not pref.is_empty(): fn = pref[sim.rng.randi() % pref.size()]
+	elif roll < 0.7:
 		var pref: Array = (FN_BIAS[civ["ambition"]] as Array).filter(func(f): return allowed.has(f))
 		if not pref.is_empty(): fn = pref[sim.rng.randi() % pref.size()]
 	var design := Invention.best_design(fn, pool, g)
@@ -363,7 +374,10 @@ static func _harm_region(sim: EcoSim, culprit: Dictionary, r: int, kind: String,
 					sim.events.append({"tick": sim.tick, "type": "harm", "text": "%s's %s damages %s's %s" % [culprit["name"], "waterworks" if kind == "flooded" else "tunnels", other["name"], "burrows" if kind == "flooded" else "surface halls"], "sp": culprit["sp"], "region": r})
 
 static func _expand(sim: EcoSim, civ: Dictionary, fedm: float, bought: bool = false) -> void:
-	if not bought and (civ["pop"] < 60.0 * civ["regions"].size() or fedm < 0.75 or sim.tick % 6 != 0): return
+	var ex: float = Society.bonus(civ, "expand")
+	var growth: String = Society.profile(civ)["growth"]
+	if growth == "hold" and civ["regions"].size() >= 3 + civ["era"]: return      # solitary territorial peoples hold only a few ranges
+	if not bought and (civ["pop"] < 60.0 * civ["regions"].size() / ex or fedm < 0.75 or sim.tick % maxi(2, int(6.0 / ex)) != 0): return
 	var r: int = civ["regions"][sim.rng.randi() % civ["regions"].size()]
 	var x: int = r % EcoSim.RW + [1, -1, 0, 0][sim.rng.randi() % 4]; var y: int = r / EcoSim.RW + [0, 0, 1, -1][sim.rng.randi() % 4]
 	if not sim.in_bounds(x, y): return
@@ -398,7 +412,7 @@ static func interact(sim: EcoSim) -> void:
 			# trade: complementary knowledge or materials drifts relations up and spreads techniques
 			var gain := false
 			for fn in b["know"]:
-				if not a["know"].has(fn) and sim.rng.randf() < 0.03 + 0.02 * EcoSim.T(a["g"], "c_comm"):
+				if not a["know"].has(fn) and sim.rng.randf() < (0.03 + 0.02 * EcoSim.T(a["g"], "c_comm")) * Society.bonus(a, "trade"):
 					# learning requires a body that can use the technique
 					if Invention.evaluate(fn, b["know"][fn]["design"], a["g"])["ok"]:
 						a["know"][fn] = b["know"][fn].duplicate(); a["know"][fn]["learned_from"] = b["name"]
@@ -415,6 +429,8 @@ static func interact(sim: EcoSim) -> void:
 			elif sim.hegemon == b["id"]: a["rel"][b["id"]] = float(a["rel"].get(b["id"], 0.0)) - 0.05
 			var thr_a := 0.2 if a["ambition"] == "military" else -0.7
 			var thr_b := 0.2 if b["ambition"] == "military" else -0.7
+			if Society.profile(a)["war"] in ["avoid", "withdraw", "reciprocal"]: thr_a = -99.0       # these peoples never open a war
+			if Society.profile(b)["war"] in ["avoid", "withdraw", "reciprocal"]: thr_b = -99.0
 			if float(a["rel"][b["id"]]) < thr_a and sim.rng.randf() < 0.06:
 				a["war_t_" + str(b["id"])] = sim.tick; b["war_t_" + str(a["id"])] = sim.tick
 				_raid(sim, a, b)
@@ -423,8 +439,8 @@ static func interact(sim: EcoSim) -> void:
 				_raid(sim, b, a)
 
 static func _raid(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
-	var sa: float = att["pop"] * (0.5 + EcoSim.T(att["g"], "aggr")) * (1.0 + 0.3 * att["know"].size()) * (1.0 + 0.5 * att["era"]) * (1.2 if att["ambition"] == "military" else 1.0)
-	var sd: float = dfn["pop"] * (0.5 + EcoSim.T(dfn["g"], "aggr") * 0.5) * (1.0 + 0.3 * dfn["know"].size()) * (1.0 + 0.25 * _count(dfn, "defense")) * (1.0 + 0.5 * dfn["era"])
+	var sa: float = att["pop"] * (0.5 + EcoSim.T(att["g"], "aggr")) * (1.0 + 0.3 * att["know"].size()) * (1.0 + 0.5 * att["era"]) * (1.2 if att["ambition"] == "military" else 1.0) * Society.bonus(att, "atk")
+	var sd: float = dfn["pop"] * (0.5 + EcoSim.T(dfn["g"], "aggr") * 0.5) * (1.0 + 0.3 * dfn["know"].size()) * (1.0 + 0.25 * _count(dfn, "defense")) * (1.0 + 0.5 * dfn["era"]) * Society.bonus(dfn, "def") * (1.4 if Society.profile(dfn)["war"] == "mobbing" else 1.0) * (1.8 if Society.profile(dfn)["war"] == "withdraw" else 1.0)
 	var win := sa * sim.rng.randf_range(0.7, 1.3) > sd * sim.rng.randf_range(0.7, 1.3)
 	var w: Dictionary = att if win else dfn; var l: Dictionary = dfn if win else att
 	l["culture"]["raided"] += 1
@@ -443,8 +459,28 @@ static func _raid(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
 		if s["state"] == "alive" and sim.rng.randf() < 0.15: s["hp"] -= 0.5
 	l["rel"][w["id"]] = float(l["rel"].get(w["id"], 0.0)) - 0.2
 	sim.events.append({"tick": sim.tick, "type": "war", "text": "%s defeat %s in battle" % [w["name"], l["name"]], "sp": w["sp"], "region": l["home"]})
-	# a decisive victory by a power that seeks conquest takes land
-	if win and (att["ambition"] == "military" or sa > sd * 2.0) and sa > sd * 1.4:
+	_war_style_effects(sim, att, dfn, w, l, win, sa, sd)
+
+## How a people fights is part of what it is (docs/STUDY_NOTES_SOCIETIES.md).
+static func _war_style_effects(sim: EcoSim, att: Dictionary, dfn: Dictionary, w: Dictionary, l: Dictionary, win: bool, sa: float, sd: float) -> void:
+	var style: String = Society.profile(att)["war"]
+	match style:
+		"raid_absorb":      # ants: raids carry off pupae, which are raised into the winner's workforce
+			if win:
+				for r in w["regions"]:
+					for d in sim.pops[r]:
+						if d["sp"] == w["sp"]: d["n"] *= 1.06
+		"cannibal":         # spiders and pike: even a won fight is paid for in kin eaten
+			for r in att["regions"]:
+				for d in sim.pops[r]:
+					if d["sp"] == att["sp"]: d["n"] *= 0.93
+		"tribute":          # stoats: they cannot hold land, they exact tribute
+			if win and l["vassal_of"] < 0 and w["vassal_of"] != l["id"]:
+				l["vassal_of"] = w["id"]
+				sim.events.append({"tick": sim.tick, "type": "vassal", "text": "%s are forced to pay tribute to %s" % [l["name"], w["name"]], "sp": w["sp"], "region": l["home"]})
+			return
+	# a decisive victory by a power that seeks conquest takes land (peoples that hold no fixed land do not)
+	if win and (att["ambition"] == "military" or sa > sd * 2.0) and sa > sd * 1.4 and Society.profile(w)["growth"] not in ["drift", "herd"]:
 		_annex(sim, w, l)
 
 ## The winner takes the loser's border region (and what stands on it); a civ left with no land is conquered.
@@ -472,7 +508,7 @@ static func _annex(sim: EcoSim, w: Dictionary, l: Dictionary) -> void:
 static func _ambition_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> void:
 	# wealth: surplus of a fed, housed, trading people; economic civs are better at it
 	var prod: float = pop * 0.004 * (1.0 + 0.3 * _count(civ, "store") + 0.2 * _count(civ, "farm") + 0.5 * _count(civ, "workshop") + 0.4 * _count(civ, "factory")) * (1.0 + 0.25 * civ["era"])
-	prod *= 1.6 if civ["ambition"] == "economic" else 1.0
+	prod *= (1.6 if civ["ambition"] == "economic" else 1.0) * Society.bonus(civ, "wealth")
 	prod += civ["culture"]["traded"] * 0.02
 	civ["wealth"] += prod * (1.0 if fedm > 0.5 else 0.3)
 	# vassals pay tribute; a vassal is freed when its overlord falls

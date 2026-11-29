@@ -1,0 +1,56 @@
+extends "res://tests/test_case.gd"
+## Every lineage lives by its own society profile (real-world behaviour study): data completeness and mechanical difference.
+
+func test_every_archetype_has_a_complete_distinct_profile() -> void:
+	for a in Archetypes.LIST:
+		check(Society.PROFILES.has(a["id"]), "profile for %s" % a["id"])
+	var seen := {}
+	for id in Society.PROFILES:
+		var p: Dictionary = Society.PROFILES[id]
+		check(p["ladder"].size() == 6, "%s ladder has six innovations" % id)
+		for k in ["pop", "expand", "atk", "def", "wealth", "research", "trade", "food"]: check(p["bonus"].has(k), "%s has bonus %s" % [id, k])
+		for e in p["ladder"]:
+			check(not seen.has(e[0]), "innovation '%s' is unique (also in %s)" % [e[0], seen.get(e[0], "")])
+			seen[e[0]] = id
+	# distinct signatures: no two profiles share the same (governance, growth, war) triple AND identical bonus vector
+	var sigs := {}
+	for id in Society.PROFILES:
+		var p: Dictionary = Society.PROFILES[id]
+		var sig := "%s|%s|%s|%s" % [p["gov"], p["growth"], p["war"], str(p["bonus"].values())]
+		check(not sigs.has(sig), "%s society is mechanically distinct from %s" % [id, sigs.get(sig, "")])
+		sigs[sig] = id
+
+func test_ants_and_spiders_differ_in_mechanics() -> void:
+	var ant: Dictionary = Society.PROFILES["ant"]; var spider: Dictionary = Society.PROFILES["weaver"]
+	check(ant["growth"] == "bud" and spider["growth"] == "hold", "ants bud, spiders hold territories")
+	check(ant["bonus"]["pop"] > 2.0 * spider["bonus"]["pop"], "ant societies are far denser")
+	check(ant["gov"] == "queen" and not ant["rules"], "ants have a queen who does not give orders")
+	check(spider["gov"] == "none" and spider["war"] == "cannibal", "spiders have no ruler and eat their own")
+	check(ant["war"] == "raid_absorb", "ant wars absorb captured brood")
+
+func test_leaderless_peoples_have_no_leader() -> void:
+	var sim := EcoSim.new(); sim.generate(3)
+	var found := {}
+	for sp in sim.species:
+		for r in sim.pops.size():
+			for d in sim.pops[r]:
+				if d["sp"] == sp["id"] and not found.has(sp["arch"]):
+					found[sp["arch"]] = d
+	for arch in ["weaver", "ant", "rook"]:
+		if not found.has(arch): continue
+		var civ := Civ.found(sim, found[arch], 0)
+		var prof: Dictionary = Society.profile(civ)
+		if prof["gov"] == "none": assert_eq(civ["leader"], "", "%s civ has no leader" % arch)
+		else: check(civ["leader"] != "", "%s civ has a leader" % arch)
+
+func test_bonus_grows_with_era_through_the_ladder() -> void:
+	var civ := {"society": "ant", "era": 0}
+	var b0 := Society.bonus(civ, "food")
+	civ["era"] = 2
+	check(Society.bonus(civ, "food") > b0, "fungus gardens raise ant food once the Settled age passes")
+	civ["era"] = 6
+	check(Society.bonus(civ, "research") > Society.PROFILES["ant"]["bonus"]["research"], "late-era swarm foundries raise research")
+
+func test_peaceful_peoples_never_open_wars() -> void:
+	for id in ["hare", "frog", "toad", "minnow", "moonjelly", "mossnail", "nightbat"]:
+		check(Society.PROFILES[id]["war"] in ["avoid", "withdraw", "reciprocal"], "%s does not wage wars of aggression" % id)

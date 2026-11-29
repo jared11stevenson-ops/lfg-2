@@ -294,7 +294,7 @@ func _step_region(r: int, sphase: float) -> void:
 		# space/territory limit: small bodies pack denser, but no deme grows without bound (food was the only brake before)
 		var cap_n := 500.0 / (sqrt(maxf(mass[i], 0.0001)) + 0.05)
 		var cid: int = d["civ"]
-		if cid >= 0 and cid < civs.size(): cap_n *= 1.0 + 0.35 * int(civs[cid].get("era", 0))      # farms, cities and industry house more of a people
+		if cid >= 0 and cid < civs.size(): cap_n *= (1.0 + 0.35 * int(civs[cid].get("era", 0))) * Society.bonus(civs[cid], "pop")      # farms, cities and industry house more of a people
 		var crowd := clampf(nn / cap_n, 0.0, 1.0)
 		var birth := 0.16 * fert * clampf((d["fed"] - 0.45) / 0.4, 0.0, 1.0) * (1.0 - crowd * crowd)
 		# social species reproduce better near conspecific mass; Allee effect for tiny demes
