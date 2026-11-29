@@ -288,7 +288,10 @@ func _step_region(r: int, sphase: float) -> void:
 		var mort := 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.38 + stress * 0.25 + aqs * 0.25
 		var predl := lost[i] / maxf(mass[i], 0.0001)
 		var fert := (0.5 + T(g, "fertility") * 1.5) / (0.5 + pow(mass[i], 0.3))
-		var birth := 0.16 * fert * clampf((d["fed"] - 0.45) / 0.4, 0.0, 1.0) * (1.0 - clampf(nn / (plant_k[r] * 4.0 / maxf(upk[i], 0.001) + 1.0), 0.0, 1.0) * 0.0)
+		# space/territory limit: small bodies pack denser, but no deme grows without bound (food was the only brake before)
+		var cap_n := 500.0 / (sqrt(maxf(mass[i], 0.0001)) + 0.05)
+		var crowd := clampf(nn / cap_n, 0.0, 1.0)
+		var birth := 0.16 * fert * clampf((d["fed"] - 0.45) / 0.4, 0.0, 1.0) * (1.0 - crowd * crowd)
 		# social species reproduce better near conspecific mass; Allee effect for tiny demes
 		if nn < 6.0: birth *= 0.5 + nn / 12.0
 		var newn := nn * (1.0 - clampf(mort, 0.0, 0.95)) + nn * birth - predl
