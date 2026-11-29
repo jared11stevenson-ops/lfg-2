@@ -168,3 +168,24 @@ func test_overstretched_empire_breaks_even_when_the_world_is_full() -> void:
 		Civ._unrest_step(sim, civ, 0.9)
 		if sim.civs.size() > before: break
 	check(sim.civs.size() > before, "an empire stretched far beyond its governance fragments even in a full world")
+
+func test_farming_has_limits_and_worn_land_recovers() -> void:
+	var sim := EcoSim.new(); sim.generate(19)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "rook": sp = s["id"]; break
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	var base: float = sim.base_k[br]
+	for k in 2: civ["structures"].append({"kind": "farm", "style": "seed_plot", "tile": Vector2i(k, 1), "region": br, "hp": 1.0, "state": "alive", "built": 0, "age": 0, "civ": civ["id"], "layer": "surface", "era": 1})
+	for t in 600: Civ._effects(sim, civ)
+	check(sim.plant_k[br] <= base * 1.8 + 0.01, "farming raises capacity only up to 1.8x natural (%.0f vs base %.0f)" % [sim.plant_k[br], base])
+	check(sim.plant_k[br] > base * 1.05 or base < 5.0, "two fields do improve the land")
+	for k in 8: civ["structures"].append({"kind": "farm", "style": "seed_plot", "tile": Vector2i(k + 5, 1), "region": br, "hp": 1.0, "state": "alive", "built": 0, "age": 0, "civ": civ["id"], "layer": "surface", "era": 1})
+	for t in 300: Civ._effects(sim, civ)
+	check(sim.plant_k[br] < base * 0.9 or base < 5.0, "a region crowded with fields wears out (%.0f vs base %.0f)" % [sim.plant_k[br], base])
+	var worn: float = sim.plant_k[br]
+	civ["structures"].clear()
+	for t in 500: sim._step_region(br, 0.0)
+	check(sim.plant_k[br] > worn or base < 5.0, "left fallow the land recovers (%.0f -> %.0f)" % [worn, sim.plant_k[br]])

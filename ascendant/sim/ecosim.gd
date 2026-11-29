@@ -350,6 +350,7 @@ func _step_region(r: int, sphase: float) -> void:
 	# --- plants
 	var tmod := clampf(1.0 - absf(temp[r] + temp_off + sphase * 0.12 * season_amp[r] - 0.58) * 1.8, 0.05, 1.0)
 	pollution[r] *= 0.996
+	if plant_k[r] < base_k[r]: plant_k[r] += (base_k[r] - plant_k[r]) * 0.002        # worn land slowly recovers when it is left alone
 	var B := plant[r]; var K := maxf(plant_k[r] * shock[r] * (1.0 - minf(pollution[r], 0.8)), 1.0)
 	B += (0.55 * tmod * (0.4 + moist[r])) * B * (1.0 - B / K) + K * 0.012
 	if ds.is_empty():

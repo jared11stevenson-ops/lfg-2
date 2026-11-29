@@ -45,6 +45,22 @@ func _initialize():
 	for k in soc:
 		var r: Dictionary = soc[k]
 		print("%-10s %5d %5d %6.1f %6s %5d %8d %11d  %s" % [k, r["n"], r["alive"], float(r["era_sum"]) / maxf(r["alive"], 1), Civ.ERA_NAMES[r["top"]], r["orbit"], r["col"], r["trans"], str(r["why"])])
+	# who rules, and what blocks the settled civs from transcending
+	if sim.hegemon >= 0:
+		var h: Dictionary = sim.civs[sim.hegemon]
+		print("world ruler: %s (%s) era %s, %d regions, dominion %.3f, unrest %.2f, colonies %d" % [h["name"], h["society"], Civ.ERA_NAMES[h["era"]], h["regions"].size(), h["dominion"], h["unrest"], int(h.get("colonies", 0))])
+	var settled_n := 0; var need_cols := 0; var need_core := 0; var need_time := 0; var ready := 0
+	for c in sim.civs:
+		if c["collapsed"] >= 0 or c.get("settled_t", -1) < 0 or c.get("transcended_t", -1) >= 0: continue
+		settled_n += 1
+		var ok_c: bool = int(c.get("colonies", 0)) >= 6
+		var ok_m: bool = c["know"].has("mind_core")
+		var ok_t: bool = sim.tick - int(c["settled_t"]) > 400
+		if not ok_c: need_cols += 1
+		if not ok_m: need_core += 1
+		if not ok_t: need_time += 1
+		if ok_c and ok_m and ok_t: ready += 1
+	print("settled-sky civs not yet transcended: %d  (missing 6 colonies: %d, missing mind core: %d, still within the 400-tick wait: %d, ready: %d)" % [settled_n, need_cols, need_core, need_time, ready])
 	print("home terrain of living civs: avg era")
 	for t in terr: print("   %-12s %3d civs  avg era %.1f" % [t, terr[t]["n"], float(terr[t]["era"]) / terr[t]["n"]])
 	var by_route := {}

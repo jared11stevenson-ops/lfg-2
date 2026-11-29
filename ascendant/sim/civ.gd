@@ -451,6 +451,7 @@ static func _effects(sim: EcoSim, civ: Dictionary) -> void:
 		if s0["state"] != "alive": continue
 		var em: float = POLLUTION.get(s0["kind"], 0.0)
 		if em > 0.0: sim.pollution[s0["region"]] += em * clean
+	var fields := {}
 	for s in civ["structures"]:
 		if s["state"] != "alive": continue
 		var r: int = s["region"]
@@ -464,8 +465,14 @@ static func _effects(sim: EcoSim, civ: Dictionary) -> void:
 				if sim.stab[r] < 0.5:
 					_harm_region(sim, civ, r, "collapse", "layer", "surface", 0.03)
 			"seed_plot", "reed_paddy", "fungus_garden":
-				sim.plant_k[r] = minf(sim.plant_k[r] * 1.002, 2600.0)
+				# farming improves a region's yield, but only so far (up to 1.8x its natural capacity), and a region crowded with fields wears out
+				fields[r] = int(fields.get(r, 0)) + 1
 				sim.trees[r] = maxf(sim.trees[r] - 0.003, 0.0)
+	for fr in fields:
+		if fields[fr] <= 3:      # a few fields improve the land, up to 1.8x its natural capacity
+			sim.plant_k[fr] = minf(sim.plant_k[fr] * (1.0 + 0.002 * fields[fr]), maxf(sim.base_k[fr] * 1.8, 1.0))
+		else:                    # soil exhaustion: every field beyond the third takes more out of the land each tick; fallow land recovers (see EcoSim)
+			sim.plant_k[fr] = maxf(sim.plant_k[fr] * (1.0 - 0.0006 * (fields[fr] - 3)), sim.base_k[fr] * 0.35)
 
 ## Infrastructure harms other civs' structures in the same region (and records who did it).
 static func _harm_region(sim: EcoSim, culprit: Dictionary, r: int, kind: String, key: String, val: String, dmg: float) -> void:
