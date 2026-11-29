@@ -19,6 +19,13 @@ func _initialize():
 			for c in sim.civs:
 				if c["collapsed"] < 0:
 					eras[c["era"]] += 1; amb[c["ambition"]] += 1; top = maxi(top, c["era"])
+			var orb := 0; var colz := 0; var trn := 0
+			for c in sim.civs:
+				if c["collapsed"] < 0:
+					if c.get("orbit_t", -1) >= 0: orb += 1
+					colz += int(c.get("colonies", 0))
+					if c.get("transcended_t", -1) >= 0: trn += 1
+			print("      sky: in orbit %d, colonies %d, transcended %d | first dawn tick %s, first orbit tick %s" % [orb, colz, trn, str(sim.sapient_events[0]["tick"]) if sim.sapient_events.size() > 0 else "none", str(sim.civs[sim.space_first]["orbit_t"]) if sim.space_first >= 0 else "none"])
 			print("t%4d  civs founded %3d  alive %3d  collapsed %3d  species alive %d | alive by era %s  ambitions %s  top era %s  hegemon %s" % [sim.tick, sim.civs.size(), alive, col, _alive_species(sim), str(eras), str(amb), Civ.ERA_NAMES[top], str(sim.hegemon)])
 	var by_sp := {}
 	for c in sim.civs: by_sp[sim.species[c["sp"]]["name"]] = by_sp.get(sim.species[c["sp"]]["name"], 0) + 1
