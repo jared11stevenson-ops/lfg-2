@@ -40,3 +40,6 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 - Superlinear dawn crowd penalty (ecosim.gd). society_report t900: seed 21 rook civs 11 (was 37 alive-ish counts earlier), seed 22 rook 4 / hare 4 (was hare 33). Earlier counts used the pre-ceiling build too, so part of the drop is the schism ceiling, not only this change.
 - Per-society ambition is near-uniform (rooks 11/11 technological): society priors dominate; revisit if variety within a society is wanted.
 - Tests 4441 pass.
+
+## 15:00 UTC
+- Gallop suspension phase (animal3d.gd root bob +0.05*gallop). Tests pass (4441); no new render evidence, so the Keeper blocker is addressed but unverified.

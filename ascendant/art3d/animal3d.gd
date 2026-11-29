@@ -171,7 +171,7 @@ func animate(dt: float, spd: float, turn_rate: float = 0.0, idle_t: float = -1.0
 	var idle := 1.0 - smoothstep(0.0, 0.25, speed)
 	var gallop := smoothstep(0.7, 1.0, speed)
 	# --- spine: lateral undulation + sagittal flex (gallop bounds), bob, shoulder/hip counter-roll
-	var bob := 0.012 + 0.03 * speed
+	var bob := 0.012 + 0.03 * speed + 0.05 * gallop      # at a full gallop the body leaves the ground between strides (suspension phase)
 	_set_local(q.B_ROOT, Quaternion.IDENTITY, Vector3(0.06 * atk, bob * absf(sin(gait_phase)) + 0.004 * sin(t * 1.6) * idle + 0.015 * atk, 0.0))
 	var flex := sin(gait_phase * 2.0) * (0.03 + 0.1 * gallop)
 	_set_local(q.B_SP0, Quaternion(Vector3.UP, -wave * amp * 0.55 + turn * 0.1) * Quaternion(Vector3.BACK, flex * 0.7 + 0.02 * sin(t * 1.4) * idle))
