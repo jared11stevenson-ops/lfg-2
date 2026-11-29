@@ -54,13 +54,16 @@ func _on_start_new(seed_: int, arch: String, ticks: int) -> void:
 func _process(dt: float) -> void:
 	if title and title.mode == "generating" and gen_sim:
 		var seen: int = gen_sim.events.size()
-		for i in 3:
-			if gen_sim.tick < gen_target: gen_sim.step()
+		# advance the pre-history in ~8 ms slices per frame so the loading screen stays responsive however large the world grows
+		var t0 := Time.get_ticks_usec()
+		while (gen_sim.tick < gen_target or gen_sim.stepping) and Time.get_ticks_usec() - t0 < 8000:
+			if not gen_sim.stepping: gen_sim.step_begin()
+			gen_sim.step_slice(maxi(8000 - (Time.get_ticks_usec() - t0), 500))
 		for e in gen_sim.events.slice(seen):
 			if e["type"] in ["dawn", "civ", "speciation", "extinction", "collapse", "war", "invention"]:
 				title.gen_lines.append("Year %d: %s" % [gen_sim.tick / 4, e["text"]])
 		title.gen_progress = float(gen_sim.tick) / gen_target
-		if gen_sim.tick >= gen_target:
+		if gen_sim.tick >= gen_target and not gen_sim.stepping:
 			var s := gen_sim; gen_sim = null
 			_launch(s, gen_arch)
 	if play and not title and not paused and is_instance_valid(play.player):
