@@ -26,3 +26,8 @@ Planned: docs/plans/2026-11-29-1100.md. Key finding: the world ruler could not f
 Done: hegemon fix; soil exhaustion (farms cap 1.8x base, wear beyond 3 fields, fallow recovery); run_long.sh watchdog (two long runs died silently ~13 min in; cause unknown); checkpoint_report now prints ruler and transcendence blockers (all settled civs were only waiting on colonies/time, not on the mind core); calibration runs (civ_curve with sky stats) started for seeds 21 and 22; independent Keeper review of all 3D models launched (docs/KEEPER_REVIEW_2026-11-29.md when it lands).
 Measured: tests 4441 pass. Natural worlds at tick 600: first dawn tick 188 (seed 21) / 296 (seed 22), top era Industrial, 12 live civs, ambitions 9-10 economic of 12 (watch).
 Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, knowledge loss, disease on trade routes, player influence.
+
+## 12:00 UTC
+- RESEARCH_PACE=0.72 in sim/civ.gd: seed 21 first orbit tick 908 -> 1195 (target 1300-1500; consider 0.65 if other seeds stay early). First dawn unchanged (188).
+- Schism ceiling (3x limit, hard cap MAX_LIVE_CIVS+60) verified: seed 5, 300 years, live civs peaked 75 (was 267 pre-fix); hegemon fell naturally (collapses 94).
+- Long runs previously died silently; chunk runs + checkpoints remain the mitigation.

@@ -161,7 +161,7 @@ func test_overstretched_empire_breaks_even_when_the_world_is_full() -> void:
 	var regs: Array = []
 	for k in 40: regs.append(br + k)
 	civ["regions"] = regs; civ["unrest"] = 2.0
-	sim.live_civs = 200          # far past the cap on living peoples
+	sim.live_civs = Civ.MAX_LIVE_CIVS + 10   # past the soft cap, below the hard ceiling: only a vast overstretch splits
 	var before := sim.civs.size()
 	for t in 300:
 		sim.tick += 1

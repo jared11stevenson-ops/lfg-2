@@ -80,13 +80,13 @@ func _draw() -> void:
 	var mine: Dictionary = {}
 	if is_instance_valid(p):
 		for c in sim.civs:
-			if c["collapsed"] < 0 and c["sp"] == p.sp and (mine.is_empty() or c["era"] > mine["era"]): mine = c
+			if c["collapsed"] < 0 and c["sp"] == p.sp and (mine.is_empty() or int(c.get("era",0)) > int(mine.get("era",0))): mine = c
 	if not mine.is_empty():
-		var mtxt := "Your people: %s" % Civ.ERA_NAMES[mine["era"]]
-		if int(mine.get("colonies", 0)) > 0: mtxt += " · %d colonies" % mine["colonies"]
+		var mtxt := "Your people: %s" % Civ.ERA_NAMES[int(mine.get("era",0))]
+		if int(mine.get("colonies", 0)) > 0: mtxt += " · %d colonies" % int(mine["colonies"])
 		if mine.get("transcended_t", -1) >= 0: mtxt = "Your people: transcended"
 		lines2.append(mtxt)
-		lines2.append("Seeks %s · %s route" % [mine["ambition"], mine["path"]])
+		lines2.append("Seeks %s · %s route" % [mine.get("ambition", "?"), mine.get("path", "?")])
 	if sim.hegemon >= 0:
 		var h: Dictionary = sim.civs[sim.hegemon]
 		lines2.append("Ruler of the world: %s" % h["name"])

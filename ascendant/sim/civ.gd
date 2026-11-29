@@ -49,6 +49,7 @@ const COSTS := {"shelter": 8.0, "store": 6.0, "farm": 9.0, "water_work": 18.0, "
 
 ## ------------------------------------------------------------------ eras: primitive -> advanced
 const ERA_NAMES := ["Primitive", "Settled", "Engineered", "Industrial", "Electric", "Orbital", "Ascendant"]
+const RESEARCH_PACE := 0.72    # calibration: first orbit came at ~tick 900-1000 vs the 1300-1500 design target
 const ERA_XP := [0.0, 25.0, 90.0, 220.0, 450.0, 800.0, 1300.0]     # ~1300-1500 ticks for an average civ to reach the top
 const AMBITIONS := ["economic", "military", "technological"]
 ## structures a civ can raise, and the era that unlocks each (a primitive people has shelters, stores and little else)
@@ -128,7 +129,7 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 	var know_pts := 0.0
 	for fn in civ["know"]: know_pts += float(civ["know"][fn]["score"]) * (1.0 + 0.25 * Invention.era_of(fn))
 	var gain := 0.22 * clampf(sqrt(pop / 60.0), 0.3, 1.6) * clampf(ci / 0.4, 0.6, 1.4) * (1.0 if fedm > 0.55 else 0.25) + know_pts * 0.01
-	gain *= Society.bonus(civ, "research") * (space_race_boost(sim) if civ.get("orbit_t", -1) < 0 else 1.0)
+	gain *= RESEARCH_PACE * Society.bonus(civ, "research") * (space_race_boost(sim) if civ.get("orbit_t", -1) < 0 else 1.0)
 	match civ["ambition"]:
 		"technological": gain *= 1.5
 		"military": gain *= 0.85
