@@ -85,7 +85,7 @@ static func choose_ambition(sim: EcoSim, g: PackedFloat32Array, bp: int, caps: D
 	var eco: float = 0.4 * T.call("c_comm") + 0.35 * T.call("c_coop") + 0.3 * T.call("social") + 0.3 * float(caps["transport"]) + 0.25 * float(caps["cultivate"]) + 0.3 * sim.fert[r]
 	var tec: float = 0.45 * T.call("c_curio") + 0.35 * T.call("c_manip") + 0.3 * T.call("c_plan") + 0.2 * T.call("c_learn") + 0.15 * absf(sim.elev[r] - 0.5)
 	var pri: Array = Society.AMB.get(soc, [0.0, 0.0, 0.0])
-	var scores := {"military": mil / 1.65 + pri[1], "economic": eco / 1.9 + pri[0], "technological": tec / 1.45 + pri[2]}
+	var scores := {"military": mil / 1.35 + pri[1], "economic": eco / 2.3 + pri[0], "technological": tec / 1.2 + pri[2]}
 	var best := "economic"; var bv := -1.0
 	for k in scores:
 		var v: float = scores[k] + sim.rng.randf() * 0.12

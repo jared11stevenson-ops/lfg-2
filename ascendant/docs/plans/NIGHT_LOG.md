@@ -31,3 +31,7 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 - RESEARCH_PACE=0.72 in sim/civ.gd: seed 21 first orbit tick 908 -> 1195 (target 1300-1500; consider 0.65 if other seeds stay early). First dawn unchanged (188).
 - Schism ceiling (3x limit, hard cap MAX_LIVE_CIVS+60) verified: seed 5, 300 years, live civs peaked 75 (was 267 pre-fix); hegemon fell naturally (collapses 94).
 - Long runs previously died silently; chunk runs + checkpoints remain the mitigation.
+
+## 13:00 UTC
+- Ambition rebalance (sim/civ.gd choose_ambition divisors). t700 seeds 21/22/23 eco/mil/tech: 2/3/9, 6/6/6, 16/4/5 (was ~80% economic). Seed 21 now tech-heavy; small sample.
+- Open: rook/hare civ-count dominance, Keeper 3D remediation.
