@@ -163,6 +163,11 @@ static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 	var prof: Dictionary = Society.PROFILES[civ["society"]]
 	if prof["gov"] == "none": civ["leader"] = ""                       # solitary territories and leaderless swarms: nobody rules
 	civ["leader_title"] = prof["title"]
+	if sim.heritage.has(sp):
+		var h: Dictionary = sim.heritage[sp]
+		civ["era"] = int(h["era"]); civ["xp"] = ERA_XP[int(h["era"])]
+		for fn in h["know"]: civ["know"][fn] = h["know"][fn].duplicate(true)
+		sim.heritage.erase(sp)
 	deme["civ"] = civ["id"]
 	sim.civs.append(civ)
 	sim.events.append({"tick": sim.tick, "type": "civ", "text": "The %s found %s (%s dwellers, %s society) and seek %s dominion by the %s way" % [sim.species[sp]["name"], civ["name"], caps["home_layer"], Society.PROFILES[civ["society"]]["growth"], civ["ambition"], civ["path"]], "sp": sp, "region": r})
@@ -493,6 +498,18 @@ static func _expand(sim: EcoSim, civ: Dictionary, fedm: float, bought: bool = fa
 static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 	civ["collapsed"] = sim.tick
 	civ["collapse_why"] = why
+	# the people survive the state: its demes are free to wake into a new culture, which keeps a memory of what its ancestors knew
+	# (ruins, songs, craft traditions), less than before. Without this a lineage that fell once could never rise again.
+	var keep_era: int = maxi(civ["era"] - 2, 0)
+	var heirloom := {}
+	for fn in civ["know"]:
+		if Invention.era_of(fn) <= keep_era: heirloom[fn] = civ["know"][fn]
+	sim.heritage[civ["sp"]] = {"era": keep_era, "know": heirloom, "tick": sim.tick}
+	for r in civ["regions"]:
+		for d in sim.pops[r]:
+			if d["civ"] == civ["id"]:
+				d["civ"] = -1
+				d["ratchet"] = maxf(d["ratchet"], 90.0)
 	for s in civ["structures"]:
 		if s["state"] == "alive": s["state"] = "ruin"; s["hp"] = minf(s["hp"], 0.8)
 	sim.events.append({"tick": sim.tick, "type": "collapse", "text": "%s collapses (%s); %d structures stand abandoned" % [civ["name"], why, civ["structures"].size()], "sp": civ["sp"], "region": civ["home"]})

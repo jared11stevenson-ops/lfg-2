@@ -32,6 +32,8 @@ var temp_off := 0.0               # global temperature offset from cold snaps, h
 var plague := {}                  # active plague: {sp, regions:{r:true}, end}
 var disasters := 0
 var region_civs := {}              # region -> ids of living civs holding it (rebuilt each tick before civs act)
+var heritage := {}                 # species id -> {era, know}: what a fallen culture's descendants remember
+var live_civs := 0
 var space_first := -1
 var transcended_first := -1
 var profiling := false
@@ -83,7 +85,7 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 		stab[i] = 1.0
 	pops.clear()
 	for i in n: pops.append([])
-	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0; hegemon = -1; _hab_count = -1; space_first = -1; transcended_first = -1
+	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0; hegemon = -1; _hab_count = -1; heritage = {}; live_civs = 0; space_first = -1; transcended_first = -1
 	# seed founders into suitable regions
 	# herbivores/omnivores first, predators last: a predator seeded where nothing edible lives starves in ~7 ticks
 	var ordered: Array = founders.duplicate()
@@ -314,8 +316,10 @@ func step_slice(budget_usec: int) -> bool:
 			2:
 				if _ph_i == 0:
 					region_civs = {}
+					live_civs = 0
 					for c0 in civs:
 						if c0["collapsed"] < 0:
+							live_civs += 1
 							for r0 in c0["regions"]:
 								if not region_civs.has(r0): region_civs[r0] = []
 								region_civs[r0].append(c0["id"])
@@ -602,7 +606,7 @@ func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 		var soc_id: String = Society.id_for(species[d["sp"]]["arch"], species[d["sp"]]["bp"])
 		for c in civs: if c.get("society", "") == soc_id and c["collapsed"] < 0: same += 1       # one lineage's cultures diffuse, they do not re-found endlessly
 		crowd = 1.0 + 1.0 * same
-	if d["civ"] < 0 and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (g[Genome.I_C_MANIP] > 0.3 or g[Genome.I_SECRETE] > 0.5 or g[Genome.I_BURROW] > 0.5):
+	if d["civ"] < 0 and live_civs < Civ.MAX_LIVE_CIVS + 25 and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (Invention.effective_manip(g) > 0.28 or g[Genome.I_SECRETE] > 0.5 or g[Genome.I_BURROW] > 0.5):      # any manipulator will do: hand, tail, bill, claw, jaw
 		# a deme that joins an existing culture of its species is not a new "dawn of mind"; only a newly founded civ is
 		var civs_before := civs.size()
 		Civ.found(self, d, r)
@@ -773,7 +777,7 @@ func _record() -> void:
 # ------------------------------------------------------------------ persistence
 func save_dict() -> Dictionary:
 	return {"v": 1, "seed": seed_, "tick": tick, "rng_state": rng.state, "elev": elev, "moist": moist, "temp": temp, "water": water, "trees": trees, "soil": soil, "fert": fert,
-		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "transcended_first": transcended_first, "history": history, "plague": plague, "shock": shock, "base_k": base_k, "pollution": pollution, "temp_off": temp_off,
+		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "transcended_first": transcended_first, "history": history, "plague": plague, "heritage": heritage, "shock": shock, "base_k": base_k, "pollution": pollution, "temp_off": temp_off,
 		"stats": stats_hist, "lgs": last_global_split}
 
 func load_dict(d: Dictionary) -> void:
@@ -789,4 +793,4 @@ func load_dict(d: Dictionary) -> void:
 	if shock.size() != RW * RH:
 		shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
 	stats_hist = d["stats"]; last_global_split = d["lgs"]
-	history = d.get("history", []); plague = d.get("plague", {}); region_civs = {}; _hab_count = -1; stepping = false
+	history = d.get("history", []); plague = d.get("plague", {}); heritage = d.get("heritage", {}); region_civs = {}; _hab_count = -1; stepping = false

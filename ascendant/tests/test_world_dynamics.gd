@@ -130,3 +130,22 @@ func test_world_rulers_tire_and_predator_peoples_need_fewer_members() -> void:
 	var g: PackedFloat32Array = civ["g"].duplicate(); g[Genome.I_CARNIV] = 0.9
 	var low: float = 12.0 * (1.0 - 0.6 * g[Genome.I_CARNIV])
 	check(low < 6.0, "a predator people may be small without dying out (%.1f)" % low)
+
+func test_a_fallen_people_can_rise_again_remembering_less() -> void:
+	var sim := EcoSim.new(); sim.generate(16)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "rook": sp = s["id"]; break
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	civ["era"] = 5; civ["know"]["cut"] = {"score": 0.7, "design": {}, "tick": 0, "name": "cut"}
+	civ["know"]["engine"] = {"score": 0.7, "design": {}, "tick": 0, "name": "engine"}       # era 3
+	civ["know"]["circuit"] = {"score": 0.7, "design": {}, "tick": 0, "name": "circuit"}     # era 4
+	check(best["civ"] == civ["id"], "the deme belongs to the civilisation")
+	Civ._collapse(sim, civ, "attrition")
+	check(best["civ"] == -1 and best["ratchet"] >= 90.0, "after the collapse the deme is free to wake again")
+	check(sim.heritage.has(sp) and sim.heritage[sp]["era"] == 3, "its descendants remember up to two ages back")
+	check(sim.heritage[sp]["know"].has("cut") and sim.heritage[sp]["know"].has("engine") and not sim.heritage[sp]["know"].has("circuit"), "they keep the older crafts, not the latest")
+	var again := Civ.found(sim, best, br)
+	check(again["era"] == 3 and again["know"].has("engine") and not sim.heritage.has(sp), "the new culture starts from that heritage, which is then used up")
