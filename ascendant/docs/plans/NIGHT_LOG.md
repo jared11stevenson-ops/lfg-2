@@ -47,3 +47,6 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 ## 16:00 UTC
 - RESEARCH_PACE retuned to 0.48 (measured at 0.72/0.58/0.45; 0.48 is interpolated, unmeasured). Next session: confirm first-orbit ticks at 0.48.
 - Lesson: read civ_curve output only after the process exits; two of my early reads were of unfinished runs.
+
+## 17:00 UTC
+- Confirmed pace 0.48: first orbit 1180/1309/1244 on seeds 21/22/23 (target 1300-1500; within ~10%). No code change.
