@@ -24,6 +24,7 @@ var events: Array = []           # {tick,type,text,sp,region}
 var stats_hist: Array = []
 var sapient_events: Array = []
 var debug_name := ""
+var power_leaders: int = 3
 var hegemon := -1                 # civ id holding world hegemony, or -1
 var pollution := PackedFloat32Array()  # 0..1 fouling of each region by industry; cuts plant capacity, decays slowly when the works stop
 var base_k := PackedFloat32Array()   # carrying capacity each region started with (restoration and ecological accounting)

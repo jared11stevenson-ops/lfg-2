@@ -737,6 +737,12 @@ static func update_dominion(sim: EcoSim) -> void:
 			var o: Dictionary = by_id[oid]
 			if o["vassal_of"] == id: for r in o["regions"]: held[r] = true
 		c["dominion"] = (float(held.size()) + 4.0 * float(c.get("colonies", 0))) / maxf(sim._hab_count, 1)
+		c["power"] = 100.0 * float(c["dominion"]) + 3.0 * float(c["era"]) + 0.01 * float(c["wealth"]) + 0.03 * float(c["structures"].size()) - 5.0 * float(c["unrest"])
+	# world power rank (1 = strongest); a people may only launch a space programme if it is one of the leading powers
+	var ranked: Array = by_id.values()
+	ranked.sort_custom(func(a, b): return a["power"] > b["power"])
+	for i in ranked.size(): ranked[i]["power_rank"] = i + 1
+	sim.power_leaders = maxi(3, int(ceil(0.15 * ranked.size())))
 	# current hegemon still qualifies?
 	if sim.hegemon >= 0:
 		var h: Dictionary = sim.civs[sim.hegemon]
@@ -858,10 +864,39 @@ static func _space_step(sim: EcoSim, civ: Dictionary) -> void:
 		if civ.get("settled_t", -1) >= 0: _sky_arc(sim, civ)
 		return
 	if civ["era"] >= 5 and civ["know"].has("launcher") and _count(civ, "port") >= 1 and civ["xp"] >= ERA_XP[5] * 1.05:
+		if not _space_programme(sim, civ): return
 		civ["orbit_t"] = sim.tick
 		var first: bool = sim.space_first < 0
 		if first: sim.space_first = civ["id"]
 		sim.events.append({"tick": sim.tick, "type": "space", "text": "%s reach orbit%s: a %s climbs beyond the sky" % [civ["name"], " first of all peoples" if first else "", civ["know"]["launcher"]["name"]], "sp": civ["sp"], "region": civ["home"]})
+
+
+## Reaching orbit is the prize of being a leading power, not a research milestone: the people must rank among the strongest, keep order at home
+## and pay for a long programme (stages: rockets, launch site, satellite, crewed flight). War, unrest, a fall in rank or an empty treasury stall it.
+const SPACE_STAGES := ["rocket works", "launch site", "first satellite", "crewed flight"]
+const SPACE_COST := 0.35           # wealth per tick while the programme runs
+const SPACE_TICKS := 320.0         # ticks of uninterrupted funding for the whole programme
+static func _space_programme(sim: EcoSim, civ: Dictionary) -> bool:
+	var prog: float = civ.get("space_prog", 0.0)
+	var rank: int = int(civ.get("power_rank", 999))
+	var leading: bool = rank <= sim.power_leaders or sim.hegemon == civ["id"]
+	var stable: bool = civ["unrest"] < 0.9 and civ["vassal_of"] < 0
+	var funded: bool = civ["wealth"] >= 10.0
+	if leading and stable and funded:
+		civ["wealth"] -= SPACE_COST
+		var before := int(prog * 4.0)
+		prog += 1.0 / SPACE_TICKS
+		civ["space_prog"] = prog
+		if int(prog * 4.0) > before and prog < 1.0:
+			sim.events.append({"tick": sim.tick, "type": "space", "text": "%s complete the %s of their space programme" % [civ["name"], SPACE_STAGES[clampi(before, 0, 3)]], "sp": civ["sp"], "region": civ["home"]})
+	else:
+		var was: float = prog
+		prog = maxf(prog - (0.5 if not leading or not stable else 0.25) / SPACE_TICKS, 0.0)
+		civ["space_prog"] = prog
+		if was >= 0.25 and prog < 0.25 * floorf(was / 0.25) and sim.tick - int(civ.get("prog_warn", -999)) > 100:
+			civ["prog_warn"] = sim.tick
+			sim.events.append({"tick": sim.tick, "type": "space", "text": "%s's space programme falters (%s)" % [civ["name"], "no longer a leading power" if not leading else ("unrest at home" if not stable else "an empty treasury")], "sp": civ["sp"], "region": civ["home"]})
+	return prog >= 1.0
 
 ## After the sky is settled: colonies on other bodies (they cost wealth, add dominion, and can be struck by rivals),
 ## then transcendence, the terminal state of a people that has built a mind core and filled its sky.

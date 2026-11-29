@@ -50,3 +50,6 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 
 ## 17:00 UTC
 - Confirmed pace 0.48: first orbit 1180/1309/1244 on seeds 21/22/23 (target 1300-1500; within ~10%). No code change.
+
+## 18:00 UTC (user-directed new priority)
+- Space programme gate implemented (see plan). Tests 4445 pass. The user asked to continue past 10:00 PT, so the overnight trigger is left enabled for now.

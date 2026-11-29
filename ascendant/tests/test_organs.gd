@@ -62,7 +62,8 @@ func test_space_is_reachable_and_first_to_orbit_is_recorded() -> void:
 	Civ._space_step(sim, civ)
 	check(civ.get("orbit_t", -1) < 0, "no orbit without a spaceport")
 	civ["structures"].append({"kind": "port", "style": "launch_spire", "tile": Vector2i(1, 1), "region": br, "hp": 1.0, "state": "alive", "built": 0, "age": 0, "civ": civ["id"], "layer": "surface", "era": 5})
-	Civ._space_step(sim, civ)
+	civ["wealth"] = 1000.0; civ["power_rank"] = 1; civ["unrest"] = 0.0
+	for t in int(Civ.SPACE_TICKS) + 5: Civ._space_step(sim, civ)
 	check(civ.get("orbit_t", -1) >= 0 and sim.space_first == civ["id"], "with a launcher and a port the people reach orbit, first of all")
 	check(Civ.space_race_boost(sim) > 1.0, "the race quickens everyone else")
 

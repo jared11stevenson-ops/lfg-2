@@ -189,3 +189,27 @@ func test_farming_has_limits_and_worn_land_recovers() -> void:
 	civ["structures"].clear()
 	for t in 500: sim._step_region(br, 0.0)
 	check(sim.plant_k[br] > worn or base < 5.0, "left fallow the land recovers (%.0f -> %.0f)" % [worn, sim.plant_k[br]])
+
+func test_space_programme_needs_a_leading_stable_funded_power() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	civ["wealth"] = 1000.0; civ["unrest"] = 0.0; civ["power_rank"] = 1; sim.power_leaders = 3
+	for t in 400:
+		if Civ._space_programme(sim, civ): break
+	check(civ["space_prog"] >= 1.0, "a leading, stable, funded power completes the programme")
+	var weak := Civ.found(sim, best, br)
+	weak["wealth"] = 1000.0; weak["unrest"] = 0.0; weak["power_rank"] = 20; sim.power_leaders = 3
+	var done := false
+	for t in 800: done = done or Civ._space_programme(sim, weak)
+	check(not done and weak.get("space_prog", 0.0) < 0.01, "a people outside the leading powers never launches")
+	var broke := Civ.found(sim, best, br)
+	broke["wealth"] = 5.0; broke["power_rank"] = 1
+	for t in 800: done = done or Civ._space_programme(sim, broke)
+	check(not done, "an empty treasury stalls the programme")
+	var poor_unrest := Civ.found(sim, best, br)
+	poor_unrest["wealth"] = 1000.0; poor_unrest["power_rank"] = 1; poor_unrest["unrest"] = 1.5
+	for t in 800: done = done or Civ._space_programme(sim, poor_unrest)
+	check(not done, "a people in unrest cannot sustain a programme")
