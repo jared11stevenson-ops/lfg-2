@@ -382,10 +382,15 @@ func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 	var nn: float = d["n"]
 	var ok: bool = ci > 0.26 and nn > 25.0 and d["fed"] > 0.65 and T(g, "social") > 0.3
 	if ok:
-		d["ratchet"] += ci * ci * 3.5
+		d["ratchet"] += ci * ci * 2.0
 	else:
 		d["ratchet"] = maxf(d["ratchet"] - 1.5, 0.0)
-	if d["civ"] < 0 and d["ratchet"] > 40.0 and ci > 0.3 and nn > 40.0 and (T(g, "c_manip") > 0.3 or T(g, "secrete") > 0.5 or T(g, "burrow") > 0.5):
+	var crowd := 1.0
+	if d["civ"] < 0 and d["ratchet"] > 70.0:       # each existing culture of the same species makes another independent dawn harder (shared ideas diffuse instead)
+		var same := 0
+		for c in civs: if c["sp"] == d["sp"] and c["collapsed"] < 0: same += 1
+		crowd = 1.0 + 0.5 * same
+	if d["civ"] < 0 and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (T(g, "c_manip") > 0.3 or T(g, "secrete") > 0.5 or T(g, "burrow") > 0.5):
 		# a deme that joins an existing culture of its species is not a new "dawn of mind"; only a newly founded civ is
 		var civs_before := civs.size()
 		Civ.found(self, d, r)
