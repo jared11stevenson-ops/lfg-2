@@ -422,6 +422,9 @@ func _step_region(r: int, sphase: float) -> void:
 			if Genome.aquatic_bp(bps[i]) and not Genome.aquatic_bp(bps[j]): overlap *= 0.6
 			# Holling type-III refuge: rare prey are hard to find, so a thin deme is not hunted to zero (predators switch to common prey)
 			var w := E[j] * s * maxf(overlap, 0.05) * E[j] / (E[j] + 3.0)
+			var cj: int = ds[j]["civ"]
+			if cj >= 0 and cj < civs.size() and civs[cj]["collapsed"] < 0:
+				w *= 1.0 - minf(0.75, 0.15 + 0.1 * float(civs[cj]["era"]))      # a people with walls, watches and hunting parties is hard prey; more so with every age
 			wts[j] = w; elig += w
 		if elig <= 0.0: continue
 		# intake saturates at demand, and a predator can only ever take a fraction of what is catchable

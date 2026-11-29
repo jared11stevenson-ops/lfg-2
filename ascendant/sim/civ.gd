@@ -255,7 +255,7 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 	var min_pop: float = 12.0 * (1.0 - 0.6 * clampf(float(civ["g"][Genome.I_CARNIV]), 0.0, 1.0))
 	# a rare kind of animal is not a dying one: judge attrition against what this people has itself been (its peak numbers), not an absolute headcount
 	civ["peak_pop"] = maxf(float(civ.get("peak_pop", 0.0)), pop)
-	min_pop = minf(min_pop, maxf(3.0, 0.4 * float(civ["peak_pop"])))
+	min_pop = minf(min_pop, maxf(3.0, (0.4 - 0.2 * clampf(float(civ["g"][Genome.I_CARNIV]), 0.0, 1.0)) * float(civ["peak_pop"])))      # hunters swing harder with their prey: a fall to a fifth of peak, not two fifths
 	if (pop < min_pop or civ["famine_t"] > 30) and sim.tick >= int(civ.get("grace_until", 0)):      # experiments may grant a founding grace period
 		_collapse(sim, civ, "starvation" if civ["famine_t"] > 30 else "attrition")
 		return
