@@ -102,6 +102,22 @@ static func _keystone(civ: Dictionary, k: int) -> bool:
 		return false
 	return true
 
+## A civilisation is its people: its working genome (and so its tools and building abilities) tracks what natural selection does to the
+## demes that belong to it, weighted by numbers.
+static func _refresh_genome(sim: EcoSim, civ: Dictionary) -> void:
+	var acc := Genome.blank(); acc.fill(0.0)
+	var tot := 0.0
+	for r in civ["regions"]:
+		for d in sim.pops[r]:
+			if d["sp"] == civ["sp"] and d["civ"] == civ["id"]:
+				var g: PackedFloat32Array = d["g"]; var w: float = d["n"]
+				for i in Genome.N: acc[i] += g[i] * w
+				tot += w
+	if tot <= 0.0: return
+	for i in Genome.N: acc[i] /= tot
+	civ["g"] = acc
+	civ["caps"] = capabilities(acc, civ["bp"])
+
 static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> void:
 	var era: int = civ["era"]
 	if era >= ERA_NAMES.size() - 1: return
@@ -110,7 +126,7 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 	var know_pts := 0.0
 	for fn in civ["know"]: know_pts += float(civ["know"][fn]["score"]) * (1.0 + 0.25 * Invention.era_of(fn))
 	var gain := 0.22 * clampf(sqrt(pop / 60.0), 0.3, 1.6) * clampf(ci / 0.4, 0.6, 1.4) * (1.0 if fedm > 0.55 else 0.25) + know_pts * 0.01
-	gain *= Society.bonus(civ, "research")
+	gain *= Society.bonus(civ, "research") * (space_race_boost(sim) if civ.get("orbit_t", -1) < 0 else 1.0)
 	match civ["ambition"]:
 		"technological": gain *= 1.5
 		"military": gain *= 0.85
@@ -201,7 +217,9 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 		var ttl: String = String(prof["title"])
 		var verb := "takes the founding chamber after" if prof["gov"] == "queen" else "succeeds"
 		sim.events.append({"tick": sim.tick, "type": "succession", "text": "%s %s %s as %s of %s" % [civ["leader"], verb, old, ttl if ttl != "" else "head", civ["name"]], "sp": civ["sp"], "region": civ["home"]})
+	if sim.tick % 5 == civ["id"] % 5: _refresh_genome(sim, civ)
 	_era_step(sim, civ, pop, fedm)
+	_space_step(sim, civ)
 	_ambition_step(sim, civ, pop, fedm)
 	_unrest_step(sim, civ, fedm)
 	_domestication_step(sim, civ)
@@ -233,7 +251,10 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	if roll < 0.4:
 		var frontier: Array = allowed.filter(func(f): return Invention.era_of(f) >= era - 1 and not civ["know"].has(f))
 		if not frontier.is_empty(): fn = frontier[sim.rng.randi() % frontier.size()]
-	elif roll < 0.55:
+	elif roll < 0.5 and era >= 3:
+		var sky: Array = ["engine", "circuit", "lens", "cell", "launcher", "mind_core"].filter(func(f): return allowed.has(f) and not civ["know"].has(f))
+		if not sky.is_empty(): fn = sky[sim.rng.randi() % sky.size()]
+	elif roll < 0.6:
 		var pref: Array = (Society.profile(civ)["fn"] as Array).filter(func(f): return allowed.has(f))     # what this kind of animal habitually works on
 		if not pref.is_empty(): fn = pref[sim.rng.randi() % pref.size()]
 	elif roll < 0.7:
@@ -718,3 +739,23 @@ static func _domestication_step(sim: EcoSim, civ: Dictionary) -> void:
 	if best >= 0 and bn > 30.0 and sim.rng.randf() < 0.3:
 		dom[best] = sim.tick
 		sim.events.append({"tick": sim.tick, "type": "domestication", "text": "%s begin to keep the %s" % [civ["name"], sim.species[best]["name"]], "sp": civ["sp"], "region": civ["home"]})
+
+
+## ------------------------------------------------------------------ the shared goal: reaching space
+## Every sentient people works toward the sky by its own road (thermal rockets, grown biological launchers, buoyant lifters, pressure-driven
+## vessels from the deep, deep-bore mass drivers). The first to reach orbit lights the way: every other people's research quickens.
+static func _space_step(sim: EcoSim, civ: Dictionary) -> void:
+	if civ.get("orbit_t", -1) >= 0:
+		if civ["era"] >= 6 and civ.get("settled_t", -1) < 0 and sim.tick - civ["orbit_t"] > 80 and _count(civ, "core") >= 1:
+			civ["settled_t"] = sim.tick
+			sim.events.append({"tick": sim.tick, "type": "space", "text": "%s settle the sky: their works now stand beyond the world" % civ["name"], "sp": civ["sp"], "region": civ["home"]})
+		return
+	if civ["era"] >= 5 and civ["know"].has("launcher") and _count(civ, "port") >= 1 and civ["xp"] >= ERA_XP[5] * 1.05:
+		civ["orbit_t"] = sim.tick
+		var first: bool = sim.space_first < 0
+		if first: sim.space_first = civ["id"]
+		sim.events.append({"tick": sim.tick, "type": "space", "text": "%s reach orbit%s: a %s climbs beyond the sky" % [civ["name"], " first of all peoples" if first else "", civ["know"]["launcher"]["name"]], "sp": civ["sp"], "region": civ["home"]})
+
+## The space race: once anyone has reached orbit, every other living people's research is pushed along (they have seen it can be done).
+static func space_race_boost(sim: EcoSim) -> float:
+	return 1.3 if sim.space_first >= 0 else 1.0

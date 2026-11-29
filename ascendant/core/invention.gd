@@ -33,6 +33,14 @@ const FUNCS := {
 	"mind_core":{"era": 6, "roles": {"substrate": {"cond": 0.8, "water": 0.6}, "lattice": {"hard": 0.5, "insul": 0.6, "tens": 0.5}}, "need": {"c_plan": 0.7, "c_learn": 0.65, "c_memory": 0.6}, "verb": "mind core"},
 }
 
+## What a body can do with the world, however it holds things: a hand, a prehensile tail, a bill, claws, jaws, silk, or many bodies
+## working as one (colonial builders). Evolves by selection (the `grip` gene), so a tail that starts as a crude anchor can become a tool.
+static func effective_manip(g: PackedFloat32Array) -> float:
+	var hand: float = Genome.get_g(g, "c_manip")
+	var organ: float = Genome.get_g(g, "grip") * 0.9
+	var collective: float = 0.9 * Genome.get_g(g, "c_coop") * Genome.get_g(g, "social") * (1.0 if Genome.get_g(g, "secrete") > 0.4 else 0.0)
+	return maxf(hand, maxf(organ, collective))
+
 ## Era of a function (0 = primitive hand tools from raw materials).
 static func era_of(fn: String) -> int:
 	return int(FUNCS[fn].get("era", 0))
@@ -55,9 +63,7 @@ static func evaluate(func_id: String, design: Dictionary, g: PackedFloat32Array)
 	var res := {"ok": false, "score": 0.0, "parts": {}, "reasons": [], "func": func_id}
 	for need in f["need"]:
 		var have: float = Genome.get_g(g, need)
-		if need == "c_manip":
-			# colonial builders (silk/wax/resin producers) fabricate collectively instead of with hands
-			have = maxf(have, 0.9 * Genome.get_g(g, "c_coop") * Genome.get_g(g, "social") * (1.0 if Genome.get_g(g, "secrete") > 0.4 else 0.0))
+		if need == "c_manip": have = effective_manip(g)
 		if have < float(f["need"][need]):
 			res["reasons"].append("body cannot manage this: needs %s %.2f (has %.2f)" % [need, f["need"][need], have])
 			return res
@@ -74,7 +80,7 @@ static func evaluate(func_id: String, design: Dictionary, g: PackedFloat32Array)
 	# the weakest part limits the whole (a spear with a rotten shaft is a bad spear)
 	var score := (tot / n) * 0.55 + weakest * 0.45
 	# skill from dexterity/planning improves workmanship but never creates function from nothing
-	score *= 0.85 + 0.15 * (Genome.get_g(g, "c_manip") * 0.6 + Genome.get_g(g, "c_plan") * 0.4)
+	score *= 0.85 + 0.15 * (effective_manip(g) * 0.6 + Genome.get_g(g, "c_plan") * 0.4)
 	res["score"] = score
 	res["ok"] = score >= 0.5
 	if not res["ok"] and res["reasons"].is_empty(): res["reasons"].append("works poorly (%.0f%%)" % (score * 100.0))

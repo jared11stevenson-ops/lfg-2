@@ -29,6 +29,7 @@ var shock := PackedFloat32Array()  # per-region plant multiplier from droughts/w
 var temp_off := 0.0               # global temperature offset from cold snaps, heat waves and volcanic winters (decays)
 var plague := {}                  # active plague: {sp, regions:{r:true}, end}
 var disasters := 0
+var space_first := -1             # civ id that reached orbit first, or -1
 var history: Array = []           # key events retired from the rolling event log (bounded)
 var _hab_count := -1
 var civs: Array = []
@@ -75,7 +76,7 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 		stab[i] = 1.0
 	pops.clear()
 	for i in n: pops.append([])
-	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0; hegemon = -1; _hab_count = -1
+	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0; hegemon = -1; _hab_count = -1; space_first = -1
 	# seed founders into suitable regions
 	# herbivores/omnivores first, predators last: a predator seeded where nothing edible lives starves in ~7 ticks
 	var ordered: Array = founders.duplicate()
@@ -198,7 +199,7 @@ func _world_events() -> void:
 
 ## The world's story so far: the events worth remembering, in order.
 func _trim_events() -> void:
-	var keep := ["dawn", "era", "hegemony", "conquest", "collapse", "disaster", "schism", "domestication", "speciation"]
+	var keep := ["dawn", "era", "hegemony", "conquest", "collapse", "disaster", "schism", "domestication", "speciation", "space"]
 	var cut := events.size() - 2500
 	for i in cut:
 		if events[i]["type"] in keep: history.append(events[i])
@@ -206,7 +207,7 @@ func _trim_events() -> void:
 	if history.size() > 800: history = history.slice(history.size() - 800)
 
 func chronicle(max_n: int = 60) -> Array:
-	var keep := ["dawn", "era", "hegemony", "conquest", "collapse", "disaster", "schism", "alliance", "domestication", "vassal", "speciation"]
+	var keep := ["dawn", "era", "hegemony", "conquest", "collapse", "disaster", "schism", "alliance", "domestication", "vassal", "speciation", "space"]
 	var out: Array = []
 	for e in history + events:
 		if e["type"] in keep: out.append("t%d  %s" % [e["tick"], e["text"]])
@@ -429,7 +430,9 @@ func _step_region(r: int, sphase: float) -> void:
 		var plague_m := 0.0
 		if not plague.is_empty() and plague["sp"] == d["sp"] and plague["regions"].has(r):
 			plague_m = (0.08 + 0.14 * clampf(nn / 400.0, 0.0, 1.0)) * (0.5 if d["civ"] >= 0 and d["civ"] < civs.size() and int(civs[d["civ"]].get("era", 0)) >= 3 else 1.0)      # dense herds suffer most; industrial medicine halves it
-		var mort := plague_m + 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.38 + stress * 0.25 + aqs * 0.25
+		var cull_m := 0.0
+		if d["civ"] >= 0: cull_m = 0.035 * (1.0 - clampf(cog_index(g) / 0.5, 0.0, 1.0))      # the weakest minds in a sentient people do not last
+		var mort := cull_m + plague_m + 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.38 + stress * 0.25 + aqs * 0.25
 		var predl := lost[i] / maxf(mass[i], 0.0001)
 		var fert := (0.5 + g[Genome.I_FERTILITY] * 1.5) / (0.5 + pow(mass[i], 0.3))
 		# space/territory limit: small bodies pack denser, but no deme grows without bound (food was the only brake before)
@@ -444,6 +447,7 @@ func _step_region(r: int, sphase: float) -> void:
 		if debug_name != "" and species[d["sp"]]["name"] == debug_name: print("DBG t%d r%d n=%.2f fed=%.2f fed_meat=%.2f mort=%.3f birth=%.3f predl=%.3f" % [tick, r, nn, d["fed"], fed_meat, mort, birth, predl / maxf(nn, 0.01)])
 		d["n"] = maxf(newn, 0.0)
 		d["age"] += 1
+		ctx["sapient"] = 1.0 if d["civ"] >= 0 else 0.0
 		if (tick + r + i) % SELECT_EVERY == 0: _select(d, ctx, bps[i], r, float(SELECT_EVERY))     # staggered: each deme adapts every few ticks, with the step scaled to match
 		_cognition_step(d, r, bps[i])
 		if d["n"] < 0.8: dead.append(d)
@@ -485,8 +489,15 @@ func fitness(g: PackedFloat32Array, bp: int, c: Dictionary) -> float:
 	var omni := 1.0 - absf(cr - 0.5) * 2.0
 	f += complex * (0.35 * g[Genome.I_C_SPATIAL] + 0.3 * g[Genome.I_C_MEMORY] + 0.2 * g[Genome.I_C_CURIO] + 0.2 * g[Genome.I_C_LEARN] * 0.8) * 1.1
 	f += g[Genome.I_SOCIAL] * (0.8 * g[Genome.I_C_COMM] * g[Genome.I_C_COOP]) * (0.35 + pp) * 1.2
-	f += omni * g[Genome.I_C_MANIP] * g[Genome.I_LIMB] * complex * 0.9
+	f += omni * maxf(g[Genome.I_C_MANIP] * g[Genome.I_LIMB], g[Genome.I_GRIP]) * complex * 0.9      # any manipulator pays, not only limbs
+	f -= g[Genome.I_GRIP] * 0.12
 	f += g[Genome.I_C_PLAN] * c["amp"] * 0.35
+	# --- sentient demes: the smartest and best-equipped prevail, the weakest lines die off ---
+	var sap: float = c.get("sapient", 0.0)
+	if sap > 0.0:
+		var mind := cog_index(g)
+		f += sap * (1.6 * mind + 1.1 * g[Genome.I_GRIP] * (0.5 + 0.5 * g[Genome.I_C_PLAN]) + 0.5 * g[Genome.I_C_LEARN] * g[Genome.I_C_MEMORY])
+		f -= sap * 0.9 * maxf(0.0, 0.45 - mind)                      # a culture cannot carry minds below the threshold for long
 	# niche-specific cognitive payoffs (different bodies reward different minds)
 	f += g[Genome.I_BURROW] * c["soil"] * (0.5 * g[Genome.I_C_SPATIAL] + 0.5 * g[Genome.I_C_PLAN]) * 0.3      # tunnel navigation & planning
 	f += g[Genome.I_SECRETE] * (0.5 * g[Genome.I_C_PLAN] + 0.5 * g[Genome.I_C_MANIP]) * 0.3                     # silk engineering
@@ -512,7 +523,7 @@ func _select(d: Dictionary, ctx: Dictionary, bp: int, r: int, m: float = 1.0) ->
 	var var_f := 0.0
 	for f in fs: var_f += (f - mean_f) * (f - mean_f)
 	var sf := sqrt(var_f / K) + 0.02
-	var lr := 0.9 * m
+	var lr := (0.9 + 0.5 * float(ctx.get("sapient", 0.0))) * m
 	for i in Genome.N:
 		var step_ := 0.0
 		for k in K:
@@ -706,12 +717,12 @@ func _record() -> void:
 # ------------------------------------------------------------------ persistence
 func save_dict() -> Dictionary:
 	return {"v": 1, "seed": seed_, "tick": tick, "rng_state": rng.state, "elev": elev, "moist": moist, "temp": temp, "water": water, "trees": trees, "soil": soil, "fert": fert,
-		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "shock": shock, "temp_off": temp_off,
+		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "shock": shock, "temp_off": temp_off,
 		"stats": stats_hist, "lgs": last_global_split}
 
 func load_dict(d: Dictionary) -> void:
 	seed_ = d["seed"]; tick = d["tick"]; rng.seed = seed_; rng.state = d["rng_state"]
 	elev = d["elev"]; moist = d["moist"]; temp = d["temp"]; water = d["water"]; trees = d["trees"]; soil = d["soil"]; fert = d["fert"]
 	plant = d["plant"]; plant_k = d["plant_k"]; season_amp = d["season_amp"]; stab = d["stab"]
-	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1)); _migrate_civs(); shock = d.get("shock", PackedFloat32Array()); temp_off = float(d.get("temp_off", 0.0)); if shock.size() != RW * RH: shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
+	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1)); space_first = int(d.get("space_first", -1)); _migrate_civs(); shock = d.get("shock", PackedFloat32Array()); temp_off = float(d.get("temp_off", 0.0)); if shock.size() != RW * RH: shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
 	stats_hist = d["stats"]; last_global_split = d["lgs"]

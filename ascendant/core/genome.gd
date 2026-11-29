@@ -13,9 +13,9 @@ const NAMES: Array[String] = [
 	"armor", "toxin", "camo", "secrete",
 	"c_spatial", "c_memory", "c_comm", "c_coop", "c_manip", "c_plan", "c_curio", "c_learn",
 	"heat", "cold", "aqua", "burrow", "climb",
-	"hue", "sat", "val", "pat", "pat_i", "acc_hue", "fur", "glow",
+	"hue", "sat", "val", "pat", "pat_i", "acc_hue", "fur", "glow", "grip",
 ]
-const N := 48
+const N := 49
 
 ## Gene index constants (compile-time; hot paths use these instead of a dictionary lookup per access).
 const I_SIZE := 0
@@ -66,6 +66,7 @@ const I_PAT_I := 44
 const I_ACC_HUE := 45
 const I_FUR := 46
 const I_GLOW := 47
+const I_GRIP := 48
 static var IDX: Dictionary = _build_idx()
 static func _build_idx() -> Dictionary:
 	var d := {}
@@ -91,11 +92,20 @@ static func blank() -> PackedFloat32Array:
 const COG_CAP := [1.0, 0.65, 0.6, 0.5, 0.85, 0.7, 0.6, 0.12, 0.25, 0.5, 0.75, 0.05, 0.35, 0.45]    # neuron budget per body plan
 const MANIP_CAP := [0.9, 0.55, 0.7, 0.65, 0.75, 0.7, 0.15, 0.0, 0.0, 0.7, 0.5, 0.0, 0.05, 0.1]   # per body plan: what the anatomy can physically handle
 ## Body plans that cannot leave the water (fish, jellyfish, deep-sea crabs).
+## The manipulator organ: whatever the body has that can hold and work the world. Ceiling per body plan (how good that organ can
+## become by selection): quad paws+teeth, amphibian hands, spider silk+pedipalps, insect mandibles (collective), avian bill+feet,
+## reptile jaws+forelimbs, fish mouth+fins, jellyfish tentacles, snail foot+radula, crab claws, bat wing-thumbs+mouth, worm mouthparts,
+## seahorse prehensile tail, snapping turtle jaws and tongue lure.
+const GRIP_CAP := [0.65, 0.55, 0.5, 0.45, 0.6, 0.45, 0.3, 0.3, 0.2, 0.75, 0.5, 0.12, 0.5, 0.42]
+const GRIP_ORGAN := ["paws and teeth", "hands", "silk and pedipalps", "mandibles", "bill and feet", "jaws and forelimbs", "mouth and fins",
+	"tentacles", "foot and radula", "claws", "wing thumbs", "mouthparts", "prehensile tail", "jaws and tongue lure"]
+
 static func aquatic_bp(bp: int) -> bool:
 	return bp == BP.FISH or bp == BP.MEDUSA or bp == BP.CRUST or bp == BP.SEAHORSE
 
 static func constrain(g: PackedFloat32Array, bp: int) -> void:
 	set_g(g, "c_manip", minf(get_g(g, "c_manip"), MANIP_CAP[bp]))
+	set_g(g, "grip", minf(get_g(g, "grip"), GRIP_CAP[bp]))
 	for cn in COG:
 		set_g(g, cn, minf(get_g(g, cn), COG_CAP[bp]))
 	match bp:
@@ -163,7 +173,7 @@ static func mutate(g: PackedFloat32Array, bp: int, rng: RandomNumberGenerator, r
 static func cross(a: PackedFloat32Array, b: PackedFloat32Array, rng: RandomNumberGenerator) -> PackedFloat32Array:
 	# Linked blocks (morphology, physiology, senses, cognition, colour) inherit together mostly.
 	var o := a.duplicate()
-	var blocks := [[0, 10], [10, 19], [19, 27], [27, 35], [35, 40], [40, 48]]
+	var blocks := [[0, 10], [10, 19], [19, 27], [27, 35], [35, 40], [40, 49]]
 	for bl in blocks:
 		var from_b := rng.randf() < 0.5
 		for i in range(bl[0], bl[1]):
@@ -200,6 +210,7 @@ static func random_for(bp: int, rng: RandomNumberGenerator, template: Dictionary
 	var g := blank()
 	for i in N:
 		g[i] = clampf(rng.randfn(0.5, 0.18), 0.02, 0.98)
+	set_g(g, "grip", clampf(rng.randfn(0.18, 0.07), 0.02, 0.4))      # wild animals use their organ crudely; selection can raise it
 	# low baseline cognition for wild animals
 	for n in COG:
 		set_g(g, n, clampf(rng.randfn(0.22, 0.07), 0.02, 0.5))

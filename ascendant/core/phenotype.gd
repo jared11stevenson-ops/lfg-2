@@ -26,6 +26,8 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	ph["wing"] = G.call("wing")
 	ph["fur"] = G.call("fur")
 	ph["glow"] = G.call("glow")
+	ph["grip"] = G.call("grip")
+	ph["organ"] = Genome.GRIP_ORGAN[bp]
 	ph["aqua"] = G.call("aqua")
 	ph["burrow"] = G.call("burrow")
 	ph["climb"] = G.call("climb")
@@ -54,7 +56,7 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	ph["swims"] = Genome.aquatic_bp(bp) or G.call("aqua") > 0.55
 	ph["digs"] = G.call("burrow") > 0.55
 	ph["climbs"] = G.call("climb") > 0.55
-	ph["dex"] = G.call("c_manip") * lerpf(0.5, 1.0, G.call("limb"))
+	ph["dex"] = maxf(G.call("c_manip") * lerpf(0.5, 1.0, G.call("limb")), G.call("grip") * 0.9)
 	ph["sight"] = lerpf(60.0, 420.0, G.call("vision")) * (1.15 if bp == Genome.BP.AVIAN else 1.0)
 	ph["hear"] = lerpf(40.0, 380.0, G.call("hearing"))
 	ph["smell"] = lerpf(30.0, 360.0, G.call("smell"))
