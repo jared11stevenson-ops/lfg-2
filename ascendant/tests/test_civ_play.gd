@@ -27,6 +27,8 @@ func test_ruin_rediscovery() -> void:
 func test_trade_for_knowledge() -> void:
 	var ps := PlayScene.new(); ps.autoplay_input = false
 	tree_root.add_child(ps); ps.start_new(35, "weaver", 10)
+	# the player's genome depends on the generated world; pin the traits the technique needs so the test is about trading, not luck
+	Genome.set_g(ps.player.genome, "secrete", 1.0); Genome.set_g(ps.player.genome, "c_manip", 0.6)
 	var civ := _fixture(ps, false)
 	var tribe: Critter = ps._make_critter(ps.player.genome, ps.player.bp, ps.player.sp, ps.player.position, 0.5)
 	tribe.civ_id = civ["id"]; tribe.position = ps.player.position + Vector2(40, 0)
