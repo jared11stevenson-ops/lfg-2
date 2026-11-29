@@ -118,7 +118,7 @@ func test_world_rulers_tire_and_predator_peoples_need_fewer_members() -> void:
 	for r in sim.pops.size():
 		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
 	var civ := Civ.found(sim, best, br)
-	civ["regions"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]      # stretched past its cohesion so unrest has room to move
+	civ["regions"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]      # stretched past its cohesion so unrest has room to move
 	civ["unrest"] = 0.5; sim.hegemon = -1
 	for t in 20: Civ._unrest_step(sim, civ, 0.9)
 	var plain: float = civ["unrest"]
