@@ -52,7 +52,8 @@ func _initialize():
 			var live := 0; var eras := [0, 0, 0, 0, 0, 0, 0]; var soc := {}; var orbit := 0; var settled := 0; var coll := 0; var cols := 0; var trans := 0; var why := {}
 			for c in sim.civs:
 				if c["collapsed"] >= 0:
-				coll += 1; why[c.get("collapse_why", "?")] = why.get(c.get("collapse_why", "?"), 0) + 1; continue
+					coll += 1; why[c.get("collapse_why", "?")] = why.get(c.get("collapse_why", "?"), 0) + 1
+					continue
 				live += 1; eras[c["era"]] += 1; soc[c["society"]] = soc.get(c["society"], 0) + 1
 				if c.get("orbit_t", -1) >= 0: orbit += 1
 				if c.get("settled_t", -1) >= 0: settled += 1
