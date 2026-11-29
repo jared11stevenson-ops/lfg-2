@@ -16,11 +16,11 @@ func _initialize():
 	quit()
 
 func _counts(sim: EcoSim) -> Dictionary:
-	var d := {"jelly": 0.0, "snail": 0.0, "crab": 0.0, "other": 0.0}
+	var d := {"jelly": 0.0, "snail": 0.0, "crab": 0.0, "bat": 0.0, "worm": 0.0, "other": 0.0}
 	for r in sim.pops.size():
 		for p in sim.pops[r]:
 			var bp: int = sim.species[p["sp"]]["bp"]
-			var k := "jelly" if bp == Genome.BP.MEDUSA else "snail" if bp == Genome.BP.MOLLUSC else "crab" if bp == Genome.BP.CRUST else "other"
+			var k := "jelly" if bp == Genome.BP.MEDUSA else "snail" if bp == Genome.BP.MOLLUSC else "crab" if bp == Genome.BP.CRUST else "bat" if bp == Genome.BP.BAT else "worm" if bp == Genome.BP.WORM else "other"
 			d[k] += p["n"]
 	for k in d: d[k] = int(d[k])
 	return d
