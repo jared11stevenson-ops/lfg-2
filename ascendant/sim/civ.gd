@@ -140,7 +140,7 @@ static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 		"caps": caps, "g": deme["g"].duplicate(), "know": {}, "structures": [], "bp_pts": 6.0, "pop": deme["n"],
 		"culture": {"raided": 0, "flooded": 0, "famine": 0, "victory": 0, "traded": 0, "sky_raids": 0, "inventions": 0},
 		"rel": {}, "famine_t": 0, "leader": _leader_name(sim), "leader_born": sim.tick, "law": "", "heirlooms": [], "state": "tribe",
-		"society": Society.id_for(sim.species[sp]["arch"], bp), "era": 0, "xp": 0.0, "path": tech_path(deme["g"], bp), "ambition": choose_ambition(sim, deme["g"], bp, caps, r, Society.id_for(sim.species[sp]["arch"], bp)), "wealth": 0.0, "vassal_of": -1, "dominion": 0.0,
+		"society": Society.id_for(sim.species[sp]["arch"], bp), "era": 0, "xp": 0.0, "path": tech_path(deme["g"], bp), "ambition": choose_ambition(sim, deme["g"], bp, caps, r, Society.id_for(sim.species[sp]["arch"], bp)), "wealth": 0.0, "vassal_of": -1, "dominion": 0.0, "unrest": 0.0, "allies": [], "domestic": {},
 	}
 	var prof: Dictionary = Society.PROFILES[civ["society"]]
 	if prof["gov"] == "none": civ["leader"] = ""                       # solitary territories and leaderless swarms: nobody rules
@@ -170,7 +170,7 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 				pop += d["n"]; fed += d["fed"]; cnt += 1
 				d["civ"] = civ["id"]
 	civ["pop"] = pop
-	var fedm := minf(fed / maxf(cnt, 1) * (1.0 + 0.4 * (Society.bonus(civ, "food") - 1.0)), 1.0)
+	var fedm := minf(fed / maxf(cnt, 1) * (1.0 + 0.4 * (Society.bonus(civ, "food") - 1.0)) + 0.05 * civ.get("domestic", {}).size(), 1.0)
 	if fedm < 0.45: civ["famine_t"] += 1
 	else: civ["famine_t"] = maxi(civ["famine_t"] - 1, 0)
 	if civ["famine_t"] == 6:
@@ -189,6 +189,8 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 		sim.events.append({"tick": sim.tick, "type": "succession", "text": "%s %s %s as %s of %s" % [civ["leader"], verb, old, ttl if ttl != "" else "head", civ["name"]], "sp": civ["sp"], "region": civ["home"]})
 	_era_step(sim, civ, pop, fedm)
 	_ambition_step(sim, civ, pop, fedm)
+	_unrest_step(sim, civ, fedm)
+	_domestication_step(sim, civ)
 	_discover(sim, civ)
 	var caps: Dictionary = civ["caps"]
 	var ops: float = (caps["excavate"] + caps["deposit"] + caps["bind"] + caps["weave"] + caps["reinforce"]) / 5.0
@@ -420,7 +422,21 @@ static func interact(sim: EcoSim) -> void:
 						a["culture"]["traded"] += 1; gain = true
 						sim.events.append({"tick": sim.tick, "type": "trade", "text": "%s learn the %s from %s" % [a["name"], b["know"][fn]["name"], b["name"]], "sp": a["sp"], "region": a["home"]})
 			if gain: rel += 0.1
+			# peaceful neighbours trade goods, not only techniques
+			if rel > 0.25:
+				var inc: float = 0.1 * sqrt(minf(a["pop"], b["pop"]))
+				a["wealth"] += inc * Society.bonus(a, "trade"); b["wealth"] += inc * Society.bonus(b, "trade")
+				rel += 0.01
+			# a shared enemy draws peoples together (everyone fears the hegemon)
+			if sim.hegemon >= 0 and sim.hegemon != a["id"] and sim.hegemon != b["id"] and float(a["rel"].get(sim.hegemon, 0.0)) < -0.3 and float(b["rel"].get(sim.hegemon, 0.0)) < -0.3:
+				rel += 0.04
 			a["rel"][b["id"]] = clampf(rel, -2.0, 2.0)
+			var allied: bool = a["allies"].has(b["id"])
+			if rel > 0.85 and not allied and a["vassal_of"] != b["id"] and b["vassal_of"] != a["id"]:
+				a["allies"].append(b["id"]); b["allies"].append(a["id"])
+				sim.events.append({"tick": sim.tick, "type": "alliance", "text": "%s and %s swear an alliance" % [a["name"], b["name"]], "sp": a["sp"], "region": a["home"]})
+			elif allied and rel < 0.2:
+				a["allies"].erase(b["id"]); b["allies"].erase(a["id"])
 			b["rel"][a["id"]] = clampf(float(b["rel"].get(a["id"], 0.0)) * 0.97, -2.0, 2.0)
 			# war when hostile, with exhaustion: a pair that just fought rests for a generation
 			var last: int = int(a.get("war_t_" + str(b["id"]), -999))
@@ -443,6 +459,10 @@ static func interact(sim: EcoSim) -> void:
 static func _raid(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
 	var sa: float = att["pop"] * (0.5 + EcoSim.T(att["g"], "aggr")) * (1.0 + 0.3 * att["know"].size()) * (1.0 + 0.5 * att["era"]) * (1.2 if att["ambition"] == "military" else 1.0) * Society.bonus(att, "atk")
 	var sd: float = dfn["pop"] * (0.5 + EcoSim.T(dfn["g"], "aggr") * 0.5) * (1.0 + 0.3 * dfn["know"].size()) * (1.0 + 0.25 * _count(dfn, "defense")) * (1.0 + 0.5 * dfn["era"]) * Society.bonus(dfn, "def") * (1.4 if Society.profile(dfn)["war"] == "mobbing" else 1.0) * (1.8 if Society.profile(dfn)["war"] == "withdraw" else 1.0)
+	for al in att["allies"]:
+		if al < sim.civs.size() and sim.civs[al]["collapsed"] < 0 and al != dfn["id"]: sa += 0.4 * float(sim.civs[al]["pop"]) * (1.0 + 0.5 * sim.civs[al]["era"])
+	for al in dfn["allies"]:
+		if al < sim.civs.size() and sim.civs[al]["collapsed"] < 0 and al != att["id"]: sd += 0.4 * float(sim.civs[al]["pop"]) * (1.0 + 0.5 * sim.civs[al]["era"])
 	var win := sa * sim.rng.randf_range(0.7, 1.3) > sd * sim.rng.randf_range(0.7, 1.3)
 	var w: Dictionary = att if win else dfn; var l: Dictionary = dfn if win else att
 	l["culture"]["raided"] += 1
@@ -592,3 +612,74 @@ static func _tech_lead(sim: EcoSim, c: Dictionary, by_id: Dictionary) -> bool:
 	for id in by_id:
 		if id != c["id"] and by_id[id]["era"] >= c["era"]: return false
 	return true
+
+
+## ------------------------------------------------------------------ internal strain, schism, domestication
+## How many regions a culture can hold together, by how it governs itself (a queen's colony coheres far better than a pack of solitary territories).
+const COHESION := {"queen": 12, "matriline": 8, "elders": 8, "pair": 5, "hierarchy": 6, "alpha": 4, "chorus": 5, "none": 3}
+
+static func _unrest_step(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
+	var gov: String = Society.profile(civ)["gov"]
+	var limit: float = float(COHESION.get(gov, 4)) + 1.5 * civ["era"]
+	var u: float = civ["unrest"]
+	u += 0.012 * (civ["regions"].size() - limit)
+	if civ["famine_t"] > 3: u += 0.02
+	if civ["vassal_of"] >= 0: u += 0.012
+	u -= 0.008
+	civ["unrest"] = clampf(u, 0.0, 2.0)
+	if civ["unrest"] >= 1.5 and civ["regions"].size() >= 3 and sim.rng.randf() < 0.1:
+		_schism(sim, civ)
+
+## Civil war: the far half of an overstretched culture breaks away as a new civilisation (same people, same knowledge, bitter feud).
+static func _schism(sim: EcoSim, civ: Dictionary) -> void:
+	var regs: Array = civ["regions"].duplicate()
+	var home: int = civ["home"]
+	regs.sort_custom(func(a, b): return absi(a % EcoSim.RW - home % EcoSim.RW) + absi(a / EcoSim.RW - home / EcoSim.RW) > absi(b % EcoSim.RW - home % EcoSim.RW) + absi(b / EcoSim.RW - home / EcoSim.RW))
+	var moved: Array = regs.slice(0, maxi(1, regs.size() / 2))
+	var nc: Dictionary = civ.duplicate(true)
+	nc["id"] = sim.civs.size(); nc["regions"] = moved.duplicate(); nc["home"] = moved[0]; nc["founded"] = sim.tick; nc["collapsed"] = -1
+	nc["name"] = _civ_name(sim, civ["sp"]); nc["leader"] = "" if civ["leader"] == "" else _leader_name(sim); nc["leader_born"] = sim.tick
+	nc["structures"] = []; nc["unrest"] = 0.3; nc["vassal_of"] = -1; nc["allies"] = []; nc["wealth"] = civ["wealth"] * 0.4; nc["rel"] = {civ["id"]: -1.0}
+	nc["culture"] = civ["culture"].duplicate(); nc["pop"] = civ["pop"] * 0.5
+	civ["wealth"] *= 0.6; civ["unrest"] = 0.4; civ["rel"][nc["id"]] = -1.0
+	for r in moved: civ["regions"].erase(r)
+	for st in civ["structures"].duplicate():
+		if moved.has(st["region"]):
+			civ["structures"].erase(st); st["civ"] = nc["id"]; nc["structures"].append(st)
+	sim.civs.append(nc)
+	for r in moved:
+		for d in sim.pops[r]:
+			if d["sp"] == civ["sp"]: d["civ"] = nc["id"]
+	sim.events.append({"tick": sim.tick, "type": "schism", "text": "Civil war: %s breaks away from %s" % [nc["name"], civ["name"]], "sp": civ["sp"], "region": nc["home"]})
+
+## Keeping other species: a farming people with the means takes in a gentle local species (fed, guarded, bred for temperament),
+## which feeds them and changes the animals themselves. Only species a people can really handle qualify (size, medium, no minds of their own).
+static func _domestication_step(sim: EcoSim, civ: Dictionary) -> void:
+	if civ["era"] < 1 or sim.tick % 10 != civ["id"] % 10: return
+	var dom: Dictionary = civ["domestic"]
+	# effects on existing livestock
+	for sp in dom:
+		for r in civ["regions"]:
+			for d in sim.pops[r]:
+				if d["sp"] == sp:
+					d["n"] *= 1.012
+					var g: PackedFloat32Array = d["g"]
+					g[Genome.IDX["aggr"]] = clampf(g[Genome.IDX["aggr"]] - 0.01, 0.0, 1.0)
+					g[Genome.IDX["fertility"]] = clampf(g[Genome.IDX["fertility"]] + 0.006, 0.0, 1.0)
+					g[Genome.IDX["fur"]] = clampf(g[Genome.IDX["fur"]] + 0.004, 0.0, 1.0)
+	if dom.size() >= 3 or civ["caps"]["cultivate"] < 0.25: return
+	var m_civ := sim.mass_of(civ["g"], civ["bp"])
+	var best := -1; var bn := 0.0
+	for r in civ["regions"]:
+		for d in sim.pops[r]:
+			if d["sp"] == civ["sp"] or dom.has(d["sp"]) or d["civ"] >= 0: continue
+			var g: PackedFloat32Array = d["g"]
+			var bp2: int = sim.species[d["sp"]]["bp"]
+			if EcoSim.T(g, "carniv") > 0.4 or sim.cog_index(g) > 0.2: continue
+			if Genome.aquatic_bp(bp2) != Genome.aquatic_bp(civ["bp"]): continue
+			var m := sim.mass_of(g, bp2)
+			if m < m_civ * 0.3 or m > m_civ * 8.0: continue
+			if d["n"] > bn: bn = d["n"]; best = d["sp"]
+	if best >= 0 and bn > 30.0 and sim.rng.randf() < 0.3:
+		dom[best] = sim.tick
+		sim.events.append({"tick": sim.tick, "type": "domestication", "text": "%s begin to keep the %s" % [civ["name"], sim.species[best]["name"]], "sp": civ["sp"], "region": civ["home"]})

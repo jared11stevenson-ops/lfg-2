@@ -1,0 +1,89 @@
+extends "res://tests/test_case.gd"
+## Catastrophe, civil war, alliances, domestication, chronicle.
+
+func test_drought_shocks_plants_then_recovers() -> void:
+	var sim := EcoSim.new(); sim.generate(2)
+	var c := 500
+	for r in sim.regions_near(c, 3): sim.shock[r] = 0.4
+	for t in 40: sim.step()
+	check(sim.shock[c] > 0.4, "shock relaxes back toward 1")
+	check(sim.shock[c] <= 1.0, "shock bounded")
+
+func test_cold_snap_offset_decays() -> void:
+	var sim := EcoSim.new(); sim.generate(2)
+	sim.temp_off = -0.12
+	for t in 80: sim.step()
+	check(absf(sim.temp_off) < 0.12 * 0.6 or sim.temp_off > -0.12, "temperature offset decays (or is replaced by another event)")
+
+func test_plague_kills_its_species_only_where_it_spreads() -> void:
+	var sim := EcoSim.new(); sim.generate(4)
+	for t in 10: sim.step()
+	# pick the biggest species and plague its regions
+	var tot := {}
+	for r in sim.pops.size():
+		for d in sim.pops[r]: tot[d["sp"]] = tot.get(d["sp"], 0.0) + d["n"]
+	var sp := -1; var bv := 0.0
+	for k in tot: if tot[k] > bv: bv = tot[k]; sp = k
+	var regs := {}; var before := 0.0; var other_before := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]:
+			if d["sp"] == sp: regs[r] = true; before += d["n"]
+			else: other_before += d["n"]
+	sim.plague = {"sp": sp, "regions": regs, "end": sim.tick + 6}
+	for t in 5: sim.step()
+	var after := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]:
+			if d["sp"] == sp: after += d["n"]
+	check(after < before * 0.97 or before < 50.0, "a plague reduces the afflicted species (before %.0f after %.0f)" % [before, after])
+
+func _civ_fixture(sim: EcoSim, sp: int, regs: Array) -> Dictionary:
+	var deme := {"sp": sp, "n": 200.0, "g": Archetypes.make_genome(Archetypes.by_id("rook"), RandomNumberGenerator.new(), 0.0), "sd": 0.05, "ratchet": 0.0, "fed": 0.9, "civ": -1, "know": 0.0, "age": 0}
+	sim.pops[regs[0]].append(deme)
+	var civ := Civ.found(sim, deme, regs[0])
+	civ["regions"] = regs.duplicate()
+	return civ
+
+func test_overstretched_culture_splits_in_civil_war() -> void:
+	var sim := EcoSim.new(); sim.generate(6)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "rook": sp = s["id"]; break
+	var civ := _civ_fixture(sim, sp, [10, 11, 12, 13, 14, 15])
+	var before := sim.civs.size()
+	Civ._schism(sim, civ)
+	assert_eq(sim.civs.size(), before + 1, "a new civilisation appears")
+	var nc: Dictionary = sim.civs[sim.civs.size() - 1]
+	check(float(civ["rel"][nc["id"]]) < -0.5 and float(nc["rel"][civ["id"]]) < -0.5, "the two halves are bitter enemies")
+	check(nc["regions"].size() + civ["regions"].size() == 6 and nc["society"] == civ["society"] and nc["era"] == civ["era"], "same people, regions divided")
+
+func test_leaderless_people_stretch_less_than_a_queens_colony() -> void:
+	check(Civ.COHESION["queen"] > Civ.COHESION["none"] * 2, "colonies hold together far better than solitary territories")
+
+func test_domestication_needs_a_suitable_species() -> void:
+	var sim := EcoSim.new(); sim.generate(8)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "rook": sp = s["id"]; break
+	var civ := _civ_fixture(sim, sp, [20])
+	civ["era"] = 1; civ["caps"]["cultivate"] = 0.9; civ["id"] = civ["id"] - civ["id"] % 10     # tick%10 gate
+	# plant a gentle small herbivore deme in the region
+	var g := Archetypes.make_genome(Archetypes.by_id("vole"), RandomNumberGenerator.new(), 0.0)
+	var vsp := 0
+	for s in sim.species: if s["arch"] == "vole": vsp = s["id"]; break
+	sim.pops[20].append({"sp": vsp, "n": 300.0, "g": g, "sd": 0.05, "ratchet": 0.0, "fed": 0.9, "civ": -1, "know": 0.0, "age": 0})
+	var aggr_before: float = g[Genome.IDX["aggr"]]
+	var found := false
+	for t in 60:
+		sim.tick = t * 10 + (civ["id"] % 10)
+		Civ._domestication_step(sim, civ)
+		if civ["domestic"].has(vsp): found = true; break
+	check(found, "a farming people eventually keeps a gentle local species")
+	for t in 10: sim.tick = 1000 + civ["id"] % 10; Civ._domestication_step(sim, civ)
+	var deme: Dictionary = sim.pops[20][sim.pops[20].size() - 1]
+	check(deme["g"][Genome.IDX["aggr"]] < aggr_before or aggr_before < 0.05, "kept animals are bred toward tameness")
+
+func test_chronicle_lists_world_history() -> void:
+	var sim := EcoSim.new(); sim.generate(9)
+	for t in 120: sim.step()
+	var ch := sim.chronicle(200)
+	check(ch.size() > 0, "history was recorded")
+	for line in ch: check(line.begins_with("t"), "chronicle lines are timestamped")

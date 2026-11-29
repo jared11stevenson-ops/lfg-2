@@ -25,6 +25,10 @@ var stats_hist: Array = []
 var sapient_events: Array = []
 var debug_name := ""
 var hegemon := -1                 # civ id holding world hegemony, or -1
+var shock := PackedFloat32Array()  # per-region plant multiplier from droughts/winters/impacts, relaxing back to 1
+var temp_off := 0.0               # global temperature offset from cold snaps, heat waves and volcanic winters (decays)
+var plague := {}                  # active plague: {sp, regions:{r:true}, end}
+var disasters := 0
 var _hab_count := -1
 var civs: Array = []
 var last_global_split := -99
@@ -38,8 +42,9 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 	seed_ = seed_in
 	rng.seed = seed_
 	var n := RW * RH
-	for a in [elev, moist, temp, water, trees, soil, fert, plant, plant_k, season_amp, stab]:
+	for a in [elev, moist, temp, water, trees, soil, fert, plant, plant_k, season_amp, stab, shock]:
 		a.resize(n)
+	shock.fill(1.0); temp_off = 0.0; plague = {}; disasters = 0
 	var ne := FastNoiseLite.new(); ne.seed = seed_; ne.frequency = 0.045; ne.fractal_octaves = 4
 	var nm := FastNoiseLite.new(); nm.seed = seed_ + 11; nm.frequency = 0.06; nm.fractal_octaves = 3
 	var nt := FastNoiseLite.new(); nt.seed = seed_ + 23; nt.frequency = 0.03
@@ -121,6 +126,91 @@ func _catchable_prey(r: int, g: PackedFloat32Array, bp: int) -> float:
 		tot += d["n"] * mj
 	return tot
 
+## Regions within `rad` (grid distance) of region c.
+func regions_near(c: int, rad: int) -> Array:
+	var out: Array = []
+	var cx := c % RW; var cy := c / RW
+	for y in range(maxi(cy - rad, 0), mini(cy + rad + 1, RH)):
+		for x in range(maxi(cx - rad, 0), mini(cx + rad + 1, RW)):
+			if absi(x - cx) + absi(y - cy) <= rad: out.append(idx(x, y))
+	return out
+
+## Climate and catastrophe: droughts, floods, cold snaps, heat waves, volcanic winters, plagues and (rarely) impacts.
+## They create bottlenecks, extinctions and openings for new species, and test every civilisation's resilience.
+func _world_events() -> void:
+	temp_off *= 0.985
+	for r in shock.size():
+		if shock[r] < 1.0: shock[r] = minf(shock[r] + (1.0 - shock[r]) * 0.03, 1.0)
+	if not plague.is_empty() and tick >= plague["end"]:
+		events.append({"tick": tick, "type": "disaster", "text": "The plague among the %s burns out" % species[plague["sp"]]["name"], "sp": plague["sp"], "region": -1})
+		plague = {}
+	if rng.randf() > 0.016: return
+	var c := rng.randi() % (RW * RH)
+	var roll := rng.randf()
+	disasters += 1
+	if roll < 0.3:
+		for r in regions_near(c, 3 + rng.randi() % 4): shock[r] = minf(shock[r], 0.4)
+		events.append({"tick": tick, "type": "disaster", "text": "A great drought parches the lands", "sp": -1, "region": c})
+	elif roll < 0.45:
+		for r in regions_near(c, 3 + rng.randi() % 3):
+			shock[r] = minf(shock[r], 0.65)
+			for d in pops[r]:
+				if not Genome.aquatic_bp(species[d["sp"]]["bp"]) and T(d["g"], "aqua") < 0.5: d["n"] *= 0.82
+		events.append({"tick": tick, "type": "disaster", "text": "Floods drown the lowlands", "sp": -1, "region": c})
+	elif roll < 0.6:
+		temp_off -= 0.12
+		events.append({"tick": tick, "type": "disaster", "text": "A long cold snap grips the world", "sp": -1, "region": -1})
+	elif roll < 0.7:
+		temp_off += 0.1
+		events.append({"tick": tick, "type": "disaster", "text": "A heat wave bakes the world", "sp": -1, "region": -1})
+	elif roll < 0.77:
+		temp_off -= 0.07
+		for r in shock.size(): shock[r] = minf(shock[r], 0.75)
+		events.append({"tick": tick, "type": "disaster", "text": "Volcanic ash dims the sun: a winter without summers", "sp": -1, "region": -1})
+	elif roll < 0.99:
+		if not plague.is_empty(): return
+		var tot := {}
+		for r in pops.size():
+			for d in pops[r]: tot[d["sp"]] = tot.get(d["sp"], 0.0) + d["n"]
+		if tot.is_empty(): return
+		var best := -1; var bv := -1.0
+		for k in tot:
+			var v: float = tot[k] * (0.5 + rng.randf())        # big, crowded lineages are most exposed
+			if v > bv: bv = v; best = k
+		var regs := {}
+		for r in regions_near(c, 9):
+			for d in pops[r]:
+				if d["sp"] == best: regs[r] = true
+		if regs.is_empty(): return
+		plague = {"sp": best, "regions": regs, "end": tick + 25}
+		events.append({"tick": tick, "type": "disaster", "text": "A plague sweeps through the %s" % species[best]["name"], "sp": best, "region": c})
+	else:
+		for r in regions_near(c, 9):
+			shock[r] = minf(shock[r], 0.3)
+			for d in pops[r]:
+				var m := mass_of(d["g"], species[d["sp"]]["bp"])
+				d["n"] *= 0.35 if m > 0.8 else 0.7
+		temp_off -= 0.08
+		events.append({"tick": tick, "type": "disaster", "text": "A great star falls: fire, ash and a long dark", "sp": -1, "region": c})
+
+## The world's story so far: the events worth remembering, in order.
+func chronicle(max_n: int = 60) -> Array:
+	var keep := ["dawn", "era", "hegemony", "conquest", "collapse", "disaster", "schism", "alliance", "domestication", "vassal", "speciation"]
+	var out: Array = []
+	for e in events:
+		if e["type"] in keep: out.append("t%d  %s" % [e["tick"], e["text"]])
+	if out.size() > max_n: out = out.slice(out.size() - max_n)
+	return out
+
+## Saves from before a field existed get sensible defaults instead of crashing.
+func _migrate_civs() -> void:
+	for c in civs:
+		var defaults := {"era": 0, "xp": 0.0, "ambition": "economic", "path": "thermal", "wealth": 0.0, "vassal_of": -1, "dominion": 0.0, "unrest": 0.0, "allies": [], "domestic": {}, "society": "vole"}
+		for k in defaults:
+			if not c.has(k): c[k] = defaults[k]
+		for st in c["structures"]:
+			if not st.has("era"): st["era"] = 0
+
 func _habitable_for(bp: int, tmpl: Dictionary, r: int) -> bool:
 	var w := water[r]
 	var aquatic: bool = Genome.aquatic_bp(bp)
@@ -159,6 +249,7 @@ func step() -> void:
 	var season := (tick % 4)
 	var sphase := sin(season / 4.0 * TAU)
 	var n := RW * RH
+	_world_events()
 	for r in n:
 		_step_region(r, sphase)
 	_migrate()
@@ -174,8 +265,8 @@ func step() -> void:
 func _step_region(r: int, sphase: float) -> void:
 	var ds: Array = pops[r]
 	# --- plants
-	var tmod := clampf(1.0 - absf(temp[r] + sphase * 0.12 * season_amp[r] - 0.58) * 1.8, 0.05, 1.0)
-	var B := plant[r]; var K := maxf(plant_k[r], 1.0)
+	var tmod := clampf(1.0 - absf(temp[r] + temp_off + sphase * 0.12 * season_amp[r] - 0.58) * 1.8, 0.05, 1.0)
+	var B := plant[r]; var K := maxf(plant_k[r] * shock[r], 1.0)
 	B += (0.55 * tmod * (0.4 + moist[r])) * B * (1.0 - B / K) + K * 0.012
 	if ds.is_empty():
 		plant[r] = minf(B, K)
@@ -262,7 +353,7 @@ func _step_region(r: int, sphase: float) -> void:
 			for i in cnt:
 				if deficit[i] > 0.0: meal[i] += deficit[i] * share * 0.8
 	# --- demography + selection
-	var ctx := {"temp": temp[r], "water": water[r], "trees": trees[r], "soil": soil[r], "plant": clampf(B / K, 0.0, 1.0),
+	var ctx := {"temp": temp[r] + temp_off, "water": water[r], "trees": trees[r], "soil": soil[r], "plant": clampf(B / K, 0.0, 1.0),
 		"pressure": pressure, "pred_v": pred_v, "pred_s": pred_s, "amp": season_amp[r], "div": clampf(cnt / 8.0, 0.0, 1.0),
 		"prey": clampf(prey_total / 300.0, 0.0, 1.0), "scar": 1.0 - plant_fed,
 		"dark": clampf(0.2 + trees[r] * 0.6 + (0.3 if elev[r] > 0.6 else 0.0), 0.0, 1.0)}
@@ -282,13 +373,16 @@ func _step_region(r: int, sphase: float) -> void:
 		d["fed"] = lerpf(d["fed"], fed, 0.5)
 		var ls := lerpf(0.6, 1.6, T(g, "lifespan")) * (1.0 + 0.4 * (1.0 - T(g, "metab")))
 		# environment stress
-		var tt := temp[r] + sphase * 0.12 * season_amp[r]
+		var tt := temp[r] + temp_off + sphase * 0.12 * season_amp[r]
 		var stress := maxf(0.0, tt - 0.5) * (1.0 - T(g, "heat")) + maxf(0.0, 0.5 - tt) * (1.0 - T(g, "cold"))
 		var aqs := 0.0
 		if Genome.aquatic_bp(bps[i]): aqs = 0.0 if water[r] > 0.35 else 1.0
 		else: aqs = maxf(0.0, water[r] - 0.7) * (1.0 - T(g, "aqua")) * 1.2 + maxf(0.0, 0.25 - water[r]) * T(g, "aqua") * 0.4
 		if bps[i] == Genome.BP.AMPHIB: aqs += maxf(0.0, 0.3 - moist[r]) * 0.8
-		var mort := 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.38 + stress * 0.25 + aqs * 0.25
+		var plague_m := 0.0
+		if not plague.is_empty() and plague["sp"] == d["sp"] and plague["regions"].has(r):
+			plague_m = (0.08 + 0.14 * clampf(nn / 400.0, 0.0, 1.0)) * (0.5 if d["civ"] >= 0 and d["civ"] < civs.size() and int(civs[d["civ"]].get("era", 0)) >= 3 else 1.0)      # dense herds suffer most; industrial medicine halves it
+		var mort := plague_m + 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.38 + stress * 0.25 + aqs * 0.25
 		var predl := lost[i] / maxf(mass[i], 0.0001)
 		var fert := (0.5 + T(g, "fertility") * 1.5) / (0.5 + pow(mass[i], 0.3))
 		# space/territory limit: small bodies pack denser, but no deme grows without bound (food was the only brake before)
@@ -563,12 +657,12 @@ func _record() -> void:
 # ------------------------------------------------------------------ persistence
 func save_dict() -> Dictionary:
 	return {"v": 1, "seed": seed_, "tick": tick, "rng_state": rng.state, "elev": elev, "moist": moist, "temp": temp, "water": water, "trees": trees, "soil": soil, "fert": fert,
-		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon,
+		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "shock": shock, "temp_off": temp_off,
 		"stats": stats_hist, "lgs": last_global_split}
 
 func load_dict(d: Dictionary) -> void:
 	seed_ = d["seed"]; tick = d["tick"]; rng.seed = seed_; rng.state = d["rng_state"]
 	elev = d["elev"]; moist = d["moist"]; temp = d["temp"]; water = d["water"]; trees = d["trees"]; soil = d["soil"]; fert = d["fert"]
 	plant = d["plant"]; plant_k = d["plant_k"]; season_amp = d["season_amp"]; stab = d["stab"]
-	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1))
+	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1)); _migrate_civs(); shock = d.get("shock", PackedFloat32Array()); temp_off = float(d.get("temp_off", 0.0)); if shock.size() != RW * RH: shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
 	stats_hist = d["stats"]; last_global_split = d["lgs"]
