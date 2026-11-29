@@ -867,6 +867,25 @@ static func _sky_arc(sim: EcoSim, civ: Dictionary) -> void:
 		var first: bool = sim.transcended_first < 0
 		if first: sim.transcended_first = civ["id"]
 		sim.events.append({"tick": sim.tick, "type": "space", "text": "%s transcend%s: their minds and works pass beyond the world's story" % [civ["name"], " first of all peoples" if first else ""], "sp": civ["sp"], "region": civ["home"]})
+		_release_lands(sim, civ)
+
+## A transcended people keeps only its home region (a sacred site) and its colonies; its other lands pass back to the world. The kin
+## who stayed behind are free to wake into cultures of their own (they keep the minds, not the state), so ascending does not freeze the map.
+static func _release_lands(sim: EcoSim, civ: Dictionary) -> void:
+	var home: int = civ["home"]
+	var freed := 0
+	for r in civ["regions"].duplicate():
+		if r == home: continue
+		for d in sim.pops[r]:
+			if d["civ"] == civ["id"]:
+				d["civ"] = -1; d["ratchet"] = maxf(d["ratchet"], 60.0); freed += 1
+		civ["regions"].erase(r)
+	for st in civ["structures"]:
+		if st["region"] != home and st["state"] == "alive":
+			st["state"] = "ruin"; st["hp"] = 0.6; st["ruin_t"] = sim.tick       # left standing as ruins: monuments of those who went
+	civ.erase("_cnt")
+	if freed > 0:
+		sim.events.append({"tick": sim.tick, "type": "space", "text": "%s leave their lands to their kin (%d peoples stay behind)" % [civ["name"], freed], "sp": civ["sp"], "region": home})
 
 ## A rival with its own sky works can strike a colony.
 static func _strike_colony(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:

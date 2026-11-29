@@ -108,3 +108,20 @@ func test_rivals_strike_colonies_and_dominion_counts_the_sky() -> void:
 	var none := {"name": "C", "sp": 0, "home": 0, "colonies": 0}
 	Civ._strike_colony(sim, none, b)
 	check(b["colonies"] <= 3, "a people without sky works cannot strike")
+
+func test_transcended_people_release_their_lands() -> void:
+	var sim := EcoSim.new(); sim.generate(6)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "rook": sp = s["id"]; break
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	var extra := br + 1
+	sim.pops[extra].append({"sp": sp, "n": 200.0, "g": best["g"].duplicate(), "sd": 0.05, "ratchet": 0.0, "fed": 0.9, "civ": civ["id"], "know": 0.0, "age": 0})
+	civ["regions"] = [br, extra]
+	civ["structures"].append({"kind": "shelter", "style": "x", "tile": Vector2i(1, 1), "region": extra, "hp": 1.0, "state": "alive", "built": 0, "age": 0, "civ": civ["id"], "layer": "surface", "era": 3})
+	Civ._release_lands(sim, civ)
+	check(civ["regions"] == [br], "only the home region is kept")
+	check(sim.pops[extra][sim.pops[extra].size() - 1]["civ"] == -1, "the kin left behind are free to wake")
+	check(civ["structures"][0]["state"] == "ruin", "abandoned works stand as ruins")
