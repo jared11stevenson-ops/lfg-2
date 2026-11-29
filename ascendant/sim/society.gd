@@ -74,12 +74,24 @@ const PROFILES := {
 	"nightbat": {"title": "matriline", "gov": "matriline", "rules": false, "growth": "colony", "war": "reciprocal", "bonus": {"pop": 1.1, "expand": 1.2, "atk": 0.8, "def": 0.9, "wealth": 1.0, "research": 1.2, "trade": 1.4, "food": 1.0},
 		"fn": ["sense", "preserve", "carry", "roof"],
 		"ladder": [["maternity roosts", "pop", 0.3], ["blood and fruit sharing ledgers", "trade", 0.4], ["echo maps", "research", 0.4], ["cave cities", "pop", 0.4], ["night markets", "wealth", 0.4], ["resonant networks", "research", 0.5]]},
+	"seahorse": {"title": "pair", "gov": "pair", "rules": false, "growth": "hold", "war": "avoid", "bonus": {"pop": 0.7, "expand": 0.5, "atk": 0.3, "def": 1.3, "wealth": 0.9, "research": 1.0, "trade": 0.8, "food": 1.1},
+		"fn": ["bind", "sense", "float", "contain"],
+		"ladder": [["tail holdfast anchors", "def", 0.3], ["morning greeting dances", "trade", 0.4], ["brood-pouch nurseries", "pop", 0.4], ["camouflaged meadows", "def", 0.4], ["tide-borne dispersal", "expand", 0.5], ["tended seagrass farms", "food", 0.4]]},
+	"oarfish": {"title": "", "gov": "none", "rules": false, "growth": "drift", "war": "avoid", "bonus": {"pop": 0.6, "expand": 1.4, "atk": 0.4, "def": 0.8, "wealth": 0.8, "research": 1.1, "trade": 0.6, "food": 1.1},
+		"fn": ["sense", "float", "preserve"],
+		"ladder": [["plankton drift lines", "food", 0.3], ["deep crest beacons", "trade", 0.4], ["ribbon-swim migrations", "expand", 0.4], ["abyssal oracles of the deep", "research", 0.4], ["bioluminescent fin signals", "trade", 0.4], ["pelagic wanderer courts", "pop", 0.3]]},
+	"snapper": {"title": "", "gov": "none", "rules": false, "growth": "hold", "war": "territorial", "bonus": {"pop": 0.4, "expand": 0.5, "atk": 1.4, "def": 1.5, "wealth": 0.7, "research": 1.2, "trade": 0.4, "food": 1.2},
+		"fn": ["trap", "pound", "armor", "bind"],
+		"ladder": [["worm-tongue lures", "food", 0.4], ["mud-bank ambush lies", "def", 0.3], ["buried clutch grounds", "pop", 0.3], ["living-rock shells", "def", 0.5], ["river toll gates", "wealth", 0.5], ["century memory records", "research", 0.6]]},
+	"porcupine": {"title": "", "gov": "none", "rules": false, "growth": "hold", "war": "withdraw", "bonus": {"pop": 0.5, "expand": 0.7, "atk": 0.4, "def": 1.6, "wealth": 0.9, "research": 1.0, "trade": 0.8, "food": 1.0},
+		"fn": ["armor", "dig", "carry", "preserve"],
+		"ladder": [["rock dens", "def", 0.3], ["quill barricades", "def", 0.5], ["bark and bud stores", "food", 0.3], ["salt lick routes", "trade", 0.5], ["winter den colonies", "pop", 0.4], ["quill-wrought works", "research", 0.5]]},
 }
 
 ## A lineage keeps its founding archetype's profile even after it speciates (species["arch"]); unknown lineages fall back by body plan.
 const BP_FALLBACK := {Genome.BP.QUAD: "vole", Genome.BP.AMPHIB: "frog", Genome.BP.ARACH: "weaver", Genome.BP.INSECT: "ant", Genome.BP.AVIAN: "rook",
 	Genome.BP.REPTILE: "skink", Genome.BP.FISH: "minnow", Genome.BP.MEDUSA: "moonjelly", Genome.BP.MOLLUSC: "mossnail", Genome.BP.CRUST: "abysscrab",
-	Genome.BP.BAT: "nightbat", Genome.BP.WORM: "glowworm"}
+	Genome.BP.BAT: "nightbat", Genome.BP.WORM: "glowworm", Genome.BP.SEAHORSE: "seahorse", Genome.BP.TURTLE: "snapper"}
 
 static func id_for(arch: String, bp: int) -> String:
 	if PROFILES.has(arch): return arch
@@ -108,5 +120,5 @@ const AMB := {
 	"ant": [0.15, 0.35, 0.0], "weaver": [0.0, 0.0, 0.35], "glowworm": [0.2, 0.0, 0.1], "rook": [0.1, 0.0, 0.4], "kestrel": [0.0, 0.4, 0.1],
 	"reedgnaw": [0.4, 0.0, 0.15], "mole": [0.0, 0.1, 0.3], "vole": [0.25, 0.0, 0.0], "squirrel": [0.35, 0.0, 0.1], "stoat": [0.0, 0.55, 0.0],
 	"hare": [0.25, 0.0, 0.0], "frog": [0.25, 0.0, 0.1], "toad": [0.0, 0.1, 0.2], "skink": [0.0, 0.25, 0.1], "minnow": [0.3, 0.0, 0.0],
-	"pike": [0.0, 0.4, 0.0], "moonjelly": [0.2, 0.0, 0.1], "mossnail": [0.0, 0.0, 0.35], "abysscrab": [0.1, 0.35, 0.05], "nightbat": [0.35, 0.0, 0.15],
+	"pike": [0.0, 0.4, 0.0], "moonjelly": [0.2, 0.0, 0.1], "mossnail": [0.0, 0.0, 0.35], "abysscrab": [0.1, 0.35, 0.05], "nightbat": [0.35, 0.0, 0.15], "seahorse": [0.2, 0.0, 0.1], "oarfish": [0.1, 0.0, 0.3], "snapper": [0.0, 0.3, 0.2], "porcupine": [0.0, 0.0, 0.2],
 }

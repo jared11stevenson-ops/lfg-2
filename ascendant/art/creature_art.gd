@@ -30,6 +30,9 @@ static func draw(item: CanvasItem, ph: Dictionary, pose: Dictionary) -> void:
 		Genome.BP.CRUST: _crust(item, rid, under, over, ph, pose)
 		Genome.BP.BAT: _bat(item, rid, under, over, ph, pose)
 		Genome.BP.WORM: _worm(item, rid, under, over, ph, pose)
+		Genome.BP.SEAHORSE: _seahorse(item, rid, under, over, ph, pose)
+		Genome.BP.TURTLE: _turtle(item, rid, under, over, ph, pose)
+	if ph.get("quills", 0.0) > 0.25: _quills(item, ph, pose)
 	if pose.get("hurt", 0.0) > 0.01:
 		var hh: float = pose["hurt"]
 		var r: float = ph["L"] * 0.5
@@ -884,4 +887,143 @@ static func _worm(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch,
 	var eb := Ink.Batch.new()
 	_eye(eb, item, head + Vector2(L * 0.02, -L * 0.03), maxf(L * 0.02, 1.2), pal, rot)
 	_eye(eb, item, head + Vector2(L * 0.02, L * 0.03), maxf(L * 0.02, 1.2), pal, rot)
+	eb.flush(rid)
+
+
+## Quills: a spray of stiff spines over the back and rump (porcupines, and any mammal lineage whose armour evolves high).
+static func _quills(item: CanvasItem, ph: Dictionary, pose: Dictionary) -> void:
+	var pal: Dictionary = ph["pal"]
+	var L: float = ph["L"]
+	var q: float = ph["quills"]
+	var t: float = pose.get("t", 0.0)
+	var rattle := 0.0 if pose.get("spd", 0.0) < 0.1 else 0.1
+	var n := 26 + int(18 * q)
+	var ink: Color = pal["ink"]
+	for i in n:
+		var f := float(i) / (n - 1)
+		var a := lerpf(-2.5, 2.5, f)                                 # spread across the back, away from the head
+		var base := Vector2(cos(a) * L * 0.14 - L * 0.16, sin(a) * ph["W"] * 0.9)
+		var out := Vector2(-0.9 + 0.5 * absf(sin(a)), sin(a) * 1.1).normalized()
+		var len := L * (0.09 + 0.07 * q) * (0.7 + 0.5 * absf(cos(a * 1.7 + float(i))))
+		var tip := base + out * len + Vector2(0, sin(t * 6.0 + i) * rattle * len)
+		item.draw_line(base, tip, ink, 2.4, true)
+		item.draw_line(base, tip.lerp(base, 0.12), pal["belly"].lerp(Color(1, 0.95, 0.8), 0.5), 1.5, true)
+		item.draw_circle(tip, 0.9, pal["dark"])
+
+## Seahorse: upright S-curved trunk with a horse-like head and long snout, rippling dorsal fin, tail curled around a holdfast.
+static func _seahorse(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch, ph: Dictionary, pose: Dictionary) -> void:
+	var pal: Dictionary = ph["pal"]
+	var rot: float = pose.get("rot", 0.0)
+	var L: float = ph["L"]
+	var t: float = pose.get("t", 0.0)
+	var spd: float = pose.get("spd", 0.0)
+	var ink: Color = pal["ink"]
+	var lw := _line_w(ph)
+	var sway := sin(t * 1.1) * L * 0.02
+	# spine as a vertical S (the animal is seen from above, so its 'upright' reads as a bent trunk with the head forward)
+	var spine := PackedVector2Array(); var widths := PackedFloat32Array()
+	var N := 12
+	for i in N:
+		var f := float(i) / (N - 1)
+		spine.append(Vector2(L * (0.42 - f * 0.75) + sin(f * 3.0 + t * 0.8) * L * 0.02, sin(f * 5.0) * L * 0.1 + sway * f))
+		widths.append(maxf(L * 0.1 * (1.0 - 0.9 * pow(f, 1.4)) * (1.0 + 0.5 * sin(f * 9.0) * 0.2), 1.2))
+	# curled tail: a tightening spiral behind the trunk
+	var tail := PackedVector2Array(); var tw := PackedFloat32Array()
+	var base := spine[N - 1]
+	for k in 16:
+		var f := float(k) / 15.0
+		var ang := PI + f * TAU * 1.1
+		var rr := L * 0.16 * (1.0 - 0.8 * f)
+		tail.append(base + Vector2(cos(ang) * rr - rr, sin(ang) * rr))
+		tw.append(maxf(L * 0.05 * (1.0 - 0.85 * f), 0.8))
+	var spl2 := Ink.smooth(Array(tail), 2)
+	var w2 := PackedFloat32Array()
+	for i in spl2.size():
+		w2.append(tw[mini(int(float(i) / spl2.size() * 16.0), 15)])
+	var tb := Ink.strip(under, spl2, w2, pal["base"].lerp(pal["dark"], 0.25), rot, Color(0, 0, 0, 0), Callable(), 3)
+	under.flush(rid)
+	Ink.outline_poly(item, tb["left"], tb["right"], ink, lw)
+	# rippling dorsal fin
+	var fin: Color = pal["accent"].lerp(pal["base"], 0.4); fin.a = 0.7
+	for k in 8:
+		var f := float(k) / 7.0
+		var p0 := spine[2 + k]
+		var wave := sin(t * (6.0 + 8.0 * spd) - k * 0.9) * L * 0.04
+		item.draw_line(p0 + Vector2(0, -widths[2 + k] * 0.7), p0 + Vector2(wave - L * 0.03, -widths[2 + k] - L * 0.07), fin, 2.0, true)
+	var spl := Ink.smooth(Array(spine), 3)
+	var wl := PackedFloat32Array()
+	for i in spl.size():
+		var ff := float(i) / (spl.size() - 1) * (N - 1)
+		var i0 := int(ff); var i1 := mini(i0 + 1, N - 1)
+		wl.append(lerpf(widths[i0], widths[i1], ff - i0))
+	var body := Ink.strip(over, spl, wl, pal["base"], rot, pal["belly"], _pattern_fn(ph), 4)
+	over.flush(rid)
+	Ink.outline_poly(item, body["left"], body["right"], ink, lw)
+	# bony ring plates
+	for i in range(2, spl.size() - 2, 2):
+		item.draw_arc(spl[i], wl[i] * 0.95, -1.2, 1.2, 6, Color(pal["dark"].r, pal["dark"].g, pal["dark"].b, 0.4), 1.2, true)
+	# head: angled, tubular snout, coronet
+	var head := spine[0] + Vector2(L * 0.04, 0)
+	var hr := L * 0.075
+	Ink.dome(over, head, hr * 1.2, hr, 0.0, pal["base"], rot, 14)
+	over.flush(rid)
+	Ink.dome_outline(item, head, hr * 1.2, hr, 0.0, ink, lw)
+	var snout := PackedVector2Array([head + Vector2(hr * 0.9, -hr * 0.25), head + Vector2(hr * 2.7, -hr * 0.15), head + Vector2(hr * 2.7, hr * 0.15), head + Vector2(hr * 0.9, hr * 0.3)])
+	item.draw_colored_polygon(snout, pal["base"].lerp(pal["belly"], 0.3))
+	item.draw_polyline(PackedVector2Array([snout[0], snout[1], snout[2], snout[3]]), ink, lw, true)
+	for k in 3: item.draw_line(head + Vector2(-hr * 0.2 + k * hr * 0.3, -hr * 0.9), head + Vector2(-hr * 0.2 + k * hr * 0.3, -hr * 1.5), ink, lw, true)    # coronet
+	var eb := Ink.Batch.new()
+	_eye(eb, item, head + Vector2(hr * 0.35, -hr * 0.2), maxf(hr * 0.35, 1.4), pal, rot)
+	eb.flush(rid)
+
+## Alligator snapping turtle: ridged spiked carapace, huge hooked beak, three keels, and a pink worm-like tongue lure.
+static func _turtle(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch, ph: Dictionary, pose: Dictionary) -> void:
+	var pal: Dictionary = ph["pal"]
+	var rot: float = pose.get("rot", 0.0)
+	var L: float = ph["L"]
+	var t: float = pose.get("t", 0.0)
+	var phase: float = pose.get("phase", 0.0)
+	var spd: float = pose.get("spd", 0.0)
+	var ink: Color = pal["ink"]
+	var lw := _line_w(ph)
+	var skin: Color = pal["dark"].lerp(pal["base"], 0.5)
+	# four paddle-clawed legs, slow diagonal crawl
+	for s in [-1, 1]:
+		for k in 2:
+			var hip := Vector2(L * (0.2 - k * 0.4), s * L * 0.25)
+			var sw := sin(phase * 0.5 + k * PI + (0.0 if s > 0 else PI)) * L * 0.07 * (0.3 + spd)
+			var foot := hip + Vector2(sw, s * L * 0.2)
+			item.draw_line(hip, foot, ink, maxf(lw * 4.0, 5.0), true)
+			item.draw_line(hip, foot, skin, maxf(lw * 2.6, 3.4), true)
+			for c in 3: item.draw_line(foot, foot + Vector2(L * 0.03, (c - 1) * L * 0.03 + s * L * 0.02), ink, lw, true)
+	# tail: long, ridged
+	var tp := PackedVector2Array([Vector2(-L * 0.42, 0), Vector2(-L * 0.55, sin(t * 0.8) * L * 0.03), Vector2(-L * 0.68, sin(t * 0.8 + 1.0) * L * 0.05)])
+	item.draw_polyline(tp, ink, maxf(lw * 4.0, 5.0), true); item.draw_polyline(tp, skin, maxf(lw * 2.4, 3.0), true)
+	# head: wide triangular, beak, and the lure
+	var head := Vector2(L * 0.5, 0)
+	var open := 0.0 if spd > 0.15 else 0.5 + 0.5 * sin(t * 0.8)
+	var jaw := PackedVector2Array([head + Vector2(-L * 0.08, -L * 0.1), head + Vector2(L * 0.12, -L * 0.07 - open * L * 0.03), head + Vector2(L * 0.15, 0), head + Vector2(L * 0.12, L * 0.07 + open * L * 0.03), head + Vector2(-L * 0.08, L * 0.1)])
+	item.draw_colored_polygon(jaw, skin)
+	item.draw_polyline(PackedVector2Array([jaw[0], jaw[1], jaw[2], jaw[3], jaw[4]]), ink, lw * 1.2, true)
+	item.draw_line(head + Vector2(L * 0.15, 0), head + Vector2(L * 0.18, L * 0.02), ink, lw * 1.4, true)          # hooked beak tip
+	# worm-like tongue lure, wriggling inside the open mouth
+	if open > 0.1:
+		var lure := PackedVector2Array()
+		for k in 6:
+			var f := float(k) / 5.0
+			lure.append(head + Vector2(L * (0.03 + 0.1 * f), sin(t * 9.0 + f * 5.0) * L * 0.025 * f))
+		item.draw_polyline(lure, Color(1.0, 0.55, 0.62), maxf(lw * 2.4, 3.0), true)
+	# carapace with three ridges and spikes
+	Ink.dome(over, Vector2(-L * 0.02, 0), L * 0.46, L * 0.34, 0.0, pal["base"], rot, 24)
+	over.flush(rid)
+	Ink.dome_outline(item, Vector2(-L * 0.02, 0), L * 0.46, L * 0.34, 0.0, ink, lw * 1.4)
+	for r in [-1, 0, 1]:
+		var y: float = r * L * 0.15
+		item.draw_line(Vector2(L * 0.38 - absf(r) * L * 0.05, y), Vector2(-L * 0.42 + absf(r) * L * 0.06, y), Color(ink.r, ink.g, ink.b, 0.6), lw * 1.2, true)
+		for k in 7:
+			var x := L * (0.34 - k * 0.1) - absf(r) * L * 0.02
+			item.draw_colored_polygon(PackedVector2Array([Vector2(x + L * 0.03, y), Vector2(x - L * 0.01, y - L * 0.035), Vector2(x - L * 0.01, y + L * 0.035)]), pal["dark"].darkened(0.1))
+	var eb := Ink.Batch.new()
+	_eye(eb, item, head + Vector2(L * 0.02, -L * 0.07), maxf(L * 0.02, 1.4), pal, rot)
+	_eye(eb, item, head + Vector2(L * 0.02, L * 0.07), maxf(L * 0.02, 1.4), pal, rot)
 	eb.flush(rid)

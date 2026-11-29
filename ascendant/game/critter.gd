@@ -160,6 +160,8 @@ func dodge() -> bool:
 
 ## Anatomy-specific special ability (never the same for every body)
 func ability_name() -> String:
+	if bp == Genome.BP.TURTLE: return "Lure snap"
+	if ph["quills"] > 0.4: return "Quill burst"
 	if bp == Genome.BP.WORM: return "Lure flash"
 	if ph["flies"]: return "Take flight"
 	if ph["secrete"] > 0.5 and bp == Genome.BP.ARACH: return "Silk shot"
@@ -206,6 +208,28 @@ func use_ability() -> bool:
 				burrowed = true; abil_cd = 0.5
 			else:
 				burrowed = false; buff_t = 3.0; abil_cd = 3.0
+			return true
+		"Lure snap":          # the pink tongue-lure wriggles, then the beak closes: huge damage to one close target in front
+			if stamina < 0.3: return false
+			stamina -= 0.3; abil_cd = 3.5
+			var vic: Critter = null; var vd := radius() + 70.0
+			for c in world.get_meta("critters") as Array:
+				var o: Critter = c
+				if o == self or not is_instance_valid(o) or not o.targetable(): continue
+				var d := o.position - position
+				if d.length() < vd and absf(angle_difference(heading, d.angle())) < 0.9: vic = o; vd = d.length()
+			if vic: vic.take_hit(ph["bite"] * 3.2, self, dir * 30.0); vic.stun = 0.7
+			world.call("fx_ring", position + dir * 40.0, Color(1.0, 0.5, 0.6, 0.85), 50.0)
+			return true
+		"Quill burst":        # raise and rattle the quills: anything pressing close is pricked and drawn off
+			if stamina < 0.3: return false
+			stamina -= 0.3; abil_cd = 4.0; buff_t = 2.5
+			for c in world.get_meta("critters") as Array:
+				var o: Critter = c
+				if o == self or not is_instance_valid(o) or not o.targetable(): continue
+				if (o.position - position).length() < radius() + 60.0:
+					o.take_hit(ph["bite"] * 0.7, self, (o.position - position).normalized() * 50.0); o.stun = 0.8
+			world.call("fx_ring", position, Color(0.9, 0.85, 0.6, 0.8), 70.0)
 			return true
 		"Lure flash":         # a bright pulse dazzles anything close (and draws curious prey in)
 			if stamina < 0.3: return false

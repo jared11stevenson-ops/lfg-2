@@ -3,8 +3,8 @@ extends RefCounted
 ## Genome (+ bauplan) -> expressed body: shared by the renderer, combat and the simulation so that
 ## what you SEE is what the creature CAN DO.
 
-const BASE_LEN := [62.0, 44.0, 34.0, 28.0, 56.0, 64.0, 58.0, 40.0, 24.0, 36.0, 38.0, 22.0]
-const SPEED_MUL := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.35, 0.1, 0.8, 1.0, 0.05]  # drifting jellyfish, crawling snail  # per BP, px at size=0.5 (world scale 1px ~ 1.2cm)
+const BASE_LEN := [62.0, 44.0, 34.0, 28.0, 56.0, 64.0, 58.0, 40.0, 24.0, 36.0, 38.0, 22.0, 20.0, 44.0]
+const SPEED_MUL := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.35, 0.1, 0.8, 1.0, 0.05, 0.12, 0.3]  # drifting jellyfish, crawling snail  # per BP, px at size=0.5 (world scale 1px ~ 1.2cm)
 
 static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	var G := func(n: String) -> float: return g[Genome.IDX[n]]
@@ -16,7 +16,7 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	var girth: float = G.call("girth")
 	ph["L"] = L
 	ph["W"] = L * lerpf(0.13, 0.25, girth) * lerpf(1.1, 0.75, elong)
-	ph["stretch"] = lerpf(0.85, 1.3, elong)
+	ph["stretch"] = lerpf(0.85, 1.3, elong) if elong < 0.9 else lerpf(1.3, 3.2, (elong - 0.9) * 10.0)      # ribbon fish (oarfish) are far longer than they are deep
 	ph["head_r"] = L * lerpf(0.09, 0.17, G.call("head"))
 	ph["snout"] = lerpf(0.0, 1.0, G.call("snout"))
 	ph["tail_len"] = L * lerpf(0.1, 0.85, G.call("tail"))
@@ -30,6 +30,7 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	ph["burrow"] = G.call("burrow")
 	ph["climb"] = G.call("climb")
 	ph["armor"] = G.call("armor")
+	ph["quills"] = clampf((G.call("armor") - 0.55) * 3.0, 0.0, 1.0) if bp == Genome.BP.QUAD else 0.0      # porcupine-style spines arise wherever mammal armour evolves high
 	ph["toxin"] = G.call("toxin")
 	ph["camo"] = G.call("camo")
 	ph["secrete"] = G.call("secrete")

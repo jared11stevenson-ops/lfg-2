@@ -6,7 +6,7 @@ extends RefCounted
 
 const RW := 32
 const RH := 32
-const MASS_BP := [1.0, 0.35, 0.03, 0.006, 0.12, 0.5, 0.4, 0.25, 0.05, 0.3, 0.03, 0.004]
+const MASS_BP := [1.0, 0.35, 0.03, 0.006, 0.12, 0.5, 0.4, 0.25, 0.05, 0.3, 0.03, 0.004, 0.01, 0.6]
 const GI := {}  # filled lazily
 
 var seed_: int = 1
@@ -97,7 +97,9 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 			cands.sort_custom(func(x, y): return x[0] > y[0])
 			var good: Array = cands.filter(func(c): return c[0] >= need)
 			if good.size() > want:
-				good.shuffle()
+				for k in range(good.size() - 1, 0, -1):          # seeded shuffle (Array.shuffle() would use the unseeded global RNG and break determinism)
+					var j := rng.randi() % (k + 1)
+					var tmp = good[k]; good[k] = good[j]; good[j] = tmp
 				good = good.slice(0, want)
 			elif good.size() == 0:
 				good = cands.slice(0, want)
@@ -225,6 +227,7 @@ func _habitable_for(bp: int, tmpl: Dictionary, r: int) -> bool:
 	var aquatic: bool = Genome.aquatic_bp(bp)
 	if bp == Genome.BP.CRUST: return w > 0.6         # deep-sea crabs live on the deep floor only
 	if aquatic: return w > 0.35
+	if bp == Genome.BP.TURTLE: return w > 0.3 and w < 0.95       # rivers, lakes and swamps: it needs water but must be able to bask and nest on land
 	if bp == Genome.BP.BAT: return w < 0.85 and (trees[r] > 0.12 or elev[r] > 0.6)        # needs a roost: forest or cliffs/caves
 	if bp == Genome.BP.WORM: return w < 0.6 and moist[r] > 0.35 and (trees[r] > 0.1 or elev[r] > 0.55)   # damp, dark ground
 	if bp == Genome.BP.MOLLUSC: return w < 0.8 and (moist[r] > 0.3 or w > 0.15)
