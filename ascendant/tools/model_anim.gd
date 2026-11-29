@@ -21,11 +21,21 @@ func _initialize():
 	var arch := Archetypes.by_id(id)
 	var an := Animal3D.new().setup(Archetypes.make_genome(arch, rng, 0.0), arch["bp"], 77)
 	root.add_child(an)
-	cam.position = Vector3(0.0, 0.3, 2.0); cam.look_at(Vector3(0, 0.27, 0), Vector3.UP)
+	# frame every model by its own bounds (fixed cameras cropped spiders, oarfish, bats and shrank seahorses)
+	var bb: AABB = (an.info["mesh"] as ArrayMesh).get_aabb()
+	var sc: float = an.skel.scale.x
+	var ctr: Vector3 = (bb.position + bb.size * 0.5) * sc
+	var ext := maxf(bb.size.x, maxf(bb.size.y * 1.6, bb.size.z)) * sc
+	var dist := clampf(ext * 1.15 / (2.0 * tan(deg_to_rad(cam.fov * 0.5))) + bb.size.z * sc * 0.5, 0.8, 6.0)
+	cam.position = Vector3(ctr.x, ctr.y + 0.05, dist); cam.look_at(ctr, Vector3.UP)
 	var sheet := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
 	# warm up so speed ramps to target
 	for i in 60: an.animate(1.0 / 30.0, spd)
-	var cycle := TAU / (3.0 + 7.0 * maxf(spd, 0.0)) if spd > 0.05 else 5.0
+	# one full cycle of THIS animation family (gait_phase rate differs per family), so the 8 frames actually differ
+	var rates := {"quad": [3.0, 7.0], "fish": [2.5, 7.0], "medusa": [2.2, 2.6], "mollusc": [1.6, 2.0], "crab": [3.5, 8.0], "bat": [7.0, 9.0], "worm": [2.0, 4.0], "turtle": [1.4, 3.0], "spider": [4.0, 10.0], "insect": [5.0, 12.0], "seahorse": [0.6, 0.6], "bird": [6.0, 8.0]}
+	var fam: String = str(an.info.get("anim", "quad"))
+	var rt: Array = rates.get(fam, [3.0, 7.0])
+	var cycle := TAU / (float(rt[0]) + float(rt[1]) * maxf(spd, 0.0)) if spd > 0.05 else 5.0
 	if mode == "hop": cycle = 1.0 / 1.4 * 1.05
 	for f in 8:
 		if mode == "attack" and f == 1: an.attack()
@@ -37,7 +47,7 @@ func _initialize():
 		var img := root.get_viewport().get_texture().get_image()
 		img.resize(320, 180)
 		sheet.blit_rect(img, Rect2i(0, 0, 320, 180), Vector2i((f % 4) * 320, (f / 4) * 180))
-	cam.position = Vector3(1.2, 0.7, 1.3); cam.look_at(Vector3(0, 0.25, 0), Vector3.UP)
+	cam.position = ctr + Vector3(dist * 0.62, dist * 0.32, dist * 0.7); cam.look_at(ctr, Vector3.UP)
 	for f in 8:
 		if mode == "hop" and f == 0: an.hop()
 		var tr2 := 0.0
