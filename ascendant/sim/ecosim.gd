@@ -88,7 +88,7 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 		if predator:
 			# rank every habitable region by how much this predator could actually catch there; seed in the best few
 			var g0 := Archetypes.make_genome(a, rng, 0.03)
-			var need := 5.0 * 50.0 * upkeep_of(g0, a["bp"], mass_of(g0, a["bp"])) * T(g0, "carniv")
+			var need := 5.0 * 50.0 * upkeep_of(g0, a["bp"], mass_of(g0, a["bp"])) * g0[Genome.I_CARNIV]
 			var cands: Array = []
 			for r in n:
 				if not _habitable_for(a["bp"], a["g"], r): continue
@@ -120,10 +120,10 @@ func _catchable_prey(r: int, g: PackedFloat32Array, bp: int) -> float:
 	for d in pops[r]:
 		var gj: PackedFloat32Array = d["g"]
 		var bj: int = species[d["sp"]]["bp"]
-		if T(gj, "carniv") >= 0.75: continue
+		if gj[Genome.I_CARNIV] >= 0.75: continue
 		var mj := mass_of(gj, bj)
 		if mj > m * 2.5 or mj < m * 0.0008: continue
-		if Genome.aquatic_bp(bj) != Genome.aquatic_bp(bp) and T(gj, "aqua") < 0.5 and T(g, "aqua") < 0.5 and Genome.aquatic_bp(bj): continue
+		if Genome.aquatic_bp(bj) != Genome.aquatic_bp(bp) and gj[Genome.I_AQUA] < 0.5 and g[Genome.I_AQUA] < 0.5 and Genome.aquatic_bp(bj): continue
 		tot += d["n"] * mj
 	return tot
 
@@ -156,7 +156,7 @@ func _world_events() -> void:
 		for r in regions_near(c, 3 + rng.randi() % 3):
 			shock[r] = minf(shock[r], 0.65)
 			for d in pops[r]:
-				if not Genome.aquatic_bp(species[d["sp"]]["bp"]) and T(d["g"], "aqua") < 0.5: d["n"] *= 0.82
+				if not Genome.aquatic_bp(species[d["sp"]]["bp"]) and d["g"][Genome.I_AQUA] < 0.5: d["n"] *= 0.82
 		events.append({"tick": tick, "type": "disaster", "text": "Floods drown the lowlands", "sp": -1, "region": c})
 	elif roll < 0.6:
 		temp_off -= 0.12
@@ -247,30 +247,64 @@ static func T(g: PackedFloat32Array, name: String) -> float:
 	return g[Genome.IDX[name]]
 
 func mass_of(g: PackedFloat32Array, bp: int) -> float:
-	return pow(0.3 + T(g, "size") * 1.5, 3.0) * MASS_BP[bp] * (0.8 + T(g, "girth") * 0.8)
+	return pow(0.3 + g[Genome.I_SIZE] * 1.5, 3.0) * MASS_BP[bp] * (0.8 + g[Genome.I_GIRTH] * 0.8)
 
 func upkeep_of(g: PackedFloat32Array, bp: int, m: float) -> float:
-	return 0.35 * pow(m, 0.75) * (0.7 + 0.8 * T(g, "metab")) * (1.0 + 0.9 * Genome.brain_cost(g)) * (1.0 + 0.3 * T(g, "armor")) + 0.002
+	return 0.35 * pow(m, 0.75) * (0.7 + 0.8 * g[Genome.I_METAB]) * (1.0 + 0.9 * Genome.brain_cost(g)) * (1.0 + 0.3 * g[Genome.I_ARMOR]) + 0.002
 
 # ------------------------------------------------------------------ main step
 func step() -> void:
+	step_begin()
+	while not step_slice(1 << 40): pass
+
+## ---- time-sliced stepping: the game advances the world a little every frame instead of freezing for a whole tick ----
+## step_begin() starts a tick; step_slice(budget_usec) does work until the budget is spent and returns true once the tick is complete.
+## Same phase order as step(), so the result is identical to a blocking step.
+var _ph := 0
+var _ph_i := 0
+var _sphase := 0.0
+var stepping := false
+
+func step_begin() -> void:
 	tick += 1
-	var season := (tick % 4)
-	var sphase := sin(season / 4.0 * TAU)
-	var n := RW * RH
+	_sphase = sin((tick % 4) / 4.0 * TAU)
 	_world_events()
-	for r in n:
-		_step_region(r, sphase)
-	_migrate()
-	for c in civs: Civ.step(self, c)
-	if tick % 3 == 0: Civ.interact(self)
-	if tick % 8 == 0: Civ.update_dominion(self)
-	if tick % 6 == 0:
-		_speciate()
-	_cull()
-	if tick % 4 == 0:
-		_record()
-	if tick % 50 == 0 and events.size() > 3500: _trim_events()
+	_ph = 0; _ph_i = 0; stepping = true
+
+func step_slice(budget_usec: int) -> bool:
+	var t0 := Time.get_ticks_usec()
+	while stepping:
+		match _ph:
+			0:
+				var n := RW * RH
+				while _ph_i < n:
+					_step_region(_ph_i, _sphase)
+					_ph_i += 1
+					if (_ph_i & 7) == 0 and Time.get_ticks_usec() - t0 > budget_usec: return false
+				_ph = 1; _ph_i = 0
+			1: _migrate(); _ph = 2; _ph_i = 0
+			2:
+				while _ph_i < civs.size():
+					Civ.step(self, civs[_ph_i])
+					_ph_i += 1
+					if Time.get_ticks_usec() - t0 > budget_usec: return false
+				_ph = 3
+			3:
+				if tick % 3 == 0: Civ.interact(self)
+				_ph = 4
+			4:
+				if tick % 8 == 0: Civ.update_dominion(self)
+				_ph = 5
+			5:
+				if tick % 6 == 0: _speciate()
+				_ph = 6
+			6:
+				_cull()
+				if tick % 4 == 0: _record()
+				if tick % 50 == 0 and events.size() > 3500: _trim_events()
+				stepping = false
+		if stepping and Time.get_ticks_usec() - t0 > budget_usec: return false
+	return true
 
 func _step_region(r: int, sphase: float) -> void:
 	var ds: Array = pops[r]
@@ -293,13 +327,13 @@ func _step_region(r: int, sphase: float) -> void:
 		var g: PackedFloat32Array = d["g"]
 		var bp: int = species[d["sp"]]["bp"]
 		bps[i] = bp
-		mass[i] = mass_of(g, bp); upk[i] = upkeep_of(g, bp, mass[i]); carn[i] = T(g, "carniv")
+		mass[i] = mass_of(g, bp); upk[i] = upkeep_of(g, bp, mass[i]); carn[i] = g[Genome.I_CARNIV]
 		herb_demand += d["n"] * upk[i] * (1.0 - carn[i])
 		if carn[i] < 0.75:
 			prey_total += d["n"] * mass[i]
 		if carn[i] > 0.45:
-			pred_n += d["n"] * carn[i] * (0.5 + T(g, "aggr")) * minf(mass[i] * 8.0 + 0.05, 1.0)
-			pv += d["n"] * T(g, "vision"); ps += d["n"] * T(g, "speed"); pw += d["n"]
+			pred_n += d["n"] * carn[i] * (0.5 + g[Genome.I_AGGR]) * minf(mass[i] * 8.0 + 0.05, 1.0)
+			pv += d["n"] * g[Genome.I_VISION]; ps += d["n"] * g[Genome.I_SPEED]; pw += d["n"]
 		else:
 			nonpred_n += d["n"]
 	var avail := B * 0.7
@@ -327,10 +361,10 @@ func _step_region(r: int, sphase: float) -> void:
 			if j == i or ds[j]["sp"] == di["sp"]: continue
 			if mass[j] > mass[i] * 2.5 or mass[j] < mass[i] * 0.0008: continue
 			var gj: PackedFloat32Array = ds[j]["g"]
-			var s := 0.45 + 0.9 * (T(gi, "speed") - T(gj, "speed")) + 0.45 * (T(gi, "vision") - T(gj, "camo") * 0.8) - 0.55 * T(gj, "armor") - 0.5 * T(gj, "burrow") * 0.5 + 0.3 * T(gi, "aggr") * 0.5 + 0.25 * T(gi, "c_coop") * T(gi, "social")
+			var s := 0.45 + 0.9 * (gi[Genome.I_SPEED] - gj[Genome.I_SPEED]) + 0.45 * (gi[Genome.I_VISION] - gj[Genome.I_CAMO] * 0.8) - 0.55 * gj[Genome.I_ARMOR] - 0.5 * gj[Genome.I_BURROW] * 0.5 + 0.3 * gi[Genome.I_AGGR] * 0.5 + 0.25 * gi[Genome.I_C_COOP] * gi[Genome.I_SOCIAL]
 			s = clampf(s, 0.02, 0.95)
 			# aquatic/terrestrial separation
-			var aq_i := T(gi, "aqua"); var aq_j := T(gj, "aqua")
+			var aq_i := gi[Genome.I_AQUA]; var aq_j := gj[Genome.I_AQUA]
 			var overlap := 1.0 - absf(aq_i - aq_j) * 0.8
 			if Genome.aquatic_bp(bps[j]) and not Genome.aquatic_bp(bps[i]) and aq_i < 0.5: overlap *= 0.4
 			if Genome.aquatic_bp(bps[i]) and not Genome.aquatic_bp(bps[j]): overlap *= 0.6
@@ -381,20 +415,20 @@ func _step_region(r: int, sphase: float) -> void:
 		if cr > 0.1 and cr < 0.8:
 			fed = maxf(fed, plant_fed * 0.55 * (1.0 - cr) + fed_meat * cr)
 		d["fed"] = lerpf(d["fed"], fed, 0.5)
-		var ls := lerpf(0.6, 1.6, T(g, "lifespan")) * (1.0 + 0.4 * (1.0 - T(g, "metab")))
+		var ls := lerpf(0.6, 1.6, g[Genome.I_LIFESPAN]) * (1.0 + 0.4 * (1.0 - g[Genome.I_METAB]))
 		# environment stress
 		var tt := temp[r] + temp_off + sphase * 0.12 * season_amp[r]
-		var stress := maxf(0.0, tt - 0.5) * (1.0 - T(g, "heat")) + maxf(0.0, 0.5 - tt) * (1.0 - T(g, "cold"))
+		var stress := maxf(0.0, tt - 0.5) * (1.0 - g[Genome.I_HEAT]) + maxf(0.0, 0.5 - tt) * (1.0 - g[Genome.I_COLD])
 		var aqs := 0.0
 		if Genome.aquatic_bp(bps[i]): aqs = 0.0 if water[r] > 0.35 else 1.0
-		else: aqs = maxf(0.0, water[r] - 0.7) * (1.0 - T(g, "aqua")) * 1.2 + maxf(0.0, 0.25 - water[r]) * T(g, "aqua") * 0.4
+		else: aqs = maxf(0.0, water[r] - 0.7) * (1.0 - g[Genome.I_AQUA]) * 1.2 + maxf(0.0, 0.25 - water[r]) * g[Genome.I_AQUA] * 0.4
 		if bps[i] == Genome.BP.AMPHIB: aqs += maxf(0.0, 0.3 - moist[r]) * 0.8
 		var plague_m := 0.0
 		if not plague.is_empty() and plague["sp"] == d["sp"] and plague["regions"].has(r):
 			plague_m = (0.08 + 0.14 * clampf(nn / 400.0, 0.0, 1.0)) * (0.5 if d["civ"] >= 0 and d["civ"] < civs.size() and int(civs[d["civ"]].get("era", 0)) >= 3 else 1.0)      # dense herds suffer most; industrial medicine halves it
 		var mort := plague_m + 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.38 + stress * 0.25 + aqs * 0.25
 		var predl := lost[i] / maxf(mass[i], 0.0001)
-		var fert := (0.5 + T(g, "fertility") * 1.5) / (0.5 + pow(mass[i], 0.3))
+		var fert := (0.5 + g[Genome.I_FERTILITY] * 1.5) / (0.5 + pow(mass[i], 0.3))
 		# space/territory limit: small bodies pack denser, but no deme grows without bound (food was the only brake before)
 		var cap_n := 500.0 / (sqrt(maxf(mass[i], 0.0001)) + 0.05)
 		var cid: int = d["civ"]
@@ -407,7 +441,7 @@ func _step_region(r: int, sphase: float) -> void:
 		if debug_name != "" and species[d["sp"]]["name"] == debug_name: print("DBG t%d r%d n=%.2f fed=%.2f fed_meat=%.2f mort=%.3f birth=%.3f predl=%.3f" % [tick, r, nn, d["fed"], fed_meat, mort, birth, predl / maxf(nn, 0.01)])
 		d["n"] = maxf(newn, 0.0)
 		d["age"] += 1
-		_select(d, ctx, bps[i], r)
+		if (tick + r + i) % SELECT_EVERY == 0: _select(d, ctx, bps[i], r, float(SELECT_EVERY))     # staggered: each deme adapts every few ticks, with the step scaled to match
 		_cognition_step(d, r, bps[i])
 		if d["n"] < 0.8: dead.append(d)
 	for d in dead:
@@ -417,46 +451,48 @@ func _step_region(r: int, sphase: float) -> void:
 func fitness(g: PackedFloat32Array, bp: int, c: Dictionary) -> float:
 	var f := 0.0
 	var tt: float = c["temp"]
-	f -= (maxf(0.0, tt - 0.5) * (1.0 - T(g, "heat")) + maxf(0.0, 0.5 - tt) * (1.0 - T(g, "cold"))) * 1.4
+	f -= (maxf(0.0, tt - 0.5) * (1.0 - g[Genome.I_HEAT]) + maxf(0.0, 0.5 - tt) * (1.0 - g[Genome.I_COLD])) * 1.4
 	var w: float = c["water"]
 	if not Genome.aquatic_bp(bp):
-		f += (w - 0.35) * (T(g, "aqua") - 0.4) * 0.9
-	f -= T(g, "aqua") * 0.08 * (1.0 - w) if not Genome.aquatic_bp(bp) else 0.0
-	var cr := T(g, "carniv")
-	var size := T(g, "size")
+		f += (w - 0.35) * (g[Genome.I_AQUA] - 0.4) * 0.9
+	f -= g[Genome.I_AQUA] * 0.08 * (1.0 - w) if not Genome.aquatic_bp(bp) else 0.0
+	var cr := g[Genome.I_CARNIV]
+	var size := g[Genome.I_SIZE]
 	# foraging
 	var plantf: float = c["plant"]
-	f += (1.0 - cr) * plantf * (0.45 + 0.3 * T(g, "smell") + 0.15 * T(g, "c_spatial")) * 0.9
+	f += (1.0 - cr) * plantf * (0.45 + 0.3 * g[Genome.I_SMELL] + 0.15 * g[Genome.I_C_SPATIAL]) * 0.9
 	f -= (1.0 - cr) * c["scar"] * size * 0.7
-	var hunt := 0.4 * T(g, "speed") + 0.3 * T(g, "vision") + 0.3 * T(g, "aggr") + 0.2 * T(g, "c_coop") * T(g, "social") + 0.25 * T(g, "strength")
+	var hunt := 0.4 * g[Genome.I_SPEED] + 0.3 * g[Genome.I_VISION] + 0.3 * g[Genome.I_AGGR] + 0.2 * g[Genome.I_C_COOP] * g[Genome.I_SOCIAL] + 0.25 * g[Genome.I_STRENGTH]
 	f += cr * c["prey"] * hunt * 1.2
 	# darkness niche: lures work best under canopy and in caves; echolocation beats vision there; both are paid for
-	f += cr * T(g, "glow") * c["dark"] * 0.45
-	f += cr * T(g, "hearing") * c["dark"] * (0.2 if bp == Genome.BP.BAT else 0.05)
-	f -= T(g, "glow") * (0.1 + 0.15 * c["pressure"])
+	f += cr * g[Genome.I_GLOW] * c["dark"] * 0.45
+	f += cr * g[Genome.I_HEARING] * c["dark"] * (0.2 if bp == Genome.BP.BAT else 0.05)
+	f -= g[Genome.I_GLOW] * (0.1 + 0.15 * c["pressure"])
 	# predation avoidance
 	var pp: float = c["pressure"]
-	var def: float = 0.4 * T(g, "speed") * (1.0 - c["pred_s"] * 0.3) + 0.35 * T(g, "camo") * (1.0 - c["pred_v"] * 0.6) + 0.35 * T(g, "armor") + 0.25 * (T(g, "hearing") + T(g, "vision")) * 0.5 + 0.3 * T(g, "burrow") * c["soil"] + 0.3 * T(g, "climb") * c["trees"] + 0.25 * T(g, "social") * (0.5 + T(g, "c_comm")) + 0.25 * T(g, "toxin")
+	var def: float = 0.4 * g[Genome.I_SPEED] * (1.0 - c["pred_s"] * 0.3) + 0.35 * g[Genome.I_CAMO] * (1.0 - c["pred_v"] * 0.6) + 0.35 * g[Genome.I_ARMOR] + 0.25 * (g[Genome.I_HEARING] + g[Genome.I_VISION]) * 0.5 + 0.3 * g[Genome.I_BURROW] * c["soil"] + 0.3 * g[Genome.I_CLIMB] * c["trees"] + 0.25 * g[Genome.I_SOCIAL] * (0.5 + g[Genome.I_C_COMM]) + 0.25 * g[Genome.I_TOXIN]
 	f += pp * def * 1.1
 	# costs (every adaptation is paid for)
-	f -= size * size * 0.35 * (0.5 + T(g, "metab"))
-	f -= T(g, "armor") * 0.32 + T(g, "toxin") * 0.18 + T(g, "burrow") * 0.1 + T(g, "speed") * 0.14 + T(g, "vision") * 0.06 + T(g, "secrete") * 0.05
-	f -= (1.0 - T(g, "lifespan")) * 0.05 + T(g, "lifespan") * T(g, "fertility") * 0.2
+	f -= size * size * 0.35 * (0.5 + g[Genome.I_METAB])
+	f -= g[Genome.I_ARMOR] * 0.32 + g[Genome.I_TOXIN] * 0.18 + g[Genome.I_BURROW] * 0.1 + g[Genome.I_SPEED] * 0.14 + g[Genome.I_VISION] * 0.06 + g[Genome.I_SECRETE] * 0.05
+	f -= (1.0 - g[Genome.I_LIFESPAN]) * 0.05 + g[Genome.I_LIFESPAN] * g[Genome.I_FERTILITY] * 0.2
 	f -= Genome.brain_cost(g) * (0.55 + 0.5 * c["scar"])
 	# cognition benefits are niche-dependent (never universally superior)
 	var complex: float = 0.35 * c["div"] + 0.35 * c["amp"] + 0.3 * (1.0 - plantf)
 	var omni := 1.0 - absf(cr - 0.5) * 2.0
-	f += complex * (0.35 * T(g, "c_spatial") + 0.3 * T(g, "c_memory") + 0.2 * T(g, "c_curio") + 0.2 * T(g, "c_learn") * 0.8) * 1.1
-	f += T(g, "social") * (0.8 * T(g, "c_comm") * T(g, "c_coop")) * (0.35 + pp) * 1.2
-	f += omni * T(g, "c_manip") * T(g, "limb") * complex * 0.9
-	f += T(g, "c_plan") * c["amp"] * 0.35
+	f += complex * (0.35 * g[Genome.I_C_SPATIAL] + 0.3 * g[Genome.I_C_MEMORY] + 0.2 * g[Genome.I_C_CURIO] + 0.2 * g[Genome.I_C_LEARN] * 0.8) * 1.1
+	f += g[Genome.I_SOCIAL] * (0.8 * g[Genome.I_C_COMM] * g[Genome.I_C_COOP]) * (0.35 + pp) * 1.2
+	f += omni * g[Genome.I_C_MANIP] * g[Genome.I_LIMB] * complex * 0.9
+	f += g[Genome.I_C_PLAN] * c["amp"] * 0.35
 	# niche-specific cognitive payoffs (different bodies reward different minds)
-	f += T(g, "burrow") * c["soil"] * (0.5 * T(g, "c_spatial") + 0.5 * T(g, "c_plan")) * 0.3      # tunnel navigation & planning
-	f += T(g, "secrete") * (0.5 * T(g, "c_plan") + 0.5 * T(g, "c_manip")) * 0.3                     # silk engineering
-	f += T(g, "aqua") * T(g, "social") * T(g, "c_coop") * 0.4 * c["water"] * 0.5                   # schooling coordination
+	f += g[Genome.I_BURROW] * c["soil"] * (0.5 * g[Genome.I_C_SPATIAL] + 0.5 * g[Genome.I_C_PLAN]) * 0.3      # tunnel navigation & planning
+	f += g[Genome.I_SECRETE] * (0.5 * g[Genome.I_C_PLAN] + 0.5 * g[Genome.I_C_MANIP]) * 0.3                     # silk engineering
+	f += g[Genome.I_AQUA] * g[Genome.I_SOCIAL] * g[Genome.I_C_COOP] * 0.4 * c["water"] * 0.5                   # schooling coordination
 	return f
 
-func _select(d: Dictionary, ctx: Dictionary, bp: int, r: int) -> void:
+const SELECT_EVERY := 3
+
+func _select(d: Dictionary, ctx: Dictionary, bp: int, r: int, m: float = 1.0) -> void:
 	var g: PackedFloat32Array = d["g"]
 	var sd: float = d["sd"]
 	var K := 4
@@ -473,7 +509,7 @@ func _select(d: Dictionary, ctx: Dictionary, bp: int, r: int) -> void:
 	var var_f := 0.0
 	for f in fs: var_f += (f - mean_f) * (f - mean_f)
 	var sf := sqrt(var_f / K) + 0.02
-	var lr := 0.9
+	var lr := 0.9 * m
 	for i in Genome.N:
 		var step_ := 0.0
 		for k in K:
@@ -481,25 +517,25 @@ func _select(d: Dictionary, ctx: Dictionary, bp: int, r: int) -> void:
 		g[i] = clampf(g[i] + lr * step_ / K * 0.5, 0.0, 1.0)
 	# drift: small demes wander
 	var nn: float = d["n"]
-	var drift := sd * 0.9 / sqrt(maxf(nn, 2.0))
+	var drift := sd * 0.9 / sqrt(maxf(nn, 2.0)) * sqrt(m)
 	for i in Genome.N:
 		g[i] = clampf(g[i] + rng.randfn(0.0, drift), 0.0, 1.0)
 	Genome.constrain(g, bp)
 	d["g"] = g
-	d["sd"] = clampf(sd * 0.992 + 0.0007 + (0.0006 if nn > 50.0 else 0.0), 0.02, 0.075)
+	d["sd"] = clampf(sd * pow(0.992, m) + (0.0007 + (0.0006 if nn > 50.0 else 0.0)) * m, 0.02, 0.075)
 
 # ------------------------------------------------------------------ intelligence
 func cog_index(g: PackedFloat32Array) -> float:
 	# multidimensional capability gate: weakest critical dimensions matter, not the mean
-	var comm := T(g, "c_comm"); var coop := T(g, "c_coop"); var manip := T(g, "c_manip")
-	var learn := T(g, "c_learn"); var mem := T(g, "c_memory"); var plan := T(g, "c_plan")
+	var comm := g[Genome.I_C_COMM]; var coop := g[Genome.I_C_COOP]; var manip := g[Genome.I_C_MANIP]
+	var learn := g[Genome.I_C_LEARN]; var mem := g[Genome.I_C_MEMORY]; var plan := g[Genome.I_C_PLAN]
 	return pow(maxf(comm, 0.01) * maxf(coop, 0.01) * maxf(learn, 0.01) * maxf(mem, 0.01), 0.25) * (0.5 + 0.5 * manip) * (0.7 + 0.3 * plan)
 
 func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 	var g: PackedFloat32Array = d["g"]
 	var ci := cog_index(g)
 	var nn: float = d["n"]
-	var ok: bool = ci > 0.26 and nn > 25.0 and d["fed"] > 0.65 and T(g, "social") > 0.3
+	var ok: bool = ci > 0.26 and nn > 25.0 and d["fed"] > 0.65 and g[Genome.I_SOCIAL] > 0.3
 	if ok:
 		d["ratchet"] += ci * ci * 2.0
 	else:
@@ -510,7 +546,7 @@ func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 		var soc_id: String = Society.id_for(species[d["sp"]]["arch"], species[d["sp"]]["bp"])
 		for c in civs: if c.get("society", "") == soc_id and c["collapsed"] < 0: same += 1       # one lineage's cultures diffuse, they do not re-found endlessly
 		crowd = 1.0 + 1.0 * same
-	if d["civ"] < 0 and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (T(g, "c_manip") > 0.3 or T(g, "secrete") > 0.5 or T(g, "burrow") > 0.5):
+	if d["civ"] < 0 and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (g[Genome.I_C_MANIP] > 0.3 or g[Genome.I_SECRETE] > 0.5 or g[Genome.I_BURROW] > 0.5):
 		# a deme that joins an existing culture of its species is not a new "dawn of mind"; only a newly founded civ is
 		var civs_before := civs.size()
 		Civ.found(self, d, r)
@@ -526,7 +562,7 @@ func _migrate() -> void:
 		for d in ds:
 			var g: PackedFloat32Array = d["g"]
 			var bp: int = species[d["sp"]]["bp"]
-			var mob := 0.02 + 0.07 * T(g, "speed") + (0.06 if bp == Genome.BP.AVIAN else 0.0) + (0.03 if d["fed"] < 0.6 else 0.0)
+			var mob := 0.02 + 0.07 * g[Genome.I_SPEED] + (0.06 if bp == Genome.BP.AVIAN else 0.0) + (0.03 if d["fed"] < 0.6 else 0.0)
 			var x := r % RW; var y := r / RW
 			var best := -1; var bests := -1.0
 			for k in 4:
@@ -534,7 +570,7 @@ func _migrate() -> void:
 				if not in_bounds(nx, ny): continue
 				var nr := idx(nx, ny)
 				if not _habitable_for(bp, {}, nr): continue
-				if not Genome.aquatic_bp(bp) and T(g, "aqua") < 0.5 and bp != Genome.BP.AVIAN and water[nr] > 0.8: continue
+				if not Genome.aquatic_bp(bp) and g[Genome.I_AQUA] < 0.5 and bp != Genome.BP.AVIAN and water[nr] > 0.8: continue
 				var sc := plant[nr] / maxf(plant_k[nr], 1.0) + rng.randf() * 0.4
 				if sc > bests: bests = sc; best = nr
 			if best >= 0 and rng.randf() < mob and d["n"] > 3.0:

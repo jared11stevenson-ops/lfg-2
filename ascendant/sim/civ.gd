@@ -217,12 +217,12 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	var g: PackedFloat32Array = civ["g"]
 	var era: int = civ["era"]
-	var rate := sqrt(civ["pop"]) * 0.012 * EcoSim.T(g, "c_curio") * (0.3 + EcoSim.T(g, "c_manip")) * (0.3 + EcoSim.T(g, "c_plan")) * (1.0 + 0.25 * era)
+	var rate := sqrt(civ["pop"]) * 0.012 * g[Genome.I_C_CURIO] * (0.3 + g[Genome.I_C_MANIP]) * (0.3 + g[Genome.I_C_PLAN]) * (1.0 + 0.25 * era)
 	if civ["ambition"] == "technological": rate *= 1.5
 	rate *= Society.bonus(civ, "research")
 	if sim.rng.randf() > rate: return
 	var r: int = civ["regions"][sim.rng.randi() % civ["regions"].size()]
-	var pool := Materials.available(sim.water[r], sim.trees[r], sim.elev[r], sim.soil[r], EcoSim.T(g, "secrete"), sim.temp[r] > 0.65 and sim.moist[r] < 0.3)
+	var pool := Materials.available(sim.water[r], sim.trees[r], sim.elev[r], sim.soil[r], g[Genome.I_SECRETE], sim.temp[r] > 0.65 and sim.moist[r] < 0.3)
 	pool.append_array(Materials.processed_for(era, civ["path"]))
 	# which problem to attack: only functions of the reached era or earlier, leaning to the newest and to the people's ambition
 	var allowed: Array = []
@@ -444,7 +444,7 @@ static func interact(sim: EcoSim) -> void:
 			# trade: complementary knowledge or materials drifts relations up and spreads techniques
 			var gain := false
 			for fn in b["know"]:
-				if not a["know"].has(fn) and sim.rng.randf() < (0.03 + 0.02 * EcoSim.T(a["g"], "c_comm")) * Society.bonus(a, "trade"):
+				if not a["know"].has(fn) and sim.rng.randf() < (0.03 + 0.02 * a["g"][Genome.I_C_COMM]) * Society.bonus(a, "trade"):
 					# learning requires a body that can use the technique
 					if Invention.evaluate(fn, b["know"][fn]["design"], a["g"])["ok"]:
 						a["know"][fn] = b["know"][fn].duplicate(); a["know"][fn]["learned_from"] = b["name"]
@@ -486,8 +486,8 @@ static func interact(sim: EcoSim) -> void:
 				_raid(sim, b, a)
 
 static func _raid(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
-	var sa: float = att["pop"] * (0.5 + EcoSim.T(att["g"], "aggr")) * (1.0 + 0.3 * att["know"].size()) * (1.0 + 0.5 * att["era"]) * (1.2 if att["ambition"] == "military" else 1.0) * Society.bonus(att, "atk")
-	var sd: float = dfn["pop"] * (0.5 + EcoSim.T(dfn["g"], "aggr") * 0.5) * (1.0 + 0.3 * dfn["know"].size()) * (1.0 + 0.25 * _count(dfn, "defense")) * (1.0 + 0.5 * dfn["era"]) * Society.bonus(dfn, "def") * (1.4 if Society.profile(dfn)["war"] == "mobbing" else 1.0) * (1.8 if Society.profile(dfn)["war"] == "withdraw" else 1.0)
+	var sa: float = att["pop"] * (0.5 + att["g"][Genome.I_AGGR]) * (1.0 + 0.3 * att["know"].size()) * (1.0 + 0.5 * att["era"]) * (1.2 if att["ambition"] == "military" else 1.0) * Society.bonus(att, "atk")
+	var sd: float = dfn["pop"] * (0.5 + dfn["g"][Genome.I_AGGR] * 0.5) * (1.0 + 0.3 * dfn["know"].size()) * (1.0 + 0.25 * _count(dfn, "defense")) * (1.0 + 0.5 * dfn["era"]) * Society.bonus(dfn, "def") * (1.4 if Society.profile(dfn)["war"] == "mobbing" else 1.0) * (1.8 if Society.profile(dfn)["war"] == "withdraw" else 1.0)
 	for al in att["allies"]:
 		if al < sim.civs.size() and sim.civs[al]["collapsed"] < 0 and al != dfn["id"]: sa += 0.4 * float(sim.civs[al]["pop"]) * (1.0 + 0.5 * sim.civs[al]["era"])
 	for al in dfn["allies"]:
@@ -710,7 +710,7 @@ static func _domestication_step(sim: EcoSim, civ: Dictionary) -> void:
 			if d["sp"] == civ["sp"] or dom.has(d["sp"]) or d["civ"] >= 0: continue
 			var g: PackedFloat32Array = d["g"]
 			var bp2: int = sim.species[d["sp"]]["bp"]
-			if EcoSim.T(g, "carniv") > 0.4 or sim.cog_index(g) > 0.2: continue
+			if g[Genome.I_CARNIV] > 0.4 or sim.cog_index(g) > 0.2: continue
 			if Genome.aquatic_bp(bp2) != Genome.aquatic_bp(civ["bp"]): continue
 			var m := sim.mass_of(g, bp2)
 			if m < m_civ * 0.3 or m > m_civ * 8.0: continue

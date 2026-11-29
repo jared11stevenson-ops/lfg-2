@@ -2,6 +2,7 @@ class_name PlayScene
 extends Node2D
 ## The living world + the player's bloodline.
 const SEASON_SECONDS := 45.0
+const SIM_SLICE_USEC := 2500          # world-simulation time budget per frame (about 15% of a 60 fps frame)
 var sim: EcoSim
 var world: GameWorld
 var cam: Camera2D
@@ -195,10 +196,12 @@ func _process(dt: float) -> void:
 		_spawn_around(false)
 	season_t += dt
 	_hint_tick(dt)
-	if season_t >= (SEASON_SECONDS if not backdrop else 9.0):
+	if season_t >= (SEASON_SECONDS if not backdrop else 9.0) and not sim.stepping:
 		season_t = 0.0
-		sim.step()
-		_chronicle_new_events()
+		sim.step_begin()
+	if sim.stepping:
+		# advance the world a few milliseconds per frame so no frame ever pays for a whole tick
+		if sim.step_slice(SIM_SLICE_USEC): _chronicle_new_events()
 	if is_instance_valid(player):
 		cam.position = player.position
 		if autoplay_input: _player_input(dt)

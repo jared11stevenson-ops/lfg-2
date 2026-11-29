@@ -16,6 +16,56 @@ const NAMES: Array[String] = [
 	"hue", "sat", "val", "pat", "pat_i", "acc_hue", "fur", "glow",
 ]
 const N := 48
+
+## Gene index constants (compile-time; hot paths use these instead of a dictionary lookup per access).
+const I_SIZE := 0
+const I_ELONG := 1
+const I_GIRTH := 2
+const I_LIMB := 3
+const I_HEAD := 4
+const I_SNOUT := 5
+const I_TAIL := 6
+const I_EAR := 7
+const I_WING := 8
+const I_SPINE := 9
+const I_STRENGTH := 10
+const I_SPEED := 11
+const I_STAMINA := 12
+const I_METAB := 13
+const I_LIFESPAN := 14
+const I_FERTILITY := 15
+const I_AGGR := 16
+const I_SOCIAL := 17
+const I_CARNIV := 18
+const I_VISION := 19
+const I_HEARING := 20
+const I_SMELL := 21
+const I_VIBE := 22
+const I_ARMOR := 23
+const I_TOXIN := 24
+const I_CAMO := 25
+const I_SECRETE := 26
+const I_C_SPATIAL := 27
+const I_C_MEMORY := 28
+const I_C_COMM := 29
+const I_C_COOP := 30
+const I_C_MANIP := 31
+const I_C_PLAN := 32
+const I_C_CURIO := 33
+const I_C_LEARN := 34
+const I_HEAT := 35
+const I_COLD := 36
+const I_AQUA := 37
+const I_BURROW := 38
+const I_CLIMB := 39
+const I_HUE := 40
+const I_SAT := 41
+const I_VAL := 42
+const I_PAT := 43
+const I_PAT_I := 44
+const I_ACC_HUE := 45
+const I_FUR := 46
+const I_GLOW := 47
 static var IDX: Dictionary = _build_idx()
 static func _build_idx() -> Dictionary:
 	var d := {}
