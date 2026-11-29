@@ -37,6 +37,10 @@ func _initialize():
 			var t := _terrain(sim, c["home"])
 			if not terr.has(t): terr[t] = {"n": 0, "era": 0}
 			terr[t]["n"] += 1; terr[t]["era"] += c["era"]
+	var reborn := 0
+	for c in sim.civs:
+		if c.get("reborn", false): reborn += 1
+	print("cultures reborn from a fallen people's heritage: %d of %d" % [reborn, sim.civs.size()])
 	print("society     civs alive avgEra topEra orbit colonies transcended  collapse reasons")
 	for k in soc:
 		var r: Dictionary = soc[k]

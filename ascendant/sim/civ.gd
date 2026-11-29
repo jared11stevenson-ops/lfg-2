@@ -167,6 +167,7 @@ static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 		var h: Dictionary = sim.heritage[sp]
 		civ["era"] = int(h["era"]); civ["xp"] = ERA_XP[int(h["era"])]
 		for fn in h["know"]: civ["know"][fn] = h["know"][fn].duplicate(true)
+		civ["reborn"] = true
 		sim.heritage.erase(sp)
 	deme["civ"] = civ["id"]
 	sim.civs.append(civ)
