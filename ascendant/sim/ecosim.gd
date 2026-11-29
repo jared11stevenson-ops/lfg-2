@@ -29,6 +29,7 @@ var shock := PackedFloat32Array()  # per-region plant multiplier from droughts/w
 var temp_off := 0.0               # global temperature offset from cold snaps, heat waves and volcanic winters (decays)
 var plague := {}                  # active plague: {sp, regions:{r:true}, end}
 var disasters := 0
+var history: Array = []           # key events retired from the rolling event log (bounded)
 var _hab_count := -1
 var civs: Array = []
 var last_global_split := -99
@@ -194,10 +195,18 @@ func _world_events() -> void:
 		events.append({"tick": tick, "type": "disaster", "text": "A great star falls: fire, ash and a long dark", "sp": -1, "region": c})
 
 ## The world's story so far: the events worth remembering, in order.
+func _trim_events() -> void:
+	var keep := ["dawn", "era", "hegemony", "conquest", "collapse", "disaster", "schism", "domestication", "speciation"]
+	var cut := events.size() - 2500
+	for i in cut:
+		if events[i]["type"] in keep: history.append(events[i])
+	events = events.slice(cut)
+	if history.size() > 800: history = history.slice(history.size() - 800)
+
 func chronicle(max_n: int = 60) -> Array:
 	var keep := ["dawn", "era", "hegemony", "conquest", "collapse", "disaster", "schism", "alliance", "domestication", "vassal", "speciation"]
 	var out: Array = []
-	for e in events:
+	for e in history + events:
 		if e["type"] in keep: out.append("t%d  %s" % [e["tick"], e["text"]])
 	if out.size() > max_n: out = out.slice(out.size() - max_n)
 	return out
@@ -261,6 +270,7 @@ func step() -> void:
 	_cull()
 	if tick % 4 == 0:
 		_record()
+	if tick % 50 == 0 and events.size() > 3500: _trim_events()
 
 func _step_region(r: int, sphase: float) -> void:
 	var ds: Array = pops[r]
