@@ -54,3 +54,8 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 ## 18:00 UTC (user-directed new priority)
 - Space programme gate implemented (see plan). Tests 4445 pass. The user asked to continue past 10:00 PT, so the overnight trigger is left enabled for now.
 - 18:00-18:30: steps 1-5 of the user's "space is the prize of a world power" plan landed (power gate, upkeep/debt, prereq tech graph slice, era crises, HUD blocker line). Tests 4547 pass. Open: full tech tree depth, seed-23 no-orbit diagnosis, silent run deaths.
+
+## FINAL REPORT (overnight task disabled 19:15 UTC)
+Planned/built since the last report: power-rank gate and staged, funded space programme; upkeep scaled to income with debt; prerequisite tech graph (first slice); era-transition crises; wealth-funded unrest relief; HUD "Orbit: ..." blocker line; tools/orbit_blockers.gd.
+Measured (civ_curve / orbit_blockers, final code except where noted): first orbit seed 21 tick 1621, seed 22 tick 2129, seed 23 not reached by tick 1600 but 4+ leading powers mid-programme (11-69%). Orbiters at end of run: 1-2 (was 29-37 before the gate). Earlier version of the gate showed every top-ranked civ pinned at unrest 2.0, fixed by wealth-funded order.
+Open: Civ-7-depth tech tree (40-60 techs per branch, species-specific), tech loss/diffusion, trade embargoes and resource choke points, per-species ambition variety, Keeper 3D remediation (0/18 approved), silent death of very long runs, no seed-23 orbit confirmation beyond tick 1600.
