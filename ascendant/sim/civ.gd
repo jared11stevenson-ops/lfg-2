@@ -846,7 +846,9 @@ static func _unrest_step(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 		# the world has room for only so many peoples, but an empire stretched to twice what its governance can hold breaks regardless
 		# (otherwise the cap protects the very giants that should fall: a 82-region ant empire at maximum unrest held for 400 years)
 		var overstretched: bool = float(civ["regions"].size()) >= 3.0 * limit and sim.live_civs < MAX_LIVE_CIVS + 60      # a hard ceiling remains: first test (2x, no ceiling) produced 157 living civs
-		if sim.live_civs < MAX_LIVE_CIVS or overstretched: _schism(sim, civ)
+		var kin := 0
+		for o in sim.civs: if o["collapsed"] < 0 and o.get("society", "") == civ.get("society", ""): kin += 1
+		if (sim.live_civs < MAX_LIVE_CIVS or overstretched) and kin < MAX_CULTURES_PER_SOCIETY + 4: _schism(sim, civ)
 
 ## Civil war: the far half of an overstretched culture breaks away as a new civilisation (same people, same knowledge, bitter feud).
 static func _schism(sim: EcoSim, civ: Dictionary) -> void:
@@ -910,6 +912,7 @@ static func _domestication_step(sim: EcoSim, civ: Dictionary) -> void:
 ## vessels from the deep, deep-bore mass drivers). The first to reach orbit lights the way: every other people's research quickens.
 const SKY_BODIES := ["the greater moon", "the lesser moon", "the ember planet", "the ringed giant's moon", "the ice world", "the asteroid belt", "the far moon", "the outer rock"]
 const MAX_COLONIES := 8
+const MAX_CULTURES_PER_SOCIETY := 8      # no single kind of people fills the world with separate cultures (keeps lineages comparable)
 
 static func _space_step(sim: EcoSim, civ: Dictionary) -> void:
 	if civ.get("orbit_t", -1) >= 0:

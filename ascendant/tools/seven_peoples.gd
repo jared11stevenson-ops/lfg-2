@@ -46,6 +46,7 @@ func _initialize() -> void:
 	for sp in cand:
 		if chosen.size() >= 7: break
 		if not chosen.has(sp): chosen.append(sp); print("pick (random): %s" % sim.species[sp]["name"])
+	sim.dawn_only = chosen.duplicate()      # a fallen people of the seven may wake again; nobody else ever does
 	var ids: Array = []
 	for sp in chosen:
 		var civ := Civ.found(sim, best[sp]["d"], best[sp]["r"])
@@ -64,15 +65,25 @@ func _initialize() -> void:
 		sim.step()
 		if (t + 1) % rep == 0:
 			var line := "## tick %d (year %d)\n" % [sim.tick, sim.tick / 4]
-			for id in ids:
-				var c: Dictionary = sim.civs[id]
-				line += "- **%s** (%s): %s age, %d tools, %d regions, %d structures, wealth %.0f, unrest %.2f, power rank %s, programme %d%%%s\n" % [c["name"], sim.species[c["sp"]]["name"], Civ.ERA_NAMES[c["era"]], c["know"].size(), c["regions"].size(), c["structures"].size(), c["wealth"], c["unrest"], str(c.get("power_rank", "-")), int(100.0 * float(c.get("space_prog", 0.0))), (" **collapsed t%d**" % c["collapsed"]) if c["collapsed"] >= 0 else ""]
+			for sp in chosen:
+				var best_c: Dictionary = {}; var alive := 0; var founded := 0
+				for c in sim.civs:
+					if c["sp"] != sp: continue
+					founded += 1
+					if c["collapsed"] < 0:
+						alive += 1
+						if best_c.is_empty() or c["era"] > best_c["era"] or (c["era"] == best_c["era"] and c["xp"] > best_c["xp"]): best_c = c
+				if best_c.is_empty(): line += "- **%s**: no living culture (founded %d)\n" % [sim.species[sp]["name"], founded]; continue
+				line += "- **%s**: %d living cultures (%d founded); leading: %s, %s age, %d tools, %d regions, %d structures, wealth %.0f, unrest %.2f, power rank %s, programme %d%%%s\n" % [sim.species[sp]["name"], alive, founded, best_c["name"], Civ.ERA_NAMES[best_c["era"]], best_c["know"].size(), best_c["regions"].size(), best_c["structures"].size(), best_c["wealth"], best_c["unrest"], str(best_c.get("power_rank", "-")), int(100.0 * float(best_c.get("space_prog", 0.0))), " IN ORBIT" if best_c.get("orbit_t", -1) >= 0 else ""]
 			print(line); log.append(line)
-	log.append("\n## Signature tools and monuments")
-	for id in ids:
-		var c: Dictionary = sim.civs[id]
-		log.append("### %s (%s)" % [c["name"], sim.species[c["sp"]]["name"]])
-		log.append("Orbit: %s. Colonies: %d." % [("tick %d" % c["orbit_t"]) if c.get("orbit_t", -1) >= 0 else "not reached", int(c.get("colonies", 0))])
+	log.append("\n## Signature tools and monuments (leading living culture of each species)")
+	for sp in chosen:
+		var c: Dictionary = {}
+		for o in sim.civs:
+			if o["sp"] == sp and (c.is_empty() or (o["collapsed"] < 0 and (c["collapsed"] >= 0 or o["era"] > c["era"]))): c = o
+		if c.is_empty(): continue
+		log.append("### %s - %s" % [sim.species[sp]["name"], c["name"]])
+		log.append("Era: %s. Orbit: %s. Colonies: %d. %s" % [Civ.ERA_NAMES[c["era"]], ("tick %d" % c["orbit_t"]) if c.get("orbit_t", -1) >= 0 else "not reached", int(c.get("colonies", 0)), "(collapsed)" if c["collapsed"] >= 0 else ""])
 		for fn in c["know"]: log.append("- tool %s: %s (%.2f)" % [fn, c["know"][fn]["name"], c["know"][fn]["score"]])
 		var kinds_n := {}
 		for st in c["structures"]:
