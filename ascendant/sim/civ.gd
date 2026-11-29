@@ -424,18 +424,19 @@ static func interact(sim: EcoSim) -> void:
 			b["rel"][a["id"]] = clampf(float(b["rel"].get(a["id"], 0.0)) * 0.97, -2.0, 2.0)
 			# war when hostile, with exhaustion: a pair that just fought rests for a generation
 			var last: int = int(a.get("war_t_" + str(b["id"]), -999))
-			if sim.tick - last < (20 if a["ambition"] == "military" or b["ambition"] == "military" else 30): continue
+			if sim.tick - last < (30 if a["ambition"] == "military" or b["ambition"] == "military" else 40): continue
 			# everyone resists a would-be world ruler: coalition pressure builds against the hegemon
 			if sim.hegemon == a["id"]: b["rel"][a["id"]] = float(b["rel"].get(a["id"], 0.0)) - 0.05
 			elif sim.hegemon == b["id"]: a["rel"][b["id"]] = float(a["rel"].get(b["id"], 0.0)) - 0.05
-			var thr_a := 0.2 if a["ambition"] == "military" else -0.7
-			var thr_b := 0.2 if b["ambition"] == "military" else -0.7
+			var kin: bool = a.get("society", "") == b.get("society", "x")     # kin cultures squabble but do not wage wars of conquest on each other
+			var thr_a := 0.2 if (a["ambition"] == "military" and not kin) else -0.7
+			var thr_b := 0.2 if (b["ambition"] == "military" and not kin) else -0.7
 			if Society.profile(a)["war"] in ["avoid", "withdraw", "reciprocal"]: thr_a = -99.0       # these peoples never open a war
 			if Society.profile(b)["war"] in ["avoid", "withdraw", "reciprocal"]: thr_b = -99.0
-			if float(a["rel"][b["id"]]) < thr_a and sim.rng.randf() < 0.06:
+			if float(a["rel"][b["id"]]) < thr_a and sim.rng.randf() < 0.045:
 				a["war_t_" + str(b["id"])] = sim.tick; b["war_t_" + str(a["id"])] = sim.tick
 				_raid(sim, a, b)
-			elif float(b["rel"][a["id"]]) < thr_b and sim.rng.randf() < 0.06:
+			elif float(b["rel"][a["id"]]) < thr_b and sim.rng.randf() < 0.045:
 				a["war_t_" + str(b["id"])] = sim.tick; b["war_t_" + str(a["id"])] = sim.tick
 				_raid(sim, b, a)
 
@@ -487,6 +488,8 @@ static func _war_style_effects(sim: EcoSim, att: Dictionary, dfn: Dictionary, w:
 ## The winner takes the loser's border region (and what stands on it); a civ left with no land is conquered.
 static func _annex(sim: EcoSim, w: Dictionary, l: Dictionary) -> void:
 	if l["regions"].is_empty() or w["regions"].is_empty(): return
+	if sim.tick - int(w.get("last_annex", -999)) < 60: return          # armies need a generation to digest a conquest
+	w["last_annex"] = sim.tick
 	var best := -1; var bd := 1e9
 	for lr in l["regions"]:
 		for wr in w["regions"]:
