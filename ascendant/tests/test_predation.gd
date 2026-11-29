@@ -14,6 +14,7 @@ func _kills_idle_vole(world_seed: int) -> bool:
 	var sp := 0
 	for s in ps.sim.species: if s["arch"] == "stoat": sp = s["id"]; break
 	var st := ps._make_critter(g, 0, sp, prey.position + Vector2(70, 0), 0.6)
+	st.position = prey.position + Vector2(45, 0)       # close enough to notice even a camouflaged vole (detection range shrinks with camo; this tests killing, not searching)
 	st.energy = 0.3
 	prey.move_dir = Vector2.ZERO
 	var killed := false
