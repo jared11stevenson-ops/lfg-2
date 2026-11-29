@@ -43,6 +43,12 @@ func _initialize():
 		sim.step()
 		if args["checkpoint"] != "" and (sim.tick % every == 0): sim.save_checkpoint(args["checkpoint"])
 		if sim.tick % every == 0 or sim.tick == total:
+			var kr := 0.0
+			for rr in sim.plant_k.size(): kr += sim.plant_k[rr] / maxf(sim.base_k[rr], 1.0)
+			kr /= sim.plant_k.size()
+			var pol := 0.0; var polmax := 0.0
+			for rr in sim.pollution.size(): pol += sim.pollution[rr]; polmax = maxf(polmax, sim.pollution[rr])
+			pol /= sim.pollution.size()
 			var live := 0; var eras := [0, 0, 0, 0, 0, 0, 0]; var soc := {}; var orbit := 0; var settled := 0; var coll := 0; var cols := 0; var trans := 0; var why := {}
 			for c in sim.civs:
 				if c["collapsed"] >= 0:
@@ -56,7 +62,7 @@ func _initialize():
 			for s in sim.species: if s["extinct"] < 0: alive_sp += 1
 			var first := "none"
 			if sim.space_first >= 0: first = "%s (%s) at year %d" % [sim.civs[sim.space_first]["name"], sim.civs[sim.space_first]["society"], sim.civs[sim.space_first]["orbit_t"] / 4]
-			print("year %5d  live civs %3d (collapsed %3d) species alive %3d | eras %s | in orbit %d settled %d colonies %d transcended %d | first to orbit: %s | hegemon %d | collapse reasons %s | %.0fs" % [sim.tick / 4, live, coll, alive_sp, str(eras), orbit, settled, cols, trans, first, sim.hegemon, str(why), (Time.get_ticks_msec() - t0) / 1000.0])
+			print("year %5d  live civs %3d (collapsed %3d) species alive %3d | eras %s | in orbit %d settled %d colonies %d transcended %d | first to orbit: %s | hegemon %d | land fertility %.2f of start, pollution mean %.3f max %.2f | collapse reasons %s | %.0fs" % [sim.tick / 4, live, coll, alive_sp, str(eras), orbit, settled, cols, trans, first, sim.hegemon, kr, pol, polmax, str(why), (Time.get_ticks_msec() - t0) / 1000.0])
 	print("--- who reached orbit, in order:")
 	var orb := []
 	for c in sim.civs: if c.get("orbit_t", -1) >= 0: orb.append(c)

@@ -25,6 +25,8 @@ var stats_hist: Array = []
 var sapient_events: Array = []
 var debug_name := ""
 var hegemon := -1                 # civ id holding world hegemony, or -1
+var pollution := PackedFloat32Array()  # 0..1 fouling of each region by industry; cuts plant capacity, decays slowly when the works stop
+var base_k := PackedFloat32Array()   # carrying capacity each region started with (restoration and ecological accounting)
 var shock := PackedFloat32Array()  # per-region plant multiplier from droughts/winters/impacts, relaxing back to 1
 var temp_off := 0.0               # global temperature offset from cold snaps, heat waves and volcanic winters (decays)
 var plague := {}                  # active plague: {sp, regions:{r:true}, end}
@@ -48,9 +50,9 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 	seed_ = seed_in
 	rng.seed = seed_
 	var n := RW * RH
-	for a in [elev, moist, temp, water, trees, soil, fert, plant, plant_k, season_amp, stab, shock]:
+	for a in [elev, moist, temp, water, trees, soil, fert, plant, plant_k, season_amp, stab, shock, base_k, pollution]:
 		a.resize(n)
-	shock.fill(1.0); temp_off = 0.0; plague = {}; disasters = 0
+	shock.fill(1.0); pollution.fill(0.0); temp_off = 0.0; plague = {}; disasters = 0
 	var ne := FastNoiseLite.new(); ne.seed = seed_; ne.frequency = 0.045; ne.fractal_octaves = 4
 	var nm := FastNoiseLite.new(); nm.seed = seed_ + 11; nm.frequency = 0.06; nm.fractal_octaves = 3
 	var nt := FastNoiseLite.new(); nt.seed = seed_ + 23; nt.frequency = 0.03
@@ -75,6 +77,7 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 		trees[i] = clampf((moist[i] - 0.35) * 1.6, 0.0, 1.0) * (1.0 - water[i]) * clampf(1.2 - absf(temp[i] - 0.55) * 1.8, 0.0, 1.0)
 		fert[i] = clampf(moist[i] * 0.8 + 0.2, 0.0, 1.0) * clampf(1.1 - absf(temp[i] - 0.55) * 1.4, 0.1, 1.0) * (1.0 - water[i] * 0.4)
 		plant_k[i] = 900.0 * fert[i] * (0.4 + 0.6 * soil[i]) * (1.0 + trees[i] * 0.5) + (400.0 * water[i] if water[i] > 0.3 else 0.0)  # algae/reeds
+		base_k[i] = plant_k[i]
 		plant[i] = plant_k[i] * 0.6
 		season_amp[i] = clampf(absf(temp[i] - 0.5) * 1.2 + 0.1, 0.0, 1.0)
 		stab[i] = 1.0
@@ -342,7 +345,8 @@ func _step_region(r: int, sphase: float) -> void:
 	var ds: Array = pops[r]
 	# --- plants
 	var tmod := clampf(1.0 - absf(temp[r] + temp_off + sphase * 0.12 * season_amp[r] - 0.58) * 1.8, 0.05, 1.0)
-	var B := plant[r]; var K := maxf(plant_k[r] * shock[r], 1.0)
+	pollution[r] *= 0.996
+	var B := plant[r]; var K := maxf(plant_k[r] * shock[r] * (1.0 - minf(pollution[r], 0.8)), 1.0)
 	B += (0.55 * tmod * (0.4 + moist[r])) * B * (1.0 - B / K) + K * 0.012
 	if ds.is_empty():
 		plant[r] = minf(B, K)
@@ -751,13 +755,20 @@ func _record() -> void:
 # ------------------------------------------------------------------ persistence
 func save_dict() -> Dictionary:
 	return {"v": 1, "seed": seed_, "tick": tick, "rng_state": rng.state, "elev": elev, "moist": moist, "temp": temp, "water": water, "trees": trees, "soil": soil, "fert": fert,
-		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "transcended_first": transcended_first, "history": history, "plague": plague, "shock": shock, "temp_off": temp_off,
+		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "transcended_first": transcended_first, "history": history, "plague": plague, "shock": shock, "base_k": base_k, "pollution": pollution, "temp_off": temp_off,
 		"stats": stats_hist, "lgs": last_global_split}
 
 func load_dict(d: Dictionary) -> void:
 	seed_ = d["seed"]; tick = d["tick"]; rng.seed = seed_; rng.state = d["rng_state"]
 	elev = d["elev"]; moist = d["moist"]; temp = d["temp"]; water = d["water"]; trees = d["trees"]; soil = d["soil"]; fert = d["fert"]
 	plant = d["plant"]; plant_k = d["plant_k"]; season_amp = d["season_amp"]; stab = d["stab"]
-	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1)); space_first = int(d.get("space_first", -1)); transcended_first = int(d.get("transcended_first", -1)); _migrate_civs(); shock = d.get("shock", PackedFloat32Array()); temp_off = float(d.get("temp_off", 0.0)); if shock.size() != RW * RH: shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
+	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1)); space_first = int(d.get("space_first", -1)); transcended_first = int(d.get("transcended_first", -1)); _migrate_civs(); base_k = d.get("base_k", plant_k.duplicate())
+	pollution = d.get("pollution", PackedFloat32Array())
+	if pollution.size() != RW * RH:
+		pollution = PackedFloat32Array(); pollution.resize(RW * RH); pollution.fill(0.0)
+	shock = d.get("shock", PackedFloat32Array())
+	temp_off = float(d.get("temp_off", 0.0))
+	if shock.size() != RW * RH:
+		shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
 	stats_hist = d["stats"]; last_global_split = d["lgs"]
 	history = d.get("history", []); plague = d.get("plague", {}); region_civs = {}; _hab_count = -1; stepping = false

@@ -87,3 +87,25 @@ func test_chronicle_lists_world_history() -> void:
 	var ch := sim.chronicle(200)
 	check(ch.size() > 0, "history was recorded")
 	for line in ch: check(line.begins_with("t"), "chronicle lines are timestamped")
+
+func test_industry_pollutes_and_land_recovers_when_it_stops() -> void:
+	var sim := EcoSim.new(); sim.generate(12)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "rook": sp = s["id"]; break
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	civ["era"] = 4
+	for k in 3: civ["structures"].append({"kind": "factory", "style": "mill_works", "tile": Vector2i(k, 1), "region": br, "hp": 1.0, "state": "alive", "built": 0, "age": 0, "civ": civ["id"], "layer": "surface", "era": 3})
+	for t in 60: Civ._effects(sim, civ)
+	var dirty: float = sim.pollution[br]
+	check(dirty > 0.05, "working factories foul their region (%.3f)" % dirty)
+	civ["know"]["cell"] = {"score": 0.8, "design": {}, "tick": 0, "name": "cell"}; civ["know"]["mind_core"] = {"score": 0.8, "design": {}, "tick": 0, "name": "core"}
+	var before: float = sim.pollution[br]
+	Civ._effects(sim, civ)
+	check(sim.pollution[br] - before < 0.0012 * 3 * 0.3, "power cells and a mind core cut emissions to a quarter")
+	civ["structures"].clear()
+	for t in 400: sim._step_region(br, 0.0)
+	check(sim.pollution[br] < dirty * 0.5, "once the works stop the land recovers (%.3f -> %.3f)" % [dirty, sim.pollution[br]])
+	check(sim.base_k[br] > 0.0, "base capacity is recorded")

@@ -41,6 +41,8 @@ static func shelter_style(caps: Dictionary, bp: int) -> String:
 	if caps["weave"] > 0.4: return "woven_hut"
 	return "burrow_nook"
 
+## Per-tick pollution emitted by each kind of working structure (before cleaner technology).
+const POLLUTION := {"forge": 0.0004, "factory": 0.0012, "grid": 0.0003, "port": 0.0006, "core": 0.0002, "workshop": 0.0001}
 const COSTS := {"shelter": 8.0, "store": 6.0, "farm": 9.0, "water_work": 18.0, "road": 5.0, "defense": 12.0, "workshop": 14.0, "monument": 30.0,
 	"forge": 22.0, "factory": 40.0, "grid": 60.0, "port": 90.0, "core": 150.0}
 
@@ -414,9 +416,15 @@ static func _decay(sim: EcoSim, civ: Dictionary) -> void:
 	_recount(civ)
 
 static func _effects(sim: EcoSim, civ: Dictionary) -> void:
-	if civ["era"] >= 3:       # industry has a price: fouled land bears less
-		for cr in civ["regions"]:
-			sim.plant_k[cr] = maxf(sim.plant_k[cr] * (1.0 - 0.0005 * (civ["era"] - 2)), 250.0)
+	# industry has a price: each working forge/factory/port fouls its region (recovers slowly once it stops; see EcoSim.pollution).
+	# Peoples that have built power cells or a mind core pollute far less: restoration is a technology, not a given.
+	var clean: float = 1.0
+	if civ["know"].has("cell"): clean *= 0.5
+	if civ["know"].has("mind_core"): clean *= 0.5
+	for s0 in civ["structures"]:
+		if s0["state"] != "alive": continue
+		var em: float = POLLUTION.get(s0["kind"], 0.0)
+		if em > 0.0: sim.pollution[s0["region"]] += em * clean
 	for s in civ["structures"]:
 		if s["state"] != "alive": continue
 		var r: int = s["region"]
