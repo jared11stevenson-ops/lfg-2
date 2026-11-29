@@ -331,7 +331,7 @@ func step_slice(budget_usec: int) -> bool:
 				if tick % 8 == 0: Civ.update_dominion(self)
 				_ph = 5
 			5:
-				if tick % 6 == 0: _speciate()
+				if tick % 12 == 0: _speciate()
 				_ph = 6
 			6:
 				_cull()
@@ -351,6 +351,7 @@ func _step_region(r: int, sphase: float) -> void:
 	if ds.is_empty():
 		plant[r] = minf(B, K)
 		return
+	var _tg := Time.get_ticks_usec() if profiling else 0
 	# --- gather deme stats
 	var cnt := ds.size()
 	var mass := PackedFloat32Array(); var upk := PackedFloat32Array(); var carn := PackedFloat32Array()
@@ -363,7 +364,11 @@ func _step_region(r: int, sphase: float) -> void:
 		var g: PackedFloat32Array = d["g"]
 		var bp: int = species[d["sp"]]["bp"]
 		bps[i] = bp
-		mass[i] = mass_of(g, bp); upk[i] = upkeep_of(g, bp, mass[i]); carn[i] = g[Genome.I_CARNIV]
+		# body mass and upkeep change only as selection moves the genome (every few ticks): cached per deme, refreshed every 4 ticks
+		if tick - int(d.get("_mt", -99)) >= 4:
+			var m0 := mass_of(g, bp)
+			d["_m"] = m0; d["_u"] = upkeep_of(g, bp, m0); d["_mt"] = tick + (r + i) % 3
+		mass[i] = d["_m"]; upk[i] = d["_u"]; carn[i] = g[Genome.I_CARNIV]
 		herb_demand += d["n"] * upk[i] * (1.0 - carn[i])
 		if carn[i] < 0.75:
 			prey_total += d["n"] * mass[i]
@@ -372,6 +377,7 @@ func _step_region(r: int, sphase: float) -> void:
 			pv += d["n"] * g[Genome.I_VISION]; ps += d["n"] * g[Genome.I_SPEED]; pw += d["n"]
 		else:
 			nonpred_n += d["n"]
+	if profiling: prof["gather"] = int(prof.get("gather", 0)) + Time.get_ticks_usec() - _tg
 	var avail := B * 0.7
 	var plant_fed := 1.0 if herb_demand <= 0.0 else minf(1.0, avail / herb_demand)
 	B -= minf(avail, herb_demand)
@@ -439,6 +445,7 @@ func _step_region(r: int, sphase: float) -> void:
 		"pressure": pressure, "pred_v": pred_v, "pred_s": pred_s, "amp": season_amp[r], "div": clampf(cnt / 8.0, 0.0, 1.0),
 		"prey": clampf(prey_total / 300.0, 0.0, 1.0), "scar": 1.0 - plant_fed,
 		"dark": clampf(0.2 + trees[r] * 0.6 + (0.3 if elev[r] > 0.6 else 0.0), 0.0, 1.0)}
+	var _td := Time.get_ticks_usec() if profiling else 0
 	var dead := []
 	for i in cnt:
 		var d: Dictionary = ds[i]
@@ -490,6 +497,7 @@ func _step_region(r: int, sphase: float) -> void:
 		if d["n"] < 0.8: dead.append(d)
 	for d in dead:
 		ds.erase(d)
+	if profiling: prof["demography_total"] = int(prof.get("demography_total", 0)) + Time.get_ticks_usec() - _td
 
 # ------------------------------------------------------------------ fitness / selection
 func fitness(g: PackedFloat32Array, bp: int, c: Dictionary) -> float:
@@ -664,14 +672,24 @@ func _speciate() -> void:
 				parent[x] = parent[parent[x]]
 				x = parent[x]
 			return x
+		# neighbours through a region index: O(demes) instead of comparing every pair of a species' demes
+		var at_region := {}
 		for i in list.size():
-			for j in range(i + 1, list.size()):
-				var ri: int = list[i][0]; var rj: int = list[j][0]
-				var dx := absi(ri % RW - rj % RW); var dy := absi(ri / RW - rj / RW)
-				if dx <= 1 and dy <= 1:
-					if Genome.distance(list[i][1]["g"], list[j][1]["g"]) < 0.13:
-						var a: int = find.call(i); var b: int = find.call(j)
-						if a != b: parent[a] = b
+			var rr: int = list[i][0]
+			if not at_region.has(rr): at_region[rr] = []
+			at_region[rr].append(i)
+		for i in list.size():
+			var ri: int = list[i][0]
+			var xi := ri % RW; var yi := ri / RW
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var nx := xi + dx; var ny := yi + dy
+					if nx < 0 or ny < 0 or nx >= RW or ny >= RH: continue
+					for j in at_region.get(ny * RW + nx, []):
+						if j <= i: continue
+						if Genome.distance(list[i][1]["g"], list[j][1]["g"]) < 0.13:
+							var a: int = find.call(i); var b: int = find.call(j)
+							if a != b: parent[a] = b
 		var comps := {}
 		for i in list.size():
 			var c: int = find.call(i)
