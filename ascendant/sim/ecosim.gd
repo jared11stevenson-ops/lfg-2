@@ -549,7 +549,7 @@ func fitness(g: PackedFloat32Array, bp: int, c: Dictionary) -> float:
 		f -= sap * 0.9 * maxf(0.0, 0.45 - mind)                      # a culture cannot carry minds below the threshold for long
 	# niche-specific cognitive payoffs (different bodies reward different minds)
 	f += g[Genome.I_BURROW] * c["soil"] * (0.5 * g[Genome.I_C_SPATIAL] + 0.5 * g[Genome.I_C_PLAN]) * 0.3      # tunnel navigation & planning
-	f += g[Genome.I_SECRETE] * (0.5 * g[Genome.I_C_PLAN] + 0.5 * g[Genome.I_C_MANIP]) * 0.3                     # silk engineering
+	f += g[Genome.I_SECRETE] * (0.5 * g[Genome.I_C_PLAN] + 0.5 * Invention.effective_manip(g)) * 0.3                     # silk engineering
 	f += g[Genome.I_AQUA] * g[Genome.I_SOCIAL] * g[Genome.I_C_COOP] * 0.4 * c["water"] * 0.5                   # schooling coordination
 	return f
 

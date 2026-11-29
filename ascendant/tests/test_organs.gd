@@ -125,3 +125,10 @@ func test_transcended_people_release_their_lands() -> void:
 	check(civ["regions"] == [br], "only the home region is kept")
 	check(sim.pops[extra][sim.pops[extra].size() - 1]["civ"] == -1, "the kin left behind are free to wake")
 	check(civ["structures"][0]["state"] == "ruin", "abandoned works stand as ruins")
+
+func test_secretion_lets_limbless_bodies_fabricate() -> void:
+	var g := Genome.blank()
+	g[Genome.I_C_MANIP] = 0.02; g[Genome.I_GRIP] = 0.02; g[Genome.I_SECRETE] = 0.9; g[Genome.I_C_COOP] = 0.1; g[Genome.I_SOCIAL] = 0.1
+	check(Invention.effective_manip(g) >= 0.5, "a strong secretor can fabricate (spiggin, silk, wax): %.2f" % Invention.effective_manip(g))
+	g[Genome.I_SECRETE] = 0.1
+	check(Invention.effective_manip(g) < 0.1, "without hands, organ, colony or secretion there is nothing to build with")

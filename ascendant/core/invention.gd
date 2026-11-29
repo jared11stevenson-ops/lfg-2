@@ -39,7 +39,8 @@ static func effective_manip(g: PackedFloat32Array) -> float:
 	var hand: float = Genome.get_g(g, "c_manip")
 	var organ: float = Genome.get_g(g, "grip") * 0.9
 	var collective: float = 0.9 * Genome.get_g(g, "c_coop") * Genome.get_g(g, "social") * (1.0 if Genome.get_g(g, "secrete") > 0.4 else 0.0)
-	return maxf(hand, maxf(organ, collective))
+	var secreted: float = 0.6 * Genome.get_g(g, "secrete")      # fabrication by secretion: spider silk, ant/bee wax and resin, stickleback spiggin, snail mucus-cement
+	return maxf(hand, maxf(organ, maxf(collective, secreted)))
 
 ## Era of a function (0 = primitive hand tools from raw materials).
 static func era_of(fn: String) -> int:
