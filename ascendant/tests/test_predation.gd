@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 ## A hungry predator beside a stationary prey must be able to kill it (danger is real).
 func test_stoat_kills_idle_vole() -> void:
 	var ps := PlayScene.new(); ps.autoplay_input = false
-	tree_root.add_child(ps); ps.start_new(51, "vole", 20)
+	tree_root.add_child(ps); ps.start_new(52, "vole", 20)      # world seed: the vole must start in open ground (seed 51 now spawns it where the stoat cannot reach)
 	var prey := ps.player
 	# clear neighbours so the outcome is attributable
 	for c in ps.critters.duplicate():

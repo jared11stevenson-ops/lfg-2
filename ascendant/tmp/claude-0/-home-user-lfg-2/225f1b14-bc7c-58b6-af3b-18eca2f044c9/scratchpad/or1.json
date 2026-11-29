@@ -1,0 +1,304 @@
+[
+  {
+    "alive": 33,
+    "civ_species": {
+      "Ash Rook": 3,
+      "Shade Ash Rook": 1
+    },
+    "civs": 4,
+    "civs_collapsed": 0,
+    "dawn_species": [
+      "Shade Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook"
+    ],
+    "extinct": 8,
+    "first_dawn": 234,
+    "infrastructure_harm_events": 0,
+    "known_techs": 38,
+    "ms": 24470,
+    "ms_per_tick": 81.5666666666667,
+    "ruins": 0,
+    "sapient": 12,
+    "seed": 1,
+    "series": [
+      {
+        "ever": 22,
+        "max_ci": 0.309187355069184,
+        "max_ratchet": 0.0,
+        "sapient": 0,
+        "species": 14,
+        "tick": 48,
+        "total": 67865.7133812242
+      },
+      {
+        "ever": 26,
+        "max_ci": 0.352301129907711,
+        "max_ratchet": 8.51371593954768,
+        "sapient": 0,
+        "species": 18,
+        "tick": 100,
+        "total": 425719.236884578
+      },
+      {
+        "ever": 28,
+        "max_ci": 0.378503259353967,
+        "max_ratchet": 18.3555990381509,
+        "sapient": 0,
+        "species": 20,
+        "tick": 148,
+        "total": 759169.54353678
+      },
+      {
+        "ever": 32,
+        "max_ci": 0.452048222289405,
+        "max_ratchet": 29.2176442211015,
+        "sapient": 0,
+        "species": 24,
+        "tick": 200,
+        "total": 1135319.07640874
+      },
+      {
+        "ever": 36,
+        "max_ci": 0.525822955867128,
+        "max_ratchet": 47.1632850286417,
+        "sapient": 5,
+        "species": 28,
+        "tick": 248,
+        "total": 1156918.83316149
+      },
+      {
+        "ever": 41,
+        "max_ci": 0.512816012067821,
+        "max_ratchet": 64.1629459015525,
+        "sapient": 12,
+        "species": 33,
+        "tick": 300,
+        "total": 1174138.04745593
+      }
+    ],
+    "speciations": 23,
+    "structures": 186,
+    "styles": {
+      "forge_hollow": 1,
+      "root_cellar": 9,
+      "seed_plot": 19,
+      "tunnel_net": 9,
+      "web_hall": 148
+    },
+    "wars": 0
+  },
+  {
+    "alive": 30,
+    "civ_species": {
+      "Canopy Squirrel": 1
+    },
+    "civs": 1,
+    "civs_collapsed": 0,
+    "dawn_species": [
+      "Canopy Squirrel"
+    ],
+    "extinct": 9,
+    "first_dawn": 282,
+    "infrastructure_harm_events": 0,
+    "known_techs": 2,
+    "ms": 21631,
+    "ms_per_tick": 72.1033333333333,
+    "ruins": 0,
+    "sapient": 1,
+    "seed": 2,
+    "series": [
+      {
+        "ever": 22,
+        "max_ci": 0.229471553888966,
+        "max_ratchet": 0.0,
+        "sapient": 0,
+        "species": 14,
+        "tick": 48,
+        "total": 36708.9602410605
+      },
+      {
+        "ever": 26,
+        "max_ci": 0.408602917631723,
+        "max_ratchet": 0.0,
+        "sapient": 0,
+        "species": 18,
+        "tick": 100,
+        "total": 258387.188301438
+      },
+      {
+        "ever": 27,
+        "max_ci": 0.427537269966692,
+        "max_ratchet": 5.51393689514734,
+        "sapient": 0,
+        "species": 19,
+        "tick": 148,
+        "total": 438736.511478779
+      },
+      {
+        "ever": 30,
+        "max_ci": 0.359941960979844,
+        "max_ratchet": 17.7845447922032,
+        "sapient": 0,
+        "species": 22,
+        "tick": 200,
+        "total": 494078.093870252
+      },
+      {
+        "ever": 34,
+        "max_ci": 0.472339417184626,
+        "max_ratchet": 18.2869519592119,
+        "sapient": 0,
+        "species": 26,
+        "tick": 248,
+        "total": 596681.980812056
+      },
+      {
+        "ever": 39,
+        "max_ci": 0.59250824991496,
+        "max_ratchet": 57.7036170372659,
+        "sapient": 1,
+        "species": 30,
+        "tick": 300,
+        "total": 709380.635278527
+      }
+    ],
+    "speciations": 21,
+    "structures": 1,
+    "styles": {
+      "lodge": 1
+    },
+    "wars": 0
+  },
+  {
+    "alive": 32,
+    "civ_species": {
+      "Ash Rook": 1
+    },
+    "civs": 1,
+    "civs_collapsed": 0,
+    "dawn_species": [
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook",
+      "Ash Rook"
+    ],
+    "extinct": 10,
+    "first_dawn": 177,
+    "infrastructure_harm_events": 0,
+    "known_techs": 13,
+    "ms": 24882,
+    "ms_per_tick": 82.94,
+    "ruins": 0,
+    "sapient": 41,
+    "seed": 3,
+    "series": [
+      {
+        "ever": 22,
+        "max_ci": 0.29627908723337,
+        "max_ratchet": 1.41499790232318,
+        "sapient": 0,
+        "species": 14,
+        "tick": 48,
+        "total": 140105.176193573
+      },
+      {
+        "ever": 26,
+        "max_ci": 0.353225252327178,
+        "max_ratchet": 7.7883903483069,
+        "sapient": 0,
+        "species": 18,
+        "tick": 100,
+        "total": 794661.861745407
+      },
+      {
+        "ever": 30,
+        "max_ci": 0.398951353961296,
+        "max_ratchet": 23.4644014217431,
+        "sapient": 0,
+        "species": 22,
+        "tick": 148,
+        "total": 1147900.48959314
+      },
+      {
+        "ever": 33,
+        "max_ci": 0.479847630594494,
+        "max_ratchet": 36.2120603046034,
+        "sapient": 1,
+        "species": 23,
+        "tick": 200,
+        "total": 1204538.67359029
+      },
+      {
+        "ever": 37,
+        "max_ci": 0.471757777338271,
+        "max_ratchet": 58.1115513598713,
+        "sapient": 12,
+        "species": 27,
+        "tick": 248,
+        "total": 1727245.36253141
+      },
+      {
+        "ever": 42,
+        "max_ci": 0.537611875873547,
+        "max_ratchet": 88.5360879066549,
+        "sapient": 41,
+        "species": 32,
+        "tick": 300,
+        "total": 1989315.16821748
+      }
+    ],
+    "speciations": 24,
+    "structures": 124,
+    "styles": {
+      "web_hall": 124
+    },
+    "wars": 0
+  }
+]

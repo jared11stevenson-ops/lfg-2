@@ -23,6 +23,7 @@ var pops: Array = []             # per region: Array of deme Dictionaries
 var events: Array = []           # {tick,type,text,sp,region}
 var stats_hist: Array = []
 var sapient_events: Array = []
+var debug_name := ""
 var civs: Array = []
 var last_global_split := -99
 var stab := PackedFloat32Array()
@@ -68,17 +69,55 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 	for i in n: pops.append([])
 	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0
 	# seed founders into suitable regions
-	for a in founders:
+	# herbivores/omnivores first, predators last: a predator seeded where nothing edible lives starves in ~7 ticks
+	var ordered: Array = founders.duplicate()
+	ordered.sort_custom(func(x, y): return float(x["g"].get("carniv", 0.3)) < float(y["g"].get("carniv", 0.3)))
+	for a in ordered:
 		var sid := _new_species(a["name"], a["bp"], -1, a["id"])
 		var tries := 0; var placed := 0
 		var want := 3 + rng.randi() % 3
-		while placed < want and tries < 400:
+		var predator: bool = float(a["g"].get("carniv", 0.3)) >= 0.7
+		if predator:
+			# rank every habitable region by how much this predator could actually catch there; seed in the best few
+			var g0 := Archetypes.make_genome(a, rng, 0.03)
+			var need := 5.0 * 50.0 * upkeep_of(g0, a["bp"], mass_of(g0, a["bp"])) * T(g0, "carniv")
+			var cands: Array = []
+			for r in n:
+				if not _habitable_for(a["bp"], a["g"], r): continue
+				var sc := _catchable_prey(r, g0, a["bp"])
+				if sc > 0.0: cands.append([sc, rng.randf(), r])
+			cands.sort_custom(func(x, y): return x[0] > y[0])
+			var good: Array = cands.filter(func(c): return c[0] >= need)
+			if good.size() > want:
+				good.shuffle()
+				good = good.slice(0, want)
+			elif good.size() == 0:
+				good = cands.slice(0, want)
+			for c in good:
+				_add_deme(c[2], sid, maxf(14.0, (30.0 + rng.randf() * 40.0) * 0.15) if a["bp"] != 3 else 400.0, Archetypes.make_genome(a, rng, 0.03))
+				placed += 1
+			tries = 9999
+		while placed < want and tries < 600:
 			tries += 1
 			var r := rng.randi() % n
 			if _habitable_for(a["bp"], a["g"], r):
 				var g := Archetypes.make_genome(a, rng, 0.03)
 				_add_deme(r, sid, 30.0 + rng.randf() * 40.0 if a["bp"] != 3 else 400.0, g)
 				placed += 1
+
+## Biomass in a region that a predator with genome g could actually take (size window, same medium), used to seed predators.
+func _catchable_prey(r: int, g: PackedFloat32Array, bp: int) -> float:
+	var m := mass_of(g, bp)
+	var tot := 0.0
+	for d in pops[r]:
+		var gj: PackedFloat32Array = d["g"]
+		var bj: int = species[d["sp"]]["bp"]
+		if T(gj, "carniv") >= 0.75: continue
+		var mj := mass_of(gj, bj)
+		if mj > m * 2.5 or mj < m * 0.0008: continue
+		if Genome.aquatic_bp(bj) != Genome.aquatic_bp(bp) and T(gj, "aqua") < 0.5 and T(g, "aqua") < 0.5 and Genome.aquatic_bp(bj): continue
+		tot += d["n"] * mj
+	return tot
 
 func _habitable_for(bp: int, tmpl: Dictionary, r: int) -> bool:
 	var w := water[r]
@@ -174,7 +213,7 @@ func _step_region(r: int, sphase: float) -> void:
 		if carn[i] < 0.12: continue
 		var di: Dictionary = ds[i]
 		var gi: PackedFloat32Array = di["g"]
-		var Di: float = di["n"] * upk[i] * carn[i]
+		var Di: float = di["n"] * upk[i] * carn[i] / 0.8     # must catch 25% more than it needs: 20% is lost in assimilation
 		if Di <= 0.0: continue
 		var elig := 0.0
 		var wts := PackedFloat32Array(); wts.resize(cnt); wts.fill(0.0)
@@ -189,16 +228,34 @@ func _step_region(r: int, sphase: float) -> void:
 			var overlap := 1.0 - absf(aq_i - aq_j) * 0.8
 			if Genome.aquatic_bp(bps[j]) and not Genome.aquatic_bp(bps[i]) and aq_i < 0.5: overlap *= 0.4
 			if Genome.aquatic_bp(bps[i]) and not Genome.aquatic_bp(bps[j]): overlap *= 0.6
-			var w := E[j] * s * maxf(overlap, 0.05)
+			# Holling type-III refuge: rare prey are hard to find, so a thin deme is not hunted to zero (predators switch to common prey)
+			var w := E[j] * s * maxf(overlap, 0.05) * E[j] / (E[j] + 3.0)
 			wts[j] = w; elig += w
 		if elig <= 0.0: continue
-		var take := minf(Di * 1.0, elig * 0.5)      # type-II saturation on available catch
+		# intake saturates at demand, and a predator can only ever take a fraction of what is catchable
+		var take := minf(Di, elig * 0.5)
 		for j in cnt:
 			if wts[j] > 0.0:
 				var f := take * wts[j] / elig
 				f = minf(f, E[j] * 0.55 - lost[j])
 				if f > 0.0:
 					lost[j] += f; meal[i] += f * 0.8   # 20% inefficiency
+	# --- invertebrate/soil fauna: a renewable background prey pool (worms, beetles, flies) that small predators and
+	# insectivores can top up from when no catchable vertebrate/insect deme is present. Without it moles, frogs and
+	# skinks starve in a world whose only small prey is a handful of ant colonies.
+	var fauna := 55.0 * fert[r] * (0.4 + 0.6 * moist[r]) * (0.3 + 0.7 * soil[r]) * (1.0 - 0.5 * water[r])
+	if fauna > 0.0:
+		var deficit_sum := 0.0
+		var deficit := PackedFloat32Array(); deficit.resize(cnt); deficit.fill(0.0)
+		for i in cnt:
+			if carn[i] < 0.12 or mass[i] > 0.8 or Genome.aquatic_bp(bps[i]): continue
+			var need: float = ds[i]["n"] * upk[i] * carn[i]
+			deficit[i] = maxf(need - meal[i], 0.0) / 0.8
+			deficit_sum += deficit[i]
+		if deficit_sum > 0.0:
+			var share := minf(1.0, fauna / deficit_sum)
+			for i in cnt:
+				if deficit[i] > 0.0: meal[i] += deficit[i] * share * 0.8
 	# --- demography + selection
 	var ctx := {"temp": temp[r], "water": water[r], "trees": trees[r], "soil": soil[r], "plant": clampf(B / K, 0.0, 1.0),
 		"pressure": pressure, "pred_v": pred_v, "pred_s": pred_s, "amp": season_amp[r], "div": clampf(cnt / 8.0, 0.0, 1.0),
@@ -225,13 +282,14 @@ func _step_region(r: int, sphase: float) -> void:
 		if Genome.aquatic_bp(bps[i]): aqs = 0.0 if water[r] > 0.35 else 1.0
 		else: aqs = maxf(0.0, water[r] - 0.7) * (1.0 - T(g, "aqua")) * 1.2 + maxf(0.0, 0.25 - water[r]) * T(g, "aqua") * 0.4
 		if bps[i] == Genome.BP.AMPHIB: aqs += maxf(0.0, 0.3 - moist[r]) * 0.8
-		var mort := 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.5 + stress * 0.25 + aqs * 0.25
+		var mort := 0.03 / ls + pow(1.0 - d["fed"], 1.5) * 0.38 + stress * 0.25 + aqs * 0.25
 		var predl := lost[i] / maxf(mass[i], 0.0001)
 		var fert := (0.5 + T(g, "fertility") * 1.5) / (0.5 + pow(mass[i], 0.3))
-		var birth := 0.16 * fert * clampf((d["fed"] - 0.55) / 0.45, 0.0, 1.0) * (1.0 - clampf(nn / (plant_k[r] * 4.0 / maxf(upk[i], 0.001) + 1.0), 0.0, 1.0) * 0.0)
+		var birth := 0.16 * fert * clampf((d["fed"] - 0.45) / 0.4, 0.0, 1.0) * (1.0 - clampf(nn / (plant_k[r] * 4.0 / maxf(upk[i], 0.001) + 1.0), 0.0, 1.0) * 0.0)
 		# social species reproduce better near conspecific mass; Allee effect for tiny demes
 		if nn < 6.0: birth *= 0.5 + nn / 12.0
 		var newn := nn * (1.0 - clampf(mort, 0.0, 0.95)) + nn * birth - predl
+		if debug_name != "" and species[d["sp"]]["name"] == debug_name: print("DBG t%d r%d n=%.2f fed=%.2f fed_meat=%.2f mort=%.3f birth=%.3f predl=%.3f" % [tick, r, nn, d["fed"], fed_meat, mort, birth, predl / maxf(nn, 0.01)])
 		d["n"] = maxf(newn, 0.0)
 		d["age"] += 1
 		_select(d, ctx, bps[i], r)
@@ -328,11 +386,12 @@ func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 	else:
 		d["ratchet"] = maxf(d["ratchet"] - 1.5, 0.0)
 	if d["civ"] < 0 and d["ratchet"] > 40.0 and ci > 0.3 and nn > 40.0 and (T(g, "c_manip") > 0.3 or T(g, "secrete") > 0.5 or T(g, "burrow") > 0.5):
-		d["civ"] = sapient_events.size()
-		var ev := {"tick": tick, "region": r, "sp": d["sp"], "ci": ci, "n": nn}
+		# a deme that joins an existing culture of its species is not a new "dawn of mind"; only a newly founded civ is
+		var civs_before := civs.size()
 		Civ.found(self, d, r)
-		sapient_events.append(ev)
-		events.append({"tick": tick, "type": "dawn", "text": "%s awaken to shared culture" % species[d["sp"]]["name"], "sp": d["sp"], "region": r})
+		if civs.size() > civs_before:
+			sapient_events.append({"tick": tick, "region": r, "sp": d["sp"], "ci": ci, "n": nn})
+			events.append({"tick": tick, "type": "dawn", "text": "%s awaken to shared culture" % species[d["sp"]]["name"], "sp": d["sp"], "region": r})
 
 # ------------------------------------------------------------------ migration / speciation
 func _migrate() -> void:
