@@ -159,6 +159,8 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 		"technological": gain *= 1.5
 		"military": gain *= 0.85
 	if civ.get("vassal_of", -1) >= 0: gain *= 0.7
+	# catching up: ideas, tools and examples spread, so a people behind the world's leaders learns faster (never past 1.6x) - nobody is left primitive for ever
+	if sim.top_era > era: gain *= minf(1.0 + 0.12 * float(sim.top_era - era), 1.6)
 	if float(civ.get("wealth", 0.0)) < 0.0: gain *= 0.8      # a bankrupt state cannot fund its scholars
 	civ["xp"] += gain
 	var nxt := era + 1
@@ -251,7 +253,7 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 	# how few a people can be before it dies out depends on its trophic place: predators (pike, snappers, crabs, stoats) are rare by nature,
 	# so a fixed floor of 12 made every predator culture "collapse by attrition" however well it lived (seen in the year-312 report)
 	var min_pop: float = 12.0 * (1.0 - 0.6 * clampf(float(civ["g"][Genome.I_CARNIV]), 0.0, 1.0))
-	if pop < min_pop or civ["famine_t"] > 30:
+	if (pop < min_pop or civ["famine_t"] > 30) and sim.tick >= int(civ.get("grace_until", 0)):      # experiments may grant a founding grace period
 		_collapse(sim, civ, "starvation" if civ["famine_t"] > 30 else "attrition")
 		return
 	# leader succession: only peoples that actually have leaders (ant workers decide by pheromone feedback, spiders live alone)
@@ -776,6 +778,8 @@ static func update_dominion(sim: EcoSim) -> void:
 		c["dominion"] = (float(held.size()) + 4.0 * float(c.get("colonies", 0))) / maxf(sim._hab_count, 1)
 		c["power"] = 100.0 * float(c["dominion"]) + 3.0 * float(c["era"]) + 0.01 * float(c["wealth"]) + 0.03 * float(c["structures"].size()) - 5.0 * float(c["unrest"])
 	# world power rank (1 = strongest); a people may only launch a space programme if it is one of the leading powers
+	sim.top_era = 0
+	for id in by_id: sim.top_era = maxi(sim.top_era, int(by_id[id]["era"]))
 	var ranked: Array = by_id.values()
 	ranked.sort_custom(func(a, b): return a["power"] > b["power"])
 	for i in ranked.size(): ranked[i]["power_rank"] = i + 1

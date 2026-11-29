@@ -25,6 +25,8 @@ var stats_hist: Array = []
 var sapient_events: Array = []
 var debug_name := ""
 var power_leaders: int = 3
+var top_era: int = 0              # highest era among living peoples (refreshed with the dominion pass); laggards catch up faster
+var no_dawns := false             # experiments: only the peoples founded by hand exist
 var hegemon := -1                 # civ id holding world hegemony, or -1
 var pollution := PackedFloat32Array()  # 0..1 fouling of each region by industry; cuts plant capacity, decays slowly when the works stop
 var base_k := PackedFloat32Array()   # carrying capacity each region started with (restoration and ecological accounting)
@@ -608,7 +610,7 @@ func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 		var soc_id: String = Society.id_for(species[d["sp"]]["arch"], species[d["sp"]]["bp"])
 		for c in civs: if c.get("society", "") == soc_id and c["collapsed"] < 0: same += 1       # one lineage's cultures diffuse, they do not re-found endlessly
 		crowd = 1.0 + float(same) * (1.0 + 0.25 * float(same))     # superlinear: a lineage that already runs many cultures founds new ones ever more slowly
-	if d["civ"] < 0 and live_civs < Civ.MAX_LIVE_CIVS + 25 and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (Invention.effective_manip(g) > 0.28 or g[Genome.I_SECRETE] > 0.5 or g[Genome.I_BURROW] > 0.5):      # any manipulator will do: hand, tail, bill, claw, jaw
+	if not no_dawns and d["civ"] < 0 and live_civs < Civ.MAX_LIVE_CIVS + 25 and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (Invention.effective_manip(g) > 0.28 or g[Genome.I_SECRETE] > 0.5 or g[Genome.I_BURROW] > 0.5):      # any manipulator will do: hand, tail, bill, claw, jaw
 		# a deme that joins an existing culture of its species is not a new "dawn of mind"; only a newly founded civ is
 		var civs_before := civs.size()
 		Civ.found(self, d, r)
