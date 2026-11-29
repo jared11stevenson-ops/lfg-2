@@ -71,13 +71,14 @@ static func score_role(role_w: Dictionary, mat: String) -> float:
 	return s / maxf(norm, 0.001)
 
 ## design: {role: material}. g: inventor genome (for capability checks). Returns {ok, score, parts, reasons}
-static func evaluate(func_id: String, design: Dictionary, g: PackedFloat32Array) -> Dictionary:
+static func evaluate(func_id: String, design: Dictionary, g: PackedFloat32Array, assist: float = 0.0) -> Dictionary:
+	# assist (0..1): the idea has been seen done by another people, so the body-need thresholds are eased (copying is easier than inventing)
 	var f: Dictionary = FUNCS[func_id]
 	var res := {"ok": false, "score": 0.0, "parts": {}, "reasons": [], "func": func_id}
 	for need in f["need"]:
 		var have: float = Genome.get_g(g, need)
 		if need == "c_manip": have = effective_manip(g)
-		if have < float(f["need"][need]):
+		if have < float(f["need"][need]) * (1.0 - 0.45 * assist):
 			res["reasons"].append("body cannot manage this: needs %s %.2f (has %.2f)" % [need, f["need"][need], have])
 			return res
 	var tot := 0.0; var n := 0

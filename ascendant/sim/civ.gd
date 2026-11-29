@@ -345,13 +345,22 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	elif roll < 0.7:
 		var pref: Array = (FN_BIAS[civ["ambition"]] as Array).filter(func(f): return allowed.has(f))
 		if not pref.is_empty(): fn = pref[sim.rng.randi() % pref.size()]
+	# learning from example: a people behind the world's leaders can copy what others have shown is possible, building it its own way from its own materials and body
+	var assist := 0.0
+	if sim.top_era > era and sim.rng.randf() < 0.3:
+		var seen: Array = []
+		for o in sim.civs:
+			if o["collapsed"] >= 0 or o["id"] == civ["id"] or int(o["era"]) <= era: continue
+			for f in o["know"]:
+				if allowed.has(f) and not civ["know"].has(f) and not seen.has(f): seen.append(f)
+		if not seen.is_empty(): fn = seen[sim.rng.randi() % seen.size()]; assist = 1.0
 	var design := Invention.best_design(fn, pool, g)
 	if design.is_empty(): return
 	# explorers sometimes try odd substitutions
 	if sim.rng.randf() < 0.35:
 		var roles: Array = design.keys()
 		design[roles[sim.rng.randi() % roles.size()]] = pool[sim.rng.randi() % pool.size()]
-	var res := Invention.evaluate(fn, design, g)
+	var res := Invention.evaluate(fn, design, g, assist)
 	if not res["ok"]: return
 	var cur: Dictionary = civ["know"].get(fn, {})
 	if cur.is_empty() or res["score"] > cur["score"] + 0.05:
