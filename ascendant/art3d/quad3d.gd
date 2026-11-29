@@ -169,6 +169,7 @@ static func build(ph: Dictionary) -> Dictionary:
 	var fur: float = ph["fur"]
 	var m := Loft.new()
 	m.skinned = true
+	m.floor_y = 0.0
 	var fine := Loft.new()      # hairline parts (whiskers): own surface, no ink hull
 	fine.skinned = true
 	var rest: Array = []; rest.resize(BONE_COUNT)

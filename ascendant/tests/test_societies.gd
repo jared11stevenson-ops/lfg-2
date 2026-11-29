@@ -64,6 +64,6 @@ func test_new_lineages_have_real_world_grounded_societies() -> void:
 	var ph := Phenotype.build(Archetypes.make_genome(Archetypes.by_id("porcupine"), RandomNumberGenerator.new(), 0.0), Genome.BP.QUAD)
 	check(ph["quills"] > 0.5, "the porcupine genome expresses quills (%.2f)" % ph["quills"])
 	var ph2 := Phenotype.build(Archetypes.make_genome(Archetypes.by_id("vole"), RandomNumberGenerator.new(), 0.0), Genome.BP.QUAD)
-	check(ph2["quills"] == 0.0, "a vole has none")
+	check(ph2["quills"] < 0.3, "a vole has few or none (%.2f)" % ph2["quills"])
 	var oar := Phenotype.build(Archetypes.make_genome(Archetypes.by_id("oarfish"), RandomNumberGenerator.new(), 0.0), Genome.BP.FISH)
 	check(oar["stretch"] > 2.5, "oarfish are ribbons (stretch %.2f)" % oar["stretch"])

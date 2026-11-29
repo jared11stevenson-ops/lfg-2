@@ -50,7 +50,7 @@ func test_invention_is_property_based() -> void:
 	check(spear["ok"], "flint-tipped wood spear works")
 	var bad := Invention.evaluate("pierce", {"point": "mud", "shaft": "clay"}, g)
 	check(not bad["ok"], "mud-tipped clay spear fails")
-	var weak := Genome.blank(); Genome.set_g(weak, "c_manip", 0.05)
+	var weak := Genome.blank(); Genome.set_g(weak, "c_manip", 0.05); Genome.set_g(weak, "grip", 0.02)      # no hands and no other organ
 	check(not Invention.evaluate("pierce", {"point": "flint", "shaft": "wood"}, weak)["ok"], "body without dexterity cannot make a spear")
 	check(Invention.evaluate("bind", {"strand": "silk"}, g)["score"] > Invention.evaluate("bind", {"strand": "clay"}, g)["score"], "silk is better cordage than clay")
 	var pool := ["flint", "wood", "mud", "fiber"]

@@ -166,7 +166,13 @@ func add_sphere(c: Vector3, r: Vector3, paint: Callable, rings: int = 12, segs: 
 			var cc := base + (i + 1) * segs + j2; var dd := base + (i + 1) * segs + j
 			_tri(a, b, cc, c); _tri(a, cc, dd, c)
 
+## Optional ground plane: vertices below it are flattened onto it, so soles rest flat on the ground whatever the genome does to limb thickness.
+var floor_y := -1.0e9
+
 func to_mesh() -> ArrayMesh:
+	if floor_y > -1.0e8:
+		for i in verts.size():
+			if verts[i].y < floor_y: verts[i].y = floor_y
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
