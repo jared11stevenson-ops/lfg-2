@@ -100,6 +100,9 @@ const GRIP_CAP := [0.65, 0.55, 0.5, 0.45, 0.6, 0.45, 0.3, 0.3, 0.2, 0.75, 0.5, 0
 const GRIP_ORGAN := ["paws and teeth", "hands", "silk and pedipalps", "mandibles", "bill and feet", "jaws and forelimbs", "mouth and fins",
 	"tentacles", "foot and radula", "claws", "wing thumbs", "mouthparts", "prehensile tail", "jaws and tongue lure"]
 
+## Experiment hook: raises every body plan's neuron budget to at least this value (used by 'what if every animal were sentient' runs).
+static var cog_cap_floor := 0.0
+
 static func aquatic_bp(bp: int) -> bool:
 	return bp == BP.FISH or bp == BP.MEDUSA or bp == BP.CRUST or bp == BP.SEAHORSE
 
@@ -107,7 +110,7 @@ static func constrain(g: PackedFloat32Array, bp: int) -> void:
 	set_g(g, "c_manip", minf(get_g(g, "c_manip"), MANIP_CAP[bp]))
 	set_g(g, "grip", minf(get_g(g, "grip"), GRIP_CAP[bp]))
 	for cn in COG:
-		set_g(g, cn, minf(get_g(g, cn), COG_CAP[bp]))
+		set_g(g, cn, minf(get_g(g, cn), maxf(COG_CAP[bp], cog_cap_floor)))
 	match bp:
 		BP.ARACH, BP.INSECT:
 			set_g(g, "size", minf(get_g(g, "size"), 0.8))     # tracheal/book-lung scaling limit
