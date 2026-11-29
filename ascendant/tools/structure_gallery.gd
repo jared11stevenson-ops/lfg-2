@@ -1,7 +1,7 @@
 extends SceneTree
 ## CONSTRUCTED FIXTURE (not simulation output): every structure style, pristine and ruined, for art review.
 class G extends Node2D:
-	var styles := ["warren","hive_mound","lodge","web_hall","nest_cluster","woven_hut","root_cellar","fungus_garden","reed_paddy","dam","tunnel_net","spike_ring","forge_hollow","cairn_spire","silk_cocoon_store","trail"]
+	var styles := ["warren","hive_mound","lodge","web_hall","nest_cluster","woven_hut","root_cellar","fungus_garden","reed_paddy","dam","tunnel_net","spike_ring","forge_hollow","cairn_spire","silk_cocoon_store","trail","kiln_works","mill_works","signal_net","launch_spire","mind_vault"]
 	func _draw():
 		draw_rect(Rect2(0,0,1280,720), Color(0.5,0.58,0.36))
 		for row in 2:

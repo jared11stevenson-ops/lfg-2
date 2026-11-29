@@ -152,6 +152,64 @@ static func draw(item: CanvasItem, s: Dictionary, pal: Dictionary, t: float, til
 				Ink.dome(b, Vector2(0, -k * 7.0), rad, rad * 0.8, 0.0, tint.call(Color(0.62, 0.58, 0.55).lightened(0.03 * k)), 0.0, 12)
 			b.flush(rid)
 			for k in 6: Ink.dome_outline(item, Vector2(0, -k * 7.0), 18.0 - k * 2.6, (18.0 - k * 2.6) * 0.8, 0.0, ink, 1.4, 12)
+		"kiln_works":
+			Ink.dome(b, Vector2.ZERO, R * 0.85, R * 0.7, 0.0, tint.call(_earth(pal, -0.02).lerp(Color(0.7, 0.4, 0.3), 0.3)), 0.0, 14)
+			Ink.dome(b, Vector2(0, 3), R * 0.34, R * 0.26, 0.0, Color(0.95, 0.5, 0.2).lerp(Color(0.1, 0.06, 0.06), 0.4 + 0.3 * sin(t * 3.0)), 0.0, 10)
+			b.flush(rid)
+			Ink.dome_outline(item, Vector2.ZERO, R * 0.85, R * 0.7, 0.0, ink, 1.8, 16)
+			if ruin <= 0.0:
+				for k in 3: item.draw_circle(Vector2(sin(t * 0.8 + k) * 3, -R * 0.7 - fposmod(t * 12.0 + k * 9.0, 28.0)), 3.0 + k * 1.2, Color(0.4, 0.4, 0.45, 0.35))
+		"mill_works":
+			item.draw_rect(Rect2(-R * 0.95, -R * 0.55, R * 1.9, R * 1.1), tint.call(_earth(pal, 0.06)))
+			item.draw_rect(Rect2(-R * 0.95, -R * 0.55, R * 1.9, R * 1.1), ink, false, 2.0)
+			for k in 3:
+				var cx := -R * 0.6 + k * R * 0.6
+				item.draw_rect(Rect2(cx - 4, -R * 1.05, 8, R * 0.55), tint.call(Color(0.45, 0.4, 0.38)))
+				item.draw_rect(Rect2(cx - 4, -R * 1.05, 8, R * 0.55), ink, false, 1.4)
+				if ruin <= 0.0: item.draw_circle(Vector2(cx + sin(t * 0.7 + k) * 4, -R * 1.2 - fposmod(t * 9.0 + k * 7.0, 20.0)), 3.5, Color(0.35, 0.35, 0.4, 0.35))
+			var gr := R * 0.3
+			item.draw_arc(Vector2(R * 0.3, 0), gr, 0.0, TAU, 14, ink, 2.0, true)
+			for k in 6:
+				var ga := TAU * k / 6.0 + (t * 1.2 if ruin <= 0.0 else 0.0)
+				item.draw_line(Vector2(R * 0.3, 0), Vector2(R * 0.3, 0) + Vector2(cos(ga), sin(ga)) * gr, ink, 1.6, true)
+		"signal_net":
+			var nodes := PackedVector2Array()
+			for k in 7:
+				var ang := TAU * k / 7.0 + 0.4
+				nodes.append(Vector2(cos(ang), sin(ang)) * R * (0.8 + 0.2 * hsh(seed_, k)))
+			for k in nodes.size():
+				item.draw_line(Vector2.ZERO, nodes[k], Color(ink.r, ink.g, ink.b, 0.55), 1.4, true)
+				item.draw_line(nodes[k], nodes[(k + 1) % nodes.size()], Color(ink.r, ink.g, ink.b, 0.3), 1.0, true)
+				var glow := 0.4 + 0.6 * (0.5 + 0.5 * sin(t * 3.0 + k * 1.3)) if ruin <= 0.0 else 0.0
+				item.draw_circle(nodes[k], 3.4, tint.call(Color(0.35, 0.8, 0.9).lerp(Color(1, 1, 0.7), glow)))
+			Ink.dome(b, Vector2.ZERO, R * 0.28, R * 0.28, 0.0, tint.call(_earth(pal, 0.1)), 0.0, 10)
+			b.flush(rid)
+			item.draw_line(Vector2.ZERO, Vector2(0, -R * 0.9), ink, 3.0, true)
+			item.draw_circle(Vector2(0, -R * 0.9), 3.0, Color(1.0, 0.4, 0.4, 0.5 + 0.5 * sin(t * 4.0)) if ruin <= 0.0 else Color(0.3, 0.3, 0.3))
+		"launch_spire":
+			item.draw_arc(Vector2.ZERO, R * 0.95, 0.0, TAU, 22, Color(ink.r, ink.g, ink.b, 0.6), 2.0, true)
+			Ink.dome(b, Vector2.ZERO, R * 0.7, R * 0.5, 0.0, tint.call(_earth(pal, 0.0).darkened(0.1)), 0.0, 14)
+			b.flush(rid)
+			var tip := Vector2(0, -R * 1.45)
+			var body := PackedVector2Array([Vector2(-R * 0.16, -R * 0.1), Vector2(R * 0.16, -R * 0.1), Vector2(R * 0.1, -R * 1.0), tip, Vector2(-R * 0.1, -R * 1.0)])
+			item.draw_colored_polygon(body, tint.call(Color(0.86, 0.86, 0.9).lerp(pal["accent"], 0.2)))
+			item.draw_polyline(PackedVector2Array([body[0], body[1], body[2], body[3], body[4], body[0]]), ink, 1.6, true)
+			item.draw_line(Vector2(-R * 0.16, -R * 0.1), Vector2(-R * 0.4, R * 0.12), ink, 2.0, true)
+			item.draw_line(Vector2(R * 0.16, -R * 0.1), Vector2(R * 0.4, R * 0.12), ink, 2.0, true)
+			if ruin <= 0.0:
+				var plume := 0.5 + 0.5 * sin(t * 9.0)
+				item.draw_colored_polygon(PackedVector2Array([Vector2(-R * 0.1, -R * 0.08), Vector2(R * 0.1, -R * 0.08), Vector2(0, R * (0.25 + 0.2 * plume))]), Color(1.0, 0.7, 0.25, 0.85))
+		"mind_vault":
+			for k in 3:
+				var rad := R * (1.0 - 0.18 * k)
+				Ink.dome(b, Vector2.ZERO, rad, rad * 0.85, 0.0, tint.call(Color(0.42, 0.46, 0.55).lerp(pal["accent"], 0.2).lightened(0.05 * k)), 0.0, 8 + 2 * k)
+			b.flush(rid)
+			Ink.dome_outline(item, Vector2.ZERO, R, R * 0.85, 0.0, ink, 2.0, 16)
+			var pulse := 0.5 + 0.5 * sin(t * 2.2) if ruin <= 0.0 else 0.0
+			item.draw_circle(Vector2.ZERO, R * 0.28, tint.call(Color(0.6, 0.95, 1.0).lerp(Color(1, 1, 1), pulse)))
+			for k in 8:
+				var ga := TAU * k / 8.0
+				item.draw_line(Vector2(cos(ga), sin(ga)) * R * 0.34, Vector2(cos(ga), sin(ga)) * R * 0.52, Color(0.8, 1.0, 1.0, 0.4 + 0.5 * pulse), 1.8, true)
 		_:
 			Ink.dome(b, Vector2.ZERO, R * 0.7, R * 0.6, 0.0, tint.call(_earth(pal, 0.0)), 0.0, 12)
 			b.flush(rid)
