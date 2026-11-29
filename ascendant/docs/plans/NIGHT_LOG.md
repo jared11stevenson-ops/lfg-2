@@ -43,3 +43,7 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 
 ## 15:00 UTC
 - Gallop suspension phase (animal3d.gd root bob +0.05*gallop). Tests pass (4441); no new render evidence, so the Keeper blocker is addressed but unverified.
+
+## 16:00 UTC
+- RESEARCH_PACE retuned to 0.48 (measured at 0.72/0.58/0.45; 0.48 is interpolated, unmeasured). Next session: confirm first-orbit ticks at 0.48.
+- Lesson: read civ_curve output only after the process exits; two of my early reads were of unfinished runs.
