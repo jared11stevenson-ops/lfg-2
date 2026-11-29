@@ -31,6 +31,7 @@ var plague := {}                  # active plague: {sp, regions:{r:true}, end}
 var disasters := 0
 var region_civs := {}              # region -> ids of living civs holding it (rebuilt each tick before civs act)
 var space_first := -1
+var transcended_first := -1
 var profiling := false
 var prof := {}             # civ id that reached orbit first, or -1
 var history: Array = []           # key events retired from the rolling event log (bounded)
@@ -79,7 +80,7 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 		stab[i] = 1.0
 	pops.clear()
 	for i in n: pops.append([])
-	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0; hegemon = -1; _hab_count = -1; space_first = -1
+	species.clear(); events.clear(); civs.clear(); sapient_events.clear(); tick = 0; hegemon = -1; _hab_count = -1; space_first = -1; transcended_first = -1
 	# seed founders into suitable regions
 	# herbivores/omnivores first, predators last: a predator seeded where nothing edible lives starves in ~7 ticks
 	var ordered: Array = founders.duplicate()
@@ -216,6 +217,23 @@ func chronicle(max_n: int = 60) -> Array:
 		if e["type"] in keep: out.append("t%d  %s" % [e["tick"], e["text"]])
 	if out.size() > max_n: out = out.slice(out.size() - max_n)
 	return out
+
+## Long experiments survive their wall-clock limit: a checkpoint is the whole world (including rng state) in one Godot variant file.
+func save_checkpoint(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null: return false
+	f.store_var(save_dict(), false)
+	f.close()
+	return true
+
+func load_checkpoint(path: String) -> bool:
+	if not FileAccess.file_exists(path): return false
+	var f := FileAccess.open(path, FileAccess.READ)
+	var d = f.get_var(false)
+	f.close()
+	if typeof(d) != TYPE_DICTIONARY: return false
+	load_dict(d)
+	return true
 
 ## Saves from before a field existed get sensible defaults instead of crashing.
 func _migrate_civs() -> void:
@@ -733,12 +751,13 @@ func _record() -> void:
 # ------------------------------------------------------------------ persistence
 func save_dict() -> Dictionary:
 	return {"v": 1, "seed": seed_, "tick": tick, "rng_state": rng.state, "elev": elev, "moist": moist, "temp": temp, "water": water, "trees": trees, "soil": soil, "fert": fert,
-		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "shock": shock, "temp_off": temp_off,
+		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "transcended_first": transcended_first, "history": history, "plague": plague, "shock": shock, "temp_off": temp_off,
 		"stats": stats_hist, "lgs": last_global_split}
 
 func load_dict(d: Dictionary) -> void:
 	seed_ = d["seed"]; tick = d["tick"]; rng.seed = seed_; rng.state = d["rng_state"]
 	elev = d["elev"]; moist = d["moist"]; temp = d["temp"]; water = d["water"]; trees = d["trees"]; soil = d["soil"]; fert = d["fert"]
 	plant = d["plant"]; plant_k = d["plant_k"]; season_amp = d["season_amp"]; stab = d["stab"]
-	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1)); space_first = int(d.get("space_first", -1)); _migrate_civs(); shock = d.get("shock", PackedFloat32Array()); temp_off = float(d.get("temp_off", 0.0)); if shock.size() != RW * RH: shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
+	species = d["species"]; pops = d["pops"]; events = d["events"]; sapient_events = d["sapient"]; civs = d["civs"]; hegemon = int(d.get("hegemon", -1)); space_first = int(d.get("space_first", -1)); transcended_first = int(d.get("transcended_first", -1)); _migrate_civs(); shock = d.get("shock", PackedFloat32Array()); temp_off = float(d.get("temp_off", 0.0)); if shock.size() != RW * RH: shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
 	stats_hist = d["stats"]; last_global_split = d["lgs"]
+	history = d.get("history", []); plague = d.get("plague", {}); region_civs = {}; _hab_count = -1; stepping = false

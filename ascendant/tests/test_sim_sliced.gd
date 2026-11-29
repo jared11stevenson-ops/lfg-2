@@ -32,3 +32,15 @@ func test_slices_respect_budget() -> void:
 		if done: break
 	check(slices >= 3, "a tick is spread over several frames (%d slices)" % slices)
 	check(worst < 40000, "no single slice takes long (worst %d us)" % worst)
+
+func test_checkpoint_resume_matches_uninterrupted_run() -> void:
+	var a := EcoSim.new(); a.generate(31)
+	for t in 40: a.step()
+	var path := "user://test_checkpoint.var"
+	check(a.save_checkpoint(path), "checkpoint written")
+	var b := EcoSim.new()
+	check(b.load_checkpoint(path), "checkpoint loaded")
+	for t in 25:
+		a.step(); b.step()
+	assert_eq(_digest(a), _digest(b), "a resumed world continues exactly like the uninterrupted one")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

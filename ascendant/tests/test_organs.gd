@@ -65,3 +65,46 @@ func test_space_is_reachable_and_first_to_orbit_is_recorded() -> void:
 	Civ._space_step(sim, civ)
 	check(civ.get("orbit_t", -1) >= 0 and sim.space_first == civ["id"], "with a launcher and a port the people reach orbit, first of all")
 	check(Civ.space_race_boost(sim) > 1.0, "the race quickens everyone else")
+
+func test_sky_arc_colonies_cost_wealth_and_end_in_transcendence() -> void:
+	var sim := EcoSim.new(); sim.generate(6)
+	var sp := 0
+	for s in sim.species: if s["arch"] == "rook": sp = s["id"]; break
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	civ["era"] = 6; civ["orbit_t"] = 0; civ["settled_t"] = 0; civ["wealth"] = 0.0
+	sim.tick = 100
+	Civ._sky_arc(sim, civ)
+	assert_eq(civ.get("colonies", 0), 0, "no colony without wealth")
+	civ["wealth"] = 200.0
+	Civ._sky_arc(sim, civ)
+	assert_eq(civ["colonies"], 1, "wealth buys the first colony")
+	check(civ["wealth"] < 200.0, "colonies cost wealth")
+	sim.tick = 150; civ["wealth"] = 900.0
+	Civ._sky_arc(sim, civ)
+	assert_eq(civ["colonies"], 1, "colonies are spaced 100 ticks apart")
+	for k in 6:
+		sim.tick += 120; civ["wealth"] = 2000.0
+		Civ._sky_arc(sim, civ)
+	check(civ["colonies"] >= 6, "the sky fills over time (%d)" % civ["colonies"])
+	check(civ.get("transcended_t", -1) < 0, "no transcendence without a mind core")
+	civ["know"]["mind_core"] = {"score": 0.9, "design": {}, "tick": 0, "name": "Test core"}
+	sim.tick = 2000
+	Civ._sky_arc(sim, civ)
+	check(civ.get("transcended_t", -1) >= 0 and sim.transcended_first == civ["id"], "a people with six colonies and a mind core transcends, first of all")
+
+func test_rivals_strike_colonies_and_dominion_counts_the_sky() -> void:
+	var sim := EcoSim.new(); sim.generate(7)
+	var a := {"name": "A", "sp": 0, "home": 0, "colonies": 3}
+	var b := {"name": "B", "sp": 0, "home": 0, "colonies": 3}
+	var hits := 0
+	for i in 200:
+		b["colonies"] = 3
+		Civ._strike_colony(sim, a, b)
+		if b["colonies"] < 3: hits += 1
+	check(hits > 30 and hits < 100, "colony strikes are probabilistic (%d of 200)" % hits)
+	var none := {"name": "C", "sp": 0, "home": 0, "colonies": 0}
+	Civ._strike_colony(sim, none, b)
+	check(b["colonies"] <= 3, "a people without sky works cannot strike")

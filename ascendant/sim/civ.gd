@@ -464,6 +464,7 @@ static func _expand(sim: EcoSim, civ: Dictionary, fedm: float, bought: bool = fa
 
 static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 	civ["collapsed"] = sim.tick
+	civ["collapse_why"] = why
 	for s in civ["structures"]:
 		if s["state"] == "alive": s["state"] = "ruin"; s["hp"] = minf(s["hp"], 0.8)
 	sim.events.append({"tick": sim.tick, "type": "collapse", "text": "%s collapses (%s); %d structures stand abandoned" % [civ["name"], why, civ["structures"].size()], "sp": civ["sp"], "region": civ["home"]})
@@ -531,6 +532,7 @@ static func interact(sim: EcoSim) -> void:
 			# everyone resists a would-be world ruler: coalition pressure builds against the hegemon
 			if sim.hegemon == a["id"]: b["rel"][a["id"]] = float(b["rel"].get(a["id"], 0.0)) - 0.05
 			elif sim.hegemon == b["id"]: a["rel"][b["id"]] = float(a["rel"].get(b["id"], 0.0)) - 0.05
+			if a.get("transcended_t", -1) >= 0 or b.get("transcended_t", -1) >= 0: continue      # beyond the world's quarrels
 			var kin: bool = a.get("society", "") == b.get("society", "x")     # kin cultures squabble but do not wage wars of conquest on each other
 			var thr_a := 0.2 if (a["ambition"] == "military" and not kin) else -0.7
 			var thr_b := 0.2 if (b["ambition"] == "military" and not kin) else -0.7
@@ -569,6 +571,7 @@ static func _raid(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
 	l["rel"][w["id"]] = float(l["rel"].get(w["id"], 0.0)) - 0.2
 	sim.events.append({"tick": sim.tick, "type": "war", "text": "%s defeat %s in battle" % [w["name"], l["name"]], "sp": w["sp"], "region": l["home"]})
 	_war_style_effects(sim, att, dfn, w, l, win, sa, sd)
+	if win: _strike_colony(sim, w, l)
 
 ## How a people fights is part of what it is (docs/STUDY_NOTES_SOCIETIES.md).
 static func _war_style_effects(sim: EcoSim, att: Dictionary, dfn: Dictionary, w: Dictionary, l: Dictionary, win: bool, sa: float, sd: float) -> void:
@@ -675,7 +678,7 @@ static func update_dominion(sim: EcoSim) -> void:
 		for oid in by_id:
 			var o: Dictionary = by_id[oid]
 			if o["vassal_of"] == id: for r in o["regions"]: held[r] = true
-		c["dominion"] = float(held.size()) / maxf(sim._hab_count, 1)
+		c["dominion"] = (float(held.size()) + 4.0 * float(c.get("colonies", 0))) / maxf(sim._hab_count, 1)
 	# current hegemon still qualifies?
 	if sim.hegemon >= 0:
 		var h: Dictionary = sim.civs[sim.hegemon]
@@ -699,10 +702,11 @@ static func update_dominion(sim: EcoSim) -> void:
 static func _tech_lead(sim: EcoSim, c: Dictionary, by_id: Dictionary) -> bool:
 	if c["era"] < 5: return false
 	for id in by_id:
-		if id != c["id"] and by_id[id]["era"] >= c["era"]: return false
+		if id == c["id"]: continue
+		var o: Dictionary = by_id[id]
+		if o["era"] > c["era"]: return false
+		if o["era"] == c["era"] and int(o.get("colonies", 0)) + 3 > int(c.get("colonies", 0)): return false      # equals in era are separated by their sky works
 	return true
-
-
 ## ------------------------------------------------------------------ internal strain, schism, domestication
 ## How many regions a culture can hold together, by how it governs itself (a queen's colony coheres far better than a pack of solitary territories).
 ## Bound on simultaneously living cultures: the world has room for only so many peoples (keeps the simulation fast and the history legible).
@@ -783,17 +787,42 @@ static func _domestication_step(sim: EcoSim, civ: Dictionary) -> void:
 ## ------------------------------------------------------------------ the shared goal: reaching space
 ## Every sentient people works toward the sky by its own road (thermal rockets, grown biological launchers, buoyant lifters, pressure-driven
 ## vessels from the deep, deep-bore mass drivers). The first to reach orbit lights the way: every other people's research quickens.
+const SKY_BODIES := ["the greater moon", "the lesser moon", "the ember planet", "the ringed giant's moon", "the ice world", "the asteroid belt", "the far moon", "the outer rock"]
+const MAX_COLONIES := 8
+
 static func _space_step(sim: EcoSim, civ: Dictionary) -> void:
 	if civ.get("orbit_t", -1) >= 0:
 		if civ["era"] >= 6 and civ.get("settled_t", -1) < 0 and sim.tick - civ["orbit_t"] > 80 and _count(civ, "core") >= 1:
 			civ["settled_t"] = sim.tick
 			sim.events.append({"tick": sim.tick, "type": "space", "text": "%s settle the sky: their works now stand beyond the world" % civ["name"], "sp": civ["sp"], "region": civ["home"]})
+		if civ.get("settled_t", -1) >= 0: _sky_arc(sim, civ)
 		return
 	if civ["era"] >= 5 and civ["know"].has("launcher") and _count(civ, "port") >= 1 and civ["xp"] >= ERA_XP[5] * 1.05:
 		civ["orbit_t"] = sim.tick
 		var first: bool = sim.space_first < 0
 		if first: sim.space_first = civ["id"]
 		sim.events.append({"tick": sim.tick, "type": "space", "text": "%s reach orbit%s: a %s climbs beyond the sky" % [civ["name"], " first of all peoples" if first else "", civ["know"]["launcher"]["name"]], "sp": civ["sp"], "region": civ["home"]})
+
+## After the sky is settled: colonies on other bodies (they cost wealth, add dominion, and can be struck by rivals),
+## then transcendence, the terminal state of a people that has built a mind core and filled its sky.
+static func _sky_arc(sim: EcoSim, civ: Dictionary) -> void:
+	if civ.get("transcended_t", -1) >= 0: return
+	var cols: int = civ.get("colonies", 0)
+	if cols < MAX_COLONIES and sim.tick - int(civ.get("last_colony", civ["settled_t"])) >= 100 and civ["wealth"] >= 40.0 * (cols + 1):
+		civ["wealth"] -= 40.0 * (cols + 1)
+		civ["colonies"] = cols + 1; civ["last_colony"] = sim.tick
+		sim.events.append({"tick": sim.tick, "type": "space", "text": "%s found a colony on %s (%d held)" % [civ["name"], SKY_BODIES[cols], cols + 1], "sp": civ["sp"], "region": civ["home"]})
+	if civ.get("colonies", 0) >= 6 and civ["know"].has("mind_core") and sim.tick - civ["settled_t"] > 400:
+		civ["transcended_t"] = sim.tick
+		var first: bool = sim.transcended_first < 0
+		if first: sim.transcended_first = civ["id"]
+		sim.events.append({"tick": sim.tick, "type": "space", "text": "%s transcend%s: their minds and works pass beyond the world's story" % [civ["name"], " first of all peoples" if first else ""], "sp": civ["sp"], "region": civ["home"]})
+
+## A rival with its own sky works can strike a colony.
+static func _strike_colony(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
+	if att.get("colonies", 0) <= 0 or dfn.get("colonies", 0) <= 0 or sim.rng.randf() > 0.3: return
+	dfn["colonies"] = int(dfn["colonies"]) - 1
+	sim.events.append({"tick": sim.tick, "type": "space", "text": "%s strike a colony of %s from orbit (%d left)" % [att["name"], dfn["name"], dfn["colonies"]], "sp": att["sp"], "region": dfn["home"]})
 
 ## The space race: once anyone has reached orbit, every other living people's research is pushed along (they have seen it can be done).
 static func space_race_boost(sim: EcoSim) -> float:
