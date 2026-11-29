@@ -121,6 +121,31 @@ static func _refresh_genome(sim: EcoSim, civ: Dictionary) -> void:
 	civ["g"] = acc
 	civ["caps"] = capabilities(acc, civ["bp"])
 
+## Every step up the ladder is a crisis to be survived (famine, unrest, rivals at the gate, a bankrupt treasury). A people that fails loses some of its progress
+## and must try again after a pause; the strong, fed, orderly and solvent pass most easily.
+const CRISIS_KINDS := ["famine", "revolt", "invasion", "bankruptcy"]
+static func _era_crisis(sim: EcoSim, civ: Dictionary, nxt: int, fedm: float) -> bool:
+	if sim.tick - int(civ.get("crisis_t", -999)) < 60: return false
+	if civ.get("crisis_ok", -1) == nxt: return true
+	var kind: String = CRISIS_KINDS[sim.rng.randi() % CRISIS_KINDS.size()]
+	var strength := 0.0
+	match kind:
+		"famine": strength = clampf(fedm, 0.0, 1.0)
+		"revolt": strength = clampf(1.2 - float(civ.get("unrest", 0.0)), 0.0, 1.0)
+		"invasion":
+			var hostile := 0
+			for k in civ.get("rel", {}): if float(civ.get("rel", {})[k]) < -0.5: hostile += 1
+			strength = clampf(0.9 - 0.15 * hostile + 0.1 * float((civ.get("structures", []) as Array).size()) / 40.0, 0.1, 1.0)
+		"bankruptcy": strength = 1.0 if float(civ.get("wealth", 0.0)) >= 0.0 else 0.25
+	if sim.rng.randf() < 0.35 + 0.6 * strength:
+		civ["crisis_ok"] = nxt
+		return true
+	civ["crisis_t"] = sim.tick
+	civ["xp"] = float(civ["xp"]) - 0.12 * (ERA_XP[nxt] - ERA_XP[nxt - 1])
+	civ["unrest"] = clampf(float(civ.get("unrest", 0.0)) + 0.15, 0.0, 2.0)
+	sim.events.append({"tick": sim.tick, "type": "crisis", "text": "%s stumble at the threshold of the %s age: %s" % [civ.get("name", "?"), ERA_NAMES[nxt], kind], "sp": civ.get("sp", 0), "region": civ.get("home", 0)})
+	return false
+
 static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> void:
 	var era: int = civ["era"]
 	if era >= ERA_NAMES.size() - 1: return
@@ -134,9 +159,11 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 		"technological": gain *= 1.5
 		"military": gain *= 0.85
 	if civ.get("vassal_of", -1) >= 0: gain *= 0.7
+	if float(civ.get("wealth", 0.0)) < 0.0: gain *= 0.8      # a bankrupt state cannot fund its scholars
 	civ["xp"] += gain
 	var nxt := era + 1
 	if civ["xp"] >= ERA_XP[nxt] and _keystone(civ, nxt):
+		if nxt >= 2 and not _era_crisis(sim, civ, nxt, fedm): return
 		civ["era"] = nxt
 		sim.events.append({"tick": sim.tick, "type": "era", "text": "%s enter the %s age: %s" % [civ["name"], ERA_NAMES[nxt], Society.innovation_for_era(civ, nxt)], "sp": civ["sp"], "region": civ["home"]})
 
@@ -300,7 +327,8 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	# which problem to attack: only functions of the reached era or earlier, leaning to the newest and to the people's ambition
 	var allowed: Array = []
 	for f in Invention.FUNCS:
-		if Invention.era_of(f) <= era: allowed.append(f)
+		if Invention.era_of(f) <= era and Invention.prereqs_met(civ["know"], f): allowed.append(f)
+	if allowed.is_empty(): return
 	var fn: String = allowed[sim.rng.randi() % allowed.size()]
 	var roll := sim.rng.randf()
 	if roll < 0.4:
@@ -684,6 +712,13 @@ static func _ambition_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float
 	prod *= (1.6 if civ["ambition"] == "economic" else 1.0) * Society.bonus(civ, "wealth")
 	prod += civ["culture"]["traded"] * 0.02
 	civ["wealth"] += prod * (1.0 if fedm > 0.5 else 0.3)
+	# upkeep: standing works, a wide realm and rivalries all cost; a treasury can run into debt (floor -60), and debt breeds unrest and stalls research
+	var hostile := 0
+	for k in civ["rel"]: if float(civ["rel"][k]) < -0.5: hostile += 1
+	var upkeep: float = (0.0012 * float(civ["structures"].size()) + 0.015 * float(civ["regions"].size()) + 0.12 * float(mini(hostile, 4))) * (1.0 + 0.1 * float(civ["era"]))
+	civ["upkeep"] = upkeep
+	civ["wealth"] = maxf(civ["wealth"] - upkeep, -60.0)
+	if civ["wealth"] < 0.0: civ["unrest"] = clampf(civ["unrest"] + 0.004, 0.0, 2.0)
 	# vassals pay tribute; a vassal is freed when its overlord falls
 	var ov: int = civ["vassal_of"]
 	if ov >= 0:

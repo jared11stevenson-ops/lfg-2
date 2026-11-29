@@ -43,6 +43,18 @@ static func effective_manip(g: PackedFloat32Array) -> float:
 	return maxf(hand, maxf(organ, maxf(collective, secreted)))
 
 ## Era of a function (0 = primitive hand tools from raw materials).
+## The technology graph: a function can only be attempted once the ones it builds on are known (real lineages: the wheel needs levers and cordage, an engine needs a
+## kiln-made metal, a wheel and a lever; circuits need engines' machinery and glasswork; a launcher needs engines, circuits and optics).
+const PREREQ := {
+	"wheel": ["lever", "bind"], "kiln": ["dig", "contain"], "loom": ["bind", "cut"], "armor": ["bind"], "irrigate": ["dig"], "float": ["bind"],
+	"engine": ["kiln", "wheel", "lever"], "circuit": ["engine", "kiln"], "lens": ["kiln", "contain"],
+	"cell": ["circuit", "contain"], "launcher": ["engine", "circuit", "lens"], "mind_core": ["circuit", "cell", "lens"],
+}
+static func prereqs_met(know: Dictionary, fn: String) -> bool:
+	for p in PREREQ.get(fn, []):
+		if not know.has(p): return false
+	return true
+
 static func era_of(fn: String) -> int:
 	return int(FUNCS[fn].get("era", 0))
 

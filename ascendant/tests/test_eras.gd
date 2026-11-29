@@ -50,6 +50,7 @@ func test_era_advance_needs_knowledge_not_just_time() -> void:
 	Civ._era_step(sim, civ, 200.0, 1.0)
 	assert_eq(civ["era"], 1, "next era needs a function of the previous era (a wheel or kiln), not just more xp")
 	for fn in ["pound", "pierce", "lever"]: civ["know"][fn] = {"score": 0.7, "design": {}, "tick": 0, "name": fn}
+	civ["crisis_ok"] = 2       # the crisis roll is random; passing it is tested separately
 	Civ._era_step(sim, civ, 200.0, 1.0)
 	assert_eq(civ["era"], 2, "with era-1 knowledge it reaches the Engineered age")
 
@@ -80,3 +81,30 @@ func test_geography_gates_processed_materials() -> void:
 		Civ.region_resources(sim, r, h)
 		if sim.water[r] > 0.7: check(h.has("ore") and h.has("deep"), "seabed offers ore and deep rock to aquatic peoples"); found_deep = true; break
 	check(found_deep, "the world has deep water to test")
+
+func test_technology_graph_has_no_orphans_and_orders_discovery() -> void:
+	for fn in Invention.PREREQ:
+		check(Invention.FUNCS.has(fn), "%s is a real function" % fn)
+		for p in Invention.PREREQ[fn]:
+			check(Invention.FUNCS.has(p), "%s prerequisite %s exists" % [fn, p])
+			check(Invention.era_of(p) <= Invention.era_of(fn), "%s (era %d) does not precede its prerequisite %s (era %d)" % [fn, Invention.era_of(fn), p, Invention.era_of(p)])
+	check(not Invention.prereqs_met({}, "launcher"), "a launcher cannot be built from nothing")
+	check(Invention.prereqs_met({"engine": 1, "circuit": 1, "lens": 1}, "launcher"), "with engines, circuits and optics a launcher is possible")
+
+func test_era_crisis_can_be_failed_and_costs_progress() -> void:
+	var sim := EcoSim.new(); sim.generate(5)
+	var fails := 0; var passes := 0
+	for i in 60:
+		var civ := {"id": 0, "name": "T", "sp": 0, "home": 0, "xp": 300.0, "unrest": 1.6, "wealth": -30.0, "rel": {}, "structures": []}
+		sim.tick = 1000 + i * 100
+		if Civ._era_crisis(sim, civ, 3, 0.1): passes += 1
+		else:
+			fails += 1
+			check(civ["xp"] < 300.0 and civ["unrest"] > 1.6 - 0.001, "a failed crisis costs progress and breeds unrest")
+	check(fails > 5 and passes > 0, "a weak people fails often but not always (fails %d passes %d)" % [fails, passes])
+	var strong := {"id": 0, "name": "T", "sp": 0, "home": 0, "xp": 300.0, "unrest": 0.0, "wealth": 100.0, "rel": {}, "structures": []}
+	var ok := 0
+	for i in 40:
+		strong.erase("crisis_ok"); strong.erase("crisis_t"); sim.tick = 5000 + i * 100
+		if Civ._era_crisis(sim, strong, 3, 1.0): ok += 1
+	check(ok >= 28, "an orderly, fed, solvent people nearly always passes (%d/40)" % ok)

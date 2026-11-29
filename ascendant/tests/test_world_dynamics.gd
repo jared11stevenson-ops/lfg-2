@@ -213,3 +213,19 @@ func test_space_programme_needs_a_leading_stable_funded_power() -> void:
 	poor_unrest["wealth"] = 1000.0; poor_unrest["power_rank"] = 1; poor_unrest["unrest"] = 1.5
 	for t in 800: done = done or Civ._space_programme(sim, poor_unrest)
 	check(not done, "a people in unrest cannot sustain a programme")
+
+func test_upkeep_drains_wealth_and_debt_breeds_unrest() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	civ["wealth"] = -10.0; civ["unrest"] = 0.0
+	for k in 100: civ["structures"].append({"kind": "store", "region": br, "state": "alive"})
+	var u0: float = civ["unrest"]
+	Civ._ambition_step(sim, civ, 0.0, 1.0)          # no population => no income, only costs
+	check(civ["wealth"] < -10.0 and civ["upkeep"] > 0.1, "standing works cost upkeep (%.2f)" % civ["upkeep"])
+	check(civ["unrest"] > u0, "a state in debt grows restless")
+	civ["wealth"] = -500.0
+	Civ._ambition_step(sim, civ, 0.0, 1.0)
+	check(civ["wealth"] >= -60.0, "debt has a floor")
