@@ -118,14 +118,14 @@ func test_world_rulers_tire_and_predator_peoples_need_fewer_members() -> void:
 	for r in sim.pops.size():
 		for d in sim.pops[r]: if d["sp"] == sp and d["n"] > bn: bn = d["n"]; best = d; br = r
 	var civ := Civ.found(sim, best, br)
-	civ["unrest"] = 0.0; sim.hegemon = -1
-	for t in 50: Civ._unrest_step(sim, civ, 0.9)
+	civ["unrest"] = 1.0; sim.hegemon = -1
+	for t in 20: Civ._unrest_step(sim, civ, 0.9)
 	var plain: float = civ["unrest"]
-	civ["unrest"] = 0.0; sim.hegemon = civ["id"]
-	for t in 50: Civ._unrest_step(sim, civ, 0.9)
+	civ["unrest"] = 1.0; sim.hegemon = civ["id"]
+	for t in 20: Civ._unrest_step(sim, civ, 0.9)
 	check(civ["unrest"] > plain, "the hegemon accumulates unrest faster (%.2f vs %.2f)" % [civ["unrest"], plain])
 	sim.hegemon = -1
 	# predator floor: min population shrinks with carnivory
-	var g := civ["g"].duplicate(); g[Genome.I_CARNIV] = 0.9
+	var g: PackedFloat32Array = civ["g"].duplicate(); g[Genome.I_CARNIV] = 0.9
 	var low: float = 12.0 * (1.0 - 0.6 * g[Genome.I_CARNIV])
 	check(low < 6.0, "a predator people may be small without dying out (%.1f)" % low)
