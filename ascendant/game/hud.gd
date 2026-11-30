@@ -91,9 +91,7 @@ func _draw() -> void:
 		lines2.append(Civ.orbit_blocker_text(sim, mine))
 		var off: Array = mine.get("offer", [])
 		if not off.is_empty():
-			var parts: Array = []
-			for i in off.size(): parts.append("[%d] %s" % [i + 1, Doctrine.POOL[off[i]]["name"]])
-			lines2.append("Choose a doctrine: " + "  ".join(parts))
+			lines2.append("Doctrine choice waiting: keys 1-3")
 		var held: Array = mine.get("doctrines", [])
 		if not held.is_empty(): lines2.append("Doctrines: " + ", ".join(held.map(func(i): return Doctrine.POOL[i]["name"])))
 	if sim.hegemon >= 0:
@@ -108,7 +106,7 @@ func _draw() -> void:
 		var cr2 := Rect2(size.x - 250, 92, 236, 14 + lines2.size() * 17)
 		_panel(cr2, 0.85)
 		for i in lines2.size():
-			draw_string(f, cr2.position + Vector2(12, 20 + i * 17), lines2[i], HORIZONTAL_ALIGNMENT_LEFT, 214, 12, INK.lightened(0.1))
+			draw_string(f, cr2.position + Vector2(12, 20 + i * 17), (lines2[i] as String) if (lines2[i] as String).length() <= 34 else (lines2[i] as String).substr(0, 33) + "…", HORIZONTAL_ALIGNMENT_LEFT, 214, 12, INK.lightened(0.1))
 	# objective tracker: what to do next (the first unfinished objectives), with a done count
 	if play.player_sp >= 0 and not play.backdrop:
 		var objs: Array = Legacy.objectives(sim, play.player_sp, play.generation)
@@ -123,9 +121,10 @@ func _draw() -> void:
 			draw_string(f, orr.position + Vector2(12, 41 + i * 19), "• " + str(todo[i]), HORIZONTAL_ALIGNMENT_LEFT, 280, 12, INK)
 	# teaching hint
 	if play.current_hint != "" and is_instance_valid(p):
-		var hr := Rect2(size.x * 0.5 - 330, size.y - 148, 660, 44)
+		var hl: PackedStringArray = play.current_hint.split("\n")
+		var hr := Rect2(size.x * 0.5 - 330, size.y - 148 - 20 * (hl.size() - 1), 660, 44 + 20 * (hl.size() - 1))
 		_panel(hr, 0.9)
-		draw_string(f, hr.position + Vector2(16, 28), play.current_hint, HORIZONTAL_ALIGNMENT_CENTER, 628, 15, INK)
+		for k in hl.size(): draw_string(f, hr.position + Vector2(16, 28 + 20 * k), hl[k], HORIZONTAL_ALIGNMENT_CENTER, 628, 15 if k == 0 else 13, INK)
 	# chronicle
 	var lines: Array = play.chronicle.slice(-5)
 	if lines.size() > 0:

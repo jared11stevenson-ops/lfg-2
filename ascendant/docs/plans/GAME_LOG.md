@@ -1,5 +1,11 @@
 # Game build log (newest first)
 
+## 2026-11-30 22:50 UTC (session 3)
+- Plan: bridge the tutorial to the new people layer (doctrines, wonders, orbit).
+- Done: core/hints.gd (priority: doctrine offer > learn P > wonder goal > orbit goal; offers re-announced per offer), multi-line hint panel, right-hand panel clipped with an ellipsis, short "Doctrine choice waiting: keys 1-3" line; tests/test_hints.gd (4743+ tests pass). Screenshot looked at twice: the first showed the hint text cut off ("Tide-T...") and a clipped right panel, both fixed.
+- Not verified: hints during a real long run (staged people only).
+- Next: the scripted first-ten-minutes goal chain; then M3 death/heir flow polish.
+
 ## 2026-11-30 21:50 UTC (session 2)
 - Plan: new-game mode picker; make the three modes real (Scenario).
 - Done: core/scenario.gd (origins / head_start / seven: seven distinct species incl. the player's, equal start, nobody else wakes), mode cards on the New World screen, main.gd passes the mode through generation to launch; tests/test_scenario.gd (4735 tests pass). Screenshot looked at: the first one showed a pre-existing bug (24-species grid overflowed 720p and overlapped the history cards and Back), fixed with a scrolling grid (wheel); reshot, clean.

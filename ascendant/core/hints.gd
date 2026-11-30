@@ -1,0 +1,21 @@
+class_name Hints
+extends RefCounted
+## Teaching hints for the people layer (the creature-level hints live in PlayScene). Returns [key, text] for the single most useful unseen hint, or [].
+## `done` maps hint key -> times shown/learned; pending doctrine offers are re-shown for every new offer (key includes the offer tick).
+static func people(sim: EcoSim, sp: int, acted: Dictionary, done: Dictionary) -> Array:
+	var mine := Doctrine.players_civ(sim, sp)
+	if mine.is_empty(): return []
+	var off: Array = mine.get("offer", [])
+	if not off.is_empty():
+		var key := "doctrine_%d" % int(mine.get("offer_t", 0))
+		if not done.has(key):
+			var names: Array = off.map(func(i): return Doctrine.POOL[i]["name"])
+			return [key, "A new age: press 1, 2 or 3 to choose a doctrine (P for details)\n" + " / ".join(names)]
+	if not done.has("people") and not acted.has("people"):
+		return ["people", "Your species has founded a people. Press P to see its age, doctrines and the race for wonders"]
+	var goal: String = mine.get("wonder_goal", "")
+	if goal != "" and not done.has("wonder_goal") and Wonders.CATALOG.has(goal):
+		return ["wonder_goal", "Your people is raising %s. Rivals can claim it first: P shows the race" % Wonders.CATALOG[goal]["name"]]
+	if int(mine["era"]) >= 5 and not done.has("orbit_goal"):
+		return ["orbit_goal", "The sky is within reach. The HUD names what blocks orbit: be a leading power, keep order, fund the programme"]
+	return []

@@ -1,0 +1,32 @@
+extends "res://tests/test_case.gd"
+## People-layer teaching hints.
+
+func _civ(sim: EcoSim) -> Dictionary:
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["n"] > bn: bn = d["n"]; best = d; br = r
+	return Civ.found(sim, best, br)
+
+func test_people_hints_come_in_priority_order_and_only_once() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var civ := _civ(sim)
+	var sp: int = civ["sp"]
+	var done := {}; var acted := {}
+	var h := Hints.people(sim, sp, acted, done)
+	check(h.size() == 2 and h[0] == "people", "first: learn the P panel")
+	done["people"] = 1
+	check(Hints.people(sim, sp, acted, done).is_empty(), "then nothing until something happens")
+	civ["wonder_goal"] = "great_granary"
+	h = Hints.people(sim, sp, acted, done)
+	check(h.size() == 2 and h[0] == "wonder_goal" and "Granary" in h[1], "a wonder goal is explained")
+	done["wonder_goal"] = 1
+	civ["offer"] = ["scholar_courts", "war_levy", "iron_creed"]; civ["offer_t"] = 40
+	h = Hints.people(sim, sp, acted, done)
+	check(h[0] == "doctrine_40" and "press 1, 2 or 3" in h[1] and "Scholar Courts" in h[1] and "\n" in h[1], "a doctrine offer outranks everything and names the choices")
+	done["doctrine_40"] = 1
+	check(Hints.people(sim, sp, acted, done).is_empty(), "not repeated")
+	civ["offer_t"] = 400
+	check(Hints.people(sim, sp, acted, done)[0] == "doctrine_400", "but a NEW offer is announced again")
+	civ["offer"] = []; civ["era"] = 5
+	check(Hints.people(sim, sp, acted, done)[0] == "orbit_goal", "at the orbital age the sky goal is explained")
+	check(Hints.people(sim, 9999, acted, done).is_empty(), "a species with no people gets no people hints")

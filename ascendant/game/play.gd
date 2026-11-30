@@ -236,6 +236,10 @@ func _hint_tick(dt: float) -> void:
 		hint_age += 1.0
 		if hint_age < 14.0: return
 		hint_age = 0.0; current_hint = ""; return
+	var mh := Hints.people(sim, player.sp, acted, hints_done)
+	if not mh.is_empty():
+		current_hint = mh[1]; hints_done[mh[0]] = 1; hint_key = mh[0]; hint_age = 0.0
+		return
 	var p := player
 	var cands := [
 		["move", "WASD to move · mouse to aim", true],
@@ -322,7 +326,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_X: note_action("ruin"); search_ruin(player)
 		KEY_R: note_action("mate"); try_mate(player)
 		KEY_TAB: observer = not observer
-		KEY_P: show_people = not show_people
+		KEY_P: show_people = not show_people; note_action("people")
 		KEY_C: _toggle_craft("craft")
 		KEY_I: _toggle_craft("items")
 		KEY_F: _secrete(player)
