@@ -237,6 +237,7 @@ static func _tm(key: String, t0: int) -> void:
 static func step(sim: EcoSim, civ: Dictionary) -> void:
 	if civ["collapsed"] >= 0: return
 	Doctrine.step(sim, civ)
+	Wonders.step(sim, civ)
 	# population & hunger from the living demes
 	var pop := 0.0; var fed := 0.0; var cnt := 0
 	for r in civ["regions"]:
@@ -292,7 +293,10 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 	else: _discover(sim, civ)
 	var caps: Dictionary = civ["caps"]
 	var ops: float = (caps["excavate"] + caps["deposit"] + caps["bind"] + caps["weave"] + caps["reinforce"]) / 5.0
-	civ["bp_pts"] += pop * 0.03 * (0.5 + ops * 1.5) * (1.0 if fedm > 0.6 else 0.4) * (1.0 + 0.3 * civ["era"])
+	var _inc: float = pop * 0.03 * (0.5 + ops * 1.5) * (1.0 if fedm > 0.6 else 0.4) * (1.0 + 0.3 * civ["era"])
+	if civ.get("wonder_goal", "") != "":      # a people with a wonder in mind sets a share of its labour aside for it
+		civ["wp"] = float(civ.get("wp", 0.0)) + 0.3 * _inc; civ["bp_pts"] += 0.7 * _inc
+	else: civ["bp_pts"] += _inc
 	if profiling:
 		var _t := Time.get_ticks_usec(); _build(sim, civ, fedm); _tm("build", _t)
 	else: _build(sim, civ, fedm)
@@ -330,7 +334,8 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	if sim.rng.randf() > rate: return
 	var r: int = civ["regions"][sim.rng.randi() % civ["regions"].size()]
 	var pool := Materials.available(sim.water[r], sim.trees[r], sim.elev[r], sim.soil[r], g[Genome.I_SECRETE], sim.temp[r] > 0.65 and sim.moist[r] < 0.3)
-	pool.append_array(Materials.processed_for(era, civ["path"], civ_resources(sim, civ)))
+	for pth in civ.get("paths", [civ["path"]]):
+		for m in Materials.processed_for(era, pth, civ_resources(sim, civ)): if not pool.has(m): pool.append(m)
 	# which problem to attack: only functions of the reached era or earlier, leaning to the newest and to the people's ambition
 	var allowed: Array = []
 	for f in Invention.FUNCS:
@@ -391,6 +396,7 @@ static func _recount(civ: Dictionary) -> void:
 	civ["_cnt"] = c
 
 static func _build(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
+	if Wonders.try_build(sim, civ): return
 	var caps: Dictionary = civ["caps"]
 	var pop: float = civ["pop"]
 	var shelters := _count(civ, "shelter")
@@ -951,7 +957,7 @@ static func _space_programme(sim: EcoSim, civ: Dictionary) -> bool:
 	if leading and stable and funded:
 		civ["wealth"] -= maxf(SPACE_COST, 0.45 * float(civ.get("income", 0.0)))     # the programme takes nearly half of what the state earns
 		var before := int(prog * 4.0)
-		prog += 1.0 / SPACE_TICKS
+		prog += (1.0 + Wonders.bonus(civ, "space")) / SPACE_TICKS
 		civ["space_prog"] = prog
 		if int(prog * 4.0) > before and prog < 1.0:
 			sim.events.append({"tick": sim.tick, "type": "space", "text": "%s complete the %s of their space programme" % [civ["name"], SPACE_STAGES[clampi(before, 0, 3)]], "sp": civ["sp"], "region": civ["home"]})

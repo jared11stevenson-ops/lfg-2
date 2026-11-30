@@ -34,7 +34,10 @@ func _initialize():
 	for c in sim.civs: paths[c["path"]] = paths.get(c["path"], 0) + 1
 	print("tech paths: ", paths)
 	for e in sim.events:
-		if e["type"] in ["hegemony", "era", "conquest", "vassal"] and (e["type"] != "era" or e["text"].contains("Orbital") or e["text"].contains("Ascendant") or e["text"].contains("Electric")): print("  t%d %s" % [e["tick"], e["text"]])
+		if e["type"] in ["hegemony", "era", "conquest", "vassal", "wonder"] and (e["type"] != "era" or e["text"].contains("Orbital") or e["text"].contains("Ascendant") or e["text"].contains("Electric")): print("  t%d %s" % [e["tick"], e["text"]])
+	var ec := {}
+	for e in sim.history + sim.events: ec[e["type"]] = int(ec.get(e["type"], 0)) + 1
+	print("event counts: ", ec)
 	quit()
 
 func _alive_species(sim: EcoSim) -> int:

@@ -22,6 +22,8 @@ const POOL := {
 	"fortress_orbit":  {"name": "Orbital Fortress", "text": "Hold the high ground: colonies and defences in the sky.", "bonus": {"def": 0.3, "atk": 0.15}, "fn": ["launcher", "armor", "cell"], "min_era": 4},
 }
 
+const MAX_HELD := 4
+
 static func _meets(g: PackedFloat32Array, bp: int, d: Dictionary) -> bool:
 	var need: Dictionary = d.get("need", {})
 	for k in need:
@@ -62,11 +64,15 @@ static func adopt(sim: EcoSim, civ: Dictionary, id: String) -> void:
 	if not POOL.has(id): return
 	if not civ.has("doctrines"): civ["doctrines"] = []
 	(civ["doctrines"] as Array).append(id)
+	if (civ["doctrines"] as Array).size() > MAX_HELD:        # customs fade: nobody is bound to their first choices for ever
+		var gone: String = (civ["doctrines"] as Array).pop_front()
+		sim.events.append({"tick": sim.tick, "type": "doctrine", "text": "%s let the %s lapse" % [civ.get("name", "?"), POOL[gone]["name"]], "sp": civ.get("sp", 0), "region": civ.get("home", 0)})
 	civ["offer"] = []
 	sim.events.append({"tick": sim.tick, "type": "doctrine", "text": "%s embrace the %s" % [civ.get("name", "?"), POOL[id]["name"]], "sp": civ.get("sp", 0), "region": civ.get("home", 0)})
 
 ## Called when a people enters a new age.
 static func on_new_era(sim: EcoSim, civ: Dictionary, era: int) -> void:
+	learn_path(sim, civ)
 	var offered := offers(sim, civ, era)
 	if offered.is_empty(): return
 	if sim.player_sp >= 0 and civ.get("sp", -1) == sim.player_sp and int(civ.get("vassal_of", -1)) < 0:
@@ -105,3 +111,17 @@ static func players_civ(sim: EcoSim, sp: int) -> Dictionary:
 	for c in sim.civs:
 		if c["sp"] == sp and c["collapsed"] < 0 and (mine.is_empty() or c["era"] > mine["era"]): mine = c
 	return mine
+
+## Technology is never one road: at each new age a people may take up another route (aerial, subterranean, thermal, hydraulic, biological) it has seen a more
+## advanced people use. It keeps its old route too (up to three), so its materials and tools grow broader, never narrower.
+static func learn_path(sim: EcoSim, civ: Dictionary) -> void:
+	if not civ.has("paths"): civ["paths"] = [civ.get("path", "thermal")]
+	var paths: Array = civ["paths"]
+	if paths.size() >= 3 or sim.rng.randf() > 0.4: return
+	var cands: Array = []
+	for o in sim.civs:
+		if o["collapsed"] < 0 and o["id"] != civ.get("id", -1) and int(o["era"]) > int(civ.get("era", 0)) and not paths.has(o["path"]) and float(civ.get("rel", {}).get(o["id"], 0.0)) > -0.8: cands.append(o["path"])
+	if cands.is_empty(): return
+	var p: String = cands[sim.rng.randi() % cands.size()]
+	paths.append(p)
+	sim.events.append({"tick": sim.tick, "type": "tech", "text": "%s take up the %s road of invention alongside their own" % [civ.get("name", "?"), p], "sp": civ.get("sp", 0), "region": civ.get("home", 0)})
