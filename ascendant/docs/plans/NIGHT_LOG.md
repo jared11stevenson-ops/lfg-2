@@ -64,3 +64,5 @@ Open: Civ-7-depth tech tree (40-60 techs per branch, species-specific), tech los
 - Doctrines landed (sim/doctrine.gd, tests/test_doctrine.gd; 4678 tests pass). civ_curve seed 21: first orbit tick 1327 (target 1300-1500) with doctrines active.
 - seven7 run was killed (out of memory) while tests ran in parallel; do not run tests and long runs together. Rerun pending.
 - Roadmap: docs/plans/DEPTH_ROADMAP.md (next: wonders).
+- Wonders + no-lock-in rules landed (4717 tests pass). Seed 21 measured: 32-34 wonders over ~1,900 ticks spread over 6+ peoples (max 6 each after the hoarding price); first orbit t1228 (Corvé Weave), second t1397 (Kell Hollow); 12 era-6 peoples, most stalled by rank or unrest.
+- Bugs found by the runs: late-age upkeep put almost every realm at the debt floor (fixed: upkeep ratio capped 0.85); spaceport was starved by the structure cap (fixed: built whatever else crowds when a launcher is known).
