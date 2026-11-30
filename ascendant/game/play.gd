@@ -185,6 +185,7 @@ func _become(c: Critter, new_line: bool = false) -> void:
 
 func _process(dt: float) -> void:
 	if not sim: return
+	_sync_player_species()
 	if sfx and is_instance_valid(player):
 		var wet := 1.0 if world.is_water(player.position) else 0.0
 		sfx.set_beds(0.35, 0.1 + 0.4 * wet)
@@ -292,9 +293,13 @@ func _player_input(dt: float) -> void:
 		else: p._graze(dt)
 		p.move_dir *= 0.2
 
+func _sync_player_species() -> void:
+	if is_instance_valid(player): sim.player_sp = player.sp
+
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
 	match ev.keycode:
+		KEY_1, KEY_2, KEY_3: _choose_doctrine(ev.keycode - KEY_1)
 		KEY_Q:
 			if player.use_ability(): sfx.play("swing", 0.6, 0.7); note_action("ability")
 		KEY_Z: mate_pick += 1
@@ -538,3 +543,14 @@ func load_game(d: Dictionary) -> void:
 	else:
 		cam.position = player.position; _set_player_cam()
 	_spawn_around(true)
+
+
+## The player's people (its strongest living culture) may be waiting on a doctrine choice; keys 1-3 pick among the offered.
+func _choose_doctrine(idx: int) -> void:
+	if not is_instance_valid(player): return
+	var mine := Doctrine.players_civ(sim, player.sp)
+	if mine.is_empty(): return
+	var off: Array = mine.get("offer", [])
+	if idx < 0 or idx >= off.size(): return
+	Doctrine.adopt(sim, mine, off[idx])
+	note_action("doctrine")

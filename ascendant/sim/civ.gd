@@ -167,6 +167,7 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 	if civ["xp"] >= ERA_XP[nxt] and _keystone(civ, nxt):
 		if nxt >= 2 and not _era_crisis(sim, civ, nxt, fedm): return
 		civ["era"] = nxt
+		Doctrine.on_new_era(sim, civ, nxt)
 		sim.events.append({"tick": sim.tick, "type": "era", "text": "%s enter the %s age: %s" % [civ["name"], ERA_NAMES[nxt], Society.innovation_for_era(civ, nxt)], "sp": civ["sp"], "region": civ["home"]})
 
 const RUIN_LIFE := 400
@@ -235,6 +236,7 @@ static func _tm(key: String, t0: int) -> void:
 
 static func step(sim: EcoSim, civ: Dictionary) -> void:
 	if civ["collapsed"] >= 0: return
+	Doctrine.step(sim, civ)
 	# population & hunger from the living demes
 	var pop := 0.0; var fed := 0.0; var cnt := 0
 	for r in civ["regions"]:
@@ -342,6 +344,9 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	elif roll < 0.5 and era >= 3:
 		var sky: Array = ["engine", "circuit", "lens", "cell", "launcher", "mind_core"].filter(func(f): return allowed.has(f) and not civ["know"].has(f))
 		if not sky.is_empty(): fn = sky[sim.rng.randi() % sky.size()]
+	elif roll < 0.6 and not Doctrine.fn_lean(civ).is_empty() and sim.rng.randf() < 0.5:
+		var lean: Array = Doctrine.fn_lean(civ).filter(func(f): return allowed.has(f))
+		if not lean.is_empty(): fn = lean[sim.rng.randi() % lean.size()]
 	elif roll < 0.6:
 		var pref: Array = (Society.profile(civ)["fn"] as Array).filter(func(f): return allowed.has(f))     # what this kind of animal habitually works on
 		if not pref.is_empty(): fn = pref[sim.rng.randi() % pref.size()]

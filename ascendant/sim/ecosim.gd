@@ -25,6 +25,7 @@ var stats_hist: Array = []
 var sapient_events: Array = []
 var debug_name := ""
 var power_leaders: int = 3
+var player_sp: int = -1           # species of the player's people (its civilisation is offered doctrine choices instead of an AI pick)
 var top_era: int = 0              # highest era among living peoples (refreshed with the dominion pass); laggards catch up faster
 var dawn_only: Array = []          # experiments: when no_dawns is set, only these species may (re)awaken
 var no_dawns := false             # experiments: only the peoples founded by hand exist

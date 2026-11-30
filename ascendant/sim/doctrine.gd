@@ -1,0 +1,107 @@
+class_name Doctrine
+## Doctrines: at every new age a people chooses one way of doing things from three offered. They are the "life-paths" of a civilisation: each shifts what
+## the people is good at (the same bonus keys Society uses), leans its inventors toward certain problems, and some are only open to bodies that can carry them.
+## AI peoples choose by their own traits and ambition; the player's people is offered the choice (keys 1/2/3) and the age's first 200 ticks to decide.
+## bonus keys: pop, expand, atk, def, wealth, research, trade, food.  need: gene thresholds ("g" >= v) / flags.  fn: functions its inventors lean toward.
+const POOL := {
+	"granary_creed":   {"name": "Granary Creed", "text": "Store against lean years: bigger, steadier populations.", "bonus": {"pop": 0.15, "food": 0.2}, "fn": ["preserve", "contain", "irrigate"], "min_era": 1},
+	"drover_march":    {"name": "Drover's March", "text": "Move with the herds and claim the land they graze.", "bonus": {"expand": 0.3, "def": -0.05}, "fn": ["carry", "wheel"], "min_era": 1},
+	"warrens_of_craft": {"name": "Warrens of Craft", "text": "Every household a workshop: tools improve faster.", "bonus": {"research": 0.18, "wealth": 0.05}, "fn": ["cut", "pound", "lever"], "min_era": 1},
+	"iron_creed":      {"name": "Iron Creed", "text": "Strength is law: stronger arms, harder walls.", "bonus": {"atk": 0.25, "def": 0.15, "wealth": -0.05}, "fn": ["pierce", "armor"], "min_era": 1},
+	"tide_trade":      {"name": "Tide-Traders", "text": "Prosper by carrying goods between peoples.", "bonus": {"trade": 0.3, "wealth": 0.1}, "fn": ["float", "carry"], "min_era": 1, "need": {"aqua_or_wing": 1}},
+	"hive_assembly":   {"name": "Hive Assembly", "text": "Thought shared by all: ideas spread fast, unrest eases.", "bonus": {"research": 0.2, "pop": 0.05}, "fn": ["sense", "bind"], "min_era": 1, "need": {"c_comm": 0.45}},
+	"sky_roosts":      {"name": "Sky Roosts", "text": "Raise the realm into the air: reach and sight over distance.", "bonus": {"expand": 0.2, "def": 0.1, "research": 0.05}, "fn": ["lens", "sense"], "min_era": 1, "need": {"wing": 1}},
+	"deep_works":      {"name": "Deep Works", "text": "Dig down: safe, enduring holdings and quarried wealth.", "bonus": {"def": 0.2, "wealth": 0.12}, "fn": ["dig", "kiln"], "min_era": 1, "need": {"burrow": 0.4}},
+	"scholar_courts":  {"name": "Scholar Courts", "text": "Honour those who study; knowledge outranks gold.", "bonus": {"research": 0.3, "wealth": -0.08}, "fn": ["lens", "circuit", "engine"], "min_era": 2},
+	"guild_charter":   {"name": "Guild Charters", "text": "Trades organised and protected: wealth compounds.", "bonus": {"wealth": 0.25, "trade": 0.15}, "fn": ["loom", "kiln", "engine"], "min_era": 2},
+	"war_levy":        {"name": "War Levy", "text": "Permanent muster: conquest pays for itself.", "bonus": {"atk": 0.3, "expand": 0.15, "wealth": -0.1}, "fn": ["engine", "armor", "pierce"], "min_era": 2},
+	"shared_larder":   {"name": "Shared Larder", "text": "Public stores and fair shares: stability and numbers.", "bonus": {"pop": 0.2, "food": 0.15}, "fn": ["preserve", "irrigate"], "min_era": 2},
+	"open_sky_program": {"name": "Open Sky Programme", "text": "A people's dream of orbit funds its schools and foundries.", "bonus": {"research": 0.2, "wealth": 0.08, "def": -0.05}, "fn": ["engine", "circuit", "cell", "launcher"], "min_era": 3},
+	"ember_pacts":     {"name": "Ember Pacts", "text": "Treaties as a weapon: allies and trade routes outweigh armies.", "bonus": {"trade": 0.3, "def": 0.1, "atk": -0.1}, "fn": ["circuit", "lens"], "min_era": 3},
+	"mind_lattice":    {"name": "Mind Lattice", "text": "Networks of thought across the realm: the road to transcendence.", "bonus": {"research": 0.35}, "fn": ["circuit", "cell", "mind_core"], "min_era": 4},
+	"fortress_orbit":  {"name": "Orbital Fortress", "text": "Hold the high ground: colonies and defences in the sky.", "bonus": {"def": 0.3, "atk": 0.15}, "fn": ["launcher", "armor", "cell"], "min_era": 4},
+}
+
+static func _meets(g: PackedFloat32Array, bp: int, d: Dictionary) -> bool:
+	var need: Dictionary = d.get("need", {})
+	for k in need:
+		match k:
+			"aqua_or_wing":
+				if not (Genome.aquatic_bp(bp) or bp in [Genome.BP.AVIAN, Genome.BP.BAT, Genome.BP.INSECT]): return false
+			"wing":
+				if not (bp in [Genome.BP.AVIAN, Genome.BP.BAT, Genome.BP.INSECT]): return false
+			_:
+				if Genome.get_g(g, k) < float(need[k]): return false
+	return true
+
+## Three doctrines this people could adopt at this age (open to its body, not already held).
+static func offers(sim: EcoSim, civ: Dictionary, era: int) -> Array:
+	var held: Array = civ.get("doctrines", [])
+	var ok: Array = []
+	for id in POOL:
+		var d: Dictionary = POOL[id]
+		if held.has(id) or int(d["min_era"]) > era or era - int(d["min_era"]) > 2: continue
+		if _meets(civ.get("g", Genome.blank()), int(civ.get("bp", 0)), d): ok.append(id)
+	ok.sort()
+	var out: Array = []
+	while out.size() < 3 and not ok.is_empty():
+		out.append(ok.pop_at(sim.rng.randi() % ok.size()))
+	return out
+
+## How much a people leans to a doctrine: its ambition and body decide for the AI.
+static func appeal(civ: Dictionary, id: String) -> float:
+	var b: Dictionary = POOL[id]["bonus"]
+	var w: Dictionary = {"economic": {"wealth": 1.0, "trade": 1.0, "pop": 0.6, "food": 0.5, "research": 0.4, "expand": 0.4, "atk": 0.0, "def": 0.2},
+		"military": {"atk": 1.2, "def": 0.8, "expand": 0.8, "pop": 0.4, "wealth": 0.3, "research": 0.2, "trade": 0.0, "food": 0.2},
+		"technological": {"research": 1.4, "wealth": 0.5, "trade": 0.3, "pop": 0.3, "def": 0.2, "expand": 0.2, "atk": 0.0, "food": 0.2}}[civ.get("ambition", "economic")]
+	var s := 0.0
+	for k in b: s += float(b[k]) * float(w.get(k, 0.0))
+	return s
+
+static func adopt(sim: EcoSim, civ: Dictionary, id: String) -> void:
+	if not POOL.has(id): return
+	if not civ.has("doctrines"): civ["doctrines"] = []
+	(civ["doctrines"] as Array).append(id)
+	civ["offer"] = []
+	sim.events.append({"tick": sim.tick, "type": "doctrine", "text": "%s embrace the %s" % [civ.get("name", "?"), POOL[id]["name"]], "sp": civ.get("sp", 0), "region": civ.get("home", 0)})
+
+## Called when a people enters a new age.
+static func on_new_era(sim: EcoSim, civ: Dictionary, era: int) -> void:
+	var offered := offers(sim, civ, era)
+	if offered.is_empty(): return
+	if sim.player_sp >= 0 and civ.get("sp", -1) == sim.player_sp and int(civ.get("vassal_of", -1)) < 0:
+		civ["offer"] = offered; civ["offer_t"] = sim.tick          # the player's people waits for a choice (see step())
+		return
+	var best: String = offered[0]; var bv := -99.0
+	for id in offered:
+		var v := appeal(civ, id) + sim.rng.randf() * 0.08
+		if v > bv: bv = v; best = id
+	adopt(sim, civ, best)
+
+## An unchosen offer resolves itself after 200 ticks (the elders choose).
+static func step(sim: EcoSim, civ: Dictionary) -> void:
+	var off: Array = civ.get("offer", [])
+	if off.is_empty() or sim.tick - int(civ.get("offer_t", 0)) < 200: return
+	var best: String = off[0]; var bv := -99.0
+	for id in off:
+		var v := appeal(civ, id)
+		if v > bv: bv = v; best = id
+	adopt(sim, civ, best)
+
+static func bonus(civ: Dictionary, key: String) -> float:
+	var v := 0.0
+	for id in civ.get("doctrines", []): v += float(POOL[id]["bonus"].get(key, 0.0))
+	return v
+
+## Functions the doctrines lean the people's inventors toward.
+static func fn_lean(civ: Dictionary) -> Array:
+	var out: Array = []
+	for id in civ.get("doctrines", []): out.append_array(POOL[id]["fn"])
+	return out
+
+## The player's people: the strongest living culture of the player's species (by age reached).
+static func players_civ(sim: EcoSim, sp: int) -> Dictionary:
+	var mine: Dictionary = {}
+	for c in sim.civs:
+		if c["sp"] == sp and c["collapsed"] < 0 and (mine.is_empty() or c["era"] > mine["era"]): mine = c
+	return mine

@@ -88,6 +88,13 @@ func _draw() -> void:
 		lines2.append(mtxt)
 		lines2.append("Seeks %s · %s route" % [mine.get("ambition", "?"), mine.get("path", "?")])
 		lines2.append(Civ.orbit_blocker_text(sim, mine))
+		var off: Array = mine.get("offer", [])
+		if not off.is_empty():
+			var parts: Array = []
+			for i in off.size(): parts.append("[%d] %s" % [i + 1, Doctrine.POOL[off[i]]["name"]])
+			lines2.append("Choose a doctrine: " + "  ".join(parts))
+		var held: Array = mine.get("doctrines", [])
+		if not held.is_empty(): lines2.append("Doctrines: " + ", ".join(held.map(func(i): return Doctrine.POOL[i]["name"])))
 	if sim.hegemon >= 0:
 		var h: Dictionary = sim.civs[sim.hegemon]
 		lines2.append("Ruler of the world: %s" % h["name"])

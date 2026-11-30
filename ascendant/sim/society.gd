@@ -108,7 +108,7 @@ static func bonus(civ: Dictionary, key: String) -> float:
 	var lad: Array = p["ladder"]
 	for i in mini(era, lad.size()):
 		if lad[i][1] == key: v += float(lad[i][2])
-	return v
+	return v + Doctrine.bonus(civ, key)
 
 static func innovation_for_era(civ: Dictionary, era: int) -> String:
 	var lad: Array = profile(civ)["ladder"]
