@@ -402,8 +402,10 @@ static func _build(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	var shelters := _count(civ, "shelter")
 	var need := ""
 	var per_region := float(civ["structures"].size()) / maxf(civ["regions"].size(), 1)
-	if per_region >= MAX_PER_REGION + 4 * civ["era"] or civ["structures"].size() >= 160 + 40 * civ["era"]: return          # settlements fill their land; growth must come from expansion or tech
-	if shelters * SHELTER_CAP * (1.0 + 0.12 * civ["know"].size()) * (1.0 + 0.4 * civ["era"]) < pop: need = "shelter"
+	var force_port: bool = int(civ["era"]) >= 5 and civ["know"].has("launcher") and _count(civ, "port") < 1      # a people that can launch builds its spaceport whatever else is crowded
+	if not force_port and (per_region >= MAX_PER_REGION + 4 * civ["era"] or civ["structures"].size() >= 160 + 40 * civ["era"]): return          # settlements fill their land; growth must come from expansion or tech
+	if force_port: need = "port"
+	elif shelters * SHELTER_CAP * (1.0 + 0.12 * civ["know"].size()) * (1.0 + 0.4 * civ["era"]) < pop: need = "shelter"
 	elif _count(civ, "store") < maxi(1, shelters / 3): need = "store"
 	elif (fedm < 0.8 or _count(civ, "farm") < shelters / 4) and caps["cultivate"] > 0.28: need = "farm"
 	elif caps["water"] > 0.4 and _count(civ, "water_work") < 1 and shelters >= 3: need = "water_work"
@@ -806,7 +808,7 @@ static func update_dominion(sim: EcoSim) -> void:
 	var ranked: Array = by_id.values()
 	ranked.sort_custom(func(a, b): return a["power"] > b["power"])
 	for i in ranked.size(): ranked[i]["power_rank"] = i + 1
-	sim.power_leaders = maxi(3, int(ceil(0.15 * ranked.size())))
+	sim.power_leaders = maxi(3, int(ceil(0.25 * ranked.size())))
 	# current hegemon still qualifies?
 	if sim.hegemon >= 0:
 		var h: Dictionary = sim.civs[sim.hegemon]
@@ -854,7 +856,7 @@ static func _unrest_step(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	var w: float = float(civ.get("wealth", 0.0)); var nreg: int = civ["regions"].size()
 	if u > 0.3 and w > 20.0 + 1.5 * nreg:
 		civ["wealth"] = w - 1.2 * nreg
-		u -= 0.03
+		u -= 0.03 * (1.0 + 0.3 * float(civ["era"]))      # courts, police and bureaucracy grow with the age
 	civ["unrest"] = clampf(u, 0.0, 2.0)
 	if civ["unrest"] >= 1.5 and civ["regions"].size() >= 4 and sim.tick - int(civ.get("last_schism", -999)) > 120 and sim.rng.randf() < 0.05:
 		# the world has room for only so many peoples, but an empire stretched to twice what its governance can hold breaks regardless
