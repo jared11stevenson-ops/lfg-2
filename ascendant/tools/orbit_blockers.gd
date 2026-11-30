@@ -17,4 +17,6 @@ func _init() -> void:
 		var key: String = txt.split(":")[0] + ":" + txt.substr(txt.find(":") + 1, 20)
 		counts[key] = int(counts.get(key, 0)) + 1
 	print("blockers ", counts)
+	for e in sim.history + sim.events:
+		if e["type"] == "space": print("  t%d %s" % [e["tick"], e["text"]])
 	quit()

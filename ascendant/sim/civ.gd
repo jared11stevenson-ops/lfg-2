@@ -744,10 +744,10 @@ static func _ambition_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float
 	for k in civ["rel"]: if float(civ["rel"][k]) < -0.5: hostile += 1
 	civ["income"] = prod * (1.0 if fedm > 0.5 else 0.3)
 	# upkeep is a share of what the realm earns: works and a wide realm eat into it, rivalries and war footing eat more (so wealth cannot pile up without bound)
-	var upkeep: float = prod * clampf(0.30 + 0.0015 * float(civ["structures"].size()) + 0.01 * float(civ["regions"].size()) + 0.08 * float(mini(hostile, 4)), 0.3, 1.15) + 0.0012 * float(civ["structures"].size())
+	var upkeep: float = prod * clampf(0.30 + 0.0008 * float(civ["structures"].size()) + 0.006 * float(civ["regions"].size()) + 0.06 * float(mini(hostile, 4)), 0.3, 0.85) + 0.0006 * float(civ["structures"].size())
 	civ["upkeep"] = upkeep
 	civ["wealth"] = maxf(civ["wealth"] - upkeep, -60.0)
-	if civ["wealth"] < 0.0: civ["unrest"] = clampf(civ["unrest"] + 0.004, 0.0, 2.0)
+	if civ["wealth"] < 0.0: civ["unrest"] = clampf(civ["unrest"] + 0.002, 0.0, 2.0)
 	# vassals pay tribute; a vassal is freed when its overlord falls
 	var ov: int = civ["vassal_of"]
 	if ov >= 0:

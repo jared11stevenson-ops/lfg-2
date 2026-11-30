@@ -224,7 +224,7 @@ func test_upkeep_drains_wealth_and_debt_breeds_unrest() -> void:
 	for k in 100: civ["structures"].append({"kind": "store", "region": br, "state": "alive"})
 	var u0: float = civ["unrest"]
 	Civ._ambition_step(sim, civ, 0.0, 1.0)          # no population => no income, only costs
-	check(civ["wealth"] < -10.0 and civ["upkeep"] > 0.1, "standing works cost upkeep (%.2f)" % civ["upkeep"])
+	check(civ["wealth"] < -10.0 and civ["upkeep"] > 0.05, "standing works cost upkeep (%.2f)" % civ["upkeep"])
 	check(civ["unrest"] > u0, "a state in debt grows restless")
 	civ["wealth"] = -500.0
 	Civ._ambition_step(sim, civ, 0.0, 1.0)
