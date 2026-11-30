@@ -83,6 +83,7 @@ func _launch(s: EcoSim, arch: String) -> void:
 	add_child(play)
 	play.start_from_sim(s, arch)
 	play.chronicle.append("The world is %d years old. Your line begins." % (s.tick / 4))
+	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
 	SaveGame.write("autosave", play)
 
@@ -92,6 +93,7 @@ func _on_continue(slot: String) -> void:
 	_clear()
 	play = PlayScene.new(); add_child(play)
 	play.load_game(d)
+	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
 
 func _unhandled_key_input(ev: InputEvent) -> void:
@@ -114,3 +116,16 @@ func _pause_action(id: String) -> void:
 		"resume": paused = false; get_tree().paused = false; _close_pause()
 		"save": SaveGame.write("autosave", play); play.chronicle.append("World saved.")
 		"title": paused = false; get_tree().paused = false; SaveGame.write("autosave", play); _show_title()
+
+var end_ui: Control
+func _on_run_event(res: Dictionary, sc: Dictionary) -> void:
+	if end_ui or not layer: return
+	end_ui = EndScreen.new(); end_ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	(end_ui as EndScreen).setup(res, sc)
+	(end_ui as EndScreen).action.connect(_end_action)
+	layer.add_child(end_ui)
+	get_tree().paused = true
+func _end_action(id: String) -> void:
+	if end_ui: end_ui.queue_free(); end_ui = null
+	get_tree().paused = false
+	if id == "title": SaveGame.write("autosave", play); _show_title()

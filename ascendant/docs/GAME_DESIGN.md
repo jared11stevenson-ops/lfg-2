@@ -1,0 +1,62 @@
+# ASCENDANT: game design (north star)
+
+One sentence: **be one animal in a mortal bloodline, become the founder of a people, and lead it from foraging to the stars before a rival species gets there first.**
+
+The simulation (ecosystem, 24 kinds of societies, doctrines, wonders, power ranks) is the engine. This document defines the *game* on top of it. Everything we build from here on serves the loop below.
+
+## 1. Player fantasy
+- You are not a god looking at charts. You are a particular animal with a name, a body and a family. When you die, your heir carries on (permadeath, bloodline).
+- Your choices shape a people: what it eats, builds, believes, invents and fights over. Its body (wings, claws, tails, no hands) decides what it can do. Rival species with different bodies race you.
+- The ending is yours to earn: reach orbit, transcend, rule the world, or leave a legacy that outlives you.
+
+## 2. The loop (three nested loops)
+**Moment (seconds): the creature.** Move, forage, hunt, flee, craft, mate. Abilities per species. Every action has feedback (sound, particles, numbers).
+**Generation (minutes): the bloodline.** Raise heirs, pass traits (visible, steerable), meet other animals, found or join a culture. Death is a scene, not a game over: pick an heir.
+**Age (tens of minutes): the people.** Each new age offers a *doctrine* choice (keys 1-3). Pick a wonder goal, decide on war/trade/treaties, manage unrest and wealth, push the space programme. Rival peoples act; the world reacts (plague, drought, shocks).
+
+## 3. Modes and win conditions
+| Mode | What | Ends when |
+|---|---|---|
+| Origins | random world, you start as a chosen species | you win, your bloodline ends, or you quit |
+| Seven Peoples | seven random species awake at once on equal terms (you lead one) | first to orbit, or tick cap |
+| Head Start | one species wakes early, the others later | as Origins |
+Win routes (each shown on the HUD as a checklist): **Orbit first**, **Transcend**, **World hegemon**, **Legacy score** (wonders, inventions, years, heirs, species saved). A run always ends with a summary card and a legacy score.
+
+## 4. Screens and flow (every one must exist, look finished, and work with keyboard and mouse)
+1. Title: New Game, Continue, Settings, Quit. Music, animated backdrop.
+2. New Game: mode, species picker (shows body, strengths, weaknesses, society), seed, difficulty.
+3. Tutorial/onboarding: first 10 minutes teach move, forage, craft, mate, heir, found culture, doctrine, wonder.
+4. In-game HUD: vitals, objective tracker, people panel (age, orbit blocker, doctrines, wonders), alerts feed (events), minimap/world map.
+5. Panels: tech/invention book, doctrine chooser, wonder race, diplomacy, trait evolution, chronicle.
+6. Death/heir screen, end-of-run summary with legacy score, pause/settings, save/load.
+
+## 5. AAA checklist (a change is not done until it meets the relevant lines)
+- **Stable**: no script errors in tests or on a 30-minute headless soak; saves load; no memory growth.
+- **Performance**: 60 fps target on mid hardware in play; sim slices within budget (2.5 ms/frame); loading under 10 s.
+- **Feel**: every input has visual + audio feedback; hit-stop, screen shake, particles, animation blends; no dead UI moments.
+- **Clarity**: a new player knows what to do next at all times (objective tracker + contextual hints); every number has a tooltip.
+- **Readability**: UI scales, readable fonts, colourblind-safe palette, rebindable keys, subtitles for audio cues.
+- **Art**: consistent painterly look (docs/ART_CONSTITUTION.md); no 3D model ships without the independent Keeper's approval (subagents only); species are visually distinct.
+- **Audio**: music layers by age and danger, per-species sounds, mix levels set.
+- **Content depth**: every species has its own doctrines, wonders styles, tools, abilities; no two species play the same.
+- **Balance**: measured across many seeds (orbit timing 1,300-1,500 ticks for the leader; no species permanently stuck; no single people hoarding the world).
+- **Honesty**: every claim in docs is backed by a test, a measurement or a screenshot that was actually looked at.
+
+## 6. Milestones (status table; update as you go)
+| # | Milestone | Status |
+|---|---|---|
+| M0 | Simulation engine: ecosystem, civs, doctrines, wonders, space race | done (engine) |
+| M1 | **Playable loop**: title -> new game -> play -> objective tracker -> end-of-run summary -> legacy score; clear HUD for people/doctrine/wonders | in progress: objective tracker (13 objectives), run-end detection (orbit first / rival first / transcend / extinct), legacy score + end card DONE and screenshot-verified; wonder-race and doctrine panels, new-game mode picker still todo |
+| M2 | **Onboarding**: scripted first-ten-minutes tutorial with hints and a goal chain | todo |
+| M3 | Death/heir flow polished + bloodline traits visible and steerable | todo |
+| M4 | Diplomacy, trade, first contact (treaties, embargoes, espionage) as player actions | todo |
+| M5 | Species depth: unique abilities, doctrines, wonder looks per species; Seven Peoples as a mode | todo |
+| M6 | Audio: music layers, per-species SFX, mix | todo |
+| M7 | Polish: juice, accessibility, settings, save/load robustness, perf pass | todo |
+| M8 | 3D: Keeper-approved models in play, camera, lineup evidence | todo (0/18 approved) |
+| M9 | Balance + soak across 20 seeds; final QA; handover | todo |
+
+## 7. Rules of work
+- Build vertically: each milestone ends with something a person can *play*, verified by a screenshot or scripted playthrough that was looked at.
+- The unrelated LFG game at the repo root is never touched.
+- Log every session in docs/plans/GAME_LOG.md (planned, done, measured, broken, next).

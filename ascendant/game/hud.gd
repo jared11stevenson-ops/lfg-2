@@ -108,6 +108,18 @@ func _draw() -> void:
 		_panel(cr2, 0.85)
 		for i in lines2.size():
 			draw_string(f, cr2.position + Vector2(12, 20 + i * 17), lines2[i], HORIZONTAL_ALIGNMENT_LEFT, 214, 12, INK.lightened(0.1))
+	# objective tracker: what to do next (the first unfinished objectives), with a done count
+	if play.player_sp >= 0 and not play.backdrop:
+		var objs: Array = Legacy.objectives(sim, play.player_sp, play.generation)
+		var todo: Array = []; var done := 0
+		for ob in objs:
+			if ob["done"]: done += 1
+			elif todo.size() < 3: todo.append(ob["text"])
+		var orr := Rect2(14, 150, 300, 30 + todo.size() * 19)
+		_panel(orr, 0.82)
+		draw_string(f, orr.position + Vector2(12, 21), "Objectives  %d/%d" % [done, objs.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.RUST)
+		for i in todo.size():
+			draw_string(f, orr.position + Vector2(12, 41 + i * 19), "• " + str(todo[i]), HORIZONTAL_ALIGNMENT_LEFT, 280, 12, INK)
 	# teaching hint
 	if play.current_hint != "" and is_instance_valid(p):
 		var hr := Rect2(size.x * 0.5 - 330, size.y - 148, 660, 44)

@@ -37,6 +37,10 @@ var items: Array = []        # Items owned by the bloodline (see core/item.gd)
 var sfx: Synth.Bank
 var props: PropLayer
 var structs: StructureLayer
+signal run_event(result: Dictionary, score: Dictionary)
+var run_seen: Dictionary = {}
+var run_t := 0.0
+var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
 
 func start_new(seed_: int, arch_id: String, history_ticks: int = 120) -> void:
 	var s := EcoSim.new()
@@ -186,6 +190,16 @@ func _become(c: Critter, new_line: bool = false) -> void:
 func _process(dt: float) -> void:
 	if not sim: return
 	_sync_player_species()
+	if not backdrop and is_instance_valid(player):
+		player_sp = player.sp
+	if not backdrop and player_sp >= 0:
+		run_t += dt
+		if run_t > 2.0:
+			run_t = 0.0
+			var res := Legacy.check_end(sim, player_sp, run_seen)
+			if not res.is_empty():
+				chronicle.append(str(res["title"]).capitalize() + ": " + str(res["text"]))
+				run_event.emit(res, Legacy.score(sim, player_sp, generation))
 	if sfx and is_instance_valid(player):
 		var wet := 1.0 if world.is_water(player.position) else 0.0
 		sfx.set_beds(0.35, 0.1 + 0.4 * wet)
