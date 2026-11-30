@@ -40,6 +40,8 @@ var structs: StructureLayer
 signal run_event(result: Dictionary, score: Dictionary)
 var run_seen: Dictionary = {}
 var run_t := 0.0
+const SPEEDS := [1, 2, 4, 8, 16, 32, 64]      # world-time multipliers ([ and ] change them): at 1x a season lasts 45 s, which would make a whole civilisation take hours
+var speed_idx := 0
 var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
 var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
 
@@ -212,12 +214,12 @@ func _process(dt: float) -> void:
 		_spawn_around(false)
 	season_t += dt
 	_hint_tick(dt)
-	if season_t >= (SEASON_SECONDS if not backdrop else 9.0) and not sim.stepping:
+	if season_t >= (SEASON_SECONDS / float(SPEEDS[speed_idx]) if not backdrop else 9.0) and not sim.stepping:
 		season_t = 0.0
 		sim.step_begin()
 	if sim.stepping:
 		# advance the world a few milliseconds per frame so no frame ever pays for a whole tick
-		if sim.step_slice(SIM_SLICE_USEC): _chronicle_new_events()
+		if sim.step_slice(sim_slice_usec()): _chronicle_new_events()
 	if is_instance_valid(player):
 		cam.position = player.position
 		if autoplay_input: _player_input(dt)
@@ -236,7 +238,9 @@ func _hint_tick(dt: float) -> void:
 		hint_age += 1.0
 		if hint_age < 14.0: return
 		hint_age = 0.0; current_hint = ""; return
+	play_seconds += 1.0
 	var mh := Hints.people(sim, player.sp, acted, hints_done)
+	if mh.is_empty(): mh = Hints.speed(acted, hints_done, play_seconds)
 	if not mh.is_empty():
 		current_hint = mh[1]; hints_done[mh[0]] = 1; hint_key = mh[0]; hint_age = 0.0
 		return
@@ -259,6 +263,7 @@ func _hint_tick(dt: float) -> void:
 			return
 
 var hint_key := ""
+var play_seconds := 0.0
 var hint_age := 0.0
 func note_action(k: String) -> void:
 	acted[k] = true
@@ -312,6 +317,15 @@ func _player_input(dt: float) -> void:
 		else: p._graze(dt)
 		p.move_dir *= 0.2
 
+## Faster world time needs a bigger share of each frame for the simulation (frame rate dips a little at the top speeds; the creature stays playable).
+func sim_slice_usec() -> int:
+	return SIM_SLICE_USEC * mini(int(SPEEDS[speed_idx]), 8) if not backdrop else SIM_SLICE_USEC
+
+func change_speed(d: int) -> void:
+	speed_idx = clampi(speed_idx + d, 0, SPEEDS.size() - 1)
+	note_action("speed")
+	chronicle.append("World time x%d." % int(SPEEDS[speed_idx]))
+
 func _sync_player_species() -> void:
 	if is_instance_valid(player): sim.player_sp = player.sp
 
@@ -327,6 +341,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_R: note_action("mate"); try_mate(player)
 		KEY_TAB: observer = not observer
 		KEY_P: show_people = not show_people; note_action("people")
+		KEY_BRACKETRIGHT, KEY_EQUAL, KEY_KP_ADD: change_speed(1)
+		KEY_BRACKETLEFT, KEY_MINUS, KEY_KP_SUBTRACT: change_speed(-1)
 		KEY_C: _toggle_craft("craft")
 		KEY_I: _toggle_craft("items")
 		KEY_F: _secrete(player)

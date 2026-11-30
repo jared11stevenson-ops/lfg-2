@@ -1,5 +1,12 @@
 # Game build log (newest first)
 
+## 2026-11-30 23:50 UTC (session 4)
+- Plan: soak the real game scene in a scenario run; fix what it shows.
+- Finding (important): the world advances ONE TICK PER 45 REAL SECONDS (SEASON_SECONDS). The simulation's civilisation arc (first orbit ~tick 1,300) would take about 12 hours of play: the doctrine/wonder/space layers were unreachable. The headless soak (tools/soak.gd) showed 1 tick per 500 frames.
+- Done: world-time speed control: keys [ and ] (also - and =) cycle 1/2/4/8/16/32/64x; season length = 45 s / speed; the simulation slice grows with speed (capped at 8x budget to protect frame rate); HUD "Time xN [ ] to change"; a one-time hint after 90 s of play. Tests (4750 pass) for the hint and the budget. Screenshot looked at (HUD line placement fine).
+- Expected pacing (calculation, NOT measured in a windowed run): timer limits ticks to speed/45 per second (8x ~0.18, 64x ~1.4 ticks/s); the sim costs roughly 0.3 s CPU per tick mid-game, so 64x is about CPU-limited; first orbit would take roughly 15-20 minutes at 64x. Needs a real windowed measurement.
+- Next: measure real ticks/second at each speed; auto-pause or slow on important events (doctrine offer, rival orbit); tutorial goal chain; death/heir polish.
+
 ## 2026-11-30 22:50 UTC (session 3)
 - Plan: bridge the tutorial to the new people layer (doctrines, wonders, orbit).
 - Done: core/hints.gd (priority: doctrine offer > learn P > wonder goal > orbit goal; offers re-announced per offer), multi-line hint panel, right-hand panel clipped with an ellipsis, short "Doctrine choice waiting: keys 1-3" line; tests/test_hints.gd (4743+ tests pass). Screenshot looked at twice: the first showed the hint text cut off ("Tide-T...") and a clipped right panel, both fixed.

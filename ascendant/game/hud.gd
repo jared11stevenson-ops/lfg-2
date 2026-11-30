@@ -135,6 +135,8 @@ func _draw() -> void:
 	if play.show_people: _draw_people_panel(f)
 	elif play.player_sp >= 0 and not play.backdrop:
 		draw_string(f, Vector2(size.x - 250, size.y - 18), "P  your people", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+	if not play.backdrop:
+		draw_string(f, Vector2(size.x - 250, size.y - 36), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
 		draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
 

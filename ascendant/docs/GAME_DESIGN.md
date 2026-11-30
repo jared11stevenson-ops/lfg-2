@@ -52,7 +52,7 @@ Win routes (each shown on the HUD as a checklist): **Orbit first**, **Transcend*
 | M4 | Diplomacy, trade, first contact (treaties, embargoes, espionage) as player actions | todo |
 | M5 | Species depth: unique abilities, doctrines, wonder looks per species; Seven Peoples as a mode | todo |
 | M6 | Audio: music layers, per-species SFX, mix | todo |
-| M7 | Polish: juice, accessibility, settings, save/load robustness, perf pass | todo |
+| M7 | Polish (time speed [ ] 1x-64x DONE): juice, accessibility, settings, save/load robustness, perf pass | todo |
 | M8 | 3D: Keeper-approved models in play, camera, lineup evidence | todo (0/18 approved) |
 | M9 | Balance + soak across 20 seeds; final QA; handover | todo |
 

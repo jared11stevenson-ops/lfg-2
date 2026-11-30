@@ -2,6 +2,12 @@ class_name Hints
 extends RefCounted
 ## Teaching hints for the people layer (the creature-level hints live in PlayScene). Returns [key, text] for the single most useful unseen hint, or [].
 ## `done` maps hint key -> times shown/learned; pending doctrine offers are re-shown for every new offer (key includes the offer tick).
+## A hint about world time, shown once after the player has moved for a while: civilisations take years, so offer the speed keys.
+static func speed(acted: Dictionary, done: Dictionary, play_seconds: float) -> Array:
+	if play_seconds > 90.0 and not acted.has("speed") and not done.has("speed"):
+		return ["speed", "Civilisations take years to rise: press ] to speed up world time ([ slows it)"]
+	return []
+
 static func people(sim: EcoSim, sp: int, acted: Dictionary, done: Dictionary) -> Array:
 	var mine := Doctrine.players_civ(sim, sp)
 	if mine.is_empty(): return []

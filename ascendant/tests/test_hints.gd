@@ -30,3 +30,19 @@ func test_people_hints_come_in_priority_order_and_only_once() -> void:
 	civ["offer"] = []; civ["era"] = 5
 	check(Hints.people(sim, sp, acted, done)[0] == "orbit_goal", "at the orbital age the sky goal is explained")
 	check(Hints.people(sim, 9999, acted, done).is_empty(), "a species with no people gets no people hints")
+
+func test_speed_hint_appears_late_and_once() -> void:
+	check(Hints.speed({}, {}, 30.0).is_empty(), "not at the start")
+	check(Hints.speed({}, {}, 120.0)[0] == "speed", "after a while the speed keys are offered")
+	check(Hints.speed({"speed": true}, {}, 120.0).is_empty(), "never to a player who already used them")
+	check(Hints.speed({}, {"speed": 1}, 400.0).is_empty(), "and only once")
+
+func test_speed_levels_scale_the_season_and_the_simulation_budget() -> void:
+	var ps := PlayScene.new()
+	ps.speed_idx = 0
+	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC, "1x uses the base budget")
+	ps.speed_idx = 3
+	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC * 8, "8x gets eight times the budget")
+	ps.speed_idx = 6
+	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC * 8, "64x is capped at the 8x budget to protect the frame rate")
+	ps.free()

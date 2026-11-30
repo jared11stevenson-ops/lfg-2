@@ -12,7 +12,7 @@ func _initialize():
 	var civ := Civ.found(sim, best, br)
 	civ["era"] = 2; ps.acted["move"] = true; ps.hints_done["people"] = 1
 	civ["offer"] = Doctrine.offers(sim, civ, 2); civ["offer_t"] = sim.tick
-	ps.hint_t = 0.0; ps.current_hint = ""
+	ps.hint_t = 0.0; ps.current_hint = ""; ps.speed_idx = 3
 	var t := 0.0
 	while t < 3.0:
 		await process_frame
