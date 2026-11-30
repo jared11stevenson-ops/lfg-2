@@ -59,3 +59,8 @@ Open: calibration results at 1500 ticks, Keeper verdicts, per-society fairness, 
 Planned/built since the last report: power-rank gate and staged, funded space programme; upkeep scaled to income with debt; prerequisite tech graph (first slice); era-transition crises; wealth-funded unrest relief; HUD "Orbit: ..." blocker line; tools/orbit_blockers.gd.
 Measured (civ_curve / orbit_blockers, final code except where noted): first orbit seed 21 tick 1621, seed 22 tick 2129, seed 23 not reached by tick 1600 but 4+ leading powers mid-programme (11-69%). Orbiters at end of run: 1-2 (was 29-37 before the gate). Earlier version of the gate showed every top-ranked civ pinned at unrest 2.0, fixed by wealth-funded order.
 Open: Civ-7-depth tech tree (40-60 techs per branch, species-specific), tech loss/diffusion, trade embargoes and resource choke points, per-species ambition variety, Keeper 3D remediation (0/18 approved), silent death of very long runs, no seed-23 orbit confirmation beyond tick 1600.
+
+## 2026-11-30 depth work (user-directed)
+- Doctrines landed (sim/doctrine.gd, tests/test_doctrine.gd; 4678 tests pass). civ_curve seed 21: first orbit tick 1327 (target 1300-1500) with doctrines active.
+- seven7 run was killed (out of memory) while tests ran in parallel; do not run tests and long runs together. Rerun pending.
+- Roadmap: docs/plans/DEPTH_ROADMAP.md (next: wonders).
