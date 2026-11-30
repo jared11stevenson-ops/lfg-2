@@ -1,5 +1,11 @@
 # Game build log (newest first)
 
+## 2026-11-30 21:50 UTC (session 2)
+- Plan: new-game mode picker; make the three modes real (Scenario).
+- Done: core/scenario.gd (origins / head_start / seven: seven distinct species incl. the player's, equal start, nobody else wakes), mode cards on the New World screen, main.gd passes the mode through generation to launch; tests/test_scenario.gd (4735 tests pass). Screenshot looked at: the first one showed a pre-existing bug (24-species grid overflowed 720p and overlapped the history cards and Back), fixed with a scrolling grid (wheel); reshot, clean.
+- Not verified: a full real run launched in Seven Peoples mode (only the founding logic is tested); wheel scrolling by hand.
+- Next: tutorial goal chain (M2): scripted first-ten-minutes with hints toward found/doctrine/wonder.
+
 ## 2026-11-30 20:50 UTC (session 1)
 - Plan: make the new depth systems visible: a P "people" panel; keep the zip build reproducible.
 - Done: P panel in the HUD (era + progress bar, route(s), power rank/wealth/unrest, orbit blocker, doctrines held and the 1-3 offer, status of all 13 wonders: held by whom / your goal with points / missing craft / age); opaque backdrop fix after the first screenshot showed text bleeding through; tools/make_zip.sh; tools/people_shot.gd. 4726 tests pass. Screenshot captures/people_panel.png looked at.

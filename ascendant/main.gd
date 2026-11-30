@@ -7,6 +7,7 @@ var play: PlayScene
 var gen_sim: EcoSim
 var gen_target := 0
 var gen_arch := ""
+var gen_mode := "origins"
 var paused := false
 var pause_btns: Array = []
 var pause_mode := false
@@ -45,9 +46,9 @@ func _show_title() -> void:
 	title.start_new.connect(_on_start_new); title.start_continue.connect(_on_continue); title.quit_game.connect(func(): get_tree().quit())
 	layer.add_child(title)
 
-func _on_start_new(seed_: int, arch: String, ticks: int) -> void:
+func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "origins") -> void:
 	gen_sim = EcoSim.new(); gen_sim.generate(seed_)
-	gen_target = ticks; gen_arch = arch
+	gen_target = ticks; gen_arch = arch; gen_mode = game_mode
 	title.mode = "generating"; title.btns.clear(); title.gen_progress = 0.0; title.gen_lines = ["Seed %d — the first animals stir." % seed_]
 	for c in title.cards: c.visible = false
 
@@ -65,7 +66,7 @@ func _process(dt: float) -> void:
 		title.gen_progress = float(gen_sim.tick) / gen_target
 		if gen_sim.tick >= gen_target and not gen_sim.stepping:
 			var s := gen_sim; gen_sim = null
-			_launch(s, gen_arch)
+			_launch(s, gen_arch, gen_mode)
 	if play and not title and not paused and is_instance_valid(play.player):
 		autosave_t += dt
 		if autosave_t > 90.0:
@@ -77,12 +78,14 @@ func _begin_play_fresh(seed_: int, arch: String, ticks: int) -> void:
 	for i in ticks: s.step()
 	_launch(s, arch)
 
-func _launch(s: EcoSim, arch: String) -> void:
+func _launch(s: EcoSim, arch: String, game_mode: String = "origins") -> void:
 	_clear()
+	var awakened := Scenario.apply(s, game_mode, arch)
 	play = PlayScene.new()
 	add_child(play)
 	play.start_from_sim(s, arch)
 	play.chronicle.append("The world is %d years old. Your line begins." % (s.tick / 4))
+	if not awakened.is_empty(): play.chronicle.append("%s: %d peoples awake." % [game_mode.capitalize().replace("_", " "), awakened.size()])
 	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
 	SaveGame.write("autosave", play)

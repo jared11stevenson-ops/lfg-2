@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Control
 ## Title, world creation (seed, founding species, history depth), generation progress, settings, load.
-signal start_new(seed_: int, arch: String, ticks: int)
+signal start_new(seed_: int, arch: String, ticks: int, game_mode: String)
 signal start_continue(slot: String)
 signal quit_game
 var mode := "title"          # title | new | settings | generating
@@ -10,6 +10,8 @@ var t := 0.0
 var seed_text := "1"
 var arch_idx := 0
 var depth_idx := 1
+var mode_idx := 0
+var scroll_row := 0           # first visible row of the species grid (mouse wheel / PageUp/Down)
 const DEPTHS := [["Young world", 120, "30 years of history"], ["Mature world", 320, "80 years of history"], ["Ancient world", 800, "200 years of history"]]
 var cards: Array = []        # CreatureNodes for species selection
 var typing := false
@@ -68,6 +70,9 @@ func _process(dt: float) -> void:
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventMouseMotion:
 		for b in btns: b.hover = b.rect.has_point(ev.position)
+	elif ev is InputEventMouseButton and ev.pressed and mode == "new" and (ev.button_index == MOUSE_BUTTON_WHEEL_DOWN or ev.button_index == MOUSE_BUTTON_WHEEL_UP):
+		scroll_row += 1 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		scroll_row = maxi(scroll_row, 0)
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		var hit := false
 		for b in btns:
@@ -79,6 +84,7 @@ func _input(ev: InputEvent) -> void:
 				if card_rects[i].has_point(ev.position): arch_idx = i
 			for i in 3:
 				if Rect2(60 + i * 200, size.y - 170, 190, 60).has_point(ev.position): depth_idx = i
+				if Rect2(560 + i * 230, 112, 220, 50).has_point(ev.position): mode_idx = i
 		elif mode == "settings":
 			_settings_click(ev.position)
 	elif ev is InputEventKey and ev.pressed and mode == "new" and typing:
@@ -96,7 +102,7 @@ func _press(id: String) -> void:
 		"rand": seed_text = str(rng.randi() % 1000000)
 		"begin":
 			var s := int(seed_text) if seed_text != "" else 1
-			start_new.emit(s, Archetypes.LIST[arch_idx]["id"], DEPTHS[depth_idx][1])
+			start_new.emit(s, Archetypes.LIST[arch_idx]["id"], DEPTHS[depth_idx][1], Scenario.MODES[mode_idx][0])
 
 func _settings_click(p: Vector2) -> void:
 	var x0 := size.x * 0.5 - 200.0
@@ -141,12 +147,23 @@ func _draw_new(sz: Vector2) -> void:
 	seed_rect = Rect2(60, 118, 360, 38)
 	draw_rect(seed_rect, UiKit.PARCH); draw_rect(seed_rect, UiKit.INK if not typing else UiKit.RUST, false, 2.5)
 	UiKit.text_c(self, seed_text + ("|" if typing and int(t * 2) % 2 == 0 else ""), Vector2(72, 145), 22, UiKit.INK)
+	for m in 3:
+		var mr := Rect2(560 + m * 230, 112, 220, 50)
+		UiKit.panel(self, mr, 0.97 if m == mode_idx else 0.7)
+		if m == mode_idx: draw_rect(mr.grow(3), UiKit.RUST, false, 3.0)
+		UiKit.text_c(self, Scenario.MODES[m][1], mr.position + Vector2(10, 22), 16, UiKit.INK, 200)
+		UiKit.text_c(self, Scenario.MODES[m][2], mr.position + Vector2(10, 40), 11, UiKit.INK.lightened(0.25), 205)
 	UiKit.text_c(self, "Choose the animal your bloodline begins as. Evolution decides everything after.", Vector2(60, 184), 16, Color(0.95, 0.9, 0.75))
 	card_rects.clear()
 	var i := 0
+	var rows_vis := _rows_visible()
+	var rows_total := (Archetypes.LIST.size() + 4) / 5
+	scroll_row = clampi(scroll_row, 0, maxi(rows_total - rows_vis, 0))
 	for a in Archetypes.LIST:
 		var col := i % 5; var row := i / 5
-		var r := Rect2(60 + col * 232, 200 + row * 128, 220, 118)
+		if row < scroll_row or row >= scroll_row + rows_vis:
+			card_rects.append(Rect2()); cards[i].visible = false; i += 1; continue
+		var r := Rect2(60 + col * 232, 200 + (row - scroll_row) * 128, 220, 118)
 		card_rects.append(r)
 		var sel := i == arch_idx
 		UiKit.panel(self, r, 0.97 if sel else 0.82)
@@ -159,12 +176,18 @@ func _draw_new(sz: Vector2) -> void:
 		UiKit.text_c(self, diet, r.position + Vector2(128, 76), 12, UiKit.INK.lightened(0.25), 88)
 		UiKit.text_c(self, _blurb(a), r.position + Vector2(12, 108), 12, UiKit.RUST.darkened(0.2), 200)
 		i += 1
+	var tot_rows := (Archetypes.LIST.size() + 4) / 5
+	if tot_rows > rows_vis:
+		UiKit.text_c(self, "Mouse wheel: more animals (%d-%d of %d)" % [scroll_row * 5 + 1, mini((scroll_row + rows_vis) * 5, Archetypes.LIST.size()), Archetypes.LIST.size()], Vector2(500, size.y - 60), 14, Color(0.95, 0.9, 0.75))
 	for d in 3:
 		var r := Rect2(60 + d * 200, size.y - 170, 190, 60)
 		UiKit.panel(self, r, 0.97 if d == depth_idx else 0.7)
 		if d == depth_idx: draw_rect(r.grow(3), UiKit.RUST, false, 3.0)
 		UiKit.text_c(self, DEPTHS[d][0], r.position + Vector2(10, 26), 16, UiKit.INK)
 		UiKit.text_c(self, DEPTHS[d][2], r.position + Vector2(10, 46), 12, UiKit.INK.lightened(0.25))
+
+func _rows_visible() -> int:
+	return maxi(1, int((size.y - 200.0 - 180.0) / 128.0))
 
 func _blurb(a: Dictionary) -> String:
 	var g: Dictionary = a["g"]
