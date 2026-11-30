@@ -40,6 +40,7 @@ var structs: StructureLayer
 signal run_event(result: Dictionary, score: Dictionary)
 var run_seen: Dictionary = {}
 var run_t := 0.0
+var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
 var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
 
 func start_new(seed_: int, arch_id: String, history_ticks: int = 120) -> void:
@@ -321,6 +322,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_X: note_action("ruin"); search_ruin(player)
 		KEY_R: note_action("mate"); try_mate(player)
 		KEY_TAB: observer = not observer
+		KEY_P: show_people = not show_people
 		KEY_C: _toggle_craft("craft")
 		KEY_I: _toggle_craft("items")
 		KEY_F: _secrete(player)

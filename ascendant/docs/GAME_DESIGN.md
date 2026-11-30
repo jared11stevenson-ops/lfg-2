@@ -46,7 +46,7 @@ Win routes (each shown on the HUD as a checklist): **Orbit first**, **Transcend*
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Simulation engine: ecosystem, civs, doctrines, wonders, space race | done (engine) |
-| M1 | **Playable loop**: title -> new game -> play -> objective tracker -> end-of-run summary -> legacy score; clear HUD for people/doctrine/wonders | in progress: objective tracker (13 objectives), run-end detection (orbit first / rival first / transcend / extinct), legacy score + end card DONE and screenshot-verified; wonder-race and doctrine panels, new-game mode picker still todo |
+| M1 | **Playable loop**: title -> new game -> play -> objective tracker -> end-of-run summary -> legacy score; clear HUD for people/doctrine/wonders | in progress: objective tracker (13 objectives), run-end detection (orbit first / rival first / transcend / extinct), legacy score + end card DONE and screenshot-verified; P people panel (age progress, doctrines held/offered, 13-wonder race) DONE and screenshot-verified; new-game mode picker still todo |
 | M2 | **Onboarding**: scripted first-ten-minutes tutorial with hints and a goal chain | todo |
 | M3 | Death/heir flow polished + bloodline traits visible and steerable | todo |
 | M4 | Diplomacy, trade, first contact (treaties, embargoes, espionage) as player actions | todo |

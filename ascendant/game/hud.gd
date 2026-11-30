@@ -2,6 +2,7 @@ class_name Hud
 extends Control
 ## Illuminated-manuscript HUD: parchment panels, ink outlines, gem bars.
 var play: PlayScene
+const ERA_BAR := Color(0.55, 0.4, 0.15)
 const PARCH := Color(0.93, 0.87, 0.72, 0.92)
 const INK := Color(0.16, 0.12, 0.2)
 const GOLD := Color(0.78, 0.6, 0.22)
@@ -132,5 +133,63 @@ func _draw() -> void:
 		_panel(cr, 0.8)
 		for i in lines.size():
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
+	if play.show_people: _draw_people_panel(f)
+	elif play.player_sp >= 0 and not play.backdrop:
+		draw_string(f, Vector2(size.x - 250, size.y - 18), "P  your people", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not is_instance_valid(p) and play.observer:
 		draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
+
+
+## P: everything about your people on one page: age and progress, doctrines held and on offer, wonders held, and the race for each wonder.
+func _draw_people_panel(f: Font) -> void:
+	var sim: EcoSim = play.sim
+	var mine := Doctrine.players_civ(sim, play.player_sp)
+	var pr := Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
+	_panel(pr, 0.97)
+	if mine.is_empty():
+		draw_string(f, pr.position + Vector2(24, 50), "Your species has no people yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
+		draw_string(f, pr.position + Vector2(24, 80), "Cultures awaken when minds, tools and numbers come together. Keep your line alive.", HORIZONTAL_ALIGNMENT_LEFT, 700, 14, INK.lightened(0.2))
+		return
+	var era: int = int(mine["era"])
+	draw_string(f, pr.position + Vector2(24, 44), "%s: %s age" % [mine["name"], Civ.ERA_NAMES[era]], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
+	draw_string(f, pr.position + Vector2(24, 66), "Seeks %s dominion by the %s road · power rank %s · wealth %d · unrest %.1f" % [mine["ambition"], " + ".join(mine.get("paths", [mine["path"]])), str(mine.get("power_rank", "-")), int(mine["wealth"]), float(mine["unrest"])], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	if era < Civ.ERA_NAMES.size() - 1:
+		var lo: float = Civ.ERA_XP[era]; var hi: float = Civ.ERA_XP[era + 1]
+		var frac := clampf((float(mine["xp"]) - lo) / maxf(hi - lo, 1.0), 0.0, 1.0)
+		draw_rect(Rect2(pr.position + Vector2(24, 78), Vector2(712, 10)), Color(0, 0, 0, 0.2))
+		draw_rect(Rect2(pr.position + Vector2(24, 78), Vector2(712 * frac, 10)), ERA_BAR)
+	draw_string(f, pr.position + Vector2(24, 112), Civ.orbit_blocker_text(sim, mine), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST)
+	# doctrines
+	var y := 140.0
+	draw_string(f, pr.position + Vector2(24, y), "Doctrines", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
+	var off: Array = mine.get("offer", [])
+	if not off.is_empty():
+		for i in off.size():
+			var d: Dictionary = Doctrine.POOL[off[i]]
+			draw_string(f, pr.position + Vector2(24, y), "[%d] %s: %s" % [i + 1, d["name"], d["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, Color(0.1, 0.35, 0.15)); y += 19
+	for id in mine.get("doctrines", []):
+		var d2: Dictionary = Doctrine.POOL[id]
+		draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [d2["name"], d2["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
+	if off.is_empty() and (mine.get("doctrines", []) as Array).is_empty():
+		draw_string(f, pr.position + Vector2(24, y), "None yet: a choice of three is offered at every new age.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
+	# wonder race
+	y += 12
+	draw_string(f, pr.position + Vector2(24, y), "The race for wonders", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
+	var goal: String = mine.get("wonder_goal", "")
+	for id in Wonders.CATALOG:
+		var w: Dictionary = Wonders.CATALOG[id]
+		var own := Wonders.owner(sim, id)
+		var status := ""; var col := INK
+		if own >= 0:
+			status = "held by %s" % ("YOU" if own == mine["id"] else sim.civs[own]["name"])
+			col = Color(0.1, 0.35, 0.15) if own == mine["id"] else INK.lightened(0.25)
+		elif id == goal: status = "your goal (%d/%d)" % [int(mine.get("wp", 0.0)), int(w["cost"] * (1.0 + 0.5 * (mine.get("wonders", []) as Array).size()))]; col = UiKit.RUST
+		elif not mine["know"].has(w["fn"]): status = "needs the %s craft" % w["fn"]
+		elif era < int(w["era"]): status = "opens in the %s age" % Civ.ERA_NAMES[int(w["era"])]
+		else: status = "available"
+		draw_string(f, pr.position + Vector2(24, y), "%s  (%s)" % [w["name"], ", ".join((w["bonus"] as Dictionary).keys().map(func(k): return "+%s %s" % [str(w["bonus"][k]), k]))], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, col)
+		draw_string(f, pr.position + Vector2(520, y), status, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, col)
+		y += 17
+	draw_string(f, pr.position + Vector2(24, pr.size.y - 14), "P close", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.3))

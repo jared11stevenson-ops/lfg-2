@@ -1,5 +1,11 @@
 # Game build log (newest first)
 
+## 2026-11-30 20:50 UTC (session 1)
+- Plan: make the new depth systems visible: a P "people" panel; keep the zip build reproducible.
+- Done: P panel in the HUD (era + progress bar, route(s), power rank/wealth/unrest, orbit blocker, doctrines held and the 1-3 offer, status of all 13 wonders: held by whom / your goal with points / missing craft / age); opaque backdrop fix after the first screenshot showed text bleeding through; tools/make_zip.sh; tools/people_shot.gd. 4726 tests pass. Screenshot captures/people_panel.png looked at.
+- Not verified: the panel in a real run (staged people only); key 1-3 chooser on a real offer.
+- Next: new-game mode picker (Origins / Seven Peoples / Head Start), tutorial goal chain (M2).
+
 ## 2026-11-30 19:50 UTC (session 0, set up by the lead dev)
 - Plan: re-frame ASCENDANT as a game (docs/GAME_DESIGN.md), schedule hourly build sessions until 2026-12-02 19:00 UTC, start M1.
 - Done: GAME_DESIGN.md (loop, modes, screens, AAA checklist, milestones); core/legacy.gd (objectives, run-end events, legacy score), ui/end_screen.gd, HUD objective tracker, play/main wiring; tests/test_legacy.gd (4726 tests pass); screenshots looked at: captures/hud_objectives.png (fixed an overlap with the vitals panel), captures/end_screen.png.
