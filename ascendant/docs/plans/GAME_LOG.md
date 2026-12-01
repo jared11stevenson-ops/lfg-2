@@ -2,6 +2,11 @@
 
 
 
+## Session 28: memetics explainability (EXPERIMENTAL)
+Plan: make spread traceable and trim the positive-sum lean.
+Done: per-norm provenance (cause + tick) in the P panel; gains x0.75; panel shows real numbers (found a mismatch in the first screenshot, fixed); 5 new checks, suite 5823 pass.
+Not done: re-run the A/B after the trim. Next: that A/B, then E2 language and first contact.
+
 ## Session 27: Memetics, second half (EXPERIMENTAL)
 Plan: prior-art search; conquest absorption; schism drift; V-panel Cultural exchange [6]; journal; save round-trip test; wider A/B.
 Done: all of the above; tests 5818 pass; diplomacy panel screenshot looked at (header fixed to 1-6). 8 seed pairs: orbital age ~31 ticks earlier with norms on average, 6 of 8 seeds, not significant.

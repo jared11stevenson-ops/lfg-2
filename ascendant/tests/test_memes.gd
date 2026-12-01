@@ -59,3 +59,14 @@ func test_conquest_schism_exchange_and_save() -> void:
 	var s2 := EcoSim.new(); s2.generate(3)
 	check(s2.load_checkpoint(path), "checkpoint loaded")
 	check(s2.civs[a["id"]]["memes"] == ["ledger", "duel"], "memes survive a save round trip")
+
+func test_provenance_is_recorded_and_gains_are_trimmed() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var c := _civ(sim)
+	c["memes"] = []; c["meme_src"] = {}
+	check(Memes._add(sim, c, "guest_right", "cultural exchange with Test"), "added")
+	check(Memes.why(c, "guest_right").contains("cultural exchange with Test"), "the cause is kept")
+	check(Memes.why(c, "duel") == "origin unknown", "unknown origin says so")
+	c["memes"] = ["inquiry"]
+	check(is_equal_approx(Memes.bonus(c, "research"), 0.16 * Memes.GAIN_SCALE), "gains trimmed")
+	check(is_equal_approx(Memes.bonus(c, "def"), -0.05), "costs kept")

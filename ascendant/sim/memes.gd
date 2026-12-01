@@ -7,6 +7,7 @@ extends RefCounted
 ## effects: {stat: +/-amount}. gate: "" | "comm" | "wing" | "burrow" | "hand" | "group". rival: meme that cannot coexist.
 
 const MAX_HELD := 6
+const GAIN_SCALE := 0.75      # the pool leaned positive-sum in session 27's A/B (orbit ~3% earlier); gains are trimmed, costs kept
 static var enabled := true
 const POOL := [
 	{"id": "tithe", "name": "Harvest Tithe", "fx": {"food": 0.12, "wealth": -0.05}, "gate": "", "rival": "gleaning"},
@@ -52,7 +53,9 @@ static func bonus(civ: Dictionary, key: String) -> float:
 	var v := 0.0
 	for id in civ.get("memes", []):
 		var i := index_of(id)
-		if i >= 0: v += float(POOL[i]["fx"].get(key, 0.0))
+		if i >= 0:
+			var x: float = float(POOL[i]["fx"].get(key, 0.0))
+			v += x * (GAIN_SCALE if x > 0.0 else 1.0)
 	return v
 
 static func _add(sim: EcoSim, civ: Dictionary, id: String, how: String) -> bool:
@@ -66,6 +69,8 @@ static func _add(sim: EcoSim, civ: Dictionary, id: String, how: String) -> bool:
 		m.erase(rv)
 	if m.size() >= MAX_HELD: m.remove_at(sim.rng.randi() % m.size())      # a norm is forgotten
 	m.append(id)
+	if not civ.has("meme_src"): civ["meme_src"] = {}
+	civ["meme_src"][id] = {"how": how, "tick": sim.tick}
 	sim.events.append({"tick": sim.tick, "type": "meme", "text": "%s: %s (%s)" % [civ["name"], POOL[i]["name"], how], "sp": civ["sp"], "region": civ["home"]})
 	return true
 
@@ -135,3 +140,9 @@ static func exchange_action(sim: EcoSim, me: Dictionary, other: Dictionary, rel:
 		if not held(other).has(id) and can_carry(other, POOL[index_of(id)]) and id != pick: give.append(id)
 	if not give.is_empty(): _add(sim, other, give[sim.rng.randi() % give.size()], "cultural exchange with " + me["name"])
 	return {"ok": true, "text": "Your people take up %s." % POOL[index_of(pick)]["name"]}
+
+## why does this people hold this norm? the recorded cause, or "" if unknown
+static func why(civ: Dictionary, id: String) -> String:
+	var src: Dictionary = civ.get("meme_src", {}).get(id, {})
+	if src.is_empty(): return "origin unknown"
+	return "%s, tick %d" % [src["how"], int(src["tick"])]

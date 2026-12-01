@@ -210,8 +210,9 @@ func _draw_people_panel(f: Font) -> void:
 		for id in mm:
 			var mi: Dictionary = Memes.POOL[Memes.index_of(id)]
 			var fx := []
-			for k in mi["fx"]: fx.append("%s %+d%%" % [k, int(round(float(mi["fx"][k]) * 100.0))])
-			draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [mi["name"], ", ".join(fx)], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
+			for k in mi["fx"]: var xv: float = float(mi["fx"][k]); fx.append("%s %+d%%" % [k, int(round(xv * (Memes.GAIN_SCALE if xv > 0.0 else 1.0) * 100.0))])
+			draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [mi["name"], ", ".join(fx)], HORIZONTAL_ALIGNMENT_LEFT, 380, 13, INK)
+			draw_string(f, pr.position + Vector2(410, y), Memes.why(mine, id), HORIZONTAL_ALIGNMENT_LEFT, 330, 12, INK.lightened(0.3)); y += 19
 	# wonder race
 	y += 8
 	draw_string(f, pr.position + Vector2(24, y), "The race for wonders", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
