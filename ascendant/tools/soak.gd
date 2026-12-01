@@ -30,6 +30,9 @@ func _initialize():
 		if f % 300 == 0:
 			var mine := Doctrine.players_civ(ps.sim, ps.player_sp)
 			if Doctrine.players_civ(ps.sim, ps.player_sp).is_empty():
+				var rooks := []
+				for c in ps.sim.civs: if ps.sim.species[c["sp"]]["arch"] == a["species"] and c["collapsed"] < 0: rooks.append("%s sp%d era%d" % [c["name"], c["sp"], c["era"]])
+				print("  player_sp %d (%s) player.sp %d; living civs of that kind: %s" % [ps.player_sp, ps.sim.species[ps.player_sp]["arch"], ps.player.sp if is_instance_valid(ps.player) else -1, str(rooks)])
 				for c in ps.sim.civs:
 					if c["sp"] == ps.player_sp: print("  rook civ %s era %d collapsed t%d why %s origin %s pop %.0f" % [c["name"], c["era"], c["collapsed"], str(c.get("collapse_why", "-")), str(c.get("origin", "dawn")), float(c.get("pop", 0))])
 			print("proc %.0fms wall %ds frame %d tick %d critters %d player %s gen %d civs %d mine_era %s doctrines %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, (Time.get_ticks_msec() - t0) / 1000, f, ps.sim.tick, ps.critters.size(), str(is_instance_valid(ps.player)), ps.generation, ps.sim.civs.size(), str(mine.get("era", "-")), str(mine.get("doctrines", []))])

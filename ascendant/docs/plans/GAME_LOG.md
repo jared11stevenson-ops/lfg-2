@@ -1,5 +1,12 @@
 # Game build log (newest first)
 
+## 2026-12-01 01:50-03:00 UTC (session 6): pacing + continuity bugs found by soaking the real scene
+- Plan: re-measure world speed after the perf fix; soak a full Seven Peoples game in the real scene with a bot that picks doctrines.
+- Measured: simulation cost is ~140-230 ms/tick (regions step dominates: select 35-54, predation 19-41, gather 13-20 ms; 4,000-6,000 demes), NOT 1.3 s (that earlier number was inflated by the unoptimised frame). In the real scene at 64x the world advances ~1.0-1.4 ticks/s (headless, unthrottled frames): first orbit (~tick 1,300) is ~12-15 minutes at the top speed. Soak (bot, seed 5, rook, Seven Peoples): tick 320 -> ~890 in ~9 minutes, the player's people reached the Electric age (era 4) with 4 doctrines chosen; no script errors.
+- Bugs found and fixed: (1) a doctrine offer slows time to 4x and it never came back -> time is now restored to the player's chosen speed after the choice (and the elders choose after 60 ticks, was 200); (2) when the player's bloodline ended, the next bloodline began as the nearest animal of ANY species, silently detaching the player from their people (objectives/hints/panel went blank) -> a new bloodline now begins in the same species whenever one is nearby (spawns some if not), and says so if it has to be another animal; (3) the scenario founded the player's people from a different deme than the one the player spawns in -> both now use Scenario.player_deme (test added).
+- Not verified: a real windowed run on GPU hardware; the end-of-run card from a real run (no run reached orbit within the soak); late-game frame times (the final soak sample showed ~100 ms spikes while the sim ran).
+- Next: profile why frames spike to ~100 ms during sim slices at 64x; sim region step optimisation; M3 death/heir polish; tutorial goal chain.
+
 ## 2026-12-01 00:50 UTC (session 5): PERFORMANCE
 - Plan: measure the real scene's frame cost (AAA checklist: 60 fps) and speed.
 - Measured (headless soak, 90 critters, this slow cloud VM, script cost only): the game scene cost ~165 ms per frame (about 6 fps) at 1x. Disabling parts showed: critters' per-frame art redraw (~1.8 ms of script each) dominated; the prop layer (grass sway) and the structure layer (every structure of every civ) redraw every frame too.

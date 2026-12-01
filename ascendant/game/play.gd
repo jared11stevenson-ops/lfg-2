@@ -163,13 +163,18 @@ func _player_died(killer) -> void:
 	else:
 		# bloodline ended: pick any wild animal nearby and found a new lineage
 		bloodline_id += 1
+		# a new bloodline begins in the SAME species whenever possible, so the player stays one of their own people (and keeps its objectives)
 		var pick: Critter = null; var bd := 1e9
-		for c in critters:
-			if is_instance_valid(c) and not c.is_queued_for_deletion() and c.is_adult():
-				var d: float = c.position.distance_to(player.position)
-				if d < bd: bd = d; pick = c
+		var psp: int = player.sp
+		for pass_i in 2:
+			for c in critters:
+				if is_instance_valid(c) and not c.is_queued_for_deletion() and c.is_adult() and (pass_i == 1 or c.sp == psp):
+					var d: float = c.position.distance_to(player.position)
+					if d < bd: bd = d; pick = c
+			if pick != null: break
+			if pass_i == 0: _spawn_around(false)          # none of our kind nearby: let the world bring some
 		generation = 1
-		chronicle.append("Your line is extinct. A new bloodline begins...")
+		chronicle.append("Your line is extinct. A new bloodline begins%s..." % ("" if pick != null and pick.sp == psp else " as another animal"))
 		if pick: _become(pick, true)
 		else: observer = true
 
