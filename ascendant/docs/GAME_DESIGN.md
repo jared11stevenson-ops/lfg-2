@@ -51,7 +51,7 @@ Win routes (each shown on the HUD as a checklist): **Orbit first**, **Transcend*
 | M3 | Death/heir flow polished + bloodline traits visible and steerable | todo |
 | M4 | Diplomacy, trade, first contact (treaties, embargoes, espionage) as player actions | mostly done: sim/diplomacy.gd + V panel (contacts, relation bars, 5 actions with costs and chances), trade pacts double pair income, embargoes cut income, spying steals crafts; screenshot-verified; todo: AI reacting to treaties beyond relations, war declaration/peace terms, first-contact event |
 | M5 | Species depth: unique abilities, doctrines, wonder looks per species; Seven Peoples as a mode | todo |
-| M6 | Audio: music layers, per-species SFX, mix | todo |
+| M6 | Audio: music layers, per-species SFX, mix | in progress: procedural age-layered music + danger layer + 7 stingers wired to game events (tested structurally, never listened to); todo: per-species voices, mix pass by ear, music settings (volume slider exists) |
 | M7 | Polish (time speed [ ] 1x-64x DONE): juice, accessibility, settings, save/load robustness, perf pass | todo |
 | M8 | 3D: Keeper-approved models in play, camera, lineup evidence | todo (0/18 approved) |
 | M9 | Balance + soak across 20 seeds; final QA; handover | todo |
