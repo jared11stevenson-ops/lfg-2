@@ -85,7 +85,7 @@ func _launch(s: EcoSim, arch: String, game_mode: String = "origins") -> void:
 	add_child(play)
 	play.start_from_sim(s, arch)
 	play.chronicle.append("The world is %d years old. Your line begins." % (s.tick / 4))
-	if not awakened.is_empty(): play.chronicle.append("%s: %d peoples awake." % [game_mode.capitalize().replace("_", " "), awakened.size()])
+	if not awakened.is_empty(): play.chronicle.append("%s: %d %s awake." % [game_mode.capitalize().replace("_", " "), awakened.size(), "people" if awakened.size() == 1 else "peoples"])
 	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
 	SaveGame.write("autosave", play)

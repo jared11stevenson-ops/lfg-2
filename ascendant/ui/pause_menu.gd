@@ -2,10 +2,11 @@ class_name PauseMenu
 extends Control
 signal action(id: String)
 var btns: Array = []
+var settings_open := false
 func _ready() -> void:
 	UiKit.fit(self)
-	for i in 3:
-		var b := UiKit.Btn.new(); b.id = ["resume", "save", "title"][i]; b.label = ["Resume", "Save world", "Save & return to title"][i]
+	for i in 4:
+		var b := UiKit.Btn.new(); b.id = ["resume", "save", "settings", "title"][i]; b.label = ["Resume", "Save world", "Settings", "Save & return to title"][i]
 		b.rect = Rect2(size.x * 0.5 - 170, 260 + i * 66, 340, 52); btns.append(b)
 func _process(_d: float) -> void: queue_redraw()
 func _input(ev: InputEvent) -> void:
@@ -13,8 +14,45 @@ func _input(ev: InputEvent) -> void:
 		for b in btns: b.hover = b.rect.has_point(ev.position)
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		for b in btns:
-			if b.rect.has_point(ev.position): action.emit(b.id)
+			if b.rect.has_point(ev.position):
+				if b.id == "settings": settings_open = not settings_open
+				else: action.emit(b.id)
+				return
+		if settings_open: _settings_click(ev.position)
+## Inline settings (sliders and toggles) so volume, captions and the colour-blind palette can be changed mid-game.
+func _sx() -> float: return size.x * 0.5 + 220.0
+func _settings_click(p: Vector2) -> void:
+	var x0 := _sx()
+	var rows := [[Rect2(x0, 280, 300, 20), "master"], [Rect2(x0, 340, 300, 20), "sfx"], [Rect2(x0, 400, 300, 20), "music"]]
+	for r in rows:
+		if Rect2(r[0].position - Vector2(0, 10), r[0].size + Vector2(0, 30)).has_point(p):
+			var v := clampf((p.x - r[0].position.x) / r[0].size.x, 0.0, 1.0)
+			match r[1]:
+				"master": Settings.master = v
+				"sfx": Settings.sfx = v
+				"music": Settings.music = v
+	var chk := [Vector2(x0, 450), Vector2(x0, 484), Vector2(x0, 518), Vector2(x0, 552)]
+	for i in chk.size():
+		if Rect2(chk[i], Vector2(300, 24)).has_point(p):
+			match i:
+				0: Settings.hints = not Settings.hints
+				1: Settings.captions = not Settings.captions
+				2: Settings.colorblind = not Settings.colorblind
+				3: Settings.reduce_motion = not Settings.reduce_motion
+	Settings.apply(); Settings.save_all()
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.12, 0.6))
 	UiKit.title_text(self, "Paused", Vector2(size.x * 0.5 - 90, 220), 56)
 	for b in btns: UiKit.draw_btn(self, b, 0.0)
+	if settings_open:
+		var x0 := _sx()
+		UiKit.panel(self, Rect2(x0 - 30, 200, 360, 400))
+		UiKit.text_c(self, "Settings", Vector2(x0, 245), 26, UiKit.INK)
+		UiKit.slider(self, Rect2(x0, 280, 300, 20), Settings.master, "Master volume")
+		UiKit.slider(self, Rect2(x0, 340, 300, 20), Settings.sfx, "Effects")
+		UiKit.slider(self, Rect2(x0, 400, 300, 20), Settings.music, "Music & ambience")
+		UiKit.checkbox(self, Vector2(x0, 450), Settings.hints, "Teaching hints")
+		UiKit.checkbox(self, Vector2(x0, 484), Settings.captions, "Captions for sound")
+		UiKit.checkbox(self, Vector2(x0, 518), Settings.colorblind, "Colour-blind palette")
+		UiKit.checkbox(self, Vector2(x0, 552), Settings.reduce_motion, "Reduce motion")

@@ -1,5 +1,13 @@
 # Game build log (newest first)
 
+## 2026-12-01 14:50-15:30 UTC (session 19): the real game flow end to end; in-game settings
+- Plan: stop trusting parts in isolation: drive the REAL Main scene through the whole flow and look at every screen.
+- tools/flow_shot.gd (xvfb, software GL, 1280x720): title -> New World (Head Start, rook) -> 'The world is waking' loading (333 frames of sliced history) -> play (the rook's people founded: 'Head Start: 1 people awake', P hint, first steps) -> end card through main._on_run_event (the game pauses; 'Keep playing' unpauses and closes it; verified paused true then false) -> pause menu. No script errors. All six screenshots looked at.
+- Fixes found by looking: 'peoples' grammar for one people; the P hint broke mid-sentence; the pause menu had no settings, so volume/captions/colour-blind palette could not be changed in a game: added an inline Settings panel to the pause menu (3 sliders, hints/captions/colour-blind/reduce-motion toggles, saved).
+- This confirms the end-of-run card works through the real wiring (earlier it had only been staged outside Main).
+- Not verified: a real GPU; key rebinding from the pause menu (it lives on the title Settings > Controls screen only); loading time on real hardware (333 frames at software GL).
+- Next: bloodline history screen; porcupine/toad/reed-gnawer survival; aquatic kinds' odds; gamepad.
+
 ## 2026-12-01 13:50-15:00 UTC (session 18): confederation bonus for leaderless peoples
 - Reason for splintering: Society COHESION for gov 'none' (voles, hares) is 3 regions + 1.5 per age, so these peoples SHOULD be many small cultures (a design choice from earlier). The problem is their research: each splinter has a tiny population.
 - Done: kin confederation bonus: a leaderless people (gov none) gains +5% research per living kin culture (cap +60%); sim.kin_count refreshed with the dominion pass; test added (5694 pass).
