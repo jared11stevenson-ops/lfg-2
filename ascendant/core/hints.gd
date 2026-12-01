@@ -19,6 +19,8 @@ static func people(sim: EcoSim, sp: int, acted: Dictionary, done: Dictionary) ->
 			return [key, "A new age: press 1, 2 or 3 to choose a doctrine (P for details)\n" + " / ".join(names)]
 	if not done.has("people") and not acted.has("people"):
 		return ["people", "Your species has founded a people. Press P to see its age, doctrines and the race for wonders"]
+	if not done.has("diplomacy") and not acted.has("diplomacy") and not Diplomacy.contacts(sim, mine).is_empty():
+		return ["diplomacy", "Another people lives nearby. Press V for diplomacy: trade pacts, alliances, embargoes, spies"]
 	var goal: String = mine.get("wonder_goal", "")
 	if goal != "" and not done.has("wonder_goal") and Wonders.CATALOG.has(goal):
 		return ["wonder_goal", "Your people is raising %s. Rivals can claim it first: P shows the race" % Wonders.CATALOG[goal]["name"]]

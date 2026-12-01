@@ -4,13 +4,13 @@
 Unzip `dist/ASCENDANT_build.zip` (rebuild with `tools/make_zip.sh`), open the `ascendant` folder in Godot 4.7 (Import -> project.godot), press F5.
 
 ## Controls
-WASD move, mouse aim, LMB strike, Shift dodge, Q special move, E graze/eat, G gather, C craft/invent, I items, R mate, Z cycle mate, T interact with a people, X search ruins, P people panel (age, doctrines, wonder race), 1/2/3 choose a doctrine when offered, [ and ] world time 1x-64x, Tab observer, Esc pause.
+WASD move, mouse aim, LMB strike, Shift dodge, Q special move, E graze/eat, G gather, C craft/invent, I items, R mate, Z cycle mate, T interact with a people, X search ruins, P people panel (age, doctrines, wonder race), V diplomacy panel (up/down choose a people, 1-5: trade pact, alliance, gift, embargo, spy), 1/2/3 choose a doctrine when offered, [ and ] world time 1x-64x, Tab observer, Esc pause.
 
 ## What is playable
 Title -> New World (mode: Origins / Head Start / Seven Peoples; species grid with wheel scrolling; seed; history depth) -> play as one animal in a mortal bloodline -> your species may found a people that climbs 7 ages, picks doctrines, raises wonders, and races rivals to orbit (gated by world-power rank, order and a funded programme) -> end-of-run card with legacy score (first to orbit / rival first / transcend / extinct). HUD: vitals, first-steps chain then 13 objectives, people summary, P panel, time speed. Autosave every 90 s.
 
 ## Verified
-Tests: 4774 checks pass (tools/run_tests.sh). Screenshots looked at: HUD, objectives/first steps, end card, P panel, new-world screen, doctrine hint. Soak of the real scene (tools/soak.gd) in Seven Peoples: ~570 ticks in 9 minutes at 64x, no script errors, player's people reached the Electric age.
+Tests: 4786 checks pass (tools/run_tests.sh). Screenshots looked at: HUD, objectives/first steps, end card, P panel, new-world screen, doctrine hint. Soak of the real scene (tools/soak.gd) in Seven Peoples: ~570 ticks in 9 minutes at 64x, no script errors, player's people reached the Electric age.
 
 ## Not verified / known issues
 - No windowed run on real GPU hardware; frame times only measured as script cost headless on a slow VM (about 15 ms average, 20 ms worst simulation slice).

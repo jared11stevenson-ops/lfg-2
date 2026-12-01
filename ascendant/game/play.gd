@@ -44,6 +44,9 @@ const SPEEDS := [1, 2, 4, 8, 16, 32, 64]      # world-time multipliers ([ and ] 
 var speed_idx := 0
 var _offer_seen := -1
 var _prev_speed := -1          # speed to restore once a doctrine choice has been made
+var show_diplo := false         # V: diplomacy panel (contacts, relations, actions 1-5)
+var diplo_sel := 0
+var diplo_msg := ""
 var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
 var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
 
@@ -354,7 +357,9 @@ func _sync_player_species() -> void:
 
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
+	if show_diplo and _diplo_key(ev.keycode): return
 	match ev.keycode:
+		KEY_V: show_diplo = not show_diplo; show_people = false; diplo_msg = ""; note_action("diplomacy")
 		KEY_1, KEY_2, KEY_3: _choose_doctrine(ev.keycode - KEY_1)
 		KEY_Q:
 			if player.use_ability(): sfx.play("swing", 0.6, 0.7); note_action("ability")
@@ -363,7 +368,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_X: note_action("ruin"); search_ruin(player)
 		KEY_R: note_action("mate"); try_mate(player)
 		KEY_TAB: observer = not observer
-		KEY_P: show_people = not show_people; note_action("people")
+		KEY_P: show_people = not show_people; show_diplo = false; note_action("people")
 		KEY_BRACKETRIGHT, KEY_EQUAL, KEY_KP_ADD: change_speed(1)
 		KEY_BRACKETLEFT, KEY_MINUS, KEY_KP_SUBTRACT: change_speed(-1)
 		KEY_C: note_action("craft"); _toggle_craft("craft")
@@ -613,3 +618,22 @@ func _choose_doctrine(idx: int) -> void:
 	if idx < 0 or idx >= off.size(): return
 	Doctrine.adopt(sim, mine, off[idx])
 	note_action("doctrine")
+
+
+## Diplomacy panel keys: Up/Down choose a people, 1-5 perform an action. Returns true if the key was used.
+func _diplo_key(code: int) -> bool:
+	var mine := Doctrine.players_civ(sim, player_sp)
+	if mine.is_empty(): return false
+	var cs := Diplomacy.contacts(sim, mine)
+	match code:
+		KEY_UP: diplo_sel = maxi(diplo_sel - 1, 0); return true
+		KEY_DOWN: diplo_sel = mini(diplo_sel + 1, maxi(cs.size() - 1, 0)); return true
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			if cs.is_empty(): return true
+			var act: Array = Diplomacy.ACTIONS[code - KEY_1]
+			var res := Diplomacy.act(sim, mine, cs[mini(diplo_sel, cs.size() - 1)], act[0])
+			diplo_msg = str(res["text"])
+			chronicle.append(diplo_msg)
+			sfx.play("swing", 0.4, 0.9 if res["ok"] else 0.5)
+			return true
+	return false

@@ -622,6 +622,7 @@ static func interact(sim: EcoSim) -> void:
 			# peaceful neighbours trade goods, not only techniques
 			if rel > 0.25:
 				var inc: float = 0.1 * sqrt(minf(a["pop"], b["pop"]))
+				if Diplomacy.has_pact(a, b, sim.tick): inc *= 2.0          # a trade pact doubles what the pair earns
 				a["wealth"] += inc * Society.bonus(a, "trade"); b["wealth"] += inc * Society.bonus(b, "trade")
 				rel += 0.01
 			# a shared enemy draws peoples together (everyone fears the hegemon)
@@ -738,6 +739,7 @@ static func _ambition_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float
 	var prod: float = pop * 0.004 * (1.0 + 0.3 * _count(civ, "store") + 0.2 * _count(civ, "farm") + 0.5 * _count(civ, "workshop") + 0.4 * _count(civ, "factory")) * (1.0 + 0.25 * civ["era"])
 	prod *= (1.6 if civ["ambition"] == "economic" else 1.0) * Society.bonus(civ, "wealth")
 	prod += civ["culture"]["traded"] * 0.02
+	prod *= 1.0 - 0.12 * float(mini(Diplomacy.embargoes_on(civ, sim.tick), 4))          # embargoes choke trade income
 	civ["wealth"] += prod * (1.0 if fedm > 0.5 else 0.3)
 	# upkeep: standing works, a wide realm and rivalries all cost; a treasury can run into debt (floor -60), and debt breeds unrest and stalls research
 	var hostile := 0

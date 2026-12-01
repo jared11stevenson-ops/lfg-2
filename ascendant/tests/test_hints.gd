@@ -17,6 +17,7 @@ func test_people_hints_come_in_priority_order_and_only_once() -> void:
 	done["people"] = 1
 	check(Hints.people(sim, sp, acted, done).is_empty(), "then nothing until something happens")
 	civ["wonder_goal"] = "great_granary"
+	done["diplomacy"] = 1
 	h = Hints.people(sim, sp, acted, done)
 	check(h.size() == 2 and h[0] == "wonder_goal" and "Granary" in h[1], "a wonder goal is explained")
 	done["wonder_goal"] = 1

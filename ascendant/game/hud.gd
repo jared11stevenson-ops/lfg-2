@@ -143,8 +143,9 @@ func _draw() -> void:
 		for i in lines.size():
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
 	if play.show_people: _draw_people_panel(f)
+	elif play.show_diplo: _draw_diplo_panel(f)
 	elif play.player_sp >= 0 and not play.backdrop:
-		draw_string(f, Vector2(size.x - 250, size.y - 18), "P  your people", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+		draw_string(f, Vector2(size.x - 250, size.y - 18), "P  your people    V  diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not play.backdrop:
 		draw_string(f, Vector2(size.x - 250, size.y - 36), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
@@ -204,3 +205,48 @@ func _draw_people_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(520, y), status, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, col)
 		y += 17
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 14), "P close", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.3))
+
+
+## V: the peoples you have met, how they feel about you, and five things you can do about it.
+func _draw_diplo_panel(f: Font) -> void:
+	var sim: EcoSim = play.sim
+	var mine := Doctrine.players_civ(sim, play.player_sp)
+	var pr := Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
+	_panel(pr, 0.97)
+	if mine.is_empty():
+		draw_string(f, pr.position + Vector2(24, 50), "Your species has no people yet, so there is nobody to speak for.", HORIZONTAL_ALIGNMENT_LEFT, 700, 18, INK)
+		return
+	draw_string(f, pr.position + Vector2(24, 44), "Diplomacy: %s" % mine["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
+	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · up/down choose a people · 1-5 act · V close" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	var cs := Diplomacy.contacts(sim, mine)
+	if cs.is_empty():
+		draw_string(f, pr.position + Vector2(24, 110), "You have met no other people yet. Neighbours appear as borders meet.", HORIZONTAL_ALIGNMENT_LEFT, 700, 15, INK)
+	draw_string(f, pr.position + Vector2(480, 92), "hostile        friendly", HORIZONTAL_ALIGNMENT_LEFT, 120, 10, INK.lightened(0.3))
+	var y := 108.0
+	for i in cs.size():
+		var o: Dictionary = cs[i]
+		var sel := i == mini(play.diplo_sel, cs.size() - 1)
+		var rel := Diplomacy.relation(mine, o)
+		if sel: draw_rect(Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 24)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
+		draw_string(f, pr.position + Vector2(24, y), "%s (%s)" % [o["name"], sim.species[o["sp"]]["name"]], HORIZONTAL_ALIGNMENT_LEFT, 330, 14, INK)
+		draw_string(f, pr.position + Vector2(360, y), "%s age" % Civ.ERA_NAMES[int(o["era"])], HORIZONTAL_ALIGNMENT_LEFT, 110, 12, INK.lightened(0.2))
+		var col := Color(0.15, 0.5, 0.25) if rel > 0.25 else (UiKit.RUST if rel < -0.25 else Color(0.5, 0.45, 0.3))
+		draw_rect(Rect2(pr.position + Vector2(480, y - 11), Vector2(100, 10)), Color(0, 0, 0, 0.2))
+		draw_rect(Rect2(pr.position + Vector2(480 + 50 + minf(rel, 0.0) * 25.0, y - 11), Vector2(absf(rel) * 25.0, 10)), col)
+		var tags: Array = []
+		if (mine["allies"] as Array).has(o["id"]): tags.append("ally")
+		if Diplomacy.has_pact(mine, o, sim.tick): tags.append("pact")
+		if Diplomacy.embargoes_on(o, sim.tick) > 0: tags.append("embargoed")
+		draw_string(f, pr.position + Vector2(590, y), ", ".join(tags), HORIZONTAL_ALIGNMENT_LEFT, 150, 12, col)
+		y += 26.0
+	y = maxf(y, 300.0) + 14.0
+	draw_string(f, pr.position + Vector2(24, y), "Actions on the chosen people", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 24
+	for k in Diplomacy.ACTIONS.size():
+		var a: Array = Diplomacy.ACTIONS[k]
+		var afford := float(mine["wealth"]) >= float(a[2])
+		draw_string(f, pr.position + Vector2(24, y), "[%d] %s  (%d)" % [k + 1, a[1], int(a[2])], HORIZONTAL_ALIGNMENT_LEFT, 220, 14, INK if afford else INK.lightened(0.5))
+		draw_string(f, pr.position + Vector2(250, y), a[3], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, INK.lightened(0.2)); y += 22
+	if play.diplo_msg != "":
+		draw_string(f, pr.position + Vector2(24, pr.size.y - 20), play.diplo_msg, HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST)

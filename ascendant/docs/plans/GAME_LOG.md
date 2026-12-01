@@ -1,5 +1,11 @@
 # Game build log (newest first)
 
+## 2026-12-01 04:50 UTC (session 9): M4 diplomacy as a player system
+- Plan: give the player agency over relations: a diplomacy panel and five costed actions that feed the same relation numbers the AI uses.
+- Done: sim/diplomacy.gd (contacts = neighbours within 4 regions or known; actions trade pact / alliance / gift / embargo / spy with wealth costs, acceptance chances from relations and trade bonus, refunds when impossible); effects wired into Civ.interact (pact doubles pair trade income, 300 ticks) and Civ._ambition_step (embargo -12% income each, 200 ticks, max 4); V panel in the HUD (relation bars, tags ally/pact/embargoed, action list, last result line), keys Up/Down and 1-5 while open (doctrine keys do not conflict); hint when a neighbour appears; tests/test_diplomacy.gd (4786 tests pass). Screenshot looked at (tools/diplo_shot.gd, staged contacts).
+- Not verified: playing it in a real run (staged contacts only); balance of costs vs income across seeds; AI reactions to treaties beyond relation changes.
+- Next: end-to-end run to orbit in the real scene + end card; war/peace actions; M3 heir flow / trait evolution view.
+
 ## 2026-12-01 03:50 UTC (session 8)
 - Plan: finish M2: a visible first-steps chain.
 - Done: Legacy.first_steps (8 steps ticked from PlayScene.acted: move, graze, strike, ability, gather, craft, mate, P panel); HUD shows the next three under the vitals while hints are on and steps remain, then the objective tracker takes the same place; C now registers the craft step; tests (4774 pass). Screenshot looked at twice: the first showed a clipped step text, shortened.
