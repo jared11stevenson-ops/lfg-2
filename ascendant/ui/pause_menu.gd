@@ -11,7 +11,19 @@ func _ready() -> void:
 		var b := UiKit.Btn.new(); b.id = ["resume", "save", "settings", "title"][i]; b.label = ["Resume", "Save to a slot...", "Settings", "Save & return to title"][i]
 		b.rect = Rect2(size.x * 0.5 - 170, 260 + i * 66, 340, 52); btns.append(b)
 func _process(_d: float) -> void: queue_redraw()
+var pad_focus := 0
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventJoypadButton and ev.pressed:
+		match ev.button_index:
+			JOY_BUTTON_DPAD_UP: pad_focus = (pad_focus + btns.size() - 1) % btns.size()
+			JOY_BUTTON_DPAD_DOWN: pad_focus = (pad_focus + 1) % btns.size()
+			JOY_BUTTON_A:
+				var b: UiKit.Btn = btns[pad_focus]
+				if b.id == "settings": settings_open = not settings_open; saves_open = false
+				elif b.id == "save": saves_open = not saves_open; settings_open = false; _build_slots(); if not slot_btns.is_empty(): pass
+				else: action.emit(b.id)
+		for i in btns.size(): btns[i].hover = i == pad_focus
+		return
 	if ev is InputEventMouseMotion:
 		for b in btns: b.hover = b.rect.has_point(ev.position)
 	if ev is InputEventMouseMotion:

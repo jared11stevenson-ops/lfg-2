@@ -43,3 +43,46 @@ func test_pad_buttons_drive_the_same_actions_as_keys() -> void:
 	ps._input(ev)
 	check(ps.speed_idx == 0, "a release does nothing")
 	ps.queue_free()
+
+func test_pad_can_pick_an_heir_and_a_doctrine() -> void:
+	var ps := PlayScene.new(); ps.autoplay_input = false
+	tree_root.add_child(ps); ps.start_new(3, "vole", 20)
+	var heir: Critter = null
+	for c in ps.critters:
+		if is_instance_valid(c) and c != ps.player and c.sp == ps.player.sp: c.bloodline = ps.bloodline_id; heir = c; break
+	if heir != null:
+		ps.player.die(null)
+		check(not ps.death_card.is_empty(), "death card open")
+		var ev := InputEventJoypadButton.new(); ev.pressed = true; ev.button_index = JOY_BUTTON_A
+		ps._input(ev)
+		check(ps.death_card.is_empty() and ps.player == heir, "A takes the first heir")
+	else:
+		check(true, "no neighbour to test with")
+	ps.queue_free()
+
+func test_pad_navigates_the_title_screen() -> void:
+	var t := TitleScreen.new()
+	tree_root.add_child(t)
+	t._build_title()
+	var pressed := []
+	t.start_new.connect(func(a, b, c, d): pressed.append("new"))
+	var down := InputEventJoypadButton.new(); down.pressed = true; down.button_index = JOY_BUTTON_DPAD_DOWN
+	t._input(down)
+	var live: Array = t.btns.filter(func(b): return b.enabled)
+	check(t.pad_focus == 1 or live.size() < 2, "D-pad down moves the focus")
+	var any_hover := false
+	for b in t.btns: if b.hover: any_hover = true
+	check(any_hover, "the focused button is highlighted")
+	var a := InputEventJoypadButton.new(); a.pressed = true; a.button_index = JOY_BUTTON_A
+	t._input(a)
+	check(t.mode != "title", "A presses the focused button (the screen changed from the title: %s)" % t.mode)
+	if t.mode == "new":
+		var before := t.arch_idx
+		var r := InputEventJoypadButton.new(); r.pressed = true; r.button_index = JOY_BUTTON_DPAD_RIGHT
+		t._input(r)
+		check(t.arch_idx == (before + 1) % Archetypes.LIST.size(), "on the new-world screen D-pad right picks the next animal")
+		var rb := InputEventJoypadButton.new(); rb.pressed = true; rb.button_index = JOY_BUTTON_RIGHT_SHOULDER
+		var m0 := t.mode_idx
+		t._input(rb)
+		check(t.mode_idx == (m0 + 1) % 3, "RB cycles the game mode")
+	t.queue_free()

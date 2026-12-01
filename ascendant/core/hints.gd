@@ -16,7 +16,7 @@ static func people(sim: EcoSim, sp: int, acted: Dictionary, done: Dictionary) ->
 		var key := "doctrine_%d" % int(mine.get("offer_t", 0))
 		if not done.has(key):
 			var names: Array = off.map(func(i): return Doctrine.POOL[i]["name"])
-			return [key, "A new age: press 1, 2 or 3 to choose a doctrine (P for details)\n" + " / ".join(names)]
+			return [key, ("A new age: press 1, 2 or 3 to choose a doctrine (P for details)" if not Pad.connected() else "A new age: D-pad up for the people panel, then A / B / X to choose") + "\n" + " / ".join(names)]
 	if not done.has("people") and not acted.has("people"):
 		return ["people", "Your species has founded a people. Press P to see its age,\ndoctrines and the race for wonders"]
 	if not done.has("diplomacy") and not acted.has("diplomacy") and not Diplomacy.contacts(sim, mine).is_empty():

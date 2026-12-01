@@ -320,7 +320,7 @@ func _draw_death_card(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(0, 170), "No young of your line survive.", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 20, INK)
 		draw_string(f, pr.position + Vector2(0, 200), "A new bloodline will begin among your kind in %d s." % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 14, INK.lightened(0.2))
 	else:
-		draw_string(f, pr.position + Vector2(30, 128), "Choose who takes up the line  (1-3, Enter for the eldest; %d s)" % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_LEFT, 600, 15, INK.lightened(0.15))
+		draw_string(f, pr.position + Vector2(30, 128), "Choose who takes up the line  (1-3 or A/B/X, Enter for the eldest; %d s)" % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_LEFT, 600, 15, INK.lightened(0.15))
 		for i in rows.size():
 			var r: Dictionary = rows[i]
 			var ry := 150.0 + i * 62.0
@@ -350,7 +350,7 @@ func _draw_help(f: Font) -> void:
 			draw_string(f, pr.position + Vector2(280, y), str(kv[1]), HORIZONTAL_ALIGNMENT_LEFT, 480, 14, INK.lightened(0.2)); y += 21
 		y += 12
 	draw_string(f, pr.position + Vector2(0, pr.size.y - 52), "Gamepad: left stick move · right stick aim · A strike · B dodge · X special · Y graze", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 11, INK.lightened(0.25))
-	draw_string(f, pr.position + Vector2(0, pr.size.y - 36), "LB gather · RB mate · D-pad up/down panels, left/right time · Back journal · Start pause", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 11, INK.lightened(0.25))
+	draw_string(f, pr.position + Vector2(0, pr.size.y - 36), "LB gather · RB mate · D-pad panels/time · Back journal · Start pause · menus: D-pad + A, B back", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 11, INK.lightened(0.25))
 	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "%s to close  ·  keys can be changed under Settings > Controls on the title screen" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
 
 

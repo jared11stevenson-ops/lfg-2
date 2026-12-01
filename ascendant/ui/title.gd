@@ -11,6 +11,7 @@ var seed_text := "1"
 var arch_idx := 0
 var depth_idx := 1
 var mode_idx := 0
+var pad_focus := 0            # focused button when navigating with a gamepad
 var rebind := ""           # action id waiting for its new key (controls screen)
 var ctl_rects: Array = []
 var rebind_note := ""
@@ -88,7 +89,28 @@ func _process(dt: float) -> void:
 			c.pose["t"] = t + k; c.pose["phase"] = t * 4.0 + k; c.pose["rot"] = 0.0
 			k += 1
 
+## Gamepad navigation: D-pad up/down moves between buttons, A presses; on the new-world screen D-pad left/right picks the animal and LB/RB the mode.
+func _pad_input(ev: InputEventJoypadButton) -> void:
+	if not ev.pressed or mode == "generating": return
+	var live: Array = btns.filter(func(b): return b.enabled)
+	if live.is_empty(): return
+	if mode == "new":
+		match ev.button_index:
+			JOY_BUTTON_DPAD_LEFT: arch_idx = (arch_idx + Archetypes.LIST.size() - 1) % Archetypes.LIST.size(); scroll_row = arch_idx / 5; return
+			JOY_BUTTON_DPAD_RIGHT: arch_idx = (arch_idx + 1) % Archetypes.LIST.size(); scroll_row = arch_idx / 5; return
+			JOY_BUTTON_LEFT_SHOULDER: mode_idx = (mode_idx + 2) % 3; return
+			JOY_BUTTON_RIGHT_SHOULDER: mode_idx = (mode_idx + 1) % 3; return
+	pad_focus = clampi(pad_focus, 0, live.size() - 1)
+	match ev.button_index:
+		JOY_BUTTON_DPAD_UP: pad_focus = (pad_focus + live.size() - 1) % live.size()
+		JOY_BUTTON_DPAD_DOWN: pad_focus = (pad_focus + 1) % live.size()
+		JOY_BUTTON_A: _press(live[pad_focus].id); pad_focus = 0; return
+		JOY_BUTTON_B: if mode != "title": _press("back" if btns.any(func(b): return b.id == "back") else "settings"); pad_focus = 0; return
+	for b in btns: b.hover = false
+	live[pad_focus].hover = true
+
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventJoypadButton: _pad_input(ev); return
 	if mode == "controls":
 		if ev is InputEventKey and ev.pressed and not ev.echo and rebind != "":
 			if ev.keycode != KEY_ESCAPE:

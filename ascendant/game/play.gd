@@ -471,6 +471,16 @@ func _sync_player_species() -> void:
 
 ## Gamepad buttons trigger the same actions as their keys.
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventJoypadButton and ev.pressed:
+		var pick := -1
+		match ev.button_index:
+			JOY_BUTTON_A: pick = 0
+			JOY_BUTTON_B: pick = 1
+			JOY_BUTTON_X: pick = 2
+		if pick >= 0:
+			if not death_card.is_empty(): resolve_death(pick); return          # the death card: A/B/X choose heir 1/2/3
+			if show_people and sim != null and player_sp >= 0 and not (Doctrine.players_civ(sim, player_sp).get("offer", []) as Array).is_empty():
+				_choose_doctrine(pick); return          # with the people panel open and a doctrine on offer: A/B/X choose 1/2/3
 	if ev is InputEventJoypadButton and ev.pressed and is_instance_valid(player) and death_card.is_empty():
 		var act := Pad.action_for_button(ev.button_index)
 		if act != "" and act not in ["strike", "dodge", "graze", "gather"]: do_action(act)

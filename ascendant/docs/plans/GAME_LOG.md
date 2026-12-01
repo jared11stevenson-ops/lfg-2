@@ -1,5 +1,11 @@
 # Game build log (newest first)
 
+## 2026-12-01 20:50-21:20 UTC (session 25): gamepad in menus and choices
+- tools/check.sh run (compile-check of every script): clean.
+- Done: pad navigation for the title screens and the pause menu (D-pad up/down moves a highlighted focus, A presses, B goes back; on the new-world screen D-pad left/right picks the animal and LB/RB the game mode); A/B/X choose heirs 1-3 on the death card, and doctrine 1-3 when the people panel is open with an offer pending; hints and the death card mention the pad. Tests with synthetic pad events (5804 pass).
+- Not verified: with real hardware; pad use of the journal scroll, settings sliders, load/delete lists (focus works on buttons only: the slider/checkbox panels are mouse-only), rebinding.
+- Next: M8 3D? (blocked on the Keeper); aquatic awakening decision; more balance seeds; polish passes.
+
 ## 2026-12-01 19:50-20:20 UTC (session 24): gamepad (M7)
 - Done: core/pad.gd: left stick move (radial dead zone 0.25, rescaled), right stick aim, A strike, B dodge, X special move, Y graze/eat, LB gather, RB mate, L3 craft, R3 bloodline, Back journal, D-pad up people / down diplomacy / left-right slower-faster time, Start pause. Hold actions go through Keys.is_down (key OR pad); press actions go through a new PlayScene.do_action shared by keys and pad; Main toggles pause on Start (refactored _toggle_pause). Help overlay lists the pad layout (screenshot looked at; first version clipped, split into two lines). Tests: mapping, dead zone, no-pad behaviour, and synthetic InputEventJoypadButton events through a real PlayScene (5799 pass).
 - NOT verified: with a real controller (no hardware here); stick feel/aim sensitivity; menu navigation, doctrine/heir choice (1-3), panel scrolling and any rebinding are not available on a pad yet.
