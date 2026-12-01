@@ -1,5 +1,11 @@
 # Game build log (newest first)
 
+## 2026-12-01 09:50-10:40 UTC (session 14): accessibility and help (M7 chunk)
+- Plan: the game now has ~25 keys and no in-game help; add a controls overlay and the accessibility basics.
+- Done: F1 controls overlay (grouped: your animal / your people / the world); captions for sound cues (stingers + a 'hunter is near' drone cue, 3.5 s, max 3, fading) with a setting; colour-blind palette (blue/orange, good/bad separated by hue and brightness) applied to every good/bad colour in the HUD panels, plus 'friendly/hostile' words on diplomacy rows; both settings on the title Settings screen (panel extended, Back moved down); Settings persist (captions, colorblind); tests (4909 pass). Screenshots looked at (settings, help, captions): the first captions overlapped the mate panel and the bottom-right key hints were cut off: both fixed.
+- Not verified: the palette with real colour-blind players or a simulator (blue/orange is the standard safe pair; contrast ratios not measured); screen readers; key rebinding and gamepad do NOT exist yet.
+- Next: key rebinding (InputMap refactor), M5 species depth, bloodline history screen.
+
 ## 2026-12-01 08:50-09:40 UTC (session 13): real-scene run-end event; death scene
 - Real-scene soak from the tick-1,500 checkpoint with the space-race fixes (64x): the player's run_event fired by itself at tick 1,654, 'A RIVAL REACHES THE SKY' (orbit_rival), legacy score 656 (ages 100, crafts 216, living cultures 90, World ruler 250): the Legacy.check_end -> run_event path works in the real PlayScene. The EndScreen card itself still only seen staged (main.gd wiring not exercised headless).
 - Done (M3): death scene. Dying opens a card (generation, cause, up to 3 living heirs with maturity and their biggest trait difference from you); keys 1-3 choose, Enter takes the eldest, 20 s countdown auto-picks; no heirs: 6 s then a new bloodline among your kind. Items and weapon pass to the chosen heir. tests/test_death.gd drives a real PlayScene (4898 pass). Screenshot looked at (tools/death_shot.gd).

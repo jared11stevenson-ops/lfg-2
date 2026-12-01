@@ -27,3 +27,17 @@ static func people(sim: EcoSim, sp: int, acted: Dictionary, done: Dictionary) ->
 	if int(mine["era"]) >= 5 and not done.has("orbit_goal"):
 		return ["orbit_goal", "The sky is within reach: the HUD names what blocks orbit\nbe a leading power, keep order, fund the programme"]
 	return []
+
+
+## Captions for sound cues.
+static func caption(kind: String) -> String:
+	match kind:
+		"era": return "[rising chime] Your people enter a new age"
+		"offer": return "[two notes] A doctrine choice awaits"
+		"wonder": return "[bells] A wonder is raised"
+		"orbit": return "[soaring chord] A people reaches the sky"
+		"deal": return "[warm chord] Agreement"
+		"refused": return "[falling notes] Refused"
+		"defeat": return "[low falling notes] Defeat"
+		"danger": return "[low drone] A hunter is near"
+	return ""

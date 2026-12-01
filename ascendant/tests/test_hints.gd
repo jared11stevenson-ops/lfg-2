@@ -75,3 +75,15 @@ func test_speed_returns_after_the_choice() -> void:
 	check(ps.restore_speed_after_offer(mine) and ps.speed_idx == 6, "back to 64x once chosen")
 	check(not ps.restore_speed_after_offer(mine), "only once")
 	ps.free()
+
+func test_every_sound_cue_has_a_caption_and_the_palettes_differ() -> void:
+	for k in ["era", "offer", "wonder", "orbit", "deal", "refused", "defeat", "danger"]:
+		check(Hints.caption(k).length() > 8 and Hints.caption(k).begins_with("["), "%s has a bracketed caption" % k)
+	check(Hints.caption("nonsense") == "", "unknown cues have none")
+	Settings.colorblind = false
+	var g0 := Settings.good(); var b0 := Settings.bad()
+	Settings.colorblind = true
+	var g1 := Settings.good(); var b1 := Settings.bad()
+	Settings.colorblind = false
+	check(g0 != g1 and b0 != b1, "the colour-blind palette is different")
+	check(g1.b > g1.r and b1.r > b1.b, "colour-blind good is blue-ish and bad is orange-ish (separable by hue and brightness)")

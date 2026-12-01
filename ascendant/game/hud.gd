@@ -63,7 +63,7 @@ func _draw() -> void:
 			var tr2 := play.mate_traits(p, o)
 			var tx := 12.0
 			for d in tr2:
-				var col := Color(0.2, 0.5, 0.3) if d[1] > 0 else UiKit.RUST
+				var col := Settings.good() if d[1] > 0 else Settings.bad()
 				draw_string(f, mr.position + Vector2(tx, 48), "%s %s%d%%" % [d[0], "+" if d[1] > 0 else "−", int(absf(d[1]) * 100)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 				tx += 118
 			draw_string(f, mr.position + Vector2(12, 66), "Z cycle · R pair · your young inherit a blend (+ your practice)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK.lightened(0.3))
@@ -129,6 +129,16 @@ func _draw() -> void:
 			draw_string(f, orr.position + Vector2(12, 21), "Objectives  %d/%d" % [done, objs.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.RUST)
 			for i in todo.size():
 				draw_string(f, orr.position + Vector2(12, 41 + i * 19), "• " + str(todo[i]), HORIZONTAL_ALIGNMENT_LEFT, 280, 12, INK)
+	# captions for sound cues (accessibility): a short line per cue, fading out
+	if Settings.captions and not play.captions.is_empty():
+		var cy := 98.0
+		for cap in play.captions:
+			var a := clampf(float(cap["t"]) / 0.6, 0.0, 1.0)
+			var tw := f.get_string_size(str(cap["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 28.0
+			var crr := Rect2(size.x * 0.5 - tw * 0.5, cy, tw, 26)
+			draw_rect(crr, Color(0.05, 0.04, 0.12, 0.72 * a))
+			draw_string(f, crr.position + Vector2(14, 18), str(cap["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, a))
+			cy += 30.0
 	# teaching hint
 	if play.current_hint != "" and is_instance_valid(p):
 		var hl: PackedStringArray = play.current_hint.split("\n")
@@ -143,13 +153,15 @@ func _draw() -> void:
 		for i in lines.size():
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
 	if not play.death_card.is_empty(): _draw_death_card(f)
+	elif play.show_help: _draw_help(f)
 	elif play.show_people: _draw_people_panel(f)
 	elif play.show_diplo: _draw_diplo_panel(f)
 	elif play.show_blood: _draw_blood_panel(f)
 	elif play.player_sp >= 0 and not play.backdrop:
-		draw_string(f, Vector2(size.x - 250, size.y - 18), "P  people   V  diplomacy   B  bloodline", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+		draw_string(f, Vector2(size.x - 250, size.y - 18), "B bloodline   F1 help", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+		draw_string(f, Vector2(size.x - 250, size.y - 36), "P people   V diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not play.backdrop:
-		draw_string(f, Vector2(size.x - 250, size.y - 36), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
+		draw_string(f, Vector2(size.x - 250, size.y - 54), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
 		draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
 
@@ -182,7 +194,7 @@ func _draw_people_panel(f: Font) -> void:
 	if not off.is_empty():
 		for i in off.size():
 			var d: Dictionary = Doctrine.POOL[off[i]]
-			draw_string(f, pr.position + Vector2(24, y), "[%d] %s: %s" % [i + 1, d["name"], d["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, Color(0.1, 0.35, 0.15)); y += 19
+			draw_string(f, pr.position + Vector2(24, y), "[%d] %s: %s" % [i + 1, d["name"], d["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, Settings.good()); y += 19
 	for id in mine.get("doctrines", []):
 		var d2: Dictionary = Doctrine.POOL[id]
 		draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [d2["name"], d2["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
@@ -198,7 +210,7 @@ func _draw_people_panel(f: Font) -> void:
 		var status := ""; var col := INK
 		if own >= 0:
 			status = "held by %s" % ("YOU" if own == mine["id"] else sim.civs[own]["name"])
-			col = Color(0.1, 0.35, 0.15) if own == mine["id"] else INK.lightened(0.25)
+			col = Settings.good() if own == mine["id"] else INK.lightened(0.25)
 		elif id == goal: status = "your goal (%d/%d)" % [int(mine.get("wp", 0.0)), int(w["cost"] * (1.0 + 0.5 * (mine.get("wonders", []) as Array).size()))]; col = UiKit.RUST
 		elif not mine["know"].has(w["fn"]): status = "needs the %s craft" % w["fn"]
 		elif era < int(w["era"]): status = "opens in the %s age" % Civ.ERA_NAMES[int(w["era"])]
@@ -234,10 +246,12 @@ func _draw_diplo_panel(f: Font) -> void:
 		if sel: draw_rect(Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 24)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
 		draw_string(f, pr.position + Vector2(24, y), "%s (%s)" % [o["name"], sim.species[o["sp"]]["name"]], HORIZONTAL_ALIGNMENT_LEFT, 330, 14, INK)
 		draw_string(f, pr.position + Vector2(360, y), "%s age" % Civ.ERA_NAMES[int(o["era"])], HORIZONTAL_ALIGNMENT_LEFT, 110, 12, INK.lightened(0.2))
-		var col := Color(0.15, 0.5, 0.25) if rel > 0.25 else (UiKit.RUST if rel < -0.25 else Color(0.5, 0.45, 0.3))
+		var col := Settings.good() if rel > 0.25 else (Settings.bad() if rel < -0.25 else Color(0.5, 0.45, 0.3))
 		draw_rect(Rect2(pr.position + Vector2(480, y - 11), Vector2(100, 10)), Color(0, 0, 0, 0.2))
 		draw_rect(Rect2(pr.position + Vector2(480 + 50 + minf(rel, 0.0) * 25.0, y - 11), Vector2(absf(rel) * 25.0, 10)), col)
 		var tags: Array = []
+		if rel > 0.25: tags.append("friendly")
+		elif rel < -0.25: tags.append("hostile")
 		if (mine["allies"] as Array).has(o["id"]): tags.append("ally")
 		if Diplomacy.has_pact(mine, o, sim.tick): tags.append("pact")
 		if Diplomacy.embargoes_on(o, sim.tick) > 0: tags.append("embargoed")
@@ -278,16 +292,16 @@ func _draw_blood_panel(f: Font) -> void:
 		var bx := pr.position.x + 220.0
 		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300, 10)), Color(0, 0, 0, 0.2))
 		var d: float = e["delta"]
-		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300.0 * float(e["now"]), 10)), Color(0.15, 0.5, 0.25) if d >= 0.0 else UiKit.RUST)
+		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300.0 * float(e["now"]), 10)), Settings.good() if d >= 0.0 else Settings.bad())
 		draw_rect(Rect2(Vector2(bx + 300.0 * float(e["base"]) - 1.0, pr.position.y + y - 14), Vector2(2, 16)), INK)        # the founder's value
-		draw_string(f, Vector2(bx + 316.0, pr.position.y + y), ("%s%d%%" % ["+" if d >= 0.0 else "−", int(absf(d) * 100.0)]) if absf(d) >= 0.01 else "—", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, Color(0.15, 0.5, 0.25) if d > 0.01 else (UiKit.RUST if d < -0.01 else INK.lightened(0.4)))
+		draw_string(f, Vector2(bx + 316.0, pr.position.y + y), ("%s%d%%" % ["+" if d >= 0.0 else "−", int(absf(d) * 100.0)]) if absf(d) >= 0.01 else "—", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, Settings.good() if d > 0.01 else (Settings.bad() if d < -0.01 else INK.lightened(0.4)))
 		y += 24.0
 	var mv := Lineage.movers(rep)
 	y += 10.0
 	var up_t := ", ".join((mv["up"] as Array).map(func(e): return str(e["name"])))
 	var dn_t := ", ".join((mv["down"] as Array).map(func(e): return str(e["name"])))
-	draw_string(f, pr.position + Vector2(24, y), "Rising since the founder: %s" % (up_t if up_t != "" else "nothing yet"), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, Color(0.15, 0.5, 0.25)); y += 20
-	draw_string(f, pr.position + Vector2(24, y), "Falling: %s" % (dn_t if dn_t != "" else "nothing yet"), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST); y += 24
+	draw_string(f, pr.position + Vector2(24, y), "Rising since the founder: %s" % (up_t if up_t != "" else "nothing yet"), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, Settings.good()); y += 20
+	draw_string(f, pr.position + Vector2(24, y), "Falling: %s" % (dn_t if dn_t != "" else "nothing yet"), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, Settings.bad()); y += 24
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 16), "The black tick on each bar is the founder's value. Mating pulls the favoured trait toward the better parent, so your line can be steered.", HORIZONTAL_ALIGNMENT_LEFT, 712, 11, INK.lightened(0.3))
 
 
@@ -313,3 +327,25 @@ func _draw_death_card(f: Font) -> void:
 			draw_rect(Rect2(pr.position + Vector2(24, ry), Vector2(612, 54)), INK, false, 1.5)
 			draw_string(f, pr.position + Vector2(36, ry + 24), "[%d] %s" % [i + 1, r["name"]], HORIZONTAL_ALIGNMENT_LEFT, 360, 17, INK)
 			draw_string(f, pr.position + Vector2(36, ry + 44), "%s · %s" % ["grown" if float(r["mature"]) >= 0.99 else "still growing (%d%%)" % int(float(r["mature"]) * 100.0), r["note"]], HORIZONTAL_ALIGNMENT_LEFT, 560, 13, INK.lightened(0.25))
+
+
+## F1: every key in the game.
+func _draw_help(f: Font) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.6))
+	var pr := Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80)
+	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
+	_panel(pr, 0.97)
+	draw_string(f, pr.position + Vector2(0, 46), "Controls", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 32, INK)
+	var cols := [
+		["Your animal", [["WASD", "move (mouse aims)"], ["Left mouse / Space", "strike"], ["Shift", "dodge"], ["Q", "your body's special move"], ["E", "graze, or eat a carcass"], ["G", "gather materials"], ["C / I", "invent and craft / items"], ["F", "secrete (if your body can)"], ["R / Z", "mate / cycle mates"], ["T / X", "trade with a people / search a ruin"]]],
+		["Your people", [["P", "people: age, doctrines, wonders"], ["V", "diplomacy: pacts, alliances, spies"], ["B", "bloodline: traits, breeding focus"], ["1 2 3", "choose a doctrine (or an heir)"], ["Up / Down, Enter", "inside panels: choose / confirm"]]],
+		["The world", [["[  ]", "slower / faster world time (1x-64x)"], ["Tab", "observer camera"], ["F1", "this help"], ["Esc", "pause and save"]]],
+	]
+	var y := 80.0
+	for group in cols:
+		draw_string(f, pr.position + Vector2(40, y), str(group[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.RUST); y += 24
+		for kv in group[1]:
+			draw_string(f, pr.position + Vector2(50, y), str(kv[0]), HORIZONTAL_ALIGNMENT_LEFT, 220, 14, INK)
+			draw_string(f, pr.position + Vector2(280, y), str(kv[1]), HORIZONTAL_ALIGNMENT_LEFT, 480, 14, INK.lightened(0.2)); y += 21
+		y += 12
+	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "F1 to close  ·  settings (captions, colour-blind palette, motion, contrast) are on the title screen", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))

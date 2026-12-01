@@ -56,7 +56,7 @@ func _build_new() -> void:
 
 func _build_settings() -> void:
 	btns.clear(); mode = "settings"
-	_btn("back", "Back", Rect2(size.x * 0.5 - 80, size.y - 120, 160, 48))
+	_btn("back", "Back", Rect2(size.x * 0.5 - 80, size.y - 58, 160, 46))
 
 func _process(dt: float) -> void:
 	t += dt
@@ -115,7 +115,7 @@ func _settings_click(p: Vector2) -> void:
 				"sfx": Settings.sfx = v
 				"music": Settings.music = v
 				"ui_scale": Settings.ui_scale = lerpf(0.8, 1.5, v)
-	var chk := [Vector2(x0, 430), Vector2(x0, 464), Vector2(x0, 498), Vector2(x0, 532)]
+	var chk := [Vector2(x0, 430), Vector2(x0, 464), Vector2(x0, 498), Vector2(x0, 532), Vector2(x0, 566), Vector2(x0, 600)]
 	for i in chk.size():
 		if Rect2(chk[i], Vector2(300, 24)).has_point(p):
 			match i:
@@ -123,6 +123,8 @@ func _settings_click(p: Vector2) -> void:
 				1: Settings.show_numbers = not Settings.show_numbers
 				2: Settings.reduce_motion = not Settings.reduce_motion
 				3: Settings.high_contrast = not Settings.high_contrast
+				4: Settings.captions = not Settings.captions
+				5: Settings.colorblind = not Settings.colorblind
 	Settings.apply(); Settings.save_all()
 
 func _draw() -> void:
@@ -204,7 +206,7 @@ func _blurb(a: Dictionary) -> String:
 
 func _draw_settings(sz: Vector2) -> void:
 	var x0 := sz.x * 0.5 - 200.0
-	UiKit.panel(self, Rect2(x0 - 40, 100, 480, 530))
+	UiKit.panel(self, Rect2(x0 - 40, 100, 480, 560))
 	UiKit.text_c(self, "Settings", Vector2(x0, 150), 34, UiKit.INK)
 	UiKit.slider(self, Rect2(x0, 190, 400, 20), Settings.master, "Master volume")
 	UiKit.slider(self, Rect2(x0, 250, 400, 20), Settings.sfx, "Effects")
@@ -214,6 +216,8 @@ func _draw_settings(sz: Vector2) -> void:
 	UiKit.checkbox(self, Vector2(x0, 464), Settings.show_numbers, "Damage numbers")
 	UiKit.checkbox(self, Vector2(x0, 498), Settings.reduce_motion, "Reduce motion")
 	UiKit.checkbox(self, Vector2(x0, 532), Settings.high_contrast, "High-contrast outlines")
+	UiKit.checkbox(self, Vector2(x0, 566), Settings.captions, "Captions for sound cues")
+	UiKit.checkbox(self, Vector2(x0, 600), Settings.colorblind, "Colour-blind palette (blue / orange)")
 
 func _draw_gen(sz: Vector2) -> void:
 	UiKit.title_text(self, "The world is waking...", Vector2(sz.x * 0.5 - 280, 150), 50)

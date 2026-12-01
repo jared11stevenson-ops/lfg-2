@@ -9,6 +9,8 @@ static var show_numbers := true
 static var hints := true
 static var reduce_motion := false
 static var high_contrast := false
+static var captions := true            # on-screen captions for sound cues (stingers, danger drone)
+static var colorblind := false         # blue/orange instead of green/red for good/bad
 const PATH := "user://settings.cfg"
 static func load_all() -> void:
 	var c := ConfigFile.new()
@@ -16,12 +18,18 @@ static func load_all() -> void:
 	master = c.get_value("audio", "master", master); sfx = c.get_value("audio", "sfx", sfx); music = c.get_value("audio", "music", music)
 	ui_scale = c.get_value("ui", "scale", ui_scale); show_numbers = c.get_value("ui", "numbers", show_numbers); hints = c.get_value("ui", "hints", hints)
 	reduce_motion = c.get_value("access", "reduce_motion", reduce_motion); high_contrast = c.get_value("access", "high_contrast", high_contrast)
+	captions = c.get_value("access", "captions", captions); colorblind = c.get_value("access", "colorblind", colorblind)
 static func save_all() -> void:
 	var c := ConfigFile.new()
 	c.set_value("audio", "master", master); c.set_value("audio", "sfx", sfx); c.set_value("audio", "music", music)
 	c.set_value("ui", "scale", ui_scale); c.set_value("ui", "numbers", show_numbers); c.set_value("ui", "hints", hints)
 	c.set_value("access", "reduce_motion", reduce_motion); c.set_value("access", "high_contrast", high_contrast)
+	c.set_value("access", "captions", captions); c.set_value("access", "colorblind", colorblind)
 	c.save(PATH)
 static func apply() -> void:
 	var bus := AudioServer.get_bus_index("Master")
 	if bus >= 0: AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master, 0.0001)))
+
+## Good / bad colours for deltas, relations and bars. The colour-blind palette separates them by hue AND brightness (blue vs orange) instead of green vs red.
+static func good() -> Color: return Color(0.12, 0.38, 0.78) if colorblind else Color(0.15, 0.5, 0.25)
+static func bad() -> Color: return Color(0.88, 0.5, 0.05) if colorblind else Color(0.66, 0.27, 0.2)

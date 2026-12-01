@@ -46,6 +46,9 @@ const SPEEDS := [1, 2, 4, 8, 16, 32, 64]      # world-time multipliers ([ and ] 
 var speed_idx := 0
 var _offer_seen := -1
 var _prev_speed := -1          # speed to restore once a doctrine choice has been made
+var show_help := false          # F1
+var captions: Array = []        # [{text, t}] on-screen captions for sound cues
+var _danger_cap_t := 0.0
 var show_blood := false         # B: bloodline panel (traits since the founder, breeding focus)
 var blood_sel := 0
 var breed_focus := ""
@@ -173,7 +176,7 @@ func _player_died(killer) -> void:
 		for e in rep: if best_d.is_empty() or absf(e["delta"]) > absf(best_d["delta"]): best_d = e
 		rows.append({"critter": h, "name": h.display_name(), "mature": h.maturity(), "note": ("%s %s%d%%" % [best_d["name"], "+" if best_d["delta"] >= 0.0 else "−", int(absf(best_d["delta"]) * 100.0)]) if not best_d.is_empty() and absf(best_d["delta"]) >= 0.01 else "much like you"})
 	death_card = {"how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
-	sfx.play_stinger("defeat", 0.7) if sfx else null
+	_stinger("defeat", 0.7) if sfx else null
 
 func resolve_death(idx: int) -> void:
 	if death_card.is_empty(): return
@@ -234,7 +237,7 @@ func _process(dt: float) -> void:
 			auto_slow_for_offer(mc)
 			restore_speed_after_offer(mc)
 			var res := Legacy.check_end(sim, player_sp, run_seen)
-			if not res.is_empty() and sfx: sfx.play_stinger("orbit" if res["victory"] else "defeat", 1.0)
+			if not res.is_empty() and sfx: _stinger("orbit" if res["victory"] else "defeat", 1.0)
 			if not res.is_empty():
 				chronicle.append(str(res["title"]).capitalize() + ": " + str(res["text"]))
 				run_event.emit(res, Legacy.score(sim, player_sp, generation))
@@ -244,6 +247,11 @@ func _process(dt: float) -> void:
 	if sfx and not backdrop:
 		danger_t -= dt
 		if danger_t <= 0.0: danger_t = 0.3; danger = move_toward(danger, _danger_now(), 0.35)
+		_danger_cap_t -= dt
+		if danger > 0.35 and _danger_cap_t <= 0.0:
+			_danger_cap_t = 25.0; _stinger_caption_only("danger")
+		for cap in captions: cap["t"] = float(cap["t"]) - dt
+		captions = captions.filter(func(c): return float(c["t"]) > 0.0)
 		var mc2 := Doctrine.players_civ(sim, player_sp) if player_sp >= 0 else {}
 		sfx.update_music(dt, int(mc2.get("era", 0)) if not mc2.is_empty() else 0, danger)
 	if cam:
@@ -349,6 +357,19 @@ func _spawn_member(sp: int) -> Critter:
 	c.position = world.random_land_near(world.region_center(best_r), 120.0, rng, Genome.aquatic_bp(bp))
 	return c
 
+## Play a stinger and caption it (accessibility).
+func _stinger_caption_only(kind: String) -> void:
+	var txt := Hints.caption(kind)
+	if Settings.captions and txt != "":
+		captions.append({"text": txt, "t": 3.5})
+
+func _stinger(kind: String, vol: float = 0.8) -> void:
+	if sfx: sfx.play_stinger(kind, vol)
+	var txt := Hints.caption(kind)
+	if Settings.captions and txt != "":
+		captions.append({"text": txt, "t": 3.5})
+		if captions.size() > 3: captions.pop_front()
+
 ## 0..1: how threatened the player is (a big hunter close by).
 func _danger_now() -> float:
 	if not is_instance_valid(player): return 0.0
@@ -365,9 +386,9 @@ func _chronicle_new_events() -> void:
 		var e: Dictionary = sim.events[_ev_seen]; _ev_seen += 1
 		if sfx and not backdrop and e.get("sp", -1) == player_sp:
 			match e["type"]:
-				"era": sfx.play_stinger("era")
-				"wonder": sfx.play_stinger("wonder")
-				"space": if "reach orbit" in str(e["text"]): sfx.play_stinger("orbit")
+				"era": _stinger("era")
+				"wonder": _stinger("wonder")
+				"space": if "reach orbit" in str(e["text"]): _stinger("orbit")
 		chronicle.append("Y%d: %s" % [sim.tick / 4, e["text"]])
 	if chronicle.size() > 60: chronicle = chronicle.slice(-60)
 
@@ -406,7 +427,7 @@ func auto_slow_for_offer(mine: Dictionary) -> bool:
 	var off: Array = mine.get("offer", [])
 	if off.is_empty() or int(mine.get("offer_t", 0)) == _offer_seen: return false
 	_offer_seen = int(mine.get("offer_t", 0))
-	if sfx: sfx.play_stinger("offer")
+	if sfx: _stinger("offer")
 	if speed_idx > 2:
 		_prev_speed = speed_idx
 		speed_idx = 2
@@ -442,6 +463,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if show_diplo and _diplo_key(ev.keycode): return
 	if show_blood and _blood_key(ev.keycode): return
 	match ev.keycode:
+		KEY_F1: show_help = not show_help
 		KEY_V: show_diplo = not show_diplo; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
 		KEY_B: show_blood = not show_blood; show_people = false; show_diplo = false; note_action("bloodline")
 		KEY_1, KEY_2, KEY_3: _choose_doctrine(ev.keycode - KEY_1)
@@ -719,7 +741,7 @@ func _diplo_key(code: int) -> bool:
 			var res := Diplomacy.act(sim, mine, cs[mini(diplo_sel, cs.size() - 1)], act[0])
 			diplo_msg = str(res["text"])
 			chronicle.append(diplo_msg)
-			sfx.play_stinger("deal" if res["ok"] else "refused")
+			_stinger("deal" if res["ok"] else "refused")
 			return true
 	return false
 
