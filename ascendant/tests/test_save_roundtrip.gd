@@ -39,3 +39,17 @@ func test_an_old_save_without_the_new_fields_still_loads() -> void:
 	check(ps2.speed_idx == 0 and ps2.journal.is_empty() and ps2.breed_focus == "", "defaults fill in for saves from earlier versions")
 	DirAccess.remove_absolute(SaveGame.path("zz_old_slot"))
 	ps.queue_free(); ps2.queue_free()
+
+func test_save_slots_list_load_and_delete() -> void:
+	var ps := PlayScene.new(); ps.autoplay_input = false
+	tree_root.add_child(ps); ps.start_new(3, "vole", 20)
+	var before := SaveGame.slots()
+	check(before.size() == 4 and before[0]["id"] == "autosave" and before[3]["id"] == "slot3", "autosave plus three manual slots")
+	check(SaveGame.write("slot3", ps), "write to slot 3")
+	var after := SaveGame.slots()
+	check(after[3]["exists"] and "generation" in after[3]["summary"], "slot 3 now shows a summary (%s)" % after[3]["summary"])
+	check(SaveGame.read("slot3")["generation"] == ps.generation, "and reads back")
+	check(SaveGame.delete("slot3") and not SaveGame.exists("slot3"), "delete removes it")
+	check(not SaveGame.delete("slot3"), "deleting an empty slot is a no-op")
+	check(SaveGame.label_of("slot2") == "Slot 2" and SaveGame.label_of("zzz") == "zzz", "labels")
+	ps.queue_free()

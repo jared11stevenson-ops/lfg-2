@@ -119,6 +119,9 @@ func _pause_action(id: String) -> void:
 		"resume": paused = false; get_tree().paused = false; _close_pause()
 		"save": SaveGame.write("autosave", play); play.chronicle.append("World saved.")
 		"title": paused = false; get_tree().paused = false; SaveGame.write("autosave", play); _show_title()
+		_:
+			if id.begins_with("save:"):
+				SaveGame.write(id.substr(5), play); play.chronicle.append("Saved to %s." % SaveGame.label_of(id.substr(5)))
 
 var end_ui: Control
 func _on_run_event(res: Dictionary, sc: Dictionary) -> void:

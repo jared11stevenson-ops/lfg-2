@@ -35,3 +35,28 @@ static func summary(slot: String) -> String:
 	var d := read(slot)
 	if d.is_empty(): return ""
 	return "Year %d · seed %d · generation %d · %s" % [d.get("year", 0), d["sim"]["seed"], d["generation"], d["stamp"]]
+
+
+## The save slots shown to the player: the autosave plus three manual slots.
+const SLOTS := [["autosave", "Autosave"], ["slot1", "Slot 1"], ["slot2", "Slot 2"], ["slot3", "Slot 3"]]
+
+static func slots() -> Array:
+	var out: Array = []
+	for sl in SLOTS:
+		var ex := exists(sl[0])
+		out.append({"id": sl[0], "label": sl[1], "exists": ex, "summary": summary(sl[0]) if ex else "empty"})
+	return out
+
+static func delete(slot: String) -> bool:
+	if not exists(slot): return false
+	return DirAccess.remove_absolute(path(slot)) == OK
+
+static func label_of(slot: String) -> String:
+	for sl in SLOTS: if sl[0] == slot: return sl[1]
+	return slot
+
+## A short description for narrow menus: "Year 10 · gen 3", or "empty".
+static func short(slot: String) -> String:
+	var d := read(slot)
+	if d.is_empty(): return "empty"
+	return "Year %d · gen %d" % [int(d.get("year", 0)), int(d.get("generation", 1))]

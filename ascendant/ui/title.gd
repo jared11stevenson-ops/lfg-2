@@ -65,6 +65,15 @@ func _build_settings() -> void:
 	_btn("back", "Back", Rect2(size.x * 0.5 - 180, size.y - 58, 160, 46))
 	_btn("controls", "Controls...", Rect2(size.x * 0.5 + 20, size.y - 58, 200, 46))
 
+func _build_load() -> void:
+	btns.clear(); mode = "load"
+	var y := 190.0
+	for sl in SaveGame.slots():
+		_btn("load:" + sl["id"], "%s:  %s" % [sl["label"], sl["summary"]], Rect2(size.x * 0.5 - 380, y, 760, 56), sl["exists"])
+		_btn("del:" + sl["id"], "Delete", Rect2(size.x * 0.5 + 390, y + 6, 100, 44), sl["exists"] and sl["id"] != "autosave")
+		y += 70.0
+	_btn("back", "Back", Rect2(size.x * 0.5 - 80, size.y - 90, 160, 46))
+
 func _build_controls() -> void:
 	btns.clear(); mode = "controls"; rebind = ""
 	_btn("settings", "Back", Rect2(size.x * 0.5 - 250, size.y - 62, 160, 46))
@@ -119,6 +128,8 @@ func _input(ev: InputEvent) -> void:
 		elif ev.keycode == KEY_ENTER: typing = false
 
 func _press(id: String) -> void:
+	if id.begins_with("load:"): start_continue.emit(id.substr(5)); return
+	if id.begins_with("del:"): SaveGame.delete(id.substr(4)); save_info = SaveGame.summary("autosave"); _build_load(); return
 	match id:
 		"new": _build_new()
 		"back": _build_title()
@@ -126,7 +137,10 @@ func _press(id: String) -> void:
 		"controls": _build_controls()
 		"reset_keys": Keys.reset(); Settings.save_all()
 		"quit": quit_game.emit()
-		"continue": start_continue.emit("autosave")
+		"continue":
+			var have := SaveGame.slots().filter(func(x): return x["exists"])
+			if have.size() == 1: start_continue.emit(have[0]["id"])
+			else: _build_load()
 		"rand": seed_text = str(rng.randi() % 1000000)
 		"begin":
 			var s := int(seed_text) if seed_text != "" else 1
@@ -169,6 +183,7 @@ func _draw() -> void:
 		"new": _draw_new(sz)
 		"settings": _draw_settings(sz)
 		"controls": _draw_controls(sz)
+		"load": UiKit.title_text(self, "Continue", Vector2(sz.x * 0.5 - 380, 140), 52)
 		"generating": _draw_gen(sz)
 	for b in btns: UiKit.draw_btn(self, b, t)
 

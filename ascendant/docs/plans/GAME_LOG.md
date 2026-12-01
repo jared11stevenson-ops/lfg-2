@@ -1,5 +1,10 @@
 # Game build log (newest first)
 
+## 2026-12-01 18:50-19:30 UTC (session 23): save slots (M7)
+- Done: SaveGame.slots/delete/label_of/short (autosave + Slot 1-3); title 'Continue' lists all slots with year/seed/generation/time and a Delete button (not for the autosave), or loads straight away if only one save exists; the pause menu's 'Save to a slot...' opens a slot picker (Slot 1-3 show their contents, clicking overwrites); main saves to the chosen slot and logs 'Saved to Slot N'. Tests (5747 pass). Screenshots looked at through the real Main scene (tools/slots_shot.gd): the first picker ran off the right edge with overflowing text, fixed with a narrower panel and a short description ('Year 10 · gen 3').
+- Not verified: overwriting a slot by hand in a window; delete confirmation (none: delete is immediate); very long summaries on small windows.
+- Next: gamepad; aquatic awakening decision; more balance seeds.
+
 ## 2026-12-01 17:50-19:20 UTC (session 22): kinds that never awaken; raids stop grinding small peoples down
 - New tool: tools/collapse_report.gd (per kind: founded by dawn/schism, alive, best age, mean life and mean population at death, collapse reasons).
 - Finding 1 (aquatic kinds): in natural worlds minnows, pike, jellies, crabs, oarfish and sea horses are mostly ALIVE as animals (21-22 of 24 kinds at tick 1,500) but NEVER found a people: awakening needs effective manipulation > 0.28 (hand, grip x0.9, silk) and a cognition index > 0.3; fish and jellies have base grip 0.10-0.15 (FISH grip cap 0.3 would allow 0.27 < 0.28) and grip is only selected once a mind exists (chicken and egg). I tried raising the FISH grip cap and it changed nothing, so I reverted it. This is anatomy deciding, as designed; in Seven Peoples mode they can still be chosen (and a jelly builds almost nothing). Not 'solved': whether fish should be able to awaken is a design call.
