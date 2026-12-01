@@ -412,10 +412,16 @@ func _player_input(dt: float) -> void:
 	if Keys.is_down("down") or Input.is_key_pressed(KEY_DOWN): dir.y += 1
 	if Keys.is_down("left") or Input.is_key_pressed(KEY_LEFT): dir.x -= 1
 	if Keys.is_down("right") or Input.is_key_pressed(KEY_RIGHT): dir.x += 1
-	p.move_dir = dir.normalized()
+	var pm := Pad.move_vector()
+	if pm != Vector2.ZERO: dir = pm
+	p.move_dir = dir.normalized() if pm == Vector2.ZERO else pm
 	if dir != Vector2.ZERO: note_action("move")
-	var mp := get_global_mouse_position()
-	p.aim = (mp - p.position).angle(); p.use_aim = true
+	var pa := Pad.aim_vector()
+	if pa != Vector2.ZERO: p.aim = pa.angle(); p.use_aim = true
+	elif pm != Vector2.ZERO and Pad.connected() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): p.aim = pm.angle(); p.use_aim = true
+	else:
+		var mp := get_global_mouse_position()
+		p.aim = (mp - p.position).angle(); p.use_aim = true
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Keys.is_down("strike"):
 		if p.start_attack(): sfx.play("swing", 0.5); note_action("strike")
 	if Keys.is_down("dodge"): p.dodge()
@@ -463,6 +469,12 @@ func change_speed(d: int) -> void:
 func _sync_player_species() -> void:
 	if is_instance_valid(player): sim.player_sp = player.sp
 
+## Gamepad buttons trigger the same actions as their keys.
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventJoypadButton and ev.pressed and is_instance_valid(player) and death_card.is_empty():
+		var act := Pad.action_for_button(ev.button_index)
+		if act != "" and act not in ["strike", "dodge", "graze", "gather"]: do_action(act)
+
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and not death_card.is_empty():
 		match ev.keycode:
@@ -478,6 +490,10 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_1, KEY_2, KEY_3: _choose_doctrine(ev.keycode - KEY_1); return
 		KEY_EQUAL, KEY_KP_ADD: change_speed(1); return
 		KEY_MINUS, KEY_KP_SUBTRACT: change_speed(-1); return
+	do_action(act)
+
+## One place for every action the player can trigger, whether by key or gamepad button.
+func do_action(act: String) -> void:
 	match act:
 		"help": show_help = not show_help
 		"journal": show_journal = not show_journal; show_people = false; show_diplo = false; show_blood = false; journal_scroll = 0; note_action("journal")

@@ -349,6 +349,8 @@ func _draw_help(f: Font) -> void:
 			draw_string(f, pr.position + Vector2(50, y), str(kv[0]), HORIZONTAL_ALIGNMENT_LEFT, 220, 14, INK)
 			draw_string(f, pr.position + Vector2(280, y), str(kv[1]), HORIZONTAL_ALIGNMENT_LEFT, 480, 14, INK.lightened(0.2)); y += 21
 		y += 12
+	draw_string(f, pr.position + Vector2(0, pr.size.y - 52), "Gamepad: left stick move · right stick aim · A strike · B dodge · X special · Y graze", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 11, INK.lightened(0.25))
+	draw_string(f, pr.position + Vector2(0, pr.size.y - 36), "LB gather · RB mate · D-pad up/down panels, left/right time · Back journal · Start pause", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 11, INK.lightened(0.25))
 	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "%s to close  ·  keys can be changed under Settings > Controls on the title screen" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
 
 

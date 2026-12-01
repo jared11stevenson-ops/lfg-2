@@ -99,13 +99,19 @@ func _on_continue(slot: String) -> void:
 	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
 
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START and play and not title: _toggle_pause()
+
 func _unhandled_key_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE and play and not title:
-		paused = not paused
-		get_tree().paused = paused
-		play.process_mode = Node.PROCESS_MODE_PAUSABLE
-		if paused: _open_pause()
-		else: _close_pause()
+	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE and play and not title: _toggle_pause()
+
+func _toggle_pause() -> void:
+	if end_ui: return
+	paused = not paused
+	get_tree().paused = paused
+	play.process_mode = Node.PROCESS_MODE_PAUSABLE
+	if paused: _open_pause()
+	else: _close_pause()
 
 var pause_ui: Control
 func _open_pause() -> void:

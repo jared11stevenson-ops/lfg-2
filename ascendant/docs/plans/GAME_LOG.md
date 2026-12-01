@@ -1,5 +1,10 @@
 # Game build log (newest first)
 
+## 2026-12-01 19:50-20:20 UTC (session 24): gamepad (M7)
+- Done: core/pad.gd: left stick move (radial dead zone 0.25, rescaled), right stick aim, A strike, B dodge, X special move, Y graze/eat, LB gather, RB mate, L3 craft, R3 bloodline, Back journal, D-pad up people / down diplomacy / left-right slower-faster time, Start pause. Hold actions go through Keys.is_down (key OR pad); press actions go through a new PlayScene.do_action shared by keys and pad; Main toggles pause on Start (refactored _toggle_pause). Help overlay lists the pad layout (screenshot looked at; first version clipped, split into two lines). Tests: mapping, dead zone, no-pad behaviour, and synthetic InputEventJoypadButton events through a real PlayScene (5799 pass).
+- NOT verified: with a real controller (no hardware here); stick feel/aim sensitivity; menu navigation, doctrine/heir choice (1-3), panel scrolling and any rebinding are not available on a pad yet.
+- Next: pad menu navigation (focus ring) and doctrine/heir picking on pad; aquatic awakening decision; more balance seeds; M8 3D Keeper.
+
 ## 2026-12-01 18:50-19:30 UTC (session 23): save slots (M7)
 - Done: SaveGame.slots/delete/label_of/short (autosave + Slot 1-3); title 'Continue' lists all slots with year/seed/generation/time and a Delete button (not for the autosave), or loads straight away if only one save exists; the pause menu's 'Save to a slot...' opens a slot picker (Slot 1-3 show their contents, clicking overwrites); main saves to the chosen slot and logs 'Saved to Slot N'. Tests (5747 pass). Screenshots looked at through the real Main scene (tools/slots_shot.gd): the first picker ran off the right edge with overflowing text, fixed with a narrower panel and a short description ('Year 10 · gen 3').
 - Not verified: overwriting a slot by hand in a window; delete confirmation (none: delete is immediate); very long summaries on small windows.

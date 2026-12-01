@@ -22,7 +22,7 @@ static func code(id: String) -> int:
 	return int(map.get(id, default_of(id)))
 
 static func is_down(id: String) -> bool:
-	return Input.is_key_pressed(code(id))
+	return Input.is_key_pressed(code(id)) or Pad.is_down(id)
 
 ## Which action does this key trigger? "" if none.
 static func action_for(keycode: int) -> String:
