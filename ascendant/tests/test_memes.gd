@@ -32,3 +32,30 @@ func test_spread_and_cap_over_a_run() -> void:
 	b["memes"] = []
 	for i in 600: Memes.exchange(sim, a, b, -1.0)
 	check(b["memes"].is_empty(), "hostile peoples do not copy each other")
+
+func test_conquest_schism_exchange_and_save() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var a := _civ(sim)
+	var b: Dictionary = a.duplicate(true); b["id"] = 998; b["name"] = "Rivals"
+	a["memes"] = ["calendar"]; b["memes"] = ["guest_right", "apprentice", "scout_cult"]
+	for i in 200: Memes.absorb(sim, a, b)
+	check(a["memes"].has("guest_right") or a["memes"].has("apprentice") or a["memes"].has("scout_cult"), "victor adopts a conquered norm")
+	var sp: Dictionary = a.duplicate(true); sp["memes"] = ["calendar", "tithe"]
+	Memes.drift(sim, sp)
+	check(sp["memes"].size() >= 1 and sp["memes"].size() <= Memes.MAX_HELD, "schism drift keeps a sane set")
+	a["memes"] = ["calendar"]; b["memes"] = ["guest_right"]; b["bp"] = a["bp"]
+	var ok := false
+	for i in 60:
+		a["memes"] = ["calendar"]
+		if Memes.exchange_action(sim, a, b, 1.5)["ok"]: ok = true; break
+	check(ok, "a friendly exchange eventually succeeds")
+	check(a["memes"].has("guest_right"), "the exchange moved a norm")
+	b["memes"] = []
+	check(not Memes.exchange_action(sim, a, b, 1.5)["ok"], "nothing to take means failure")
+	a["memes"] = ["ledger", "duel"]
+	var path := "user://meme_test.ckpt"
+	sim.civs[a["id"]] = a
+	check(sim.save_checkpoint(path), "checkpoint saved")
+	var s2 := EcoSim.new(); s2.generate(3)
+	check(s2.load_checkpoint(path), "checkpoint loaded")
+	check(s2.civs[a["id"]]["memes"] == ["ledger", "duel"], "memes survive a save round trip")

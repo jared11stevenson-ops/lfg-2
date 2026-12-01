@@ -8,6 +8,7 @@ const ACTIONS := [
 	["gift", "Send a gift", 30.0, "Wealth for goodwill"],
 	["embargo", "Embargo", 10.0, "Cut their trade income for 200 ticks; they will resent it"],
 	["spy", "Spy on them", 30.0, "Steal a craft they know that you do not; a failure is an incident"],
+	["culture", "Cultural exchange", 20.0, "Swap one norm each way (needs goodwill; your body must be able to carry it)"],
 ]
 const PACT_TICKS := 300
 const EMBARGO_TICKS := 200
@@ -82,6 +83,11 @@ static func act(sim: EcoSim, me: Dictionary, other: Dictionary, id: String) -> D
 			_set_rel(me, other, rel - 0.3, back - 0.7)
 			(me["allies"] as Array).erase(other["id"]); (other["allies"] as Array).erase(me["id"])
 			return {"ok": true, "text": "Your embargo bites %s." % other["name"]}
+		"culture":
+			var rc: Dictionary = Memes.exchange_action(sim, me, other, rel)
+			if rc["ok"]: _set_rel(me, other, rel + 0.15, back + 0.15)
+			else: me["wealth"] += cost * 0.5
+			return rc
 		"spy":
 			var gap := float(other["era"]) - float(me["era"])
 			var p2 := clampf(0.4 + 0.3 * float(me["g"][Genome.I_C_PLAN]) - 0.08 * maxf(gap, 0.0), 0.1, 0.9)

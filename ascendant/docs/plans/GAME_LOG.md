@@ -1,6 +1,12 @@
 # Game build log (newest first)
 
 
+
+## Session 27: Memetics, second half (EXPERIMENTAL)
+Plan: prior-art search; conquest absorption; schism drift; V-panel Cultural exchange [6]; journal; save round-trip test; wider A/B.
+Done: all of the above; tests 5818 pass; diplomacy panel screenshot looked at (header fixed to 1-6). 8 seed pairs: orbital age ~31 ticks earlier with norms on average, 6 of 8 seeds, not significant.
+Next: a 'why did this spread' causal view, neutral rebalance of the norm pool, then E2 language and first contact.
+
 ## Session 26: Memetics (EXPERIMENTAL)
 Plan: first of the experimental backlog. Cultural norms as replicators (sim/memes.gd), hooked into Civ.interact and Society.bonus, shown in the P panel.
 Done: 18 memes with trade-offs, body gates, mutation, success/conformity/channel-biased transmission, rival exclusion; tests/test_memes.gd; tools/meme_report.gd; P panel section (panel enlarged because the wonder list clipped, found by screenshot); full suite 5810 checks pass.

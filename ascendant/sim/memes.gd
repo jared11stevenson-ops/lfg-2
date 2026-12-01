@@ -104,3 +104,34 @@ static func summary(civ: Dictionary) -> String:
 	var out := []
 	for id in civ.get("memes", []): out.append(POOL[index_of(id)]["name"])
 	return ", ".join(out)
+
+## conquest: the victor takes one norm from the defeated, and the defeated may lose a norm of its own
+static func absorb(sim: EcoSim, winner: Dictionary, loser: Dictionary) -> void:
+	if not enabled: return
+	var lm: Array = loser.get("memes", [])
+	if not lm.is_empty() and sim.rng.randf() < 0.35: _add(sim, winner, lm[sim.rng.randi() % lm.size()], "taken from the conquered " + loser["name"])
+	var wm: Array = winner.get("memes", [])
+	if not wm.is_empty() and sim.rng.randf() < 0.2: _add(sim, loser, wm[sim.rng.randi() % wm.size()], "imposed by " + winner["name"])
+
+## a schism: the splinter keeps its parent's norms, but one is swapped for a fresh one (founder effect plus drift)
+static func drift(sim: EcoSim, splinter: Dictionary) -> void:
+	if not enabled: return
+	var m: Array = held(splinter)
+	if not m.is_empty(): m.remove_at(sim.rng.randi() % m.size())
+	_add(sim, splinter, POOL[sim.rng.randi() % POOL.size()]["id"], "founders' novelty")
+
+## player action: swap one norm each way with a neighbour. Needs goodwill; the body decides what can cross.
+static func exchange_action(sim: EcoSim, me: Dictionary, other: Dictionary, rel: float) -> Dictionary:
+	var take: Array = []
+	for id in other.get("memes", []):
+		if not held(me).has(id) and can_carry(me, POOL[index_of(id)]): take.append(id)
+	if take.is_empty(): return {"ok": false, "text": "They hold no norm your people could carry."}
+	var p := clampf(0.35 + 0.4 * rel, 0.1, 0.9) * (0.6 if me["bp"] != other["bp"] else 1.0)
+	if sim.rng.randf() > p: return {"ok": false, "text": "Their elders refuse to share their ways."}
+	var pick: String = take[sim.rng.randi() % take.size()]
+	_add(sim, me, pick, "cultural exchange with " + other["name"])
+	var give: Array = []
+	for id in held(me):
+		if not held(other).has(id) and can_carry(other, POOL[index_of(id)]) and id != pick: give.append(id)
+	if not give.is_empty(): _add(sim, other, give[sim.rng.randi() % give.size()], "cultural exchange with " + me["name"])
+	return {"ok": true, "text": "Your people take up %s." % POOL[index_of(pick)]["name"]}

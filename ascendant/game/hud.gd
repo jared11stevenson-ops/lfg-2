@@ -245,7 +245,7 @@ func _draw_diplo_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, 50), "Your species has no people yet, so there is nobody to speak for.", HORIZONTAL_ALIGNMENT_LEFT, 700, 18, INK)
 		return
 	draw_string(f, pr.position + Vector2(24, 44), "Diplomacy: %s" % mine["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
-	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · up/down choose a people · 1-5 act · V close" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · up/down choose a people · 1-6 act · V close" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
 	var cs := Diplomacy.contacts(sim, mine)
 	if cs.is_empty():
 		draw_string(f, pr.position + Vector2(24, 110), "You have met no other people yet. Neighbours appear as borders meet.", HORIZONTAL_ALIGNMENT_LEFT, 700, 15, INK)

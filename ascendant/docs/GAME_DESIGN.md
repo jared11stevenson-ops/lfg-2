@@ -54,7 +54,7 @@ Win routes (each shown on the HUD as a checklist): **Orbit first**, **Transcend*
 | M6 | Audio: music layers, per-species SFX, mix | in progress: procedural age-layered music + danger layer + 7 stingers wired to game events (tested structurally, never listened to); todo: per-species voices, mix pass by ear, music settings (volume slider exists) |
 | M7 | Polish (time speed [ ] 1x-64x DONE; F1 controls overlay DONE; captions for sound cues DONE; colour-blind palette (blue/orange) DONE; key rebinding DONE; gamepad play DONE (menus still mouse/keyboard); still todo: UI scale in-game, gamepad menu navigation/rebinding): juice, accessibility, settings, save/load robustness, perf pass | todo |
 | M8 | 3D: Keeper-approved models in play, camera, lineup evidence | todo (0/18 approved) |
-| X1 | EXPERIMENT: memetics (cultural DNA), see docs/EXPERIMENTS.md | first half done: replicators, spread, P panel; steering/schism/journal todo |
+| X1 | EXPERIMENT: memetics (cultural DNA), see docs/EXPERIMENTS.md | replicators, spread, conquest, schism drift, exchange action, journal DONE; causal 'why' view and rebalance todo |
 | M9 | Balance + soak across 20 seeds; final QA; handover | started: tools/balance_report.gd; 4 seeds measured; found only fliers/weavers (4 of 24 kinds) reaching orbit, partial fixes landed (population floor, catch-up, institutional discount, rank slack), non-fliers still rare; need many-seed per-kind fairness harness |
 
 ## 7. Rules of work

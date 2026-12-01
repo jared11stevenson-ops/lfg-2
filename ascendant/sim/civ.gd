@@ -681,6 +681,7 @@ static func _raid(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
 	l["culture"]["raided"] += 1
 	if att["bp"] == Genome.BP.AVIAN: dfn["culture"]["sky_raids"] += 1
 	w["culture"]["victory"] += 1
+	Memes.absorb(sim, w, l)
 	for r in l["regions"]:
 		for d in sim.pops[r]:
 			if d["sp"] == l["sp"]: d["n"] *= (0.8 if d["n"] > 12.0 else 0.96)          # a battle thins a big people; it cannot grind a handful to nothing
@@ -899,6 +900,7 @@ static func _schism(sim: EcoSim, civ: Dictionary) -> void:
 	nc["structures"] = []; nc["unrest"] = 0.1; nc["vassal_of"] = -1; nc["allies"] = []; nc["wealth"] = civ["wealth"] * 0.4; nc["rel"] = {civ["id"]: -1.0}
 	nc["culture"] = civ["culture"].duplicate(); nc["pop"] = civ["pop"] * 0.5
 	civ["wealth"] *= 0.6; civ["unrest"] = 0.4; civ["rel"][nc["id"]] = -1.0
+	Memes.drift(sim, nc)
 	for r in moved: civ["regions"].erase(r)
 	for st in civ["structures"].duplicate():
 		if moved.has(st["region"]):
