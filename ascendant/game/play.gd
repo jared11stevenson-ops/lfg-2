@@ -40,6 +40,8 @@ var structs: StructureLayer
 signal run_event(result: Dictionary, score: Dictionary)
 var run_seen: Dictionary = {}
 var run_t := 0.0
+var danger := 0.0
+var danger_t := 0.0
 const SPEEDS := [1, 2, 4, 8, 16, 32, 64]      # world-time multipliers ([ and ] change them): at 1x a season lasts 45 s, which would make a whole civilisation take hours
 var speed_idx := 0
 var _offer_seen := -1
@@ -175,7 +177,9 @@ func _player_died(killer) -> void:
 					var d: float = c.position.distance_to(player.position)
 					if d < bd: bd = d; pick = c
 			if pick != null: break
-			if pass_i == 0: _spawn_around(false)          # none of our kind nearby: let the world bring some
+			if pass_i == 0:
+				pick = _spawn_member(psp)          # none of our kind nearby: a new member of our own people steps forward
+				if pick != null: break
 		generation = 1
 		chronicle.append("Your line is extinct. A new bloodline begins%s..." % ("" if pick != null and pick.sp == psp else " as another animal"))
 		if pick: _become(pick, true)
@@ -201,12 +205,18 @@ func _process(dt: float) -> void:
 			auto_slow_for_offer(mc)
 			restore_speed_after_offer(mc)
 			var res := Legacy.check_end(sim, player_sp, run_seen)
+			if not res.is_empty() and sfx: sfx.play_stinger("orbit" if res["victory"] else "defeat", 1.0)
 			if not res.is_empty():
 				chronicle.append(str(res["title"]).capitalize() + ": " + str(res["text"]))
 				run_event.emit(res, Legacy.score(sim, player_sp, generation))
 	if sfx and is_instance_valid(player):
 		var wet := 1.0 if world.is_water(player.position) else 0.0
 		sfx.set_beds(0.35, 0.1 + 0.4 * wet)
+	if sfx and not backdrop:
+		danger_t -= dt
+		if danger_t <= 0.0: danger_t = 0.3; danger = move_toward(danger, _danger_now(), 0.35)
+		var mc2 := Doctrine.players_civ(sim, player_sp) if player_sp >= 0 else {}
+		sfx.update_music(dt, int(mc2.get("era", 0)) if not mc2.is_empty() else 0, danger)
 	if cam:
 		var vs: Vector2 = get_viewport_rect().size / cam.zoom
 		Critter.view_rect = Rect2(cam.position - vs * 0.5 - Vector2(260, 260), vs + Vector2(520, 520))
@@ -291,9 +301,43 @@ func _near_civ(p: Critter) -> bool:
 		if is_instance_valid(o) and o != p and o.civ_id >= 0 and p.position.distance_to(o.position) < 220.0: return true
 	return false
 
+## A new adult of species `sp` in the player's people's land (or the species' most abundant deme), or null if the species is gone.
+func _spawn_member(sp: int) -> Critter:
+	var mine := Doctrine.players_civ(sim, sp)
+	var best_r := -1; var best_d: Dictionary = {}; var best_n := 0.0
+	var regs: Array = (mine["regions"] if not mine.is_empty() else range(EcoSim.RW * EcoSim.RH))
+	for r in regs:
+		for d in sim.pops[r]:
+			if d["sp"] == sp and d["n"] > best_n: best_n = d["n"]; best_r = r; best_d = d
+	if best_r < 0: return null
+	var bp: int = sim.species[sp]["bp"]
+	var g: PackedFloat32Array = best_d["g"].duplicate()
+	for i in Genome.N: g[i] = clampf(g[i] + rng.randfn(0.0, best_d["sd"]), 0.0, 1.0)
+	Genome.constrain(g, bp)
+	var c := _make_critter(g, bp, sp, world.region_center(best_r), 0.45)
+	c.civ_id = best_d.get("civ", -1)
+	c.position = world.random_land_near(world.region_center(best_r), 120.0, rng, Genome.aquatic_bp(bp))
+	return c
+
+## 0..1: how threatened the player is (a big hunter close by).
+func _danger_now() -> float:
+	if not is_instance_valid(player): return 0.0
+	var best := 0.0
+	for c in critters:
+		var o: Critter = c
+		if not is_instance_valid(o) or o == player or o.sp == player.sp or o.carniv < 0.5 or o.mass < player.mass * 0.6: continue
+		var d := player.position.distance_to(o.position)
+		if d < 360.0: best = maxf(best, 1.0 - d / 360.0)
+	return best
+
 func _chronicle_new_events() -> void:
 	while _ev_seen < sim.events.size():
 		var e: Dictionary = sim.events[_ev_seen]; _ev_seen += 1
+		if sfx and not backdrop and e.get("sp", -1) == player_sp:
+			match e["type"]:
+				"era": sfx.play_stinger("era")
+				"wonder": sfx.play_stinger("wonder")
+				"space": if "reach orbit" in str(e["text"]): sfx.play_stinger("orbit")
 		chronicle.append("Y%d: %s" % [sim.tick / 4, e["text"]])
 	if chronicle.size() > 60: chronicle = chronicle.slice(-60)
 
@@ -330,6 +374,7 @@ func auto_slow_for_offer(mine: Dictionary) -> bool:
 	var off: Array = mine.get("offer", [])
 	if off.is_empty() or int(mine.get("offer_t", 0)) == _offer_seen: return false
 	_offer_seen = int(mine.get("offer_t", 0))
+	if sfx: sfx.play_stinger("offer")
 	if speed_idx > 2:
 		_prev_speed = speed_idx
 		speed_idx = 2
@@ -634,6 +679,6 @@ func _diplo_key(code: int) -> bool:
 			var res := Diplomacy.act(sim, mine, cs[mini(diplo_sel, cs.size() - 1)], act[0])
 			diplo_msg = str(res["text"])
 			chronicle.append(diplo_msg)
-			sfx.play("swing", 0.4, 0.9 if res["ok"] else 0.5)
+			sfx.play_stinger("deal" if res["ok"] else "refused")
 			return true
 	return false

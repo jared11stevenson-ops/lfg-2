@@ -97,6 +97,63 @@ class Bank extends Node:
 		if v == null: return
 		v.stream = Synth.make(kind); v.pitch_scale = pitch * randf_range(0.93, 1.07)
 		v.volume_db = linear_to_db(clampf(vol * Settings.sfx, 0.0001, 1.0)); v.play()
+	# ---- music: layered procedural loops (core/music.gd), built on a worker thread and cross-faded in when an age changes
+	var m_sets: Array = [{}, {}]          # two sets of layer players: one sounding, one fading
+	var m_active := -1
+	var m_era := -1
+	var m_building := -1
+	var m_thread: Thread = null
+	var m_vol := {}                       # layer -> current linear volume (active set)
+
+	static func build_layers(era: int) -> Dictionary:
+		var out := {}
+		for k in Music.LAYERS:
+			if int(Music.FIRST_ERA[k]) <= era: out[k] = Synth._wav(Music.layer(k, era), true)
+		return out
+
+	func _ensure_music_players() -> void:
+		if not m_sets[0].is_empty(): return
+		for si in 2:
+			for k in Music.LAYERS:
+				var p := AudioStreamPlayer.new(); p.volume_db = -80.0; add_child(p); m_sets[si][k] = p
+
+	## Call every frame: era = the player's people's age (0 before a people exists), danger 0..1.
+	func update_music(dt: float, era: int, danger: float) -> void:
+		_ensure_music_players()
+		if m_thread != null and not m_thread.is_alive():
+			var res: Dictionary = m_thread.wait_to_finish(); m_thread = null
+			var ns := 0 if m_active != 0 else 1
+			for k in Music.LAYERS:
+				var p: AudioStreamPlayer = m_sets[ns][k]
+				if res.has(k): p.stream = res[k]; p.volume_db = -80.0
+			for k in res: m_sets[ns][k].play()          # all layers start together so they stay in sync
+			m_active = ns; m_era = m_building; m_building = -1
+			m_vol = {}
+		if m_thread == null and era != m_era and Settings.music > 0.001:
+			m_building = era
+			m_thread = Thread.new(); m_thread.start(Callable(Bank, "build_layers").bind(era))
+		var master := Settings.music
+		var target := {"pad": 0.55, "bass": 0.5, "pulse": 0.38, "arp": 0.32, "choir": 0.4, "tension": clampf(danger, 0.0, 1.0) * 0.7}
+		for si in 2:
+			for k in Music.LAYERS:
+				var p: AudioStreamPlayer = m_sets[si][k]
+				if not p.playing: continue
+				var want := 0.0
+				if si == m_active and p.stream != null: want = float(target[k]) * master
+				var cur: float = float(m_vol.get("%d_%s" % [si, k], 0.0))
+				cur = move_toward(cur, want, dt * (0.25 if si == m_active else 0.4))        # slow fades: ages blend into each other
+				m_vol["%d_%s" % [si, k]] = cur
+				p.volume_db = linear_to_db(maxf(cur, 0.0001))
+				if si != m_active and cur <= 0.0002: p.stop()
+
+	func play_stinger(kind: String, vol: float = 0.8) -> void:
+		var v: AudioStreamPlayer = null
+		for p in voices: if not p.playing: v = p; break
+		if v == null: return
+		if not Synth.cache.has("st_" + kind): Synth.cache["st_" + kind] = Synth._wav(Music.stinger(kind))
+		v.stream = Synth.cache["st_" + kind]; v.pitch_scale = 1.0
+		v.volume_db = linear_to_db(clampf(vol * Settings.sfx, 0.0001, 1.0)); v.play()
+
 	func set_beds(wind: float, water: float) -> void:
 		if beds.is_empty(): return
 		beds["wind"].volume_db = linear_to_db(clampf(wind * Settings.music, 0.0001, 1.0))

@@ -12,7 +12,9 @@ func _initialize():
 	root.add_child(ps)
 	ps.start_from_sim(s, a["species"])
 	var events := []
-	ps.run_event.connect(func(res, sc): events.append(res["id"]))
+	ps.run_event.connect(func(res, sc):
+		events.append(res["id"])
+		print("RUN EVENT tick %d: %s (%s) score %d parts %s" % [ps.sim.tick, res["title"], res["id"], sc["total"], str(sc["parts"])]))
 	print("awakened: ", aw)
 	ps.speed_idx = int(a.get("speed", "0"))
 	var t0 := Time.get_ticks_msec()
