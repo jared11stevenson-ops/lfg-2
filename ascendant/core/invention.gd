@@ -71,14 +71,18 @@ static func score_role(role_w: Dictionary, mat: String) -> float:
 	return s / maxf(norm, 0.001)
 
 ## design: {role: material}. g: inventor genome (for capability checks). Returns {ok, score, parts, reasons}
-static func evaluate(func_id: String, design: Dictionary, g: PackedFloat32Array, assist: float = 0.0) -> Dictionary:
+static func evaluate(func_id: String, design: Dictionary, g: PackedFloat32Array, assist: float = 0.0, inst: float = 0.0) -> Dictionary:
+	# inst (0..1): institutional knowledge. A culture with many crafts, schools and records does not need every individual to be a genius: the planning/learning/memory/spatial
+	# demands fall by up to 30% (hands-on skill, c_manip, is never discounted)
 	# assist (0..1): the idea has been seen done by another people, so the body-need thresholds are eased (copying is easier than inventing)
 	var f: Dictionary = FUNCS[func_id]
 	var res := {"ok": false, "score": 0.0, "parts": {}, "reasons": [], "func": func_id}
 	for need in f["need"]:
 		var have: float = Genome.get_g(g, need)
 		if need == "c_manip": have = effective_manip(g)
-		if have < float(f["need"][need]) * (1.0 - 0.45 * assist):
+		var disc := 1.0 - 0.45 * assist
+		if need != "c_manip": disc *= 1.0 - 0.3 * inst
+		if have < float(f["need"][need]) * disc:
 			res["reasons"].append("body cannot manage this: needs %s %.2f (has %.2f)" % [need, f["need"][need], have])
 			return res
 	var tot := 0.0; var n := 0

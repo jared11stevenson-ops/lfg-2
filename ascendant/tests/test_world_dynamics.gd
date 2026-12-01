@@ -290,3 +290,18 @@ func test_a_programme_under_way_tolerates_a_small_slip_in_rank() -> void:
 	var before := float(civ["space_prog"])
 	for t in 50: Civ._space_programme(sim, civ)
 	check(float(civ["space_prog"]) > before, "a programme at 40% survives the same small slip (slack)")
+
+func test_a_people_shut_out_by_rank_is_eventually_admitted() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	civ["wealth"] = 100000.0; civ["unrest"] = 0.0; sim.power_leaders = 3
+	civ["power_rank"] = 9; civ["space_prog"] = 0.0
+	for t in 100: Civ._space_programme(sim, civ)
+	check(float(civ["space_prog"]) <= 0.0001, "at first, rank 9 against a cut of 3 is shut out")
+	var ticks := 0
+	while float(civ["space_prog"]) <= 0.0 and ticks < 2000:
+		Civ._space_programme(sim, civ); ticks += 1
+	check(float(civ["space_prog"]) > 0.0 and ticks < 1100, "after waiting the door widens and the programme starts (%d ticks)" % ticks)

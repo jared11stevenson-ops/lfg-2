@@ -153,14 +153,14 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 	var ci := sim.cog_index(g)
 	var know_pts := 0.0
 	for fn in civ["know"]: know_pts += float(civ["know"][fn]["score"]) * (1.0 + 0.25 * Invention.era_of(fn))
-	var gain := 0.22 * clampf(sqrt(pop / 60.0), 0.3, 1.6) * clampf(ci / 0.4, 0.6, 1.4) * (1.0 if fedm > 0.55 else 0.25) + know_pts * 0.01
+	var gain := 0.22 * clampf(sqrt(pop / 60.0), 0.55, 1.6) * clampf(ci / 0.4, 0.6, 1.4) * (1.0 if fedm > 0.55 else 0.25) + know_pts * 0.01
 	gain *= RESEARCH_PACE * Society.bonus(civ, "research") * (space_race_boost(sim) if civ.get("orbit_t", -1) < 0 else 1.0)
 	match civ["ambition"]:
 		"technological": gain *= 1.5
 		"military": gain *= 0.85
 	if civ.get("vassal_of", -1) >= 0: gain *= 0.7
 	# catching up: ideas, tools and examples spread, so a people behind the world's leaders learns faster (never past 1.6x) - nobody is left primitive for ever
-	if sim.top_era > era: gain *= minf(1.0 + 0.12 * float(sim.top_era - era), 1.6)
+	if sim.top_era > era: gain *= minf(1.0 + 0.18 * float(sim.top_era - era), 2.2)
 	if float(civ.get("wealth", 0.0)) < 0.0: gain *= 0.8      # a bankrupt state cannot fund its scholars
 	civ["xp"] += gain
 	var nxt := era + 1
@@ -373,7 +373,8 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	if sim.rng.randf() < 0.35:
 		var roles: Array = design.keys()
 		design[roles[sim.rng.randi() % roles.size()]] = pool[sim.rng.randi() % pool.size()]
-	var res := Invention.evaluate(fn, design, g, assist)
+	var inst: float = clampf((float((civ["know"] as Dictionary).size()) - 8.0) / 16.0, 0.0, 1.0) if era >= 3 else 0.0
+	var res := Invention.evaluate(fn, design, g, assist, inst)
 	if not res["ok"]: return
 	var cur: Dictionary = civ["know"].get(fn, {})
 	if cur.is_empty() or res["score"] > cur["score"] + 0.05:
@@ -960,7 +961,9 @@ static func _space_programme(sim: EcoSim, civ: Dictionary) -> bool:
 	var prog: float = civ.get("space_prog", 0.0)
 	var rank: int = int(civ.get("power_rank", 999))
 	var slack: int = maxi(2, sim.power_leaders / 2)          # a programme already under way tolerates a small slip in rank (no flicker at the boundary)
-	var leading: bool = rank <= sim.power_leaders or (prog >= 0.25 and rank <= sim.power_leaders + slack) or sim.hegemon == civ["id"]
+	var waited: int = int(civ.get("space_wait", 0)) / 120          # every 120 ticks spent shut out widens the door by one rank: no people is excluded for ever by its rank alone
+	var leading: bool = rank <= sim.power_leaders + waited or (prog >= 0.25 and rank <= sim.power_leaders + slack + waited) or sim.hegemon == civ["id"]
+	if not leading: civ["space_wait"] = int(civ.get("space_wait", 0)) + 1
 	var stable: bool = civ["unrest"] < 1.3 and civ["vassal_of"] < 0
 	var funded: bool = civ["wealth"] >= 10.0
 	if leading and stable and funded:

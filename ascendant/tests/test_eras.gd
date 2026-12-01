@@ -108,3 +108,24 @@ func test_era_crisis_can_be_failed_and_costs_progress() -> void:
 		strong.erase("crisis_ok"); strong.erase("crisis_t"); sim.tick = 5000 + i * 100
 		if Civ._era_crisis(sim, strong, 3, 1.0): ok += 1
 	check(ok >= 28, "an orderly, fed, solvent people nearly always passes (%d/40)" % ok)
+
+func test_institutional_knowledge_lowers_cognitive_but_not_manual_demands() -> void:
+	var pool := Materials.available(0.3, 0.4, 0.6, 0.5, 0.0, false)
+	pool.append_array(Materials.processed_for(5, "thermal"))
+	var g := _g("hare")
+	for k in ["c_comm", "c_coop", "c_learn", "c_memory", "c_spatial", "c_curio"]: Genome.set_g(g, k, 0.5)
+	Genome.set_g(g, "c_plan", 0.5); Genome.set_g(g, "c_manip", 0.9)
+	var d := Invention.best_design("launcher", pool, g)
+	var r0 := Invention.evaluate("launcher", d, g, 0.0, 0.0)
+	var r1 := Invention.evaluate("launcher", d, g, 0.0, 1.0)
+	var blocked0 := false
+	for x in r0["reasons"]: if "needs c_plan" in str(x) or "needs c_learn" in str(x): blocked0 = true
+	check(blocked0, "an average-minded people cannot build a launcher (plan 0.5 < 0.65)")
+	var blocked1 := false
+	for x in r1["reasons"]: if "needs c_plan" in str(x) or "needs c_learn" in str(x): blocked1 = true
+	check(not blocked1, "with a full institutional discount (-30%) the same body clears the cognitive bar")
+	Genome.set_g(g, "c_manip", 0.1); Genome.set_g(g, "grip", 0.0); Genome.set_g(g, "secrete", 0.0)
+	var r2 := Invention.evaluate("launcher", d, g, 0.0, 1.0)
+	var manual := false
+	for x in r2["reasons"]: if "needs c_manip" in str(x): manual = true
+	check(manual, "but clumsy hands are never excused by institutions")
