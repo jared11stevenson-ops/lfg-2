@@ -52,3 +52,32 @@ func test_pool_is_well_formed() -> void:
 		var d: Dictionary = Doctrine.POOL[id]
 		check(d.has("name") and d.has("text") and d.has("bonus") and d.has("fn") and d.has("min_era"), "%s has all fields" % id)
 		for f in d["fn"]: check(Invention.FUNCS.has(f), "%s leans toward real function %s" % [id, f])
+
+func test_every_kind_of_animal_has_one_signature_doctrine_offered_only_to_it() -> void:
+	var sig := {}
+	for id in Doctrine.POOL:
+		if (Doctrine.POOL[id] as Dictionary).has("arch"):
+			var a: String = Doctrine.POOL[id]["arch"]
+			check(not sig.has(a), "%s has only one signature doctrine" % a)
+			sig[a] = id
+	for a in Archetypes.LIST:
+		check(sig.has(a["id"]), "%s has a signature doctrine" % a["id"])
+	check(sig.size() == Archetypes.LIST.size(), "no signature for a species that does not exist")
+	var sim := EcoSim.new(); sim.generate(18)
+	for i in 4: sim.step()
+	var tested := 0
+	for a in Archetypes.LIST:
+		var b := Scenario.best_deme(sim, a["id"])
+		if b.is_empty(): continue
+		var civ := Civ.found(sim, b["d"], b["r"])
+		civ["era"] = 3
+		for k in 6:
+			var o := Doctrine.offers(sim, civ, 3)
+			check(o.has(sig[a["id"]]), "%s is always offered its own signature doctrine" % a["id"])
+			for id in o:
+				var d: Dictionary = Doctrine.POOL[id]
+				check(not d.has("arch") or d["arch"] == a["id"], "%s is never offered another kind's signature (%s)" % [a["id"], id])
+		civ["doctrines"] = [sig[a["id"]]]
+		check(not Doctrine.offers(sim, civ, 3).has(sig[a["id"]]), "once adopted it is not offered again")
+		tested += 1
+	check(tested >= 8, "enough kinds exist in the test world to be meaningful (%d)" % tested)

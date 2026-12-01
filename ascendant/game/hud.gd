@@ -194,10 +194,10 @@ func _draw_people_panel(f: Font) -> void:
 	if not off.is_empty():
 		for i in off.size():
 			var d: Dictionary = Doctrine.POOL[off[i]]
-			draw_string(f, pr.position + Vector2(24, y), "[%d] %s: %s" % [i + 1, d["name"], d["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, Settings.good()); y += 19
+			draw_string(f, pr.position + Vector2(24, y), "[%d] %s%s: %s" % [i + 1, "★ " if d.has("arch") else "", d["name"], d["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, Settings.good()); y += 19
 	for id in mine.get("doctrines", []):
 		var d2: Dictionary = Doctrine.POOL[id]
-		draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [d2["name"], d2["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
+		draw_string(f, pr.position + Vector2(24, y), "• %s%s: %s" % ["★ " if d2.has("arch") else "", d2["name"], d2["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
 	if off.is_empty() and (mine.get("doctrines", []) as Array).is_empty():
 		draw_string(f, pr.position + Vector2(24, y), "None yet: a choice of three is offered at every new age.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
 	# wonder race
@@ -212,7 +212,7 @@ func _draw_people_panel(f: Font) -> void:
 			status = "held by %s" % ("YOU" if own == mine["id"] else sim.civs[own]["name"])
 			col = Settings.good() if own == mine["id"] else INK.lightened(0.25)
 		elif id == goal: status = "your goal (%d/%d)" % [int(mine.get("wp", 0.0)), int(w["cost"] * (1.0 + 0.5 * (mine.get("wonders", []) as Array).size()))]; col = UiKit.RUST
-		elif not mine["know"].has(w["fn"]): status = "needs the %s craft" % w["fn"]
+		elif not mine["know"].has(w["fn"]): status = "needs the %s craft" % str(w["fn"]).replace("_", " ")
 		elif era < int(w["era"]): status = "opens in the %s age" % Civ.ERA_NAMES[int(w["era"])]
 		else: status = "available"
 		draw_string(f, pr.position + Vector2(24, y), "%s  (%s)" % [w["name"], ", ".join((w["bonus"] as Dictionary).keys().map(func(k): return "+%s %s" % [str(w["bonus"][k]), k]))], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, col)

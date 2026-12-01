@@ -20,6 +20,31 @@ const POOL := {
 	"ember_pacts":     {"name": "Ember Pacts", "text": "Treaties as a weapon: allies and trade routes outweigh armies.", "bonus": {"trade": 0.3, "def": 0.1, "atk": -0.1}, "fn": ["circuit", "lens"], "min_era": 3},
 	"mind_lattice":    {"name": "Mind Lattice", "text": "Networks of thought across the realm: the road to transcendence.", "bonus": {"research": 0.35}, "fn": ["circuit", "cell", "mind_core"], "min_era": 4},
 	"fortress_orbit":  {"name": "Orbital Fortress", "text": "Hold the high ground: colonies and defences in the sky.", "bonus": {"def": 0.3, "atk": 0.15}, "fn": ["launcher", "armor", "cell"], "min_era": 4},
+	# signature doctrines: one per kind of animal, offered only to that kind (its real-world habits turned into a way of life)
+	"sig_vole": {"name": "Runway Network", "text": "Grass-tunnel runways link every burrow: people and goods move unseen.", "bonus": {"expand": 0.25, "food": 0.1}, "fn": ["dig", "carry"], "min_era": 1, "arch": "vole"},
+	"sig_hare": {"name": "Sentinel Chain", "text": "A thumping alarm runs the whole warren: nothing surprises it.", "bonus": {"def": 0.2, "expand": 0.15}, "fn": ["sense", "armor"], "min_era": 1, "arch": "hare"},
+	"sig_reedgnaw": {"name": "Dam Engineers", "text": "Lodges and dams hold the water: fields thrive behind them.", "bonus": {"wealth": 0.15, "food": 0.2}, "fn": ["irrigate", "dig"], "min_era": 1, "arch": "reedgnaw"},
+	"sig_mole": {"name": "Deep Library", "text": "Knowledge is kept in the dark where nothing burns.", "bonus": {"research": 0.25, "def": 0.1}, "fn": ["dig", "preserve"], "min_era": 1, "arch": "mole"},
+	"sig_squirrel": {"name": "Cache Economy", "text": "Every season's surplus is buried and remembered: wealth in the ground.", "bonus": {"wealth": 0.25, "food": 0.15}, "fn": ["preserve", "contain"], "min_era": 1, "arch": "squirrel"},
+	"sig_stoat": {"name": "Hunting Packs", "text": "Kits learn the hunt young: organised, relentless, mobile.", "bonus": {"atk": 0.3, "expand": 0.1}, "fn": ["pierce", "trap"], "min_era": 1, "arch": "stoat"},
+	"sig_frog": {"name": "Chorus Law", "text": "Judgement by the great evening chorus: whole marshes agree.", "bonus": {"trade": 0.2, "research": 0.1}, "fn": ["sense", "float"], "min_era": 1, "arch": "frog"},
+	"sig_toad": {"name": "Venom Craft", "text": "Toxins refined into medicine and weapon alike.", "bonus": {"def": 0.25, "atk": 0.1}, "fn": ["preserve", "armor"], "min_era": 1, "arch": "toad"},
+	"sig_weaver": {"name": "Silk Network", "text": "Threads carry messages and goods across the realm.", "bonus": {"trade": 0.25, "research": 0.15}, "fn": ["bind", "loom"], "min_era": 1, "arch": "weaver"},
+	"sig_ant": {"name": "Colony Algorithm", "text": "Countless simple rules, one vast working mind.", "bonus": {"pop": 0.25, "research": 0.15}, "fn": ["dig", "carry"], "min_era": 1, "arch": "ant"},
+	"sig_rook": {"name": "Parliament of Rooks", "text": "Counsel among the clever: tools, tricks and gossip spread fast.", "bonus": {"research": 0.25, "trade": 0.1}, "fn": ["cut", "lens"], "min_era": 1, "arch": "rook"},
+	"sig_kestrel": {"name": "Sky Patrol", "text": "Hovering sentries see every border.", "bonus": {"atk": 0.2, "expand": 0.2}, "fn": ["lens", "pierce"], "min_era": 1, "arch": "kestrel"},
+	"sig_skink": {"name": "Sun-Basking Rites", "text": "Warm stones, slow metabolisms, long patience.", "bonus": {"food": 0.2, "pop": 0.1}, "fn": ["kiln", "preserve"], "min_era": 1, "arch": "skink"},
+	"sig_minnow": {"name": "Shoal Mind", "text": "Thousands turn as one: defence by coordination.", "bonus": {"research": 0.15, "def": 0.2}, "fn": ["sense", "float"], "min_era": 1, "arch": "minnow"},
+	"sig_pike": {"name": "Ambush Doctrine", "text": "Wait in the reeds, strike once.", "bonus": {"atk": 0.3, "def": 0.1}, "fn": ["pierce", "trap"], "min_era": 1, "arch": "pike"},
+	"sig_moonjelly": {"name": "Bloom Tides", "text": "When the tide is right the people multiply across the sea.", "bonus": {"pop": 0.3, "expand": 0.1}, "fn": ["float", "sense"], "min_era": 1, "arch": "moonjelly"},
+	"sig_mossnail": {"name": "Shell Fortresses", "text": "Every home a stone shell: slow, patient, nearly unbreakable.", "bonus": {"def": 0.35}, "fn": ["armor", "contain"], "min_era": 1, "arch": "mossnail"},
+	"sig_abysscrab": {"name": "Vent Forges", "text": "Metal pulled from the hot dark floor.", "bonus": {"wealth": 0.2, "research": 0.1}, "fn": ["kiln", "armor"], "min_era": 1, "arch": "abysscrab"},
+	"sig_nightbat": {"name": "Echo Atlas", "text": "Maps of the dark made of sound: roosts, routes, rumours.", "bonus": {"research": 0.2, "trade": 0.15}, "fn": ["sense", "lens"], "min_era": 1, "arch": "nightbat"},
+	"sig_glowworm": {"name": "Lantern Signals", "text": "Pulses of light carry law across caves and kilometres.", "bonus": {"trade": 0.2, "research": 0.2}, "fn": ["sense", "circuit"], "min_era": 1, "arch": "glowworm"},
+	"sig_seahorse": {"name": "Pair-Bond Houses", "text": "Households built on lifelong pairs: steady, loyal, crowded.", "bonus": {"pop": 0.15, "def": 0.15, "trade": 0.1}, "fn": ["bind", "float"], "min_era": 1, "arch": "seahorse"},
+	"sig_oarfish": {"name": "Deep Prophets", "text": "Visions from the abyss shape a long-sighted people.", "bonus": {"research": 0.3}, "fn": ["sense", "lens"], "min_era": 1, "arch": "oarfish"},
+	"sig_snapper": {"name": "Patient Lure", "text": "The ambusher's patience becomes economic policy.", "bonus": {"wealth": 0.2, "def": 0.2}, "fn": ["trap", "contain"], "min_era": 1, "arch": "snapper"},
+	"sig_porcupine": {"name": "Quill Wall", "text": "Every border bristles: nobody attacks twice.", "bonus": {"def": 0.35, "atk": 0.1}, "fn": ["armor", "pierce"], "min_era": 1, "arch": "porcupine"}
 }
 
 const MAX_HELD := 4
@@ -41,12 +66,19 @@ static func _meets(g: PackedFloat32Array, bp: int, d: Dictionary) -> bool:
 static func offers(sim: EcoSim, civ: Dictionary, era: int) -> Array:
 	var held: Array = civ.get("doctrines", [])
 	var ok: Array = []
+	var arch: String = ""
+	if civ.has("sp") and civ["sp"] < sim.species.size(): arch = String(sim.species[civ["sp"]]["arch"])
+	var sig_id := ""
 	for id in POOL:
 		var d: Dictionary = POOL[id]
+		if d.has("arch"):
+			if d["arch"] == arch and not held.has(id) and int(d["min_era"]) <= era: sig_id = id          # always available to its own kind, at any later age
+			continue
 		if held.has(id) or int(d["min_era"]) > era or era - int(d["min_era"]) > 2: continue
 		if _meets(civ.get("g", Genome.blank()), int(civ.get("bp", 0)), d): ok.append(id)
 	ok.sort()
 	var out: Array = []
+	if sig_id != "": out.append(sig_id)          # the people's own signature doctrine is always one of the three choices until adopted
 	while out.size() < 3 and not ok.is_empty():
 		out.append(ok.pop_at(sim.rng.randi() % ok.size()))
 	return out
