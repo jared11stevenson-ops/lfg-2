@@ -44,8 +44,10 @@ func test_speed_levels_scale_the_season_and_the_simulation_budget() -> void:
 	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC, "1x uses the base budget")
 	ps.speed_idx = 3
 	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC * 8, "8x gets eight times the budget")
+	ps.speed_idx = 5
+	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC * 14, "32x gets fourteen times the budget")
 	ps.speed_idx = 6
-	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC * 8, "64x is capped at the 8x budget to protect the frame rate")
+	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC * 20 and PlayScene.SIM_SLICE_USEC * 20 <= 50000, "64x takes most of each frame but stays bounded (50 ms)")
 	ps.free()
 
 func test_a_doctrine_offer_slows_fast_time_once() -> void:

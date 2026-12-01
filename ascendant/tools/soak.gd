@@ -5,9 +5,14 @@ func _initialize():
 	for u in OS.get_cmdline_user_args():
 		var kv := u.split("=")
 		if kv.size() == 2: a[kv[0]] = kv[1]
-	var s := EcoSim.new(); s.generate(int(a["seed"]))
-	for i in int(a["ticks"]): s.step()
-	var aw := Scenario.apply(s, a["mode"], a["species"])
+	var s := EcoSim.new()
+	var aw := []
+	if a.get("ckpt", "") != "":
+		s.load_checkpoint(a["ckpt"])        # start from a saved (late-game) world: nothing else is applied
+	else:
+		s.generate(int(a["seed"]))
+		for i in int(a["ticks"]): s.step()
+		aw = Scenario.apply(s, a["mode"], a["species"])
 	var ps := PlayScene.new(); ps.autoplay_input = false
 	root.add_child(ps)
 	ps.start_from_sim(s, a["species"])
@@ -17,6 +22,12 @@ func _initialize():
 		print("RUN EVENT tick %d: %s (%s) score %d parts %s" % [ps.sim.tick, res["title"], res["id"], sc["total"], str(sc["parts"])]))
 	print("awakened: ", aw)
 	ps.speed_idx = int(a.get("speed", "0"))
+	for what in str(a.get("off", "")).split(","):
+		match what:
+			"hud": ps.hud.process_mode = Node.PROCESS_MODE_DISABLED; ps.hud.visible = false
+			"critters": for c in ps.critters: c.process_mode = Node.PROCESS_MODE_DISABLED; c.visible = false
+			"props": ps.props.process_mode = Node.PROCESS_MODE_DISABLED; ps.props.visible = false
+			"structs": ps.structs.process_mode = Node.PROCESS_MODE_DISABLED; ps.structs.visible = false
 	var t0 := Time.get_ticks_msec()
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
 	var deaths0 := 0
@@ -37,6 +48,7 @@ func _initialize():
 				print("  player_sp %d (%s) player.sp %d; living civs of that kind: %s" % [ps.player_sp, ps.sim.species[ps.player_sp]["arch"], ps.player.sp if is_instance_valid(ps.player) else -1, str(rooks)])
 				for c in ps.sim.civs:
 					if c["sp"] == ps.player_sp: print("  rook civ %s era %d collapsed t%d why %s origin %s pop %.0f" % [c["name"], c["era"], c["collapsed"], str(c.get("collapse_why", "-")), str(c.get("origin", "dawn")), float(c.get("pop", 0))])
+			print("structlayer draws %d avg %.1f ms drawn structs/draw %.0f" % [StructureLayer.draws, float(StructureLayer.draw_us) / maxf(StructureLayer.draws, 1) / 1000.0, float(StructureLayer.drawn_structs) / maxf(StructureLayer.draws, 1)])
 			print("proc %.0fms wall %ds frame %d tick %d critters %d player %s gen %d civs %d mine_era %s doctrines %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, (Time.get_ticks_msec() - t0) / 1000, f, ps.sim.tick, ps.critters.size(), str(is_instance_valid(ps.player)), ps.generation, ps.sim.civs.size(), str(mine.get("era", "-")), str(mine.get("doctrines", []))])
 	print("done tick=%d events=%s chronicle_tail=%s" % [ps.sim.tick, str(events), str(ps.chronicle.slice(-3))])
 	quit()

@@ -10,7 +10,10 @@ WASD move, mouse aim, LMB strike, Shift dodge, Q special move, E graze/eat, G ga
 Title -> New World (mode: Origins / Head Start / Seven Peoples; species grid with wheel scrolling; seed; history depth) -> play as one animal in a mortal bloodline -> your species may found a people that climbs 7 ages, picks doctrines, raises wonders, and races rivals to orbit (gated by world-power rank, order and a funded programme) -> end-of-run card with legacy score (first to orbit / rival first / transcend / extinct). HUD: vitals, first-steps chain then 13 objectives, people summary, P panel, time speed. Autosave every 90 s.
 
 ## Verified
-Tests: 4864 checks pass (tools/run_tests.sh). Screenshots looked at: HUD, objectives/first steps, end card, P panel, new-world screen, doctrine hint. Soak of the real scene (tools/soak.gd) in Seven Peoples: ~570 ticks in 9 minutes at 64x, no script errors, player's people reached the Electric age.
+Tests: 4865 checks pass (tools/run_tests.sh). Screenshots looked at: HUD, objectives/first steps, end card, P panel, new-world screen, doctrine hint. Soak of the real scene (tools/soak.gd) in Seven Peoples: ~570 ticks in 9 minutes at 64x, no script errors, player's people reached the Electric age.
+
+## Performance (measured, headless script cost on a slow VM)
+Simulation: ~190 ms/tick at 5k demes, ~580 ms/tick at 10k demes (linear in demes). Frames: ~15-27 ms with a big city in view after the structure level-of-detail. World time at 64x: ~1 tick/s late game.
 
 ## Not verified / known issues
 - No windowed run on real GPU hardware; frame times only measured as script cost headless on a slow VM (about 15 ms average, 20 ms worst simulation slice).

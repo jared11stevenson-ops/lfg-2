@@ -367,7 +367,9 @@ func _player_input(dt: float) -> void:
 
 ## Faster world time needs a bigger share of each frame for the simulation (frame rate dips a little at the top speeds; the creature stays playable).
 func sim_slice_usec() -> int:
-	return SIM_SLICE_USEC * mini(int(SPEEDS[speed_idx]), 8) if not backdrop else SIM_SLICE_USEC
+	if backdrop: return SIM_SLICE_USEC
+	# 1x-8x: proportional. Above that the world is being fast-forwarded: take most of each frame for the simulation (the frame rate dips; the creature stays controllable)
+	return SIM_SLICE_USEC * [1, 2, 4, 8, 10, 14, 20][speed_idx]
 
 ## A new doctrine offer for the player's people slows world time to at most 4x (once per offer) so the choice is not missed.
 func auto_slow_for_offer(mine: Dictionary) -> bool:

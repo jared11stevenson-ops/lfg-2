@@ -6,7 +6,9 @@ func _initialize():
 		var kv := a.split("=")
 		if kv.size() == 2: args[kv[0]] = kv[1]
 	var sim := EcoSim.new()
-	sim.generate(int(args["seed"]))
+	if args.get("checkpoint", "") != "":
+		print("load checkpoint: ", sim.load_checkpoint(args["checkpoint"]), " at tick ", sim.tick)
+	else: sim.generate(int(args["seed"]))
 	if args.get("sentient", "0") == "1":
 		Genome.cog_cap_floor = 0.6
 		for sp in sim.species:

@@ -1,5 +1,17 @@
 # Game build log (newest first)
 
+## 2026-12-01 06:50-08:30 UTC (session 11): late-game performance
+- Plan: find why throughput fell from 1.4 to 0.2 ticks/s late in a run (session 10) and fix it.
+- Tools added: tools/make_checkpoint.gd (run a mode to a tick, save a checkpoint, print ms/tick/demes/civs), soak.gd ckpt=/off= options, profile_sim.gd checkpoint=, city_shot.gd, StructureLayer draw stats.
+- Measured: pure simulation cost grows linearly with populations (demes): 192 ms/tick at 5.2k demes (tick 500) -> 580 ms at 10k (tick 1600); at 1,600: regions 363 ms (predation 123, select 114, gather 34, cognition 24), migrate 78, civs 69, speciation 45, interact 12. 4,700 of 10k demes have >=100 animals, so pruning tiny demes would not help; each species spreads to ~490 of 1,024 regions.
+- THE real late-game killer was drawing, not simulation: with a big city in view the StructureLayer cost ~219 ms per draw (650 structures in view, ~0.3-0.5 ms each) and ran almost every frame. Fix: gather in-view structures, skip peoples whose lands are nowhere near the view, draw only the nearest 60 in full detail and the rest as cheap marks (faint squares for farms, dots for roads, small squares otherwise), redraw crowded views at 5 Hz. Draw cost 219 -> 38 ms, frame 160+ ms -> ~27 ms (headless script cost).
+- Fix 2: at 16x/32x/64x the simulation gets 25/35/50 ms of each frame (was capped at 20 ms): the world is being fast-forwarded.
+- Result (soak from the tick-1,500 checkpoint, 64x): ~1.1 ticks/s (1500 -> 1690 in 188 s), up from ~0.2. An arc of ~1,000 ticks is now about 15 minutes late-game and less early.
+- Also: hints with long text now wrap to two lines (a hint was clipped), the P/V/people hint texts shortened.
+- Screenshot looked at (tools/city_shot.gd): LOD marks readable but form a dot lattice where a people has built on a regular grid across the whole view (placement pattern, not a rendering bug); the first LOD version (circles) looked like polka dots so I made them subtler.
+- Not verified: real GPU. Still unseen: the end-of-run card from a real run.
+- Next: orbit soak from the checkpoint; sim region-step speed (predation 123 ms, select 114 ms at 10k demes); look at the placement lattice.
+
 ## 2026-12-01 05:50-07:30 UTC (session 10): M6 audio + a real-scene long soak
 - Plan: (a) end-to-end soak of the real scene to orbit and the end card; (b) procedural music (M6).
 - Done (audio): core/music.gd (7 ages with their own key/tempo/chord loops; layers pad, bass from Settled, pulse Industrial, arp Electric, choir Orbital, tension on danger; 7 stingers); Synth.Bank.update_music builds an age's layers on a worker thread (0.6-1.5 s, 1.4-2.5 MB), crossfades (two sets), danger from nearby big hunters; stingers hooked to era/wonder/orbit/doctrine offer/treaty/defeat; tests (4864 pass) check structure only: 4-chord loops, equal layer lengths, finite/bounded samples, fade at the loop seam, summed level; tools/music_time.gd. NOBODY HAS LISTENED to any of it: mix levels and taste are unverified.

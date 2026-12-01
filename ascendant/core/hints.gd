@@ -5,7 +5,7 @@ extends RefCounted
 ## A hint about world time, shown once after the player has moved for a while: civilisations take years, so offer the speed keys.
 static func speed(acted: Dictionary, done: Dictionary, play_seconds: float) -> Array:
 	if play_seconds > 90.0 and not acted.has("speed") and not done.has("speed"):
-		return ["speed", "Civilisations take years to rise: press ] to speed up world time ([ slows it)"]
+		return ["speed", "Civilisations take years to rise: press ] to speed up time\n[ slows it again"]
 	return []
 
 static func people(sim: EcoSim, sp: int, acted: Dictionary, done: Dictionary) -> Array:
@@ -18,12 +18,12 @@ static func people(sim: EcoSim, sp: int, acted: Dictionary, done: Dictionary) ->
 			var names: Array = off.map(func(i): return Doctrine.POOL[i]["name"])
 			return [key, "A new age: press 1, 2 or 3 to choose a doctrine (P for details)\n" + " / ".join(names)]
 	if not done.has("people") and not acted.has("people"):
-		return ["people", "Your species has founded a people. Press P to see its age, doctrines and the race for wonders"]
+		return ["people", "Your species has founded a people. Press P to see it\nits age, doctrines and the race for wonders"]
 	if not done.has("diplomacy") and not acted.has("diplomacy") and not Diplomacy.contacts(sim, mine).is_empty():
-		return ["diplomacy", "Another people lives nearby. Press V for diplomacy: trade pacts, alliances, embargoes, spies"]
+		return ["diplomacy", "Another people lives nearby. Press V for diplomacy\ntrade pacts, alliances, embargoes, spies"]
 	var goal: String = mine.get("wonder_goal", "")
 	if goal != "" and not done.has("wonder_goal") and Wonders.CATALOG.has(goal):
-		return ["wonder_goal", "Your people is raising %s. Rivals can claim it first: P shows the race" % Wonders.CATALOG[goal]["name"]]
+		return ["wonder_goal", "Your people is raising %s\nRivals can claim it first: P shows the race" % Wonders.CATALOG[goal]["name"]]
 	if int(mine["era"]) >= 5 and not done.has("orbit_goal"):
-		return ["orbit_goal", "The sky is within reach. The HUD names what blocks orbit: be a leading power, keep order, fund the programme"]
+		return ["orbit_goal", "The sky is within reach: the HUD names what blocks orbit\nbe a leading power, keep order, fund the programme"]
 	return []
