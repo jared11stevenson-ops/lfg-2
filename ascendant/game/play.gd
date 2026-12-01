@@ -42,6 +42,8 @@ var run_seen: Dictionary = {}
 var run_t := 0.0
 const SPEEDS := [1, 2, 4, 8, 16, 32, 64]      # world-time multipliers ([ and ] change them): at 1x a season lasts 45 s, which would make a whole civilisation take hours
 var speed_idx := 0
+var _offer_seen := -1
+var _prev_speed := -1          # speed to restore once a doctrine choice has been made
 var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
 var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
 
@@ -199,6 +201,9 @@ func _process(dt: float) -> void:
 		run_t += dt
 		if run_t > 2.0:
 			run_t = 0.0
+			var mc := Doctrine.players_civ(sim, player_sp)
+			auto_slow_for_offer(mc)
+			restore_speed_after_offer(mc)
 			var res := Legacy.check_end(sim, player_sp, run_seen)
 			if not res.is_empty():
 				chronicle.append(str(res["title"]).capitalize() + ": " + str(res["text"]))
@@ -323,6 +328,28 @@ func _player_input(dt: float) -> void:
 ## Faster world time needs a bigger share of each frame for the simulation (frame rate dips a little at the top speeds; the creature stays playable).
 func sim_slice_usec() -> int:
 	return SIM_SLICE_USEC * mini(int(SPEEDS[speed_idx]), 8) if not backdrop else SIM_SLICE_USEC
+
+## A new doctrine offer for the player's people slows world time to at most 4x (once per offer) so the choice is not missed.
+func auto_slow_for_offer(mine: Dictionary) -> bool:
+	var off: Array = mine.get("offer", [])
+	if off.is_empty() or int(mine.get("offer_t", 0)) == _offer_seen: return false
+	_offer_seen = int(mine.get("offer_t", 0))
+	if speed_idx > 2:
+		_prev_speed = speed_idx
+		speed_idx = 2
+		chronicle.append("A new age dawns: world time slowed to x%d for your choice." % int(SPEEDS[speed_idx]))
+		return true
+	return false
+
+## After the choice (or the elders' choice) is made, return to the speed the player had chosen.
+func restore_speed_after_offer(mine: Dictionary) -> bool:
+	if _prev_speed >= 0 and (mine.get("offer", []) as Array).is_empty():
+		var back := _prev_speed; _prev_speed = -1
+		if speed_idx < back:
+			speed_idx = back
+			chronicle.append("World time returns to x%d." % int(SPEEDS[speed_idx]))
+			return true
+	return false
 
 func change_speed(d: int) -> void:
 	speed_idx = clampi(speed_idx + d, 0, SPEEDS.size() - 1)

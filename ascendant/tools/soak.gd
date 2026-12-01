@@ -22,6 +22,7 @@ func _initialize():
 		await process_frame
 		if is_instance_valid(ps.player) and f % 30 == 0:
 			ps.player.move_dir = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * 0.7
+		if f % 30 == 0 and not Doctrine.players_civ(ps.sim, ps.player_sp).is_empty() and not (Doctrine.players_civ(ps.sim, ps.player_sp).get("offer", []) as Array).is_empty(): ps._choose_doctrine(0)
 		if f % 300 == 0:
 			var mine := Doctrine.players_civ(ps.sim, ps.player_sp)
 			print("proc %.0fms wall %ds frame %d tick %d critters %d player %s gen %d civs %d mine_era %s doctrines %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, (Time.get_ticks_msec() - t0) / 1000, f, ps.sim.tick, ps.critters.size(), str(is_instance_valid(ps.player)), ps.generation, ps.sim.civs.size(), str(mine.get("era", "-")), str(mine.get("doctrines", []))])

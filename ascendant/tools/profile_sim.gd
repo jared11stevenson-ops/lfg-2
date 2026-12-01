@@ -22,6 +22,9 @@ func _initialize():
 						for k in ["c_comm", "c_coop", "c_learn", "c_memory", "c_plan", "c_curio", "c_spatial"]: Genome.set_g(d["g"], k, maxf(Genome.get_g(d["g"], k), 0.55))
 						Genome.constrain(d["g"], sp["bp"])
 			Civ.found(sim, best, br)
+	if args.get("mode", "") != "":
+		for i in int(args.get("warm", "250")): sim.step()
+		print("scenario ", args["mode"], Scenario.apply(sim, args["mode"], args.get("species", "rook")))
 	Civ.profiling = true
 	sim.profiling = true
 	var acc := {"world": 0, "regions": 0, "migrate": 0, "civ_step": 0, "interact": 0, "dominion": 0, "speciate": 0, "cull": 0, "record": 0}

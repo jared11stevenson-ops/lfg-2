@@ -46,3 +46,29 @@ func test_speed_levels_scale_the_season_and_the_simulation_budget() -> void:
 	ps.speed_idx = 6
 	check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC * 8, "64x is capped at the 8x budget to protect the frame rate")
 	ps.free()
+
+func test_a_doctrine_offer_slows_fast_time_once() -> void:
+	var ps := PlayScene.new()
+	ps.speed_idx = 6
+	var mine := {"offer": ["scholar_courts", "war_levy", "iron_creed"], "offer_t": 50}
+	check(ps.auto_slow_for_offer(mine) and ps.speed_idx == 2, "64x drops to 4x for the choice")
+	ps.speed_idx = 5
+	check(not ps.auto_slow_for_offer(mine) and ps.speed_idx == 5, "the same offer never slows time again")
+	mine["offer_t"] = 400
+	check(ps.auto_slow_for_offer(mine) and ps.speed_idx == 2, "but a new offer does")
+	ps.speed_idx = 1
+	mine["offer_t"] = 900
+	check(not ps.auto_slow_for_offer(mine) and ps.speed_idx == 1, "slow time is left alone")
+	check(not ps.auto_slow_for_offer({}), "no offer, no change")
+	ps.free()
+
+func test_speed_returns_after_the_choice() -> void:
+	var ps := PlayScene.new()
+	ps.speed_idx = 6
+	var mine := {"offer": ["scholar_courts"], "offer_t": 10}
+	ps.auto_slow_for_offer(mine)
+	check(not ps.restore_speed_after_offer(mine) and ps.speed_idx == 2, "stays slow while the choice is pending")
+	mine["offer"] = []
+	check(ps.restore_speed_after_offer(mine) and ps.speed_idx == 6, "back to 64x once chosen")
+	check(not ps.restore_speed_after_offer(mine), "only once")
+	ps.free()

@@ -43,9 +43,9 @@ func test_ai_chooses_by_ambition_and_player_waits_then_elders_choose() -> void:
 	Doctrine.on_new_era(sim, civ2, 2)
 	check((civ2.get("offer", []) as Array).size() == 3 and (civ2.get("doctrines", []) as Array).is_empty(), "the player's people waits for a choice")
 	sim.tick = 150; Doctrine.step(sim, civ2)
-	check((civ2.get("doctrines", []) as Array).is_empty(), "still waiting before 200 ticks")
+	check((civ2.get("doctrines", []) as Array).is_empty(), "still waiting before 60 ticks")
 	sim.tick = 320; Doctrine.step(sim, civ2)
-	check((civ2.get("doctrines", []) as Array).size() == 1, "the elders choose after 200 ticks")
+	check((civ2.get("doctrines", []) as Array).size() == 1, "the elders choose after 60 ticks")
 
 func test_pool_is_well_formed() -> void:
 	for id in Doctrine.POOL:

@@ -1,7 +1,7 @@
 class_name Doctrine
 ## Doctrines: at every new age a people chooses one way of doing things from three offered. They are the "life-paths" of a civilisation: each shifts what
 ## the people is good at (the same bonus keys Society uses), leans its inventors toward certain problems, and some are only open to bodies that can carry them.
-## AI peoples choose by their own traits and ambition; the player's people is offered the choice (keys 1/2/3) and the age's first 200 ticks to decide.
+## AI peoples choose by their own traits and ambition; the player's people is offered the choice (keys 1/2/3) and the next 60 ticks to decide.
 ## bonus keys: pop, expand, atk, def, wealth, research, trade, food.  need: gene thresholds ("g" >= v) / flags.  fn: functions its inventors lean toward.
 const POOL := {
 	"granary_creed":   {"name": "Granary Creed", "text": "Store against lean years: bigger, steadier populations.", "bonus": {"pop": 0.15, "food": 0.2}, "fn": ["preserve", "contain", "irrigate"], "min_era": 1},
@@ -23,6 +23,7 @@ const POOL := {
 }
 
 const MAX_HELD := 4
+const ELDERS_TICKS := 60      # an unchosen offer resolves itself after this many world ticks (time is slowed while one is waiting)
 
 static func _meets(g: PackedFloat32Array, bp: int, d: Dictionary) -> bool:
 	var need: Dictionary = d.get("need", {})
@@ -84,10 +85,10 @@ static func on_new_era(sim: EcoSim, civ: Dictionary, era: int) -> void:
 		if v > bv: bv = v; best = id
 	adopt(sim, civ, best)
 
-## An unchosen offer resolves itself after 200 ticks (the elders choose).
+## An unchosen offer resolves itself after 60 ticks (the elders choose).
 static func step(sim: EcoSim, civ: Dictionary) -> void:
 	var off: Array = civ.get("offer", [])
-	if off.is_empty() or sim.tick - int(civ.get("offer_t", 0)) < 200: return
+	if off.is_empty() or sim.tick - int(civ.get("offer_t", 0)) < ELDERS_TICKS: return
 	var best: String = off[0]; var bv := -99.0
 	for id in off:
 		var v := appeal(civ, id)
