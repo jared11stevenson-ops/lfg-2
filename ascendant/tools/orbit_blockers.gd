@@ -16,7 +16,7 @@ func _init() -> void:
 	for c in sim.civs:
 		if c["collapsed"] >= 0 or int(c["era"]) < 5: continue
 		var txt := Civ.orbit_blocker_text(sim, c)
-		print("  %s (era %d, rank %s, unrest %.2f, wealth %.0f, prog %.2f): %s" % [c["name"], c["era"], str(c.get("power_rank", "?")), c["unrest"], c["wealth"], c.get("space_prog", 0.0), txt])
+		print("  %s/%s (era %d, rank %s, unrest %.2f, wealth %.0f, prog %.2f): %s" % [sim.species[c["sp"]]["arch"], c["name"], c["era"], str(c.get("power_rank", "?")), c["unrest"], c["wealth"], c.get("space_prog", 0.0), txt])
 		var key: String = txt.split(":")[0] + ":" + txt.substr(txt.find(":") + 1, 20)
 		counts[key] = int(counts.get(key, 0)) + 1
 	print("blockers ", counts)

@@ -256,7 +256,12 @@ func test_a_rare_kind_of_people_is_not_collapsed_by_a_headcount_it_never_had() -
 	for d in sim.pops[br]: if d["sp"] == civ["sp"]: d["n"] = 2.0
 	civ["peak_pop"] = 200.0
 	Civ.step(sim, civ)
-	check(civ["collapsed"] >= 0, "a people that has fallen from 200 to 2 does collapse")
+	check(civ["collapsed"] < 0, "one bad season is survived")
+	for t in 40:
+		sim.tick += 1
+		for d in sim.pops[br]: if d["sp"] == civ["sp"]: d["n"] = 2.0
+		if civ["collapsed"] < 0: Civ.step(sim, civ)
+	check(civ["collapsed"] >= 0, "a people that stays fallen (200 -> 2 for 40 ticks) does collapse")
 
 func test_the_space_race_ranks_only_peoples_that_can_build_rockets() -> void:
 	var sim := EcoSim.new(); sim.generate(18)
