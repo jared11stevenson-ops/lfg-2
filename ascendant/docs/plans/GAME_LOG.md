@@ -1,5 +1,12 @@
 # Game build log (newest first)
 
+## 2026-12-01 03:00 UTC (session 7): frame spikes from the simulation slices
+- Plan: find and remove the ~100 ms frame spikes seen during sim stepping.
+- Measured (tools/slice_spikes.gd: Seven Peoples world, 13 civs, budget 2.5 ms): slices median 3.0 ms, p99 5.3 ms, MAX 98 ms. The spikes were indivisible phases: migration (scan + apply of every deme, ~25-35 ms), speciation (every 12th tick, ~100+ ms), both in one piece.
+- Done: migration split into scan (64 regions per slice) and apply (200 moves per slice); speciation split into gather + one species per slice; blocking step() unchanged in results (test_sim_sliced equivalence still passes; 4764 tests). After: median 3.0, p99 5.6, max 20.8 ms. Remaining spikes (~15-20 ms) are the region step chunks and Civ.step on a big realm.
+- Not verified: real-GPU frame times; the feel at 64x.
+- Next: region-step chunk size by time, ecosystem step speed (select/predation), tutorial goal chain, death/heir polish.
+
 ## 2026-12-01 01:50-03:00 UTC (session 6): pacing + continuity bugs found by soaking the real scene
 - Plan: re-measure world speed after the perf fix; soak a full Seven Peoples game in the real scene with a bot that picks doctrines.
 - Measured: simulation cost is ~140-230 ms/tick (regions step dominates: select 35-54, predation 19-41, gather 13-20 ms; 4,000-6,000 demes), NOT 1.3 s (that earlier number was inflated by the unoptimised frame). In the real scene at 64x the world advances ~1.0-1.4 ticks/s (headless, unthrottled frames): first orbit (~tick 1,300) is ~12-15 minutes at the top speed. Soak (bot, seed 5, rook, Seven Peoples): tick 320 -> ~890 in ~9 minutes, the player's people reached the Electric age (era 4) with 4 doctrines chosen; no script errors.

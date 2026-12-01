@@ -317,7 +317,19 @@ func step_slice(budget_usec: int) -> bool:
 					_ph_i += 1
 					if (_ph_i & 7) == 0 and Time.get_ticks_usec() - t0 > budget_usec: return false
 				_ph = 1; _ph_i = 0
-			1: _migrate(); _ph = 2; _ph_i = 0
+			1:
+				if _ph_i == 0: _moves = []
+				var n1 := RW * RH
+				if _ph_i < n1:
+					var upto := mini(_ph_i + 64, n1)
+					_migrate_scan(_ph_i, upto); _ph_i = upto
+				else:
+					var k := _ph_i - n1
+					if k < _moves.size():
+						var upto2 := mini(k + 200, _moves.size())
+						_migrate_apply(k, upto2); _ph_i = n1 + upto2
+					else:
+						_moves = []; _ph = 2; _ph_i = 0
 			2:
 				if _ph_i == 0:
 					region_civs = {}
@@ -340,8 +352,13 @@ func step_slice(budget_usec: int) -> bool:
 				if tick % 8 == 0: Civ.update_dominion(self)
 				_ph = 5
 			5:
-				if tick % 12 == 0: _speciate()
-				_ph = 6
+				if tick % 12 != 0: _ph = 6; _ph_i = 0
+				else:
+					if _ph_i == 0: _speciate_gather()
+					while _ph_i < _spec_keys.size():
+						_speciate_one(_spec_keys[_ph_i]); _ph_i += 1
+						if Time.get_ticks_usec() - t0 > budget_usec: return false
+					_spec_by_sp = {}; _spec_keys = []; _ph = 6; _ph_i = 0
 			6:
 				_cull()
 				if tick % 4 == 0: _record()
@@ -630,9 +647,18 @@ const NB_DX := [1, -1, 0, 0]
 const NB_DY := [0, 0, 1, -1]
 const NO_TEMPLATE := {}
 
+var _moves: Array = []
+
+## Migration is two passes so it can be time-sliced: scan regions for movers (in chunks), then apply the moves (in chunks).
 func _migrate() -> void:
-	var moves: Array = []
-	for r in RW * RH:
+	_moves = []
+	_migrate_scan(0, RW * RH)
+	_migrate_apply(0, _moves.size())
+	_moves = []
+
+func _migrate_scan(r0: int, r1: int) -> void:
+	var moves: Array = _moves
+	for r in range(r0, r1):
 		var ds: Array = pops[r]
 		for d in ds:
 			var g: PackedFloat32Array = d["g"]
@@ -650,7 +676,10 @@ func _migrate() -> void:
 				if sc > bests: bests = sc; best = nr
 			if best >= 0 and rng.randf() < mob and d["n"] > 3.0:
 				moves.append([r, d, best, d["n"] * mob * 0.6])
-	for m in moves:
+
+func _migrate_apply(i0: int, i1: int) -> void:
+	for mi in range(i0, i1):
+		var m: Array = _moves[mi]
 		var r: int = m[0]; var d: Dictionary = m[1]; var tgt: int = m[2]; var amt: float = m[3]
 		if not pops[r].has(d): continue
 		d["n"] -= amt
@@ -669,16 +698,27 @@ func _migrate() -> void:
 			var nd := _add_deme(tgt, d["sp"], amt, d["g"], d["sd"])
 			nd["fed"] = d["fed"]
 
+var _spec_by_sp: Dictionary = {}
+var _spec_keys: Array = []
+
 func _speciate() -> void:
-	# gather demes per species
-	var by_sp := {}
+	_speciate_gather()
+	for sp in _spec_keys: _speciate_one(sp)
+	_spec_by_sp = {}; _spec_keys = []
+
+## Speciation is split so it can be time-sliced: gather the demes per species once, then examine one species at a time.
+func _speciate_gather() -> void:
+	_spec_by_sp = {}
 	for r in RW * RH:
 		for d in pops[r]:
-			if not by_sp.has(d["sp"]): by_sp[d["sp"]] = []
-			by_sp[d["sp"]].append([r, d])
-	for sp in by_sp:
-		var list: Array = by_sp[sp]
-		if list.size() < 2: continue
+			if not _spec_by_sp.has(d["sp"]): _spec_by_sp[d["sp"]] = []
+			_spec_by_sp[d["sp"]].append([r, d])
+	_spec_keys = _spec_by_sp.keys()
+
+func _speciate_one(sp) -> void:
+	var list: Array = _spec_by_sp[sp]
+	if list.size() < 2: return
+	while true:
 		# union-find over adjacency + genetic compatibility
 		var parent := {}
 		for i in list.size(): parent[i] = i
@@ -710,7 +750,7 @@ func _speciate() -> void:
 			var c: int = find.call(i)
 			if not comps.has(c): comps[c] = []
 			comps[c].append(list[i])
-		if comps.size() < 2: continue
+		if comps.size() < 2: break
 		var arr: Array = comps.values()
 		arr.sort_custom(func(a, b): return _comp_n(a) > _comp_n(b))
 		var main: Array = arr[0]
@@ -727,6 +767,7 @@ func _speciate() -> void:
 			for e in comp:
 				e[1]["sp"] = nsp
 			events.append({"tick": tick, "type": "speciation", "text": "%s diverges from %s" % [nm, species[sp]["name"]], "sp": nsp, "region": comp[0][0]})
+		break
 
 func _comp_n(c: Array) -> float:
 	var s := 0.0
