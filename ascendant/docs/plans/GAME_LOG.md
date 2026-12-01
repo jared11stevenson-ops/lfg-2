@@ -2,6 +2,11 @@
 
 
 
+## Session 29: memetics re-measure
+Plan: re-run the A/B after the x0.75 trim (4 seeds, norms-on side only).
+Done: mean first-Era-5 shift fell from -55 to -18 ticks on seeds 21-24; recorded in EXPERIMENTS.md with caveats. No code change.
+Next: language and first contact (E2) after a prior-art search.
+
 ## Session 28: memetics explainability (EXPERIMENTAL)
 Plan: make spread traceable and trim the positive-sum lean.
 Done: per-norm provenance (cause + tick) in the P panel; gains x0.75; panel shows real numbers (found a mismatch in the first screenshot, fixed); 5 new checks, suite 5823 pass.
