@@ -8,7 +8,7 @@ const ACTIONS := [
 	["graze", "Graze / eat", KEY_E, "Your animal"], ["gather", "Gather materials", KEY_G, "Your animal"], ["craft", "Invent and craft", KEY_C, "Your animal"],
 	["items", "Items", KEY_I, "Your animal"], ["secrete", "Secrete", KEY_F, "Your animal"], ["mate", "Mate", KEY_R, "Your animal"], ["mate_next", "Next mate", KEY_Z, "Your animal"],
 	["trade", "Trade with a people", KEY_T, "Your animal"], ["search", "Search a ruin", KEY_X, "Your animal"],
-	["people", "People panel", KEY_P, "Your people"], ["diplomacy", "Diplomacy panel", KEY_V, "Your people"], ["bloodline", "Bloodline panel", KEY_B, "Your people"],
+	["journal", "Journal", KEY_J, "Your people"], ["people", "People panel", KEY_P, "Your people"], ["diplomacy", "Diplomacy panel", KEY_V, "Your people"], ["bloodline", "Bloodline panel", KEY_B, "Your people"],
 	["faster", "World time faster", KEY_BRACKETRIGHT, "The world"], ["slower", "World time slower", KEY_BRACKETLEFT, "The world"],
 	["observer", "Observer camera", KEY_TAB, "The world"], ["help", "Controls help", KEY_F1, "The world"],
 ]

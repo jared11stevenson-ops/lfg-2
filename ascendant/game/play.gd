@@ -46,6 +46,10 @@ const SPEEDS := [1, 2, 4, 8, 16, 32, 64]      # world-time multipliers ([ and ] 
 var speed_idx := 0
 var _offer_seen := -1
 var _prev_speed := -1          # speed to restore once a doctrine choice has been made
+var show_journal := false       # J
+var journal: Array = []         # [{tick, text, scope}] scope: me / world / life
+var journal_scroll := 0
+var journal_scope := "me"
 var show_help := false          # F1
 var captions: Array = []        # [{text, t}] on-screen captions for sound cues
 var _danger_cap_t := 0.0
@@ -165,6 +169,7 @@ var death_card: Dictionary = {}
 func _player_died(killer) -> void:
 	var how := "old age" if killer == null else ("killed by a " + (killer as Critter).sp_name if killer is Critter else "unknown")
 	chronicle.append("Gen %d died (%s)." % [generation, how])
+	journal.append({"tick": sim.tick, "text": Journal.life("died", generation, how), "scope": "life"})
 	var heirs_now: Array = []
 	for c in critters:
 		if is_instance_valid(c) and c.bloodline == bloodline_id and c != player and not c.is_queued_for_deletion(): heirs_now.append(c)
@@ -192,6 +197,7 @@ func resolve_death(idx: int) -> void:
 	if not (card["weapon"] as Dictionary).is_empty(): equip(best, (card["weapon"] as Dictionary)["item"])
 	_become(best)
 	chronicle.append("Your heir takes up the line (gen %d)." % generation)
+	journal.append({"tick": sim.tick, "text": Journal.life("heir", generation), "scope": "life"})
 
 func _begin_new_line(card: Dictionary) -> void:
 	# bloodline ended: a new one begins in the SAME species whenever possible, so the player stays one of their own people (and keeps its objectives)
@@ -384,6 +390,10 @@ func _danger_now() -> float:
 func _chronicle_new_events() -> void:
 	while _ev_seen < sim.events.size():
 		var e: Dictionary = sim.events[_ev_seen]; _ev_seen += 1
+		var sc := Journal.scope_of(e, player_sp)
+		if sc != "" and not backdrop:
+			journal.append({"tick": int(e["tick"]), "text": str(e["text"]), "scope": sc})
+			if journal.size() > Journal.CAP: journal.pop_front()
 		if sfx and not backdrop and e.get("sp", -1) == player_sp:
 			match e["type"]:
 				"era": _stinger("era")
@@ -461,6 +471,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		return
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
 	if show_diplo and _diplo_key(ev.keycode): return
+	if show_journal and _journal_key(ev.keycode): return
 	if show_blood and _blood_key(ev.keycode): return
 	var act := Keys.action_for(ev.keycode)
 	match ev.keycode:
@@ -469,6 +480,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_MINUS, KEY_KP_SUBTRACT: change_speed(-1); return
 	match act:
 		"help": show_help = not show_help
+		"journal": show_journal = not show_journal; show_people = false; show_diplo = false; show_blood = false; journal_scroll = 0; note_action("journal")
 		"diplomacy": show_diplo = not show_diplo; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
 		"bloodline": show_blood = not show_blood; show_people = false; show_diplo = false; note_action("bloodline")
 		"ability":
@@ -478,7 +490,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		"search": note_action("ruin"); search_ruin(player)
 		"mate": note_action("mate"); try_mate(player)
 		"observer": observer = not observer
-		"people": show_people = not show_people; show_diplo = false; show_blood = false; note_action("people")
+		"people": show_people = not show_people; show_diplo = false; show_blood = false; show_journal = false; note_action("people")
 		"faster": change_speed(1)
 		"slower": change_speed(-1)
 		"craft": note_action("craft"); _toggle_craft("craft")
@@ -760,4 +772,15 @@ func _blood_key(code: int) -> bool:
 			breed_focus = "" if breed_focus == t else t
 			chronicle.append("You favour %s in your young." % Lineage.FOCUS_NAMES[t] if breed_focus != "" else "You stop steering your line.")
 			return true
+	return false
+
+
+## Journal keys: Up/Down/PageUp/PageDown scroll, Left/Right switch between your people's story and the world's. Returns true if used.
+func _journal_key(code: int) -> bool:
+	match code:
+		KEY_UP: journal_scroll += 1; return true
+		KEY_DOWN: journal_scroll = maxi(journal_scroll - 1, 0); return true
+		KEY_PAGEUP: journal_scroll += 10; return true
+		KEY_PAGEDOWN: journal_scroll = maxi(journal_scroll - 10, 0); return true
+		KEY_LEFT, KEY_RIGHT: journal_scope = "world" if journal_scope == "me" else "me"; journal_scroll = 0; return true
 	return false

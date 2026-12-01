@@ -156,9 +156,10 @@ func _draw() -> void:
 	elif play.show_help: _draw_help(f)
 	elif play.show_people: _draw_people_panel(f)
 	elif play.show_diplo: _draw_diplo_panel(f)
+	elif play.show_journal: _draw_journal(f)
 	elif play.show_blood: _draw_blood_panel(f)
 	elif play.player_sp >= 0 and not play.backdrop:
-		draw_string(f, Vector2(size.x - 250, size.y - 18), "B bloodline   F1 help", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+		draw_string(f, Vector2(size.x - 250, size.y - 18), "B bloodline   J journal   F1 help", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 		draw_string(f, Vector2(size.x - 250, size.y - 36), "P people   V diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not play.backdrop:
 		draw_string(f, Vector2(size.x - 250, size.y - 54), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
@@ -338,7 +339,7 @@ func _draw_help(f: Font) -> void:
 	draw_string(f, pr.position + Vector2(0, 46), "Controls", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 32, INK)
 	var cols := [
 		["Your animal", [["WASD / arrows", "move (mouse aims)"], ["Left mouse / %s" % Keys.label("strike"), "strike"], [Keys.label("dodge"), "dodge"], [Keys.label("ability"), "your body's special move"], [Keys.label("graze"), "graze, or eat a carcass"], [Keys.label("gather"), "gather materials"], ["%s / %s" % [Keys.label("craft"), Keys.label("items")], "invent and craft / items"], [Keys.label("secrete"), "secrete (if your body can)"], ["%s / %s" % [Keys.label("mate"), Keys.label("mate_next")], "mate / cycle mates"], ["%s / %s" % [Keys.label("trade"), Keys.label("search")], "trade with a people / search a ruin"]]],
-		["Your people", [[Keys.label("people"), "people: age, doctrines, wonders"], [Keys.label("diplomacy"), "diplomacy: pacts, alliances, spies"], [Keys.label("bloodline"), "bloodline: traits, breeding focus"], ["1 2 3", "choose a doctrine (or an heir)"], ["Up / Down, Enter", "inside panels: choose / confirm"]]],
+		["Your people", [[Keys.label("people"), "people: age, doctrines, wonders"], [Keys.label("diplomacy"), "diplomacy: pacts, alliances, spies"], [Keys.label("bloodline"), "bloodline: traits, breeding focus"], [Keys.label("journal"), "journal: your story and the world's"], ["1 2 3", "choose a doctrine (or an heir)"], ["Up / Down, Enter", "inside panels: choose / confirm"]]],
 		["The world", [["%s  %s" % [Keys.label("slower"), Keys.label("faster")], "slower / faster world time (1x-64x)"], [Keys.label("observer"), "observer camera"], [Keys.label("help"), "this help"], ["Esc", "pause and save"]]],
 	]
 	var y := 80.0
@@ -349,3 +350,36 @@ func _draw_help(f: Font) -> void:
 			draw_string(f, pr.position + Vector2(280, y), str(kv[1]), HORIZONTAL_ALIGNMENT_LEFT, 480, 14, INK.lightened(0.2)); y += 21
 		y += 12
 	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "%s to close  ·  keys can be changed under Settings > Controls on the title screen" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
+
+
+## J: the story so far (your people's events and your own generations), or the wider world's big moments.
+func _draw_journal(f: Font) -> void:
+	var pr := Rect2(size.x * 0.5 - 400, 50, 800, size.y - 110)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
+	_panel(pr, 0.97)
+	draw_string(f, pr.position + Vector2(24, 44), "Journal", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, INK)
+	var tabs := [["me", "Your story"], ["world", "The world"]]
+	var tx := 200.0
+	for t in tabs:
+		var on: bool = play.journal_scope == t[0]
+		draw_rect(Rect2(pr.position + Vector2(tx, 20), Vector2(130, 30)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.5 if on else 0.12))
+		draw_rect(Rect2(pr.position + Vector2(tx, 20), Vector2(130, 30)), INK, false, 1.5)
+		draw_string(f, pr.position + Vector2(tx + 12, 41), str(t[1]), HORIZONTAL_ALIGNMENT_LEFT, 110, 15, INK if on else INK.lightened(0.3))
+		tx += 140.0
+	draw_string(f, pr.position + Vector2(24, 70), "left/right switch · up/down/page scroll · %s close" % Keys.label("journal"), HORIZONTAL_ALIGNMENT_LEFT, 760, 12, INK.lightened(0.3))
+	var entries := Journal.visible(play.journal, play.journal_scope)
+	var rows := int((pr.size.y - 110.0) / 22.0)
+	var last := entries.size() - 1 - play.journal_scroll
+	play.journal_scroll = clampi(play.journal_scroll, 0, maxi(entries.size() - rows, 0))
+	last = entries.size() - 1 - play.journal_scroll
+	if entries.is_empty():
+		draw_string(f, pr.position + Vector2(24, 120), "Nothing recorded yet. Your people's story will gather here.", HORIZONTAL_ALIGNMENT_LEFT, 760, 15, INK.lightened(0.2))
+	var y := 100.0
+	var first := maxi(last - rows + 1, 0)
+	for i in range(first, last + 1):
+		var e: Dictionary = entries[i]
+		var life: bool = e["scope"] == "life"
+		draw_string(f, pr.position + Vector2(24, y), "Y%d" % (int(e["tick"]) / 4), HORIZONTAL_ALIGNMENT_LEFT, 60, 12, INK.lightened(0.3))
+		draw_string(f, pr.position + Vector2(84, y), ("♦ " if life else "") + str(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, 700, 13, UiKit.RUST if life else INK)
+		y += 22.0

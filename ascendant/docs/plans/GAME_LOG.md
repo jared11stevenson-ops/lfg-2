@@ -1,5 +1,10 @@
 # Game build log (newest first)
 
+## 2026-12-01 15:50-16:20 UTC (session 20): the journal (J)
+- Done: core/journal.gd + J panel: 'Your story' (your people's events: founding, inventions, ages, doctrines, wonders, crises, alliances, wars, collapses, plus your own generations: deaths and heirs, marked with a diamond) and 'The world' (anyone's orbit, wonders, hegemony, extinctions); up to 500 entries, scroll with Up/Down/PageUp/PageDown, Left/Right switch tabs; 'journal' is a 24th rebindable action; F1 help lists it. 5731 checks pass (scope split, filter, key binding). Screenshot looked at (staged entries).
+- Not verified: the journal in a long real run (entries arrive from sim events in play._chronicle_new_events; only the staging was seen); events older than the game session are not backfilled on load (the journal is not saved with the save file yet).
+- Next: save the journal in the save game; porcupine/toad/reed-gnawer survival; aquatic kinds; gamepad.
+
 ## 2026-12-01 14:50-15:30 UTC (session 19): the real game flow end to end; in-game settings
 - Plan: stop trusting parts in isolation: drive the REAL Main scene through the whole flow and look at every screen.
 - tools/flow_shot.gd (xvfb, software GL, 1280x720): title -> New World (Head Start, rook) -> 'The world is waking' loading (333 frames of sliced history) -> play (the rook's people founded: 'Head Start: 1 people awake', P hint, first steps) -> end card through main._on_run_event (the game pauses; 'Keep playing' unpauses and closes it; verified paused true then false) -> pause menu. No script errors. All six screenshots looked at.
