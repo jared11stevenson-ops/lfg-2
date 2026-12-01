@@ -142,7 +142,8 @@ func _draw() -> void:
 		_panel(cr, 0.8)
 		for i in lines.size():
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
-	if play.show_people: _draw_people_panel(f)
+	if not play.death_card.is_empty(): _draw_death_card(f)
+	elif play.show_people: _draw_people_panel(f)
 	elif play.show_diplo: _draw_diplo_panel(f)
 	elif play.show_blood: _draw_blood_panel(f)
 	elif play.player_sp >= 0 and not play.backdrop:
@@ -288,3 +289,27 @@ func _draw_blood_panel(f: Font) -> void:
 	draw_string(f, pr.position + Vector2(24, y), "Rising since the founder: %s" % (up_t if up_t != "" else "nothing yet"), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, Color(0.15, 0.5, 0.25)); y += 20
 	draw_string(f, pr.position + Vector2(24, y), "Falling: %s" % (dn_t if dn_t != "" else "nothing yet"), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST); y += 24
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 16), "The black tick on each bar is the founder's value. Mating pulls the favoured trait toward the better parent, so your line can be steered.", HORIZONTAL_ALIGNMENT_LEFT, 712, 11, INK.lightened(0.3))
+
+
+## The death scene: how you died, and who takes up the line.
+func _draw_death_card(f: Font) -> void:
+	var dc: Dictionary = play.death_card
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.55))
+	var rows: Array = dc["heirs"]
+	var pr := Rect2(size.x * 0.5 - 330, size.y * 0.5 - 190, 660, 380)
+	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
+	_panel(pr, 0.97)
+	draw_string(f, pr.position + Vector2(0, 56), "Generation %d is gone" % int(dc["gen"]), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 34, INK)
+	draw_string(f, pr.position + Vector2(0, 86), "You died of %s." % str(dc["how"]) if str(dc["how"]) == "old age" else "You were %s." % str(dc["how"]), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 16, UiKit.RUST)
+	if rows.is_empty():
+		draw_string(f, pr.position + Vector2(0, 170), "No young of your line survive.", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 20, INK)
+		draw_string(f, pr.position + Vector2(0, 200), "A new bloodline will begin among your kind in %d s." % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 14, INK.lightened(0.2))
+	else:
+		draw_string(f, pr.position + Vector2(30, 128), "Choose who takes up the line  (1-3, Enter for the eldest; %d s)" % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_LEFT, 600, 15, INK.lightened(0.15))
+		for i in rows.size():
+			var r: Dictionary = rows[i]
+			var ry := 150.0 + i * 62.0
+			draw_rect(Rect2(pr.position + Vector2(24, ry), Vector2(612, 54)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.18))
+			draw_rect(Rect2(pr.position + Vector2(24, ry), Vector2(612, 54)), INK, false, 1.5)
+			draw_string(f, pr.position + Vector2(36, ry + 24), "[%d] %s" % [i + 1, r["name"]], HORIZONTAL_ALIGNMENT_LEFT, 360, 17, INK)
+			draw_string(f, pr.position + Vector2(36, ry + 44), "%s · %s" % ["grown" if float(r["mature"]) >= 0.99 else "still growing (%d%%)" % int(float(r["mature"]) * 100.0), r["note"]], HORIZONTAL_ALIGNMENT_LEFT, 560, 13, INK.lightened(0.25))

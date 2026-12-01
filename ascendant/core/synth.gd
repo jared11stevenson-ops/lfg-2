@@ -111,6 +111,10 @@ class Bank extends Node:
 			if int(Music.FIRST_ERA[k]) <= era: out[k] = Synth._wav(Music.layer(k, era), true)
 		return out
 
+	func _exit_tree() -> void:
+		if m_thread != null:
+			m_thread.wait_to_finish(); m_thread = null
+
 	func _ensure_music_players() -> void:
 		if not m_sets[0].is_empty(): return
 		for si in 2:

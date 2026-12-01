@@ -1,5 +1,11 @@
 # Game build log (newest first)
 
+## 2026-12-01 08:50-09:40 UTC (session 13): real-scene run-end event; death scene
+- Real-scene soak from the tick-1,500 checkpoint with the space-race fixes (64x): the player's run_event fired by itself at tick 1,654, 'A RIVAL REACHES THE SKY' (orbit_rival), legacy score 656 (ages 100, crafts 216, living cultures 90, World ruler 250): the Legacy.check_end -> run_event path works in the real PlayScene. The EndScreen card itself still only seen staged (main.gd wiring not exercised headless).
+- Done (M3): death scene. Dying opens a card (generation, cause, up to 3 living heirs with maturity and their biggest trait difference from you); keys 1-3 choose, Enter takes the eldest, 20 s countdown auto-picks; no heirs: 6 s then a new bloodline among your kind. Items and weapon pass to the chosen heir. tests/test_death.gd drives a real PlayScene (4898 pass). Screenshot looked at (tools/death_shot.gd).
+- Fixed: music worker thread is joined when the sound bank is freed (a Thread-destroyed warning in tests).
+- Next: M5 species depth (unique abilities/doctrines per species), settings/accessibility pass, a bloodline history screen, windowed GPU verification (cannot here).
+
 ## 2026-12-01 07:50-10:00 UTC (session 12): the space race was broken in big worlds; M3 bloodline panel
 - Plan: orbit soak from the tick-1,500 checkpoint; M3 bloodline/trait panel.
 - Environment finding: background processes are killed when the turn ends: long runs must start and finish inside one turn.

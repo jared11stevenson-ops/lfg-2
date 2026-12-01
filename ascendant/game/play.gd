@@ -155,40 +155,60 @@ func _on_died(c: Critter, killer) -> void:
 	if c == player:
 		_player_died(killer)
 
+## Death is a scene, not a jump cut: a card shows how you died and your living heirs (with how their traits differ from yours); keys 1-3 choose, or after 20 s
+## the most mature takes up the line. With no heir the line ends and a new bloodline begins in your people.
+var death_card: Dictionary = {}
+
 func _player_died(killer) -> void:
 	var how := "old age" if killer == null else ("killed by a " + (killer as Critter).sp_name if killer is Critter else "unknown")
 	chronicle.append("Gen %d died (%s)." % [generation, how])
-	# eligible heir: living offspring of the bloodline, adults first
-	var best: Critter = null
+	var heirs_now: Array = []
 	for c in critters:
-		if is_instance_valid(c) and c.bloodline == bloodline_id and c != player and not c.is_queued_for_deletion():
-			if best == null or c.maturity() > best.maturity(): best = c
-	if best:
-		for it in items:
-			it.transfer(best.display_name(), "inherited", sim.tick)
-		best.inv = player.inv.duplicate()
-		if not player.weapon.is_empty(): equip(best, player.weapon["item"])
-		_become(best)
-		chronicle.append("Your heir takes up the line (gen %d)." % generation)
-	else:
-		# bloodline ended: pick any wild animal nearby and found a new lineage
-		bloodline_id += 1
-		# a new bloodline begins in the SAME species whenever possible, so the player stays one of their own people (and keeps its objectives)
-		var pick: Critter = null; var bd := 1e9
-		var psp: int = player.sp
-		for pass_i in 2:
-			for c in critters:
-				if is_instance_valid(c) and not c.is_queued_for_deletion() and c.is_adult() and (pass_i == 1 or c.sp == psp):
-					var d: float = c.position.distance_to(player.position)
-					if d < bd: bd = d; pick = c
+		if is_instance_valid(c) and c.bloodline == bloodline_id and c != player and not c.is_queued_for_deletion(): heirs_now.append(c)
+	heirs_now.sort_custom(func(a, b): return a.maturity() > b.maturity())
+	var rows: Array = []
+	for h in heirs_now.slice(0, 3):
+		var rep := Lineage.report(player.genome, h.genome)
+		var best_d: Dictionary = {}
+		for e in rep: if best_d.is_empty() or absf(e["delta"]) > absf(best_d["delta"]): best_d = e
+		rows.append({"critter": h, "name": h.display_name(), "mature": h.maturity(), "note": ("%s %s%d%%" % [best_d["name"], "+" if best_d["delta"] >= 0.0 else "−", int(absf(best_d["delta"]) * 100.0)]) if not best_d.is_empty() and absf(best_d["delta"]) >= 0.01 else "much like you"})
+	death_card = {"how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
+	sfx.play_stinger("defeat", 0.7) if sfx else null
+
+func resolve_death(idx: int) -> void:
+	if death_card.is_empty(): return
+	var rows: Array = death_card["heirs"]
+	var card := death_card; death_card = {}
+	if rows.is_empty() or idx < 0 or idx >= rows.size() or not is_instance_valid(rows[idx]["critter"]):
+		var alive: Array = rows.filter(func(r): return is_instance_valid(r["critter"]) and not r["critter"].is_queued_for_deletion())
+		if alive.is_empty(): _begin_new_line(card); return
+		idx = 0; rows = alive
+	var best: Critter = rows[idx]["critter"]
+	for it in items: it.transfer(best.display_name(), "inherited", sim.tick)
+	best.inv = (card["inv"] as Dictionary).duplicate()
+	if not (card["weapon"] as Dictionary).is_empty(): equip(best, (card["weapon"] as Dictionary)["item"])
+	_become(best)
+	chronicle.append("Your heir takes up the line (gen %d)." % generation)
+
+func _begin_new_line(card: Dictionary) -> void:
+	# bloodline ended: a new one begins in the SAME species whenever possible, so the player stays one of their own people (and keeps its objectives)
+	bloodline_id += 1
+	var pick: Critter = null; var bd := 1e9
+	var psp: int = card["sp"]
+	var from: Vector2 = card["pos"]
+	for pass_i in 2:
+		for c in critters:
+			if is_instance_valid(c) and not c.is_queued_for_deletion() and c.is_adult() and (pass_i == 1 or c.sp == psp):
+				var d: float = c.position.distance_to(from)
+				if d < bd: bd = d; pick = c
+		if pick != null: break
+		if pass_i == 0:
+			pick = _spawn_member(psp)          # none of our kind nearby: a new member of our own people steps forward
 			if pick != null: break
-			if pass_i == 0:
-				pick = _spawn_member(psp)          # none of our kind nearby: a new member of our own people steps forward
-				if pick != null: break
-		generation = 1
-		chronicle.append("Your line is extinct. A new bloodline begins%s..." % ("" if pick != null and pick.sp == psp else " as another animal"))
-		if pick: _become(pick, true)
-		else: observer = true
+	generation = 1
+	chronicle.append("Your line is extinct. A new bloodline begins%s..." % ("" if pick != null and pick.sp == psp else " as another animal"))
+	if pick: _become(pick, true)
+	else: observer = true
 
 func _become(c: Critter, new_line: bool = false) -> void:
 	var old := player
@@ -201,6 +221,9 @@ func _become(c: Critter, new_line: bool = false) -> void:
 func _process(dt: float) -> void:
 	if not sim: return
 	_sync_player_species()
+	if not death_card.is_empty():
+		death_card["timer"] = float(death_card["timer"]) - dt
+		if float(death_card["timer"]) <= 0.0: resolve_death(0)
 	if not backdrop and is_instance_valid(player):
 		player_sp = player.sp
 	if not backdrop and player_sp >= 0:
@@ -410,6 +433,11 @@ func _sync_player_species() -> void:
 	if is_instance_valid(player): sim.player_sp = player.sp
 
 func _unhandled_key_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and not death_card.is_empty():
+		match ev.keycode:
+			KEY_1, KEY_2, KEY_3: resolve_death(ev.keycode - KEY_1)
+			KEY_ENTER, KEY_SPACE: resolve_death(0)
+		return
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
 	if show_diplo and _diplo_key(ev.keycode): return
 	if show_blood and _blood_key(ev.keycode): return
