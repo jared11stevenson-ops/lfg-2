@@ -1,5 +1,13 @@
 # Game build log (newest first)
 
+## 2026-12-01 00:50 UTC (session 5): PERFORMANCE
+- Plan: measure the real scene's frame cost (AAA checklist: 60 fps) and speed.
+- Measured (headless soak, 90 critters, this slow cloud VM, script cost only): the game scene cost ~165 ms per frame (about 6 fps) at 1x. Disabling parts showed: critters' per-frame art redraw (~1.8 ms of script each) dominated; the prop layer (grass sway) and the structure layer (every structure of every civ) redraw every frame too.
+- Done: (1) critters outside the camera view (+260 px margin) are hidden and not redrawn; on-screen far-from-centre ones redraw every third frame; (2) prop and structure layers redraw at ~12 Hz or when the camera moved 60 px (their draw margin is 120-140 px, so no popping); tools/soak.gd now prints process ms and wall time per 300 frames. Result: 600 frames in ~9 s wall instead of ~100 s (roughly 10x; about 15 ms/frame average, still spiky: the last-frame sample showed 28 ms). Screenshot looked at: visually unchanged.
+- Also measured: at 64x in headless the world advances ~0.75 ticks/s (sim cost ~1.3 s per tick with 13 civs in a Seven Peoples world, CPU-bound), so 1,000 ticks would take ~20+ minutes even at the top speed.
+- Not verified: frame rate on real hardware with a GPU; the spiky frames.
+- Next: find the 28 ms spikes (sim slice at speed 0 is 2.5 ms, so look at draw spikes/HUD); sim tick cost at 13+ civs (1.3 s/tick) is the real limiter of the civ arc: profile Civ.step for many civs.
+
 ## 2026-11-30 23:50 UTC (session 4)
 - Plan: soak the real game scene in a scenario run; fix what it shows.
 - Finding (important): the world advances ONE TICK PER 45 REAL SECONDS (SEASON_SECONDS). The simulation's civilisation arc (first orbit ~tick 1,300) would take about 12 hours of play: the doctrine/wonder/space layers were unreachable. The headless soak (tools/soak.gd) showed 1 tick per 500 frames.

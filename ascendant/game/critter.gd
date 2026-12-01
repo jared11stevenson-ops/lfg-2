@@ -276,6 +276,10 @@ func use_ability() -> bool:
 			stamina -= 0.3; abil_cd = 3.0; vel = dir * max_speed() * 3.4; buff_t = 1.2; lunge = 0.25; return true
 
 # ------------------------------------------------------------------ simulation
+## The area (world px) the camera can see plus a margin. Critters outside it are not drawn and their art is not redrawn: drawing was ~1.8 ms of script per critter per frame.
+static var view_rect := Rect2(-1.0e9, -1.0e9, 2.0e9, 2.0e9)
+var _redraw_n := 0
+
 func _process(dt: float) -> void:
 	tick(dt)
 
@@ -321,7 +325,13 @@ func tick(dt: float) -> void:
 	art.rotation = heading
 	art.scale = Vector2.ONE * body_scale()
 	art.modulate = Color(1, 1, 1, 0.35 if burrowed else (0.55 if dodge_t > 0.0 else 1.0))
-	art.queue_redraw()
+	_redraw_n += 1
+	var seen: bool = is_player or view_rect.has_point(position)
+	if art.visible != seen: art.visible = seen
+	if seen:
+		# far-from-centre animals redraw every other/third frame (their motion is small on screen); the player and neighbours every frame
+		var near: bool = is_player or position.distance_squared_to(view_rect.get_center()) < 360000.0
+		if near or (_redraw_n + int(get_instance_id()) % 3) % 3 == 0: art.queue_redraw()
 	z_index = 20 if flying else int(position.y / 40.0)
 
 var move_dir := Vector2.ZERO   # desired direction (unit or zero), set by AI / player

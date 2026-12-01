@@ -206,6 +206,9 @@ func _process(dt: float) -> void:
 	if sfx and is_instance_valid(player):
 		var wet := 1.0 if world.is_water(player.position) else 0.0
 		sfx.set_beds(0.35, 0.1 + 0.4 * wet)
+	if cam:
+		var vs: Vector2 = get_viewport_rect().size / cam.zoom
+		Critter.view_rect = Rect2(cam.position - vs * 0.5 - Vector2(260, 260), vs + Vector2(520, 520))
 	critters = critters.filter(func(c): return is_instance_valid(c))
 	world.set_meta("critters", critters)
 	spawn_t -= dt

@@ -14,14 +14,16 @@ func _initialize():
 	var events := []
 	ps.run_event.connect(func(res, sc): events.append(res["id"]))
 	print("awakened: ", aw)
+	ps.speed_idx = int(a.get("speed", "0"))
+	var t0 := Time.get_ticks_msec()
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
 	var deaths0 := 0
 	for f in int(a["frames"]):
 		await process_frame
 		if is_instance_valid(ps.player) and f % 30 == 0:
 			ps.player.move_dir = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * 0.7
-		if f % 500 == 0:
+		if f % 300 == 0:
 			var mine := Doctrine.players_civ(ps.sim, ps.player_sp)
-			print("frame %d tick %d critters %d player %s gen %d civs %d mine_era %s doctrines %s" % [f, ps.sim.tick, ps.critters.size(), str(is_instance_valid(ps.player)), ps.generation, ps.sim.civs.size(), str(mine.get("era", "-")), str(mine.get("doctrines", []))])
+			print("proc %.0fms wall %ds frame %d tick %d critters %d player %s gen %d civs %d mine_era %s doctrines %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, (Time.get_ticks_msec() - t0) / 1000, f, ps.sim.tick, ps.critters.size(), str(is_instance_valid(ps.player)), ps.generation, ps.sim.civs.size(), str(mine.get("era", "-")), str(mine.get("doctrines", []))])
 	print("done tick=%d events=%s chronicle_tail=%s" % [ps.sim.tick, str(events), str(ps.chronicle.slice(-3))])
 	quit()

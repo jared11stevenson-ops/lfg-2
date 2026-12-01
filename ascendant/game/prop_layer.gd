@@ -6,10 +6,17 @@ var world: GameWorld
 var cam: Camera2D
 var last_key := Vector2i(-9999, -9999)
 var t := 0.0
+var _since := 1.0
+var _drawn_at := Vector2(1.0e9, 1.0e9)
 
 func _process(dt: float) -> void:
 	t += dt
-	queue_redraw()
+	# redraw at ~12 Hz, or at once if the camera has moved far enough that the margin around the last drawn area would run out
+	_since += dt
+	var cc := cam.get_screen_center_position() if cam else Vector2.ZERO
+	if _since >= 0.083 or cc.distance_squared_to(_drawn_at) > 3600.0:
+		_since = 0.0; _drawn_at = cc
+		queue_redraw()
 
 static func h(ix: int, iy: int, k: int) -> float:
 	var x := (ix * 73856093) ^ (iy * 19349663) ^ (k * 83492791)
