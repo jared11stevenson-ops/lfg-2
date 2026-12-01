@@ -44,3 +44,12 @@ func test_run_events_fire_once() -> void:
 	sim2.space_first = civ2["id"]
 	var r2 := Legacy.check_end(sim2, other, {})
 	check(not r2["victory"] and r2["id"] == "orbit_rival", "a rival reaching orbit first is not a win")
+
+func test_first_steps_tick_off_as_the_player_acts() -> void:
+	var st := Legacy.first_steps({})
+	check(st.size() == Legacy.FIRST_STEPS.size() and not st[0]["done"], "nothing done at the start")
+	var st2 := Legacy.first_steps({"move": true, "mate": true})
+	var done := 0
+	for x in st2: if x["done"]: done += 1
+	check(done == 2 and st2[0]["done"], "acted steps are ticked")
+	for k in Legacy.FIRST_STEPS: check((k[0] as String).length() > 0 and (k[1] as String).length() > 10, "%s has text" % k[0])

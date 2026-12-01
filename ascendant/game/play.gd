@@ -366,7 +366,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_P: show_people = not show_people; note_action("people")
 		KEY_BRACKETRIGHT, KEY_EQUAL, KEY_KP_ADD: change_speed(1)
 		KEY_BRACKETLEFT, KEY_MINUS, KEY_KP_SUBTRACT: change_speed(-1)
-		KEY_C: _toggle_craft("craft")
+		KEY_C: note_action("craft"); _toggle_craft("craft")
 		KEY_I: _toggle_craft("items")
 		KEY_F: _secrete(player)
 

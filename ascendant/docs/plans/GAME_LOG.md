@@ -1,5 +1,11 @@
 # Game build log (newest first)
 
+## 2026-12-01 03:50 UTC (session 8)
+- Plan: finish M2: a visible first-steps chain.
+- Done: Legacy.first_steps (8 steps ticked from PlayScene.acted: move, graze, strike, ability, gather, craft, mate, P panel); HUD shows the next three under the vitals while hints are on and steps remain, then the objective tracker takes the same place; C now registers the craft step; tests (4774 pass). Screenshot looked at twice: the first showed a clipped step text, shortened.
+- Not verified: a human playing the chain (steps are ticked by key presses, e.g. 'mate' counts on pressing R even without a mate).
+- Next: heir/death flow polish (M3); ecosystem step speed; audio pass (M6).
+
 ## 2026-12-01 03:00 UTC (session 7): frame spikes from the simulation slices
 - Plan: find and remove the ~100 ms frame spikes seen during sim stepping.
 - Measured (tools/slice_spikes.gd: Seven Peoples world, 13 civs, budget 2.5 ms): slices median 3.0 ms, p99 5.3 ms, MAX 98 ms. The spikes were indivisible phases: migration (scan + apply of every deme, ~25-35 ms), speciation (every 12th tick, ~100+ ms), both in one piece.

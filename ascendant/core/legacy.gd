@@ -69,3 +69,21 @@ static func check_end(sim: EcoSim, sp: int, seen: Dictionary) -> Dictionary:
 		seen["extinct"] = true
 		return {"id": "extinct", "victory": false, "title": "THE LINE ENDS", "text": "Your species is gone from the world. What you built remains in ruins."}
 	return {}
+
+
+## The first ten minutes: a short chain of things to try, ticked off as the player does them (PlayScene.acted).
+const FIRST_STEPS := [
+	["move", "Move with WASD, aim with the mouse"],
+	["graze", "Hold E to graze, or to eat a carcass"],
+	["strike", "Strike with the left mouse button"],
+	["ability", "Use your body's special move with Q"],
+	["gather", "Hold G to gather materials from the land"],
+	["craft", "Press C to invent from what you gathered"],
+	["mate", "Find a mate and press R (heirs carry on)"],
+	["people", "Press P to see your people and wonders"],
+]
+
+static func first_steps(acted: Dictionary) -> Array:
+	var out: Array = []
+	for st in FIRST_STEPS: out.append({"id": st[0], "text": st[1], "done": acted.has(st[0])})
+	return out
