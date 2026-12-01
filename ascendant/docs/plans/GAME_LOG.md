@@ -1,5 +1,14 @@
 # Game build log (newest first)
 
+## 2026-12-01 17:50-19:20 UTC (session 22): kinds that never awaken; raids stop grinding small peoples down
+- New tool: tools/collapse_report.gd (per kind: founded by dawn/schism, alive, best age, mean life and mean population at death, collapse reasons).
+- Finding 1 (aquatic kinds): in natural worlds minnows, pike, jellies, crabs, oarfish and sea horses are mostly ALIVE as animals (21-22 of 24 kinds at tick 1,500) but NEVER found a people: awakening needs effective manipulation > 0.28 (hand, grip x0.9, silk) and a cognition index > 0.3; fish and jellies have base grip 0.10-0.15 (FISH grip cap 0.3 would allow 0.27 < 0.28) and grip is only selected once a mind exists (chicken and egg). I tried raising the FISH grip cap and it changed nothing, so I reverted it. This is anatomy deciding, as designed; in Seven Peoples mode they can still be chosen (and a jelly builds almost nothing). Not 'solved': whether fish should be able to awaken is a design call.
+- Finding 2 (land kinds dying): peoples that die do so with 2-11 animals left (mean pop at death 2-11): attrition by a collapsing local population, helped by repeated battles (every lost raid cut the loser's demes by 20%) and by kin splinters fighting each other.
+- Changes: a lost battle cuts a deme by 20% only if it has more than 12 animals (else 4%); kin cultures of the same kind never raid each other unless relations are below -1.6 (blood feud). 5745 tests pass.
+- Measured (4 natural worlds, tick 2,800, tools/kind_report.gd): rook 17 peoples in orbit, nightbat 5, kestrel 4, hare 3, weaver 2, vole 1, frog 1: 7 of 14 kinds reach orbit; squirrel/mole/skink/reed-gnawer/toad/stoat/porcupine do not (best ages 4-6; porcupine and stoat rose from 2 to 4); hares founded 122 peoples (16 alive). Variance between seeds is large; these are single samples per world.
+- Not done: aquatic awakening, rook dominance (17 of 36 orbiters), schism spam of voles/hares.
+- Next: save-slot picker; gamepad; more seeds; decide on aquatic awakening with the user.
+
 ## 2026-12-01 16:50-17:20 UTC (session 21): save/load robustness (M7)
 - Finding: the save file stored the world and the bloodline's kin but NOT what the player had built up since: journal, bloodline founder genome (bloodline panel), breeding focus, world-time speed, tutorial progress (acted/hints), announced run events, play time. Consequences before the fix: after Continue the first steps tutorial restarted, the bloodline panel was blank, and an already-announced 'rival reaches the sky' card would fire (and pause the game) again.
 - Done: all of those are saved and restored; old saves without the fields still load (defaults). tests/test_save_roundtrip.gd drives real PlayScenes: write -> read -> load_game and compares every field; plus an old-save test (5740 checks pass).

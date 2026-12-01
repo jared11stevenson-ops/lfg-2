@@ -651,6 +651,7 @@ static func interact(sim: EcoSim) -> void:
 			elif sim.hegemon == b["id"]: a["rel"][b["id"]] = float(a["rel"].get(b["id"], 0.0)) - 0.05
 			if a.get("transcended_t", -1) >= 0 or b.get("transcended_t", -1) >= 0: continue      # beyond the world's quarrels
 			var kin: bool = a.get("society", "") == b.get("society", "x")     # kin cultures squabble but do not wage wars of conquest on each other
+			if kin and float(a["rel"].get(b["id"], 0.0)) > -1.6 and float(b["rel"].get(a["id"], 0.0)) > -1.6: continue      # kin never come to blows short of a deep blood feud
 			var thr_a := 0.2 if (a["ambition"] == "military" and not kin) else -0.7
 			var thr_b := 0.2 if (b["ambition"] == "military" and not kin) else -0.7
 			# the coalition: everyone with a grievance against the world ruler is quicker to fight it, and fights harder
@@ -680,7 +681,7 @@ static func _raid(sim: EcoSim, att: Dictionary, dfn: Dictionary) -> void:
 	w["culture"]["victory"] += 1
 	for r in l["regions"]:
 		for d in sim.pops[r]:
-			if d["sp"] == l["sp"]: d["n"] *= 0.8
+			if d["sp"] == l["sp"]: d["n"] *= (0.8 if d["n"] > 12.0 else 0.96)          # a battle thins a big people; it cannot grind a handful to nothing
 	var fn_list: Array = l["know"].keys()
 	if not fn_list.is_empty():
 		var fn: String = fn_list[sim.rng.randi() % fn_list.size()]
