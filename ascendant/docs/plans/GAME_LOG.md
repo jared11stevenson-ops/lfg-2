@@ -1,5 +1,12 @@
 # Game build log (newest first)
 
+## 2026-12-01 13:50-15:00 UTC (session 18): confederation bonus for leaderless peoples
+- Reason for splintering: Society COHESION for gov 'none' (voles, hares) is 3 regions + 1.5 per age, so these peoples SHOULD be many small cultures (a design choice from earlier). The problem is their research: each splinter has a tiny population.
+- Done: kin confederation bonus: a leaderless people (gov none) gains +5% research per living kin culture (cap +60%); sim.kin_count refreshed with the dominion pass; test added (5694 pass).
+- Measured (3-4 natural worlds to tick ~2,800, tools/kind_report.gd): kinds reaching orbit 6 -> 7 of 14 that founded peoples; HARES now reach orbit (6 peoples in 2 of 3 worlds, age 6) and skinks do (1); rook 10 orbiters, kestrel 3, weaver 2, nightbat 1, squirrel 1. Still no orbit: mole (age 5), vole (4), reed-gnawer (4), stoat (4), frog (4), toad (3), porcupine (2); porcupines founded 10 peoples, 0 alive (a possible survival problem like the one fixed last session).
+- Not done: the aquatic kinds (minnow, pike, jelly, crab, oarfish...) never appeared among founding kinds in these worlds, so their odds are unknown.
+- Next: look at porcupine/toad/reed-gnawer collapses; check which kinds found peoples at all (dawn rule); more seeds.
+
 ## 2026-12-01 12:50-14:00 UTC (session 17): why land peoples die; per-kind fairness report
 - Diagnosis (checkpoint seed 43, tick 4,100; tools/_col.gd then): the problem was SURVIVAL, not launch gating. Land kinds founded many peoples that collapsed by 'attrition' after a mean of 124-243 ticks (vole 23 founded/0 alive, hare 9/0, mole 11/1, reed-gnawer 8/0, stoat 4/0) while fliers lived thousands of ticks. Attrition fired on a single bad season (pop below 20-40% of an all-time peak).
 - Fix: attrition now needs a SUSTAINED shortfall (25 ticks low; recovers 2 per good tick) and the peak decays 0.2% per tick (an old boom is not the standard). Tests updated (one bad season survives; staying fallen for 40 ticks collapses): 5692 pass.

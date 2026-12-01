@@ -161,6 +161,9 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 	if civ.get("vassal_of", -1) >= 0: gain *= 0.7
 	# catching up: ideas, tools and examples spread, so a people behind the world's leaders learns faster (never past 1.6x) - nobody is left primitive for ever
 	if sim.top_era > era: gain *= minf(1.0 + 0.18 * float(sim.top_era - era), 2.2)
+	# leaderless peoples (loose confederations of kin cultures: voles, hares) cannot hold big realms, but their many small cultures share ideas: each living kin culture adds 5% (up to +60%)
+	if Society.profile(civ)["gov"] == "none":
+		gain *= 1.0 + 0.05 * float(mini(maxi(int(sim.kin_count.get(String(civ.get("society", "")), 1)) - 1, 0), 12))
 	if float(civ.get("wealth", 0.0)) < 0.0: gain *= 0.8      # a bankrupt state cannot fund its scholars
 	civ["xp"] += gain
 	var nxt := era + 1
@@ -809,6 +812,10 @@ static func update_dominion(sim: EcoSim) -> void:
 		c["dominion"] = (float(held.size()) + 4.0 * float(c.get("colonies", 0))) / maxf(sim._hab_count, 1)
 		c["power"] = 100.0 * float(c["dominion"]) + 12.0 * float(c["era"]) + 0.01 * float(c["wealth"]) + 0.03 * float(c["structures"].size()) - 5.0 * float(c["unrest"])
 	# world power rank (1 = strongest); a people may only launch a space programme if it is one of the leading powers
+	sim.kin_count = {}
+	for id in by_id:
+		var soc: String = String(by_id[id].get("society", ""))
+		sim.kin_count[soc] = int(sim.kin_count.get(soc, 0)) + 1
 	sim.top_era = 0
 	for id in by_id: sim.top_era = maxi(sim.top_era, int(by_id[id]["era"]))
 	var ranked: Array = by_id.values()

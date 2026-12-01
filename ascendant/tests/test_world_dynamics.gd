@@ -310,3 +310,24 @@ func test_a_people_shut_out_by_rank_is_eventually_admitted() -> void:
 	while float(civ["space_prog"]) <= 0.0 and ticks < 2000:
 		Civ._space_programme(sim, civ); ticks += 1
 	check(float(civ["space_prog"]) > 0.0 and ticks < 1100, "after waiting the door widens and the programme starts (%d ticks)" % ticks)
+
+func test_leaderless_confederations_learn_faster_the_more_kin_cultures_they_have() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var vole := -1
+	for s in sim.species: if s["arch"] == "vole": vole = s["id"]; break
+	var civ := {"id": 0, "name": "T", "sp": vole, "home": 0, "era": 1, "xp": 0.0, "know": {}, "g": Genome.blank(), "ambition": "economic", "vassal_of": -1, "society": "vole", "regions": [0], "structures": [], "rel": {}}
+	civ["g"].fill(0.6)
+	sim.civs.append(civ)
+	sim.kin_count = {"vole": 1}
+	Civ._era_step(sim, civ, 200.0, 1.0)
+	var alone: float = civ["xp"]
+	civ["xp"] = 0.0
+	sim.kin_count = {"vole": 13}
+	Civ._era_step(sim, civ, 200.0, 1.0)
+	check(civ["xp"] > alone * 1.4, "twelve kin cultures give about +60%% (%.3f vs %.3f)" % [civ["xp"], alone])
+	civ["society"] = "rook"; civ["xp"] = 0.0; sim.kin_count = {"rook": 1}
+	Civ._era_step(sim, civ, 200.0, 1.0)
+	var rook_alone: float = civ["xp"]
+	civ["xp"] = 0.0; sim.kin_count = {"rook": 13}
+	Civ._era_step(sim, civ, 200.0, 1.0)
+	check(absf(civ["xp"] - rook_alone) < 0.0001, "an elder-flock people does not get the confederation bonus (%.3f vs %.3f)" % [civ["xp"], rook_alone])
