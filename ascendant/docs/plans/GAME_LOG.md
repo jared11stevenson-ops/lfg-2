@@ -1,5 +1,12 @@
 # Game build log (newest first)
 
+## 2026-12-01 16:50-17:20 UTC (session 21): save/load robustness (M7)
+- Finding: the save file stored the world and the bloodline's kin but NOT what the player had built up since: journal, bloodline founder genome (bloodline panel), breeding focus, world-time speed, tutorial progress (acted/hints), announced run events, play time. Consequences before the fix: after Continue the first steps tutorial restarted, the bloodline panel was blank, and an already-announced 'rival reaches the sky' card would fire (and pause the game) again.
+- Done: all of those are saved and restored; old saves without the fields still load (defaults). tests/test_save_roundtrip.gd drives real PlayScenes: write -> read -> load_game and compares every field; plus an old-save test (5740 checks pass).
+- Measured (tick-2,800 world, 9.4k demes): save 52 ms (6.7 MB), load 75 ms: autosave every 90 s is a ~50 ms hitch.
+- Not verified: loading a save made with a previous build of the game (format version unchanged; new keys optional); player in the middle of a death card at save time (not saved).
+- Next: save-slot picker (only autosave exists), porcupine/toad/reed-gnawer survival, aquatic kinds, gamepad.
+
 ## 2026-12-01 15:50-16:20 UTC (session 20): the journal (J)
 - Done: core/journal.gd + J panel: 'Your story' (your people's events: founding, inventions, ages, doctrines, wonders, crises, alliances, wars, collapses, plus your own generations: deaths and heirs, marked with a diamond) and 'The world' (anyone's orbit, wonders, hegemony, extinctions); up to 500 entries, scroll with Up/Down/PageUp/PageDown, Left/Right switch tabs; 'journal' is a 24th rebindable action; F1 help lists it. 5731 checks pass (scope split, filter, key binding). Screenshot looked at (staged entries).
 - Not verified: the journal in a long real run (entries arrive from sim events in play._chronicle_new_events; only the staging was seen); events older than the game session are not backfilled on load (the journal is not saved with the save file yet).

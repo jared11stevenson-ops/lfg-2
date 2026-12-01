@@ -717,6 +717,9 @@ func load_game(d: Dictionary) -> void:
 	hud = Hud.new(); hud.play = self; layer.add_child(hud)
 	generation = d["generation"]; bloodline_id = d["bloodline"]; chronicle = d["chronicle"]; season_t = d["season_t"]; deaths = d["deaths"]; _ev_seen = d["ev_seen"]
 	rep = d.get("rep", {}); searched = d.get("searched", {}); known = d.get("known", {})
+	# everything the player has built up besides the world: the story, the bloodline's founder genome and breeding focus, tutorial progress, announced run events, speed
+	journal = d.get("journal", []); lineage_base = d.get("lineage_base", PackedFloat32Array()); breed_focus = d.get("breed_focus", "")
+	speed_idx = clampi(int(d.get("speed_idx", 0)), 0, SPEEDS.size() - 1); acted = d.get("acted", {}); hints_done = d.get("hints_done", {}); run_seen = d.get("run_seen", {}); play_seconds = float(d.get("play_seconds", 0.0))
 	for idict in d["items"]: items.append(Item.from_dict(idict))
 	for k in d["kin"]:
 		var c := Critter.new()
