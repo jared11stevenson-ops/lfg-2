@@ -46,6 +46,10 @@ const SPEEDS := [1, 2, 4, 8, 16, 32, 64]      # world-time multipliers ([ and ] 
 var speed_idx := 0
 var _offer_seen := -1
 var _prev_speed := -1          # speed to restore once a doctrine choice has been made
+var show_blood := false         # B: bloodline panel (traits since the founder, breeding focus)
+var blood_sel := 0
+var breed_focus := ""
+var lineage_base: PackedFloat32Array = PackedFloat32Array()
 var show_diplo := false         # V: diplomacy panel (contacts, relations, actions 1-5)
 var diplo_sel := 0
 var diplo_msg := ""
@@ -100,6 +104,7 @@ func _found_bloodline(arch_id: String) -> void:
 	var c := _make_critter(g, bp, best_sp, world.region_center(best_r), 0.45)
 	c.is_player = true; c.bloodline = bloodline_id
 	player = c
+	lineage_base = c.genome.duplicate()
 	cam.position = c.position
 	_set_player_cam()
 
@@ -188,6 +193,7 @@ func _player_died(killer) -> void:
 func _become(c: Critter, new_line: bool = false) -> void:
 	var old := player
 	player = c; c.is_player = true; c.bloodline = bloodline_id
+	if new_line or lineage_base.is_empty(): lineage_base = c.genome.duplicate(); breed_focus = ""
 	if not new_line: generation += 1
 	_set_player_cam()
 	c.age_s = maxf(c.age_s, c.life_s * 0.12 * 0.6)
@@ -267,6 +273,7 @@ func _hint_tick(dt: float) -> void:
 		["ability", "Q uses your body's special move: " + p.ability_name(), p.is_adult() and _any_near(p, 380.0)],
 		["gather", "Hold G to gather materials from the land — then press C to invent", p.is_adult() and Genome.get_g(p.genome, "c_manip") > 0.22],
 		["mate", "R to pair with a nearby mate — Z cycles who. Your young inherit a blend, shaped by what you practise", p.is_adult() and not mate_candidates(p).is_empty()],
+		["bloodline", "Press B to read your bloodline and choose which trait your young favour", acted.has("mate") or generation > 1],
 		["ruin", "Ruins hold lost knowledge — stand in one and press X to search", _near_ruin(p)],
 		["civ", "A settled people lives here. T trades with them — they teach what your body can use", _near_civ(p)],
 	]
@@ -281,7 +288,7 @@ var play_seconds := 0.0
 var hint_age := 0.0
 func note_action(k: String) -> void:
 	acted[k] = true
-	var map := {"move": "move", "graze": "graze", "strike": "strike", "ability": "ability", "gather": "gather", "mate": "mate", "ruin": "ruin", "civ": "civ", "eatmeat": "eatmeat"}
+	var map := {"bloodline": "bloodline", "move": "move", "graze": "graze", "strike": "strike", "ability": "ability", "gather": "gather", "mate": "mate", "ruin": "ruin", "civ": "civ", "eatmeat": "eatmeat"}
 	if map.has(k): hints_done[map[k]] = 99
 	if hint_key == k: current_hint = ""
 
@@ -405,8 +412,10 @@ func _sync_player_species() -> void:
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
 	if show_diplo and _diplo_key(ev.keycode): return
+	if show_blood and _blood_key(ev.keycode): return
 	match ev.keycode:
-		KEY_V: show_diplo = not show_diplo; show_people = false; diplo_msg = ""; note_action("diplomacy")
+		KEY_V: show_diplo = not show_diplo; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
+		KEY_B: show_blood = not show_blood; show_people = false; show_diplo = false; note_action("bloodline")
 		KEY_1, KEY_2, KEY_3: _choose_doctrine(ev.keycode - KEY_1)
 		KEY_Q:
 			if player.use_ability(): sfx.play("swing", 0.6, 0.7); note_action("ability")
@@ -415,7 +424,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_X: note_action("ruin"); search_ruin(player)
 		KEY_R: note_action("mate"); try_mate(player)
 		KEY_TAB: observer = not observer
-		KEY_P: show_people = not show_people; show_diplo = false; note_action("people")
+		KEY_P: show_people = not show_people; show_diplo = false; show_blood = false; note_action("people")
 		KEY_BRACKETRIGHT, KEY_EQUAL, KEY_KP_ADD: change_speed(1)
 		KEY_BRACKETLEFT, KEY_MINUS, KEY_KP_SUBTRACT: change_speed(-1)
 		KEY_C: note_action("craft"); _toggle_craft("craft")
@@ -576,6 +585,7 @@ func try_mate(p: Critter) -> bool:
 		var g := Genome.cross(p.genome, best.genome, rng)
 		# practice shapes the young: what the parent trained leans the offspring that way (bounded)
 		for gn in p.practice: Genome.set_g(g, gn, Genome.get_g(g, gn) + float(p.practice[gn]) * 0.5)
+		g = Lineage.apply_focus(g, p.genome, best.genome, breed_focus)
 		g = Genome.mutate(g, p.bp, rng, 0.14, 0.05)
 		var kid := _make_critter(g, p.bp, p.sp, p.position + Vector2(rng.randf_range(-30, 30), rng.randf_range(-30, 30)), 0.0)
 		kid.bloodline = p.bloodline if p.bloodline >= 0 else -1
@@ -682,5 +692,18 @@ func _diplo_key(code: int) -> bool:
 			diplo_msg = str(res["text"])
 			chronicle.append(diplo_msg)
 			sfx.play_stinger("deal" if res["ok"] else "refused")
+			return true
+	return false
+
+
+## Bloodline panel keys: Up/Down choose a trait, Enter/Space favour it in future litters (again to clear). Returns true if the key was used.
+func _blood_key(code: int) -> bool:
+	match code:
+		KEY_UP: blood_sel = maxi(blood_sel - 1, 0); return true
+		KEY_DOWN: blood_sel = mini(blood_sel + 1, Lineage.FOCUS_TRAITS.size() - 1); return true
+		KEY_ENTER, KEY_SPACE:
+			var t: String = Lineage.FOCUS_TRAITS[blood_sel]
+			breed_focus = "" if breed_focus == t else t
+			chronicle.append("You favour %s in your young." % Lineage.FOCUS_NAMES[t] if breed_focus != "" else "You stop steering your line.")
 			return true
 	return false

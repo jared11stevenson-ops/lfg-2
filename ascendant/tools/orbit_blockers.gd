@@ -6,7 +6,10 @@ func _init() -> void:
 		var kv := a.split("=")
 		if kv.size() == 2: args[kv[0]] = kv[1]
 	var sim := EcoSim.new()
-	sim.generate(int(args["seed"]))
+	if args.get("from", "") != "":
+		sim.load_checkpoint(args["from"])
+	else:
+		sim.generate(int(args["seed"]))
 	for t in int(args["ticks"]): sim.step()
 	print("tick %d power_leaders %d hegemon %d" % [sim.tick, sim.power_leaders, sim.hegemon])
 	var counts := {}

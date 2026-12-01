@@ -257,3 +257,36 @@ func test_a_rare_kind_of_people_is_not_collapsed_by_a_headcount_it_never_had() -
 	civ["peak_pop"] = 200.0
 	Civ.step(sim, civ)
 	check(civ["collapsed"] >= 0, "a people that has fallen from 200 to 2 does collapse")
+
+func test_the_space_race_ranks_only_peoples_that_can_build_rockets() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var made: Array = []
+	var used := {}
+	for r in sim.pops.size():
+		for d in sim.pops[r]:
+			if made.size() < 6 and d["civ"] < 0 and not used.has(d["sp"]) and d["n"] > 20:
+				used[d["sp"]] = true; made.append(Civ.found(sim, d, r))
+	check(made.size() == 6, "six peoples to rank")
+	for i in made.size(): made[i]["era"] = 5 if i < 4 else 2; made[i]["wealth"] = 100.0 * (i + 1)
+	made[5]["regions"] = made[5]["regions"] + range(0, 60)        # a huge low-age empire
+	Civ.update_dominion(sim)
+	var ranks: Array = []
+	for i in 4: ranks.append(int(made[i]["power_rank"]))
+	ranks.sort()
+	check(ranks == [1, 2, 3, 4], "the four rocket-age peoples rank 1-4 among themselves, not behind the big old empire (%s)" % str(ranks))
+	check(sim.power_leaders == 3, "half of four, but never fewer than three, may run programmes (%d)" % sim.power_leaders)
+
+func test_a_programme_under_way_tolerates_a_small_slip_in_rank() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var best: Dictionary = {}; var br := -1; var bn := 0.0
+	for r in sim.pops.size():
+		for d in sim.pops[r]: if d["n"] > bn: bn = d["n"]; best = d; br = r
+	var civ := Civ.found(sim, best, br)
+	civ["wealth"] = 1000.0; civ["unrest"] = 0.0; sim.power_leaders = 4
+	civ["power_rank"] = 6; civ["space_prog"] = 0.0
+	for t in 50: Civ._space_programme(sim, civ)
+	check(float(civ["space_prog"]) <= 0.0001, "a newcomer two ranks outside the cut makes no progress")
+	civ["space_prog"] = 0.4
+	var before := float(civ["space_prog"])
+	for t in 50: Civ._space_programme(sim, civ)
+	check(float(civ["space_prog"]) > before, "a programme at 40% survives the same small slip (slack)")

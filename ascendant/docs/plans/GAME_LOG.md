@@ -1,5 +1,14 @@
 # Game build log (newest first)
 
+## 2026-12-01 07:50-10:00 UTC (session 12): the space race was broken in big worlds; M3 bloodline panel
+- Plan: orbit soak from the tick-1,500 checkpoint; M3 bloodline/trait panel.
+- Environment finding: background processes are killed when the turn ends: long runs must start and finish inside one turn.
+- Finding (important): in a big world (seed 11, ~40 live peoples) NOBODY reached orbit by tick 2,444. At tick 1,500-2,000 twelve peoples were at the top age with wealth 50-140k, but (1) every one sat at unrest 2.00 (the overreach strain is linear in regions, the relief is small: all large realms saturate), and (2) the 'leading power' rank was global (land-dominated), so rocket-age peoples ranked 8-25 against "top 3".
+- Fixes: unrest strain from overreach capped at 8 regions over the limit; order relief doubles for a very rich state (wealth > 100/region); power now weights the age 12x (was 3x); the space race ranks only the peoples that are at age 5+ (leaders = half of that cohort, min 3); a programme at 25%+ tolerates a small slip in rank (no flicker). Measured from the checkpoint (pure sim, 600 ticks): unrest 0.1-0.3 everywhere, programmes at 45-94%, FIRST ORBIT tick 1,664, then 1,855, 1,921, 1,928 (four in orbit by 2,100). Tests: 2 new (cohort ranking, hysteresis), 4890 pass.
+- Done (M3): core/lineage.gd + B panel (tools/blood_shot.gd screenshot looked at: first render had bars at the wrong y, fixed): 12 traits against the founder's genome, risers/fallers, breeding focus (Enter) that pulls the favoured trait toward the better parent +4% per litter; a hint after the first mating; Lineage tests.
+- Not verified: the full real-scene run to orbit and the end card (the soak had to be stopped before orbit; its tick-2,444 snapshot predates these fixes); balance of the focus step across many generations.
+- Next: real-scene soak from the checkpoint with the fixes (inside one turn); M3 death scene/heir choice; M5 species depth; ecosystem speed.
+
 ## 2026-12-01 06:50-08:30 UTC (session 11): late-game performance
 - Plan: find why throughput fell from 1.4 to 0.2 ticks/s late in a run (session 10) and fix it.
 - Tools added: tools/make_checkpoint.gd (run a mode to a tick, save a checkpoint, print ms/tick/demes/civs), soak.gd ckpt=/off= options, profile_sim.gd checkpoint=, city_shot.gd, StructureLayer draw stats.

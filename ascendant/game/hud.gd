@@ -144,8 +144,9 @@ func _draw() -> void:
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
 	if play.show_people: _draw_people_panel(f)
 	elif play.show_diplo: _draw_diplo_panel(f)
+	elif play.show_blood: _draw_blood_panel(f)
 	elif play.player_sp >= 0 and not play.backdrop:
-		draw_string(f, Vector2(size.x - 250, size.y - 18), "P  your people    V  diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+		draw_string(f, Vector2(size.x - 250, size.y - 18), "P  people   V  diplomacy   B  bloodline", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not play.backdrop:
 		draw_string(f, Vector2(size.x - 250, size.y - 36), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
@@ -250,3 +251,40 @@ func _draw_diplo_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(250, y), a[3], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, INK.lightened(0.2)); y += 22
 	if play.diplo_msg != "":
 		draw_string(f, pr.position + Vector2(24, pr.size.y - 20), play.diplo_msg, HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST)
+
+
+## B: your bloodline's traits against the founder's, and a breeding focus you can steer.
+func _draw_blood_panel(f: Font) -> void:
+	var p: Critter = play.player
+	var pr := Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
+	_panel(pr, 0.97)
+	if not is_instance_valid(p) or play.lineage_base.is_empty():
+		draw_string(f, pr.position + Vector2(24, 50), "No living member of your line to read.", HORIZONTAL_ALIGNMENT_LEFT, 700, 18, INK)
+		return
+	var rep := Lineage.report(play.lineage_base, p.genome)
+	draw_string(f, pr.position + Vector2(24, 44), "Your bloodline: generation %d" % play.generation, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
+	var focus_txt := "none" if play.breed_focus == "" else "%s (+%d%% pull per litter)" % [Lineage.FOCUS_NAMES[play.breed_focus], int(Lineage.FOCUS_STEP * 100)]
+	draw_string(f, pr.position + Vector2(24, 68), "Breeding focus: %s   ·   up/down choose · Enter favour/clear · B close" % focus_txt, HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	var y := 100.0
+	for i in rep.size():
+		var e: Dictionary = rep[i]
+		var sel := i == play.blood_sel
+		if sel: draw_rect(Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 22)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
+		var star := "★ " if play.breed_focus == e["trait"] else ""
+		draw_string(f, pr.position + Vector2(24, y), star + str(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, 180, 14, UiKit.RUST if star != "" else INK)
+		var bx := pr.position.x + 220.0
+		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300, 10)), Color(0, 0, 0, 0.2))
+		var d: float = e["delta"]
+		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300.0 * float(e["now"]), 10)), Color(0.15, 0.5, 0.25) if d >= 0.0 else UiKit.RUST)
+		draw_rect(Rect2(Vector2(bx + 300.0 * float(e["base"]) - 1.0, pr.position.y + y - 14), Vector2(2, 16)), INK)        # the founder's value
+		draw_string(f, Vector2(bx + 316.0, pr.position.y + y), ("%s%d%%" % ["+" if d >= 0.0 else "−", int(absf(d) * 100.0)]) if absf(d) >= 0.01 else "—", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, Color(0.15, 0.5, 0.25) if d > 0.01 else (UiKit.RUST if d < -0.01 else INK.lightened(0.4)))
+		y += 24.0
+	var mv := Lineage.movers(rep)
+	y += 10.0
+	var up_t := ", ".join((mv["up"] as Array).map(func(e): return str(e["name"])))
+	var dn_t := ", ".join((mv["down"] as Array).map(func(e): return str(e["name"])))
+	draw_string(f, pr.position + Vector2(24, y), "Rising since the founder: %s" % (up_t if up_t != "" else "nothing yet"), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, Color(0.15, 0.5, 0.25)); y += 20
+	draw_string(f, pr.position + Vector2(24, y), "Falling: %s" % (dn_t if dn_t != "" else "nothing yet"), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST); y += 24
+	draw_string(f, pr.position + Vector2(24, pr.size.y - 16), "The black tick on each bar is the founder's value. Mating pulls the favoured trait toward the better parent, so your line can be steered.", HORIZONTAL_ALIGNMENT_LEFT, 712, 11, INK.lightened(0.3))

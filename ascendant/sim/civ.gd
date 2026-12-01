@@ -803,14 +803,17 @@ static func update_dominion(sim: EcoSim) -> void:
 			var o: Dictionary = by_id[oid]
 			if o["vassal_of"] == id: for r in o["regions"]: held[r] = true
 		c["dominion"] = (float(held.size()) + 4.0 * float(c.get("colonies", 0))) / maxf(sim._hab_count, 1)
-		c["power"] = 100.0 * float(c["dominion"]) + 3.0 * float(c["era"]) + 0.01 * float(c["wealth"]) + 0.03 * float(c["structures"].size()) - 5.0 * float(c["unrest"])
+		c["power"] = 100.0 * float(c["dominion"]) + 12.0 * float(c["era"]) + 0.01 * float(c["wealth"]) + 0.03 * float(c["structures"].size()) - 5.0 * float(c["unrest"])
 	# world power rank (1 = strongest); a people may only launch a space programme if it is one of the leading powers
 	sim.top_era = 0
 	for id in by_id: sim.top_era = maxi(sim.top_era, int(by_id[id]["era"]))
 	var ranked: Array = by_id.values()
 	ranked.sort_custom(func(a, b): return a["power"] > b["power"])
 	for i in ranked.size(): ranked[i]["power_rank"] = i + 1
-	sim.power_leaders = maxi(3, int(ceil(0.25 * ranked.size())))
+	# the space race is among the peoples that can already build rockets (age 5+): rank there, not against every low-age giant on the map
+	var cohort: Array = ranked.filter(func(c): return int(c["era"]) >= 5)
+	for i in cohort.size(): cohort[i]["power_rank"] = i + 1
+	sim.power_leaders = maxi(3, int(ceil(0.5 * cohort.size()))) if not cohort.is_empty() else maxi(3, int(ceil(0.3 * ranked.size())))
 	# current hegemon still qualifies?
 	if sim.hegemon >= 0:
 		var h: Dictionary = sim.civs[sim.hegemon]
@@ -849,7 +852,8 @@ static func _unrest_step(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	var gov: String = Society.profile(civ)["gov"]
 	var limit: float = float(COHESION.get(gov, 4)) + 1.5 * civ["era"]
 	var u: float = civ["unrest"]
-	u += 0.012 * (civ["regions"].size() - limit)
+	var excess: float = float(civ["regions"].size()) - limit
+	u += 0.012 * (minf(excess, 8.0) if excess > 0.0 else excess)          # the strain of overreach is capped: beyond ~8 regions over, more land adds no more unrest, only the schism risk
 	if civ["famine_t"] > 3: u += 0.02
 	if civ["vassal_of"] >= 0: u += 0.012
 	if sim.hegemon == civ["id"]: u += 0.006          # the burden of ruling the world: overextension grows with tenure
@@ -858,7 +862,7 @@ static func _unrest_step(sim: EcoSim, civ: Dictionary, fedm: float) -> void:
 	var w: float = float(civ.get("wealth", 0.0)); var nreg: int = civ["regions"].size()
 	if u > 0.3 and w > 20.0 + 1.5 * nreg:
 		civ["wealth"] = w - 1.2 * nreg
-		u -= 0.03 * (1.0 + 0.3 * float(civ["era"]))      # courts, police and bureaucracy grow with the age
+		u -= 0.03 * (1.0 + 0.3 * float(civ["era"])) * (2.0 if w > 100.0 * float(nreg) else 1.0)      # courts, police and bureaucracy grow with the age; a very rich state governs far better
 	civ["unrest"] = clampf(u, 0.0, 2.0)
 	if civ["unrest"] >= 1.5 and civ["regions"].size() >= 4 and sim.tick - int(civ.get("last_schism", -999)) > 120 and sim.rng.randf() < 0.05:
 		# the world has room for only so many peoples, but an empire stretched to twice what its governance can hold breaks regardless
@@ -955,7 +959,8 @@ const SPACE_TICKS := 320.0         # ticks of uninterrupted funding for the whol
 static func _space_programme(sim: EcoSim, civ: Dictionary) -> bool:
 	var prog: float = civ.get("space_prog", 0.0)
 	var rank: int = int(civ.get("power_rank", 999))
-	var leading: bool = rank <= sim.power_leaders or sim.hegemon == civ["id"]
+	var slack: int = maxi(2, sim.power_leaders / 2)          # a programme already under way tolerates a small slip in rank (no flicker at the boundary)
+	var leading: bool = rank <= sim.power_leaders or (prog >= 0.25 and rank <= sim.power_leaders + slack) or sim.hegemon == civ["id"]
 	var stable: bool = civ["unrest"] < 1.3 and civ["vassal_of"] < 0
 	var funded: bool = civ["wealth"] >= 10.0
 	if leading and stable and funded:
