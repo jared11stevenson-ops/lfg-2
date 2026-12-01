@@ -34,3 +34,15 @@ func test_seven_peoples_are_seven_distinct_species_including_the_players() -> vo
 	for i in range(n, s.civs.size()):
 		if int(s.civs[i]["era"]) != 0 or float(s.civs[i]["xp"]) != 0.0: civs_eq = false
 	check(civs_eq, "equal start: everyone begins in the primitive age with no progress")
+
+func test_the_players_people_is_the_players_own_lineage() -> void:
+	for arch in ["rook", "hare", "ant"]:
+		for mode in ["head_start", "seven"]:
+			var s := _world(31)
+			var n := s.civs.size()
+			Scenario.apply(s, mode, arch)
+			var pd := Scenario.player_deme(s, arch)
+			var found_sp := -1
+			for i in range(n, s.civs.size()):
+				if s.civs[i]["sp"] == pd["sp"]: found_sp = i
+			check(found_sp >= 0, "%s/%s: a people exists for the exact species the player spawns as" % [arch, mode])

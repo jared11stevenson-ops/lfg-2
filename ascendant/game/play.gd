@@ -87,21 +87,9 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) -> 
 	_spawn_around(true)
 
 func _found_bloodline(arch_id: String) -> void:
-	# pick the species derived from that archetype that is most abundant near a habitable region
-	var best_r := -1; var best_sp := -1; var best_n := 0.0
-	for r in EcoSim.RW * EcoSim.RH:
-		for d in sim.pops[r]:
-			if sim.species[d["sp"]]["arch"] == arch_id and d["n"] > best_n and sim.water[r] < 0.5 + (0.5 if arch_id in ["minnow", "pike"] else 0.0):
-				best_n = d["n"]; best_r = r; best_sp = d["sp"]
-	if best_r < 0:
-		# archetype lost during history: take any living species instead (the world does not owe the player a species)
-		for r in EcoSim.RW * EcoSim.RH:
-			for d in sim.pops[r]:
-				if d["n"] > best_n and sim.water[r] < 0.6: best_n = d["n"]; best_r = r; best_sp = d["sp"]
-		chronicle.append("Your chosen species did not survive the ages. You wake as another.")
-	var d0: Dictionary
-	for d in sim.pops[best_r]:
-		if d["sp"] == best_sp: d0 = d
+	var pd := Scenario.player_deme(sim, arch_id)
+	var best_r: int = pd["r"]; var best_sp: int = pd["sp"]; var d0: Dictionary = pd["d"]
+	if pd["lost"]: chronicle.append("Your chosen species did not survive the ages. You wake as another.")
 	var bp: int = sim.species[best_sp]["bp"]
 	var g: PackedFloat32Array = d0["g"].duplicate()
 	var c := _make_critter(g, bp, best_sp, world.region_center(best_r), 0.45)
