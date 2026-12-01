@@ -337,9 +337,9 @@ func _draw_help(f: Font) -> void:
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(0, 46), "Controls", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 32, INK)
 	var cols := [
-		["Your animal", [["WASD", "move (mouse aims)"], ["Left mouse / Space", "strike"], ["Shift", "dodge"], ["Q", "your body's special move"], ["E", "graze, or eat a carcass"], ["G", "gather materials"], ["C / I", "invent and craft / items"], ["F", "secrete (if your body can)"], ["R / Z", "mate / cycle mates"], ["T / X", "trade with a people / search a ruin"]]],
-		["Your people", [["P", "people: age, doctrines, wonders"], ["V", "diplomacy: pacts, alliances, spies"], ["B", "bloodline: traits, breeding focus"], ["1 2 3", "choose a doctrine (or an heir)"], ["Up / Down, Enter", "inside panels: choose / confirm"]]],
-		["The world", [["[  ]", "slower / faster world time (1x-64x)"], ["Tab", "observer camera"], ["F1", "this help"], ["Esc", "pause and save"]]],
+		["Your animal", [["WASD / arrows", "move (mouse aims)"], ["Left mouse / %s" % Keys.label("strike"), "strike"], [Keys.label("dodge"), "dodge"], [Keys.label("ability"), "your body's special move"], [Keys.label("graze"), "graze, or eat a carcass"], [Keys.label("gather"), "gather materials"], ["%s / %s" % [Keys.label("craft"), Keys.label("items")], "invent and craft / items"], [Keys.label("secrete"), "secrete (if your body can)"], ["%s / %s" % [Keys.label("mate"), Keys.label("mate_next")], "mate / cycle mates"], ["%s / %s" % [Keys.label("trade"), Keys.label("search")], "trade with a people / search a ruin"]]],
+		["Your people", [[Keys.label("people"), "people: age, doctrines, wonders"], [Keys.label("diplomacy"), "diplomacy: pacts, alliances, spies"], [Keys.label("bloodline"), "bloodline: traits, breeding focus"], ["1 2 3", "choose a doctrine (or an heir)"], ["Up / Down, Enter", "inside panels: choose / confirm"]]],
+		["The world", [["%s  %s" % [Keys.label("slower"), Keys.label("faster")], "slower / faster world time (1x-64x)"], [Keys.label("observer"), "observer camera"], [Keys.label("help"), "this help"], ["Esc", "pause and save"]]],
 	]
 	var y := 80.0
 	for group in cols:
@@ -348,4 +348,4 @@ func _draw_help(f: Font) -> void:
 			draw_string(f, pr.position + Vector2(50, y), str(kv[0]), HORIZONTAL_ALIGNMENT_LEFT, 220, 14, INK)
 			draw_string(f, pr.position + Vector2(280, y), str(kv[1]), HORIZONTAL_ALIGNMENT_LEFT, 480, 14, INK.lightened(0.2)); y += 21
 		y += 12
-	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "F1 to close  ·  settings (captions, colour-blind palette, motion, contrast) are on the title screen", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
+	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "%s to close  ·  keys can be changed under Settings > Controls on the title screen" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))

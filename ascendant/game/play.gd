@@ -398,19 +398,19 @@ func season_name() -> String: return ["Thaw", "Bloom", "Harvest", "Frost"][sim.t
 func _player_input(dt: float) -> void:
 	var p := player
 	var dir := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): dir.y -= 1
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): dir.y += 1
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): dir.x -= 1
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): dir.x += 1
+	if Keys.is_down("up") or Input.is_key_pressed(KEY_UP): dir.y -= 1
+	if Keys.is_down("down") or Input.is_key_pressed(KEY_DOWN): dir.y += 1
+	if Keys.is_down("left") or Input.is_key_pressed(KEY_LEFT): dir.x -= 1
+	if Keys.is_down("right") or Input.is_key_pressed(KEY_RIGHT): dir.x += 1
 	p.move_dir = dir.normalized()
 	if dir != Vector2.ZERO: note_action("move")
 	var mp := get_global_mouse_position()
 	p.aim = (mp - p.position).angle(); p.use_aim = true
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE):
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Keys.is_down("strike"):
 		if p.start_attack(): sfx.play("swing", 0.5); note_action("strike")
-	if Input.is_key_pressed(KEY_SHIFT): p.dodge()
-	if Input.is_key_pressed(KEY_G): note_action("gather"); gather(p, dt); p.move_dir *= 0.2
-	if Input.is_key_pressed(KEY_E):
+	if Keys.is_down("dodge"): p.dodge()
+	if Keys.is_down("gather"): note_action("gather"); gather(p, dt); p.move_dir *= 0.2
+	if Keys.is_down("graze"):
 		note_action("graze"); note_action("eatmeat")
 		if p.carniv > 0.2 and p.eat_carcass(dt): pass
 		else: p._graze(dt)
@@ -462,24 +462,28 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
 	if show_diplo and _diplo_key(ev.keycode): return
 	if show_blood and _blood_key(ev.keycode): return
+	var act := Keys.action_for(ev.keycode)
 	match ev.keycode:
-		KEY_F1: show_help = not show_help
-		KEY_V: show_diplo = not show_diplo; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
-		KEY_B: show_blood = not show_blood; show_people = false; show_diplo = false; note_action("bloodline")
-		KEY_1, KEY_2, KEY_3: _choose_doctrine(ev.keycode - KEY_1)
-		KEY_Q:
+		KEY_1, KEY_2, KEY_3: _choose_doctrine(ev.keycode - KEY_1); return
+		KEY_EQUAL, KEY_KP_ADD: change_speed(1); return
+		KEY_MINUS, KEY_KP_SUBTRACT: change_speed(-1); return
+	match act:
+		"help": show_help = not show_help
+		"diplomacy": show_diplo = not show_diplo; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
+		"bloodline": show_blood = not show_blood; show_people = false; show_diplo = false; note_action("bloodline")
+		"ability":
 			if player.use_ability(): sfx.play("swing", 0.6, 0.7); note_action("ability")
-		KEY_Z: mate_pick += 1
-		KEY_T: note_action("civ"); interact_civ(player)
-		KEY_X: note_action("ruin"); search_ruin(player)
-		KEY_R: note_action("mate"); try_mate(player)
-		KEY_TAB: observer = not observer
-		KEY_P: show_people = not show_people; show_diplo = false; show_blood = false; note_action("people")
-		KEY_BRACKETRIGHT, KEY_EQUAL, KEY_KP_ADD: change_speed(1)
-		KEY_BRACKETLEFT, KEY_MINUS, KEY_KP_SUBTRACT: change_speed(-1)
-		KEY_C: note_action("craft"); _toggle_craft("craft")
-		KEY_I: _toggle_craft("items")
-		KEY_F: _secrete(player)
+		"mate_next": mate_pick += 1
+		"trade": note_action("civ"); interact_civ(player)
+		"search": note_action("ruin"); search_ruin(player)
+		"mate": note_action("mate"); try_mate(player)
+		"observer": observer = not observer
+		"people": show_people = not show_people; show_diplo = false; show_blood = false; note_action("people")
+		"faster": change_speed(1)
+		"slower": change_speed(-1)
+		"craft": note_action("craft"); _toggle_craft("craft")
+		"items": _toggle_craft("items")
+		"secrete": _secrete(player)
 
 func _toggle_craft(tab: String) -> void:
 	if craft_ui:

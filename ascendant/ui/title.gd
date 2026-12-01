@@ -11,6 +11,12 @@ var seed_text := "1"
 var arch_idx := 0
 var depth_idx := 1
 var mode_idx := 0
+var rebind := ""           # action id waiting for its new key (controls screen)
+var ctl_rects: Array = []
+var rebind_note := ""
+func _action_index(id: String) -> int:
+	for i in Keys.ACTIONS.size(): if Keys.ACTIONS[i][0] == id: return i
+	return 0
 var scroll_row := 0           # first visible row of the species grid (mouse wheel / PageUp/Down)
 const DEPTHS := [["Young world", 120, "30 years of history"], ["Mature world", 320, "80 years of history"], ["Ancient world", 800, "200 years of history"]]
 var cards: Array = []        # CreatureNodes for species selection
@@ -56,7 +62,13 @@ func _build_new() -> void:
 
 func _build_settings() -> void:
 	btns.clear(); mode = "settings"
-	_btn("back", "Back", Rect2(size.x * 0.5 - 80, size.y - 58, 160, 46))
+	_btn("back", "Back", Rect2(size.x * 0.5 - 180, size.y - 58, 160, 46))
+	_btn("controls", "Controls...", Rect2(size.x * 0.5 + 20, size.y - 58, 200, 46))
+
+func _build_controls() -> void:
+	btns.clear(); mode = "controls"; rebind = ""
+	_btn("settings", "Back", Rect2(size.x * 0.5 - 250, size.y - 62, 160, 46))
+	_btn("reset_keys", "Reset to defaults", Rect2(size.x * 0.5 - 60, size.y - 62, 260, 46))
 
 func _process(dt: float) -> void:
 	t += dt
@@ -68,6 +80,20 @@ func _process(dt: float) -> void:
 			k += 1
 
 func _input(ev: InputEvent) -> void:
+	if mode == "controls":
+		if ev is InputEventKey and ev.pressed and not ev.echo and rebind != "":
+			if ev.keycode != KEY_ESCAPE:
+				var swapped := Keys.set_key(rebind, ev.keycode)
+				Settings.save_all()
+				rebind_note = "%s is now %s%s" % [Keys.ACTIONS[_action_index(rebind)][1], OS.get_keycode_string(ev.keycode), ("  (swapped with %s)" % Keys.ACTIONS[_action_index(swapped)][1]) if swapped != "" else ""]
+			rebind = ""
+			get_viewport().set_input_as_handled(); return
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			var hit_btn := false
+			for b in btns: if b.enabled and b.rect.has_point(ev.position): hit_btn = true
+			if not hit_btn:
+				for i in ctl_rects.size():
+					if ctl_rects[i].has_point(ev.position): rebind = Keys.ACTIONS[i][0]; rebind_note = ""
 	if ev is InputEventMouseMotion:
 		for b in btns: b.hover = b.rect.has_point(ev.position)
 	elif ev is InputEventMouseButton and ev.pressed and mode == "new" and (ev.button_index == MOUSE_BUTTON_WHEEL_DOWN or ev.button_index == MOUSE_BUTTON_WHEEL_UP):
@@ -97,6 +123,8 @@ func _press(id: String) -> void:
 		"new": _build_new()
 		"back": _build_title()
 		"settings": _build_settings()
+		"controls": _build_controls()
+		"reset_keys": Keys.reset(); Settings.save_all()
 		"quit": quit_game.emit()
 		"continue": start_continue.emit("autosave")
 		"rand": seed_text = str(rng.randi() % 1000000)
@@ -140,6 +168,7 @@ func _draw() -> void:
 			UiKit.text_c(self, "v0.1 — in development", Vector2(sz.x - 190, sz.y - 20), 13, Color(0.8, 0.75, 0.65, 0.7))
 		"new": _draw_new(sz)
 		"settings": _draw_settings(sz)
+		"controls": _draw_controls(sz)
 		"generating": _draw_gen(sz)
 	for b in btns: UiKit.draw_btn(self, b, t)
 
@@ -226,3 +255,22 @@ func _draw_gen(sz: Vector2) -> void:
 	var y := 250.0
 	for l in gen_lines.slice(-12):
 		UiKit.text_c(self, l, Vector2(sz.x * 0.5 - 300, y), 16, Color(0.95, 0.9, 0.75)); y += 24
+
+
+func _draw_controls(sz: Vector2) -> void:
+	UiKit.panel(self, Rect2(sz.x * 0.5 - 450, 50, 900, sz.y - 130))
+	UiKit.text_c(self, "Controls", Vector2(sz.x * 0.5 - 420, 100), 34, UiKit.INK)
+	UiKit.text_c(self, "Click an action, then press the new key (Esc cancels). Taking a key already in use swaps the two.", Vector2(sz.x * 0.5 - 420, 126), 13, UiKit.INK.lightened(0.2))
+	ctl_rects.clear()
+	var per_col := 12
+	for i in Keys.ACTIONS.size():
+		var a: Array = Keys.ACTIONS[i]
+		var col := i / per_col; var row := i % per_col
+		var r := Rect2(sz.x * 0.5 - 430 + col * 440, 150 + row * 36, 410, 31)
+		ctl_rects.append(r)
+		var waiting: bool = rebind == a[0]
+		draw_rect(r, Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.45 if waiting else 0.12))
+		draw_rect(r, UiKit.INK, false, 1.2)
+		UiKit.text_c(self, str(a[1]), r.position + Vector2(10, 21), 15, UiKit.INK, 250)
+		UiKit.text_c(self, "press a key..." if waiting else Keys.label(a[0]), r.position + Vector2(270, 21), 15, UiKit.RUST if waiting else UiKit.INK, 130)
+	if rebind_note != "": UiKit.text_c(self, rebind_note, Vector2(sz.x * 0.5 - 420, sz.y - 90), 14, UiKit.RUST)

@@ -5,6 +5,14 @@ func _initialize():
 	var t := TitleScreen.new(); layer.add_child(t)
 	for i in 3: await process_frame
 	t._build_settings(); Settings.colorblind = true
+	for i in 4: await process_frame
+	root.get_viewport().get_texture().get_image().save_png("res://captures/settings.png")
+	Keys.set_key("mate", KEY_Y)
+	t._build_controls(); t.rebind = "dodge"; t.rebind_note = "Mate is now Y"
+	for i in 6: await process_frame
+	root.get_viewport().get_texture().get_image().save_png("res://captures/controls.png")
+	Keys.reset()
+	t._build_settings()
 	for i in 6: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("res://captures/settings.png")
 	Settings.colorblind = false

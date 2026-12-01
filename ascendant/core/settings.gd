@@ -19,12 +19,18 @@ static func load_all() -> void:
 	ui_scale = c.get_value("ui", "scale", ui_scale); show_numbers = c.get_value("ui", "numbers", show_numbers); hints = c.get_value("ui", "hints", hints)
 	reduce_motion = c.get_value("access", "reduce_motion", reduce_motion); high_contrast = c.get_value("access", "high_contrast", high_contrast)
 	captions = c.get_value("access", "captions", captions); colorblind = c.get_value("access", "colorblind", colorblind)
+	if c.has_section("keys"):
+		var kd := {}
+		for k in c.get_section_keys("keys"): kd[k] = c.get_value("keys", k)
+		Keys.from_dict(kd)
 static func save_all() -> void:
 	var c := ConfigFile.new()
 	c.set_value("audio", "master", master); c.set_value("audio", "sfx", sfx); c.set_value("audio", "music", music)
 	c.set_value("ui", "scale", ui_scale); c.set_value("ui", "numbers", show_numbers); c.set_value("ui", "hints", hints)
 	c.set_value("access", "reduce_motion", reduce_motion); c.set_value("access", "high_contrast", high_contrast)
 	c.set_value("access", "captions", captions); c.set_value("access", "colorblind", colorblind)
+	var kd2 := Keys.to_dict()
+	for k in kd2: c.set_value("keys", k, kd2[k])
 	c.save(PATH)
 static func apply() -> void:
 	var bus := AudioServer.get_bus_index("Master")
