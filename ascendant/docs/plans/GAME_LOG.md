@@ -1,5 +1,12 @@
 # Game build log (newest first)
 
+
+## Session 26: Memetics (EXPERIMENTAL)
+Plan: first of the experimental backlog. Cultural norms as replicators (sim/memes.gd), hooked into Civ.interact and Society.bonus, shown in the P panel.
+Done: 18 memes with trade-offs, body gates, mutation, success/conformity/channel-biased transmission, rival exclusion; tests/test_memes.gd; tools/meme_report.gd; P panel section (panel enlarged because the wonder list clipped, found by screenshot); full suite 5810 checks pass.
+Measured: see docs/EXPERIMENTS.md E1 (4 seeds, no proven balance effect either way).
+Next: schism drift, conquest absorption, player cultural-exchange action, journal, 20-seed balance run.
+
 ## 2026-12-01 20:50-21:20 UTC (session 25): gamepad in menus and choices
 - tools/check.sh run (compile-check of every script): clean.
 - Done: pad navigation for the title screens and the pause menu (D-pad up/down moves a highlighted focus, A presses, B goes back; on the new-world screen D-pad left/right picks the animal and LB/RB the game mode); A/B/X choose heirs 1-3 on the death card, and doctrine 1-3 when the people panel is open with an offer pending; hints and the death card mention the pad. Tests with synthetic pad events (5804 pass).

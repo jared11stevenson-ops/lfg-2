@@ -171,7 +171,7 @@ func _draw() -> void:
 func _draw_people_panel(f: Font) -> void:
 	var sim: EcoSim = play.sim
 	var mine := Doctrine.players_civ(sim, play.player_sp)
-	var pr := Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160)
+	var pr := Rect2(size.x * 0.5 - 380, 14, 760, size.y - 40)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
@@ -201,8 +201,19 @@ func _draw_people_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, y), "• %s%s: %s" % ["★ " if d2.has("arch") else "", d2["name"], d2["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
 	if off.is_empty() and (mine.get("doctrines", []) as Array).is_empty():
 		draw_string(f, pr.position + Vector2(24, y), "None yet: a choice of three is offered at every new age.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
+	# cultural norms (experimental memetics)
+	y += 8
+	draw_string(f, pr.position + Vector2(24, y), "Cultural norms (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
+	var mm: Array = mine.get("memes", [])
+	if mm.is_empty(): draw_string(f, pr.position + Vector2(24, y), "None yet: norms arise, mutate and spread from neighbours.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
+	else:
+		for id in mm:
+			var mi: Dictionary = Memes.POOL[Memes.index_of(id)]
+			var fx := []
+			for k in mi["fx"]: fx.append("%s %+d%%" % [k, int(round(float(mi["fx"][k]) * 100.0))])
+			draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [mi["name"], ", ".join(fx)], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
 	# wonder race
-	y += 12
+	y += 8
 	draw_string(f, pr.position + Vector2(24, y), "The race for wonders", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
 	var goal: String = mine.get("wonder_goal", "")
 	for id in Wonders.CATALOG:

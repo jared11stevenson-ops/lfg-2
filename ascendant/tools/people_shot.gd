@@ -16,6 +16,7 @@ func _initialize():
 	for fn in ["preserve", "engine"]: civ["know"][fn] = {"score": 0.7, "design": {}, "tick": 0, "name": fn}
 	civ["structures"].append({"kind": "monument", "style": "cairn_spire", "state": "alive", "wonder": "great_granary", "region": br, "tile": Vector2i(1, 1), "hp": 1.0})
 	Wonders.refresh(civ); civ["wonder_goal"] = "engine_cathedral"; civ["wp"] = 90.0
+	civ["memes"] = ["inquiry", "guest_right", "calendar"]
 	ps.show_people = true
 	for i in 6: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("res://captures/people_panel.png")

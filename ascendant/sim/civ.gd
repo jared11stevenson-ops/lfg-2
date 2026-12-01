@@ -587,6 +587,7 @@ static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 
 ## Knowledge and conflict between neighbouring civilizations.
 static func interact(sim: EcoSim) -> void:
+	Memes.mutate(sim)
 	var live := []
 	for c in sim.civs:
 		if c["collapsed"] < 0: live.append(c)
@@ -635,6 +636,7 @@ static func interact(sim: EcoSim) -> void:
 			# a shared enemy draws peoples together (everyone fears the hegemon)
 			if sim.hegemon >= 0 and sim.hegemon != a["id"] and sim.hegemon != b["id"] and float(a["rel"].get(sim.hegemon, 0.0)) < -0.3 and float(b["rel"].get(sim.hegemon, 0.0)) < -0.3:
 				rel += 0.04
+			Memes.exchange(sim, a, b, rel)
 			a["rel"][b["id"]] = clampf(rel, -2.0, 2.0)
 			var allied: bool = a["allies"].has(b["id"])
 			if rel > 0.85 and not allied and a["allies"].size() < 3 and b["allies"].size() < 3 and a["vassal_of"] != b["id"] and b["vassal_of"] != a["id"]:

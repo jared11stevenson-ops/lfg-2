@@ -1,0 +1,106 @@
+class_name Memes
+extends RefCounted
+## EXPERIMENTAL: cultural DNA. Norms, rituals and taboos are replicators that live in peoples, mutate, compete and spread.
+## Transmission is success-biased (prestige of the richer/more advanced people), conformist (a meme many neighbours hold spreads
+## easier) and channel-gated (a meme needs a body that can carry it; different body plans copy each other less faithfully).
+## Memes change the same multipliers as doctrines (via Society.bonus), but they are never chosen: they arise and drift.
+## effects: {stat: +/-amount}. gate: "" | "comm" | "wing" | "burrow" | "hand" | "group". rival: meme that cannot coexist.
+
+const MAX_HELD := 6
+static var enabled := true
+const POOL := [
+	{"id": "tithe", "name": "Harvest Tithe", "fx": {"food": 0.12, "wealth": -0.05}, "gate": "", "rival": "gleaning"},
+	{"id": "gleaning", "name": "Free Gleaning", "fx": {"food": 0.05, "pop": 0.08}, "gate": "", "rival": "tithe"},
+	{"id": "ancestor", "name": "Ancestor Rites", "fx": {"def": 0.12, "research": -0.06}, "gate": "", "rival": "inquiry"},
+	{"id": "inquiry", "name": "Open Inquiry", "fx": {"research": 0.16, "def": -0.05}, "gate": "", "rival": "ancestor"},
+	{"id": "taboo_novel", "name": "Taboo on Novelty", "fx": {"def": 0.08, "research": -0.14}, "gate": "", "rival": "inquiry"},
+	{"id": "duel", "name": "Honour Duels", "fx": {"atk": 0.14, "pop": -0.05}, "gate": "", "rival": "peace_oath"},
+	{"id": "peace_oath", "name": "Peace Oath", "fx": {"trade": 0.14, "atk": -0.1}, "gate": "", "rival": "duel"},
+	{"id": "guest_right", "name": "Guest Right", "fx": {"trade": 0.12, "wealth": 0.05}, "gate": "", "rival": ""},
+	{"id": "ledger", "name": "Knot Ledgers", "fx": {"wealth": 0.14, "research": 0.05}, "gate": "hand", "rival": ""},
+	{"id": "song_law", "name": "Song-Law", "fx": {"research": 0.12, "trade": 0.08}, "gate": "comm", "rival": ""},
+	{"id": "storm_rite", "name": "Sky Pilgrimage", "fx": {"expand": 0.14, "def": -0.04}, "gate": "wing", "rival": ""},
+	{"id": "deep_hearth", "name": "Deep Hearth Rite", "fx": {"pop": 0.12, "expand": -0.06}, "gate": "burrow", "rival": ""},
+	{"id": "crowd_feast", "name": "Great Feasts", "fx": {"pop": 0.1, "wealth": -0.04}, "gate": "group", "rival": ""},
+	{"id": "apprentice", "name": "Apprentice Lines", "fx": {"research": 0.12, "wealth": 0.04}, "gate": "", "rival": ""},
+	{"id": "scout_cult", "name": "Scout Cult", "fx": {"expand": 0.12, "atk": 0.04}, "gate": "", "rival": ""},
+	{"id": "fast_days", "name": "Fast Days", "fx": {"food": -0.05, "research": 0.1, "def": 0.04}, "gate": "", "rival": ""},
+	{"id": "relic_cult", "name": "Relic Cult", "fx": {"wealth": -0.08, "def": 0.12, "pop": 0.05}, "gate": "", "rival": ""},
+	{"id": "calendar", "name": "Star Calendar", "fx": {"food": 0.1, "research": 0.1}, "gate": "", "rival": ""},
+]
+
+static func index_of(id: String) -> int:
+	for i in POOL.size():
+		if POOL[i]["id"] == id: return i
+	return -1
+
+static func can_carry(civ: Dictionary, m: Dictionary) -> bool:
+	var g: PackedFloat32Array = civ["g"]
+	match m["gate"]:
+		"comm": return g[Genome.I_C_COMM] > 0.35
+		"wing": return civ.get("bp", -1) in [Genome.BP.AVIAN, Genome.BP.BAT, Genome.BP.INSECT]
+		"burrow": return g[Genome.I_BURROW] > 0.3
+		"hand": return Invention.effective_manip(g) > 0.35
+		"group": return civ["pop"] > 40.0
+	return true
+
+static func held(civ: Dictionary) -> Array:
+	if not civ.has("memes"): civ["memes"] = []
+	return civ["memes"]
+
+static func bonus(civ: Dictionary, key: String) -> float:
+	var v := 0.0
+	for id in civ.get("memes", []):
+		var i := index_of(id)
+		if i >= 0: v += float(POOL[i]["fx"].get(key, 0.0))
+	return v
+
+static func _add(sim: EcoSim, civ: Dictionary, id: String, how: String) -> bool:
+	var m: Array = held(civ)
+	if m.has(id): return false
+	var i := index_of(id)
+	if i < 0 or not can_carry(civ, POOL[i]): return false
+	var rv: String = POOL[i]["rival"]
+	if rv != "" and m.has(rv):
+		if sim.rng.randf() < 0.5: return false       # the old norm resists
+		m.erase(rv)
+	if m.size() >= MAX_HELD: m.remove_at(sim.rng.randi() % m.size())      # a norm is forgotten
+	m.append(id)
+	sim.events.append({"tick": sim.tick, "type": "meme", "text": "%s: %s (%s)" % [civ["name"], POOL[i]["name"], how], "sp": civ["sp"], "region": civ["home"]})
+	return true
+
+## a norm arises spontaneously (cultural mutation); richer, more social peoples invent more
+static func mutate(sim: EcoSim) -> void:
+	if not enabled: return
+	for c in sim.civs:
+		if c["collapsed"] >= 0: continue
+		if sim.rng.randf() > 0.02 * (0.5 + float(c["g"][Genome.I_C_COMM])): continue
+		_add(sim, c, POOL[sim.rng.randi() % POOL.size()]["id"], "arose")
+		# an inherited norm can also be lost
+		if sim.rng.randf() < 0.08 and held(c).size() > 2: c["memes"].remove_at(sim.rng.randi() % c["memes"].size())
+
+## spread between neighbours: one meme per exchange, success- and conformity-biased
+static func exchange(sim: EcoSim, a: Dictionary, b: Dictionary, rel: float) -> void:
+	if not enabled: return
+	if rel < -0.5: return
+	_copy(sim, a, b, rel)
+	_copy(sim, b, a, rel)
+
+static func _prestige(c: Dictionary) -> float:
+	return 0.3 + 0.25 * float(c.get("era", 0)) + 0.002 * minf(float(c["pop"]), 200.0)
+
+static func _copy(sim: EcoSim, to: Dictionary, src: Dictionary, rel: float) -> void:
+	var sm: Array = src.get("memes", [])
+	if sm.is_empty(): return
+	var id: String = sm[sim.rng.randi() % sm.size()]
+	var have: Array = held(to)
+	if have.has(id): return
+	var p := 0.012 + 0.02 * clampf(rel, 0.0, 1.0)
+	p *= clampf(_prestige(src) / maxf(_prestige(to), 0.3), 0.4, 2.0)
+	if to["bp"] != src["bp"]: p *= 0.5
+	if sim.rng.randf() < p: _add(sim, to, id, "learned from " + src["name"])
+
+static func summary(civ: Dictionary) -> String:
+	var out := []
+	for id in civ.get("memes", []): out.append(POOL[index_of(id)]["name"])
+	return ", ".join(out)

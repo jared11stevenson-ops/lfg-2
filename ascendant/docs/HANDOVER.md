@@ -31,3 +31,7 @@ Aquatic animals (minnow, pike, jelly, crab, oarfish, sea horse) are alive in nat
 
 ## Next (see docs/GAME_DESIGN.md milestone table)
 Death/heir polish + visible trait evolution (M3), diplomacy/trade as player actions (M4), species depth (M5), audio (M6), settings/accessibility/perf (M7), Keeper-approved 3D (M8), balance soak (M9).
+
+
+## Experimental systems
+Memetics (E1): norms spread between peoples; see docs/EXPERIMENTS.md. Toggle with `Memes.enabled`; measure with tools/meme_report.gd.
