@@ -2,6 +2,11 @@
 
 
 
+## Session 36: planetary state, E4 (EXPERIMENTAL)
+Plan: prior-art search; discovered local pollution already existed, so add the global parts: greenhouse stock and warming, biosphere meter, stress on food/pop, accords (AI and player), O-panel section.
+Done: sim/planet.gd, hooks in EcoSim (warming, ghg, biosphere, saved), Civ._effects (emissions attributed, accord halves), Society.bonus, Diplomacy [7] accord (actions renumbered: culture is now [8]), O panel section, tests/test_planet.gd (4 tests), tools/planet_report.gd. Two tuning failures found by measurement (see EXPERIMENTS.md E4). Suite 6013 pass.
+Next: 10-seed 3000-tick run; world congress; link to tongues.
+
 ## Session 35: Oracle re-fit on 20 worlds
 Plan: out-of-sample test of the shipped constants on 8 new seeds, then cross-validate on all 20.
 Done: held-out Brier 0.088 (uniform 0.715), top pick 43/45; 20-world LOSO Brier 0.145, top pick 112/124; constants left unchanged (CV optimum only marginally better); raw rows saved in docs/validation. No code change.

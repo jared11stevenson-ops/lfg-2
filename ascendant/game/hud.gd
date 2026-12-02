@@ -247,7 +247,7 @@ func _draw_diplo_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, 50), "Your species has no people yet, so there is nobody to speak for.", HORIZONTAL_ALIGNMENT_LEFT, 700, 18, INK)
 		return
 	draw_string(f, pr.position + Vector2(24, 44), "Diplomacy: %s" % mine["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
-	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · up/down choose a people · 1-7 act · V close" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · up/down choose a people · 1-8 act · V close" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
 	var cs := Diplomacy.contacts(sim, mine)
 	if cs.is_empty():
 		draw_string(f, pr.position + Vector2(24, 110), "You have met no other people yet. Neighbours appear as borders meet.", HORIZONTAL_ALIGNMENT_LEFT, 700, 15, INK)
@@ -322,6 +322,22 @@ func _draw_oracle(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, y), "What holds your people back", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 24
 		for l in Oracle.levers(sim, mine):
 			draw_string(f, pr.position + Vector2(24, y), "• " + str(l), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 20
+	# the living world: biosphere meter, warming and who is causing it
+	y += 10
+	draw_string(f, pr.position + Vector2(24, y), "The living world (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
+	var hl: float = sim.biosphere
+	var hcol: Color = Settings.good() if hl >= 0.7 else (Color(0.75, 0.55, 0.2) if hl >= 0.55 else Settings.bad())
+	draw_string(f, pr.position + Vector2(24, y), "Biosphere", HORIZONTAL_ALIGNMENT_LEFT, 120, 13, INK)
+	draw_rect(Rect2(pr.position + Vector2(130, y - 11), Vector2(260, 10)), Color(0, 0, 0, 0.2))
+	draw_rect(Rect2(pr.position + Vector2(130, y - 11), Vector2(260.0 * hl, 10)), hcol)
+	draw_string(f, pr.position + Vector2(400, y), "%d%%   warming +%.2f   %s" % [int(round(100.0 * hl)), sim.warming, ("failing: food and growth suffer" if hl < 0.55 else ("strained" if hl < 0.7 else "healthy"))], HORIZONTAL_ALIGNMENT_LEFT, 340, 13, INK); y += 22
+	var em := Planet.emitters(sim, 4)
+	if not em.is_empty():
+		var parts := []
+		for r in em: parts.append("%s %d%%%s" % [r[0], int(round(100.0 * float(r[1]))), " (accord)" if r[2] else ""])
+		draw_string(f, pr.position + Vector2(24, y), "Biggest emitters: " + ", ".join(parts), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 20
+	if not mine.is_empty():
+		draw_string(f, pr.position + Vector2(24, y), "Your accord: %s. Sign one in V (Clean-works accord)." % ("in force" if Planet.accord_active(mine, sim.tick) else "none"), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 20), "A forecast, not a promise: odds come from a fitted model and the world can still surprise it.", HORIZONTAL_ALIGNMENT_LEFT, 712, 12, INK.lightened(0.3))
 
 ## B: your bloodline's traits against the founder's, and a breeding focus you can steer.

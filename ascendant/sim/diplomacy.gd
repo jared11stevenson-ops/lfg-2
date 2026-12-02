@@ -9,6 +9,7 @@ const ACTIONS := [
 	["embargo", "Embargo", 10.0, "Cut their trade income for 200 ticks; they will resent it"],
 	["spy", "Spy on them", 30.0, "Steal a craft they know that you do not; a failure is an incident"],
 	["study", "Study their speech", 15.0, "Learn their tongue; the limit depends on how much channel you share"],
+	["accord", "Clean-works accord", 40.0, "Halve your emissions for 300 ticks; peoples who also hold one think better of you"],
 	["culture", "Cultural exchange", 20.0, "Swap one norm each way (needs goodwill; your body must be able to carry it)"],
 ]
 const PACT_TICKS := 300
@@ -84,6 +85,14 @@ static func act(sim: EcoSim, me: Dictionary, other: Dictionary, id: String) -> D
 			_set_rel(me, other, rel - 0.3, back - 0.7)
 			(me["allies"] as Array).erase(other["id"]); (other["allies"] as Array).erase(me["id"])
 			return {"ok": true, "text": "Your embargo bites %s." % other["name"]}
+		"accord":
+			me["wealth"] += cost      # refunded; Planet.sign takes its own cost
+			if Planet.accord_active(me, sim.tick): return {"ok": false, "text": "Your accord is still in force."}
+			if not Planet.adopt_accord(sim, me): return {"ok": false, "text": "Not enough wealth for that (%d needed)." % int(Planet.ACCORD_COST)}
+			var warmed := 0
+			for oc in Diplomacy.contacts(sim, me):
+				if Planet.accord_active(oc, sim.tick): _set_rel(me, oc, relation(me, oc) + 0.15, float(oc["rel"].get(me["id"], 0.0)) + 0.15); warmed += 1
+			return {"ok": true, "text": "Clean-works rules adopted; %d accord-holding neighbours think better of you." % warmed}
 		"study":
 			var rs: Dictionary = Tongue.study(sim, me, other)
 			if not rs["ok"]: me["wealth"] += cost

@@ -242,6 +242,7 @@ func _process(dt: float) -> void:
 		if run_t > 2.0:
 			run_t = 0.0
 			var mc := Doctrine.players_civ(sim, player_sp)
+			sim.player_civ_hint = int(mc["id"]) if not mc.is_empty() else -1
 			auto_slow_for_offer(mc)
 			restore_speed_after_offer(mc)
 			if not mc.is_empty() and (oracle_log.is_empty() or sim.tick - int(oracle_log[oracle_log.size() - 1][0]) >= 100):
@@ -789,7 +790,7 @@ func _diplo_key(code: int) -> bool:
 	match code:
 		KEY_UP: diplo_sel = maxi(diplo_sel - 1, 0); return true
 		KEY_DOWN: diplo_sel = mini(diplo_sel + 1, maxi(cs.size() - 1, 0)); return true
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 			if cs.is_empty(): return true
 			var act: Array = Diplomacy.ACTIONS[code - KEY_1]
 			var res := Diplomacy.act(sim, mine, cs[mini(diplo_sel, cs.size() - 1)], act[0])

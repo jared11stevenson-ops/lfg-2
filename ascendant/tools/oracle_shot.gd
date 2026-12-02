@@ -17,6 +17,10 @@ func _initialize():
 	var mine := Doctrine.players_civ(sim, ps.player_sp)
 	if not mine.is_empty(): mine["unrest"] = 1.5; mine["wealth"] = 4.0; mine["orc"]["rate"] = 0.15
 	sim.power_leaders = 3
+	sim.biosphere = 0.58; sim.warming = 0.21
+	var k := 0
+	for c in sim.civs:
+		if c["collapsed"] < 0: c["emit"] = [0.05, 0.03, 0.02, 0.01, 0.005][k % 5]; k += 1
 	ps.show_oracle = true
 	for i in 6: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("res://captures/oracle.png")

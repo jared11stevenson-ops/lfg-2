@@ -41,3 +41,5 @@ Tongues (E2): V panel now has 7 actions ([6] Study their speech, [7] Cultural ex
 Oracle (E3): key O opens calibrated orbit odds and what holds your people back. Refit with tools/oracle_calib.gd (several seeds, output to /tmp/oc_<seed>.txt) and tools/oracle_fit.py; constants live in sim/oracle.gd.
 
 Species: 26 kinds now (added Coconut Crab on the new LANDCRAB body plan, and Hearth Cockroach). New body plans must extend every per-plan table (grep for arrays of 14 numbers, e.g. COG_CAP, MANIP_CAP, GRIP_CAP, GRIP_ORGAN, BP_NAMES, MASS_BP, BASE_LEN, SPEED_MUL) and Society.BP_FALLBACK.
+
+Planetary state (E4): O panel now has 'The living world' (biosphere, warming, emitters). V panel has 8 actions: [6] Study speech, [7] Clean-works accord, [8] Cultural exchange. Toggle with Planet.enabled; measure with tools/planet_report.gd (run in background; 3000 ticks takes ~15 minutes).

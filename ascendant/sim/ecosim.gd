@@ -34,6 +34,11 @@ var hegemon := -1                 # civ id holding world hegemony, or -1
 var pollution := PackedFloat32Array()  # 0..1 fouling of each region by industry; cuts plant capacity, decays slowly when the works stop
 var base_k := PackedFloat32Array()   # carrying capacity each region started with (restoration and ecological accounting)
 var shock := PackedFloat32Array()  # per-region plant multiplier from droughts/winters/impacts, relaxing back to 1
+var warming := 0.0               # persistent greenhouse warming from industry (see Planet)
+var ghg := 0.0                   # greenhouse stock
+var biosphere := 1.0             # 0..1 planetary health meter (Planet.health)
+var planet_flags: Dictionary = {}
+var player_civ_hint := -1        # set by the play layer so AI accords never act for the player's people
 var temp_off := 0.0               # global temperature offset from cold snaps, heat waves and volcanic winters (decays)
 var plague := {}                  # active plague: {sp, regions:{r:true}, end}
 var disasters := 0
@@ -60,7 +65,7 @@ func generate(seed_in: int, founders: Array = Archetypes.LIST) -> void:
 	var n := RW * RH
 	for a in [elev, moist, temp, water, trees, soil, fert, plant, plant_k, season_amp, stab, shock, base_k, pollution]:
 		a.resize(n)
-	shock.fill(1.0); pollution.fill(0.0); temp_off = 0.0; plague = {}; disasters = 0
+	shock.fill(1.0); pollution.fill(0.0); temp_off = 0.0; warming = 0.0; ghg = 0.0; biosphere = 1.0; planet_flags = {}; plague = {}; disasters = 0
 	var ne := FastNoiseLite.new(); ne.seed = seed_; ne.frequency = 0.045; ne.fractal_octaves = 4
 	var nm := FastNoiseLite.new(); nm.seed = seed_ + 11; nm.frequency = 0.06; nm.fractal_octaves = 3
 	var nt := FastNoiseLite.new(); nt.seed = seed_ + 23; nt.frequency = 0.03
@@ -372,7 +377,7 @@ func step_slice(budget_usec: int) -> bool:
 func _step_region(r: int, sphase: float) -> void:
 	var ds: Array = pops[r]
 	# --- plants
-	var tmod := clampf(1.0 - absf(temp[r] + temp_off + sphase * 0.12 * season_amp[r] - 0.58) * 1.8, 0.05, 1.0)
+	var tmod := clampf(1.0 - absf(temp[r] + temp_off + warming + sphase * 0.12 * season_amp[r] - 0.58) * 1.8, 0.05, 1.0)
 	pollution[r] *= 0.996
 	if plant_k[r] < base_k[r]: plant_k[r] += (base_k[r] - plant_k[r]) * 0.002        # worn land slowly recovers when it is left alone
 	var B := plant[r]; var K := maxf(plant_k[r] * shock[r] * (1.0 - minf(pollution[r], 0.8)), 1.0)
@@ -473,7 +478,7 @@ func _step_region(r: int, sphase: float) -> void:
 			for i in cnt:
 				if deficit[i] > 0.0: meal[i] += deficit[i] * share * 0.8
 	# --- demography + selection
-	var ctx := {"temp": temp[r] + temp_off, "water": water[r], "trees": trees[r], "soil": soil[r], "plant": clampf(B / K, 0.0, 1.0),
+	var ctx := {"temp": temp[r] + temp_off + warming, "water": water[r], "trees": trees[r], "soil": soil[r], "plant": clampf(B / K, 0.0, 1.0),
 		"pressure": pressure, "pred_v": pred_v, "pred_s": pred_s, "amp": season_amp[r], "div": clampf(cnt / 8.0, 0.0, 1.0),
 		"prey": clampf(prey_total / 300.0, 0.0, 1.0), "scar": 1.0 - plant_fed,
 		"dark": clampf(0.2 + trees[r] * 0.6 + (0.3 if elev[r] > 0.6 else 0.0), 0.0, 1.0)}
@@ -494,7 +499,7 @@ func _step_region(r: int, sphase: float) -> void:
 		d["fed"] = lerpf(d["fed"], fed, 0.5)
 		var ls := lerpf(0.6, 1.6, g[Genome.I_LIFESPAN]) * (1.0 + 0.4 * (1.0 - g[Genome.I_METAB]))
 		# environment stress
-		var tt := temp[r] + temp_off + sphase * 0.12 * season_amp[r]
+		var tt := temp[r] + temp_off + warming + sphase * 0.12 * season_amp[r]
 		var stress := maxf(0.0, tt - 0.5) * (1.0 - g[Genome.I_HEAT]) + maxf(0.0, 0.5 - tt) * (1.0 - g[Genome.I_COLD])
 		var aqs := 0.0
 		if Genome.aquatic_bp(bps[i]): aqs = 0.0 if water[r] > 0.35 else 1.0
@@ -831,7 +836,7 @@ func _record() -> void:
 # ------------------------------------------------------------------ persistence
 func save_dict() -> Dictionary:
 	return {"v": 1, "seed": seed_, "tick": tick, "rng_state": rng.state, "elev": elev, "moist": moist, "temp": temp, "water": water, "trees": trees, "soil": soil, "fert": fert,
-		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "transcended_first": transcended_first, "history": history, "plague": plague, "heritage": heritage, "shock": shock, "base_k": base_k, "pollution": pollution, "temp_off": temp_off,
+		"plant": plant, "plant_k": plant_k, "season_amp": season_amp, "stab": stab, "species": species, "pops": pops, "events": events, "sapient": sapient_events, "civs": civs, "hegemon": hegemon, "space_first": space_first, "transcended_first": transcended_first, "history": history, "plague": plague, "heritage": heritage, "shock": shock, "base_k": base_k, "pollution": pollution, "temp_off": temp_off, "warming": warming, "ghg": ghg, "biosphere": biosphere, "planet_flags": planet_flags,
 		"stats": stats_hist, "lgs": last_global_split}
 
 func load_dict(d: Dictionary) -> void:
@@ -843,7 +848,7 @@ func load_dict(d: Dictionary) -> void:
 	if pollution.size() != RW * RH:
 		pollution = PackedFloat32Array(); pollution.resize(RW * RH); pollution.fill(0.0)
 	shock = d.get("shock", PackedFloat32Array())
-	temp_off = float(d.get("temp_off", 0.0))
+	temp_off = float(d.get("temp_off", 0.0)); warming = float(d.get("warming", 0.0)); ghg = float(d.get("ghg", 0.0)); biosphere = float(d.get("biosphere", 1.0)); planet_flags = d.get("planet_flags", {})
 	if shock.size() != RW * RH:
 		shock = PackedFloat32Array(); shock.resize(RW * RH); shock.fill(1.0)
 	stats_hist = d["stats"]; last_global_split = d["lgs"]

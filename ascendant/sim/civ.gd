@@ -510,10 +510,14 @@ static func _effects(sim: EcoSim, civ: Dictionary) -> void:
 	var clean: float = 1.0
 	if civ["know"].has("cell"): clean *= 0.5
 	if civ["know"].has("mind_core"): clean *= 0.5
+	if Planet.accord_active(civ, sim.tick): clean *= 0.5
+	var emitted := 0.0
 	for s0 in civ["structures"]:
 		if s0["state"] != "alive": continue
 		var em: float = POLLUTION.get(s0["kind"], 0.0)
-		if em > 0.0: sim.pollution[s0["region"]] += em * clean
+		if em > 0.0: sim.pollution[s0["region"]] += em * clean; emitted += em * clean
+	sim.ghg += emitted
+	civ["emit"] = lerpf(float(civ.get("emit", 0.0)), emitted, 0.05)
 	var fields := {}
 	for s in civ["structures"]:
 		if s["state"] != "alive": continue
@@ -588,6 +592,7 @@ static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 ## Knowledge and conflict between neighbouring civilizations.
 static func interact(sim: EcoSim) -> void:
 	Memes.mutate(sim)
+	if sim.tick % 12 == 0: Planet.step(sim)
 	Oracle.sample(sim)
 	var live := []
 	for c in sim.civs:
