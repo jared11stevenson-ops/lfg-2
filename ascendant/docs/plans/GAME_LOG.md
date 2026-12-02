@@ -2,6 +2,11 @@
 
 
 
+## Session 46: personality crowding sweep
+Plan: test CROWD 1.0 against 2.0 to damp the overshoot.
+Done: CROWD is now a tool parameter; CROWD 1.0 gives military 19%, research 62%, trade 19%; neither setting reproduces the unlearned mix (28/38/34). Default left at 2.0. A status report for the check-in was published as an artifact (see HANDOVER or ask).
+Next: per-ambition reward measures (conquest gains, trade income) instead of one power score; or leave E6 as is.
+
 ## Session 45: personalities rebalanced
 Plan: stop war dying out; run the prior-art search skipped last time.
 Done: negative frequency dependence in the world evidence (CROWD 2.0). Live military ambition 5% back to 41% (off: 28%); overshoot and some flip-flopping (47 switches in 4 worlds). Prior art found (Civ IV strategy-switching RL, personality-layer RL): the idea is not new; combination noted. Suite status: all pass.

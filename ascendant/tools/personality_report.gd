@@ -6,6 +6,7 @@ func _initialize():
 		if a.begins_with("seed="): seed_v = int(a.substr(5))
 		if a.begins_with("ticks="): ticks = int(a.substr(6))
 		if a.begins_with("pers="): Personality.enabled = a.substr(5) == "1"
+		if a.begins_with("crowd="): Personality.CROWD = float(a.substr(6))
 	var sim := EcoSim.new(); sim.generate(seed_v)
 	var first5 := -1
 	for i in ticks:
