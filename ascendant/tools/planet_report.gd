@@ -20,5 +20,10 @@ func _initialize():
 			print("seed %d planet=%s tick %d: health %.2f warming %.3f ghg %.1f emit/tick %.4f accords %d" % [seed_v, str(Planet.enabled), sim.tick, sim.biosphere if Planet.enabled else Planet.health(sim), sim.warming, sim.ghg, emit, acc])
 	var ev := 0
 	for e in sim.events: if e["type"] == "planet": ev += 1
-	print("seed %d planet=%s DONE first_era5=%d planet_events=%d" % [seed_v, str(Planet.enabled), first5, ev])
+	var live := 0; var orb := 0; var trans := 0; var pop := 0.0
+	for c in sim.civs:
+		if c["collapsed"] < 0: live += 1; pop += float(c["pop"])
+		if c.get("orbit_t", -1) >= 0: orb += 1
+		if c.get("transcended_t", -1) >= 0: trans += 1
+	print("seed %d planet=%s DONE first_era5=%d planet_events=%d live=%d orbiters=%d transcended=%d civ_pop=%d health=%.2f warming=%.3f" % [seed_v, str(Planet.enabled), first5, ev, live, orb, trans, int(pop), sim.biosphere if Planet.enabled else Planet.health(sim), sim.warming])
 	quit()

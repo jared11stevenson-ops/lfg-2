@@ -2,6 +2,11 @@
 
 
 
+## Session 38: planet multi-world run
+Plan: 4 worlds x planet on/off to 2600 ticks with outcome stats.
+Done: tools/planet_report.gd now prints live peoples, orbiters, transcended, population, health; results in EXPERIMENTS.md E4. Finding: mild, no measurable outcome effect, no AI accords by 2600; stakes may be too gentle. No game change.
+Next: decide planet stakes (accord threshold, cost), E5 gene-culture, or the owner's aquatic question.
+
 ## Session 37: stability and cost check of the experimental systems (no code change)
 Plan: confirm the new per-tick systems (oracle sampling, tongue contact, norm exchange, planet) cost little and that old saves still load.
 Done: loaded a saved late-game world made by OLD code (no memes, lex, planet fields; tick 4100, 9,263 demes) with the new code: loads, runs 100 ticks with no script errors. tools/profile_sim.gd: 399 ms per tick (regions 250, migrate 53, civ 40, interact 14, speciation 31); interact, which holds Tongue/Memes/Planet, is about 3.5% of the tick. The real-scene soak (tools/soak.gd, 3000 frames, same save) ran clean (0 errors) but advanced only 3 sim ticks, so it only shows the scene and HUD cope with a late-game world, not the new systems over time.
