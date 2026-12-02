@@ -2,6 +2,11 @@
 
 
 
+## Session 35: Oracle re-fit on 20 worlds
+Plan: out-of-sample test of the shipped constants on 8 new seeds, then cross-validate on all 20.
+Done: held-out Brier 0.088 (uniform 0.715), top pick 43/45; 20-world LOSO Brier 0.145, top pick 112/124; constants left unchanged (CV optimum only marginally better); raw rows saved in docs/validation. No code change.
+Next: uncertainty band; Oracle in Seven Peoples / Head Start worlds (untested); or E4 planetary state.
+
 ## Session 34: Oracle on the end card
 Plan: log the player's odds and show them when the run ends.
 Done: oracle_log in play.gd (every 100 ticks, saved), Oracle.summary, end card line; 2 new checks; screenshot looked at (staged values). Suite status below.
