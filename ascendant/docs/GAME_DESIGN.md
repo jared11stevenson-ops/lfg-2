@@ -59,7 +59,7 @@ Win routes (each shown on the HUD as a checklist): **Orbit first**, **Transcend*
 | X3 | EXPERIMENT: the Oracle (O panel: calibrated orbit odds + levers), see docs/EXPERIMENTS.md | built and cross-validated on 12 seeds; needs more seeds, uncertainty band, end-card use |
 | X4 | EXPERIMENT: planetary state (greenhouse, biosphere meter, accords), see docs/EXPERIMENTS.md | built; 2-world measurement; needs more seeds and play-testing |
 | X5 | EXPERIMENT: gene-culture coevolution (norms breed traits), see docs/EXPERIMENTS.md | built and unit-tested; paired test detects a small real effect (+0.054 per 700 ticks, t=3.2, n=9) |
-| X6 | EXPERIMENT: rival personalities learned from outcomes (V panel sentence), see docs/EXPERIMENTS.md | built and tested; finding: war dies out (28% to 5% of peoples); needs rebalance |
+| X6 | EXPERIMENT: rival personalities learned from outcomes (V panel sentence), see docs/EXPERIMENTS.md | built and tested; crowding keeps all three ambitions alive (military 41%, research 39%, trade 20%) but overshoots; prior art exists for the core idea |
 | M9 | Balance + soak across 20 seeds; final QA; handover | started: tools/balance_report.gd; 4 seeds measured; found only fliers/weavers (4 of 24 kinds) reaching orbit, partial fixes landed (population floor, catch-up, institutional discount, rank slack), non-fliers still rare; need many-seed per-kind fairness harness |
 
 ## 7. Rules of work

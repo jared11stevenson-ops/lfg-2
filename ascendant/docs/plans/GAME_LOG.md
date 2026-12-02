@@ -2,6 +2,11 @@
 
 
 
+## Session 45: personalities rebalanced
+Plan: stop war dying out; run the prior-art search skipped last time.
+Done: negative frequency dependence in the world evidence (CROWD 2.0). Live military ambition 5% back to 41% (off: 28%); overshoot and some flip-flopping (47 switches in 4 worlds). Prior art found (Civ IV strategy-switching RL, personality-layer RL): the idea is not new; combination noted. Suite status: all pass.
+Next: damp the overshoot (smaller CROWD or longer cooldown) with more seeds, or move on.
+
 ## Session 44: rival personalities, E6 (EXPERIMENTAL)
 Plan: ambitions learned from outcomes (own result + social learning), V-panel sentence, tests, 4-world on/off measurement.
 Done: sim/personality.gd, hooks, V panel line, tests/test_personality.gd (11 checks), tools/personality_report.gd. First version inert (1 switch); social learning fixed it (2-16 switches per world). Emergent monoculture: military ambition 28% to 5% of live peoples. Found and fixed a V-panel overflow by screenshot. Prior-art search NOT done this session (stated in EXPERIMENTS.md). Suite 6160 pass.

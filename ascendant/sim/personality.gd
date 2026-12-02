@@ -7,6 +7,7 @@ static var enabled := true
 const WINDOW := 150
 const LR := 0.35               # learning from your own result
 const SOCIAL_LR := 0.25        # learning from how each ambition fared across the whole world
+const CROWD := 2.0             # negative frequency dependence: the more peoples follow an ambition, the less each gains (rivals compete for the same prizes)
 const PULL := 0.05             # slow reversion toward the neutral 0.6 so no path is final
 const SWITCH_MARGIN := 0.35
 const SWITCH_COOLDOWN := 300
@@ -41,8 +42,13 @@ static func step(sim: EcoSim) -> void:
 		for r in rows:
 			var z: float = clampf((float(r[1]) - mu) / sd, -2.0, 2.0)
 			zs[r[0]["id"]] = z; sums[r[0]["ambition"]] += z; ns[r[0]["ambition"]] += 1
-		var world := {}      # what the world's evidence says each ambition is worth, where at least two peoples follow it
-		for k in sums: if int(ns[k]) >= 2: world[k] = float(sums[k]) / float(ns[k])
+		var world := {}      # what the world's evidence says each ambition is worth, net of crowding
+		var tot_n := 0
+		for k in ns: tot_n += int(ns[k])
+		for k in sums:
+			var share: float = float(ns[k]) / maxf(float(tot_n), 1.0)
+			var mz: float = float(sums[k]) / float(ns[k]) if int(ns[k]) >= 2 else 0.0
+			world[k] = mz + CROWD * (1.0 / 3.0 - share)
 		for r in rows: _learn(sim, r[0], float(zs[r[0]["id"]]), world)
 	for c in sim.civs:
 		if c["collapsed"] < 0 and c.has("pers"): c["pers_snap"] = {"t": sim.tick, "power": float(c.get("power", 0.0))}
