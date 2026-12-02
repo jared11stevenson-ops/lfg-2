@@ -2,6 +2,13 @@
 
 
 
+## Session 50: the Oracle and the end card in a real run
+Plan: print the end-card Oracle line and the player's odds log from a real-scene run (soak.gd gained stop_on_event=1 and prints both).
+Done: seed 9, rook, Seven Peoples, 64x, panels cycling; the player's people (Brae Court) reached orbit first at tick 1384 (this run differs from session 49's tick 1232 for the same seed: the real scene's timing is not deterministic), legacy score 1808. End-card line as the player would read it: 'The Oracle gave your people 37% at tick 1355 (peak 57% at tick 443).' Player's odds log: 57% (tick 443, few peoples in the race), 33%, 24%, 19%, 18% (tick 848, lowest), 21%, 29%, 27%, 35%, 37% (tick 1355). 0 script errors in about 21,000 frames.
+Reading: one run. The winner was given 37% thirty ticks before the event: consistent with a calibrated 20-40% bucket, and not evidence for or against calibration. The early 57% is the weakness already documented (few contenders at tick 443).
+Not covered: rendered end card pixels in a real run; a rival-win run; Origins mode.
+Next: awaiting owner decisions.
+
 ## Session 49: first real-scene run to orbit
 Plan: close the long-standing gap 'no run has reached orbit inside the real play scene'.
 Done: tools/soak.gd, seed 9, rook, Seven Peoples mode, 64x, panels cycling every 150 frames. The player's people (rook) reached the Orbital age at tick ~1006 and FIRST TO THE STARS (orbit) fired through the real run_event path at tick 1232 (about 664 s of wall time, frame 19,800) with legacy score 2136 (ages 250, wonders 880, crafts 276, orbit 400, living cultures 30). 0 script errors in about 20,000 frames with Oracle, People, Diplomacy and Bloodline panels opening in turn; per-frame script cost 86-111 ms at 64x in the late phase (headless, slow VM). The soak was stopped after the event.

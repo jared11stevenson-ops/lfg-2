@@ -19,7 +19,10 @@ func _initialize():
 	var events := []
 	ps.run_event.connect(func(res, sc):
 		events.append(res["id"])
-		print("RUN EVENT tick %d: %s (%s) score %d parts %s" % [ps.sim.tick, res["title"], res["id"], sc["total"], str(sc["parts"])]))
+		print("RUN EVENT tick %d: %s (%s) score %d parts %s" % [ps.sim.tick, res["title"], res["id"], sc["total"], str(sc["parts"])])
+		print("END CARD ORACLE LINE: %s" % str(sc.get("oracle", "")))
+		print("ORACLE LOG [tick, odds]: %s" % str(ps.oracle_log))
+		if a.get("stop_on_event", "0") == "1": ps.set_meta("stop_now", true))
 	print("awakened: ", aw)
 	ps.speed_idx = int(a.get("speed", "0"))
 	for what in str(a.get("off", "")).split(","):
@@ -34,6 +37,7 @@ func _initialize():
 	var seen_ev := {}
 	for f in int(a["frames"]):
 		await process_frame
+		if ps.has_meta("stop_now"): break
 		if is_instance_valid(ps.player) and f % 30 == 0:
 			ps.player.move_dir = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized() * 0.7
 		if a.get("panels", "0") == "1" and f % 150 == 0:      # exercise the panel drawing code with live data, one panel at a time
