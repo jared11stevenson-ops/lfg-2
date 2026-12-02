@@ -40,7 +40,7 @@ func test_era_advance_needs_knowledge_not_just_time() -> void:
 	var sim := EcoSim.new(); sim.generate(5)
 	var g := _g("rook")
 	for k in ["c_comm", "c_coop", "c_learn", "c_memory", "c_plan", "c_manip"]: Genome.set_g(g, k, 0.8)
-	var civ := {"id": 0, "name": "Test", "sp": 0, "home": 0, "era": 0, "xp": 5000.0, "know": {}, "g": g, "ambition": "technological", "vassal_of": -1}
+	var civ := {"id": 0, "name": "Test", "sp": 0, "home": 0, "era": 0, "xp": 5000.0, "know": {}, "g": g, "ambition": "technological", "vassal_of": -1, "collapsed": -1, "path": "thermal"}
 	sim.civs.append(civ)
 	Civ._era_step(sim, civ, 200.0, 1.0)
 	assert_eq(civ["era"], 0, "huge xp but no inventions: still primitive")

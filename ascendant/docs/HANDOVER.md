@@ -39,3 +39,5 @@ Memetics (E1): norms spread between peoples; see docs/EXPERIMENTS.md. Toggle wit
 Tongues (E2): V panel now has 7 actions ([6] Study their speech, [7] Cultural exchange). Each cross-species row shows '% grasp'. See docs/EXPERIMENTS.md.
 
 Oracle (E3): key O opens calibrated orbit odds and what holds your people back. Refit with tools/oracle_calib.gd (several seeds, output to /tmp/oc_<seed>.txt) and tools/oracle_fit.py; constants live in sim/oracle.gd.
+
+Species: 26 kinds now (added Coconut Crab on the new LANDCRAB body plan, and Hearth Cockroach). New body plans must extend every per-plan table (grep for arrays of 14 numbers, e.g. COG_CAP, MANIP_CAP, GRIP_CAP, GRIP_ORGAN, BP_NAMES, MASS_BP, BASE_LEN, SPEED_MUL) and Society.BP_FALLBACK.

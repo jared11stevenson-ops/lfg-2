@@ -3,8 +3,8 @@ extends RefCounted
 ## Heritable genome: a fixed-length vector of loci in [0,1]. Body plan (clade) is NOT a gene:
 ## it is lineage-fixed developmental constraint, so descendants stay recognisably related.
 
-enum BP { QUAD, AMPHIB, ARACH, INSECT, AVIAN, REPTILE, FISH, MEDUSA, MOLLUSC, CRUST, BAT, WORM, SEAHORSE, TURTLE }
-const BP_NAMES := ["quadruped", "amphibian", "arachnid", "insect", "avian", "reptile", "fish", "jellyfish", "snail", "deep crab", "bat", "glow worm", "seahorse", "snapping turtle"]
+enum BP { QUAD, AMPHIB, ARACH, INSECT, AVIAN, REPTILE, FISH, MEDUSA, MOLLUSC, CRUST, BAT, WORM, SEAHORSE, TURTLE, LANDCRAB }
+const BP_NAMES := ["quadruped", "amphibian", "arachnid", "insect", "avian", "reptile", "fish", "jellyfish", "snail", "deep crab", "bat", "glow worm", "seahorse", "snapping turtle", "land crab"]
 
 const NAMES: Array[String] = [
 	"size", "elong", "girth", "limb", "head", "snout", "tail", "ear", "wing", "spine",
@@ -90,16 +90,16 @@ static func blank() -> PackedFloat32Array:
 	return g
 
 ## Bauplan-specific constraints (what the developmental program forbids / forces).
-const COG_CAP := [1.0, 0.65, 0.6, 0.5, 0.85, 0.7, 0.6, 0.12, 0.25, 0.5, 0.75, 0.05, 0.35, 0.45]    # neuron budget per body plan
-const MANIP_CAP := [0.9, 0.55, 0.7, 0.65, 0.75, 0.7, 0.15, 0.0, 0.0, 0.7, 0.5, 0.0, 0.05, 0.1]   # per body plan: what the anatomy can physically handle
+const COG_CAP := [1.0, 0.65, 0.6, 0.5, 0.85, 0.7, 0.6, 0.12, 0.25, 0.5, 0.75, 0.05, 0.35, 0.45, 0.5]    # neuron budget per body plan
+const MANIP_CAP := [0.9, 0.55, 0.7, 0.65, 0.75, 0.7, 0.15, 0.0, 0.0, 0.7, 0.5, 0.0, 0.05, 0.1, 0.7]   # per body plan: what the anatomy can physically handle
 ## Body plans that cannot leave the water (fish, jellyfish, deep-sea crabs).
 ## The manipulator organ: whatever the body has that can hold and work the world. Ceiling per body plan (how good that organ can
 ## become by selection): quad paws+teeth, amphibian hands, spider silk+pedipalps, insect mandibles (collective), avian bill+feet,
 ## reptile jaws+forelimbs, fish mouth+fins, jellyfish tentacles, snail foot+radula, crab claws, bat wing-thumbs+mouth, worm mouthparts,
 ## seahorse prehensile tail, snapping turtle jaws and tongue lure.
-const GRIP_CAP := [0.65, 0.55, 0.5, 0.45, 0.6, 0.45, 0.3, 0.3, 0.2, 0.75, 0.5, 0.12, 0.5, 0.42]
+const GRIP_CAP := [0.65, 0.55, 0.5, 0.45, 0.6, 0.45, 0.3, 0.3, 0.2, 0.75, 0.5, 0.12, 0.5, 0.42, 0.78]
 const GRIP_ORGAN := ["paws and teeth", "hands", "silk and pedipalps", "mandibles", "bill and feet", "jaws and forelimbs", "mouth and fins",
-	"tentacles", "foot and radula", "claws", "wing thumbs", "mouthparts", "prehensile tail", "jaws and tongue lure"]
+	"tentacles", "foot and radula", "claws", "wing thumbs", "mouthparts", "prehensile tail", "jaws and tongue lure", "crushing claws"]
 
 ## Experiment hook: raises every body plan's neuron budget to at least this value (used by 'what if every animal were sentient' runs).
 static var cog_cap_floor := 0.0
@@ -161,6 +161,11 @@ static func constrain(g: PackedFloat32Array, bp: int) -> void:
 			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0)
 			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], 0.7), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.3), 0.0, 1.0)
 			g[I_AQUA] = clampf(maxf(g[I_AQUA], 0.6), 0.0, 1.0); g[I_LIFESPAN] = clampf(maxf(g[I_LIFESPAN], 0.7), 0.0, 1.0); g[I_BURROW] = clampf(minf(g[I_BURROW], 0.3), 0.0, 1.0)
+		BP.LANDCRAB:    # terrestrial crab: heavy claws, thick shell, climbs, lives on the shore and in the palms
+			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0)
+			g[I_AQUA] = clampf(minf(g[I_AQUA], 0.35), 0.0, 1.0)
+			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], 0.5), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.5), 0.0, 1.0)
+			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.85), 0.0, 1.0)
 		BP.CRUST:       # armoured benthic crab: deep, cold, dark
 			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0)
 			g[I_AQUA] = clampf(1.0, 0.0, 1.0); g[I_CLIMB] = clampf(0.0, 0.0, 1.0)

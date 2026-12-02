@@ -3,8 +3,8 @@ extends RefCounted
 ## Genome (+ bauplan) -> expressed body: shared by the renderer, combat and the simulation so that
 ## what you SEE is what the creature CAN DO.
 
-const BASE_LEN := [62.0, 44.0, 34.0, 28.0, 56.0, 64.0, 58.0, 40.0, 24.0, 36.0, 38.0, 22.0, 20.0, 44.0]
-const SPEED_MUL := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.35, 0.1, 0.8, 1.0, 0.05, 0.12, 0.3]  # drifting jellyfish, crawling snail  # per BP, px at size=0.5 (world scale 1px ~ 1.2cm)
+const BASE_LEN := [62.0, 44.0, 34.0, 28.0, 56.0, 64.0, 58.0, 40.0, 24.0, 36.0, 38.0, 22.0, 20.0, 44.0, 40.0]
+const SPEED_MUL := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.35, 0.1, 0.8, 1.0, 0.05, 0.12, 0.3, 0.8]  # drifting jellyfish, crawling snail  # per BP, px at size=0.5 (world scale 1px ~ 1.2cm)
 
 static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	var G := func(n: String) -> float: return g[Genome.IDX[n]]
@@ -32,6 +32,7 @@ static func build(g: PackedFloat32Array, bp: int) -> Dictionary:
 	ph["burrow"] = G.call("burrow")
 	ph["climb"] = G.call("climb")
 	ph["armor"] = G.call("armor")
+	ph["flat"] = clampf((G.call("girth") - 0.3) * 5.0, 0.0, 1.0) if bp == Genome.BP.INSECT else 0.0      # broad, flat-bodied insects (roach form) arise wherever girth is high
 	ph["quills"] = clampf((G.call("armor") - 0.55) * 3.0, 0.0, 1.0) if bp == Genome.BP.QUAD else 0.0      # porcupine-style spines arise wherever mammal armour evolves high
 	ph["toxin"] = G.call("toxin")
 	ph["camo"] = G.call("camo")

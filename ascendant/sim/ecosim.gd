@@ -6,7 +6,7 @@ extends RefCounted
 
 const RW := 32
 const RH := 32
-const MASS_BP := [1.0, 0.35, 0.03, 0.006, 0.12, 0.5, 0.4, 0.25, 0.05, 0.3, 0.03, 0.004, 0.01, 0.6]
+const MASS_BP := [1.0, 0.35, 0.03, 0.006, 0.12, 0.5, 0.4, 0.25, 0.05, 0.3, 0.03, 0.004, 0.01, 0.6, 0.3]
 const GI := {}  # filled lazily
 
 var seed_: int = 1
@@ -258,6 +258,7 @@ func _migrate_civs() -> void:
 func _habitable_for(bp: int, tmpl: Dictionary, r: int) -> bool:
 	var w := water[r]
 	var aquatic: bool = Genome.aquatic_bp(bp)
+	if bp == Genome.BP.LANDCRAB: return w < 0.85 and (w > 0.1 or moist[r] > 0.45)       # shores, mangroves and palm groves, never the open sea
 	if bp == Genome.BP.CRUST: return w > 0.6         # deep-sea crabs live on the deep floor only
 	if aquatic: return w > 0.35
 	if bp == Genome.BP.TURTLE: return w > 0.3 and w < 0.95       # rivers, lakes and swamps: it needs water but must be able to bask and nest on land

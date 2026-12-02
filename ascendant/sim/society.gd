@@ -86,12 +86,18 @@ const PROFILES := {
 	"porcupine": {"title": "", "gov": "none", "rules": false, "growth": "hold", "war": "withdraw", "bonus": {"pop": 0.5, "expand": 0.7, "atk": 0.4, "def": 1.6, "wealth": 0.9, "research": 1.0, "trade": 0.8, "food": 1.0},
 		"fn": ["armor", "dig", "carry", "preserve"],
 		"ladder": [["rock dens", "def", 0.3], ["quill barricades", "def", 0.5], ["bark and bud stores", "food", 0.3], ["salt lick routes", "trade", 0.5], ["winter den colonies", "pop", 0.4], ["quill-wrought works", "research", 0.5]]},
+	"coconutcrab": {"title": "", "gov": "none", "rules": false, "growth": "hold", "war": "armoured", "bonus": {"pop": 0.6, "expand": 0.6, "atk": 1.3, "def": 1.3, "wealth": 1.0, "research": 1.1, "trade": 0.7, "food": 1.2},
+		"fn": ["cut", "armor", "carry", "dig", "preserve"],
+		"ladder": [["borrowed-shell homes", "def", 0.3], ["palm caches", "food", 0.3], ["claw-forged tools", "atk", 0.3], ["tide-line scavenging routes", "trade", 0.3], ["burrow vaults", "pop", 0.3], ["crushing works", "research", 0.4]]},
+	"cockroach": {"title": "", "gov": "none", "rules": false, "growth": "colony", "war": "avoid", "bonus": {"pop": 1.4, "expand": 1.3, "atk": 0.5, "def": 1.1, "wealth": 0.9, "research": 0.9, "trade": 1.0, "food": 1.4},
+		"fn": ["preserve", "dig", "carry", "sense", "contain"],
+		"ladder": [["crevice harborages", "pop", 0.3], ["scrap-eating economy", "food", 0.4], ["quorum councils", "research", 0.3], ["pheromone road networks", "trade", 0.4], ["sealed larder walls", "def", 0.3], ["tolerant industry", "wealth", 0.4]]},
 }
 
 ## A lineage keeps its founding archetype's profile even after it speciates (species["arch"]); unknown lineages fall back by body plan.
 const BP_FALLBACK := {Genome.BP.QUAD: "vole", Genome.BP.AMPHIB: "frog", Genome.BP.ARACH: "weaver", Genome.BP.INSECT: "ant", Genome.BP.AVIAN: "rook",
 	Genome.BP.REPTILE: "skink", Genome.BP.FISH: "minnow", Genome.BP.MEDUSA: "moonjelly", Genome.BP.MOLLUSC: "mossnail", Genome.BP.CRUST: "abysscrab",
-	Genome.BP.BAT: "nightbat", Genome.BP.WORM: "glowworm", Genome.BP.SEAHORSE: "seahorse", Genome.BP.TURTLE: "snapper"}
+	Genome.BP.BAT: "nightbat", Genome.BP.WORM: "glowworm", Genome.BP.SEAHORSE: "seahorse", Genome.BP.TURTLE: "snapper", Genome.BP.LANDCRAB: "coconutcrab"}
 
 static func id_for(arch: String, bp: int) -> String:
 	if PROFILES.has(arch): return arch
@@ -120,5 +126,5 @@ const AMB := {
 	"ant": [0.15, 0.35, 0.0], "weaver": [0.0, 0.0, 0.35], "glowworm": [0.2, 0.0, 0.1], "rook": [0.1, 0.0, 0.4], "kestrel": [0.0, 0.4, 0.1],
 	"reedgnaw": [0.4, 0.0, 0.15], "mole": [0.0, 0.1, 0.3], "vole": [0.25, 0.0, 0.0], "squirrel": [0.35, 0.0, 0.1], "stoat": [0.0, 0.55, 0.0],
 	"hare": [0.25, 0.0, 0.0], "frog": [0.25, 0.0, 0.1], "toad": [0.0, 0.1, 0.2], "skink": [0.0, 0.25, 0.1], "minnow": [0.3, 0.0, 0.0],
-	"pike": [0.0, 0.4, 0.0], "moonjelly": [0.2, 0.0, 0.1], "mossnail": [0.0, 0.0, 0.35], "abysscrab": [0.1, 0.35, 0.05], "nightbat": [0.35, 0.0, 0.15], "seahorse": [0.2, 0.0, 0.1], "oarfish": [0.1, 0.0, 0.3], "snapper": [0.0, 0.3, 0.2], "porcupine": [0.0, 0.0, 0.2],
+	"pike": [0.0, 0.4, 0.0], "moonjelly": [0.2, 0.0, 0.1], "mossnail": [0.0, 0.0, 0.35], "abysscrab": [0.1, 0.35, 0.05], "nightbat": [0.35, 0.0, 0.15], "seahorse": [0.2, 0.0, 0.1], "oarfish": [0.1, 0.0, 0.3], "snapper": [0.0, 0.3, 0.2], "porcupine": [0.0, 0.0, 0.2], "coconutcrab": [0.1, 0.3, 0.1], "cockroach": [0.3, 0.0, 0.15],
 }

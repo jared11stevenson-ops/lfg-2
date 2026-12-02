@@ -38,7 +38,7 @@ func rebuild() -> Animal3D:
 		Genome.BP.INSECT: res = Insect3D.build(ph)
 		Genome.BP.MEDUSA: res = Medusa3D.build(ph)
 		Genome.BP.MOLLUSC: res = Mollusc3D.build(ph)
-		Genome.BP.CRUST: res = Crab3D.build(ph)
+		Genome.BP.CRUST, Genome.BP.LANDCRAB: res = Crab3D.build(ph)
 		Genome.BP.BAT: res = Bat3D.build(ph)
 		Genome.BP.WORM: res = Worm3D.build(ph)
 		Genome.BP.SEAHORSE: res = Seahorse3D.build(ph)

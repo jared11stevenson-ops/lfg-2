@@ -27,7 +27,7 @@ static func draw(item: CanvasItem, ph: Dictionary, pose: Dictionary) -> void:
 		Genome.BP.FISH: _fish(item, rid, under, over, ph, pose)
 		Genome.BP.MEDUSA: _medusa(item, rid, under, over, ph, pose)
 		Genome.BP.MOLLUSC: _mollusc(item, rid, under, over, ph, pose)
-		Genome.BP.CRUST: _crust(item, rid, under, over, ph, pose)
+		Genome.BP.CRUST, Genome.BP.LANDCRAB: _crust(item, rid, under, over, ph, pose)
 		Genome.BP.BAT: _bat(item, rid, under, over, ph, pose)
 		Genome.BP.WORM: _worm(item, rid, under, over, ph, pose)
 		Genome.BP.SEAHORSE: _seahorse(item, rid, under, over, ph, pose)
@@ -372,6 +372,11 @@ static func _insect(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batc
 	var hrx: float = L * 0.15 * (0.8 + ph["head_r"] / L * 4.0); var hry := hrx * 0.95
 	var trx := L * 0.17; var try_ := L * 0.13
 	var arx := L * 0.3 * lerpf(0.85, 1.2, ph["W"] / L * 4.0); var ary := L * 0.17 * lerpf(0.9, 1.3, ph["armor"])
+	var flat: float = ph.get("flat", 0.0)
+	if flat > 0.0:      # roach form: one broad flat oval, tiny head tucked under, no waist
+		try_ = lerpf(try_, L * 0.24, flat); trx = lerpf(trx, L * 0.2, flat)
+		ary = lerpf(ary, L * 0.27, flat); arx = lerpf(arx, L * 0.32, flat)
+		ab = ab.lerp(Vector2(-L * 0.18, ab.y), flat); hrx = lerpf(hrx, L * 0.1, flat); hry = hrx * 0.95; hd = hd.lerp(Vector2(L * 0.42, 0), flat)
 	var limb_col: Color = pal["dark"].lerp(pal["base"], 0.3)
 	var lw0 := maxf(ph["limb_w"] * 0.55, 1.1)
 	var ll: float = ph["limb_len"] * 1.15
@@ -389,7 +394,7 @@ static func _insect(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batc
 			Ink.dome(under, knee, lw0 * 1.1, lw0 * 1.1, 0.0, limb_col.lightened(0.12), rot, 8)
 	under.flush(rid)
 	# antennae
-	var asz: float = lerpf(0.55, 1.25, clampf(ph["smell"] / 360.0, 0.0, 1.0))
+	var asz: float = lerpf(0.55, 1.25, clampf(ph["smell"] / 360.0, 0.0, 1.0)) * lerpf(1.0, 1.7, ph.get("flat", 0.0))
 	for s in [-1, 1]:
 		var ap := hd + Vector2(hrx * 0.7, s * hry * 0.4)
 		var wob := sin(pose.get("t", 0.0) * 4.0 + s) * 0.12

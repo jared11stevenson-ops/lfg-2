@@ -169,7 +169,7 @@ func ability_name() -> String:
 	if ph["digs"]: return "Burrow ambush"
 	if bp == Genome.BP.MEDUSA: return "Stinging pulse"
 	if bp == Genome.BP.MOLLUSC: return "Shell withdraw"
-	if bp == Genome.BP.CRUST: return "Claw snap"
+	if bp == Genome.BP.CRUST or bp == Genome.BP.LANDCRAB: return "Claw snap"
 	if Genome.aquatic_bp(bp): return "Tail burst"
 	return "Pounce"
 

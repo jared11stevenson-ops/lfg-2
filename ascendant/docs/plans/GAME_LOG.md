@@ -2,6 +2,12 @@
 
 
 
+## Session 33: two new kinds (owner request): coconut crab and cockroach
+Plan: add both as full playable peoples: archetype, society profile, signature doctrine, art.
+Done: new body plan LANDCRAB (appended to the BP enum so old saves stay valid; per-plan tables extended: caps, mass, length, speed, grip organ, names; land habitat; reuses the crab art and 3D builder). Coconut Crab: armoured solitary scavenger, strong claws, climbs, long-lived; society 'hold/armoured', ladder from borrowed-shell homes to crushing works, signature doctrine Shell Exchange. Hearth Cockroach: insect with a broad flat body (new phenotype 'flat' from girth; art draws a roach oval with long antennae), colony-living, conflict-avoiding, food/pop strong, research weak; signature doctrine Quorum Rule. A latent test bug (civ without 'collapsed') surfaced because the extra founders shifted the random sequence; fixed in tests/test_eras.gd.
+Measured (3 worlds, 800 ticks): cockroach 650k-1.06M individuals (ants 780k-800k: same range); coconut crab 208-356 after raising fertility 0.3 to 0.5 (56-142 before). Neither founded a people by tick 800. Suite 5996 pass (13 new checks).
+Not verified: that either ever awakens into a people (needs a long run), balance effects of 26 vs 24 kinds, real 3D (crab reuses the unapproved crab builder; the Keeper gate still applies), the crab's palette in-game (only one portrait looked at).
+
 ## Session 32: the Oracle, E3 (EXPERIMENTAL)
 Plan: prior-art search; sim/oracle.gd (rate + ETA + gates -> softmax odds); O panel with levers; calibration harness on 12 worlds; honest fit.
 Done: all of it. First fit overfit (overconfident on held-out seeds), so re-fit with leave-one-seed-out: Brier 0.18 vs 0.70 uniform, top pick 69/79. Suite 5851 pass. Screenshot looked at (staged values).

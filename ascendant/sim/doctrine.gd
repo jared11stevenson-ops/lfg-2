@@ -44,6 +44,8 @@ const POOL := {
 	"sig_seahorse": {"name": "Pair-Bond Houses", "text": "Households built on lifelong pairs: steady, loyal, crowded.", "bonus": {"pop": 0.15, "def": 0.15, "trade": 0.1}, "fn": ["bind", "float"], "min_era": 1, "arch": "seahorse"},
 	"sig_oarfish": {"name": "Deep Prophets", "text": "Visions from the abyss shape a long-sighted people.", "bonus": {"research": 0.3}, "fn": ["sense", "lens"], "min_era": 1, "arch": "oarfish"},
 	"sig_snapper": {"name": "Patient Lure", "text": "The ambusher's patience becomes economic policy.", "bonus": {"wealth": 0.2, "def": 0.2}, "fn": ["trap", "contain"], "min_era": 1, "arch": "snapper"},
+	"sig_coconutcrab": {"name": "Shell Exchange", "text": "Homes are outgrown, passed along and inherited: nobody sleeps unhoused.", "bonus": {"def": 0.2, "pop": 0.15}, "fn": ["armor", "contain"], "min_era": 1, "arch": "coconutcrab"},
+	"sig_cockroach": {"name": "Quorum Rule", "text": "A crowd decides, and a crowd survives almost anything.", "bonus": {"food": 0.2, "research": 0.15}, "fn": ["preserve", "sense"], "min_era": 1, "arch": "cockroach"},
 	"sig_porcupine": {"name": "Quill Wall", "text": "Every border bristles: nobody attacks twice.", "bonus": {"def": 0.35, "atk": 0.1}, "fn": ["armor", "pierce"], "min_era": 1, "arch": "porcupine"}
 }
 
