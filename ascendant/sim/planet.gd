@@ -5,8 +5,8 @@ extends RefCounted
 ## food and population suffer. Peoples can sign clean-works accords (emissions halved for ACCORD_TICKS); signers resent heavy polluters who don't.
 ## Everything is attributable: civ["emit"] is each people's smoothed emissions, shown beside the meter.
 static var enabled := true
-const K_WARM := 0.004         # warming per unit of greenhouse stock (tuned by tools/planet_report.gd)
-const MAX_WARM := 0.3
+const K_WARM := 0.007         # warming per unit of greenhouse stock (tuned by tools/planet_report.gd)
+const MAX_WARM := 0.35
 const GHG_DECAY := 0.9995      # per tick: oceans and forests take some back
 const ACCORD_TICKS := 300
 const ACCORD_COST := 40.0
@@ -25,7 +25,7 @@ static func health(sim: EcoSim) -> float:
 	return clampf(0.4 * cap_ratio + 0.2 * (1.0 - clampf(6.0 * pol / float(n), 0.0, 1.0)) + 0.4 * (1.0 - clampf(sim.warming / MAX_WARM, 0.0, 1.0)), 0.0, 1.0)
 
 static func stress_of(h: float) -> float:
-	return clampf((0.7 - h) / 0.4, 0.0, 1.0)
+	return clampf((0.8 - h) / 0.4, 0.0, 1.0)
 
 ## the toll a failing biosphere takes on a people (added in Society.bonus)
 static func bonus(civ: Dictionary, key: String) -> float:
@@ -48,23 +48,23 @@ static func step(sim: EcoSim) -> void:
 		c["planet_stress"] = s
 		tot += float(c.get("emit", 0.0))
 	# milestones are announced once
-	if h < 0.55 and not sim.planet_flags.has("failing"):
+	if h < 0.65 and not sim.planet_flags.has("failing"):
 		sim.planet_flags["failing"] = sim.tick
 		sim.events.append({"tick": sim.tick, "type": "planet", "text": "The biosphere is failing: harvests shrink everywhere", "sp": -1, "region": 0})
-	elif h > 0.7 and sim.planet_flags.has("failing") and not sim.planet_flags.has("recovered"):
+	elif h > 0.8 and sim.planet_flags.has("failing") and not sim.planet_flags.has("recovered"):
 		sim.planet_flags["recovered"] = sim.tick
 		sim.events.append({"tick": sim.tick, "type": "planet", "text": "The biosphere is recovering", "sp": -1, "region": 0})
 	# AI peoples: advanced states sign accords when the world is clearly suffering; signers resent polluters that do not
 	for c in sim.civs:
 		if c["collapsed"] >= 0 or int(c["era"]) < 3: continue
-		if not accord_active(c, sim.tick) and h < 0.62 and sim.rng.randf() < 0.04 and float(c["wealth"]) > ACCORD_COST + 10.0 and c["id"] != sim.player_civ_hint:
+		if not accord_active(c, sim.tick) and h < 0.75 and sim.rng.randf() < 0.04 and float(c["wealth"]) > ACCORD_COST + 10.0 and c["id"] != sim.player_civ_hint:
 			adopt_accord(sim, c)
 	if tot > 0.0:
 		for c in sim.civs:
 			if c["collapsed"] >= 0 or not accord_active(c, sim.tick): continue
 			for o in sim.civs:
 				if o["collapsed"] >= 0 or o["id"] == c["id"] or accord_active(o, sim.tick): continue
-				if float(o.get("emit", 0.0)) / tot > 0.25 and (c["rel"] as Dictionary).has(o["id"]) and h < 0.7:
+				if float(o.get("emit", 0.0)) / tot > 0.25 and (c["rel"] as Dictionary).has(o["id"]) and h < 0.8:
 					c["rel"][o["id"]] = clampf(float(c["rel"][o["id"]]) - 0.03, -2.0, 2.0)
 
 static func adopt_accord(sim: EcoSim, civ: Dictionary) -> bool:

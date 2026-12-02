@@ -326,11 +326,11 @@ func _draw_oracle(f: Font) -> void:
 	y += 10
 	draw_string(f, pr.position + Vector2(24, y), "The living world (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
 	var hl: float = sim.biosphere
-	var hcol: Color = Settings.good() if hl >= 0.7 else (Color(0.75, 0.55, 0.2) if hl >= 0.55 else Settings.bad())
+	var hcol: Color = Settings.good() if hl >= 0.8 else (Color(0.75, 0.55, 0.2) if hl >= 0.65 else Settings.bad())
 	draw_string(f, pr.position + Vector2(24, y), "Biosphere", HORIZONTAL_ALIGNMENT_LEFT, 120, 13, INK)
 	draw_rect(Rect2(pr.position + Vector2(130, y - 11), Vector2(260, 10)), Color(0, 0, 0, 0.2))
 	draw_rect(Rect2(pr.position + Vector2(130, y - 11), Vector2(260.0 * hl, 10)), hcol)
-	draw_string(f, pr.position + Vector2(400, y), "%d%%   warming +%.2f   %s" % [int(round(100.0 * hl)), sim.warming, ("failing: food and growth suffer" if hl < 0.55 else ("strained" if hl < 0.7 else "healthy"))], HORIZONTAL_ALIGNMENT_LEFT, 340, 13, INK); y += 22
+	draw_string(f, pr.position + Vector2(400, y), "%d%%   warming +%.2f   %s" % [int(round(100.0 * hl)), sim.warming, ("failing: food and growth suffer" if hl < 0.65 else ("strained: food and growth dip" if hl < 0.8 else "healthy"))], HORIZONTAL_ALIGNMENT_LEFT, 340, 13, INK); y += 22
 	var em := Planet.emitters(sim, 4)
 	if not em.is_empty():
 		var parts := []

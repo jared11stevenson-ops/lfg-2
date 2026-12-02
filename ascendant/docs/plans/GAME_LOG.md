@@ -2,6 +2,11 @@
 
 
 
+## Session 39: planet stakes
+Plan: act on session 38's finding (planet too gentle).
+Done: thresholds raised (stress onset 0.8, accords below 0.75), then greenhouse gain 0.004 to 0.007 after the thresholds alone changed nothing; 4-world re-measure: health 0.69-0.81, planet events in 3 of 4 worlds, outcomes unchanged vs planet off. Suite status below. Panel colours/labels updated to the new thresholds.
+Next: E5 gene-culture coevolution, or the aquatic question.
+
 ## Session 38: planet multi-world run
 Plan: 4 worlds x planet on/off to 2600 ticks with outcome stats.
 Done: tools/planet_report.gd now prints live peoples, orbiters, transcended, population, health; results in EXPERIMENTS.md E4. Finding: mild, no measurable outcome effect, no AI accords by 2600; stakes may be too gentle. No game change.
