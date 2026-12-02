@@ -2,6 +2,11 @@
 
 
 
+## Session 48: real-scene soak with the new panels
+Plan: exercise the new panel drawing code (Oracle, People, Diplomacy, Bloodline) with live data in the real play scene, and look at journal volume.
+Done: tools/soak.gd gained `panels=1` (cycles one panel open every 150 frames) and prints journal totals. Run: seed 5, rook, Origins, 64x, 9000 frames, 0 script errors; the sim ran from tick 320 to 614; the player's people reached Industrial age and held 3 doctrines; the player died and respawned once (heir flow ran); 50 journal entries, 0 gene-culture 'breeding toward' lines (the player's people had not built enough pressure in 300 ticks). Per-frame script cost 53-130 ms in that run (headless, slow VM, 64x). Not covered: drawing is not pixel-checked headless; late-game panels (the earlier late-game soak only advanced 3 ticks); a long run to orbit.
+Next: awaiting owner decisions (aquatic awakening; war tuning).
+
 ## Session 47: evidence for the aquatic-awakening question
 Plan: measure what would happen if aquatic kinds could awaken.
 Done: `EcoSim.aquatic_awaken` (off by default) and tools/aquatic_report.gd; with the switch on, 0 aquatic peoples in 4 worlds. Computed the best cognition index each body plan can reach under its caps (table in HANDOVER.md): the neuron budget, not the manipulator, blocks aquatic kinds. No default behaviour changed; suite passes.
