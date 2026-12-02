@@ -41,6 +41,7 @@ Death/heir polish + visible trait evolution (M3), diplomacy/trade as player acti
 | E3 Oracle | O panel: calibrated odds of who reaches orbit first, levers holding your people back; end card shows your odds | tools/oracle_calib.gd + tools/oracle_fit.py (constants in sim/oracle.gd) | cross-validated on 20 worlds; Brier 0.145 vs 0.708 uniform; default Origins worlds only |
 | E4 Planetary state | O panel 'living world': biosphere, warming, biggest emitters; V [7] Clean-works accord; AI accords | `Planet.enabled`; tools/planet_report.gd (3000 ticks takes about 15 min) | built and re-tuned; AI accords appear in 3 of 4 worlds; no measurable effect on the race |
 | E5 Gene-culture | P panel: each norm 'breeds toward' traits; norms nudge the genomes of a people's animals | `Memes.shaping`; tools/gene_culture_controlled.gd | built and unit-tested; paired test detects a small real effect (+0.054 per 700 ticks, t=3.2, n=9); too small to see by eye in one run |
+| E6 Rival personalities | V panel: what each rival seeks, how often it changed course, its last lesson | `Personality.enabled`; tools/personality_report.gd | built; world drifts away from war (28% to 5%); reward needs rebalancing |
 
 V panel actions: [1] trade pact, [2] alliance, [3] gift, [4] embargo, [5] spy, [6] study speech, [7] clean-works accord, [8] cultural exchange. O key opens the Oracle and living-world panel.
 

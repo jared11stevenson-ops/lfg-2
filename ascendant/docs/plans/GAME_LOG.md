@@ -2,6 +2,11 @@
 
 
 
+## Session 44: rival personalities, E6 (EXPERIMENTAL)
+Plan: ambitions learned from outcomes (own result + social learning), V-panel sentence, tests, 4-world on/off measurement.
+Done: sim/personality.gd, hooks, V panel line, tests/test_personality.gd (11 checks), tools/personality_report.gd. First version inert (1 switch); social learning fixed it (2-16 switches per world). Emergent monoculture: military ambition 28% to 5% of live peoples. Found and fixed a V-panel overflow by screenshot. Prior-art search NOT done this session (stated in EXPERIMENTS.md). Suite 6160 pass.
+Next: decide how to keep war alive (reward includes conquest gains, or a floor), and do the prior-art search.
+
 ## Session 43: journal spam fix
 Plan: measure the volume of the new gene-culture journal lines.
 Done: 211-467 lines per world, up to 212 per species: far too many. Now player-only, 100-tick cooldown, capped at 0.3 pressure per trait (at most about 15 lines per 1500 ticks). Test updated (6 checks); suite status below. Not measurable headless after the fix (needs the real play scene).

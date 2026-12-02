@@ -20,6 +20,8 @@ func _initialize():
 	me["lex"] = {}
 	for c in sim.civs:
 		if c["id"] != me["id"]: me["lex"][c["id"]] = 0.12 * float(c["id"] % 4)
+	for c in sim.civs:
+		if c["id"] != me["id"]: c["lesson"] = {"text": "conquest paid off", "tick": 300, "z": 1.0}; c["pers_switches"] = 1; c["ambition"] = "military"
 	me["allies"].append(sim.civs[sim.civs.size() - 1]["id"])
 	ps.show_diplo = true; ps.diplo_msg = "Your scholars learn scent trails: understanding 24% (limit 41%)."
 	for i in 6: await process_frame

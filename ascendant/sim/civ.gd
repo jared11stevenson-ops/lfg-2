@@ -593,6 +593,7 @@ static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 static func interact(sim: EcoSim) -> void:
 	Memes.mutate(sim)
 	if sim.tick % 12 == 0: Planet.step(sim)
+	Personality.step(sim)
 	if sim.tick % 6 == 0: Memes.shape(sim)
 	Oracle.sample(sim)
 	var live := []

@@ -272,8 +272,8 @@ func _draw_diplo_panel(f: Font) -> void:
 		if Diplomacy.has_pact(mine, o, sim.tick): tags.append("pact")
 		if Diplomacy.embargoes_on(o, sim.tick) > 0: tags.append("embargoed")
 		draw_string(f, pr.position + Vector2(590, y), ", ".join(tags), HORIZONTAL_ALIGNMENT_LEFT, 150, 12, col)
-		y += 26.0
-	y = maxf(y, 300.0) + 14.0
+		y += 26.0 if cs.size() <= 5 else 20.0      # long contact lists are packed tighter so the actions below still fit
+	y = y + 12.0      # (was a fixed 300 minimum; the panel now carries tongue, pidgin and personality lines and needs the room)
 	if not cs.is_empty():
 		draw_string(f, pr.position + Vector2(24, y), Tongue.explain(mine, cs[mini(play.diplo_sel, cs.size() - 1)]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, UiKit.RUST); y += 20
 		var sel_o: Dictionary = cs[mini(play.diplo_sel, cs.size() - 1)]
@@ -281,13 +281,15 @@ func _draw_diplo_panel(f: Font) -> void:
 			var gl := []
 			for w in Tongue.glossary(mine, sel_o): gl.append("%s=%s" % [w[0], w[1]])
 			draw_string(f, pr.position + Vector2(24, y), "Pidgin: " + "   ".join(gl), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
+			y += 18
+		draw_string(f, pr.position + Vector2(24, y), sel_o["name"] + ": " + Personality.describe(sel_o), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
 		y += 24
 	draw_string(f, pr.position + Vector2(24, y), "Actions on the chosen people", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 24
 	for k in Diplomacy.ACTIONS.size():
 		var a: Array = Diplomacy.ACTIONS[k]
 		var afford := float(mine["wealth"]) >= float(a[2])
 		draw_string(f, pr.position + Vector2(24, y), "[%d] %s  (%d)" % [k + 1, a[1], int(a[2])], HORIZONTAL_ALIGNMENT_LEFT, 220, 14, INK if afford else INK.lightened(0.5))
-		draw_string(f, pr.position + Vector2(250, y), a[3], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, INK.lightened(0.2)); y += 22
+		draw_string(f, pr.position + Vector2(250, y), a[3], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, INK.lightened(0.2)); y += 20
 	if play.diplo_msg != "":
 		draw_string(f, pr.position + Vector2(24, pr.size.y - 20), play.diplo_msg, HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST)
 
