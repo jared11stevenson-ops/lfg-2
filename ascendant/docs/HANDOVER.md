@@ -33,13 +33,17 @@ Aquatic animals (minnow, pike, jelly, crab, oarfish, sea horse) are alive in nat
 Death/heir polish + visible trait evolution (M3), diplomacy/trade as player actions (M4), species depth (M5), audio (M6), settings/accessibility/perf (M7), Keeper-approved 3D (M8), balance soak (M9).
 
 
-## Experimental systems
-Memetics (E1): norms spread between peoples; see docs/EXPERIMENTS.md. Toggle with `Memes.enabled`; measure with tools/meme_report.gd.
+## Experimental systems (all flagged EXPERIMENTAL in play; design notes, prior art and measurements in docs/EXPERIMENTS.md)
+| System | What the player sees and does | Toggle / tool | Status |
+|---|---|---|---|
+| E1 Memetics | P panel: cultural norms with the recorded cause of each; V [8] Cultural exchange; journal lines | `Memes.enabled`; tools/meme_report.gd | built; effect on orbit timing small (about 2% earlier with norms), not proven |
+| E2 Tongues | V panel: '% grasp' per cross-species people, a sentence on channels and limit, a pidgin glossary; V [6] Study their speech; misunderstanding incidents | tools/two_new_check.gd is unrelated; measure via tools/meme_report.gd | built; no balance effect; words are decorative |
+| E3 Oracle | O panel: calibrated odds of who reaches orbit first, levers holding your people back; end card shows your odds | tools/oracle_calib.gd + tools/oracle_fit.py (constants in sim/oracle.gd) | cross-validated on 20 worlds; Brier 0.145 vs 0.708 uniform; default Origins worlds only |
+| E4 Planetary state | O panel 'living world': biosphere, warming, biggest emitters; V [7] Clean-works accord; AI accords | `Planet.enabled`; tools/planet_report.gd (3000 ticks takes about 15 min) | built and re-tuned; AI accords appear in 3 of 4 worlds; no measurable effect on the race |
+| E5 Gene-culture | P panel: each norm 'breeds toward' traits; norms nudge the genomes of a people's animals | `Memes.shaping`; tools/gene_culture_controlled.gd | built and unit-tested; sim effect suggestive (about +0.07, 1.4 standard errors), not significant |
 
-Tongues (E2): V panel now has 7 actions ([6] Study their speech, [7] Cultural exchange). Each cross-species row shows '% grasp'. See docs/EXPERIMENTS.md.
+V panel actions: [1] trade pact, [2] alliance, [3] gift, [4] embargo, [5] spy, [6] study speech, [7] clean-works accord, [8] cultural exchange. O key opens the Oracle and living-world panel.
 
-Oracle (E3): key O opens calibrated orbit odds and what holds your people back. Refit with tools/oracle_calib.gd (several seeds, output to /tmp/oc_<seed>.txt) and tools/oracle_fit.py; constants live in sim/oracle.gd.
+Species: 26 kinds (Coconut Crab on the new LANDCRAB body plan, Hearth Cockroach added). A new body plan must extend every per-plan table (grep for arrays of 14-15 numbers: COG_CAP, MANIP_CAP, GRIP_CAP, GRIP_ORGAN, BP_NAMES, MASS_BP, BASE_LEN, SPEED_MUL) and Society.BP_FALLBACK.
 
-Species: 26 kinds now (added Coconut Crab on the new LANDCRAB body plan, and Hearth Cockroach). New body plans must extend every per-plan table (grep for arrays of 14 numbers, e.g. COG_CAP, MANIP_CAP, GRIP_CAP, GRIP_ORGAN, BP_NAMES, MASS_BP, BASE_LEN, SPEED_MUL) and Society.BP_FALLBACK.
-
-Planetary state (E4): O panel now has 'The living world' (biosphere, warming, emitters). V panel has 8 actions: [6] Study speech, [7] Clean-works accord, [8] Cultural exchange. Toggle with Planet.enabled; measure with tools/planet_report.gd (run in background; 3000 ticks takes ~15 minutes).
+Working notes for the next session: tools/check.sh does not compile the files in tools/, so run a new tool once before launching a long batch. Long sims: `nohup setsid ... &` then poll inside the same turn; with 4 cores, keep to 4 parallel sims. Open owner question (aquatic awakening) is still unanswered.
