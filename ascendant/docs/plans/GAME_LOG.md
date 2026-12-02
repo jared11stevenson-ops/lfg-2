@@ -2,6 +2,12 @@
 
 
 
+## Session 37: stability and cost check of the experimental systems (no code change)
+Plan: confirm the new per-tick systems (oracle sampling, tongue contact, norm exchange, planet) cost little and that old saves still load.
+Done: loaded a saved late-game world made by OLD code (no memes, lex, planet fields; tick 4100, 9,263 demes) with the new code: loads, runs 100 ticks with no script errors. tools/profile_sim.gd: 399 ms per tick (regions 250, migrate 53, civ 40, interact 14, speciation 31); interact, which holds Tongue/Memes/Planet, is about 3.5% of the tick. The real-scene soak (tools/soak.gd, 3000 frames, same save) ran clean (0 errors) but advanced only 3 sim ticks, so it only shows the scene and HUD cope with a late-game world, not the new systems over time.
+Not measured: frame times in a rendered GPU build (none available here); 64x speed with many peoples; a long real-scene run with the new panels open.
+Next: 10-seed planet run, gene-culture coevolution (E5), or the owner's aquatic-awakening question.
+
 ## Session 36: planetary state, E4 (EXPERIMENTAL)
 Plan: prior-art search; discovered local pollution already existed, so add the global parts: greenhouse stock and warming, biosphere meter, stress on food/pop, accords (AI and player), O-panel section.
 Done: sim/planet.gd, hooks in EcoSim (warming, ghg, biosphere, saved), Civ._effects (emissions attributed, accord halves), Society.bonus, Diplomacy [7] accord (actions renumbered: culture is now [8]), O panel section, tests/test_planet.gd (4 tests), tools/planet_report.gd. Two tuning failures found by measurement (see EXPERIMENTS.md E4). Suite 6013 pass.
