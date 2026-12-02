@@ -636,7 +636,7 @@ static func interact(sim: EcoSim) -> void:
 			# a shared enemy draws peoples together (everyone fears the hegemon)
 			if sim.hegemon >= 0 and sim.hegemon != a["id"] and sim.hegemon != b["id"] and float(a["rel"].get(sim.hegemon, 0.0)) < -0.3 and float(b["rel"].get(sim.hegemon, 0.0)) < -0.3:
 				rel += 0.04
-			Tongue.contact(sim, a, b)
+			rel = Tongue.contact(sim, a, b, rel)
 			Memes.exchange(sim, a, b, rel)
 			a["rel"][b["id"]] = clampf(rel, -2.0, 2.0)
 			var allied: bool = a["allies"].has(b["id"])

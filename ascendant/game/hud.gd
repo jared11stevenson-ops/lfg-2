@@ -273,7 +273,13 @@ func _draw_diplo_panel(f: Font) -> void:
 		y += 26.0
 	y = maxf(y, 300.0) + 14.0
 	if not cs.is_empty():
-		draw_string(f, pr.position + Vector2(24, y), Tongue.explain(mine, cs[mini(play.diplo_sel, cs.size() - 1)]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, UiKit.RUST); y += 28
+		draw_string(f, pr.position + Vector2(24, y), Tongue.explain(mine, cs[mini(play.diplo_sel, cs.size() - 1)]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, UiKit.RUST); y += 20
+		var sel_o: Dictionary = cs[mini(play.diplo_sel, cs.size() - 1)]
+		if sel_o["sp"] != mine["sp"]:
+			var gl := []
+			for w in Tongue.glossary(mine, sel_o): gl.append("%s=%s" % [w[0], w[1]])
+			draw_string(f, pr.position + Vector2(24, y), "Pidgin: " + "   ".join(gl), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
+		y += 24
 	draw_string(f, pr.position + Vector2(24, y), "Actions on the chosen people", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 24
 	for k in Diplomacy.ACTIONS.size():
 		var a: Array = Diplomacy.ACTIONS[k]

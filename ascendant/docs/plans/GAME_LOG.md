@@ -2,6 +2,11 @@
 
 
 
+## Session 31: Tongues part 2
+Plan: misunderstanding incidents and a visible pidgin glossary.
+Done: both; 5 new checks, suite 5840 pass; screenshot looked at; A/B noise-level.
+Next: make words matter (the glossary gating what you can propose), translator doctrine, or E3 planetary state.
+
 ## Session 30: Tongues, E2 (EXPERIMENTAL)
 Plan: prior-art search; sim/tongue.gd (channel from body, overlap matrix, pidgin ceiling); hooks in craft learning and norm copying; V panel grasp tags + explanation; Study action; tests; A/B.
 Done: all of it; suite 5835 pass; diplomacy screenshot looked at (staged values); A/B mean -6 ticks (noise). Actions renumbered: [6] Study speech, [7] Cultural exchange.

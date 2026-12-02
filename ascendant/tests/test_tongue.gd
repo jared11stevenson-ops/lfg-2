@@ -44,3 +44,23 @@ func test_study_action_raises_understanding_until_the_limit() -> void:
 	check(not Tongue.study(sim, a, b)["ok"], "at the limit the action says so")
 	check(not Tongue.study(sim, a, a)["ok"], "no study within a species")
 	check(Tongue.explain(a, b).contains("Shared ground"), "the panel sentence names the shared ground")
+
+func test_incidents_and_glossary() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var p := _pair(sim); var a: Dictionary = p[0]; var b: Dictionary = p[1]
+	a["rel"] = {}; b["rel"] = {}
+	var rel := 0.5
+	for i in 2000:
+		a["lex"] = {b["id"]: 0.0} if i % 1 == 0 else a["lex"]
+		b["lex"] = {a["id"]: 0.0}
+		rel = Tongue.contact(sim, a, b, rel)
+	check(sim.events.any(func(e): return str(e["text"]).begins_with("Misunderstanding")), "poor understanding causes incidents")
+	check(rel < 0.5, "an incident lowers the returned relation")
+	a["lex"] = {b["id"]: 0.9}; b["lex"] = {a["id"]: 0.9}
+	var n0 := sim.events.size()
+	for i in 2000: Tongue.contact(sim, a, b, 0.5)
+	check(sim.events.slice(n0).all(func(e): return not str(e["text"]).begins_with("Misunderstanding")), "good understanding causes none")
+	a["lex"] = {b["id"]: 0.1}
+	var gl := Tongue.glossary(a, b)
+	check(gl[0][1] != "?" and gl[3][1] == "?", "words appear in order as understanding grows")
+	check(Tongue.word(b, "food") == Tongue.word(b, "food"), "words are stable")

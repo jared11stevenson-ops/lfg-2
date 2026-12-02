@@ -44,8 +44,8 @@ static func factor(a: Dictionary, b: Dictionary) -> float:
 	return 0.3 + 0.7 * understanding(a, b)
 
 ## called for every neighbouring pair on each interaction tick
-static func contact(sim: EcoSim, a: Dictionary, b: Dictionary) -> void:
-	if a["sp"] == b["sp"]: return
+static func contact(sim: EcoSim, a: Dictionary, b: Dictionary, rel: float = 0.0) -> float:
+	if a["sp"] == b["sp"]: return rel
 	if not a.has("lex"): a["lex"] = {}
 	if not b.has("lex"): b["lex"] = {}
 	if not a["lex"].has(b["id"]):
@@ -54,6 +54,15 @@ static func contact(sim: EcoSim, a: Dictionary, b: Dictionary) -> void:
 		sim.events.append({"tick": sim.tick, "type": "contact", "text": "First contact: %s (%s) meet %s (%s)" % [a["name"], NAMES[ca], b["name"], NAMES[cb]], "sp": a["sp"], "region": a["home"]})
 		sim.events.append({"tick": sim.tick, "type": "contact", "text": "First contact: %s (%s) meet %s (%s)" % [b["name"], NAMES[cb], a["name"], NAMES[ca]], "sp": b["sp"], "region": b["home"]})
 	_grow(a, b, 1.0); _grow(b, a, 1.0)
+	# poor mutual understanding breeds incidents: a gesture read as a threat, a trail read as a trespass
+	var um := 0.5 * (understanding(a, b) + understanding(b, a))
+	if um < 0.3 and sim.rng.randf() < 0.006 * (1.0 - um / 0.3):
+		a["rel"][b["id"]] = clampf(float(a["rel"].get(b["id"], 0.0)) - 0.2, -2.0, 2.0)
+		b["rel"][a["id"]] = clampf(float(b["rel"].get(a["id"], 0.0)) - 0.2, -2.0, 2.0)
+		rel -= 0.2
+		for pair in [[a, b], [b, a]]:
+			sim.events.append({"tick": sim.tick, "type": "contact", "text": "Misunderstanding: %s read %s's %s as a threat" % [pair[0]["name"], pair[1]["name"], NAMES[channel_of(pair[1])]], "sp": pair[0]["sp"], "region": pair[0]["home"]})
+	return rel
 
 static func _grow(me: Dictionary, other: Dictionary, boost: float) -> void:
 	var u: float = float(me["lex"].get(other["id"], 0.0))
@@ -77,3 +86,20 @@ static func explain(me: Dictionary, other: Dictionary) -> String:
 	if me["sp"] == other["sp"]: return "Same species: you share one tongue."
 	var cm := channel_of(me); var co := channel_of(other)
 	return "They speak by %s, you by %s. Shared ground %d%%. You understand %d%% (limit %d%%)." % [NAMES[co], NAMES[cm], int(100.0 * overlap(cm, co)), int(100.0 * understanding(me, other)), int(100.0 * cap(me, other))]
+
+## the pidgin glossary: concepts become known as understanding grows. Words are built from the other people's channel.
+const CONCEPTS := [["food", 0.08], ["water", 0.2], ["danger", 0.32], ["peace", 0.45], ["trade", 0.6], ["kin", 0.75]]
+const SYL := {
+	"chirp": ["tik", "ree", "kwi", "tsu", "pi"], "scent": ["~m", "~s", "~o", "~l", "~n"], "tremor": ["dum", "thr", "bom", "rr", "tok"],
+	"glow": ["◦", "•", "◌", "◍", "○"], "song": ["lo", "wee", "tra", "oo", "fi"], "sign": ["⌒", "⌐", "∿", "╵", "⊓"]}
+
+static func word(other: Dictionary, concept: String) -> String:
+	var syl: Array = SYL[channel_of(other)]
+	var h: int = hash(str(other["id"]) + concept)
+	var a: int = absi(h) % syl.size(); var b: int = absi(h / 7) % syl.size()
+	return str(syl[a]) + str(syl[b])
+
+static func glossary(me: Dictionary, other: Dictionary) -> Array:
+	var u := understanding(me, other); var out := []
+	for c in CONCEPTS: out.append([c[0], word(other, c[0]) if u >= float(c[1]) else "?"])
+	return out
