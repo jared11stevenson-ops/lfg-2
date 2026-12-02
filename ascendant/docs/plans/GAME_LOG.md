@@ -2,6 +2,12 @@
 
 
 
+## Session 49: first real-scene run to orbit
+Plan: close the long-standing gap 'no run has reached orbit inside the real play scene'.
+Done: tools/soak.gd, seed 9, rook, Seven Peoples mode, 64x, panels cycling every 150 frames. The player's people (rook) reached the Orbital age at tick ~1006 and FIRST TO THE STARS (orbit) fired through the real run_event path at tick 1232 (about 664 s of wall time, frame 19,800) with legacy score 2136 (ages 250, wonders 880, crafts 276, orbit 400, living cultures 30). 0 script errors in about 20,000 frames with Oracle, People, Diplomacy and Bloodline panels opening in turn; per-frame script cost 86-111 ms at 64x in the late phase (headless, slow VM). The soak was stopped after the event.
+Not covered: the rendered end card pixels in this run (the end card was screenshotted separately with staged data), what the player's own Oracle log read on the way (not printed), a run where a rival wins, Origins mode to orbit, real graphics hardware.
+Next: awaiting owner decisions.
+
 ## Session 48: real-scene soak with the new panels
 Plan: exercise the new panel drawing code (Oracle, People, Diplomacy, Bloodline) with live data in the real play scene, and look at journal volume.
 Done: tools/soak.gd gained `panels=1` (cycles one panel open every 150 frames) and prints journal totals. Run: seed 5, rook, Origins, 64x, 9000 frames, 0 script errors; the sim ran from tick 320 to 614; the player's people reached Industrial age and held 3 doctrines; the player died and respawned once (heir flow ran); 50 journal entries, 0 gene-culture 'breeding toward' lines (the player's people had not built enough pressure in 300 ticks). Per-frame script cost 53-130 ms in that run (headless, slow VM, 64x). Not covered: drawing is not pixel-checked headless; late-game panels (the earlier late-game soak only advanced 3 ticks); a long run to orbit.

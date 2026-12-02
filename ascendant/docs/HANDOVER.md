@@ -25,7 +25,7 @@ Aquatic animals (minnow, pike, jelly, crab, oarfish, sea horse) are alive in nat
 
 ## Not verified / known issues
 - No windowed run on real GPU hardware; frame times only measured as script cost headless on a slow VM (about 15 ms average, 20 ms worst simulation slice).
-- No run has yet reached orbit INSIDE THE REAL SCENE (the pure simulation from a tick-1,500 checkpoint now shows a contested space race: first orbit tick 1,664, four peoples in orbit by tick 2,100), so the end card from real play is unseen (only a staged card). Background processes do NOT survive between turns in this environment: run long soaks within a turn.
+- (Update, session 49: one real-scene run did reach orbit and fired the end-card event, Seven Peoples mode, seed 9, tick 1232, see docs/plans/GAME_LOG.md.) Older note: no run had reached orbit INSIDE THE REAL SCENE (the pure simulation from a tick-1,500 checkpoint now shows a contested space race: first orbit tick 1,664, four peoples in orbit by tick 2,100), so the end card from real play is unseen (only a staged card). Background processes do NOT survive between turns in this environment: run long soaks within a turn.
 - 3D models: 0 of 18 approved by the independent Keeper; the game is the 2D painterly version.
 - Wonder art reuses existing structure styles; some societies (jellyfish) build very little.
 - Seven Peoples: the stoat lineage is fragile; very large realms often sit at maximum unrest.
