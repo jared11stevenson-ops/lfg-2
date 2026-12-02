@@ -7,6 +7,16 @@ extends RefCounted
 ## effects: {stat: +/-amount}. gate: "" | "comm" | "wing" | "burrow" | "hand" | "group". rival: meme that cannot coexist.
 
 const MAX_HELD := 6
+static var shaping := true       # gene-culture coevolution on/off (measurement toggle)
+const SHAPE_RATE := 0.003        # trait shift per shaping pass (every 6 ticks): up to ~0.35 over 700 ticks if nature does not push back
+## which traits a norm pushes the bodies and minds of its people toward (+1) or away from (-1): culture as a selection pressure
+const GENES := {
+	"inquiry": {"c_curio": 1, "c_learn": 1}, "taboo_novel": {"c_curio": -1}, "ancestor": {"lifespan": 1, "c_memory": 1},
+	"duel": {"aggr": 1, "strength": 1}, "peace_oath": {"aggr": -1, "social": 1}, "guest_right": {"social": 1, "c_comm": 1},
+	"ledger": {"c_plan": 1, "c_manip": 1}, "song_law": {"c_comm": 1, "hearing": 1}, "deep_hearth": {"burrow": 1},
+	"crowd_feast": {"fertility": 1, "social": 1}, "apprentice": {"c_learn": 1, "c_coop": 1}, "scout_cult": {"speed": 1, "stamina": 1},
+	"fast_days": {"metab": -1, "stamina": 1}, "relic_cult": {"lifespan": 1}, "calendar": {"c_plan": 1, "c_spatial": 1},
+	"tithe": {"c_coop": 1}, "gleaning": {"fertility": 1}}
 const GAIN_SCALE := 0.75      # the pool leaned positive-sum in session 27's A/B (orbit ~3% earlier); gains are trimmed, costs kept
 static var enabled := true
 const POOL := [
@@ -146,3 +156,34 @@ static func why(civ: Dictionary, id: String) -> String:
 	var src: Dictionary = civ.get("meme_src", {}).get(id, {})
 	if src.is_empty(): return "origin unknown"
 	return "%s, tick %d" % [src["how"], int(src["tick"])]
+
+## net pressure on each trait from a people's held norms: {trait: -n..+n}
+static func pressure(civ: Dictionary) -> Dictionary:
+	var out := {}
+	for id in civ.get("memes", []):
+		for t in GENES.get(id, {}):
+			out[t] = int(out.get(t, 0)) + int(GENES[id][t])
+	return out
+
+## gene-culture coevolution: every shaping pass each living people's animals drift a little toward what its norms favour
+static func shape(sim: EcoSim) -> void:
+	if not enabled or not shaping: return
+	for c in sim.civs:
+		if c["collapsed"] >= 0: continue
+		var pr := pressure(c)
+		if pr.is_empty(): continue
+		for r in c["regions"]:
+			for d in sim.pops[r]:
+				if d["civ"] != c["id"]: continue
+				var g: PackedFloat32Array = d["g"]
+				for t in pr:
+					var i: int = Genome.IDX[t]
+					g[i] = clampf(g[i] + SHAPE_RATE * signf(float(pr[t])) * minf(absf(float(pr[t])), 2.0), 0.0, 1.0)
+				Genome.constrain(g, int(sim.species[d["sp"]]["bp"]))
+
+## "curiosity+, aggression-" for the panel
+static func pressure_text(id: String) -> String:
+	var parts := []
+	for t in GENES.get(id, {}):
+		parts.append("%s%s" % [str(t).trim_prefix("c_"), "+" if int(GENES[id][t]) > 0 else "-"])
+	return ", ".join(parts)

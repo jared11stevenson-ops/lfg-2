@@ -2,6 +2,11 @@
 
 
 
+## Session 40: gene-culture coevolution, E5 (EXPERIMENTAL)
+Plan: prior-art search; norms as selection pressure on genomes (Memes.GENES, Memes.shape); panel line; unit tests; controlled measurement.
+Done: all of it. Measurement lesson: the first observational comparison was confounded; a controlled one at rate 0.0012 showed nothing; at 0.003 the direction is right (about +0.07, 1.4 standard errors) but not significant. A tool parse error (untyped var) cost a 30-minute batch: run a tool once before launching a batch (tools/check.sh does not catch it). Suite 6143 pass.
+Next: paired design; player-only stronger pressure; journal line on trait shifts.
+
 ## Session 39: planet stakes
 Plan: act on session 38's finding (planet too gentle).
 Done: thresholds raised (stress onset 0.8, accords below 0.75), then greenhouse gain 0.004 to 0.007 after the thresholds alone changed nothing; 4-world re-measure: health 0.69-0.81, planet events in 3 of 4 worlds, outcomes unchanged vs planet off. Suite status below. Panel colours/labels updated to the new thresholds.

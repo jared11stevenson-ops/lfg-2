@@ -213,7 +213,8 @@ func _draw_people_panel(f: Font) -> void:
 			var fx := []
 			for k in mi["fx"]: var xv: float = float(mi["fx"][k]); fx.append("%s %+d%%" % [k, int(round(xv * (Memes.GAIN_SCALE if xv > 0.0 else 1.0) * 100.0))])
 			draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [mi["name"], ", ".join(fx)], HORIZONTAL_ALIGNMENT_LEFT, 380, 13, INK)
-			draw_string(f, pr.position + Vector2(410, y), Memes.why(mine, id), HORIZONTAL_ALIGNMENT_LEFT, 330, 12, INK.lightened(0.3)); y += 19
+			draw_string(f, pr.position + Vector2(410, y), Memes.why(mine, id), HORIZONTAL_ALIGNMENT_LEFT, 330, 12, INK.lightened(0.3)); y += 16
+			if Memes.GENES.has(id): draw_string(f, pr.position + Vector2(40, y), "breeds toward: " + Memes.pressure_text(id), HORIZONTAL_ALIGNMENT_LEFT, 600, 11, INK.lightened(0.4)); y += 15
 	# wonder race
 	y += 8
 	draw_string(f, pr.position + Vector2(24, y), "The race for wonders", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
