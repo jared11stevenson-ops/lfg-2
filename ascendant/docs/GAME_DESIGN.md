@@ -56,6 +56,7 @@ Win routes (each shown on the HUD as a checklist): **Orbit first**, **Transcend*
 | M8 | 3D: Keeper-approved models in play, camera, lineup evidence | todo (0/18 approved) |
 | X1 | EXPERIMENT: memetics (cultural DNA), see docs/EXPERIMENTS.md | replicators, spread, conquest, schism drift, exchange action, journal DONE; causal 'why' view and rebalance todo |
 | X2 | EXPERIMENT: tongues (channel-shaped language, pidgin ceilings, Study action), see docs/EXPERIMENTS.md | core done: channels, grasp, Study, V panel; incidents and visible pidgin todo |
+| X3 | EXPERIMENT: the Oracle (O panel: calibrated orbit odds + levers), see docs/EXPERIMENTS.md | built and cross-validated on 12 seeds; needs more seeds, uncertainty band, end-card use |
 | M9 | Balance + soak across 20 seeds; final QA; handover | started: tools/balance_report.gd; 4 seeds measured; found only fliers/weavers (4 of 24 kinds) reaching orbit, partial fixes landed (population floor, catch-up, institutional discount, rank slack), non-fliers still rare; need many-seed per-kind fairness harness |
 
 ## 7. Rules of work

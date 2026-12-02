@@ -47,6 +47,7 @@ var speed_idx := 0
 var _offer_seen := -1
 var _prev_speed := -1          # speed to restore once a doctrine choice has been made
 var show_journal := false       # J
+var show_oracle := false        # O
 var journal: Array = []         # [{tick, text, scope}] scope: me / world / life
 var journal_scroll := 0
 var journal_scope := "me"
@@ -506,9 +507,10 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 func do_action(act: String) -> void:
 	match act:
 		"help": show_help = not show_help
-		"journal": show_journal = not show_journal; show_people = false; show_diplo = false; show_blood = false; journal_scroll = 0; note_action("journal")
-		"diplomacy": show_diplo = not show_diplo; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
-		"bloodline": show_blood = not show_blood; show_people = false; show_diplo = false; note_action("bloodline")
+		"journal": show_journal = not show_journal; show_oracle = false; show_people = false; show_diplo = false; show_blood = false; journal_scroll = 0; note_action("journal")
+		"diplomacy": show_diplo = not show_diplo; show_oracle = false; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
+		"oracle": show_oracle = not show_oracle; show_people = false; show_diplo = false; show_blood = false; show_journal = false; note_action("oracle")
+		"bloodline": show_blood = not show_blood; show_oracle = false; show_people = false; show_diplo = false; note_action("bloodline")
 		"ability":
 			if player.use_ability(): sfx.play("swing", 0.6, 0.7); note_action("ability")
 		"mate_next": mate_pick += 1
@@ -516,7 +518,7 @@ func do_action(act: String) -> void:
 		"search": note_action("ruin"); search_ruin(player)
 		"mate": note_action("mate"); try_mate(player)
 		"observer": observer = not observer
-		"people": show_people = not show_people; show_diplo = false; show_blood = false; show_journal = false; note_action("people")
+		"people": show_people = not show_people; show_oracle = false; show_diplo = false; show_blood = false; show_journal = false; note_action("people")
 		"faster": change_speed(1)
 		"slower": change_speed(-1)
 		"craft": note_action("craft"); _toggle_craft("craft")

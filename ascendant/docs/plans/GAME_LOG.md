@@ -2,6 +2,11 @@
 
 
 
+## Session 32: the Oracle, E3 (EXPERIMENTAL)
+Plan: prior-art search; sim/oracle.gd (rate + ETA + gates -> softmax odds); O panel with levers; calibration harness on 12 worlds; honest fit.
+Done: all of it. First fit overfit (overconfident on held-out seeds), so re-fit with leave-one-seed-out: Brier 0.18 vs 0.70 uniform, top pick 69/79. Suite 5851 pass. Screenshot looked at (staged values).
+Next: 30+ seed re-fit, uncertainty band, oracle on the end card; or E4 planetary state.
+
 ## Session 31: Tongues part 2
 Plan: misunderstanding incidents and a visible pidgin glossary.
 Done: both; 5 new checks, suite 5840 pass; screenshot looked at; A/B noise-level.

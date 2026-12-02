@@ -154,12 +154,13 @@ func _draw() -> void:
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
 	if not play.death_card.is_empty(): _draw_death_card(f)
 	elif play.show_help: _draw_help(f)
+	elif play.show_oracle: _draw_oracle(f)
 	elif play.show_people: _draw_people_panel(f)
 	elif play.show_diplo: _draw_diplo_panel(f)
 	elif play.show_journal: _draw_journal(f)
 	elif play.show_blood: _draw_blood_panel(f)
 	elif play.player_sp >= 0 and not play.backdrop:
-		draw_string(f, Vector2(size.x - 250, size.y - 18), "B bloodline   J journal   F1 help", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
+		draw_string(f, Vector2(size.x - 290, size.y - 18), "B bloodline  J journal  O oracle  F1 help", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 		draw_string(f, Vector2(size.x - 250, size.y - 36), "P people   V diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not play.backdrop:
 		draw_string(f, Vector2(size.x - 250, size.y - 54), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
@@ -289,6 +290,39 @@ func _draw_diplo_panel(f: Font) -> void:
 	if play.diplo_msg != "":
 		draw_string(f, pr.position + Vector2(24, pr.size.y - 20), play.diplo_msg, HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST)
 
+
+## O: the oracle: calibrated odds of who reaches orbit first, and what holds your own people back.
+func _draw_oracle(f: Font) -> void:
+	var sim: EcoSim = play.sim
+	var mine := Doctrine.players_civ(sim, play.player_sp)
+	var pr := Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
+	_panel(pr, 0.97)
+	draw_string(f, pr.position + Vector2(24, 44), "The Oracle (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
+	draw_string(f, pr.position + Vector2(24, 66), "Odds that each people is first to orbit, from its research pace, programme still to run and gates. O close", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	var rows := Oracle.forecast(sim)
+	if rows.is_empty():
+		draw_string(f, pr.position + Vector2(24, 110), "The race is over: someone has reached orbit." if sim.space_first >= 0 else "No people is in the race yet (Settled age and up).", HORIZONTAL_ALIGNMENT_LEFT, 700, 16, INK)
+		return
+	var y := 104.0
+	for i in mini(rows.size(), 8):
+		var r: Dictionary = rows[i]
+		var you: bool = not mine.is_empty() and int(r["id"]) == int(mine["id"])
+		if you: draw_rect(Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 24)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
+		draw_string(f, pr.position + Vector2(24, y), "%s%s" % [r["name"], "  (YOU)" if you else ""], HORIZONTAL_ALIGNMENT_LEFT, 300, 14, INK)
+		draw_rect(Rect2(pr.position + Vector2(340, y - 11), Vector2(260, 10)), Color(0, 0, 0, 0.2))
+		draw_rect(Rect2(pr.position + Vector2(340, y - 11), Vector2(260.0 * float(r["p"]), 10)), Settings.good() if you else ERA_BAR)
+		draw_string(f, pr.position + Vector2(610, y), "%d%%   ~%d ticks" % [int(round(100.0 * float(r["p"]))), int(r["eta"])], HORIZONTAL_ALIGNMENT_LEFT, 140, 13, INK)
+		y += 26
+	y += 14
+	if mine.is_empty():
+		draw_string(f, pr.position + Vector2(24, y), "Your species has no people yet.", HORIZONTAL_ALIGNMENT_LEFT, 700, 14, INK)
+	else:
+		draw_string(f, pr.position + Vector2(24, y), "What holds your people back", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 24
+		for l in Oracle.levers(sim, mine):
+			draw_string(f, pr.position + Vector2(24, y), "• " + str(l), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 20
+	draw_string(f, pr.position + Vector2(24, pr.size.y - 20), "A forecast, not a promise: odds come from a fitted model and the world can still surprise it.", HORIZONTAL_ALIGNMENT_LEFT, 712, 12, INK.lightened(0.3))
 
 ## B: your bloodline's traits against the founder's, and a breeding focus you can steer.
 func _draw_blood_panel(f: Font) -> void:

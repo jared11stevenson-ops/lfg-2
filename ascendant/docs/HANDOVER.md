@@ -37,3 +37,5 @@ Death/heir polish + visible trait evolution (M3), diplomacy/trade as player acti
 Memetics (E1): norms spread between peoples; see docs/EXPERIMENTS.md. Toggle with `Memes.enabled`; measure with tools/meme_report.gd.
 
 Tongues (E2): V panel now has 7 actions ([6] Study their speech, [7] Cultural exchange). Each cross-species row shows '% grasp'. See docs/EXPERIMENTS.md.
+
+Oracle (E3): key O opens calibrated orbit odds and what holds your people back. Refit with tools/oracle_calib.gd (several seeds, output to /tmp/oc_<seed>.txt) and tools/oracle_fit.py; constants live in sim/oracle.gd.

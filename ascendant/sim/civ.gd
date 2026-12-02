@@ -588,6 +588,7 @@ static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 ## Knowledge and conflict between neighbouring civilizations.
 static func interact(sim: EcoSim) -> void:
 	Memes.mutate(sim)
+	Oracle.sample(sim)
 	var live := []
 	for c in sim.civs:
 		if c["collapsed"] < 0: live.append(c)
