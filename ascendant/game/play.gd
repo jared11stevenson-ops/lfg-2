@@ -780,7 +780,7 @@ func _diplo_key(code: int) -> bool:
 	match code:
 		KEY_UP: diplo_sel = maxi(diplo_sel - 1, 0); return true
 		KEY_DOWN: diplo_sel = mini(diplo_sel + 1, maxi(cs.size() - 1, 0)); return true
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:
 			if cs.is_empty(): return true
 			var act: Array = Diplomacy.ACTIONS[code - KEY_1]
 			var res := Diplomacy.act(sim, mine, cs[mini(diplo_sel, cs.size() - 1)], act[0])

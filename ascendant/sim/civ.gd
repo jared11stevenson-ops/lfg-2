@@ -620,7 +620,7 @@ static func interact(sim: EcoSim) -> void:
 			# trade: complementary knowledge or materials drifts relations up and spreads techniques
 			var gain := false
 			for fn in b["know"]:
-				if not a["know"].has(fn) and sim.rng.randf() < (0.03 + 0.02 * a["g"][Genome.I_C_COMM]) * Society.bonus(a, "trade"):
+				if not a["know"].has(fn) and sim.rng.randf() < (0.03 + 0.02 * a["g"][Genome.I_C_COMM]) * Society.bonus(a, "trade") * Tongue.factor(a, b):
 					# learning requires a body that can use the technique
 					if Invention.evaluate(fn, b["know"][fn]["design"], a["g"])["ok"]:
 						a["know"][fn] = b["know"][fn].duplicate(); a["know"][fn]["learned_from"] = b["name"]
@@ -636,6 +636,7 @@ static func interact(sim: EcoSim) -> void:
 			# a shared enemy draws peoples together (everyone fears the hegemon)
 			if sim.hegemon >= 0 and sim.hegemon != a["id"] and sim.hegemon != b["id"] and float(a["rel"].get(sim.hegemon, 0.0)) < -0.3 and float(b["rel"].get(sim.hegemon, 0.0)) < -0.3:
 				rel += 0.04
+			Tongue.contact(sim, a, b)
 			Memes.exchange(sim, a, b, rel)
 			a["rel"][b["id"]] = clampf(rel, -2.0, 2.0)
 			var allied: bool = a["allies"].has(b["id"])

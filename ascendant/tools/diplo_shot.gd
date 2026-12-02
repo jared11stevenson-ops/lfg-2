@@ -17,8 +17,11 @@ func _initialize():
 			if d["sp"] != me["sp"] and d["civ"] < 0 and d["n"] > 30 and n < 4:
 				var o := Civ.found(sim, d, r); o["era"] = 1 + n; n += 1
 				me["rel"][o["id"]] = [0.9, -0.6, 0.1, 1.4][n - 1]
+	me["lex"] = {}
+	for c in sim.civs:
+		if c["id"] != me["id"]: me["lex"][c["id"]] = 0.12 * float(c["id"] % 4)
 	me["allies"].append(sim.civs[sim.civs.size() - 1]["id"])
-	ps.show_diplo = true; ps.diplo_msg = "Your agents bring home the Bone digger."
+	ps.show_diplo = true; ps.diplo_msg = "Your scholars learn scent trails: understanding 24% (limit 41%)."
 	for i in 6: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("res://captures/diplomacy.png")
 	print("contacts=", Diplomacy.contacts(sim, me).size())

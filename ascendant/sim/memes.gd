@@ -102,7 +102,7 @@ static func _copy(sim: EcoSim, to: Dictionary, src: Dictionary, rel: float) -> v
 	if have.has(id): return
 	var p := 0.012 + 0.02 * clampf(rel, 0.0, 1.0)
 	p *= clampf(_prestige(src) / maxf(_prestige(to), 0.3), 0.4, 2.0)
-	if to["bp"] != src["bp"]: p *= 0.5
+	p *= Tongue.factor(to, src)
 	if sim.rng.randf() < p: _add(sim, to, id, "learned from " + src["name"])
 
 static func summary(civ: Dictionary) -> String:
@@ -131,7 +131,7 @@ static func exchange_action(sim: EcoSim, me: Dictionary, other: Dictionary, rel:
 	for id in other.get("memes", []):
 		if not held(me).has(id) and can_carry(me, POOL[index_of(id)]): take.append(id)
 	if take.is_empty(): return {"ok": false, "text": "They hold no norm your people could carry."}
-	var p := clampf(0.35 + 0.4 * rel, 0.1, 0.9) * (0.6 if me["bp"] != other["bp"] else 1.0)
+	var p := clampf(0.35 + 0.4 * rel, 0.1, 0.9) * Tongue.factor(me, other)
 	if sim.rng.randf() > p: return {"ok": false, "text": "Their elders refuse to share their ways."}
 	var pick: String = take[sim.rng.randi() % take.size()]
 	_add(sim, me, pick, "cultural exchange with " + other["name"])

@@ -2,6 +2,11 @@
 
 
 
+## Session 30: Tongues, E2 (EXPERIMENTAL)
+Plan: prior-art search; sim/tongue.gd (channel from body, overlap matrix, pidgin ceiling); hooks in craft learning and norm copying; V panel grasp tags + explanation; Study action; tests; A/B.
+Done: all of it; suite 5835 pass; diplomacy screenshot looked at (staged values); A/B mean -6 ticks (noise). Actions renumbered: [6] Study speech, [7] Cultural exchange.
+Next: misunderstanding incidents, visible pidgin, translator doctrine.
+
 ## Session 29: memetics re-measure
 Plan: re-run the A/B after the x0.75 trim (4 seeds, norms-on side only).
 Done: mean first-Era-5 shift fell from -55 to -18 ticks on seeds 21-24; recorded in EXPERIMENTS.md with caveats. No code change.

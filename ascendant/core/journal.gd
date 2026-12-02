@@ -1,7 +1,7 @@
 class_name Journal
 extends RefCounted
 ## The player's journal: the story so far, from the player's own people and from the wider world.
-const MINE_TYPES := ["civ", "era", "wonder", "doctrine", "space", "crisis", "tech", "alliance", "vendor", "conquest", "collapse", "famine", "war", "schism", "trade", "invention", "domestication", "theft", "dawn", "meme"]
+const MINE_TYPES := ["civ", "era", "wonder", "doctrine", "space", "crisis", "tech", "alliance", "vendor", "conquest", "collapse", "famine", "war", "schism", "trade", "invention", "domestication", "theft", "dawn", "meme", "contact"]
 const WORLD_TYPES := ["space", "hegemony", "wonder", "extinction", "speciation"]
 const CAP := 500
 

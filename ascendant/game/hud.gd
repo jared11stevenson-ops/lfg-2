@@ -246,7 +246,7 @@ func _draw_diplo_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, 50), "Your species has no people yet, so there is nobody to speak for.", HORIZONTAL_ALIGNMENT_LEFT, 700, 18, INK)
 		return
 	draw_string(f, pr.position + Vector2(24, 44), "Diplomacy: %s" % mine["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
-	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · up/down choose a people · 1-6 act · V close" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · up/down choose a people · 1-7 act · V close" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
 	var cs := Diplomacy.contacts(sim, mine)
 	if cs.is_empty():
 		draw_string(f, pr.position + Vector2(24, 110), "You have met no other people yet. Neighbours appear as borders meet.", HORIZONTAL_ALIGNMENT_LEFT, 700, 15, INK)
@@ -263,6 +263,7 @@ func _draw_diplo_panel(f: Font) -> void:
 		draw_rect(Rect2(pr.position + Vector2(480, y - 11), Vector2(100, 10)), Color(0, 0, 0, 0.2))
 		draw_rect(Rect2(pr.position + Vector2(480 + 50 + minf(rel, 0.0) * 25.0, y - 11), Vector2(absf(rel) * 25.0, 10)), col)
 		var tags: Array = []
+		if o["sp"] != mine["sp"]: tags.append("%d%% grasp" % int(100.0 * Tongue.understanding(mine, o)))
 		if rel > 0.25: tags.append("friendly")
 		elif rel < -0.25: tags.append("hostile")
 		if (mine["allies"] as Array).has(o["id"]): tags.append("ally")
@@ -271,6 +272,8 @@ func _draw_diplo_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(590, y), ", ".join(tags), HORIZONTAL_ALIGNMENT_LEFT, 150, 12, col)
 		y += 26.0
 	y = maxf(y, 300.0) + 14.0
+	if not cs.is_empty():
+		draw_string(f, pr.position + Vector2(24, y), Tongue.explain(mine, cs[mini(play.diplo_sel, cs.size() - 1)]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, UiKit.RUST); y += 28
 	draw_string(f, pr.position + Vector2(24, y), "Actions on the chosen people", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 24
 	for k in Diplomacy.ACTIONS.size():
 		var a: Array = Diplomacy.ACTIONS[k]
