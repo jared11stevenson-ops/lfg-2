@@ -45,3 +45,8 @@ func test_sampling_tracks_rate() -> void:
 	sim.tick += 60; c["xp"] = float(c["xp"]) + 30.0
 	Oracle.sample(sim)
 	check(float(c["orc"]["rate"]) > 0.4, "rate follows xp gain")
+
+func test_summary_line_for_the_end_card() -> void:
+	check(Oracle.summary([]) == "", "no log, no line")
+	var line := Oracle.summary([[500, 0.1], [600, 0.45], [700, 0.3]])
+	check(line.contains("30%") and line.contains("tick 700") and line.contains("peak 45%") and line.contains("tick 600"), "last and peak are reported: " + line)

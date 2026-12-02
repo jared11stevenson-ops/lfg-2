@@ -39,4 +39,6 @@ func _draw() -> void:
 		draw_string(f, Vector2(pr.position.x + 220, y), str(k), HORIZONTAL_ALIGNMENT_LEFT, 300, 16, UiKit.INK)
 		draw_string(f, Vector2(pr.position.x + 520, y), "+%d" % int(parts[k]), HORIZONTAL_ALIGNMENT_RIGHT, 100, 16, UiKit.INK)
 		y += 22.0
+	if str(score.get("oracle", "")) != "":
+		draw_string(f, Vector2(pr.position.x + 40, y + 14), str(score["oracle"]), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x - 80, 15, UiKit.INK.lightened(0.15))
 	for b in btns: UiKit.draw_btn(self, b, 0.0)

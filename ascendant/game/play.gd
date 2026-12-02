@@ -39,6 +39,7 @@ var props: PropLayer
 var structs: StructureLayer
 signal run_event(result: Dictionary, score: Dictionary)
 var run_seen: Dictionary = {}
+var oracle_log: Array = []      # [tick, your odds of reaching orbit first], one sample per 100 ticks
 var run_t := 0.0
 var danger := 0.0
 var danger_t := 0.0
@@ -243,11 +244,17 @@ func _process(dt: float) -> void:
 			var mc := Doctrine.players_civ(sim, player_sp)
 			auto_slow_for_offer(mc)
 			restore_speed_after_offer(mc)
+			if not mc.is_empty() and (oracle_log.is_empty() or sim.tick - int(oracle_log[oracle_log.size() - 1][0]) >= 100):
+				for r in Oracle.forecast(sim):
+					if int(r["id"]) == int(mc["id"]): oracle_log.append([sim.tick, float(r["p"])]); break
+				if oracle_log.size() > 80: oracle_log = oracle_log.slice(oracle_log.size() - 80)
 			var res := Legacy.check_end(sim, player_sp, run_seen)
 			if not res.is_empty() and sfx: _stinger("orbit" if res["victory"] else "defeat", 1.0)
 			if not res.is_empty():
 				chronicle.append(str(res["title"]).capitalize() + ": " + str(res["text"]))
-				run_event.emit(res, Legacy.score(sim, player_sp, generation))
+				var sc := Legacy.score(sim, player_sp, generation)
+				sc["oracle"] = Oracle.summary(oracle_log)
+				run_event.emit(res, sc)
 	if sfx and is_instance_valid(player):
 		var wet := 1.0 if world.is_water(player.position) else 0.0
 		sfx.set_beds(0.35, 0.1 + 0.4 * wet)
@@ -747,7 +754,7 @@ func load_game(d: Dictionary) -> void:
 	rep = d.get("rep", {}); searched = d.get("searched", {}); known = d.get("known", {})
 	# everything the player has built up besides the world: the story, the bloodline's founder genome and breeding focus, tutorial progress, announced run events, speed
 	journal = d.get("journal", []); lineage_base = d.get("lineage_base", PackedFloat32Array()); breed_focus = d.get("breed_focus", "")
-	speed_idx = clampi(int(d.get("speed_idx", 0)), 0, SPEEDS.size() - 1); acted = d.get("acted", {}); hints_done = d.get("hints_done", {}); run_seen = d.get("run_seen", {}); play_seconds = float(d.get("play_seconds", 0.0))
+	speed_idx = clampi(int(d.get("speed_idx", 0)), 0, SPEEDS.size() - 1); acted = d.get("acted", {}); hints_done = d.get("hints_done", {}); run_seen = d.get("run_seen", {}); oracle_log = d.get("oracle_log", []); play_seconds = float(d.get("play_seconds", 0.0))
 	for idict in d["items"]: items.append(Item.from_dict(idict))
 	for k in d["kin"]:
 		var c := Critter.new()

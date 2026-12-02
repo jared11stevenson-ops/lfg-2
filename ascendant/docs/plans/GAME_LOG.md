@@ -2,6 +2,11 @@
 
 
 
+## Session 34: Oracle on the end card
+Plan: log the player's odds and show them when the run ends.
+Done: oracle_log in play.gd (every 100 ticks, saved), Oracle.summary, end card line; 2 new checks; screenshot looked at (staged values). Suite status below.
+Next: 30+ seed oracle refit, uncertainty band; or E4 planetary state; or the owner's pending aquatic-awakening question.
+
 ## Session 33: two new kinds (owner request): coconut crab and cockroach
 Plan: add both as full playable peoples: archetype, society profile, signature doctrine, art.
 Done: new body plan LANDCRAB (appended to the BP enum so old saves stay valid; per-plan tables extended: caps, mass, length, speed, grip organ, names; land habitat; reuses the crab art and 3D builder). Coconut Crab: armoured solitary scavenger, strong claws, climbs, long-lived; society 'hold/armoured', ladder from borrowed-shell homes to crushing works, signature doctrine Shell Exchange. Hearth Cockroach: insect with a broad flat body (new phenotype 'flat' from girth; art draws a roach oval with long antennae), colony-living, conflict-avoiding, food/pop strong, research weak; signature doctrine Quorum Rule. A latent test bug (civ without 'collapsed') surfaced because the extra founders shifted the random sequence; fixed in tests/test_eras.gd.

@@ -62,3 +62,10 @@ static func levers(sim: EcoSim, c: Dictionary) -> Array:
 	if rate < 0.2: out.append("Research is slow (%.2f per tick). Inventions, scholar doctrines, trade and kin raise it." % rate)
 	if out.is_empty(): out.append("Nothing blocks you; only pace decides it.")
 	return out
+
+## one line for the end card from the log of [tick, odds] samples taken during the run
+static func summary(log: Array) -> String:
+	if log.is_empty(): return ""
+	var last: Array = log[log.size() - 1]; var peak: Array = log[0]
+	for e in log: if float(e[1]) > float(peak[1]): peak = e
+	return "The Oracle gave your people %d%% at tick %d (peak %d%% at tick %d)." % [int(round(100.0 * float(last[1]))), int(last[0]), int(round(100.0 * float(peak[1]))), int(peak[0])]

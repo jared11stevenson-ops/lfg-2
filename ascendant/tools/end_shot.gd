@@ -14,6 +14,7 @@ func _initialize():
 	var es := EndScreen.new()
 	var sc := Legacy.score(ps.sim, ps.player_sp, ps.generation)
 	sc["parts"]["Ages climbed"] = 200; sc["parts"]["Wonders raised"] = 240; sc["parts"]["Reached orbit"] = 400; sc["total"] = 840
+	sc["oracle"] = Oracle.summary([[500, 0.08], [700, 0.31], [900, 0.52], [1100, 0.44]])
 	es.setup({"victory": true, "title": "FIRST TO THE STARS", "text": "Kell Weave are the first of all peoples to reach orbit."}, sc)
 	layer.add_child(es)
 	for i in 6: await process_frame
