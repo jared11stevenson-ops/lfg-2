@@ -21,7 +21,7 @@ func test_pressure_adds_and_cancels() -> void:
 	var p := Memes.pressure(c)
 	check(int(p.get("aggr", 0)) == 0, "rival norms cancel on a shared trait")
 	check(int(p.get("social", 0)) == 1 and int(p.get("strength", 0)) == 1, "other traits still pushed")
-	check(Memes.pressure_text("inquiry").contains("curio+"), "panel text names the trait")
+	check(Memes.pressure_text("inquiry").contains("curiosity+"), "panel text names the trait")
 
 func test_shape_moves_traits_in_the_norm_direction_within_bounds() -> void:
 	var s := _setup_civ(); var sim: EcoSim = s[0]; var civ: Dictionary = s[1]; var d: Dictionary = s[2]
@@ -42,3 +42,14 @@ func test_shape_is_off_when_disabled() -> void:
 	for i in 50: Memes.shape(sim)
 	Memes.shaping = true
 	check(d["g"][Genome.I_AGGR] == before, "no drift while shaping is off")
+
+func test_journal_line_when_customs_have_pushed_a_trait_far_enough() -> void:
+	var s := _setup_civ(); var sim: EcoSim = s[0]; var civ: Dictionary = s[1]
+	civ["memes"] = ["inquiry"]; civ["gc_pushed"] = {}
+	var n0 := sim.events.size()
+	for i in 80: Memes.shape(sim)       # 80 passes x 0.003 = 0.24 pushed: two milestones per trait
+	var lines := sim.events.slice(n0).filter(func(e): return e["type"] == "meme" and str(e["text"]).contains("breeding toward"))
+	check(lines.size() >= 2, "customs announce themselves at milestones (%d lines)" % lines.size())
+	check(str(lines[0]["text"]).contains("Open Inquiry") and (str(lines[0]["text"]).contains("curiosity") or str(lines[0]["text"]).contains("learning")), "the line names the norm and the trait")
+	check(Memes.pressure_text("inquiry").contains("curiosity+"), "panel text uses the plain word")
+	check(is_equal_approx(float(civ["gc_pushed"]["c_curio"]), 80.0 * Memes.SHAPE_RATE), "cumulative pressure is tracked")

@@ -2,6 +2,12 @@
 
 
 
+## Session 42: gene-culture made visible
+Plan: journal lines at pressure milestones; plain trait words in the panel.
+Done: gc_pushed per people, milestone events (type meme, so they reach the journal), TRAIT_WORDS, test; suite 6147 pass; screenshot looked at.
+Open: possible journal spam; the line reports pressure applied, not achieved shift.
+Next: E6 emergent rival personalities, or check journal volume in a real run.
+
 ## Session 41: gene-culture paired test
 Plan: replace the confounded comparison with a paired design (shaping off until tick 600 in both arms).
 Done: 8 seeds x 2 arms; 9 matched peoples; mean +0.054 (SE 0.017, t 3.2, 8 of 9 positive): the effect is real but small. Caveats in EXPERIMENTS.md E5 (survivorship, same-seed pairs, mixed traits). No game change.

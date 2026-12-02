@@ -157,6 +157,14 @@ static func why(civ: Dictionary, id: String) -> String:
 	if src.is_empty(): return "origin unknown"
 	return "%s, tick %d" % [src["how"], int(src["tick"])]
 
+const TRAIT_WORDS := {"c_curio": "curiosity", "c_learn": "learning", "c_comm": "communication", "c_plan": "planning", "c_manip": "dexterity", "c_coop": "cooperation",
+	"c_memory": "memory", "c_spatial": "spatial sense", "aggr": "aggression", "social": "sociability", "burrow": "burrowing", "lifespan": "longevity",
+	"metab": "metabolism", "strength": "strength", "speed": "speed", "stamina": "stamina", "fertility": "fertility", "hearing": "hearing"}
+const MILESTONE := 0.1           # journal line each time a people's customs have pushed a trait this far (cumulative, in trait units)
+
+static func word_of(t: String) -> String:
+	return str(TRAIT_WORDS.get(t, str(t)))
+
 ## net pressure on each trait from a people's held norms: {trait: -n..+n}
 static func pressure(civ: Dictionary) -> Dictionary:
 	var out := {}
@@ -172,6 +180,16 @@ static func shape(sim: EcoSim) -> void:
 		if c["collapsed"] >= 0: continue
 		var pr := pressure(c)
 		if pr.is_empty(): continue
+		if not c.has("gc_pushed"): c["gc_pushed"] = {}
+		for t in pr:      # cumulative pressure this people's customs have applied, and a journal line at each milestone
+			var before: float = float(c["gc_pushed"].get(t, 0.0))
+			var after: float = before + SHAPE_RATE * signf(float(pr[t])) * minf(absf(float(pr[t])), 2.0)
+			c["gc_pushed"][t] = after
+			if int(floor(absf(after) / MILESTONE)) > int(floor(absf(before) / MILESTONE)):
+				var who := ""
+				for id in c.get("memes", []):
+					if GENES.get(id, {}).has(t) and signf(float(GENES[id][t])) == signf(float(pr[t])): who = POOL[index_of(id)]["name"]; break
+				sim.events.append({"tick": sim.tick, "type": "meme", "text": "%s's customs are breeding toward %s %s (%s)" % [c["name"], "higher" if float(pr[t]) > 0.0 else "lower", word_of(t), who], "sp": c["sp"], "region": c["home"]})
 		for r in c["regions"]:
 			for d in sim.pops[r]:
 				if d["civ"] != c["id"]: continue
@@ -185,5 +203,5 @@ static func shape(sim: EcoSim) -> void:
 static func pressure_text(id: String) -> String:
 	var parts := []
 	for t in GENES.get(id, {}):
-		parts.append("%s%s" % [str(t).trim_prefix("c_"), "+" if int(GENES[id][t]) > 0 else "-"])
+		parts.append("%s%s" % [word_of(t), "+" if int(GENES[id][t]) > 0 else "-"])
 	return ", ".join(parts)
