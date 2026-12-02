@@ -47,9 +47,16 @@ func test_journal_line_when_customs_have_pushed_a_trait_far_enough() -> void:
 	var s := _setup_civ(); var sim: EcoSim = s[0]; var civ: Dictionary = s[1]
 	civ["memes"] = ["inquiry"]; civ["gc_pushed"] = {}
 	var n0 := sim.events.size()
-	for i in 80: Memes.shape(sim)       # 80 passes x 0.003 = 0.24 pushed: two milestones per trait
+	for i in 80: Memes.shape(sim)       # not the player's people: tracked, never announced
+	check(sim.events.slice(n0).filter(func(e): return str(e["text"]).contains("breeding toward")).is_empty(), "only the player's own people get these lines")
+	civ["gc_pushed"] = {}; civ["gc_line_t"] = -9999
+	sim.player_civ_hint = int(civ["id"])
+	n0 = sim.events.size()
+	for i in 20: Memes.shape(sim)       # 20 passes x 0.003 = 0.06 pushed: no milestone yet
+	check(sim.events.slice(n0).is_empty(), "no line before the first milestone")
+	for i in 2000: Memes.shape(sim); sim.tick += 6      # long run: cooldown and cap bound the volume
 	var lines := sim.events.slice(n0).filter(func(e): return e["type"] == "meme" and str(e["text"]).contains("breeding toward"))
-	check(lines.size() >= 2, "customs announce themselves at milestones (%d lines)" % lines.size())
+	check(lines.size() >= 1 and lines.size() <= 6, "customs announce themselves, but rarely (%d lines)" % lines.size())
 	check(str(lines[0]["text"]).contains("Open Inquiry") and (str(lines[0]["text"]).contains("curiosity") or str(lines[0]["text"]).contains("learning")), "the line names the norm and the trait")
 	check(Memes.pressure_text("inquiry").contains("curiosity+"), "panel text uses the plain word")
-	check(is_equal_approx(float(civ["gc_pushed"]["c_curio"]), 80.0 * Memes.SHAPE_RATE), "cumulative pressure is tracked")
+	check(float(civ["gc_pushed"]["c_curio"]) > 0.3, "cumulative pressure keeps being tracked past the cap")

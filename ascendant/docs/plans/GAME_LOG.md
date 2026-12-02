@@ -2,6 +2,11 @@
 
 
 
+## Session 43: journal spam fix
+Plan: measure the volume of the new gene-culture journal lines.
+Done: 211-467 lines per world, up to 212 per species: far too many. Now player-only, 100-tick cooldown, capped at 0.3 pressure per trait (at most about 15 lines per 1500 ticks). Test updated (6 checks); suite status below. Not measurable headless after the fix (needs the real play scene).
+Next: E6 rival personalities, or a long real-scene run to look at the journal.
+
 ## Session 42: gene-culture made visible
 Plan: journal lines at pressure milestones; plain trait words in the panel.
 Done: gc_pushed per people, milestone events (type meme, so they reach the journal), TRAIT_WORDS, test; suite 6147 pass; screenshot looked at.

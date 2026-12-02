@@ -161,6 +161,8 @@ const TRAIT_WORDS := {"c_curio": "curiosity", "c_learn": "learning", "c_comm": "
 	"c_memory": "memory", "c_spatial": "spatial sense", "aggr": "aggression", "social": "sociability", "burrow": "burrowing", "lifespan": "longevity",
 	"metab": "metabolism", "strength": "strength", "speed": "speed", "stamina": "stamina", "fertility": "fertility", "hearing": "hearing"}
 const MILESTONE := 0.1           # journal line each time a people's customs have pushed a trait this far (cumulative, in trait units)
+const MILESTONE_CAP := 0.3       # no more lines for a trait after this much cumulative pressure
+const LINE_COOLDOWN := 100       # at most one such line per people per this many ticks
 
 static func word_of(t: String) -> String:
 	return str(TRAIT_WORDS.get(t, str(t)))
@@ -185,7 +187,8 @@ static func shape(sim: EcoSim) -> void:
 			var before: float = float(c["gc_pushed"].get(t, 0.0))
 			var after: float = before + SHAPE_RATE * signf(float(pr[t])) * minf(absf(float(pr[t])), 2.0)
 			c["gc_pushed"][t] = after
-			if int(floor(absf(after) / MILESTONE)) > int(floor(absf(before) / MILESTONE)):
+			if c["id"] == sim.player_civ_hint and absf(after) <= MILESTONE_CAP + 1e-6 and sim.tick - int(c.get("gc_line_t", -9999)) >= LINE_COOLDOWN and int(floor(absf(after) / MILESTONE)) > int(floor(absf(before) / MILESTONE)):
+				c["gc_line_t"] = sim.tick
 				var who := ""
 				for id in c.get("memes", []):
 					if GENES.get(id, {}).has(t) and signf(float(GENES[id][t])) == signf(float(pr[t])): who = POOL[index_of(id)]["name"]; break
