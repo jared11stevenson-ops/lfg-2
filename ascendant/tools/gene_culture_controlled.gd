@@ -6,8 +6,12 @@ func _initialize():
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("seed="): seed_v = int(a.substr(5))
 		if a.begins_with("shaping="): Memes.shaping = a.substr(8) == "1"
+	var want := Memes.shaping
+	var paired := OS.get_cmdline_user_args().has("paired=1")
+	if paired: Memes.shaping = false          # identical world up to tick 600 in both arms; shaping differs only afterwards
 	var sim := EcoSim.new(); sim.generate(seed_v)
 	for i in 600: sim.step()
+	if paired: Memes.shaping = want
 	var live := sim.civs.filter(func(c): return c["collapsed"] < 0 and float(c["pop"]) > 30.0)
 	live.sort_custom(func(a, b): return float(a["pop"]) > float(b["pop"]))
 	if live.size() < 2: print("seed %d: fewer than two peoples" % seed_v); quit(); return

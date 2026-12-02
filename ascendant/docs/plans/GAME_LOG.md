@@ -2,6 +2,11 @@
 
 
 
+## Session 41: gene-culture paired test
+Plan: replace the confounded comparison with a paired design (shaping off until tick 600 in both arms).
+Done: 8 seeds x 2 arms; 9 matched peoples; mean +0.054 (SE 0.017, t 3.2, 8 of 9 positive): the effect is real but small. Caveats in EXPERIMENTS.md E5 (survivorship, same-seed pairs, mixed traits). No game change.
+Next: make it visible (bigger or player-only pressure, a journal line when a trait has shifted by 0.05), or E6 rival personalities.
+
 ## Session 40: gene-culture coevolution, E5 (EXPERIMENTAL)
 Plan: prior-art search; norms as selection pressure on genomes (Memes.GENES, Memes.shape); panel line; unit tests; controlled measurement.
 Done: all of it. Measurement lesson: the first observational comparison was confounded; a controlled one at rate 0.0012 showed nothing; at 0.003 the direction is right (about +0.07, 1.4 standard errors) but not significant. A tool parse error (untyped var) cost a 30-minute batch: run a tool once before launching a batch (tools/check.sh does not catch it). Suite 6143 pass.
