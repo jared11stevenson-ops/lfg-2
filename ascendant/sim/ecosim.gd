@@ -29,6 +29,7 @@ var kin_count: Dictionary = {}      # society id -> living cultures of that kind
 var player_sp: int = -1           # species of the player's people (its civilisation is offered doctrine choices instead of an AI pick)
 var top_era: int = 0              # highest era among living peoples (refreshed with the dominion pass); laggards catch up faster
 var dawn_only: Array = []          # experiments: when no_dawns is set, only these species may (re)awaken
+static var aquatic_awaken := false      # experiment (off by default): lets aquatic kinds awaken without a manipulator (tentacle, fin, mouth, claw)
 var no_dawns := false             # experiments: only the peoples founded by hand exist
 var hegemon := -1                 # civ id holding world hegemony, or -1
 var pollution := PackedFloat32Array()  # 0..1 fouling of each region by industry; cuts plant capacity, decays slowly when the works stop
@@ -641,7 +642,7 @@ func _cognition_step(d: Dictionary, r: int, bp: int) -> void:
 		for c in civs: if c.get("society", "") == soc_id and c["collapsed"] < 0: same += 1       # one lineage's cultures diffuse, they do not re-found endlessly
 		same_n = same
 		crowd = 1.0 + float(same) * (1.0 + 0.25 * float(same))     # superlinear: a lineage that already runs many cultures founds new ones ever more slowly
-	if (not no_dawns or dawn_only.has(d["sp"])) and d["civ"] < 0 and live_civs < Civ.MAX_LIVE_CIVS + 25 and same_n < Civ.MAX_CULTURES_PER_SOCIETY and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (Invention.effective_manip(g) > 0.28 or g[Genome.I_SECRETE] > 0.5 or g[Genome.I_BURROW] > 0.5):      # any manipulator will do: hand, tail, bill, claw, jaw
+	if (not no_dawns or dawn_only.has(d["sp"])) and d["civ"] < 0 and live_civs < Civ.MAX_LIVE_CIVS + 25 and same_n < Civ.MAX_CULTURES_PER_SOCIETY and d["ratchet"] > 70.0 * crowd and ci > 0.3 and nn > 60.0 and (Invention.effective_manip(g) > 0.28 or g[Genome.I_SECRETE] > 0.5 or g[Genome.I_BURROW] > 0.5 or (aquatic_awaken and Genome.aquatic_bp(int(species[d["sp"]]["bp"])))):      # any manipulator will do: hand, tail, bill, claw, jaw
 		# a deme that joins an existing culture of its species is not a new "dawn of mind"; only a newly founded civ is
 		var civs_before := civs.size()
 		Civ.found(self, d, r)

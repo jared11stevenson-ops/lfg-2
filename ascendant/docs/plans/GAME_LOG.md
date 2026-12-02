@@ -2,6 +2,11 @@
 
 
 
+## Session 47: evidence for the aquatic-awakening question
+Plan: measure what would happen if aquatic kinds could awaken.
+Done: `EcoSim.aquatic_awaken` (off by default) and tools/aquatic_report.gd; with the switch on, 0 aquatic peoples in 4 worlds. Computed the best cognition index each body plan can reach under its caps (table in HANDOVER.md): the neuron budget, not the manipulator, blocks aquatic kinds. No default behaviour changed; suite passes.
+Next: owner's call on (a) leave, (b) raise caps, (c) new cephalopod plan.
+
 ## Session 46: personality crowding sweep
 Plan: test CROWD 1.0 against 2.0 to damp the overshoot.
 Done: CROWD is now a tool parameter; CROWD 1.0 gives military 19%, research 62%, trade 19%; neither setting reproduces the unlearned mix (28/38/34). Default left at 2.0. A status report for the check-in was published as an artifact (see HANDOVER or ask).
