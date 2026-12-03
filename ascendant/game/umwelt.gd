@@ -48,6 +48,9 @@ func _guard(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	t += dt
+	rect.visible = not Settings.safe_mode
+	if Settings.safe_mode:
+		label = "Safe mode, F9 for full effects"; return
 	_guard(dt)
 	if play != null and play.grading != null: play.grading.apply(mat, lite)
 	if play == null or not is_instance_valid(play.player):

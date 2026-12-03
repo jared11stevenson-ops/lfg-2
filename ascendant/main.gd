@@ -13,6 +13,8 @@ var pause_btns: Array = []
 var pause_mode := false
 var autosave_t := 0.0
 var beat_t := 0.0
+var safe_label: Label
+const SENTINEL := "user://running.flag"          # exists while the game runs; still there at the next start means the last run died
 const RUN_LOG := "user://ascendant_run.log"      # heartbeat for crash reports: the last lines show what the game was doing and how heavy it was
 
 func _log(msg: String) -> void:
@@ -20,15 +22,21 @@ func _log(msg: String) -> void:
 	if f == null: return
 	f.seek_end(); f.store_line("%s  %s" % [Time.get_time_string_from_system(), msg]); f.close()
 
+var up_t := 0.0
 func _heartbeat(dt: float) -> void:
-	beat_t += dt
-	if beat_t < 5.0: return
+	beat_t += dt; up_t += dt
+	if beat_t < (1.0 if up_t < 40.0 else 5.0): return
 	beat_t = 0.0
 	var lite := play != null and play.umwelt != null and play.umwelt.lite
 	_log("alive fps=%d nodes=%d mem=%.0fMB vram=%.0fMB stage=%s lite=%s" % [Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, "title" if title else "play", str(lite)])
 
 func _ready() -> void:
 	if FileAccess.file_exists(RUN_LOG) and FileAccess.get_file_as_bytes(RUN_LOG).size() > 200000: DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_LOG))
+	if FileAccess.file_exists(SENTINEL):
+		Settings.load_all(); Settings.safe_mode = true; Settings.save_all()
+		_log("!! the previous run did not close cleanly: safe mode forced on")
+	var sf := FileAccess.open(SENTINEL, FileAccess.WRITE)
+	if sf != null: sf.store_string(str(Time.get_unix_time_from_system())); sf.close()
 	_log("---- start, Godot %s, %s, %s" % [Engine.get_version_info()["string"], RenderingServer.get_video_adapter_name(), OS.get_name()])
 	Settings.load_all(); Settings.apply()
 	var args := OS.get_cmdline_user_args()
@@ -43,6 +51,10 @@ func _direct_start(args: PackedStringArray) -> void:
 		if a.begins_with("seed="): seed_ = int(a.substr(5))
 		if a.begins_with("species="): arch = a.substr(8)
 	_begin_play_fresh(seed_, arch, 120)
+
+func _exit_tree() -> void:
+	if FileAccess.file_exists(SENTINEL): DirAccess.remove_absolute(ProjectSettings.globalize_path(SENTINEL))
+	_log("clean exit")
 
 func _clear() -> void:
 	if play: play.queue_free(); play = null
@@ -61,8 +73,13 @@ func _show_title() -> void:
 	title = TitleScreen.new()
 	title.start_new.connect(_on_start_new); title.start_continue.connect(_on_continue); title.quit_game.connect(func(): get_tree().quit())
 	layer.add_child(title)
+	_log("stage: title built")
+	var sl := Label.new(); sl.position = Vector2(16, 690); sl.add_theme_font_size_override("font_size", 13)
+	sl.text = "Safe mode is ON (no screen effects, particles or music). F9 turns full effects on."
+	sl.visible = Settings.safe_mode; safe_label = sl; layer.add_child(sl)
 
 func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "origins") -> void:
+	_log("stage: generation start seed=%d arch=%s ticks=%d mode=%s" % [seed_, arch, ticks, game_mode])
 	gen_sim = EcoSim.new(); gen_sim.generate(seed_)
 	gen_target = ticks; gen_arch = arch; gen_mode = game_mode
 	title.mode = "generating"; title.btns.clear(); title.gen_progress = 0.0; title.gen_lines = ["Seed %d — the first animals stir." % seed_]
@@ -96,6 +113,7 @@ func _begin_play_fresh(seed_: int, arch: String, ticks: int) -> void:
 	_launch(s, arch)
 
 func _launch(s: EcoSim, arch: String, game_mode: String = "origins") -> void:
+	_log("stage: launch (world tick %d)" % s.tick)
 	_clear()
 	var awakened := Scenario.apply(s, game_mode, arch)
 	play = PlayScene.new()
@@ -105,7 +123,9 @@ func _launch(s: EcoSim, arch: String, game_mode: String = "origins") -> void:
 	if not awakened.is_empty(): play.chronicle.append("%s: %d %s awake." % [game_mode.capitalize().replace("_", " "), awakened.size(), "people" if awakened.size() == 1 else "peoples"])
 	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
+	_log("stage: play scene built")
 	SaveGame.write("autosave", play)
+	_log("stage: first autosave written")
 
 func _on_continue(slot: String) -> void:
 	var d := SaveGame.read(slot)
@@ -117,6 +137,10 @@ func _on_continue(slot: String) -> void:
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
 
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F9:
+		Settings.safe_mode = not Settings.safe_mode; Settings.save_all(); _log("safe mode %s" % str(Settings.safe_mode))
+		if safe_label != null: safe_label.visible = Settings.safe_mode
+		if play != null: play.chronicle.append("Safe mode %s." % ("on" if Settings.safe_mode else "off: full effects"))
 	if ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START and play and not title: _toggle_pause()
 
 func _unhandled_key_input(ev: InputEvent) -> void:

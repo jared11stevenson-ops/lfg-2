@@ -18,6 +18,8 @@ func _init() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 77
 	for i in N: motes.append({"u": rng.randf(), "v": rng.randf(), "s": rng.randf_range(0.5, 1.4), "p": rng.randf() * TAU, "k": rng.randf()})
 func _process(dt: float) -> void:
+	visible = not Settings.safe_mode
+	if Settings.safe_mode: return
 	t += dt
 	if play == null or cam == null: return
 	var want := mode_for(int(play.sim.tick) % 4, play.grading.phase if play.grading else 0.2)

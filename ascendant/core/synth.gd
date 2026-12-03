@@ -123,6 +123,7 @@ class Bank extends Node:
 
 	## Call every frame: era = the player's people's age (0 before a people exists), danger 0..1.
 	func update_music(dt: float, era: int, danger: float) -> void:
+		if Settings.safe_mode: return          # no worker thread and no looping layers in safe mode
 		_ensure_music_players()
 		if m_thread != null and not m_thread.is_alive():
 			var res: Dictionary = m_thread.wait_to_finish(); m_thread = null

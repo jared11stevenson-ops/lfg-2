@@ -4,6 +4,7 @@ func _initialize():
 	var arch := "nightbat"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("arch="): arch = a.substr(5)
+	Settings.safe_mode = false
 	var ps := PlayScene.new(); ps.autoplay_input = false
 	root.add_child(ps)
 	ps.start_new(3, arch, 60)

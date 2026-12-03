@@ -300,7 +300,7 @@ func _process(dt: float) -> void:
 		# advance the world a few milliseconds per frame so no frame ever pays for a whole tick
 		if sim.step_slice(sim_slice_usec()): _chronicle_new_events()
 	shake_amt = Impact.decay(shake_amt, dt)
-	cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amt * (0.0 if Settings.reduce_motion else 1.0)
+	cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amt * (0.0 if (Settings.reduce_motion or Settings.safe_mode) else 1.0)
 	if is_instance_valid(player):
 		cam.position = player.position
 		if autoplay_input: _player_input(dt)

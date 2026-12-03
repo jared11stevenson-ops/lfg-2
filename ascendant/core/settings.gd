@@ -11,6 +11,7 @@ static var tooltips := true      # hover help on the HUD and panels (separate fr
 static var reduce_motion := false
 static var high_contrast := false
 static var captions := true            # on-screen captions for sound cues (stingers, danger drone)
+static var safe_mode := true           # no screen shaders, particles or music thread; on by default until full effects are known to run on this machine (F9)
 static var sense_view := true          # the Umwelt view (N): the screen shows the world as the body senses it
 static var colorblind := false         # blue/orange instead of green/red for good/bad
 const PATH := "user://settings.cfg"
@@ -20,7 +21,7 @@ static func load_all() -> void:
 	master = c.get_value("audio", "master", master); sfx = c.get_value("audio", "sfx", sfx); music = c.get_value("audio", "music", music)
 	ui_scale = c.get_value("ui", "scale", ui_scale); show_numbers = c.get_value("ui", "numbers", show_numbers); hints = c.get_value("ui", "hints", hints); tooltips = c.get_value("ui", "tooltips", tooltips)
 	reduce_motion = c.get_value("access", "reduce_motion", reduce_motion); high_contrast = c.get_value("access", "high_contrast", high_contrast)
-	captions = c.get_value("access", "captions", captions); colorblind = c.get_value("access", "colorblind", colorblind); sense_view = c.get_value("access", "sense_view", sense_view)
+	captions = c.get_value("access", "captions", captions); colorblind = c.get_value("access", "colorblind", colorblind); sense_view = c.get_value("access", "sense_view", sense_view); safe_mode = c.get_value("access", "safe_mode", safe_mode)
 	if c.has_section("keys"):
 		var kd := {}
 		for k in c.get_section_keys("keys"): kd[k] = c.get_value("keys", k)
@@ -30,7 +31,7 @@ static func save_all() -> void:
 	c.set_value("audio", "master", master); c.set_value("audio", "sfx", sfx); c.set_value("audio", "music", music)
 	c.set_value("ui", "scale", ui_scale); c.set_value("ui", "numbers", show_numbers); c.set_value("ui", "hints", hints); c.set_value("ui", "tooltips", tooltips)
 	c.set_value("access", "reduce_motion", reduce_motion); c.set_value("access", "high_contrast", high_contrast)
-	c.set_value("access", "captions", captions); c.set_value("access", "colorblind", colorblind); c.set_value("access", "sense_view", sense_view)
+	c.set_value("access", "captions", captions); c.set_value("access", "colorblind", colorblind); c.set_value("access", "sense_view", sense_view); c.set_value("access", "safe_mode", safe_mode)
 	var kd2 := Keys.to_dict()
 	for k in kd2: c.set_value("keys", k, kd2[k])
 	c.save(PATH)

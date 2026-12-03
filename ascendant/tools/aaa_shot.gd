@@ -1,5 +1,6 @@
 extends SceneTree
 func _initialize():
+	Settings.safe_mode = false
 	var ps := PlayScene.new(); ps.autoplay_input = false
 	root.add_child(ps)
 	ps.start_new(3, "rook", 60)
