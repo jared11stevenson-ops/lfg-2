@@ -25,7 +25,8 @@ Requested by the owner on 3 Dec 2026: "add 700 improvements to the game". This f
 | 15 | Personal names for individual animals in each kind's own sound (26 kinds: ants Tikix, bats Echro, crabs Palko...), used for mates, heirs and the bloodline | 27 | 26 content + 1 mechanic | tests/test_personal_names.gd |
 | 16 | A death-card epitaph for each kind, shown under the cause of death | 27 | 26 content + 1 UI | tests/test_epitaphs.gd, screenshot captures/death.png |
 | 17 | A founding line (26) and a collapse line (26) for each kind in the world feed and journal, and collapse events no longer show debug numbers (age, pop, regions, unrest) to the player (kept in a separate `detail` field) | 54 | 52 content + 2 mechanics | tests/test_kind_lines.gd, screenshot captures/journal.png |
-| | **Total so far** | **562 of 700** | 523 content, 39 mechanics/UI/tools | suite passes |
+| 18 | A line for each of the 13 wonders in the completion event; doctrine events now carry the doctrine's meaning; invention events carry what the craft is for (reusing the craft glossary) | 16 | 13 content + 3 mechanics | tests/test_event_lines.gd (strict: the staged people really builds the wonder) |
+| | **Total so far** | **578 of 700** | 536 content, 42 mechanics/UI/tools | suite passes |
 
 Correction made while building batch 16 (not counted): batch 13's new old-age wording made the death card read "You were the slow end of a long life." The card now uses full sentences (FlavorText.death_sentence); the shorter clause is only used in the chronicle line.
 

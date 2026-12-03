@@ -384,7 +384,7 @@ static func _discover(sim: EcoSim, civ: Dictionary) -> void:
 	if cur.is_empty() or res["score"] > cur["score"] + 0.05:
 		civ["know"][fn] = {"score": res["score"], "design": design, "tick": sim.tick, "name": Invention.design_name(fn, design)}
 		civ["culture"]["inventions"] += 1
-		sim.events.append({"tick": sim.tick, "type": "invention", "text": "%s devise the %s" % [civ["name"], Invention.design_name(fn, design)], "sp": civ["sp"], "region": r})
+		sim.events.append({"tick": sim.tick, "type": "invention", "text": "%s devise the %s. %s" % [civ["name"], Invention.design_name(fn, design), CraftGlossary.what(fn)], "sp": civ["sp"], "region": r})
 
 ## Alive structures of a kind. Counted once per tick per civ into a cache (rebuilt by _recount), because every build/ambition/space decision asks several times.
 static func _count(civ: Dictionary, kind: String) -> int:

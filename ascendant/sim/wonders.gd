@@ -88,7 +88,7 @@ static func try_build(sim: EcoSim, civ: Dictionary) -> bool:
 	civ.erase("_cnt")
 	refresh(civ)
 	civ["wonder_goal"] = ""
-	sim.events.append({"tick": sim.tick, "type": "wonder", "text": "%s complete %s (%s)" % [civ["name"], w["name"], style.replace("_", " ")], "sp": civ["sp"], "region": r})
+	sim.events.append({"tick": sim.tick, "type": "wonder", "text": ("%s complete %s (%s). " % [civ["name"], w["name"], style.replace("_", " ")]) + WonderLines.line(goal), "sp": civ["sp"], "region": r})
 	return true
 
 ## Each people raises wonders in its own manner: the look follows the body (diggers go under, spinners weave, fliers perch, swimmers dam).

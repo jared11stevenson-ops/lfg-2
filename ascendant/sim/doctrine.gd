@@ -126,7 +126,7 @@ static func adopt(sim: EcoSim, civ: Dictionary, id: String) -> void:
 		var gone: String = (civ["doctrines"] as Array).pop_front()
 		sim.events.append({"tick": sim.tick, "type": "doctrine", "text": "%s let the %s lapse" % [civ.get("name", "?"), POOL[gone]["name"]], "sp": civ.get("sp", 0), "region": civ.get("home", 0)})
 	civ["offer"] = []
-	sim.events.append({"tick": sim.tick, "type": "doctrine", "text": "%s embrace the %s" % [civ.get("name", "?"), POOL[id]["name"]], "sp": civ.get("sp", 0), "region": civ.get("home", 0)})
+	sim.events.append({"tick": sim.tick, "type": "doctrine", "text": "%s embrace the %s: %s" % [civ.get("name", "?"), POOL[id]["name"], POOL[id]["text"]], "sp": civ.get("sp", 0), "region": civ.get("home", 0)})
 
 ## Called when a people enters a new age.
 static func on_new_era(sim: EcoSim, civ: Dictionary, era: int) -> void:

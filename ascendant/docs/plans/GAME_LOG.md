@@ -2,6 +2,11 @@
 
 
 
+## Session 59: improvements batch 18
+Plan: richer journal events.
+Done: 13 wonder lines; doctrine and invention events explain themselves. Ledger 578 of 700. (Mode-specific start hints were considered and dropped: the play scene does not store the mode.)
+Next: tutorial and accessibility batches; balance with evidence.
+
 ## Session 58: improvements batch 17
 Plan: per-kind founding and collapse lines.
 Done: 52 lines + wiring; collapse events hide debug numbers; the journal wraps long entries (it was clipping batch 7's era lines: found by screenshot). I looked at the schism cap while searching for balance work: it already limits each kind to 12 live peoples, so last session's '12 oarfish peoples' is that cap, not spam: no balance change made. Ledger 562 of 700.
