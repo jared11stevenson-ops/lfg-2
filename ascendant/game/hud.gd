@@ -227,6 +227,17 @@ func _draw_people_panel(f: Font) -> void:
 				if not row[2]: draw_string(f, pr.position + Vector2(40, yy), str(row[4]) + " (average over your whole species)", HORIZONTAL_ALIGNMENT_LEFT, 690, 11, INK.lightened(0.15)); yy += 17
 				yy += 8
 			draw_string(f, pr.position + Vector2(24, yy + 6), "Steer your own line with B (breeding focus); your whole species follows its average over many generations.", HORIZONTAL_ALIGNMENT_LEFT, 712, 12, INK.lightened(0.2))
+			yy += 40
+		var gates: Array = Awakening.report(sim, play.player_sp) if play.player_sp >= 0 else []
+		if not gates.is_empty():
+			draw_string(f, pr.position + Vector2(24, yy), "What stands between your kind and a people", HORIZONTAL_ALIGNMENT_LEFT, 712, 17, UiKit.RUST); yy += 24
+			for gt in gates:
+				_tip(Rect2(pr.position + Vector2(20, yy - 14), Vector2(724, 20)), "awaken_gate")
+				draw_string(f, pr.position + Vector2(24, yy), str(gt["name"]), HORIZONTAL_ALIGNMENT_LEFT, 200, 14, INK)
+				draw_rect(Rect2(pr.position + Vector2(230, yy - 11), Vector2(160, 10)), Color(0, 0, 0, 0.2))
+				draw_rect(Rect2(pr.position + Vector2(230, yy - 11), Vector2(160.0 * float(gt["frac"]), 10)), Settings.good() if gt["ok"] else ERA_BAR)
+				draw_string(f, pr.position + Vector2(404, yy), ("met" if gt["ok"] else "not yet") + " · " + str(gt["text"]), HORIZONTAL_ALIGNMENT_LEFT, 340, 12, INK.lightened(0.1))
+				yy += 22
 		return
 	var era: int = int(mine["era"])
 	draw_string(f, pr.position + Vector2(24, 44), "%s: %s age" % [mine["name"], Civ.ERA_NAMES[era]], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)

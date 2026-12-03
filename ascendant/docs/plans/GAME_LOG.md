@@ -2,6 +2,11 @@
 
 
 
+## Session 61: cephalopod art, awakening gates panel, and a coin flip in the hands gate
+Plan: draw evolved molluscs properly; show players why their kind has not awakened.
+Done: cephalopod form in the mollusc art; Awakening gates panel; the panel exposed that the hands gate was open by luck (random silk/burrowing) for most kinds: audit, A/B in 4 worlds, fix on by default; earlier statements about fish corrected (HANDOVER, EXPERIMENTS). A real-scene run with a seahorse start ran with 0 errors, but the player's people there was a cockroach one (the seven-peoples start put the player's bloodline in another kind): the aquatic people end-to-end check remains open. Ledger 586 of 700. Suite 8796 pass.
+Next: check an awakened aquatic people end to end; keep adding batches.
+
 ## Session 59: improvements batch 18
 Plan: richer journal events.
 Done: 13 wonder lines; doctrine and invention events explain themselves. Ledger 578 of 700. (Mode-specific start hints were considered and dropped: the play scene does not store the mode.)

@@ -27,6 +27,7 @@ const TEXT := {
 	"objectives": "Goals this run: ages climbed, wonders raised, orbit, transcendence and more. They feed your legacy score at the end.",
 	"chronicle": "The latest events in the world and in your own story. The Journal (J) keeps the whole history.",
 	"mate_box": "A potential mate and how its traits compare with yours. Z picks the next, R pairs.",
+	"awaken_gate": "One of the four things a kind needs before it can awaken into a people: a mind, hands, numbers and accumulated culture. All four must hold at once.",
 	"p_age": "Progress to the next age. Ages unlock new crafts, wonders and doctrines; each needs enough knowledge, not only time.",
 	"p_orbit": "The first thing blocking orbit, in order: rank among the powers, order at home, a funded programme. Fix it and the next shows.",
 	"p_doctrine_offer": "A doctrine on offer for this age. Press its number to adopt it; if you wait too long, your elders choose.",

@@ -731,6 +731,22 @@ static func _mollusc(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Bat
 		var eb := Ink.Batch.new()
 		_eye(eb, item, tip, maxf(W * 0.14, 1.5), pal, rot)
 		eb.flush(rid)
+	if float(ph.get("armor", 1.0)) < 0.3:      # the shell has evolved away: a cephalopod, with a mantle and eight arms (Innovations: cephalopod route)
+		var mc := spl[int(spl.size() * 0.55)]
+		var MR := L * 0.3
+		Ink.dome(over, mc, MR * 1.1, MR * 0.78, 0.0, skin.lerp(pal["accent"], 0.35), rot, 22)
+		over.flush(rid)
+		Ink.dome_outline(item, mc, MR * 1.1, MR * 0.78, 0.0, ink, lw * 1.2)
+		for k in 8:
+			var ang := lerpf(-1.15, 1.15, float(k) / 7.0)
+			var pts := PackedVector2Array()
+			for j in 7:
+				var u := float(j) / 6.0
+				var wob := sin(t * 2.0 + float(k) * 0.8 + u * 5.0) * L * 0.04 * u
+				pts.append(hp + Vector2(cos(ang) * L * 0.42 * u, sin(ang) * L * 0.42 * u + wob))
+			item.draw_polyline(pts, skin.darkened(0.12), maxf(W * 0.13, 1.4), true)
+			item.draw_circle(pts[pts.size() - 1], maxf(W * 0.07, 1.0), skin.lightened(0.2))
+		return
 	# spiral shell
 	var sc := spl[int(spl.size() * 0.55)] + Vector2(0, 0)
 	var SR := L * 0.27

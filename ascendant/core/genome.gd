@@ -217,10 +217,16 @@ static func brain_cost(g: PackedFloat32Array) -> float:
 		s += v * v          # extreme specialisation is expensive: the cost is convex
 	return s / COG.size() * 1.6
 
+## Switch (on since session 61; was off): unspecified traits start random around 0.5, so silk secretion and burrowing (two ways through the awakening 'hands' gate) are coin flips for any kind
+## whose template does not set them. When on, they start low (about 0.1) unless the template says otherwise, so the gate follows anatomy. See tools/hands_gate_audit.gd.
+static var low_wild_secretion := true
+
 static func random_for(bp: int, rng: RandomNumberGenerator, template: Dictionary = {}) -> PackedFloat32Array:
 	var g := blank()
 	for i in N:
 		g[i] = clampf(rng.randfn(0.5, 0.18), 0.02, 0.98)
+	if low_wild_secretion:
+		set_g(g, "secrete", clampf(rng.randfn(0.1, 0.05), 0.0, 0.3)); set_g(g, "burrow", clampf(rng.randfn(0.1, 0.05), 0.0, 0.3))
 	set_g(g, "grip", clampf(rng.randfn(0.18, 0.07), 0.02, 0.4))      # wild animals use their organ crudely; selection can raise it
 	# low baseline cognition for wild animals
 	for n in COG:

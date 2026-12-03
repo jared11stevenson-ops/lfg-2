@@ -101,3 +101,12 @@ func test_needs_are_written_in_plain_words() -> void:
 	var t := Innovations.needs_text(Innovations.by_id("shoal_minds"))
 	check(t.contains("sociability 60%+") and t.contains("communication 35%+"), t)
 	check(Innovations.needs_text(Innovations.by_id("fin_grip")).contains("speed 45% or less"), "upper limits read as 'or less'")
+
+func test_an_unshelled_mollusc_reads_as_unshelled_in_its_phenotype() -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 5
+	var a := Archetypes.by_id("mossnail")
+	var g := Archetypes.make_genome(a, r, 0.0)
+	var shelled := Phenotype.build(g, Genome.BP.MOLLUSC)
+	Genome.set_g(g, "armor", 0.08)
+	var bare := Phenotype.build(g, Genome.BP.MOLLUSC)
+	check(float(shelled["armor"]) >= 0.3 and float(bare["armor"]) < 0.3, "the art switches on the armour value (%.2f -> %.2f)" % [shelled["armor"], bare["armor"]])
