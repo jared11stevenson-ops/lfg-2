@@ -16,7 +16,15 @@ const GENES := {
 	"ledger": {"c_plan": 1, "c_manip": 1}, "song_law": {"c_comm": 1, "hearing": 1}, "deep_hearth": {"burrow": 1},
 	"crowd_feast": {"fertility": 1, "social": 1}, "apprentice": {"c_learn": 1, "c_coop": 1}, "scout_cult": {"speed": 1, "stamina": 1},
 	"fast_days": {"metab": -1, "stamina": 1}, "relic_cult": {"lifespan": 1}, "calendar": {"c_plan": 1, "c_spatial": 1},
-	"tithe": {"c_coop": 1}, "gleaning": {"fertility": 1}}
+	"tithe": {"c_coop": 1}, "gleaning": {"fertility": 1},
+	"potlatch": {"social": 1, "c_coop": 1}, "jubilee": {"fertility": 1}, "first_fruits": {"c_spatial": 1}, "silent_trade": {"c_comm": 1}, "raid_code": {"aggr": 1, "speed": 1},
+	"age_sets": {"stamina": 1, "social": 1}, "initiation": {"stamina": 1, "strength": 1}, "funerary_caches": {"c_memory": 1}, "oath_stones": {"c_memory": 1, "c_comm": 1},
+	"night_vigil": {"hearing": 1}, "echo_choirs": {"hearing": 1, "c_comm": 1}, "scent_signatures": {"smell": 1}, "tremor_drums": {"vibe": 1}, "light_vigils": {"vision": 1, "c_curio": 1},
+	"tide_tables": {"c_spatial": 1}, "sky_watch": {"vision": 1}, "nest_guilds": {"burrow": 1, "c_coop": 1}, "migration_calendar": {"stamina": 1, "c_spatial": 1},
+	"story_circles": {"c_memory": 1, "c_comm": 1}, "weights_measures": {"c_plan": 1}, "market_peace": {"aggr": -1}, "first_blood": {"aggr": 1}, "elder_veto": {"c_curio": -1},
+	"youth_voice": {"c_curio": 1, "c_learn": 1}, "water_rights": {"c_coop": 1}, "salt_roads": {"stamina": 1}, "healer_lines": {"lifespan": 1}, "bone_rites": {"c_memory": 1},
+	"tool_blessing": {"c_manip": 1}, "craft_secrecy": {"c_plan": 1, "c_comm": -1}, "open_workshops": {"c_learn": 1, "c_comm": 1}, "shared_hearth": {"social": 1}, "wanderers_welcome": {"social": 1, "c_curio": 1},
+	"border_cairns": {"aggr": 1}, "harvest_dance": {"fertility": 1, "social": 1}, "starlore": {"c_spatial": 1, "c_plan": 1}, "patience_creed": {"stamina": 1, "aggr": -1}, "ambush_lore": {"camo": 1, "c_plan": 1}}
 const GAIN_SCALE := 0.75      # the pool leaned positive-sum in session 27's A/B (orbit ~3% earlier); gains are trimmed, costs kept
 static var enabled := true
 const POOL := [
@@ -38,6 +46,46 @@ const POOL := [
 	{"id": "fast_days", "name": "Fast Days", "fx": {"food": -0.05, "research": 0.1, "def": 0.04}, "gate": "", "rival": ""},
 	{"id": "relic_cult", "name": "Relic Cult", "fx": {"wealth": -0.08, "def": 0.12, "pop": 0.05}, "gate": "", "rival": ""},
 	{"id": "calendar", "name": "Star Calendar", "fx": {"food": 0.1, "research": 0.1}, "gate": "", "rival": ""},
+	{"id": "potlatch", "name": "Gift-Feasts", "fx": {"trade": 0.14, "wealth": -0.06}, "gate": "group", "rival": "hoard_law"},
+	{"id": "hoard_law", "name": "Hoard Law", "fx": {"wealth": 0.12, "trade": -0.08}, "gate": "", "rival": "potlatch"},
+	{"id": "jubilee", "name": "Debt Jubilee", "fx": {"pop": 0.08, "wealth": -0.05}, "gate": "hand", "rival": ""},
+	{"id": "first_fruits", "name": "First-Fruits Rite", "fx": {"food": 0.1, "def": 0.04}, "gate": "", "rival": ""},
+	{"id": "silent_trade", "name": "Silent Trade", "fx": {"trade": 0.12, "atk": -0.05}, "gate": "", "rival": "raid_code"},
+	{"id": "raid_code", "name": "Raiding Code", "fx": {"atk": 0.12, "trade": -0.06}, "gate": "", "rival": "silent_trade"},
+	{"id": "age_sets", "name": "Age-Sets", "fx": {"def": 0.1, "pop": 0.03}, "gate": "group", "rival": ""},
+	{"id": "initiation", "name": "Initiation Trials", "fx": {"def": 0.08, "research": 0.04}, "gate": "", "rival": ""},
+	{"id": "funerary_caches", "name": "Funerary Caches", "fx": {"wealth": -0.04, "research": 0.06}, "gate": "hand", "rival": ""},
+	{"id": "oath_stones", "name": "Oath-Stones", "fx": {"trade": 0.08, "def": 0.05}, "gate": "hand", "rival": ""},
+	{"id": "sacred_groves", "name": "Sacred Groves", "fx": {"food": 0.08, "expand": -0.05}, "gate": "", "rival": ""},
+	{"id": "night_vigil", "name": "Night Vigils", "fx": {"def": 0.1, "research": -0.04}, "gate": "", "rival": ""},
+	{"id": "echo_choirs", "name": "Echo Choirs", "fx": {"research": 0.1, "trade": 0.06}, "gate": "comm", "rival": ""},
+	{"id": "scent_signatures", "name": "Scent Signatures", "fx": {"trade": 0.1, "def": 0.05}, "gate": "smell", "rival": ""},
+	{"id": "tremor_drums", "name": "Tremor Drums", "fx": {"def": 0.1, "expand": 0.05}, "gate": "vibe", "rival": ""},
+	{"id": "light_vigils", "name": "Light Vigils", "fx": {"research": 0.1, "trade": 0.05}, "gate": "glow", "rival": ""},
+	{"id": "tide_tables", "name": "Tide Tables", "fx": {"food": 0.1, "expand": 0.05}, "gate": "aqua", "rival": ""},
+	{"id": "sky_watch", "name": "Sky Watch", "fx": {"def": 0.1, "research": 0.05}, "gate": "wing", "rival": ""},
+	{"id": "nest_guilds", "name": "Nest Guilds", "fx": {"pop": 0.1, "wealth": 0.04}, "gate": "burrow", "rival": ""},
+	{"id": "migration_calendar", "name": "Migration Calendar", "fx": {"expand": 0.1, "food": 0.06}, "gate": "", "rival": ""},
+	{"id": "story_circles", "name": "Story Circles", "fx": {"research": 0.08, "pop": 0.03}, "gate": "comm", "rival": ""},
+	{"id": "weights_measures", "name": "Weights and Measures", "fx": {"trade": 0.1, "wealth": 0.06}, "gate": "hand", "rival": ""},
+	{"id": "market_peace", "name": "Market Peace", "fx": {"trade": 0.12, "atk": -0.04}, "gate": "", "rival": ""},
+	{"id": "first_blood", "name": "First-Blood Law", "fx": {"atk": 0.1, "pop": -0.04}, "gate": "", "rival": ""},
+	{"id": "elder_veto", "name": "Elder Veto", "fx": {"def": 0.06, "research": -0.08}, "gate": "", "rival": "youth_voice"},
+	{"id": "youth_voice", "name": "Youth Councils", "fx": {"research": 0.1, "def": -0.06}, "gate": "", "rival": "elder_veto"},
+	{"id": "water_rights", "name": "Water Rights", "fx": {"food": 0.1, "wealth": -0.03}, "gate": "", "rival": ""},
+	{"id": "salt_roads", "name": "Salt Roads", "fx": {"trade": 0.12, "expand": 0.05}, "gate": "", "rival": ""},
+	{"id": "healer_lines", "name": "Healer Lines", "fx": {"pop": 0.1}, "gate": "", "rival": ""},
+	{"id": "bone_rites", "name": "Bone Rites", "fx": {"def": 0.05, "pop": 0.03}, "gate": "", "rival": ""},
+	{"id": "tool_blessing", "name": "Tool Blessing", "fx": {"research": 0.08, "atk": 0.04}, "gate": "hand", "rival": ""},
+	{"id": "craft_secrecy", "name": "Craft Secrecy", "fx": {"wealth": 0.1, "research": -0.06}, "gate": "", "rival": "open_workshops"},
+	{"id": "open_workshops", "name": "Open Workshops", "fx": {"research": 0.1, "wealth": -0.04}, "gate": "", "rival": "craft_secrecy"},
+	{"id": "shared_hearth", "name": "Shared Hearth", "fx": {"pop": 0.08, "def": 0.04}, "gate": "group", "rival": ""},
+	{"id": "wanderers_welcome", "name": "Wanderers' Welcome", "fx": {"trade": 0.08, "expand": 0.06}, "gate": "", "rival": ""},
+	{"id": "border_cairns", "name": "Border Cairns", "fx": {"def": 0.1, "expand": -0.05}, "gate": "", "rival": ""},
+	{"id": "harvest_dance", "name": "Harvest Dances", "fx": {"food": 0.06, "pop": 0.06}, "gate": "", "rival": ""},
+	{"id": "starlore", "name": "Star-Lore", "fx": {"research": 0.1, "expand": 0.04}, "gate": "", "rival": ""},
+	{"id": "patience_creed", "name": "Patience Creed", "fx": {"food": 0.06, "atk": -0.06}, "gate": "", "rival": ""},
+	{"id": "ambush_lore", "name": "Ambush Lore", "fx": {"atk": 0.1, "def": 0.04}, "gate": "", "rival": ""},
 ]
 
 static func index_of(id: String) -> int:
@@ -53,6 +101,10 @@ static func can_carry(civ: Dictionary, m: Dictionary) -> bool:
 		"burrow": return g[Genome.I_BURROW] > 0.3
 		"hand": return Invention.effective_manip(g) > 0.35
 		"group": return civ["pop"] > 40.0
+		"smell": return g[Genome.I_SMELL] > 0.6
+		"vibe": return g[Genome.I_VIBE] > 0.5
+		"glow": return g[Genome.I_GLOW] > 0.4
+		"aqua": return g[Genome.I_AQUA] > 0.6
 	return true
 
 static func held(civ: Dictionary) -> Array:
@@ -159,7 +211,7 @@ static func why(civ: Dictionary, id: String) -> String:
 
 const TRAIT_WORDS := {"c_curio": "curiosity", "c_learn": "learning", "c_comm": "communication", "c_plan": "planning", "c_manip": "dexterity", "c_coop": "cooperation",
 	"c_memory": "memory", "c_spatial": "spatial sense", "aggr": "aggression", "social": "sociability", "burrow": "burrowing", "lifespan": "longevity",
-	"metab": "metabolism", "strength": "strength", "speed": "speed", "stamina": "stamina", "fertility": "fertility", "hearing": "hearing"}
+	"metab": "metabolism", "vision": "eyesight", "carniv": "meat-eating", "camo": "camouflage", "armor": "armour", "grip": "grip", "strength": "strength", "speed": "speed", "stamina": "stamina", "fertility": "fertility", "hearing": "hearing"}
 const MILESTONE := 0.1           # journal line each time a people's customs have pushed a trait this far (cumulative, in trait units)
 const MILESTONE_CAP := 0.3       # no more lines for a trait after this much cumulative pressure
 const LINE_COOLDOWN := 100       # at most one such line per people per this many ticks
@@ -200,7 +252,7 @@ static func shape(sim: EcoSim) -> void:
 				for t in pr:
 					var i: int = Genome.IDX[t]
 					g[i] = clampf(g[i] + SHAPE_RATE * signf(float(pr[t])) * minf(absf(float(pr[t])), 2.0), 0.0, 1.0)
-				Genome.constrain(g, int(sim.species[d["sp"]]["bp"]))
+				Genome.constrain(g, int(sim.species[d["sp"]]["bp"]), sim.species[d["sp"]].get("caps", {}))
 
 ## "curiosity+, aggression-" for the panel
 static func pressure_text(id: String) -> String:

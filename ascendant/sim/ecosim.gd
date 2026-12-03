@@ -278,6 +278,11 @@ func _habitable_for(bp: int, tmpl: Dictionary, r: int) -> bool:
 func _new_species(nm: String, bp: int, parent: int, arch: String) -> int:
 	var id := species.size()
 	species.append({"id": id, "parent": parent, "bp": bp, "name": nm, "born": tick, "extinct": -1, "arch": arch, "peak": 0.0})
+	if parent >= 0 and parent < species.size():      # a daughter lineage keeps what its parent evolved
+		var ps: Dictionary = species[parent]
+		if ps.has("caps"): species[id]["caps"] = (ps["caps"] as Dictionary).duplicate()
+		if ps.has("unlocked"): species[id]["unlocked"] = (ps["unlocked"] as Array).duplicate()
+		if ps.has("innov"): species[id]["innov"] = (ps["innov"] as Dictionary).duplicate()
 	return id
 
 func _add_deme(r: int, sp: int, n: float, g: PackedFloat32Array, sd: float = 0.05) -> Dictionary:
@@ -601,7 +606,8 @@ func _select(d: Dictionary, ctx: Dictionary, bp: int, r: int, m: float = 1.0) ->
 		v0[i] = clampf(gi + (rng.randf() - 0.5) * amp, 0.0, 1.0)
 		v1[i] = clampf(gi + (rng.randf() - 0.5) * amp, 0.0, 1.0)
 		v2[i] = clampf(gi + (rng.randf() - 0.5) * amp, 0.0, 1.0)
-	Genome.constrain(v0, bp); Genome.constrain(v1, bp); Genome.constrain(v2, bp)
+	var caps: Dictionary = species[d["sp"]].get("caps", {})
+	Genome.constrain(v0, bp, caps); Genome.constrain(v1, bp, caps); Genome.constrain(v2, bp, caps)
 	var f0 := fitness(v0, bp, ctx); var f1 := fitness(v1, bp, ctx); var f2 := fitness(v2, bp, ctx)
 	var mean_f := (f0 + f1 + f2) / 3.0
 	var d0 := f0 - mean_f; var d1 := f1 - mean_f; var d2 := f2 - mean_f
@@ -614,7 +620,7 @@ func _select(d: Dictionary, ctx: Dictionary, bp: int, r: int, m: float = 1.0) ->
 		var gi := g[i]
 		var st := k0 * (v0[i] - gi) + k1 * (v1[i] - gi) + k2 * (v2[i] - gi)
 		g[i] = clampf(gi + st + (rng.randf() - 0.5) * dm, 0.0, 1.0)
-	Genome.constrain(g, bp)
+	Genome.constrain(g, bp, caps)
 	d["g"] = g
 	d["sd"] = clampf(sd * pow(0.992, m) + (0.0007 + (0.0006 if nn > 50.0 else 0.0)) * m, 0.02, 0.075)
 

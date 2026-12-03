@@ -179,6 +179,23 @@ func _draw_people_panel(f: Font) -> void:
 	if mine.is_empty():
 		draw_string(f, pr.position + Vector2(24, 50), "Your species has no people yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
 		draw_string(f, pr.position + Vector2(24, 80), "Cultures awaken when minds, tools and numbers come together. Keep your line alive.", HORIZONTAL_ALIGNMENT_LEFT, 700, 14, INK.lightened(0.2))
+		var rows: Array = Innovations.status(sim, play.player_sp) if play.player_sp >= 0 else []
+		var yy := 126.0
+		if rows.is_empty():
+			draw_string(f, pr.position + Vector2(24, yy), "Your body plan has no hard limits to evolve past: its minds are held back only by selection.", HORIZONTAL_ALIGNMENT_LEFT, 700, 13, INK.lightened(0.15))
+		else:
+			draw_string(f, pr.position + Vector2(24, yy), "Evolutionary routes open to your kind (they take generations of the right way of life)", HORIZONTAL_ALIGNMENT_LEFT, 712, 17, UiKit.RUST); yy += 26
+			for row in rows:
+				draw_string(f, pr.position + Vector2(24, yy), str(row[0]), HORIZONTAL_ALIGNMENT_LEFT, 330, 14, INK)
+				draw_rect(Rect2(pr.position + Vector2(360, yy - 11), Vector2(200, 10)), Color(0, 0, 0, 0.2))
+				draw_rect(Rect2(pr.position + Vector2(360, yy - 11), Vector2(200.0 * float(row[1]), 10)), Settings.good() if row[2] else ERA_BAR)
+				draw_string(f, pr.position + Vector2(570, yy), "evolved" if row[2] else "%d%%" % int(round(100.0 * float(row[1]))), HORIZONTAL_ALIGNMENT_LEFT, 140, 13, INK)
+				yy += 17
+				draw_string(f, pr.position + Vector2(40, yy), str(row[3]), HORIZONTAL_ALIGNMENT_LEFT, 690, 11, INK.lightened(0.35))
+				yy += 15
+				if not row[2]: draw_string(f, pr.position + Vector2(40, yy), str(row[4]) + " (average over your whole species)", HORIZONTAL_ALIGNMENT_LEFT, 690, 11, INK.lightened(0.15)); yy += 17
+				yy += 8
+			draw_string(f, pr.position + Vector2(24, yy + 6), "Steer your own line with B (breeding focus); your whole species follows its average over many generations.", HORIZONTAL_ALIGNMENT_LEFT, 712, 12, INK.lightened(0.2))
 		return
 	var era: int = int(mine["era"])
 	draw_string(f, pr.position + Vector2(24, 44), "%s: %s age" % [mine["name"], Civ.ERA_NAMES[era]], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
@@ -370,6 +387,9 @@ func _draw_blood_panel(f: Font) -> void:
 		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300.0 * float(e["now"]), 10)), Settings.good() if d >= 0.0 else Settings.bad())
 		draw_rect(Rect2(Vector2(bx + 300.0 * float(e["base"]) - 1.0, pr.position.y + y - 14), Vector2(2, 16)), INK)        # the founder's value
 		draw_string(f, Vector2(bx + 316.0, pr.position.y + y), ("%s%d%%" % ["+" if d >= 0.0 else "−", int(absf(d) * 100.0)]) if absf(d) >= 0.01 else "—", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, Settings.good() if d > 0.01 else (Settings.bad() if d < -0.01 else INK.lightened(0.4)))
+		y += 24.0
+	if play.blood_sel >= 0 and play.blood_sel < rep.size():      # what the selected trait does, in plain words
+		draw_string(f, pr.position + Vector2(24, y + 6), TraitGlossary.describe(str(rep[play.blood_sel]["trait"])), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.1))
 		y += 24.0
 	var mv := Lineage.movers(rep)
 	y += 10.0

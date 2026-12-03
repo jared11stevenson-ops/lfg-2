@@ -107,10 +107,11 @@ static var cog_cap_floor := 0.0
 static func aquatic_bp(bp: int) -> bool:
 	return bp == BP.FISH or bp == BP.MEDUSA or bp == BP.CRUST or bp == BP.SEAHORSE
 
-static func constrain(g: PackedFloat32Array, bp: int) -> void:
-	g[I_C_MANIP] = clampf(minf(g[I_C_MANIP], MANIP_CAP[bp]), 0.0, 1.0)
-	g[I_GRIP] = clampf(minf(g[I_GRIP], GRIP_CAP[bp]), 0.0, 1.0)
-	var cog_cap: float = maxf(COG_CAP[bp], cog_cap_floor)
+## `bonus`: a species' evolved cap increases (see Innovations): cog / manip / grip add to the body plan's caps; armor_floor, speed_cap and size_cap relax the shell limits of molluscs.
+static func constrain(g: PackedFloat32Array, bp: int, bonus: Dictionary = {}) -> void:
+	g[I_C_MANIP] = clampf(minf(g[I_C_MANIP], MANIP_CAP[bp] + float(bonus.get("manip", 0.0))), 0.0, 1.0)
+	g[I_GRIP] = clampf(minf(g[I_GRIP], GRIP_CAP[bp] + float(bonus.get("grip", 0.0))), 0.0, 1.0)
+	var cog_cap: float = maxf(COG_CAP[bp] + float(bonus.get("cog", 0.0)), cog_cap_floor)
 	for ci in COG_IDX:
 		if g[ci] > cog_cap: g[ci] = cog_cap
 	match bp:
@@ -141,8 +142,8 @@ static func constrain(g: PackedFloat32Array, bp: int) -> void:
 			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.9), 0.0, 1.0)
 		BP.MOLLUSC:     # shelled, slow, moist-skinned
 			g[I_WING] = clampf(0.0, 0.0, 1.0); g[I_EAR] = clampf(0.0, 0.0, 1.0); g[I_FUR] = clampf(0.0, 0.0, 1.0); g[I_SNOUT] = clampf(0.1, 0.0, 1.0)
-			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], 0.45), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.12), 0.0, 1.0)
-			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.7), 0.0, 1.0); g[I_BURROW] = clampf(minf(g[I_BURROW], 0.4), 0.0, 1.0)
+			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], float(bonus.get("armor_floor", 0.45))), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], float(bonus.get("speed_cap", 0.12))), 0.0, 1.0)
+			g[I_SIZE] = clampf(minf(g[I_SIZE], float(bonus.get("size_cap", 0.7))), 0.0, 1.0); g[I_BURROW] = clampf(minf(g[I_BURROW], 0.4), 0.0, 1.0)
 		BP.BAT:         # leathery-winged night flier: echolocation, roosts hanging
 			g[I_WING] = clampf(maxf(g[I_WING], 0.6), 0.0, 1.0); g[I_EAR] = clampf(maxf(g[I_EAR], 0.4), 0.0, 1.0)
 			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.55), 0.0, 1.0); g[I_HEARING] = clampf(maxf(g[I_HEARING], 0.6), 0.0, 1.0)
@@ -172,12 +173,12 @@ static func constrain(g: PackedFloat32Array, bp: int) -> void:
 			g[I_ARMOR] = clampf(maxf(g[I_ARMOR], 0.5), 0.0, 1.0); g[I_SPEED] = clampf(minf(g[I_SPEED], 0.55), 0.0, 1.0)
 			g[I_SIZE] = clampf(minf(g[I_SIZE], 0.85), 0.0, 1.0)
 
-static func mutate(g: PackedFloat32Array, bp: int, rng: RandomNumberGenerator, rate: float = 0.12, sd: float = 0.06) -> PackedFloat32Array:
+static func mutate(g: PackedFloat32Array, bp: int, rng: RandomNumberGenerator, rate: float = 0.12, sd: float = 0.06, bonus: Dictionary = {}) -> PackedFloat32Array:
 	var o := g.duplicate()
 	for i in N:
 		if rng.randf() < rate:
 			o[i] = clampf(o[i] + rng.randfn(0.0, sd), 0.0, 1.0)
-	constrain(o, bp)
+	constrain(o, bp, bonus)
 	return o
 
 static func cross(a: PackedFloat32Array, b: PackedFloat32Array, rng: RandomNumberGenerator) -> PackedFloat32Array:

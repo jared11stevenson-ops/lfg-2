@@ -171,7 +171,7 @@ static func _era_step(sim: EcoSim, civ: Dictionary, pop: float, fedm: float) -> 
 		if nxt >= 2 and not _era_crisis(sim, civ, nxt, fedm): return
 		civ["era"] = nxt
 		Doctrine.on_new_era(sim, civ, nxt)
-		sim.events.append({"tick": sim.tick, "type": "era", "text": "%s enter the %s age: %s" % [civ["name"], ERA_NAMES[nxt], Society.innovation_for_era(civ, nxt)], "sp": civ["sp"], "region": civ["home"]})
+		sim.events.append({"tick": sim.tick, "type": "era", "text": ("%s enter the %s age: %s" % [civ["name"], ERA_NAMES[nxt], Society.innovation_for_era(civ, nxt)]) + (". " + EraFlavor.line(str(civ.get("society", "")), nxt) if EraFlavor.line(str(civ.get("society", "")), nxt) != "" else ""), "sp": civ["sp"], "region": civ["home"]})
 
 const RUIN_LIFE := 400
 
@@ -209,14 +209,12 @@ static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 	return civ
 
 static func _civ_name(sim: EcoSim, sp: int) -> String:
-	var a := ["Vess", "Orrin", "Thale", "Murr", "Quill", "Anse", "Dorn", "Ilke", "Sable", "Wren", "Corvé", "Nim", "Ashe", "Kell", "Brae"]
-	var b := ["Hold", "Reach", "Commons", "Delve", "Weave", "Court", "Hollow", "Span", "Chorus", "Burrow"]
 	var used := {}
 	for c in sim.civs: if c["collapsed"] < 0: used[c["name"]] = true
-	var nm := ""
-	for k in 30:
-		nm = "%s %s" % [a[sim.rng.randi() % a.size()], b[sim.rng.randi() % b.size()]]
-		if not used.has(nm): return nm
+	var soc := Society.id_for(sim.species[sp]["arch"], sim.species[sp]["bp"])
+	var nm := Naming.pick(soc, sim.rng, used)
+	if nm != "": return nm
+	nm = "%s %s" % [(Naming.SETS.get(soc, Naming.GENERIC)[0] as Array)[0], (Naming.SETS.get(soc, Naming.GENERIC)[1] as Array)[0]]
 	var n := 2
 	while used.has("%s %s" % [nm, _roman(n)]): n += 1
 	return "%s %s" % [nm, _roman(n)]
@@ -592,7 +590,7 @@ static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 ## Knowledge and conflict between neighbouring civilizations.
 static func interact(sim: EcoSim) -> void:
 	Memes.mutate(sim)
-	if sim.tick % 12 == 0: Planet.step(sim)
+	if sim.tick % 12 == 0: Planet.step(sim); Innovations.step(sim)
 	Personality.step(sim)
 	if sim.tick % 6 == 0: Memes.shape(sim)
 	Oracle.sample(sim)

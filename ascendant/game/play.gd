@@ -307,6 +307,7 @@ func _hint_tick(dt: float) -> void:
 	play_seconds += 1.0
 	var mh := Hints.people(sim, player.sp, acted, hints_done)
 	if mh.is_empty(): mh = Hints.speed(acted, hints_done, play_seconds)
+	if mh.is_empty() and player_sp >= 0: mh = Hints.species(str(sim.species[player_sp]["arch"]), hints_done, play_seconds)
 	if not mh.is_empty():
 		current_hint = mh[1]; hints_done[mh[0]] = 1; hint_key = mh[0]; hint_age = 0.0
 		return
@@ -366,7 +367,7 @@ func _spawn_member(sp: int) -> Critter:
 	var bp: int = sim.species[sp]["bp"]
 	var g: PackedFloat32Array = best_d["g"].duplicate()
 	for i in Genome.N: g[i] = clampf(g[i] + rng.randfn(0.0, best_d["sd"]), 0.0, 1.0)
-	Genome.constrain(g, bp)
+	Genome.constrain(g, bp, sim.species[sp].get("caps", {}))
 	var c := _make_critter(g, bp, sp, world.region_center(best_r), 0.45)
 	c.civ_id = best_d.get("civ", -1)
 	c.position = world.random_land_near(world.region_center(best_r), 120.0, rng, Genome.aquatic_bp(bp))
@@ -688,7 +689,7 @@ func try_mate(p: Critter) -> bool:
 		# practice shapes the young: what the parent trained leans the offspring that way (bounded)
 		for gn in p.practice: Genome.set_g(g, gn, Genome.get_g(g, gn) + float(p.practice[gn]) * 0.5)
 		g = Lineage.apply_focus(g, p.genome, best.genome, breed_focus)
-		g = Genome.mutate(g, p.bp, rng, 0.14, 0.05)
+		g = Genome.mutate(g, p.bp, rng, 0.14, 0.05, sim.species[p.sp].get("caps", {}))
 		var kid := _make_critter(g, p.bp, p.sp, p.position + Vector2(rng.randf_range(-30, 30), rng.randf_range(-30, 30)), 0.0)
 		kid.bloodline = p.bloodline if p.bloodline >= 0 else -1
 		kid.gen = p.gen + 1; kid.parents = [p.id, best.id]
@@ -722,7 +723,7 @@ func _spawn_around(initial: bool) -> void:
 					var bp: int = sim.species[d["sp"]]["bp"]
 					var g: PackedFloat32Array = d["g"].duplicate()
 					for i in Genome.N: g[i] = clampf(g[i] + rng.randfn(0.0, d["sd"]), 0.0, 1.0)
-					Genome.constrain(g, bp)
+					Genome.constrain(g, bp, sim.species[d["sp"]].get("caps", {}))
 					var c := _make_critter(g, bp, d["sp"], world.region_center(r), -1.0)
 					c.civ_id = d.get("civ", -1)
 					c.position = world.random_land_near(world.region_center(r), 120.0, rng, Genome.aquatic_bp(bp))

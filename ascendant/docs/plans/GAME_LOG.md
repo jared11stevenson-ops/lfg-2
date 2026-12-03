@@ -2,6 +2,11 @@
 
 
 
+## Session 52: owner is back: aquatic evolution (E7) and the improvements ledger
+Plan: (1) design how aquatic lineages could evolve (no spontaneous tentacles); (2) start the 700-improvement ledger with honest counting (docs/IMPROVEMENTS.md).
+Done: key innovations system with 8 routes (see EXPERIMENTS.md E7); first version too easy, retuned; names, tips, norms, doctrines, trait glossary and era lines (docs/IMPROVEMENTS.md, 321 counted); a mistake of mine corrected (fish are blocked by manipulation, not cognition). Suite 8050 pass.
+Next: more improvement batches until 700; prior-art search for E7; look at how a mollusc people should be drawn.
+
 ## Session 51: rival-wins ending in the real scene
 Plan: run the other end-card path (a rival reaches orbit first) in the real play scene.
 Done: seed 9, Seven Peoples, player = stoat (a weak lineage), 64x, panels cycling: 'A RIVAL REACHES THE SKY' (orbit_rival) fired at tick 1234 (Corvé Commons), score 355 (ages 100, crafts 240, living cultures 15), 0 script errors in about 11,700 frames; the player's stoat people was still in the Settled age. In Seven Peoples mode the scenario awakens seven kinds including seahorse and abyss crab, so aquatic peoples do exist there. The Oracle line read 'gave your people 0%' where the true odds were about 0.00002%: now shown as 'under 1%' (1 new check). Not covered: rendered end card pixels; Origins mode to an end.

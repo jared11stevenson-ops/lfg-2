@@ -8,6 +8,14 @@ static func speed(acted: Dictionary, done: Dictionary, play_seconds: float) -> A
 		return ["speed", "Civilisations take years to rise: press ] to speed up time\n[ slows it again"]
 	return []
 
+## Species tips: one line about how this kind plays, then what threatens it, then how its people rise, spaced through the first minutes.
+static func species(arch: String, done: Dictionary, play_seconds: float) -> Array:
+	for k in 3:
+		var due: float = [20.0, 140.0, 280.0][k]
+		var key: String = "tip_" + SpeciesTips.KEYS[k]
+		if play_seconds > due and not done.has(key) and SpeciesTips.line(arch, k) != "": return [key, SpeciesTips.line(arch, k)]
+	return []
+
 static func people(sim: EcoSim, sp: int, acted: Dictionary, done: Dictionary) -> Array:
 	var mine := Doctrine.players_civ(sim, sp)
 	if mine.is_empty(): return []
