@@ -2,6 +2,11 @@
 
 
 
+## Session 55: panel tooltips (batch 12)
+Plan: hover help inside the People, Diplomacy and Oracle panels.
+Done: 15 panel tooltips; hover works while a panel is open (HUD tips cleared, panel tips registered, tooltip drawn last). A misplaced insertion broke the HUD script once (caught by tools/check.sh and fixed). Ledger 410 of 700.
+Next: accessibility batch, per-kind wording, leader titles.
+
 ## Session 54: improvements batches 10 and 11
 Plan: tutorial and clarity: situational hints, species tips on the new-world screen.
 Done: 18 situational hints with a pure rule table and state builder; tip lines on the new-world screen (first version was dark on dark, found by screenshot, fixed). Ledger 394 of 700. Suite passes.

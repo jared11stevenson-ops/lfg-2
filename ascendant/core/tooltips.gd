@@ -27,6 +27,21 @@ const TEXT := {
 	"objectives": "Goals this run: ages climbed, wonders raised, orbit, transcendence and more. They feed your legacy score at the end.",
 	"chronicle": "The latest events in the world and in your own story. The Journal (J) keeps the whole history.",
 	"mate_box": "A potential mate and how its traits compare with yours. Z picks the next, R pairs.",
+	"p_age": "Progress to the next age. Ages unlock new crafts, wonders and doctrines; each needs enough knowledge, not only time.",
+	"p_orbit": "The first thing blocking orbit, in order: rank among the powers, order at home, a funded programme. Fix it and the next shows.",
+	"p_doctrine_offer": "A doctrine on offer for this age. Press its number to adopt it; if you wait too long, your elders choose.",
+	"p_doctrine_held": "A doctrine your people holds. A star marks the signature doctrine of your kind of animal.",
+	"p_norm": "A cultural norm your people holds: its effect on the people, where it came from, and the traits it slowly breeds in the animals.",
+	"v_relation": "How this people feels about yours, from hostile (left) to friendly (right). Trade, gifts and shared enemies raise it; raids and embargoes lower it.",
+	"v_tags": "Grasp is how much you understand their speech; then friendly or hostile, and any pact, alliance or embargo between you.",
+	"v_tongue": "The channel each of you speaks through, how much they share, and the most you could ever understand them. Study their speech (6) raises it.",
+	"v_pidgin": "Words the two peoples have built between them. Each concept becomes known as understanding grows.",
+	"v_personality": "What this rival seeks, how often it has changed course, and the last lesson it drew. Rivals learn from what works.",
+	"o_odds": "The odds that this people reaches orbit first, and about how many ticks it still needs at its present pace.",
+	"o_lever": "A reason your people is held back, in words, with what moves it. Pull the first lever first.",
+	"o_biosphere": "Planetary health from 0 to 100%. Below about 80% food and growth dip for every people; below 65% they are failing.",
+	"o_emitters": "Who adds most to the greenhouse stock, as a share of all emissions. An accord halves a people's share for 300 ticks.",
+	"o_accord": "A clean-works accord halves your emissions for 300 ticks and makes accord-holding neighbours think better of you. Sign one in the diplomacy panel (7).",
 }
 
 ## the text of the first registered region that contains p ("" if none); tips = [[Rect2, id], ...] with later entries on top

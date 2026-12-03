@@ -24,4 +24,7 @@ func _initialize():
 	ps.show_oracle = true
 	for i in 6: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("res://captures/oracle.png")
+	ps.hud.tip_mouse = Vector2(700, 160)
+	for i in 4: await process_frame
+	root.get_viewport().get_texture().get_image().save_png("res://captures/oracle_tip.png")
 	quit()

@@ -36,7 +36,7 @@ func _tip(r: Rect2, id: String) -> void:
 
 func _draw_tooltip(f: Font) -> void:
 	if not Settings.hints: return
-	if play.show_help or play.show_oracle or play.show_people or play.show_diplo or play.show_journal or play.show_blood or not play.death_card.is_empty(): return
+	if play.show_help or not play.death_card.is_empty(): return
 	var m: Vector2 = tip_mouse if tip_mouse.x >= 0.0 else get_local_mouse_position()
 	var txt := Tooltips.at(_tips, m)
 	if txt == "": return
@@ -181,7 +181,7 @@ func _draw() -> void:
 		_panel(cr, 0.8)
 		for i in lines.size():
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
-	_draw_tooltip(f)
+	if play.show_oracle or play.show_people or play.show_diplo or play.show_journal or play.show_blood: _tips.clear()      # the panel covers the HUD: only its own tips count
 	if not play.death_card.is_empty(): _draw_death_card(f)
 	elif play.show_help: _draw_help(f)
 	elif play.show_oracle: _draw_oracle(f)
@@ -196,6 +196,7 @@ func _draw() -> void:
 		draw_string(f, Vector2(size.x - 250, size.y - 54), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
 		draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
+	_draw_tooltip(f)
 
 
 ## P: everything about your people on one page: age and progress, doctrines held and on offer, wonders held, and the race for each wonder.
@@ -233,8 +234,10 @@ func _draw_people_panel(f: Font) -> void:
 	if era < Civ.ERA_NAMES.size() - 1:
 		var lo: float = Civ.ERA_XP[era]; var hi: float = Civ.ERA_XP[era + 1]
 		var frac := clampf((float(mine["xp"]) - lo) / maxf(hi - lo, 1.0), 0.0, 1.0)
+		_tip(Rect2(pr.position + Vector2(24, 72), Vector2(712, 22)), "p_age")
 		draw_rect(Rect2(pr.position + Vector2(24, 78), Vector2(712, 10)), Color(0, 0, 0, 0.2))
 		draw_rect(Rect2(pr.position + Vector2(24, 78), Vector2(712 * frac, 10)), ERA_BAR)
+	_tip(Rect2(pr.position + Vector2(20, 98), Vector2(720, 18)), "p_orbit")
 	draw_string(f, pr.position + Vector2(24, 112), Civ.orbit_blocker_text(sim, mine), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST)
 	# doctrines
 	var y := 140.0
@@ -243,9 +246,11 @@ func _draw_people_panel(f: Font) -> void:
 	if not off.is_empty():
 		for i in off.size():
 			var d: Dictionary = Doctrine.POOL[off[i]]
+			_tip(Rect2(pr.position + Vector2(20, y - 15), Vector2(720, 19)), "p_doctrine_offer")
 			draw_string(f, pr.position + Vector2(24, y), "[%d] %s%s: %s" % [i + 1, "★ " if d.has("arch") else "", d["name"], d["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, Settings.good()); y += 19
 	for id in mine.get("doctrines", []):
 		var d2: Dictionary = Doctrine.POOL[id]
+		_tip(Rect2(pr.position + Vector2(20, y - 15), Vector2(720, 19)), "p_doctrine_held")
 		draw_string(f, pr.position + Vector2(24, y), "• %s%s: %s" % ["★ " if d2.has("arch") else "", d2["name"], d2["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
 	if off.is_empty() and (mine.get("doctrines", []) as Array).is_empty():
 		draw_string(f, pr.position + Vector2(24, y), "None yet: a choice of three is offered at every new age.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
@@ -259,6 +264,7 @@ func _draw_people_panel(f: Font) -> void:
 			var mi: Dictionary = Memes.POOL[Memes.index_of(id)]
 			var fx := []
 			for k in mi["fx"]: var xv: float = float(mi["fx"][k]); fx.append("%s %+d%%" % [k, int(round(xv * (Memes.GAIN_SCALE if xv > 0.0 else 1.0) * 100.0))])
+			_tip(Rect2(pr.position + Vector2(20, y - 15), Vector2(720, 19)), "p_norm")
 			draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [mi["name"], ", ".join(fx)], HORIZONTAL_ALIGNMENT_LEFT, 380, 13, INK)
 			draw_string(f, pr.position + Vector2(410, y), Memes.why(mine, id), HORIZONTAL_ALIGNMENT_LEFT, 330, 12, INK.lightened(0.3)); y += 16
 			if Memes.GENES.has(id): draw_string(f, pr.position + Vector2(40, y), "breeds toward: " + Memes.pressure_text(id), HORIZONTAL_ALIGNMENT_LEFT, 600, 11, INK.lightened(0.4)); y += 15
@@ -309,6 +315,7 @@ func _draw_diplo_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, y), "%s (%s)" % [o["name"], sim.species[o["sp"]]["name"]], HORIZONTAL_ALIGNMENT_LEFT, 330, 14, INK)
 		draw_string(f, pr.position + Vector2(360, y), "%s age" % Civ.ERA_NAMES[int(o["era"])], HORIZONTAL_ALIGNMENT_LEFT, 110, 12, INK.lightened(0.2))
 		var col := Settings.good() if rel > 0.25 else (Settings.bad() if rel < -0.25 else Color(0.5, 0.45, 0.3))
+		_tip(Rect2(pr.position + Vector2(476, y - 15), Vector2(108, 18)), "v_relation")
 		draw_rect(Rect2(pr.position + Vector2(480, y - 11), Vector2(100, 10)), Color(0, 0, 0, 0.2))
 		draw_rect(Rect2(pr.position + Vector2(480 + 50 + minf(rel, 0.0) * 25.0, y - 11), Vector2(absf(rel) * 25.0, 10)), col)
 		var tags: Array = []
@@ -318,17 +325,21 @@ func _draw_diplo_panel(f: Font) -> void:
 		if (mine["allies"] as Array).has(o["id"]): tags.append("ally")
 		if Diplomacy.has_pact(mine, o, sim.tick): tags.append("pact")
 		if Diplomacy.embargoes_on(o, sim.tick) > 0: tags.append("embargoed")
+		_tip(Rect2(pr.position + Vector2(586, y - 15), Vector2(156, 20)), "v_tags")
 		draw_string(f, pr.position + Vector2(590, y), ", ".join(tags), HORIZONTAL_ALIGNMENT_LEFT, 150, 12, col)
 		y += 26.0 if cs.size() <= 5 else 20.0      # long contact lists are packed tighter so the actions below still fit
 	y = y + 12.0      # (was a fixed 300 minimum; the panel now carries tongue, pidgin and personality lines and needs the room)
 	if not cs.is_empty():
+		_tip(Rect2(pr.position + Vector2(20, y - 14), Vector2(724, 18)), "v_tongue")
 		draw_string(f, pr.position + Vector2(24, y), Tongue.explain(mine, cs[mini(play.diplo_sel, cs.size() - 1)]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, UiKit.RUST); y += 20
 		var sel_o: Dictionary = cs[mini(play.diplo_sel, cs.size() - 1)]
 		if sel_o["sp"] != mine["sp"]:
 			var gl := []
 			for w in Tongue.glossary(mine, sel_o): gl.append("%s=%s" % [w[0], w[1]])
+			_tip(Rect2(pr.position + Vector2(20, y - 14), Vector2(724, 18)), "v_pidgin")
 			draw_string(f, pr.position + Vector2(24, y), "Pidgin: " + "   ".join(gl), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
 			y += 18
+		_tip(Rect2(pr.position + Vector2(20, y - 14), Vector2(724, 18)), "v_personality")
 		draw_string(f, pr.position + Vector2(24, y), sel_o["name"] + ": " + Personality.describe(sel_o), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
 		y += 24
 	draw_string(f, pr.position + Vector2(24, y), "Actions on the chosen people", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 24
@@ -361,6 +372,7 @@ func _draw_oracle(f: Font) -> void:
 		var you: bool = not mine.is_empty() and int(r["id"]) == int(mine["id"])
 		if you: draw_rect(Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 24)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
 		draw_string(f, pr.position + Vector2(24, y), "%s%s" % [r["name"], "  (YOU)" if you else ""], HORIZONTAL_ALIGNMENT_LEFT, 300, 14, INK)
+		_tip(Rect2(pr.position + Vector2(20, y - 17), Vector2(728, 24)), "o_odds")
 		draw_rect(Rect2(pr.position + Vector2(340, y - 11), Vector2(260, 10)), Color(0, 0, 0, 0.2))
 		draw_rect(Rect2(pr.position + Vector2(340, y - 11), Vector2(260.0 * float(r["p"]), 10)), Settings.good() if you else ERA_BAR)
 		draw_string(f, pr.position + Vector2(610, y), "%d%%   ~%d ticks" % [int(round(100.0 * float(r["p"]))), int(r["eta"])], HORIZONTAL_ALIGNMENT_LEFT, 140, 13, INK)
@@ -371,12 +383,14 @@ func _draw_oracle(f: Font) -> void:
 	else:
 		draw_string(f, pr.position + Vector2(24, y), "What holds your people back", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 24
 		for l in Oracle.levers(sim, mine):
+			_tip(Rect2(pr.position + Vector2(20, y - 14), Vector2(728, 19)), "o_lever")
 			draw_string(f, pr.position + Vector2(24, y), "• " + str(l), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 20
 	# the living world: biosphere meter, warming and who is causing it
 	y += 10
 	draw_string(f, pr.position + Vector2(24, y), "The living world (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
 	var hl: float = sim.biosphere
 	var hcol: Color = Settings.good() if hl >= 0.8 else (Color(0.75, 0.55, 0.2) if hl >= 0.65 else Settings.bad())
+	_tip(Rect2(pr.position + Vector2(20, y - 14), Vector2(728, 18)), "o_biosphere")
 	draw_string(f, pr.position + Vector2(24, y), "Biosphere", HORIZONTAL_ALIGNMENT_LEFT, 120, 13, INK)
 	draw_rect(Rect2(pr.position + Vector2(130, y - 11), Vector2(260, 10)), Color(0, 0, 0, 0.2))
 	draw_rect(Rect2(pr.position + Vector2(130, y - 11), Vector2(260.0 * hl, 10)), hcol)
@@ -385,8 +399,10 @@ func _draw_oracle(f: Font) -> void:
 	if not em.is_empty():
 		var parts := []
 		for r in em: parts.append("%s %d%%%s" % [r[0], int(round(100.0 * float(r[1]))), " (accord)" if r[2] else ""])
+		_tip(Rect2(pr.position + Vector2(20, y - 14), Vector2(728, 18)), "o_emitters")
 		draw_string(f, pr.position + Vector2(24, y), "Biggest emitters: " + ", ".join(parts), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 20
 	if not mine.is_empty():
+		_tip(Rect2(pr.position + Vector2(20, y - 14), Vector2(728, 18)), "o_accord")
 		draw_string(f, pr.position + Vector2(24, y), "Your accord: %s. Sign one in V (Clean-works accord)." % ("in force" if Planet.accord_active(mine, sim.tick) else "none"), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 20), "A forecast, not a promise: odds come from a fitted model and the world can still surprise it.", HORIZONTAL_ALIGNMENT_LEFT, 712, 12, INK.lightened(0.3))
 

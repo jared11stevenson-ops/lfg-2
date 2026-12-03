@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
 func test_texts_are_complete_and_readable() -> void:
-	check(Tooltips.TEXT.size() >= 25, "there are tooltips for the whole HUD (%d)" % Tooltips.TEXT.size())
+	check(Tooltips.TEXT.size() >= 41, "there are tooltips for the whole HUD (%d)" % Tooltips.TEXT.size())
 	var seen := {}
 	for id in Tooltips.TEXT:
 		var t: String = Tooltips.TEXT[id]
