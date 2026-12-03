@@ -485,7 +485,27 @@ func _draw_death_card(f: Font) -> void:
 
 
 ## F1: every key in the game.
+func _draw_glossary(f: Font) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.6))
+	var pr := Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80)
+	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
+	_panel(pr, 0.97)
+	draw_string(f, pr.position + Vector2(0, 46), "Glossary", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 32, INK)
+	var col := 0; var y := 80.0
+	for cat in Codex.CATEGORIES:
+		var rows := Codex.in_category(cat)
+		var need := 22.0 + 30.0 * rows.size()
+		if y + need > pr.size.y - 50.0 and col == 0: col = 1; y = 80.0
+		var cx := 36.0 + 388.0 * col
+		draw_string(f, pr.position + Vector2(cx, y), cat, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.RUST); y += 20
+		for e in rows:
+			draw_string(f, pr.position + Vector2(cx + 8, y), str(e[1]), HORIZONTAL_ALIGNMENT_LEFT, 360, 12, INK)
+			draw_string(f, pr.position + Vector2(cx + 8, y + 13), str(e[2]), HORIZONTAL_ALIGNMENT_LEFT, 360, 10, INK.lightened(0.25)); y += 30
+		y += 6
+	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "Tab: back to the controls  ·  %s closes" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 13, INK.lightened(0.3))
+
 func _draw_help(f: Font) -> void:
+	if play.help_page == 1: _draw_glossary(f); return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.6))
 	var pr := Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80)
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
@@ -505,7 +525,7 @@ func _draw_help(f: Font) -> void:
 		y += 12
 	draw_string(f, pr.position + Vector2(0, pr.size.y - 52), "Gamepad: left stick move · right stick aim · A strike · B dodge · X special · Y graze", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 11, INK.lightened(0.25))
 	draw_string(f, pr.position + Vector2(0, pr.size.y - 36), "LB gather · RB mate · D-pad panels/time · Back journal · Start pause · menus: D-pad + A, B back", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 11, INK.lightened(0.25))
-	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "%s to close  ·  keys can be changed under Settings > Controls on the title screen" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
+	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "%s to close  ·  Tab: glossary  ·  keys can be changed under Settings > Controls on the title screen" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
 
 
 ## J: the story so far (your people's events and your own generations), or the wider world's big moments.

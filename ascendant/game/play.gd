@@ -53,6 +53,7 @@ var journal: Array = []         # [{tick, text, scope}] scope: me / world / life
 var journal_scroll := 0
 var journal_scope := "me"
 var show_help := false          # F1
+var help_page := 0              # 0 controls, 1 glossary (Tab flips)
 var captions: Array = []        # [{text, t}] on-screen captions for sound cues
 var _danger_cap_t := 0.0
 var show_blood := false         # B: bloodline panel (traits since the founder, breeding focus)
@@ -521,6 +522,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		return
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
 	if show_diplo and _diplo_key(ev.keycode): return
+	if show_help and ev.keycode == KEY_TAB:
+		help_page = 1 - help_page; return
 	if show_journal and _journal_key(ev.keycode): return
 	if show_blood and _blood_key(ev.keycode): return
 	var act := Keys.action_for(ev.keycode)
@@ -533,7 +536,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 ## One place for every action the player can trigger, whether by key or gamepad button.
 func do_action(act: String) -> void:
 	match act:
-		"help": show_help = not show_help
+		"help": show_help = not show_help; help_page = 0
 		"journal": show_journal = not show_journal; show_oracle = false; show_people = false; show_diplo = false; show_blood = false; journal_scroll = 0; note_action("journal")
 		"diplomacy": show_diplo = not show_diplo; show_oracle = false; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
 		"oracle": show_oracle = not show_oracle; show_people = false; show_diplo = false; show_blood = false; show_journal = false; note_action("oracle")
