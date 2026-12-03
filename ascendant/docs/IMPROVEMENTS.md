@@ -31,7 +31,8 @@ Requested by the owner on 3 Dec 2026: "add 700 improvements to the game". This f
 | 21 | A courtship line for each of the 26 kinds on the mate prompt (vole seed-gift, hare boxing dance, rook bowed head, glowworm light pattern...); the mate box was widened for it (first render clipped the line, fixed, not counted) | 27 | 26 content + 1 UI | tests/test_courtship.gd, screenshot captures/mate.png |
 | 22 | What hunger looks like for each of the 26 kinds, added to the famine event in the world feed and journal (ant brood culled, pike turn on each other, cockroaches turn on their dead...) | 27 | 26 content + 1 mechanic | tests/test_famine_lines.gd (a starved staged people raises the event with its own line). No screenshot of the feed this time |
 | 23 | What a plague looks like to each of the 26 kinds, added to the plague event (the rook roost coughs through the night, the glowworm lines go dark...) | 26 | 26 content | tests/test_plague_lines.gd (all kinds, and the event text builder). The hook in the world sim is one line and was not exercised by a staged plague; no screenshot |
-| | **Total so far** | **696 of 700** | 648 content, 48 mechanics/UI/tools | suite 9067 checks pass |
+| 24 | Four more glossary entries for rule and ruin: vassal, tribute, unrest, wealth (the glossary page was re-checked in a screenshot after adding them) | 4 | 4 content | tests/test_codex.gd, screenshot captures/codex.png |
+| | **Total so far** | **700 of 700** | 652 content, 48 mechanics/UI/tools | suite 9079 checks pass |
 
 Correction made while building batch 16 (not counted): batch 13's new old-age wording made the death card read "You were the slow end of a long life." The card now uses full sentences (FlavorText.death_sentence); the shorter clause is only used in the chronicle line.
 
@@ -39,3 +40,5 @@ Correction made while building batch 16 (not counted): batch 13's new old-age wo
 Function (craft) glossary shown where crafts are named; per-kind disaster and plague wording; leader titles for the kinds that have none; more wonders; per-kind death and heir wording; UI hover help for HUD numbers; further accessibility and settings; more evolutionary routes for land kinds that stall (hares and voles).
 
 Correction (batch 17, not counted): the journal clipped long lines at the panel edge, including batch 7's era lines; entries now wrap to as many lines as they need.
+
+Target of 700 reached on 3 Dec 2026 by this ledger's own counting rule. Roughly 93% are content lines (names, wording, glossary entries), 7% mechanics/UI/tools; the ledger lists every batch so the owner can discount any of it. Further work should favour mechanics and playtest-driven fixes over more wording.
