@@ -7,7 +7,7 @@ var play
 var rect: ColorRect
 var mat: ShaderMaterial
 var label := ""
-var on := true
+var on := Settings.sense_view
 var t := 0.0
 
 ## Pure: which sense leads for a body, and how far each reaches. ph is a phenotype.
@@ -57,7 +57,7 @@ func _process(dt: float) -> void:
 	var sense_r := clampf(float(prof["reach"]) * to_h, 0.25, 1.1)
 	mat.set_shader_parameter("sense_r", sense_r)
 	mat.set_shader_parameter("time", t)
-	mat.set_shader_parameter("amount", 1.0 if on else 0.0)
+	mat.set_shader_parameter("amount", 1.0 if (on and not Settings.reduce_motion) else 0.0)
 	var srcs := PackedVector4Array()
 	if m == "scent" or m == "tremor":
 		var reach_w: float = float(prof["reach"])
@@ -80,4 +80,4 @@ func _process(dt: float) -> void:
 	while srcs.size() < MAX_SRC: srcs.append(Vector4())
 	mat.set_shader_parameter("src", srcs)
 	mat.set_shader_parameter("n_src", n)
-	label = mode_name(m)
+	label = mode_name(m) + (" (off: reduced motion)" if Settings.reduce_motion else "")

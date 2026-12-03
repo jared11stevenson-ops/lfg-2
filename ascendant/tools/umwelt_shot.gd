@@ -8,6 +8,7 @@ func _initialize():
 	root.add_child(ps)
 	ps.start_new(3, arch, 60)
 	for i in 70: await process_frame
+	if ps.player: pass
 	print("mode ", Umwelt.profile(ps.player.ph), " label ", ps.umwelt.label)
 	root.get_viewport().get_texture().get_image().save_png("res://captures/umwelt_%s.png" % arch)
 	quit()

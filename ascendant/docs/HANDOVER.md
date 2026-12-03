@@ -44,6 +44,7 @@ Death/heir polish + visible trait evolution (M3), diplomacy/trade as player acti
 | E4 Planetary state | O panel 'living world': biosphere, warming, biggest emitters; V [7] Clean-works accord; AI accords | `Planet.enabled`; tools/planet_report.gd (3000 ticks takes about 15 min) | built and re-tuned; AI accords appear in 3 of 4 worlds; no measurable effect on the race |
 | E5 Gene-culture | P panel: each norm 'breeds toward' traits; norms nudge the genomes of a people's animals | `Memes.shaping`; tools/gene_culture_controlled.gd | built and unit-tested; paired test detects a small real effect (+0.054 per 700 ticks, t=3.2, n=9); too small to see by eye in one run |
 | E6 Rival personalities | V panel: what each rival seeks, how often it changed course, its last lesson | `Personality.enabled`; tools/personality_report.gd | built; crowding keeps war alive (41% military, 39% research, 20% trade at tick 2000) but overshoots; core idea has prior art |
+| E8 Umwelt view | The screen shows the world as your body senses it: short sight dims the rim; bats get echo pings, scent-led kinds plumes, tremor-led kinds ripples; N toggles (saved), off under reduced motion; HUD label | `Settings.sense_view`; tools/umwelt_shot.gd arch=<id> | built; screenshots seen for bat, mole, cockroach; thresholds are guesses; never seen on real hardware |
 
 V panel actions: [1] trade pact, [2] alliance, [3] gift, [4] embargo, [5] spy, [6] study speech, [7] clean-works accord, [8] cultural exchange. O key opens the Oracle and living-world panel.
 

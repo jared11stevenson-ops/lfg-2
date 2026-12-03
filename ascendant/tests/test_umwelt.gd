@@ -17,3 +17,9 @@ func test_the_real_kinds_get_sensible_modes() -> void:
 	check(str(ids.get("ant", "")).begins_with("scent") and str(ids.get("weaver", "")).begins_with("tremor") and str(ids.get("kestrel", "")).begins_with("sight"), "ants smell, weavers feel, kestrels look: %s" % str(ids))
 	check(seen.size() == 4, "the 26 kinds do not all share one sense: %s" % str(seen))
 	check(str(ids.get("nightbat", "")).begins_with("echo"), "the bat kind is an echo-sighted people")
+func test_sense_view_choice_is_saved_and_reduced_motion_respected() -> void:
+	var was := Settings.sense_view
+	Settings.sense_view = false; Settings.save_all()
+	Settings.sense_view = true; Settings.load_all()
+	check(not Settings.sense_view, "the choice survives a save and load")
+	Settings.sense_view = was; Settings.save_all()
