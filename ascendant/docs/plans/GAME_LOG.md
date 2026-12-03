@@ -2,6 +2,11 @@
 
 
 
+## Session 53: improvements batches 8 and 9
+Plan: clarity batches: HUD tooltips, craft glossary.
+Done: 25 tooltips + hover mechanism; 24 craft sentences + needs line; fixed the craft list running off the screen (9 of 24 crafts were unreachable) and the Pack text line breaks. Ledger now 374 of 700 (344 content, 30 mechanics/UI/tools). Suite 8180 pass.
+Next: more batches (leader titles, per-kind wording, panel tooltips, accessibility).
+
 ## Session 52: owner is back: aquatic evolution (E7) and the improvements ledger
 Plan: (1) design how aquatic lineages could evolve (no spontaneous tentacles); (2) start the 700-improvement ledger with honest counting (docs/IMPROVEMENTS.md).
 Done: key innovations system with 8 routes (see EXPERIMENTS.md E7); first version too easy, retuned; names, tips, norms, doctrines, trait glossary and era lines (docs/IMPROVEMENTS.md, 321 counted); a mistake of mine corrected (fish are blocked by manipulation, not cognition). Suite 8050 pass.

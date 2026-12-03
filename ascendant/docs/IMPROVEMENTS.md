@@ -15,7 +15,9 @@ Requested by the owner on 3 Dec 2026: "add 700 improvements to the game". This f
 | 5 | New generic doctrines | 24 | content | tests/test_content_batch1.gd |
 | 6 | Plain-language glossary for all 49 genome traits, shown under the selected trait in the Bloodline panel | 50 | 49 content + 1 UI | tests/test_trait_glossary.gd |
 | 7 | Era chronicle lines for each kind at the Settled, Industrial and Orbital ages | 79 | 78 content + 1 mechanic | tests/test_era_flavor.gd |
-| | **Total so far** | **321 of 700** | 295 content, 26 mechanics/UI/tools | suite 8050 checks pass |
+| 8 | Hover tooltips on the HUD: vitals (name line, HP, food, stamina, age), the five action slots, world clock, species count, dawns of mind, each line of the people box, first steps, objectives, chronicle, mate box (25 tips) plus the hover mechanism (hidden while a panel is open or hints are off) | 26 | 25 content + 1 mechanic | tests/test_tooltips.gd, screenshots captures/tooltip_hp.png and tooltip_clock.png |
+| 9 | Craft screen: a plain sentence for each of the 24 crafts, a "your body needs dexterity 25%+, strength 30%+" line, all 24 crafts now fit and are selectable (9 ran off the bottom of the screen before), and the empty-pack text no longer swallows its line breaks | 27 | 24 content + 3 UI | tests/test_craft_glossary.gd, screenshot captures/craft_screen.png |
+| | **Total so far** | **374 of 700** | 344 content, 30 mechanics/UI/tools | suite 8180 checks pass |
 
 ## Next batches (ideas, not yet counted)
 Function (craft) glossary shown where crafts are named; per-kind disaster and plague wording; leader titles for the kinds that have none; more wonders; per-kind death and heir wording; UI hover help for HUD numbers; further accessibility and settings; more evolutionary routes for land kinds that stall (hares and voles).

@@ -29,8 +29,27 @@ func _bar(p: Vector2, w: float, v: float, col: Color, label: String) -> void:
 	draw_rect(Rect2(p, Vector2(w, 12)), INK, false, 1.5)
 	draw_string(f, p + Vector2(w + 8, 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 
+var _tips: Array = []                 # [[Rect2, tooltip id]] registered while drawing, read after
+var tip_mouse := Vector2(-1, -1)      # tests and screenshots set this; otherwise the real mouse is used
+func _tip(r: Rect2, id: String) -> void:
+	_tips.append([r, id])
+
+func _draw_tooltip(f: Font) -> void:
+	if not Settings.hints: return
+	if play.show_help or play.show_oracle or play.show_people or play.show_diplo or play.show_journal or play.show_blood or not play.death_card.is_empty(): return
+	var m: Vector2 = tip_mouse if tip_mouse.x >= 0.0 else get_local_mouse_position()
+	var txt := Tooltips.at(_tips, m)
+	if txt == "": return
+	var w := 300.0
+	var lines := int(ceil(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / (w - 20.0))) + 1
+	var r := Rect2(m + Vector2(16, 18), Vector2(w, 14 + lines * 15))
+	r.position.x = minf(r.position.x, size.x - w - 8.0); r.position.y = minf(r.position.y, size.y - r.size.y - 8.0)
+	draw_rect(r, Color(0.08, 0.06, 0.12, 0.94)); draw_rect(r, GOLD, false, 1.5)
+	draw_multiline_string(f, r.position + Vector2(10, 20), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 20.0, 12, -1, Color(0.97, 0.93, 0.82))
+
 func _draw() -> void:
 	if play == null or play.sim == null or play.backdrop: return
+	_tips.clear()
 	var f := ThemeDB.fallback_font
 	var p := play.player
 	if is_instance_valid(p):
@@ -38,6 +57,8 @@ func _draw() -> void:
 		draw_string(f, Vector2(26, 38), p.sp_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 		var stage := "juvenile" if not p.is_adult() else ("elder" if p.age_s > p.life_s * 0.75 else "adult")
 		draw_string(f, Vector2(26, 56), "Generation %d  ·  %s  ·  %d kills" % [play.generation, stage, p.kills], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.2))
+		_tip(Rect2(20, 26, 290, 38), "name")
+		for t in [[64, "hp"], [82, "fed"], [100, "stamina"], [118, "age"]]: _tip(Rect2(20, t[0], 290, 16), t[1])
 		_bar(Vector2(26, 66), 170, p.hp / p.hp_max, Color(0.78, 0.24, 0.26), "HP %d" % int(p.hp))
 		_bar(Vector2(26, 84), 170, p.energy, Color(0.88, 0.62, 0.2), "Fed")
 		_bar(Vector2(26, 102), 170, p.stamina, Color(0.35, 0.65, 0.4), "Stamina")
@@ -47,6 +68,7 @@ func _draw() -> void:
 		var x0 := size.x * 0.5 - abil.size() * 52.0 + 90.0
 		for i in abil.size():
 			var r := Rect2(x0 + i * 104, size.y - 78, 98, 62)
+			_tip(r, ["ab_strike", "ab_dodge", "ab_ability", "ab_mate", "ab_graze"][mini(i, 4)])
 			_panel(r, 0.95)
 			draw_string(f, r.position + Vector2(8, 22), abil[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD.darkened(0.3))
 			draw_string(f, r.position + Vector2(8, 46), abil[i][1], HORIZONTAL_ALIGNMENT_LEFT, 86, 11, INK)
@@ -58,6 +80,7 @@ func _draw() -> void:
 		if not cands.is_empty():
 			var o: Critter = cands[play.mate_pick % cands.size()]
 			var mr := Rect2(size.x * 0.5 - 190, 14, 380, 74)
+			_tip(mr, "mate_box")
 			_panel(mr, 0.92)
 			draw_string(f, mr.position + Vector2(12, 24), "Potential mate %d/%d — %s" % [play.mate_pick % cands.size() + 1, cands.size(), o.display_name()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
 			var tr2 := play.mate_traits(p, o)
@@ -71,6 +94,7 @@ func _draw() -> void:
 	var alive := 0
 	for s in play.sim.species: if s["extinct"] < 0: alive += 1
 	var tr := Rect2(size.x - 250, 14, 236, 70)
+	_tip(Rect2(tr.position.x, tr.position.y, tr.size.x, 30), "clock"); _tip(Rect2(tr.position.x, tr.position.y + 32, tr.size.x, 18), "species"); _tip(Rect2(tr.position.x, tr.position.y + 50, tr.size.x, 20), "dawns")
 	_panel(tr)
 	draw_string(f, tr.position + Vector2(12, 26), "Year %d · %s" % [play.year(), play.season_name()], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, INK)
 	draw_string(f, tr.position + Vector2(12, 46), "%d species alive · %d lost" % [alive, play.sim.species.size() - alive], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.2))
@@ -78,6 +102,7 @@ func _draw() -> void:
 	# the civilisation panel: your own people (if any), the world ruler and the race to the sky
 	var sim: EcoSim = play.sim
 	var lines2: Array = []
+	var lines2_ids: Array = []
 	var mine: Dictionary = {}
 	if is_instance_valid(p):
 		for c in sim.civs:
@@ -86,25 +111,26 @@ func _draw() -> void:
 		var mtxt := "Your people: %s" % Civ.ERA_NAMES[int(mine.get("era",0))]
 		if int(mine.get("colonies", 0)) > 0: mtxt += " · %d colonies" % int(mine["colonies"])
 		if mine.get("transcended_t", -1) >= 0: mtxt = "Your people: transcended"
-		lines2.append(mtxt)
-		lines2.append("Seeks %s · %s route" % [mine.get("ambition", "?"), mine.get("path", "?")])
-		lines2.append(Civ.orbit_blocker_text(sim, mine))
+		lines2.append(mtxt); lines2_ids.append("people_age")
+		lines2.append("Seeks %s · %s route" % [mine.get("ambition", "?"), mine.get("path", "?")]); lines2_ids.append("people_seeks")
+		lines2.append(Civ.orbit_blocker_text(sim, mine)); lines2_ids.append("people_orbit")
 		var off: Array = mine.get("offer", [])
 		if not off.is_empty():
-			lines2.append("Doctrine choice waiting: keys 1-3")
+			lines2.append("Doctrine choice waiting: keys 1-3"); lines2_ids.append("people_doctrine_wait")
 		var held: Array = mine.get("doctrines", [])
-		if not held.is_empty(): lines2.append("Doctrines: " + ", ".join(held.map(func(i): return Doctrine.POOL[i]["name"])))
+		if not held.is_empty(): lines2.append("Doctrines: " + ", ".join(held.map(func(i): return Doctrine.POOL[i]["name"]))); lines2_ids.append("people_doctrines")
 	if sim.hegemon >= 0:
 		var h: Dictionary = sim.civs[sim.hegemon]
-		lines2.append("Ruler of the world: %s" % h["name"])
+		lines2.append("Ruler of the world: %s" % h["name"]); lines2_ids.append("ruler")
 	if sim.space_first >= 0:
 		var fz: Dictionary = sim.civs[sim.space_first]
-		lines2.append("First to orbit: %s (year %d)" % [fz["name"], int(fz["orbit_t"]) / 4])
+		lines2.append("First to orbit: %s (year %d)" % [fz["name"], int(fz["orbit_t"]) / 4]); lines2_ids.append("first_orbit")
 	if sim.transcended_first >= 0:
-		lines2.append("First to transcend: %s" % sim.civs[sim.transcended_first]["name"])
+		lines2.append("First to transcend: %s" % sim.civs[sim.transcended_first]["name"]); lines2_ids.append("first_transcend")
 	if lines2.size() > 0:
 		var cr2 := Rect2(size.x - 250, 92, 236, 14 + lines2.size() * 17)
 		_panel(cr2, 0.85)
+		for i in lines2.size(): _tip(Rect2(cr2.position.x, cr2.position.y + 12 + i * 17, cr2.size.x, 17), lines2_ids[i])
 		for i in lines2.size():
 			draw_string(f, cr2.position + Vector2(12, 20 + i * 17), (lines2[i] as String) if (lines2[i] as String).length() <= 34 else (lines2[i] as String).substr(0, 33) + "…", HORIZONTAL_ALIGNMENT_LEFT, 214, 12, INK.lightened(0.1))
 	# the first steps (tutorial chain) come first; once they are all done (or hints are off) the objective tracker takes the same place
@@ -114,6 +140,7 @@ func _draw() -> void:
 		if Settings.hints and not left.is_empty():
 			var shown: Array = left.slice(0, 3)
 			var sr := Rect2(14, 150, 300, 30 + shown.size() * 19)
+			_tip(sr, "steps")
 			_panel(sr, 0.86)
 			draw_string(f, sr.position + Vector2(12, 21), "First steps  %d/%d" % [steps.size() - left.size(), steps.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.RUST)
 			for i in shown.size():
@@ -125,6 +152,7 @@ func _draw() -> void:
 				if ob["done"]: done += 1
 				elif todo.size() < 3: todo.append(ob["text"])
 			var orr := Rect2(14, 150, 300, 30 + todo.size() * 19)
+			_tip(orr, "objectives")
 			_panel(orr, 0.82)
 			draw_string(f, orr.position + Vector2(12, 21), "Objectives  %d/%d" % [done, objs.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.RUST)
 			for i in todo.size():
@@ -149,9 +177,11 @@ func _draw() -> void:
 	var lines: Array = play.chronicle.slice(-5)
 	if lines.size() > 0:
 		var cr := Rect2(14, size.y - 28 - lines.size() * 18, 340, 20 + lines.size() * 18)
+		_tip(cr, "chronicle")
 		_panel(cr, 0.8)
 		for i in lines.size():
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
+	_draw_tooltip(f)
 	if not play.death_card.is_empty(): _draw_death_card(f)
 	elif play.show_help: _draw_help(f)
 	elif play.show_oracle: _draw_oracle(f)

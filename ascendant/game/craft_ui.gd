@@ -62,7 +62,7 @@ func _input(ev: InputEvent) -> void:
 			if b.enabled and b.rect.has_point(ev.position): _press(b.id, dir); get_viewport().set_input_as_handled(); return
 		if tab == "craft":
 			for i in func_ids.size():
-				if Rect2(90, 130 + i * 38, 330, 34).has_point(ev.position): sel_func = i; design = {}; msg = ""; _rebuild()
+				if _func_rect(i).has_point(ev.position): sel_func = i; design = {}; msg = ""; _rebuild()
 		else:
 			for i in play.items.size():
 				if Rect2(90, 130 + i * 40, 330, 36).has_point(ev.position): item_sel = i; _rebuild()
@@ -116,21 +116,28 @@ func _draw() -> void:
 	else: _draw_items(p)
 	if msg != "": UiKit.text_c(self, msg, Vector2(90, size.y - 60), 16, UiKit.RUST)
 
+## Rows of the craft list: 38 px apart, packed tighter when there are more crafts than fit (24 of them used to run off the bottom of the screen).
+func _func_rect(i: int) -> Rect2:
+	var pitch := minf(38.0, (size.y - 190.0) / maxf(float(func_ids.size()), 1.0))
+	return Rect2(90, 130 + i * pitch, 330, pitch - 4.0)
+
 func _draw_craft(p: Critter) -> void:
 	UiKit.text_c(self, "Problems you could solve", Vector2(90, 122), 15, UiKit.INK)
 	for i in func_ids.size():
-		var r := Rect2(90, 130 + i * 38, 330, 34)
+		var r := _func_rect(i)
 		var f: Dictionary = Invention.FUNCS[func_ids[i]]
 		var known: bool = play.known.has(func_ids[i])
 		var can := true
 		for need in f["need"]: if Genome.get_g(p.genome, need) < float(f["need"][need]): can = false
 		draw_rect(r, Color(1, 0.95, 0.75) if i == sel_func else Color(0.88, 0.8, 0.62, 0.6)); draw_rect(r, UiKit.INK if i == sel_func else UiKit.INK.lightened(0.5), false, 1.5)
-		UiKit.text_c(self, "%s  (%s)" % [func_ids[i].capitalize(), f["verb"]], r.position + Vector2(10, 23), 17, UiKit.INK if can else UiKit.INK.lightened(0.5))
-		if known: UiKit.text_c(self, "known", r.position + Vector2(270, 23), 13, Color(0.2, 0.5, 0.3))
-		elif not can: UiKit.text_c(self, "body can't", r.position + Vector2(246, 23), 13, UiKit.RUST)
+		UiKit.text_c(self, "%s  (%s)" % [func_ids[i].capitalize(), f["verb"]], r.position + Vector2(10, r.size.y * 0.68), 17 if r.size.y > 28.0 else 13, UiKit.INK if can else UiKit.INK.lightened(0.5))
+		if known: UiKit.text_c(self, "known", r.position + Vector2(270, r.size.y * 0.68), 13 if r.size.y > 28.0 else 11, Color(0.2, 0.5, 0.3))
+		elif not can: UiKit.text_c(self, "body can't", r.position + Vector2(246, r.size.y * 0.68), 13 if r.size.y > 28.0 else 11, UiKit.RUST)
 	var fid: String = func_ids[sel_func]
 	UiKit.text_c(self, "Assemble a %s" % Invention.FUNCS[fid]["verb"], Vector2(470, 160), 26, UiKit.INK)
-	UiKit.text_c(self, "Left-click a part to cycle your gathered materials (right-click goes back).", Vector2(470, 190), 14, UiKit.INK.lightened(0.25), 520)
+	draw_multiline_string(ThemeDB.fallback_font, Vector2(470, 186), CraftGlossary.what(fid), HORIZONTAL_ALIGNMENT_LEFT, 440.0, 13, -1, UiKit.RUST.darkened(0.1))
+	if CraftGlossary.needs(fid) != "": draw_multiline_string(ThemeDB.fallback_font, Vector2(470, 204), CraftGlossary.needs(fid) + ".", HORIZONTAL_ALIGNMENT_LEFT, 440.0, 12, -1, UiKit.INK.lightened(0.25))
+	UiKit.text_c(self, "Left-click a part to cycle materials (right-click: back).", Vector2(470, 228), 14, UiKit.INK.lightened(0.25), 440)
 	var f2: Dictionary = Invention.FUNCS[fid]
 	var i := 0
 	for role in f2["roles"]:
@@ -153,7 +160,7 @@ func _draw_craft(p: Critter) -> void:
 	var ms := _mats_for_picker()
 	for m in ms:
 		UiKit.text_c(self, "%s ×%d" % [m, p.inv[m]], Vector2(size.x - 330, 180 + j * 22), 15, UiKit.INK); j += 1
-	if ms.is_empty(): UiKit.text_c(self, "Empty. Hold G to gather\nfrom the land (or F to\nsecrete, if your body can).", Vector2(size.x - 330, 180), 14, UiKit.INK.lightened(0.3))
+	if ms.is_empty(): draw_multiline_string(ThemeDB.fallback_font, Vector2(size.x - 330, 180), "Empty. Hold G to gather from the land (or F to secrete, if your body can).", HORIZONTAL_ALIGNMENT_LEFT, 230.0, 14, -1, UiKit.INK.lightened(0.3))
 
 func _draw_items(p: Critter) -> void:
 	UiKit.text_c(self, "Heirlooms of your line", Vector2(90, 122), 15, UiKit.INK)
