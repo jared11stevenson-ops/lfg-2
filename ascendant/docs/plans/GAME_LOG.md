@@ -2,6 +2,11 @@
 
 
 
+## Session 57: improvements batches 15 and 16
+Plan: per-kind identity: personal names and epitaphs.
+Done: 26 personal-name styles wired into critters; 26 epitaphs on the death card; fixed a grammar bug I introduced in batch 13 (death card said 'You were the slow end of a long life'), found by reading the code while adding the epitaph. Ledger 508 of 700.
+Next: tutorial, balance and accessibility batches.
+
 ## Session 56: improvements batches 13 and 14
 Plan: wording variety and an accessibility switch.
 Done: 42 new wordings (disasters, famine, extinction, deaths, succession verbs) selected by tick so the random stream is untouched (tested); a saved Hover tooltips setting. Ledger 454 of 700.

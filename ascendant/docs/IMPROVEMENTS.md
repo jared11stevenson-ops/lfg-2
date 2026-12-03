@@ -22,7 +22,11 @@ Requested by the owner on 3 Dec 2026: "add 700 improvements to the game". This f
 | 12 | Tooltips inside the panels: People (age progress, the orbit blocker, doctrines on offer and held, each cultural norm), Diplomacy (relation bar, grasp and relation tags, tongue sentence, pidgin, rival personality), Oracle (odds row, levers, biosphere, emitters, accord); panel-aware hover (HUD tips are cleared while a panel is open) | 16 | 15 content + 1 mechanic | tests/test_tooltips.gd, screenshot captures/oracle_tip.png |
 | 13 | Wording variety for recurring events: three new wordings for each of ten event kinds (plague ends, drought, flood, cold snap, heat wave, volcanic winter, plague, impact, famine, extinction), three new ways to die of old age, three new ways to be killed, six government-specific succession verbs (pair, elders, hierarchy, alpha, chorus, matriline); chosen by the tick, never the random stream (a test shows two identical worlds still agree) | 43 | 42 content + 1 mechanic | tests/test_flavor_text.gd |
 | 14 | A separate saved "Hover tooltips" setting in the title and pause settings (they shared the teaching-hints switch) | 1 | UI | tests/test_tooltips.gd (save round trip), screenshot captures/settings.png |
-| | **Total so far** | **454 of 700** | 419 content, 35 mechanics/UI/tools | suite passes |
+| 15 | Personal names for individual animals in each kind's own sound (26 kinds: ants Tikix, bats Echro, crabs Palko...), used for mates, heirs and the bloodline | 27 | 26 content + 1 mechanic | tests/test_personal_names.gd |
+| 16 | A death-card epitaph for each kind, shown under the cause of death | 27 | 26 content + 1 UI | tests/test_epitaphs.gd, screenshot captures/death.png |
+| | **Total so far** | **508 of 700** | 471 content, 37 mechanics/UI/tools | suite passes |
+
+Correction made while building batch 16 (not counted): batch 13's new old-age wording made the death card read "You were the slow end of a long life." The card now uses full sentences (FlavorText.death_sentence); the shorter clause is only used in the chronicle line.
 
 ## Next batches (ideas, not yet counted)
 Function (craft) glossary shown where crafts are named; per-kind disaster and plague wording; leader titles for the kinds that have none; more wonders; per-kind death and heir wording; UI hover help for HUD numbers; further accessibility and settings; more evolutionary routes for land kinds that stall (hares and voles).

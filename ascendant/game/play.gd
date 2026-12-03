@@ -142,6 +142,7 @@ func _set_player_cam() -> void:
 func _make_critter(g: PackedFloat32Array, bp: int, sp: int, pos: Vector2, age_frac: float = -1.0) -> Critter:
 	var c := Critter.new()
 	c.setup(g, bp, sp, sim.species[sp]["name"], world, age_frac)
+	c.kind = Society.id_for(sim.species[sp]["arch"], bp)
 	c.position = world.random_land_near(pos, 120.0, rng, Genome.aquatic_bp(bp))
 	if Genome.aquatic_bp(bp) and not world.is_water(c.position): c.position = pos
 	world.add_child(c)
@@ -182,7 +183,7 @@ func _player_died(killer) -> void:
 		var best_d: Dictionary = {}
 		for e in rep: if best_d.is_empty() or absf(e["delta"]) > absf(best_d["delta"]): best_d = e
 		rows.append({"critter": h, "name": h.display_name(), "mature": h.maturity(), "note": ("%s %s%d%%" % [best_d["name"], "+" if best_d["delta"] >= 0.0 else "−", int(absf(best_d["delta"]) * 100.0)]) if not best_d.is_empty() and absf(best_d["delta"]) >= 0.01 else "much like you"})
-	death_card = {"how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
+	death_card = {"line": FlavorText.death_sentence(killer == null, (killer as Critter).sp_name if killer is Critter else "", generation) if (killer == null or killer is Critter) else "", "epitaph": Epitaphs.line(str(sim.species[player.sp]["arch"])), "how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
 	_stinger("defeat", 0.7) if sfx else null
 
 func resolve_death(idx: int) -> void:

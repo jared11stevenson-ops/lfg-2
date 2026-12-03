@@ -31,3 +31,11 @@ static func death(old_age: bool, killer: String, generation: int) -> String:
 
 static func succession(gov: String) -> String:
 	return str(SUCCESSION.get(gov, "succeeds"))
+
+## The death card's full sentence (the chronicle uses the shorter clause from death())
+const SENTENCE_OLD := ["You died of old age.", "You died at the slow end of a long life.", "Age caught up with you at last.", "You died quietly in the den, full of years."]
+const SENTENCE_KILLED := ["You were killed by a {k}.", "You were torn down by a {k}.", "You lost a fight with a {k}.", "You were taken by a {k}."]
+static func death_sentence(old_age: bool, killer: String, generation: int) -> String:
+	var i := maxi(generation - 1, 0)
+	if old_age: return str(SENTENCE_OLD[i % SENTENCE_OLD.size()])
+	return str(SENTENCE_KILLED[i % SENTENCE_KILLED.size()]).replace("{k}", killer)

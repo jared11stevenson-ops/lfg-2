@@ -39,3 +39,27 @@ static func pick(society: String, rng: RandomNumberGenerator, used: Dictionary) 
 		nm = "%s %s" % [(set[0] as Array)[rng.randi() % (set[0] as Array).size()], (set[1] as Array)[rng.randi() % (set[1] as Array).size()]]
 		if not used.has(nm): return nm
 	return ""
+
+
+## Personal names for individual animals, in each kind's own sound: [word starts, word endings]. Picked by the animal's id (deterministic).
+const PERSONAL := {
+	"ant": [["Tik", "Zzu", "Mand", "Pher", "Orr", "Quar"], ["a", "ix", "et", "on"]], "weaver": [["Sil", "Wev", "Thr", "Gos", "Orb", "Dew"], ["a", "ien", "ka", "elle"]],
+	"glowworm": [["Lum", "Glo", "Embe", "Cin", "Pal", "Shi"], ["ra", "wen", "ith", "a"]], "rook": [["Caw", "Cor", "Ash", "Ruk", "Thor", "Slat"], ["ric", "ina", "an", "us"]],
+	"kestrel": [["Kes", "Tal", "Sky", "Gal", "Hov", "Stoo"], ["ra", "en", "iel", "or"]], "reedgnaw": [["Reed", "Dam", "Wil", "Brac", "Mer", "Silt"], ["by", "ow", "ley", "ton"]],
+	"mole": [["Dig", "Lo", "Vel", "Dus", "Bur", "Gal"], ["wick", "ra", "mund", "den"]], "vole": [["Tuss", "Clo", "Sed", "Bur", "Fur", "Hay"], ["ie", "y", "kin", "let"]],
+	"squirrel": [["Acor", "Bou", "Dre", "Mas", "Spi", "Lea"], ["ie", "ra", "ton", "by"]], "stoat": [["Ermi", "Fang", "Kit", "Snow", "Hun", "Bram"], ["ne", "ra", "ar", "ix"]],
+	"hare": [["Thum", "Gor", "Dun", "Heath", "Spri", "Win"], ["a", "by", "fax", "ra"]], "frog": [["Croa", "Lil", "Mar", "Rai", "Pea", "Bog"], ["ette", "ia", "ak", "by"]],
+	"toad": [["Wart", "Mir", "Cel", "Cai", "Hus", "Ash"], ["ton", "ba", "mund", "le"]], "skink": [["Glin", "Sol", "Dun", "Fli", "Kil", "Bas"], ["ta", "ik", "ess", "ar"]],
+	"minnow": [["Gle", "Sil", "Rif", "Cur", "Flee", "Bro"], ["am", "ine", "ow", "et"]], "pike": [["Jaw", "Lur", "Ree", "Sla", "Dee", "Mos"], ["k", "ra", "ek", "ard"]],
+	"moonjelly": [["Lun", "Blo", "Dri", "Hal", "Ti", "Vei"], ["a", "elle", "ora", "is"]], "mossnail": [["Whor", "Lic", "Slo", "Dew", "Spi", "Mu"], ["l", "wen", "ra", "ish"]],
+	"abysscrab": [["Vent", "Bri", "Tren", "Bas", "Anv", "Col"], ["ak", "gor", "ra", "ik"]], "nightbat": [["Ech", "Nox", "Ves", "Umb", "Son", "Hang"], ["a", "ro", "is", "ar"]],
+	"seahorse": [["Kel", "Coi", "Ten", "Anc", "Slo", "Cor"], ["ia", "ette", "ora", "wyn"]], "oarfish": [["Rib", "Fath", "Sur", "Ban", "Mid", "Oa"], ["ra", "bel", "ia", "en"]],
+	"snapper": [["Mud", "Snap", "Bog", "Lur", "Anc", "Sil"], ["gar", "ko", "ra", "dun"]], "porcupine": [["Qui", "Thor", "Bar", "Bri", "Pin", "Bur"], ["ra", "by", "ton", "let"]],
+	"coconutcrab": [["Pal", "Coc", "Hus", "Surf", "Ato", "Pin"], ["a", "ko", "ro", "ina"]], "cockroach": [["Skit", "Qua", "Pan", "Cre", "Har", "Lar"], ["ter", "ny", "by", "ix"]],
+}
+
+static func personal(society: String, id: int) -> String:
+	var set: Array = PERSONAL.get(society, [])
+	if set.is_empty(): return ""
+	var a: Array = set[0]; var b: Array = set[1]
+	return str(a[id % a.size()]) + str(b[(id * 5 + 1) % b.size()])

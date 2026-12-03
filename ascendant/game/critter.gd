@@ -32,6 +32,7 @@ var kills := 0
 var weapon: Dictionary = {}   # equipped: {item: Item, reach, power}
 var inv: Dictionary = {}      # material -> count
 var given_name := ""
+var kind := ""          # society id of the animal's kind: its names come from that kind's own sounds
 var civ_id := -1
 var practice: Dictionary = {}   # gene -> accumulated practice (shapes offspring)
 var mate_cd := 0.0
@@ -64,6 +65,7 @@ func setup(g: PackedFloat32Array, bp_: int, sp_: int, name_: String, w: GameWorl
 	return self
 
 func display_name() -> String:
+	if given_name == "" and kind != "": given_name = Naming.personal(kind, id)
 	if given_name == "":
 		var a := ["Ka", "Ti", "Mo", "Ra", "Su", "Vi", "Ne", "Lo", "Ba", "Ze", "Qu", "Wi"]
 		var b := ["r", "n", "l", "x", "s", "m", "th", "k"]

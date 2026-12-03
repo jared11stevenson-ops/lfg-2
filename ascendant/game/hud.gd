@@ -455,7 +455,10 @@ func _draw_death_card(f: Font) -> void:
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(0, 56), "Generation %d is gone" % int(dc["gen"]), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 34, INK)
-	draw_string(f, pr.position + Vector2(0, 86), "You died of %s." % str(dc["how"]) if str(dc["how"]) == "old age" else "You were %s." % str(dc["how"]), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 16, UiKit.RUST)
+	var dline: String = str(dc.get("line", ""))
+	if dline == "": dline = ("You died of %s." % str(dc["how"])) if str(dc["how"]) == "old age" else ("You were %s." % str(dc["how"]))
+	draw_string(f, pr.position + Vector2(0, 86), dline, HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 16, UiKit.RUST)
+	if str(dc.get("epitaph", "")) != "": draw_string(f, pr.position + Vector2(40, 108), str(dc["epitaph"]), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x - 80, 12, INK.lightened(0.25))
 	if rows.is_empty():
 		draw_string(f, pr.position + Vector2(0, 170), "No young of your line survive.", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 20, INK)
 		draw_string(f, pr.position + Vector2(0, 200), "A new bloodline will begin among your kind in %d s." % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 14, INK.lightened(0.2))
