@@ -26,8 +26,8 @@ static func disaster(kind: String, tick: int, name: String = "") -> String:
 	return str(v[(tick / 7) % v.size()]).replace("{sp}", name)
 
 static func death(old_age: bool, killer: String, generation: int) -> String:
-	if old_age: return str(DEATH_OLD[generation % DEATH_OLD.size()])
-	return str(DEATH_KILLED[generation % DEATH_KILLED.size()]).replace("{k}", killer)
+	if old_age: return str(DEATH_OLD[maxi(generation - 1, 0) % DEATH_OLD.size()])
+	return str(DEATH_KILLED[maxi(generation - 1, 0) % DEATH_KILLED.size()]).replace("{k}", killer)
 
 static func succession(gov: String) -> String:
 	return str(SUCCESSION.get(gov, "succeeds"))
