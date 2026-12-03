@@ -50,3 +50,7 @@ func test_summary_line_for_the_end_card() -> void:
 	check(Oracle.summary([]) == "", "no log, no line")
 	var line := Oracle.summary([[500, 0.1], [600, 0.45], [700, 0.3]])
 	check(line.contains("30%") and line.contains("tick 700") and line.contains("peak 45%") and line.contains("tick 600"), "last and peak are reported: " + line)
+
+func test_tiny_odds_read_as_under_one_percent() -> void:
+	var line := Oracle.summary([[647, 0.00007], [748, 0.00000002]])
+	check(line.contains("under 1%") and not line.contains("0%"), "a hopeless race is not shown as a flat 0%: " + line)

@@ -2,6 +2,11 @@
 
 
 
+## Session 51: rival-wins ending in the real scene
+Plan: run the other end-card path (a rival reaches orbit first) in the real play scene.
+Done: seed 9, Seven Peoples, player = stoat (a weak lineage), 64x, panels cycling: 'A RIVAL REACHES THE SKY' (orbit_rival) fired at tick 1234 (Corvé Commons), score 355 (ages 100, crafts 240, living cultures 15), 0 script errors in about 11,700 frames; the player's stoat people was still in the Settled age. In Seven Peoples mode the scenario awakens seven kinds including seahorse and abyss crab, so aquatic peoples do exist there. The Oracle line read 'gave your people 0%' where the true odds were about 0.00002%: now shown as 'under 1%' (1 new check). Not covered: rendered end card pixels; Origins mode to an end.
+Next: awaiting owner decisions.
+
 ## Session 50: the Oracle and the end card in a real run
 Plan: print the end-card Oracle line and the player's odds log from a real-scene run (soak.gd gained stop_on_event=1 and prints both).
 Done: seed 9, rook, Seven Peoples, 64x, panels cycling; the player's people (Brae Court) reached orbit first at tick 1384 (this run differs from session 49's tick 1232 for the same seed: the real scene's timing is not deterministic), legacy score 1808. End-card line as the player would read it: 'The Oracle gave your people 37% at tick 1355 (peak 57% at tick 443).' Player's odds log: 57% (tick 443, few peoples in the race), 33%, 24%, 19%, 18% (tick 848, lowest), 21%, 29%, 27%, 35%, 37% (tick 1355). 0 script errors in about 21,000 frames.

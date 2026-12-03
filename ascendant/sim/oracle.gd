@@ -68,4 +68,7 @@ static func summary(log: Array) -> String:
 	if log.is_empty(): return ""
 	var last: Array = log[log.size() - 1]; var peak: Array = log[0]
 	for e in log: if float(e[1]) > float(peak[1]): peak = e
-	return "The Oracle gave your people %d%% at tick %d (peak %d%% at tick %d)." % [int(round(100.0 * float(last[1]))), int(last[0]), int(round(100.0 * float(peak[1]))), int(peak[0])]
+	return "The Oracle gave your people %s at tick %d (peak %s at tick %d)." % [_pct(float(last[1])), int(last[0]), _pct(float(peak[1])), int(peak[0])]
+
+static func _pct(p: float) -> String:
+	return "under 1%" if p < 0.005 else "%d%%" % int(round(100.0 * p))
