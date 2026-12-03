@@ -43,3 +43,16 @@ func test_a_hit_in_the_real_scene_shakes_and_throws_sparks() -> void:
 				elif b == null: b = c
 		if a != null and b != null: a.take_hit(6.0, b, Vector2.ZERO); check(ps.shake_amt == 0.0, "a fight between others does not")
 	ps.queue_free()
+func test_slow_machine_guard_drops_to_lite_but_not_during_warmup() -> void:
+	var u := Umwelt.new()
+	for i in 100: u._guard(0.2)
+	check(not u.lite, "the slow first seconds do not trip the guard")
+	u.t = 20.0
+	for i in 20: u._guard(0.2)
+	check(not u.lite, "four slow seconds are not enough")
+	for i in 20: u._guard(0.2)
+	check(u.lite and u.guard_note != "", "sustained slowness switches to the lite look and says so")
+	var v := Umwelt.new(); v.t = 20.0
+	for i in 400: v._guard(0.016 if i % 7 else 0.2)
+	check(not v.lite, "occasional hitches do not trip it")
+	u.free(); v.free()

@@ -535,7 +535,12 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		return
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
 	if show_diplo and _diplo_key(ev.keycode): return
-	if ev.keycode == KEY_N and umwelt != null: umwelt.on = not umwelt.on; Settings.sense_view = umwelt.on; Settings.save_all(); return
+	if ev.keycode == KEY_N and umwelt != null:
+		if umwelt.lite:          # the player overrides the slow-machine guard
+			umwelt.lite = false; umwelt.slow_t = 0.0; umwelt.guard_enabled = false; umwelt.on = true
+			if atmo != null: atmo.visible = true
+		else: umwelt.on = not umwelt.on
+		Settings.sense_view = umwelt.on; Settings.save_all(); return
 	if show_help and ev.keycode == KEY_TAB:
 		help_page = 1 - help_page; return
 	if show_journal and _journal_key(ev.keycode): return

@@ -9,6 +9,10 @@ var mat: ShaderMaterial
 var label := ""
 var on := Settings.sense_view
 var t := 0.0
+var lite := false              # set by the frame-time guard on a slow machine: no sense overlays, weaker grade
+var slow_t := 0.0
+var guard_enabled := true
+var guard_note := ""
 
 ## Pure: which sense leads for a body, and how far each reaches. ph is a phenotype.
 static func profile(ph: Dictionary) -> Dictionary:
@@ -32,10 +36,23 @@ func _init() -> void:
 	rect.material = mat
 	add_child(rect)
 
+## Frame-time guard: if the game stays under about 15 fps for several seconds, drop to a lite look rather than let a weak GPU stall.
+func _guard(dt: float) -> void:
+	if lite or not guard_enabled or t < 8.0: return          # the first seconds (shader compile, world build) are always slow
+	if dt > 0.07: slow_t += dt
+	else: slow_t = maxf(slow_t - dt * 2.0, 0.0)
+	if slow_t > 6.0:
+		lite = true; guard_note = "Visual effects reduced: the game was running slowly."
+		if play != null: play.chronicle.append(guard_note)
+		if play != null and play.atmo != null: play.atmo.visible = false
+
 func _process(dt: float) -> void:
 	t += dt
+	_guard(dt)
+	if play != null and play.grading != null: play.grading.apply(mat, lite)
 	if play == null or not is_instance_valid(play.player):
-		mat.set_shader_parameter("amount", 0.0); return
+		mat.set_shader_parameter("amount", 0.0); mat.set_shader_parameter("n_src", 0); return
+	if not rect.is_inside_tree(): return
 	var p: Critter = play.player
 	var vp := rect.get_viewport_rect().size
 	if vp.y <= 1.0: return
@@ -57,7 +74,7 @@ func _process(dt: float) -> void:
 	var sense_r := clampf(float(prof["reach"]) * to_h, 0.25, 1.1)
 	mat.set_shader_parameter("sense_r", sense_r)
 	mat.set_shader_parameter("time", t)
-	mat.set_shader_parameter("amount", 1.0 if (on and not Settings.reduce_motion) else 0.0)
+	mat.set_shader_parameter("amount", 1.0 if (on and not Settings.reduce_motion and not lite) else 0.0)
 	var srcs := PackedVector4Array()
 	if m == "scent" or m == "tremor":
 		var reach_w: float = float(prof["reach"])
@@ -80,4 +97,4 @@ func _process(dt: float) -> void:
 	while srcs.size() < MAX_SRC: srcs.append(Vector4())
 	mat.set_shader_parameter("src", srcs)
 	mat.set_shader_parameter("n_src", n)
-	label = mode_name(m) + (" (off: reduced motion)" if Settings.reduce_motion else "")
+	label = mode_name(m) + (" (lite)" if lite else "") + (" (off: reduced motion)" if Settings.reduce_motion else "")

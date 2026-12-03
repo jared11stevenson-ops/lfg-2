@@ -35,7 +35,7 @@ func _process(dt: float) -> void:
 		m["u"] = fposmod(m["u"], 1.0); m["v"] = fposmod(m["v"], 1.0)
 	queue_redraw()
 func _draw() -> void:
-	if cam == null or alpha <= 0.01: return
+	if cam == null or alpha <= 0.01 or not is_inside_tree(): return
 	var vs := get_viewport_rect().size / cam.zoom
 	var c0 := cam.get_screen_center_position() - vs * 0.5
 	var n_show := N if mode != "fireflies" else int(N * 0.55)

@@ -3,6 +3,7 @@ func _initialize():
 	var ps := PlayScene.new(); ps.autoplay_input = false
 	root.add_child(ps)
 	ps.start_new(3, "rook", 60)
+	ps.umwelt.guard_enabled = false
 	for i in 10: await process_frame
 	ps.umwelt.on = false
 	var shots := [["noon_bloom", 0.25, 1], ["dusk_harvest", 0.5, 2], ["night_bloom", 0.75, 1], ["frost_noon", 0.25, 3]]

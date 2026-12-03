@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // The world as the player's body senses it. Short sight dims and blurs the edge of the view; the lead sense then paints what it can
 // perceive beyond sight: echo pings (edges), scent plumes, ground tremors.
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
 uniform vec2 center = vec2(0.5);
 uniform float aspect = 1.7778;
 uniform float sight_r = 0.6;      // clear radius, in screen heights
@@ -13,6 +13,12 @@ uniform float time = 0.0;
 uniform vec4 src[24];             // xy: screen uv, z: +1 food / -1 creature, w: intensity 0..1
 uniform int n_src = 0;
 uniform float amount = 1.0;       // 0 off (toggle) .. 1 full
+uniform vec3 tint = vec3(1.0);    // time-of-day / season grade
+uniform float sat = 1.0;
+uniform float night = 0.0;
+uniform float vig = 0.2;
+uniform float hurt = 0.0;
+uniform float rim_blur = 1.0;
 
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 
@@ -22,7 +28,13 @@ void fragment() {
 	float r = length(d);
 	float clear = smoothstep(sight_r * 1.3, sight_r * 0.6, r);
 	vec3 base = textureLod(screen_tex, uv, 0.0).rgb;
-	vec3 soft = textureLod(screen_tex, uv, (1.0 - clear) * blur * amount).rgb;
+	float br = (1.0 - clear) * blur * amount * 0.0016;
+	vec3 soft = base;
+	if (br > 0.0004) {
+		soft = (base * 2.0
+			+ textureLod(screen_tex, uv + vec2(br, 0.0), 0.0).rgb + textureLod(screen_tex, uv - vec2(br, 0.0), 0.0).rgb
+			+ textureLod(screen_tex, uv + vec2(0.0, br * 1.78), 0.0).rgb + textureLod(screen_tex, uv - vec2(0.0, br * 1.78), 0.0).rgb) / 6.0;
+	}
 	vec3 col = mix(vec3(lum(soft)) * vec3(0.7, 0.78, 1.0) * (1.0 - dim * 0.7), soft, clear);
 	col = mix(base, col, amount);
 	vec3 add = vec3(0.0);
@@ -56,5 +68,13 @@ void fragment() {
 		}
 	}
 	col += add * amount;
+	// time-of-day and season grade, then the hurt flash (one pass instead of two)
+	float gl = lum(col);
+	col = mix(vec3(gl), col, sat) * tint;
+	col = mix(col, col * vec3(0.32, 0.42, 0.85), night);
+	vec2 q = (uv - 0.5) * vec2(1.25, 1.0);
+	float vv = smoothstep(0.3, 0.95, length(q));
+	col *= 1.0 - vig * vv;
+	col = mix(col, vec3(0.75, 0.05, 0.05), hurt * smoothstep(0.5, 1.0, length(q)) * 0.7);
 	COLOR = vec4(col, 1.0);
 }

@@ -12,8 +12,24 @@ var paused := false
 var pause_btns: Array = []
 var pause_mode := false
 var autosave_t := 0.0
+var beat_t := 0.0
+const RUN_LOG := "user://ascendant_run.log"      # heartbeat for crash reports: the last lines show what the game was doing and how heavy it was
+
+func _log(msg: String) -> void:
+	var f := FileAccess.open(RUN_LOG, FileAccess.READ_WRITE if FileAccess.file_exists(RUN_LOG) else FileAccess.WRITE)
+	if f == null: return
+	f.seek_end(); f.store_line("%s  %s" % [Time.get_time_string_from_system(), msg]); f.close()
+
+func _heartbeat(dt: float) -> void:
+	beat_t += dt
+	if beat_t < 5.0: return
+	beat_t = 0.0
+	var lite := play != null and play.umwelt != null and play.umwelt.lite
+	_log("alive fps=%d nodes=%d mem=%.0fMB vram=%.0fMB stage=%s lite=%s" % [Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, "title" if title else "play", str(lite)])
 
 func _ready() -> void:
+	if FileAccess.file_exists(RUN_LOG) and FileAccess.get_file_as_bytes(RUN_LOG).size() > 200000: DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_LOG))
+	_log("---- start, Godot %s, %s, %s" % [Engine.get_version_info()["string"], RenderingServer.get_video_adapter_name(), OS.get_name()])
 	Settings.load_all(); Settings.apply()
 	var args := OS.get_cmdline_user_args()
 	for a in args:
@@ -53,6 +69,7 @@ func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "or
 	for c in title.cards: c.visible = false
 
 func _process(dt: float) -> void:
+	_heartbeat(dt)
 	if title and title.mode == "generating" and gen_sim:
 		var seen: int = gen_sim.events.size()
 		# advance the pre-history in ~8 ms slices per frame so the loading screen stays responsive however large the world grows
