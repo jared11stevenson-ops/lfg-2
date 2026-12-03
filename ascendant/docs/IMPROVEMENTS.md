@@ -24,9 +24,12 @@ Requested by the owner on 3 Dec 2026: "add 700 improvements to the game". This f
 | 14 | A separate saved "Hover tooltips" setting in the title and pause settings (they shared the teaching-hints switch) | 1 | UI | tests/test_tooltips.gd (save round trip), screenshot captures/settings.png |
 | 15 | Personal names for individual animals in each kind's own sound (26 kinds: ants Tikix, bats Echro, crabs Palko...), used for mates, heirs and the bloodline | 27 | 26 content + 1 mechanic | tests/test_personal_names.gd |
 | 16 | A death-card epitaph for each kind, shown under the cause of death | 27 | 26 content + 1 UI | tests/test_epitaphs.gd, screenshot captures/death.png |
-| | **Total so far** | **508 of 700** | 471 content, 37 mechanics/UI/tools | suite passes |
+| 17 | A founding line (26) and a collapse line (26) for each kind in the world feed and journal, and collapse events no longer show debug numbers (age, pop, regions, unrest) to the player (kept in a separate `detail` field) | 54 | 52 content + 2 mechanics | tests/test_kind_lines.gd, screenshot captures/journal.png |
+| | **Total so far** | **562 of 700** | 523 content, 39 mechanics/UI/tools | suite passes |
 
 Correction made while building batch 16 (not counted): batch 13's new old-age wording made the death card read "You were the slow end of a long life." The card now uses full sentences (FlavorText.death_sentence); the shorter clause is only used in the chronicle line.
 
 ## Next batches (ideas, not yet counted)
 Function (craft) glossary shown where crafts are named; per-kind disaster and plague wording; leader titles for the kinds that have none; more wonders; per-kind death and heir wording; UI hover help for HUD numbers; further accessibility and settings; more evolutionary routes for land kinds that stall (hares and voles).
+
+Correction (batch 17, not counted): the journal clipped long lines at the panel edge, including batch 7's era lines; entries now wrap to as many lines as they need.

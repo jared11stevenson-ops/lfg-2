@@ -521,10 +521,20 @@ func _draw_journal(f: Font) -> void:
 	if entries.is_empty():
 		draw_string(f, pr.position + Vector2(24, 120), "Nothing recorded yet. Your people's story will gather here.", HORIZONTAL_ALIGNMENT_LEFT, 760, 15, INK.lightened(0.2))
 	var y := 100.0
-	var first := maxi(last - rows + 1, 0)
-	for i in range(first, last + 1):
-		var e: Dictionary = entries[i]
+	# long entries wrap onto further lines; fill the page from the newest entry upward by height
+	var avail := pr.size.y - 130.0
+	var picked: Array = []; var used := 0.0
+	var idx := last
+	while idx >= 0:
+		var e: Dictionary = entries[idx]
 		var life: bool = e["scope"] == "life"
-		draw_string(f, pr.position + Vector2(24, y), "Y%d" % (int(e["tick"]) / 4), HORIZONTAL_ALIGNMENT_LEFT, 60, 12, INK.lightened(0.3))
-		draw_string(f, pr.position + Vector2(84, y), ("♦ " if life else "") + str(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, 700, 13, UiKit.RUST if life else INK)
-		y += 22.0
+		var txt: String = ("♦ " if life else "") + str(e["text"])
+		var nl := maxi(int(ceil(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x / 690.0)), 1)
+		var h := 22.0 + 16.0 * float(nl - 1)
+		if used + h > avail and not picked.is_empty(): break
+		picked.push_front([e, txt, h, life]); used += h; idx -= 1
+	for row in picked:
+		var e2: Dictionary = row[0]
+		draw_string(f, pr.position + Vector2(24, y), "Y%d" % (int(e2["tick"]) / 4), HORIZONTAL_ALIGNMENT_LEFT, 60, 12, INK.lightened(0.3))
+		draw_multiline_string(f, pr.position + Vector2(84, y), str(row[1]), HORIZONTAL_ALIGNMENT_LEFT, 690.0, 13, -1, UiKit.RUST if row[3] else INK)
+		y += float(row[2])

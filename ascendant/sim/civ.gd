@@ -205,7 +205,7 @@ static func found(sim: EcoSim, deme: Dictionary, r: int) -> Dictionary:
 		sim.heritage.erase(sp)
 	deme["civ"] = civ["id"]
 	sim.civs.append(civ)
-	sim.events.append({"tick": sim.tick, "type": "civ", "text": "The %s found %s (%s dwellers, %s society) and seek %s dominion by the %s way" % [sim.species[sp]["name"], civ["name"], caps["home_layer"], Society.PROFILES[civ["society"]]["growth"], civ["ambition"], civ["path"]], "sp": sp, "region": r})
+	sim.events.append({"tick": sim.tick, "type": "civ", "text": "The %s found %s (%s dwellers, %s society) and seek %s dominion by the %s way. " % [sim.species[sp]["name"], civ["name"], caps["home_layer"], Society.PROFILES[civ["society"]]["growth"], civ["ambition"], civ["path"]] + KindLines.dawn(str(civ["society"])), "sp": sp, "region": r})
 	return civ
 
 static func _civ_name(sim: EcoSim, sp: int) -> String:
@@ -585,7 +585,8 @@ static func _collapse(sim: EcoSim, civ: Dictionary, why: String) -> void:
 				d["ratchet"] = maxf(d["ratchet"], 90.0)
 	for s in civ["structures"]:
 		if s["state"] == "alive": s["state"] = "ruin"; s["hp"] = minf(s["hp"], 0.8)
-	sim.events.append({"tick": sim.tick, "type": "collapse", "text": "%s collapses (%s); %d structures stand abandoned [%s, age %d, pop %.0f, %d regions, era %d, unrest %.2f]" % [civ["name"], why, civ["structures"].size(), civ.get("origin", "dawn"), sim.tick - int(civ["founded"]), float(civ.get("pop", 0.0)), civ["regions"].size(), civ["era"], float(civ["unrest"])], "sp": civ["sp"], "region": civ["home"]})
+	sim.events.append({"tick": sim.tick, "type": "collapse", "text": ("%s collapses (%s); %d structures stand abandoned. " % [civ["name"], why, civ["structures"].size()]) + KindLines.fall(str(civ.get("society", ""))),
+		"detail": "[%s, age %d, pop %.0f, %d regions, era %d, unrest %.2f]" % [civ.get("origin", "dawn"), sim.tick - int(civ["founded"]), float(civ.get("pop", 0.0)), civ["regions"].size(), civ["era"], float(civ["unrest"])], "sp": civ["sp"], "region": civ["home"]})
 
 ## Knowledge and conflict between neighbouring civilizations.
 static func interact(sim: EcoSim) -> void:

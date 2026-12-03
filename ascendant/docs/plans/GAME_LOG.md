@@ -2,6 +2,11 @@
 
 
 
+## Session 58: improvements batch 17
+Plan: per-kind founding and collapse lines.
+Done: 52 lines + wiring; collapse events hide debug numbers; the journal wraps long entries (it was clipping batch 7's era lines: found by screenshot). I looked at the schism cap while searching for balance work: it already limits each kind to 12 live peoples, so last session's '12 oarfish peoples' is that cap, not spam: no balance change made. Ledger 562 of 700.
+Next: tutorial, accessibility, balance (with evidence) batches.
+
 ## Session 57: improvements batches 15 and 16
 Plan: per-kind identity: personal names and epitaphs.
 Done: 26 personal-name styles wired into critters; 26 epitaphs on the death card; fixed a grammar bug I introduced in batch 13 (death card said 'You were the slow end of a long life'), found by reading the code while adding the epitaph. Ledger 508 of 700.

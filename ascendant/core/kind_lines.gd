@@ -1,0 +1,63 @@
+class_name KindLines
+extends RefCounted
+## One sentence per kind for the day a people awakens (DAWN) and for the day one falls (FALL). Added to the world feed and the journal.
+const DAWN := {
+	"ant": "A queen's trail-scent becomes a purpose that a whole colony shares.",
+	"weaver": "The first web is spun on purpose, as a home and a message at once.",
+	"glowworm": "The lures on the cave roof are arranged, and the arrangement means something.",
+	"rook": "A flock falls silent to watch one rook show another how.",
+	"kestrel": "A hunting range stops being a habit and becomes a claim.",
+	"reedgnaw": "A pair raises a dam that outlives them, and the pond becomes a homeland.",
+	"mole": "Two tunnels meet on purpose, and the dark gains a street.",
+	"vole": "The runways are kept clear by many paws; the grass has a town.",
+	"squirrel": "A cache is remembered by a whole drey, and a store becomes a treasury.",
+	"stoat": "A den is held by a pack that decides together, and the hunt gains a law.",
+	"hare": "The watch at the ridge is shared and handed on: a herd that keeps itself.",
+	"frog": "The evening chorus begins to say the same thing twice, and the marsh listens.",
+	"toad": "A natal pond is guarded by generations, each telling the next where home is.",
+	"skink": "A basking stone is shared and defended: the first rule of the rocks.",
+	"minnow": "The school turns on one thought and the shallows hold a city of silver bodies.",
+	"pike": "An ambush is planned by more than one pair of jaws.",
+	"moonjelly": "The bloom stays together against the tide, and drifting becomes a direction.",
+	"mossnail": "The first shell citadel is begun, slow as a stone and meant to last.",
+	"abysscrab": "A vent is claimed, kept and passed down in the dark.",
+	"nightbat": "A roost learns to map the night together, and the cave gains a name.",
+	"seahorse": "A bonded pair's meadow is tended on purpose, and the reeds become a garden.",
+	"oarfish": "The long drifters meet in the same current and decide to stay.",
+	"snapper": "An ambusher's pool becomes a claim that other snappers respect.",
+	"porcupine": "The dens are joined by a wall of quills that many keep.",
+	"coconutcrab": "A borrowed shell is passed on deliberately: a home becomes an inheritance.",
+	"cockroach": "The crowd in the crack starts deciding as one, and the crack becomes a hall.",
+}
+const FALL := {
+	"ant": "The trails go cold, one by one, until no scent leads home.",
+	"weaver": "The great web hangs empty and the wind tears it thread by thread.",
+	"glowworm": "The lures dim along the cave roof, and the dark takes the rest.",
+	"rook": "The roost falls silent; the last rooks scatter to other flocks.",
+	"kestrel": "The ranges are left unhunted and the eyries fill with wind.",
+	"reedgnaw": "The dams are left to leak, and the pond drains back to mud.",
+	"mole": "The galleries fall in on themselves, and the soil forgets the streets.",
+	"vole": "The runways close over with grass, and the town is a meadow again.",
+	"squirrel": "The caches are never claimed; the oaks that grow from them are the monument.",
+	"stoat": "The pack scatters and the dens go to other claimants.",
+	"hare": "The watch posts are empty, and the herd becomes a scatter of lone hares.",
+	"frog": "The chorus thins to a few voices and then to the rain.",
+	"toad": "The ponds dry and the old stones lie bare and warm.",
+	"skink": "The basking stones cool and no one comes back to them.",
+	"minnow": "The school breaks into drifting handfuls and the shallows lose their city.",
+	"pike": "The weed beds are left to the reeds; no ambush is laid there again.",
+	"moonjelly": "The bloom comes apart and the tide takes it, one pale light at a time.",
+	"mossnail": "The citadel stops growing and is soon only a heap of shells.",
+	"abysscrab": "The vent forges cool, and the deep floor keeps only their shapes.",
+	"nightbat": "The roost empties; the cave's atlas of sound is never heard again.",
+	"seahorse": "The meadows go unattended and the reeds close over the pairs' gardens.",
+	"oarfish": "The ribbons of the long drifters thin out and the current runs empty.",
+	"snapper": "The pool silts up and the lures lie still in the mud.",
+	"porcupine": "The quill walls rot and the dens open to the weather.",
+	"coconutcrab": "The shells are left empty on the shore, and the palms drop their nuts for no one.",
+	"cockroach": "The halls go quiet at last, and the cracks are only cracks again.",
+}
+static func dawn(society: String) -> String:
+	return str(DAWN.get(society, ""))
+static func fall(society: String) -> String:
+	return str(FALL.get(society, ""))
