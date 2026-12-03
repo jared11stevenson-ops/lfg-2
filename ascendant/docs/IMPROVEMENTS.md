@@ -30,7 +30,8 @@ Requested by the owner on 3 Dec 2026: "add 700 improvements to the game". This f
 | 20 | A Glossary page on the F1 help overlay (Tab flips between Controls and Glossary): 29 plain-language entries for ages, ambitions, relation tags, speech channels, custom gates and evolution terms. Screenshot looked at; the first render overflowed the panel and clipped two lines, fixed (not counted) | 30 | 29 content + 1 UI | tests/test_codex.gd, screenshot captures/codex.png |
 | 21 | A courtship line for each of the 26 kinds on the mate prompt (vole seed-gift, hare boxing dance, rook bowed head, glowworm light pattern...); the mate box was widened for it (first render clipped the line, fixed, not counted) | 27 | 26 content + 1 UI | tests/test_courtship.gd, screenshot captures/mate.png |
 | 22 | What hunger looks like for each of the 26 kinds, added to the famine event in the world feed and journal (ant brood culled, pike turn on each other, cockroaches turn on their dead...) | 27 | 26 content + 1 mechanic | tests/test_famine_lines.gd (a starved staged people raises the event with its own line). No screenshot of the feed this time |
-| | **Total so far** | **670 of 700** | 622 content, 48 mechanics/UI/tools | suite 9012 checks pass |
+| 23 | What a plague looks like to each of the 26 kinds, added to the plague event (the rook roost coughs through the night, the glowworm lines go dark...) | 26 | 26 content | tests/test_plague_lines.gd (all kinds, and the event text builder). The hook in the world sim is one line and was not exercised by a staged plague; no screenshot |
+| | **Total so far** | **696 of 700** | 648 content, 48 mechanics/UI/tools | suite 9067 checks pass |
 
 Correction made while building batch 16 (not counted): batch 13's new old-age wording made the death card read "You were the slow end of a long life." The card now uses full sentences (FlavorText.death_sentence); the shorter clause is only used in the chronicle line.
 

@@ -208,7 +208,7 @@ func _world_events() -> void:
 				if d["sp"] == best: regs[r] = true
 		if regs.is_empty(): return
 		plague = {"sp": best, "regions": regs, "end": tick + 25}
-		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("plague", tick, species[best]["name"]), "sp": best, "region": c})
+		events.append({"tick": tick, "type": "disaster", "text": PlagueLines.text(str(species[best]["arch"]), tick, species[best]["name"]), "sp": best, "region": c})
 	else:
 		for r in regions_near(c, 9):
 			shock[r] = minf(shock[r], 0.3)
