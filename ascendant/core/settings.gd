@@ -7,6 +7,7 @@ static var music := 0.5
 static var ui_scale := 1.0
 static var show_numbers := true
 static var hints := true
+static var tooltips := true      # hover help on the HUD and panels (separate from the teaching hints)
 static var reduce_motion := false
 static var high_contrast := false
 static var captions := true            # on-screen captions for sound cues (stingers, danger drone)
@@ -16,7 +17,7 @@ static func load_all() -> void:
 	var c := ConfigFile.new()
 	if c.load(PATH) != OK: return
 	master = c.get_value("audio", "master", master); sfx = c.get_value("audio", "sfx", sfx); music = c.get_value("audio", "music", music)
-	ui_scale = c.get_value("ui", "scale", ui_scale); show_numbers = c.get_value("ui", "numbers", show_numbers); hints = c.get_value("ui", "hints", hints)
+	ui_scale = c.get_value("ui", "scale", ui_scale); show_numbers = c.get_value("ui", "numbers", show_numbers); hints = c.get_value("ui", "hints", hints); tooltips = c.get_value("ui", "tooltips", tooltips)
 	reduce_motion = c.get_value("access", "reduce_motion", reduce_motion); high_contrast = c.get_value("access", "high_contrast", high_contrast)
 	captions = c.get_value("access", "captions", captions); colorblind = c.get_value("access", "colorblind", colorblind)
 	if c.has_section("keys"):
@@ -26,7 +27,7 @@ static func load_all() -> void:
 static func save_all() -> void:
 	var c := ConfigFile.new()
 	c.set_value("audio", "master", master); c.set_value("audio", "sfx", sfx); c.set_value("audio", "music", music)
-	c.set_value("ui", "scale", ui_scale); c.set_value("ui", "numbers", show_numbers); c.set_value("ui", "hints", hints)
+	c.set_value("ui", "scale", ui_scale); c.set_value("ui", "numbers", show_numbers); c.set_value("ui", "hints", hints); c.set_value("ui", "tooltips", tooltips)
 	c.set_value("access", "reduce_motion", reduce_motion); c.set_value("access", "high_contrast", high_contrast)
 	c.set_value("access", "captions", captions); c.set_value("access", "colorblind", colorblind)
 	var kd2 := Keys.to_dict()

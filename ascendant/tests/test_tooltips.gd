@@ -14,3 +14,10 @@ func test_lookup_finds_the_topmost_region() -> void:
 	check(Tooltips.at(tips, Vector2(80, 80)) == Tooltips.TEXT["name"], "else the larger region")
 	check(Tooltips.at(tips, Vector2(300, 300)) == "", "nothing outside")
 	check(Tooltips.at([[Rect2(0, 0, 5, 5), "no-such-id"]], Vector2(1, 1)) == "", "unknown ids give no text")
+
+func test_tooltips_have_their_own_saved_setting() -> void:
+	var was := Settings.tooltips
+	Settings.tooltips = false; Settings.save_all()
+	Settings.tooltips = true; Settings.load_all()
+	check(not Settings.tooltips, "the choice survives a save and load")
+	Settings.tooltips = was; Settings.save_all()

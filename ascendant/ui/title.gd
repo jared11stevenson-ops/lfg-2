@@ -179,7 +179,7 @@ func _settings_click(p: Vector2) -> void:
 				"sfx": Settings.sfx = v
 				"music": Settings.music = v
 				"ui_scale": Settings.ui_scale = lerpf(0.8, 1.5, v)
-	var chk := [Vector2(x0, 430), Vector2(x0, 464), Vector2(x0, 498), Vector2(x0, 532), Vector2(x0, 566), Vector2(x0, 600)]
+	var chk := [Vector2(x0, 430), Vector2(x0, 464), Vector2(x0, 498), Vector2(x0, 532), Vector2(x0, 566), Vector2(x0, 600), Vector2(x0, 632)]
 	for i in chk.size():
 		if Rect2(chk[i], Vector2(300, 24)).has_point(p):
 			match i:
@@ -189,6 +189,7 @@ func _settings_click(p: Vector2) -> void:
 				3: Settings.high_contrast = not Settings.high_contrast
 				4: Settings.captions = not Settings.captions
 				5: Settings.colorblind = not Settings.colorblind
+				6: Settings.tooltips = not Settings.tooltips
 	Settings.apply(); Settings.save_all()
 
 func _draw() -> void:
@@ -290,6 +291,7 @@ func _draw_settings(sz: Vector2) -> void:
 	UiKit.checkbox(self, Vector2(x0, 532), Settings.high_contrast, "High-contrast outlines")
 	UiKit.checkbox(self, Vector2(x0, 566), Settings.captions, "Captions for sound cues")
 	UiKit.checkbox(self, Vector2(x0, 600), Settings.colorblind, "Colour-blind palette (blue / orange)")
+	UiKit.checkbox(self, Vector2(x0, 632), Settings.tooltips, "Hover tooltips")
 
 func _draw_gen(sz: Vector2) -> void:
 	UiKit.title_text(self, "The world is waking...", Vector2(sz.x * 0.5 - 280, 150), 50)

@@ -35,7 +35,7 @@ func _tip(r: Rect2, id: String) -> void:
 	_tips.append([r, id])
 
 func _draw_tooltip(f: Font) -> void:
-	if not Settings.hints: return
+	if not Settings.tooltips: return
 	if play.show_help or not play.death_card.is_empty(): return
 	var m: Vector2 = tip_mouse if tip_mouse.x >= 0.0 else get_local_mouse_position()
 	var txt := Tooltips.at(_tips, m)

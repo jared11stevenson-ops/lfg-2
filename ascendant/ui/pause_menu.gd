@@ -60,7 +60,7 @@ func _settings_click(p: Vector2) -> void:
 				"master": Settings.master = v
 				"sfx": Settings.sfx = v
 				"music": Settings.music = v
-	var chk := [Vector2(x0, 450), Vector2(x0, 484), Vector2(x0, 518), Vector2(x0, 552)]
+	var chk := [Vector2(x0, 450), Vector2(x0, 484), Vector2(x0, 518), Vector2(x0, 552), Vector2(x0, 586)]
 	for i in chk.size():
 		if Rect2(chk[i], Vector2(300, 24)).has_point(p):
 			match i:
@@ -68,6 +68,7 @@ func _settings_click(p: Vector2) -> void:
 				1: Settings.captions = not Settings.captions
 				2: Settings.colorblind = not Settings.colorblind
 				3: Settings.reduce_motion = not Settings.reduce_motion
+				4: Settings.tooltips = not Settings.tooltips
 	Settings.apply(); Settings.save_all()
 
 func _draw() -> void:
@@ -89,3 +90,4 @@ func _draw() -> void:
 		UiKit.checkbox(self, Vector2(x0, 484), Settings.captions, "Captions for sound")
 		UiKit.checkbox(self, Vector2(x0, 518), Settings.colorblind, "Colour-blind palette")
 		UiKit.checkbox(self, Vector2(x0, 552), Settings.reduce_motion, "Reduce motion")
+		UiKit.checkbox(self, Vector2(x0, 586), Settings.tooltips, "Hover tooltips")

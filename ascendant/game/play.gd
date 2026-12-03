@@ -169,7 +169,7 @@ func _on_died(c: Critter, killer) -> void:
 var death_card: Dictionary = {}
 
 func _player_died(killer) -> void:
-	var how := "old age" if killer == null else ("killed by a " + (killer as Critter).sp_name if killer is Critter else "unknown")
+	var how := FlavorText.death(true, "", generation) if killer == null else (FlavorText.death(false, (killer as Critter).sp_name, generation) if killer is Critter else "unknown")
 	chronicle.append("Gen %d died (%s)." % [generation, how])
 	journal.append({"tick": sim.tick, "text": Journal.life("died", generation, how), "scope": "life"})
 	var heirs_now: Array = []

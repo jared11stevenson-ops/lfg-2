@@ -253,7 +253,7 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 	else: civ["famine_t"] = maxi(civ["famine_t"] - 1, 0)
 	if civ["famine_t"] == 6:
 		civ["culture"]["famine"] += 1
-		sim.events.append({"tick": sim.tick, "type": "famine", "text": "Famine grips %s" % civ["name"], "sp": civ["sp"], "region": civ["home"]})
+		sim.events.append({"tick": sim.tick, "type": "famine", "text": FlavorText.disaster("famine", sim.tick, civ["name"]), "sp": civ["sp"], "region": civ["home"]})
 	# how few a people can be before it dies out depends on its trophic place: predators (pike, snappers, crabs, stoats) are rare by nature,
 	# so a fixed floor of 12 made every predator culture "collapse by attrition" however well it lived (seen in the year-312 report)
 	var min_pop: float = 12.0 * (1.0 - 0.6 * clampf(float(civ["g"][Genome.I_CARNIV]), 0.0, 1.0))
@@ -272,7 +272,7 @@ static func step(sim: EcoSim, civ: Dictionary) -> void:
 		var old: String = civ["leader"]
 		civ["leader"] = _leader_name(sim); civ["leader_born"] = sim.tick
 		var ttl: String = String(prof["title"])
-		var verb := "takes the founding chamber after" if prof["gov"] == "queen" else "succeeds"
+		var verb := FlavorText.succession(str(prof["gov"]))
 		sim.events.append({"tick": sim.tick, "type": "succession", "text": "%s %s %s as %s of %s" % [civ["leader"], verb, old, ttl if ttl != "" else "head", civ["name"]], "sp": civ["sp"], "region": civ["home"]})
 	if profiling:
 		var _t := Time.get_ticks_usec(); if sim.tick % 5 == civ["id"] % 5: _refresh_genome(sim, civ); _tm("refresh", _t)

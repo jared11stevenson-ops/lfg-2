@@ -167,7 +167,7 @@ func _world_events() -> void:
 	for r in shock.size():
 		if shock[r] < 1.0: shock[r] = minf(shock[r] + (1.0 - shock[r]) * 0.03, 1.0)
 	if not plague.is_empty() and tick >= plague["end"]:
-		events.append({"tick": tick, "type": "disaster", "text": "The plague among the %s burns out" % species[plague["sp"]]["name"], "sp": plague["sp"], "region": -1})
+		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("plague_end", tick, species[plague["sp"]]["name"]), "sp": plague["sp"], "region": -1})
 		plague = {}
 	if rng.randf() > 0.016: return
 	var c := rng.randi() % (RW * RH)
@@ -175,23 +175,23 @@ func _world_events() -> void:
 	disasters += 1
 	if roll < 0.3:
 		for r in regions_near(c, 3 + rng.randi() % 4): shock[r] = minf(shock[r], 0.4)
-		events.append({"tick": tick, "type": "disaster", "text": "A great drought parches the lands", "sp": -1, "region": c})
+		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("drought", tick), "sp": -1, "region": c})
 	elif roll < 0.45:
 		for r in regions_near(c, 3 + rng.randi() % 3):
 			shock[r] = minf(shock[r], 0.65)
 			for d in pops[r]:
 				if not Genome.aquatic_bp(species[d["sp"]]["bp"]) and d["g"][Genome.I_AQUA] < 0.5: d["n"] *= 0.82
-		events.append({"tick": tick, "type": "disaster", "text": "Floods drown the lowlands", "sp": -1, "region": c})
+		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("flood", tick), "sp": -1, "region": c})
 	elif roll < 0.6:
 		temp_off -= 0.12
-		events.append({"tick": tick, "type": "disaster", "text": "A long cold snap grips the world", "sp": -1, "region": -1})
+		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("cold", tick), "sp": -1, "region": -1})
 	elif roll < 0.7:
 		temp_off += 0.1
-		events.append({"tick": tick, "type": "disaster", "text": "A heat wave bakes the world", "sp": -1, "region": -1})
+		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("heat", tick), "sp": -1, "region": -1})
 	elif roll < 0.77:
 		temp_off -= 0.07
 		for r in shock.size(): shock[r] = minf(shock[r], 0.75)
-		events.append({"tick": tick, "type": "disaster", "text": "Volcanic ash dims the sun: a winter without summers", "sp": -1, "region": -1})
+		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("volcano", tick), "sp": -1, "region": -1})
 	elif roll < 0.99:
 		if not plague.is_empty(): return
 		var tot := {}
@@ -208,7 +208,7 @@ func _world_events() -> void:
 				if d["sp"] == best: regs[r] = true
 		if regs.is_empty(): return
 		plague = {"sp": best, "regions": regs, "end": tick + 25}
-		events.append({"tick": tick, "type": "disaster", "text": "A plague sweeps through the %s" % species[best]["name"], "sp": best, "region": c})
+		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("plague", tick, species[best]["name"]), "sp": best, "region": c})
 	else:
 		for r in regions_near(c, 9):
 			shock[r] = minf(shock[r], 0.3)
@@ -216,7 +216,7 @@ func _world_events() -> void:
 				var m := mass_of(d["g"], species[d["sp"]]["bp"])
 				d["n"] *= 0.35 if m > 0.8 else 0.7
 		temp_off -= 0.08
-		events.append({"tick": tick, "type": "disaster", "text": "A great star falls: fire, ash and a long dark", "sp": -1, "region": c})
+		events.append({"tick": tick, "type": "disaster", "text": FlavorText.disaster("impact", tick), "sp": -1, "region": c})
 
 ## The world's story so far: the events worth remembering, in order.
 func _trim_events() -> void:
@@ -819,7 +819,7 @@ func _cull() -> void:
 	for s in species:
 		if s["extinct"] < 0 and not alive.has(s["id"]) and s["born"] < tick:
 			s["extinct"] = tick
-			events.append({"tick": tick, "type": "extinction", "text": "%s are extinct" % s["name"], "sp": s["id"], "region": -1})
+			events.append({"tick": tick, "type": "extinction", "text": FlavorText.disaster("extinction", tick, s["name"]), "sp": s["id"], "region": -1})
 
 # ------------------------------------------------------------------ analytics
 func totals() -> Dictionary:

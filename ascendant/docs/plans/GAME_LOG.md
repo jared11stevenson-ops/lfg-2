@@ -2,6 +2,11 @@
 
 
 
+## Session 56: improvements batches 13 and 14
+Plan: wording variety and an accessibility switch.
+Done: 42 new wordings (disasters, famine, extinction, deaths, succession verbs) selected by tick so the random stream is untouched (tested); a saved Hover tooltips setting. Ledger 454 of 700.
+Next: per-kind identity, tutorial and balance batches.
+
 ## Session 55: panel tooltips (batch 12)
 Plan: hover help inside the People, Diplomacy and Oracle panels.
 Done: 15 panel tooltips; hover works while a panel is open (HUD tips cleared, panel tips registered, tooltip drawn last). A misplaced insertion broke the HUD script once (caught by tools/check.sh and fixed). Ledger 410 of 700.
