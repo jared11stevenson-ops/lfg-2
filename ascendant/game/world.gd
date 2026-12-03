@@ -23,7 +23,6 @@ func build(s: EcoSim) -> void:
 	elev.resize(n); water.resize(n); tree_n.resize(n)
 	var noise := FastNoiseLite.new(); noise.seed = s.seed_ + 99; noise.frequency = 0.09; noise.fractal_octaves = 3
 	data_img = Image.create(TW, TW, false, Image.FORMAT_RGBAF)
-	var hi := Image.create(TW * SS, TW * SS, false, Image.FORMAT_RGBAF)
 	for ty in TW:
 		for tx in TW:
 			var fx := (tx + 0.5) / TPR - 0.5; var fy := (ty + 0.5) / TPR - 0.5
@@ -38,6 +37,15 @@ func build(s: EcoSim) -> void:
 			var i := ty * TW + tx
 			elev[i] = e; water[i] = w; tree_n[i] = tr * (1.0 if e > 0.35 and e < 0.62 else 0.0)
 			data_img.set_pixel(tx, ty, Color(clampf(e, 0, 1), m, w, t))
+	if Settings.safe_mode:
+		_flat_terrain()          # no terrain shader and no float textures: plain pre-coloured ground
+	else:
+		_shader_terrain()
+	fx = FxLayer.new(); fx.z_index = 100; add_child(fx)
+
+## The painterly terrain shader (full effects).
+func _shader_terrain() -> void:
+	var hi := Image.create(TW * SS, TW * SS, false, Image.FORMAT_RGBAF)
 	for hy in TW * SS:
 		for hx in TW * SS:
 			var fx2 := (hx + 0.5) / SS - 0.5; var fy2 := (hy + 0.5) / SS - 0.5
@@ -56,7 +64,28 @@ func build(s: EcoSim) -> void:
 	rect.material = mat
 	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(rect)
-	fx = FxLayer.new(); fx.z_index = 100; add_child(fx)
+
+## Safe mode: the ground drawn as one plain texture, coloured on the CPU from the same data. No shader involved.
+func _flat_terrain() -> void:
+	var img := Image.create(TW, TW, false, Image.FORMAT_RGB8)
+	for ty in TW:
+		for tx in TW:
+			var c := data_img.get_pixel(tx, ty)
+			img.set_pixel(tx, ty, ground_color(c.r, c.g, c.a))
+	var tr := TextureRect.new()
+	tr.texture = ImageTexture.create_from_image(img)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.size = Vector2(world_px(), world_px()); tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(tr)
+
+static func ground_color(e: float, m: float, t: float) -> Color:
+	if e < 0.325:
+		return Color(0.26, 0.55, 0.60).lerp(Color(0.10, 0.24, 0.38), smoothstep(0.34, 0.14, e))
+	var dry := Color(0.70, 0.62, 0.36).lerp(Color(0.30, 0.52, 0.27), smoothstep(0.25, 0.75, m))
+	var c := dry.lerp(Color(0.50, 0.58, 0.46), smoothstep(0.55, 0.15, t) * 0.6)
+	c = c.lerp(Color(0.82, 0.74, 0.52), smoothstep(0.37, 0.33, e))
+	c = c.lerp(Color(0.50, 0.46, 0.45), smoothstep(0.62, 0.78, e))
+	return c
 
 func _bil(a: PackedFloat32Array, x0: int, y0: int, x1: int, y1: int, ax: float, ay: float) -> float:
 	var i := func(x, y): return a[y * EcoSim.RW + x]

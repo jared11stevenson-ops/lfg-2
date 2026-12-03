@@ -33,3 +33,22 @@ func test_safe_mode_switches_the_effects_off() -> void:
 	check(ps.umwelt.rect.visible and ps.atmo.visible, "full effects come back when it is turned off")
 	ps.queue_free()
 	Settings.safe_mode = was
+func test_safe_mode_ground_has_no_shader_and_reads_as_land_and_water() -> void:
+	var was := Settings.safe_mode
+	var sea := GameWorld.ground_color(0.2, 0.5, 0.5); var meadow := GameWorld.ground_color(0.5, 0.7, 0.6); var peak := GameWorld.ground_color(0.85, 0.3, 0.3)
+	check(sea.b > sea.r and sea.b > 0.3, "water reads blue")
+	check(meadow.g > meadow.b and meadow.g > sea.g * 0.8 and meadow.r < 0.6, "meadow reads green")
+	check(absf(peak.r - peak.b) < 0.15, "high ground reads grey rock")
+	Settings.safe_mode = true
+	var sim := EcoSim.new(); sim.generate(5)
+	var w := GameWorld.new(); tree_root.add_child(w); w.build(sim)
+	check(w.mat == null, "no shader material in safe mode")
+	var has_tex := false
+	for c in w.get_children(): if c is TextureRect: has_tex = true
+	check(has_tex, "the ground is one plain texture")
+	w.queue_free()
+	Settings.safe_mode = false
+	var w2 := GameWorld.new(); tree_root.add_child(w2); w2.build(sim)
+	check(w2.mat != null, "full effects keep the painterly shader")
+	w2.queue_free()
+	Settings.safe_mode = was
