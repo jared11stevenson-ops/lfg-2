@@ -491,17 +491,17 @@ func _draw_glossary(f: Font) -> void:
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(0, 46), "Glossary", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 32, INK)
-	var col := 0; var y := 80.0
+	var ys := [80.0, 80.0]
 	for cat in Codex.CATEGORIES:
 		var rows := Codex.in_category(cat)
-		var need := 22.0 + 30.0 * rows.size()
-		if y + need > pr.size.y - 50.0 and col == 0: col = 1; y = 80.0
+		var col := 0 if cat in ["Ages", "Ambitions", "Evolution"] else 1
+		var y: float = ys[col]
 		var cx := 36.0 + 388.0 * col
-		draw_string(f, pr.position + Vector2(cx, y), cat, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.RUST); y += 20
+		draw_string(f, pr.position + Vector2(cx, y), cat, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.RUST); y += 18
 		for e in rows:
 			draw_string(f, pr.position + Vector2(cx + 8, y), str(e[1]), HORIZONTAL_ALIGNMENT_LEFT, 360, 12, INK)
-			draw_string(f, pr.position + Vector2(cx + 8, y + 13), str(e[2]), HORIZONTAL_ALIGNMENT_LEFT, 360, 10, INK.lightened(0.25)); y += 30
-		y += 6
+			draw_string(f, pr.position + Vector2(cx + 8, y + 12), str(e[2]), HORIZONTAL_ALIGNMENT_LEFT, 360, 10, INK.lightened(0.25)); y += 26
+		ys[col] = y + 8.0
 	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "Tab: back to the controls  ·  %s closes" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 13, INK.lightened(0.3))
 
 func _draw_help(f: Font) -> void:

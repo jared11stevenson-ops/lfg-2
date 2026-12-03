@@ -27,10 +27,10 @@ const ENTRIES := [
 	["Customs", "Hands", "Needs a body that can handle things: ledgers, oath-stones, tools."],
 	["Customs", "Wings", "Needs flight: sky pilgrimages and sky watches."],
 	["Customs", "Burrowing", "Needs a body that digs: deep hearths, nest guilds."],
-	["Customs", "Smell, tremor, glow", "Needs that sense to be strong: scent signatures, tremor drums, light vigils."],
+	["Customs", "Smell, tremor, glow", "A strong sense of it: scent signatures, tremor drums, light vigils."],
 	["Customs", "Water", "Needs an aquatic life: tide tables."],
-	["Evolution", "Route", "A long road a lineage can take to raise its body's limits (People panel, unawakened animals)."],
-	["Evolution", "Gates", "Mind, hands, numbers and accumulated culture: all four must hold for a kind to awaken."],
+	["Evolution", "Route", "A long road that raises a body's limits (see an animal's People panel)."],
+	["Evolution", "Gates", "Mind, hands, numbers, culture: all four must hold before a kind awakens."],
 ]
 const CATEGORIES := ["Ages", "Ambitions", "Relations", "Speech", "Customs", "Evolution"]
 
