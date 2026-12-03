@@ -66,3 +66,10 @@ Win routes (each shown on the HUD as a checklist): **Orbit first**, **Transcend*
 - Build vertically: each milestone ends with something a person can *play*, verified by a screenshot or scripted playthrough that was looked at.
 - The unrelated LFG game at the repo root is never touched.
 - Log every session in docs/plans/GAME_LOG.md (planned, done, measured, broken, next).
+
+
+## Presentation layer (session 53): the "feel" systems
+1. **Impact** (core/impact.gd, game/fx_layer.gd): hits throw sparks; the camera shakes when the player hits or is hit (scaled by damage over the victim's health, capped, off under reduced motion); a red edge flash when the player is hurt. Fights between other animals do not shake the screen.
+2. **Day, night and season grade** (core/grading.gd, art/shaders/grading.gdshader, game/grading_layer.gd): a 110-second day with warm sunrise and sunset, a darker blue night, and a season tint (Thaw fresh, Bloom rich, Harvest amber, Frost pale and blue). Weaker under reduced motion, weakest under high contrast. Cosmetic only: it does not change sight or the simulation.
+3. **Atmosphere** (game/atmosphere.gd): pollen by day in Thaw/Bloom, fireflies at night, falling leaves on Harvest days, snow in Frost; cross-fades when the mode changes; off under reduced motion.
+4. **Senses view** (E8) sits on top of these. Layer order: grading (4), senses (5), HUD (10).

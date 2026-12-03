@@ -103,6 +103,11 @@ func civ_spot(civ_id: int, rng: RandomNumberGenerator) -> Vector2:
 	return Vector2(s["tile"].x * TILE + 16.0, s["tile"].y * TILE + 16.0)
 
 signal civ_attacked(civ_id: int, victim)
+signal shaken(amount: float)
+func fx_burst(p: Vector2, c: Color, n: int, power: float) -> void:
+	if fx: fx.burst(p, c, n, power)
+func shake(amount: float) -> void:
+	if amount > 0.0: shaken.emit(amount)
 func civ_provoked(civ_id: int, victim) -> void:
 	civ_attacked.emit(civ_id, victim)
 

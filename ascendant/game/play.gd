@@ -54,6 +54,9 @@ var journal_scroll := 0
 var journal_scope := "me"
 var show_help := false          # F1
 var umwelt: Umwelt
+var grading: GradingLayer
+var atmo: Atmosphere
+var shake_amt := 0.0
 var help_page := 0              # 0 controls, 1 glossary (Tab flips)
 var captions: Array = []        # [{text, t}] on-screen captions for sound cues
 var _danger_cap_t := 0.0
@@ -92,7 +95,7 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) -> 
 	sfx = Synth.Bank.new(); add_child(sfx); world.set_meta("sfx", sfx)
 	structs = StructureLayer.new(); structs.world = world; structs.cam = cam; structs.z_index = 2
 	world.add_child(structs)
-	umwelt = Umwelt.new(); umwelt.play = self; add_child(umwelt)
+	_add_view_layers()
 	var layer := CanvasLayer.new(); layer.layer = 10
 	add_child(layer)
 	hud = Hud.new(); hud.play = self
@@ -136,6 +139,12 @@ func spawn_player_critter(arch_id: String) -> Critter:
 	var c := _make_critter(d0["g"].duplicate(), sim.species[best_sp]["bp"], best_sp, world.region_center(best_r), 0.45)
 	c.is_player = true
 	return c
+
+func _add_view_layers() -> void:
+	grading = GradingLayer.new(); grading.play = self; add_child(grading)
+	atmo = Atmosphere.new(); atmo.play = self; atmo.cam = cam; world.add_child(atmo)
+	world.shaken.connect(func(a: float): shake_amt = maxf(shake_amt, a))
+	umwelt = Umwelt.new(); umwelt.play = self; add_child(umwelt)
 
 func _set_player_cam() -> void:
 	var L: float = player.ph["L"]
@@ -290,6 +299,8 @@ func _process(dt: float) -> void:
 	if sim.stepping:
 		# advance the world a few milliseconds per frame so no frame ever pays for a whole tick
 		if sim.step_slice(sim_slice_usec()): _chronicle_new_events()
+	shake_amt = Impact.decay(shake_amt, dt)
+	cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amt * (0.0 if Settings.reduce_motion else 1.0)
 	if is_instance_valid(player):
 		cam.position = player.position
 		if autoplay_input: _player_input(dt)
@@ -774,6 +785,7 @@ func load_game(d: Dictionary) -> void:
 	add_child(cam); cam.enabled = true
 	props = PropLayer.new(); props.world = world; props.cam = cam; props.z_index = 1; world.add_child(props)
 	structs = StructureLayer.new(); structs.world = world; structs.cam = cam; structs.z_index = 2; world.add_child(structs)
+	_add_view_layers()
 	var layer := CanvasLayer.new(); layer.layer = 10; add_child(layer)
 	hud = Hud.new(); hud.play = self; layer.add_child(hud)
 	generation = d["generation"]; bloodline_id = d["bloodline"]; chronicle = d["chronicle"]; season_t = d["season_t"]; deaths = d["deaths"]; _ev_seen = d["ev_seen"]

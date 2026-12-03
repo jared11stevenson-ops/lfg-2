@@ -140,6 +140,9 @@ func take_hit(dmg: float, from, knock: Vector2) -> void:
 	if world.has_meta("sfx"): (world.get_meta("sfx") as Synth.Bank).play("hit" if d > 2.0 else "bite", 0.7, 1.0 / (0.6 + mass))
 	if world.get_meta("show_numbers", true) and (from is Critter and ((from as Critter).is_player or is_player)): world.fx_text(position, str(int(d)), Color(1, 0.9, 0.6) if not is_player else Color(1, 0.4, 0.4))
 	vel += knock / maxf(mass * 4.0 + 1.0, 1.0)
+	var inv: bool = is_player or (from is Critter and (from as Critter).is_player)
+	world.fx_burst(position, Color(1.0, 0.85, 0.55) if not is_player else Color(1.0, 0.4, 0.35), Impact.sparks(d), 60.0 + 40.0 * minf(d, 6.0))
+	world.shake(Impact.shake(d, hp_max, is_player, inv))
 	if from is Critter:
 		aggro_to = from
 		if civ_id >= 0 and (from as Critter).is_player: world.call("civ_provoked", civ_id, self)

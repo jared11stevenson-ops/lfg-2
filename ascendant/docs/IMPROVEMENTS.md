@@ -43,4 +43,6 @@ Correction (batch 17, not counted): the journal clipped long lines at the panel 
 
 Post-target (counted separately, not part of the 700): session 53 added the Umwelt view (E8: sense-led screen overlay with echo/scent/tremor modes, HUD label, N toggle, glossary entry) and four glossary entries. See EXPERIMENTS.md E8.
 
+Session 53, also after the target and counted separately: three presentation systems (impact: camera shake, sparks, hurt flash; day/night/season grade; atmosphere particles). Tests: tests/test_aaa_feel.gd (20 checks); screenshots captures/aaa_*.png looked at. Not seen: the falling-leaves mode in a screenshot (the dusk frame showed fireflies), and nothing was seen on real hardware.
+
 Target of 700 reached on 3 Dec 2026 by this ledger's own counting rule. Roughly 93% are content lines (names, wording, glossary entries), 7% mechanics/UI/tools; the ledger lists every batch so the owner can discount any of it. Further work should favour mechanics and playtest-driven fixes over more wording.
