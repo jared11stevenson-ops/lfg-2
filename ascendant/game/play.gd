@@ -100,6 +100,10 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) -> 
 	add_child(layer)
 	hud = Hud.new(); hud.play = self
 	layer.add_child(hud)
+	Touch.active = Touch.wanted() and not backdrop
+	Touch.reset()
+	if Touch.active:
+		var tc := TouchControls.new(); tc.play = self; layer.add_child(tc)
 	if backdrop:
 		observer = true
 		focus = world.region_center(sim.idx(EcoSim.RW / 2, EcoSim.RH / 2))
@@ -455,16 +459,18 @@ func _player_input(dt: float) -> void:
 	if Keys.is_down("left") or Input.is_key_pressed(KEY_LEFT): dir.x -= 1
 	if Keys.is_down("right") or Input.is_key_pressed(KEY_RIGHT): dir.x += 1
 	var pm := Pad.move_vector()
+	if Touch.active and Touch.move != Vector2.ZERO: pm = Touch.move
 	if pm != Vector2.ZERO: dir = pm
 	p.move_dir = dir.normalized() if pm == Vector2.ZERO else pm
 	if dir != Vector2.ZERO: note_action("move")
 	var pa := Pad.aim_vector()
 	if pa != Vector2.ZERO: p.aim = pa.angle(); p.use_aim = true
-	elif pm != Vector2.ZERO and Pad.connected() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): p.aim = pm.angle(); p.use_aim = true
+	elif pm != Vector2.ZERO and (Pad.connected() or Touch.active) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): p.aim = pm.angle(); p.use_aim = true
+	elif Touch.active: p.use_aim = true     # touch: keep facing where you last moved
 	else:
 		var mp := get_global_mouse_position()
 		p.aim = (mp - p.position).angle(); p.use_aim = true
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Keys.is_down("strike"):
+	if (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not Touch.active) or Keys.is_down("strike"):
 		if p.start_attack(): sfx.play("swing", 0.5); note_action("strike")
 	if Keys.is_down("dodge"): p.dodge()
 	if Keys.is_down("gather"): note_action("gather"); gather(p, dt); p.move_dir *= 0.2

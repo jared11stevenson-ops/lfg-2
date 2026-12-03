@@ -1,0 +1,122 @@
+class_name TouchControls
+extends Control
+## On-screen controls for phones and tablets: a floating move stick on the left, hold buttons (strike, dodge, special, graze, gather) on the right,
+## and a row of tap buttons for the panels. Multi-touch: every finger is tracked by index. Drawn in code, no art needed.
+var play: Node
+var stick_id := -1
+var stick_origin := Vector2.ZERO
+var stick_pos := Vector2.ZERO
+const STICK_R := 90.0
+var btns: Array = []        # {id, label, rect, kind: "hold"|"tap", finger}
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+func _ready() -> void:
+	_layout()
+	get_viewport().size_changed.connect(_layout)
+
+func _vs() -> Vector2:
+	return get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
+
+func _layout() -> void:
+	var s := _vs()
+	btns.clear()
+	var r := 56.0
+	var bx := s.x - 150.0
+	var by := s.y - 150.0
+	# hold buttons, thumb-arc on the right
+	_add("strike", "STRIKE", Vector2(bx, by), r * 1.25, "hold")
+	_add("dodge", "DODGE", Vector2(bx - 135, by + 30), r * 0.85, "hold")
+	_add("ability", "SPECIAL", Vector2(bx + 5, by - 135), r * 0.85, "hold")
+	_add("graze", "EAT", Vector2(bx - 120, by - 105), r * 0.7, "hold")
+	_add("gather", "GATHER", Vector2(bx - 225, by - 55), r * 0.7, "hold")
+	# tap buttons along the top right
+	var ids := [["mate", "MATE"], ["craft", "CRAFT"], ["journal", "LOG"], ["people", "FOLK"], ["diplomacy", "DIPLO"], ["help", "?"], ["pause", "II"]]
+	var x := s.x - 12.0
+	for i in ids.size():
+		x -= 74.0
+		_add(ids[i][0], ids[i][1], Vector2(x + 31, 130), 31.0, "tap")
+	# doctrine / death-card choices
+	for i in 3: _add("pick%d" % i, str(i + 1), Vector2(s.x * 0.5 - 90 + i * 90, s.y - 70), 34.0, "tap")
+	queue_redraw()
+
+func _add(id: String, label: String, c: Vector2, rad: float, kind: String) -> void:
+	btns.append({"id": id, "label": label, "c": c, "r": rad, "kind": kind, "finger": -1})
+
+func _hit(p: Vector2) -> int:
+	for i in btns.size():
+		var b: Dictionary = btns[i]
+		if p.distance_to(b["c"]) <= float(b["r"]) + 10.0: return i
+	return -1
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch:
+		var p: Vector2 = ev.position
+		if ev.pressed:
+			var i := _hit(p)
+			if i >= 0:
+				var b: Dictionary = btns[i]
+				b["finger"] = ev.index
+				_press(b)
+			elif stick_id == -1 and p.x < _vs().x * 0.5:
+				stick_id = ev.index; stick_origin = p; stick_pos = p; Touch.move = Vector2.ZERO
+		else:
+			if ev.index == stick_id:
+				stick_id = -1; Touch.move = Vector2.ZERO
+			for b in btns:
+				if b["finger"] == ev.index:
+					b["finger"] = -1
+					if b["kind"] == "hold": Touch.held.erase(b["id"])
+		queue_redraw()
+	elif ev is InputEventScreenDrag and ev.index == stick_id:
+		stick_pos = ev.position
+		var d := stick_pos - stick_origin
+		if d.length() > STICK_R: stick_origin = stick_pos - d.normalized() * STICK_R; d = stick_pos - stick_origin
+		Touch.move = d / STICK_R if d.length() > 12.0 else Vector2.ZERO
+		queue_redraw()
+
+func _press(b: Dictionary) -> void:
+	var id: String = b["id"]
+	if b["kind"] == "hold": Touch.held[id] = true; return
+	if play == null or not is_instance_valid(play): return
+	if id == "pause": _send_key(KEY_ESCAPE); return
+	if id.begins_with("pick"):
+		var n := int(id.substr(4))
+		if not play.death_card.is_empty(): play.resolve_death(n)
+		else: play._choose_doctrine(n)
+		return
+	if play.death_card.is_empty() and is_instance_valid(play.player): play.do_action(id)
+
+func _send_key(code: int) -> void:
+	var e := InputEventKey.new(); e.keycode = code as Key; e.pressed = true
+	Input.parse_input_event(e)
+
+func _offer() -> bool:
+	if not is_instance_valid(play.player): return false
+	var mine: Dictionary = Doctrine.players_civ(play.sim, play.player.sp)
+	return not mine.is_empty() and not (mine.get("offer", []) as Array).is_empty()
+
+func _draw() -> void:
+	var f := ThemeDB.fallback_font
+	if stick_id != -1:
+		draw_circle(stick_origin, STICK_R, Color(1, 1, 1, 0.10))
+		draw_arc(stick_origin, STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.35), 2.0)
+		draw_circle(stick_pos, 34.0, Color(1, 1, 1, 0.35))
+	elif Touch.active:
+		var s := _vs()
+		draw_arc(Vector2(150, s.y - 150), STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.15), 2.0)
+	for b in btns:
+		var down: bool = b["finger"] != -1
+		var show := true
+		if str(b["id"]).begins_with("pick"):
+			show = play != null and is_instance_valid(play) and (not play.death_card.is_empty() or _offer())
+		if not show: continue
+		var col := Color(1, 0.55, 0.3, 0.55 if down else 0.28) if b["kind"] == "hold" else Color(0.5, 0.8, 1, 0.55 if down else 0.25)
+		draw_circle(b["c"], b["r"], col)
+		draw_arc(b["c"], b["r"], 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0)
+		var fs := 15 if b["r"] > 40 else 12
+		var w := f.get_string_size(b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(f, b["c"] + Vector2(-w * 0.5, fs * 0.35), b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.9))
