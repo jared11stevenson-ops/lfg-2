@@ -79,7 +79,7 @@ func _draw() -> void:
 		var cands := play.mate_candidates(p)
 		if not cands.is_empty():
 			var o: Critter = cands[play.mate_pick % cands.size()]
-			var mr := Rect2(size.x * 0.5 - 190, 14, 380, 74)
+			var mr := Rect2(size.x * 0.5 - 260, 14, 520, 92)
 			_tip(mr, "mate_box")
 			_panel(mr, 0.92)
 			draw_string(f, mr.position + Vector2(12, 24), "Potential mate %d/%d — %s" % [play.mate_pick % cands.size() + 1, cands.size(), o.display_name()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
@@ -89,7 +89,8 @@ func _draw() -> void:
 				var col := Settings.good() if d[1] > 0 else Settings.bad()
 				draw_string(f, mr.position + Vector2(tx, 48), "%s %s%d%%" % [d[0], "+" if d[1] > 0 else "−", int(absf(d[1]) * 100)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 				tx += 118
-			draw_string(f, mr.position + Vector2(12, 66), "Z cycle · R pair · your young inherit a blend (+ your practice)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK.lightened(0.3))
+			draw_string(f, mr.position + Vector2(12, 66), Courtship.line(str(o.kind)), HORIZONTAL_ALIGNMENT_LEFT, 500, 11, INK.lightened(0.15))
+			draw_string(f, mr.position + Vector2(12, 84), "Z cycle · R pair · your young inherit a blend (+ your practice)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK.lightened(0.3))
 	# world clock + stats
 	var alive := 0
 	for s in play.sim.species: if s["extinct"] < 0: alive += 1
