@@ -197,6 +197,8 @@ func _draw() -> void:
 		draw_string(f, Vector2(size.x - 250, size.y - 54), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
 		draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
+	if play.umwelt != null and not play.observer:
+		draw_string(f, Vector2(16, size.y - 14), "Senses: %s%s  ·  N toggles" % [play.umwelt.label, "" if play.umwelt.on else " (off)"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.75))
 	_draw_tooltip(f)
 
 

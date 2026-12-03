@@ -33,6 +33,7 @@ const ENTRIES := [
 	["Customs", "Burrowing", "Needs a body that digs: deep hearths, nest guilds."],
 	["Customs", "Smell, tremor, glow", "A strong sense of it: scent signatures, tremor drums, light vigils."],
 	["Customs", "Water", "Needs an aquatic life: tide tables."],
+	["Evolution", "Senses view", "The screen shows what your body senses: echo rings, scent, tremors (N toggles)."],
 	["Evolution", "Route", "A long road that raises a body's limits (see an animal's People panel)."],
 	["Evolution", "Gates", "Mind, hands, numbers, culture: all four must hold before a kind awakens."],
 ]

@@ -53,6 +53,7 @@ var journal: Array = []         # [{tick, text, scope}] scope: me / world / life
 var journal_scroll := 0
 var journal_scope := "me"
 var show_help := false          # F1
+var umwelt: Umwelt
 var help_page := 0              # 0 controls, 1 glossary (Tab flips)
 var captions: Array = []        # [{text, t}] on-screen captions for sound cues
 var _danger_cap_t := 0.0
@@ -91,6 +92,7 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) -> 
 	sfx = Synth.Bank.new(); add_child(sfx); world.set_meta("sfx", sfx)
 	structs = StructureLayer.new(); structs.world = world; structs.cam = cam; structs.z_index = 2
 	world.add_child(structs)
+	umwelt = Umwelt.new(); umwelt.play = self; add_child(umwelt)
 	var layer := CanvasLayer.new(); layer.layer = 10
 	add_child(layer)
 	hud = Hud.new(); hud.play = self
@@ -522,6 +524,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		return
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
 	if show_diplo and _diplo_key(ev.keycode): return
+	if ev.keycode == KEY_N and umwelt != null: umwelt.on = not umwelt.on; return
 	if show_help and ev.keycode == KEY_TAB:
 		help_page = 1 - help_page; return
 	if show_journal and _journal_key(ev.keycode): return

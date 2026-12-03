@@ -41,4 +41,6 @@ Function (craft) glossary shown where crafts are named; per-kind disaster and pl
 
 Correction (batch 17, not counted): the journal clipped long lines at the panel edge, including batch 7's era lines; entries now wrap to as many lines as they need.
 
+Post-target (counted separately, not part of the 700): session 53 added the Umwelt view (E8: sense-led screen overlay with echo/scent/tremor modes, HUD label, N toggle, glossary entry) and four glossary entries. See EXPERIMENTS.md E8.
+
 Target of 700 reached on 3 Dec 2026 by this ledger's own counting rule. Roughly 93% are content lines (names, wording, glossary entries), 7% mechanics/UI/tools; the ledger lists every batch so the owner can discount any of it. Further work should favour mechanics and playtest-driven fixes over more wording.
