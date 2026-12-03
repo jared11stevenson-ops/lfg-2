@@ -329,6 +329,23 @@ func _hint_tick(dt: float) -> void:
 			current_hint = c[1]; hints_done[c[0]] = hints_done.get(c[0], 0) + 1
 			hint_key = c[0]; hint_age = 0.0
 			return
+	if acted.has("move"):
+		var sh := Hints.situation(_hint_state(), hints_done)
+		if not sh.is_empty():
+			current_hint = sh[1]; hints_done[sh[0]] = 1; hint_key = sh[0]; hint_age = 0.0
+
+## What the situational hints look at: the player's body and, if there is one, its people.
+func _hint_state() -> Dictionary:
+	var p := player
+	var mine := Doctrine.players_civ(sim, player_sp) if player_sp >= 0 else {}
+	var foreign := false
+	if not mine.is_empty():
+		for o in Diplomacy.contacts(sim, mine): if o["sp"] != mine["sp"]: foreign = true; break
+	return {"danger": danger, "hp_frac": p.hp / maxf(p.hp_max, 1.0), "fed": p.energy, "stamina": p.stamina, "adult": p.is_adult(), "age_frac": p.age_s / maxf(p.life_s, 1.0),
+		"pack_full": p.inv_count() >= p.carry_cap(), "materials": p.inv_count() > 0, "crafted": acted.has("craft"), "generation": generation, "seconds": play_seconds, "mated": acted.has("mate"),
+		"has_civ": not mine.is_empty(), "era": int(mine.get("era", 0)), "norms": (mine.get("memes", []) as Array).size(), "foreign_contact": foreign,
+		"planet_stress": float(mine.get("planet_stress", 0.0)), "accord": Planet.accord_active(mine, sim.tick) if not mine.is_empty() else false,
+		"unrest": float(mine.get("unrest", 0.0)), "wealth": float(mine.get("wealth", 99.0))}
 
 var hint_key := ""
 var play_seconds := 0.0

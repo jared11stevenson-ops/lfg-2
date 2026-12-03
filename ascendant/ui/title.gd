@@ -244,6 +244,12 @@ func _draw_new(sz: Vector2) -> void:
 		UiKit.text_c(self, diet, r.position + Vector2(128, 76), 12, UiKit.INK.lightened(0.25), 88)
 		UiKit.text_c(self, _blurb(a), r.position + Vector2(12, 108), 12, UiKit.RUST.darkened(0.2), 200)
 		i += 1
+	# how the selected animal plays, what threatens it and how its people rise (SpeciesTips)
+	var tip_arch: String = str(Archetypes.LIST[arch_idx]["id"])
+	var ty := 200.0 + rows_vis * 128.0 + 8.0
+	for k in 3:
+		if SpeciesTips.line(tip_arch, k) != "":
+			UiKit.text_c(self, ["Plays: ", "Peril: ", "Rises: "][k] + SpeciesTips.line(tip_arch, k), Vector2(64, ty + 16 + k * 19), 13, Color(0.97, 0.92, 0.78) if k == 0 else Color(0.85, 0.8, 0.68), 1130)
 	var tot_rows := (Archetypes.LIST.size() + 4) / 5
 	if tot_rows > rows_vis:
 		UiKit.text_c(self, "Mouse wheel: more animals (%d-%d of %d)" % [scroll_row * 5 + 1, mini((scroll_row + rows_vis) * 5, Archetypes.LIST.size()), Archetypes.LIST.size()], Vector2(500, size.y - 60), 14, Color(0.95, 0.9, 0.75))

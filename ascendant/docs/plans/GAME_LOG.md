@@ -2,6 +2,11 @@
 
 
 
+## Session 54: improvements batches 10 and 11
+Plan: tutorial and clarity: situational hints, species tips on the new-world screen.
+Done: 18 situational hints with a pure rule table and state builder; tip lines on the new-world screen (first version was dark on dark, found by screenshot, fixed). Ledger 394 of 700. Suite passes.
+Next: more batches (accessibility, per-kind wording, panel tooltips, leader titles).
+
 ## Session 53: improvements batches 8 and 9
 Plan: clarity batches: HUD tooltips, craft glossary.
 Done: 25 tooltips + hover mechanism; 24 craft sentences + needs line; fixed the craft list running off the screen (9 of 24 crafts were unreachable) and the Pack text line breaks. Ledger now 374 of 700 (344 content, 30 mechanics/UI/tools). Suite 8180 pass.
