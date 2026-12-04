@@ -29,3 +29,17 @@ static func boot_write(lv: int, stage: String) -> void:
 
 static func boot_stage(stage: String) -> void:
 	boot_write(level, stage)
+
+## Touch has no mouse to aim with: while striking, face the nearest other creature in reach (a different species first), else keep the last heading. Returns NAN if none.
+static func auto_aim(from: Node2D, my_sp: int, critters: Array, max_d: float = 190.0) -> float:
+	var best := INF; var ang := NAN
+	for c in critters:
+		if c == from or not is_instance_valid(c) or not c.targetable(): continue
+		var d: float = (c.position - from.position).length()
+		if c.sp == my_sp: d += 70.0
+		if d < best and d <= max_d + 70.0: best = d; ang = (c.position - from.position).angle()
+	return ang
+
+## A short buzz on contact (phones only; a no-op elsewhere).
+static func buzz(ms: int) -> void:
+	if active: Input.vibrate_handheld(ms)

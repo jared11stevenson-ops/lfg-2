@@ -143,6 +143,7 @@ func take_hit(dmg: float, from, knock: Vector2) -> void:
 	var inv: bool = is_player or (from is Critter and (from as Critter).is_player)
 	world.fx_burst(position, Color(1.0, 0.85, 0.55) if not is_player else Color(1.0, 0.4, 0.35), Impact.sparks(d), 60.0 + 40.0 * minf(d, 6.0))
 	world.shake(Impact.shake(d, hp_max, is_player, inv))
+	if inv: Touch.buzz(int(clampf(15.0 + d * 8.0, 15.0, 70.0)))
 	if from is Critter:
 		aggro_to = from
 		if civ_id >= 0 and (from as Critter).is_player: world.call("civ_provoked", civ_id, self)

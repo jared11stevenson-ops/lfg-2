@@ -466,7 +466,11 @@ func _player_input(dt: float) -> void:
 	var pa := Pad.aim_vector()
 	if pa != Vector2.ZERO: p.aim = pa.angle(); p.use_aim = true
 	elif pm != Vector2.ZERO and (Pad.connected() or Touch.active) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): p.aim = pm.angle(); p.use_aim = true
-	elif Touch.active: p.use_aim = true     # touch: keep facing where you last moved
+	elif Touch.active:
+		p.use_aim = true     # touch: no mouse; face the nearest creature while striking, else where you last moved
+		if Keys.is_down("strike"):
+			var a := Touch.auto_aim(p, p.sp, critters)
+			if not is_nan(a): p.aim = a
 	else:
 		var mp := get_global_mouse_position()
 		p.aim = (mp - p.position).angle(); p.use_aim = true

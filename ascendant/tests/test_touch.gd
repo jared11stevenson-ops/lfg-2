@@ -21,3 +21,18 @@ func test_touch_stick_buttons_and_movement() -> void:
 	t = InputEventScreenTouch.new(); t.index = 1; t.pressed = false; t.position = sb["c"]; tc._input(t)
 	check(not Touch.is_down("strike"), "letting go releases it")
 	Touch.active = false; Touch.reset(); tc.free()
+func test_touch_auto_aim_picks_the_nearest_other_creature() -> void:
+	Touch.active = true; Touch.reset()
+	var ps := PlayScene.new(); ps.autoplay_input = false
+	tree_root.add_child(ps); ps.start_new(3, "rook", 40)
+	Touch.active = true
+	var p: Critter = ps.player
+	var a := Touch.auto_aim(p, p.sp, [])
+	check(is_nan(a), "nothing near: keep the heading")
+	var others: Array = ps.critters.filter(func(c): return c != p and is_instance_valid(c) and c.targetable())
+	if not others.is_empty():
+		var o: Critter = others[0]
+		o.position = p.position + Vector2(60, 0)
+		var got := Touch.auto_aim(p, p.sp, [o])
+		check(absf(got) < 0.01, "a creature straight to the right is faced")
+	Touch.active = false; Touch.reset()
