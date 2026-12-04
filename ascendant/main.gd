@@ -30,7 +30,13 @@ func _heartbeat(dt: float) -> void:
 	var lite := play != null and play.umwelt != null and play.umwelt.lite
 	_log("alive fps=%d nodes=%d mem=%.0fMB vram=%.0fMB stage=%s lite=%s" % [Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, "title" if title else "play", str(lite)])
 
+var _prev_crashed := false
+var prev_log_tail := ""
 func _ready() -> void:
+	_prev_crashed = FileAccess.file_exists(SENTINEL)
+	if _prev_crashed and FileAccess.file_exists(RUN_LOG):
+		var lines := FileAccess.get_file_as_string(RUN_LOG).strip_edges().split("\n")
+		prev_log_tail = "\n".join(lines.slice(maxi(0, lines.size() - 12)))
 	if FileAccess.file_exists(RUN_LOG) and FileAccess.get_file_as_bytes(RUN_LOG).size() > 200000: DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_LOG))
 	if FileAccess.file_exists(SENTINEL):
 		Settings.load_all(); Settings.safe_mode = true; Settings.save_all()
@@ -43,7 +49,40 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("seed="):
 			_direct_start(args); return
-	_show_title()
+	if Touch.wanted(): _boot_mobile()
+	else: _show_title()
+
+## Phones are several times slower than a desktop: building the backdrop world in one go would block the main thread for seconds (Android then reports the app as not responding).
+## So show a loading line at once and do the work in small slices across frames, with a lighter backdrop.
+func _boot_mobile() -> void:
+	var ll := Label.new(); ll.text = "Loading ASCENDANT..."; ll.position = Vector2(40, 40); ll.add_theme_font_size_override("font_size", 28)
+	var cl := CanvasLayer.new(); cl.layer = 90; cl.add_child(ll); add_child(cl)
+	_report_last_run(cl)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_clear()
+	var s := EcoSim.new(); s.generate(7)
+	_log("mobile boot: world generated")
+	for i in 30:
+		s.step()
+		if i % 3 == 2: ll.text = "Loading ASCENDANT... %d%%" % (i * 100 / 30); await get_tree().process_frame
+	_log("mobile boot: world stepped")
+	play = PlayScene.new(); play.autoplay_input = false
+	add_child(play)
+	await get_tree().process_frame
+	play.start_from_sim(s, "", true)
+	_log("mobile boot: backdrop built")
+	await get_tree().process_frame
+	_finish_title()
+	cl.queue_free()
+
+## If the previous run died, show the last lines of its log on screen so it can be reported with a screenshot (there is no computer to read the file on).
+func _report_last_run(cl: CanvasLayer) -> void:
+	if not _prev_crashed or prev_log_tail == "": return
+	var rl := Label.new(); rl.text = "The last run did not finish. Its last log lines:\n" + prev_log_tail
+	rl.position = Vector2(40, 120); rl.add_theme_font_size_override("font_size", 14); rl.size = Vector2(1200, 500); rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cl.add_child(rl)
+	get_tree().create_timer(25.0).timeout.connect(func(): if is_instance_valid(rl): rl.queue_free())
 
 func _direct_start(args: PackedStringArray) -> void:
 	var seed_ := 1; var arch := "vole"
@@ -69,6 +108,9 @@ func _show_title() -> void:
 	play = PlayScene.new(); play.autoplay_input = false
 	add_child(play)
 	play.start_from_sim(s, "", true)
+	_finish_title()
+
+func _finish_title() -> void:
 	layer = CanvasLayer.new(); layer.layer = 50; add_child(layer)
 	title = TitleScreen.new()
 	title.start_new.connect(_on_start_new); title.start_continue.connect(_on_continue); title.quit_game.connect(func(): get_tree().quit())
