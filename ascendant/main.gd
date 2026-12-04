@@ -45,6 +45,7 @@ func _ready() -> void:
 	if sf != null: sf.store_string(str(Time.get_unix_time_from_system())); sf.close()
 	_log("---- start, Godot %s, %s, %s" % [Engine.get_version_info()["string"], RenderingServer.get_video_adapter_name(), OS.get_name()])
 	Settings.load_all(); Settings.apply()
+	if not Touch.wanted() and is_inside_tree(): get_viewport().msaa_2d = Viewport.MSAA_2X
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("seed="):
@@ -55,26 +56,47 @@ func _ready() -> void:
 ## Phones are several times slower than a desktop: building the backdrop world in one go would block the main thread for seconds (Android then reports the app as not responding).
 ## So show a loading line at once and do the work in small slices across frames, with a lighter backdrop.
 func _boot_mobile() -> void:
+	var prev := Touch.boot_read()
+	Touch.level = int(prev["level"])
+	if prev["stage"] != "stable":
+		Touch.level = mini(Touch.level + 1, 2)
+		_log("!! last mobile launch stopped at '%s': fallback level %d" % [prev["stage"], Touch.level])
+	Touch.boot_stage("start")
+	AudioServer.set_bus_mute(0, Touch.level >= 2)
+	get_viewport().msaa_2d = Viewport.MSAA_DISABLED
 	var ll := Label.new(); ll.text = "Loading ASCENDANT..."; ll.position = Vector2(40, 40); ll.add_theme_font_size_override("font_size", 28)
 	var cl := CanvasLayer.new(); cl.layer = 90; cl.add_child(ll); add_child(cl)
 	_report_last_run(cl)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_clear()
+	if Touch.level >= 1:
+		Touch.boot_stage("title-only"); _log("mobile boot: level %d, no backdrop world" % Touch.level)
+		_finish_title(); cl.queue_free(); _stable_later(); return
+	Touch.boot_stage("generate")
 	var s := EcoSim.new(); s.generate(7)
 	_log("mobile boot: world generated")
 	for i in 30:
 		s.step()
 		if i % 3 == 2: ll.text = "Loading ASCENDANT... %d%%" % (i * 100 / 30); await get_tree().process_frame
 	_log("mobile boot: world stepped")
+	Touch.boot_stage("backdrop")
 	play = PlayScene.new(); play.autoplay_input = false
 	add_child(play)
 	await get_tree().process_frame
 	play.start_from_sim(s, "", true)
 	_log("mobile boot: backdrop built")
 	await get_tree().process_frame
+	Touch.boot_stage("title")
 	_finish_title()
 	cl.queue_free()
+	_stable_later()
+
+## Three seconds of an undisturbed title screen counts as a good launch.
+func _stable_later() -> void:
+	await get_tree().create_timer(3.0).timeout
+	Touch.boot_stage("stable")
+	_log("mobile boot: stable at level %d" % Touch.level)
 
 ## If the previous run died, show the last lines of its log on screen so it can be reported with a screenshot (there is no computer to read the file on).
 func _report_last_run(cl: CanvasLayer) -> void:
@@ -118,7 +140,8 @@ func _finish_title() -> void:
 	_log("stage: title built")
 	var sl := Label.new(); sl.position = Vector2(16, 690); sl.add_theme_font_size_override("font_size", 13)
 	sl.text = "Safe mode is ON (no screen effects, particles or music). F9 turns full effects on."
-	sl.visible = Settings.safe_mode; safe_label = sl; layer.add_child(sl)
+	if Touch.level > 0: sl.text = "Careful mode %d: the game stopped last time, so it started with less (%s)." % [Touch.level, "no live backdrop" if Touch.level == 1 else "no backdrop, no sound"]
+	sl.visible = Settings.safe_mode or Touch.level > 0; safe_label = sl; layer.add_child(sl)
 
 func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "origins") -> void:
 	_log("stage: generation start seed=%d arch=%s ticks=%d mode=%s" % [seed_, arch, ticks, game_mode])

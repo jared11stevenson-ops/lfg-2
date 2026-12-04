@@ -87,11 +87,13 @@ class Bank extends Node:
 	var voices: Array = []
 	var beds: Dictionary = {}
 	func _ready() -> void:
+		if Touch.level >= 2: return          # careful mode: no audio objects at all
 		for i in 12:
 			var p := AudioStreamPlayer.new(); add_child(p); voices.append(p)
 		for k in ["wind", "water"]:
 			var p := AudioStreamPlayer.new(); p.stream = Synth.make(k); p.volume_db = -80.0; add_child(p); p.play(); beds[k] = p
 	func play(kind: String, vol: float = 1.0, pitch: float = 1.0) -> void:
+		if voices.is_empty(): return
 		var v: AudioStreamPlayer = null
 		for p in voices: if not p.playing: v = p; break
 		if v == null: return
@@ -123,7 +125,7 @@ class Bank extends Node:
 
 	## Call every frame: era = the player's people's age (0 before a people exists), danger 0..1.
 	func update_music(dt: float, era: int, danger: float) -> void:
-		if Settings.safe_mode: return          # no worker thread and no looping layers in safe mode
+		if Settings.safe_mode or voices.is_empty(): return          # no worker thread and no looping layers in safe mode
 		_ensure_music_players()
 		if m_thread != null and not m_thread.is_alive():
 			var res: Dictionary = m_thread.wait_to_finish(); m_thread = null
