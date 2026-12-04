@@ -65,6 +65,7 @@ func _draw() -> void:
 		_bar(Vector2(26, 120), 170, p.age_s / p.life_s, Color(0.45, 0.4, 0.7), "Age")
 		# ability bar
 		var abil := [["LMB", "Strike", p.cooldown / 0.6], ["Shift", "Dodge", 1.0 - p.stamina if p.stamina < 0.25 else 0.0], ["Q", p.ability_name(), p.abil_cd / 3.5], ["R", "Mate", p.mate_cd / 25.0], ["E", "Graze/Eat", 0.0]]
+		if Touch.active: abil = []                 # the on-screen buttons replace the key bar
 		var x0 := size.x * 0.5 - abil.size() * 52.0 + 90.0
 		for i in abil.size():
 			var r := Rect2(x0 + i * 104, size.y - 78, 98, 62)
@@ -145,7 +146,7 @@ func _draw() -> void:
 			_panel(sr, 0.86)
 			draw_string(f, sr.position + Vector2(12, 21), "First steps  %d/%d" % [steps.size() - left.size(), steps.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.RUST)
 			for i in shown.size():
-				draw_string(f, sr.position + Vector2(12, 41 + i * 19), "• " + str(shown[i]["text"]), HORIZONTAL_ALIGNMENT_LEFT, 280, 11, INK)
+				draw_string(f, sr.position + Vector2(12, 41 + i * 19), "• " + Touch.say(str(shown[i]["text"])), HORIZONTAL_ALIGNMENT_LEFT, 280, 11, INK)
 		else:
 			var objs: Array = Legacy.objectives(sim, play.player_sp, play.generation)
 			var todo: Array = []; var done := 0
@@ -170,7 +171,7 @@ func _draw() -> void:
 			cy += 30.0
 	# teaching hint
 	if play.current_hint != "" and is_instance_valid(p):
-		var hl: PackedStringArray = play.current_hint.split("\n")
+		var hl: PackedStringArray = Touch.say(play.current_hint).split("\n")
 		var hr := Rect2(size.x * 0.5 - 330, size.y - 148 - 20 * (hl.size() - 1), 660, 44 + 20 * (hl.size() - 1))
 		_panel(hr, 0.9)
 		for k in hl.size(): draw_string(f, hr.position + Vector2(16, 28 + 20 * k), hl[k], HORIZONTAL_ALIGNMENT_CENTER, 628, 15 if k == 0 else 13, INK)
@@ -190,11 +191,11 @@ func _draw() -> void:
 	elif play.show_diplo: _draw_diplo_panel(f)
 	elif play.show_journal: _draw_journal(f)
 	elif play.show_blood: _draw_blood_panel(f)
-	elif play.player_sp >= 0 and not play.backdrop:
+	elif play.player_sp >= 0 and not play.backdrop and not Touch.active:
 		draw_string(f, Vector2(size.x - 290, size.y - 18), "B bloodline  J journal  O oracle  F1 help", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 		draw_string(f, Vector2(size.x - 250, size.y - 36), "P people   V diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not play.backdrop:
-		draw_string(f, Vector2(size.x - 250, size.y - 54), "Time x%d   [ ] to change" % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
+		draw_string(f, Vector2(size.x - 250, size.y - 54), ("Time x%d" if Touch.active else "Time x%d   [ ] to change") % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
 		draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
 	if play.umwelt != null and not play.observer:

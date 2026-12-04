@@ -1,0 +1,18 @@
+# Mobile plan (phone-only player, Godot 4.7, GL Compatibility)
+
+Status honesty: nothing here has been run on a real phone yet. The crash on the owner's phone is unreproduced.
+
+## Pillars (what "AAA on a phone" needs)
+1. **Starts every time.** Fallback ladder (core/touch.gd boot_*), frame-sliced boot, on-screen report of the last failed run.
+2. **Playable by thumbs.** Floating stick, hold buttons, tap rows, panel pad (arrows, 1-5, tab, close), auto-aim, haptics. Done.
+3. **Teaches itself without a keyboard.** Touch.say rewrites hints and first steps. Done.
+4. **Readable.** Panels are drawn for 1280x720 canvas_items stretch; text 11-13 px is small on phones. NEXT: a phone text scale (UiKit) and larger panel fonts.
+5. **Safe and smooth.** Safe-area insets for buttons (done); frame-time guard exists; NEXT: a quality tier picked from measured fps.
+6. **Delivery.** Debug APK via GitHub link (Drive caps at 10 MB). NEXT: release template build, smaller textures.
+
+## Backlog, in order
+- Phone text scale for HUD and panels (largest readability win).
+- Touch targets in title/pause/craft screens (check each is >= 48 px).
+- Quality tier from fps; particles/shaders only when the phone proves it can.
+- Re-enable full effects per device after N stable launches (the ladder only goes down today).
+- Crash cause: needs the owner's on-screen report.

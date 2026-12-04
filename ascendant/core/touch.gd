@@ -43,3 +43,33 @@ static func auto_aim(from: Node2D, my_sp: int, critters: Array, max_d: float = 1
 ## A short buzz on contact (phones only; a no-op elsewhere).
 static func buzz(ms: int) -> void:
 	if active: Input.vibrate_handheld(ms)
+
+## Teaching text is written for keyboard and mouse. On a touch screen say the same thing with the on-screen buttons.
+const SAY := [
+	["WASD to move · mouse to aim", "Drag on the left to move · hold STRIKE to attack"],
+	["Move with WASD, aim with the mouse", "Drag the left side of the screen to move"],
+	["Strike with the left mouse button", "Hold the STRIKE button"],
+	["Hold E on open ground to graze (or on a carcass to eat)", "Hold EAT on open ground to graze (or on a carcass to eat)"],
+	["Carnivores: hold E beside a carcass to feed", "Carnivores: hold EAT beside a carcass to feed"],
+	["Left-click or Space to strike. Shift dodges — it makes you untouchable for a moment", "Hold STRIKE to attack. DODGE makes you untouchable for a moment"],
+	["Q uses your body's special move", "SPECIAL uses your body's special move"],
+	["Hold G to gather materials from the land — then press C to invent", "Hold GATHER to collect materials from the land — then tap CRAFT to invent"],
+	["R to pair with a nearby mate — Z cycles who.", "Tap MATE to pair with a nearby mate."],
+	["Press B to read your bloodline", "Tap BLOOD to read your bloodline"],
+	["stand in one and press X to search", "stand in one and tap SEARCH"],
+	["T trades with them", "tap TRADE to trade with them"],
+	["press 1, 2 or 3 to choose a doctrine (P for details)", "tap 1, 2 or 3 to choose a doctrine (FOLK for details)"],
+	["Esc pauses and saves; F1 lists every key.", "The II button pauses and saves; ? shows help."],
+	["Hold E to graze, or to eat a carcass", "Hold EAT to graze, or to eat a carcass"],
+	["Hold G to gather materials from the land", "Hold GATHER to collect materials from the land"],
+	["with Q", "with SPECIAL"],
+	["Press C to invent", "Tap CRAFT to invent"],
+	["press R (heirs", "tap MATE (heirs"],
+	["Press P to see", "Tap FOLK to see"],
+	["Press C to", "Tap CRAFT to"],
+	["Press R to", "Tap MATE to"],
+]
+static func say(t: String) -> String:
+	if not active: return t
+	for r in SAY: t = t.replace(r[0], r[1])
+	return t

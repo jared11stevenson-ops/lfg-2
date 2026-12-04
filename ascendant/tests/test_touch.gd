@@ -36,3 +36,23 @@ func test_touch_auto_aim_picks_the_nearest_other_creature() -> void:
 		var got := Touch.auto_aim(p, p.sp, [o])
 		check(absf(got) < 0.01, "a creature straight to the right is faced")
 	Touch.active = false; Touch.reset()
+func test_touch_wording_and_panel_pad() -> void:
+	Touch.active = true
+	check("mouse" not in Touch.say("WASD to move · mouse to aim"), "the first hint no longer mentions the mouse on touch")
+	Touch.active = false
+	check(Touch.say("WASD to move · mouse to aim").contains("mouse"), "desktop wording is unchanged")
+	Touch.active = true; Touch.reset()
+	var ps := PlayScene.new(); ps.autoplay_input = false
+	tree_root.add_child(ps); ps.start_new(3, "rook", 40)
+	Touch.active = true
+	var tc := TouchControls.new(); tc.play = ps; tc._layout()
+	check(tc._panel_id() == "", "no panel open at first")
+	var pk: Dictionary = tc.btns.filter(func(b): return b["id"] == "pk_close")[0]
+	check(not tc._visible_btn(pk), "the panel pad is hidden while no panel is open")
+	ps.show_journal = true
+	check(tc._panel_id() == "journal" and tc._visible_btn(pk), "opening a panel shows the pad")
+	tc._press(pk)
+	check(not ps.show_journal, "CLOSE shuts the panel")
+	var more := tc.btns.filter(func(b): return b["id"] in ["oracle", "bloodline", "faster", "slower", "search", "trade"])
+	check(more.size() == 6, "oracle, bloodline, time, search and trade have buttons")
+	Touch.active = false; Touch.reset(); tc.free()

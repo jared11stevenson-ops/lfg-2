@@ -14,6 +14,9 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
+func _process(_dt: float) -> void:
+	queue_redraw()
+
 func _ready() -> void:
 	_layout()
 	get_viewport().size_changed.connect(_layout)
@@ -25,8 +28,8 @@ func _layout() -> void:
 	var s := _vs()
 	btns.clear()
 	var r := 56.0
-	var bx := s.x - 150.0
-	var by := s.y - 150.0
+	var bx := s.x - 150.0 - _safe().z
+	var by := s.y - 150.0 - _safe().w
 	# hold buttons, thumb-arc on the right
 	_add("strike", "STRIKE", Vector2(bx, by), r * 1.25, "hold")
 	_add("dodge", "DODGE", Vector2(bx - 135, by + 30), r * 0.85, "hold")
@@ -34,21 +37,55 @@ func _layout() -> void:
 	_add("graze", "EAT", Vector2(bx - 120, by - 105), r * 0.7, "hold")
 	_add("gather", "GATHER", Vector2(bx - 225, by - 55), r * 0.7, "hold")
 	# tap buttons along the top right
-	var ids := [["mate", "MATE"], ["craft", "CRAFT"], ["journal", "LOG"], ["people", "FOLK"], ["diplomacy", "DIPLO"], ["help", "?"], ["pause", "II"]]
-	var x := s.x - 12.0
+	var m := _safe()
+	var ids := [["mate", "MATE"], ["craft", "CRAFT"], ["trade", "TRADE"], ["search", "SEARCH"], ["help", "?"], ["pause", "II"]]
+	var x := s.x - 12.0 - m.z
 	for i in ids.size():
 		x -= 74.0
-		_add(ids[i][0], ids[i][1], Vector2(x + 31, 130), 31.0, "tap")
+		_add(ids[i][0], ids[i][1], Vector2(x + 31, 130 + m.y), 31.0, "tap")
+	var ids2 := [["journal", "LOG"], ["people", "FOLK"], ["diplomacy", "DIPLO"], ["oracle", "ORACLE"], ["bloodline", "BLOOD"], ["slower", "-"], ["faster", "+"]]
+	x = s.x - 12.0 - m.z
+	for i in ids2.size():
+		x -= 74.0
+		_add(ids2[i][0], ids2[i][1], Vector2(x + 31, 200 + m.y), 31.0, "tap")
+	# panel pad: only drawn/active while a panel is open
+	var pad := [["pk_left", "<", KEY_LEFT], ["pk_right", ">", KEY_RIGHT], ["pk_up", "UP", KEY_UP], ["pk_down", "DOWN", KEY_DOWN], ["pk_1", "1", KEY_1], ["pk_2", "2", KEY_2], ["pk_3", "3", KEY_3], ["pk_4", "4", KEY_4], ["pk_5", "5", KEY_5], ["pk_tab", "TAB", KEY_TAB], ["pk_close", "CLOSE", 0]]
+	for i in pad.size():
+		_add(pad[i][0], pad[i][1], Vector2(s.x * 0.5 - 330 + i * 66, s.y - 40 - m.w), 31.0, "tap")
 	# doctrine / death-card choices
 	for i in 3: _add("pick%d" % i, str(i + 1), Vector2(s.x * 0.5 - 90 + i * 90, s.y - 70), 34.0, "tap")
 	queue_redraw()
 
+## Notch / rounded-corner insets in pixels: (left, top, right, bottom). Zero where the OS reports no cut-outs.
+func _safe() -> Vector4:
+	if not is_inside_tree(): return Vector4.ZERO
+	var win := DisplayServer.window_get_size()
+	var sa := DisplayServer.get_display_safe_area()
+	if win.x <= 0 or sa.size.x <= 0: return Vector4.ZERO
+	var k := _vs().x / float(win.x)
+	return Vector4(maxf(sa.position.x, 0.0) * k, maxf(sa.position.y, 0.0) * k, maxf(win.x - sa.end.x, 0.0) * k, maxf(win.y - sa.end.y, 0.0) * k)
+
+func _panel_id() -> String:
+	if play == null or not is_instance_valid(play): return ""
+	for pr in [["show_journal", "journal"], ["show_diplo", "diplomacy"], ["show_blood", "bloodline"], ["show_people", "people"], ["show_oracle", "oracle"], ["show_help", "help"]]:
+		if play.get(pr[0]): return pr[1]
+	return ""
+
 func _add(id: String, label: String, c: Vector2, rad: float, kind: String) -> void:
 	btns.append({"id": id, "label": label, "c": c, "r": rad, "kind": kind, "finger": -1})
+
+func _visible_btn(b: Dictionary) -> bool:
+	var id: String = b["id"]
+	var panel := _panel_id() != ""
+	if id.begins_with("pk_"): return panel
+	if id.begins_with("pick"): return play != null and is_instance_valid(play) and not panel and (not play.death_card.is_empty() or _offer())
+	if b["kind"] == "hold": return not panel
+	return true
 
 func _hit(p: Vector2) -> int:
 	for i in btns.size():
 		var b: Dictionary = btns[i]
+		if not _visible_btn(b): continue
 		if p.distance_to(b["c"]) <= float(b["r"]) + 10.0: return i
 	return -1
 
@@ -83,6 +120,12 @@ func _press(b: Dictionary) -> void:
 	if b["kind"] == "hold": Touch.held[id] = true; return
 	if play == null or not is_instance_valid(play): return
 	if id == "pause": _send_key(KEY_ESCAPE); return
+	if id.begins_with("pk_"):
+		if id == "pk_close":
+			var pid := _panel_id()
+			if pid != "": play.do_action(pid)
+		else: _send_key({"pk_left": KEY_LEFT, "pk_right": KEY_RIGHT, "pk_up": KEY_UP, "pk_down": KEY_DOWN, "pk_1": KEY_1, "pk_2": KEY_2, "pk_3": KEY_3, "pk_4": KEY_4, "pk_5": KEY_5, "pk_tab": KEY_TAB}[id])
+		return
 	if id.begins_with("pick"):
 		var n := int(id.substr(4))
 		if not play.death_card.is_empty(): play.resolve_death(n)
@@ -110,10 +153,7 @@ func _draw() -> void:
 		draw_arc(Vector2(150, s.y - 150), STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.15), 2.0)
 	for b in btns:
 		var down: bool = b["finger"] != -1
-		var show := true
-		if str(b["id"]).begins_with("pick"):
-			show = play != null and is_instance_valid(play) and (not play.death_card.is_empty() or _offer())
-		if not show: continue
+		if not _visible_btn(b): continue
 		var col := Color(1, 0.55, 0.3, 0.55 if down else 0.28) if b["kind"] == "hold" else Color(0.5, 0.8, 1, 0.55 if down else 0.25)
 		draw_circle(b["c"], b["r"], col)
 		draw_arc(b["c"], b["r"], 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0)
