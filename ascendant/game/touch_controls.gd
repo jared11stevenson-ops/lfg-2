@@ -49,9 +49,9 @@ func _layout() -> void:
 		x -= 74.0
 		_add(ids2[i][0], ids2[i][1], Vector2(x + 31, 200 + m.y), 31.0, "tap")
 	# panel pad: only drawn/active while a panel is open
-	var pad := [["pk_left", "<", KEY_LEFT], ["pk_right", ">", KEY_RIGHT], ["pk_up", "UP", KEY_UP], ["pk_down", "DOWN", KEY_DOWN], ["pk_1", "1", KEY_1], ["pk_2", "2", KEY_2], ["pk_3", "3", KEY_3], ["pk_4", "4", KEY_4], ["pk_5", "5", KEY_5], ["pk_tab", "TAB", KEY_TAB], ["pk_close", "CLOSE", 0]]
+	var pad := [["pk_left", "<", KEY_LEFT], ["pk_right", ">", KEY_RIGHT], ["pk_up", "UP", KEY_UP], ["pk_down", "DOWN", KEY_DOWN], ["pk_1", "1", KEY_1], ["pk_2", "2", KEY_2], ["pk_3", "3", KEY_3], ["pk_4", "4", KEY_4], ["pk_5", "5", KEY_5], ["pk_tab", "TAB", KEY_TAB], ["pk_enter", "OK", KEY_ENTER], ["pk_close", "CLOSE", 0]]
 	for i in pad.size():
-		_add(pad[i][0], pad[i][1], Vector2(s.x * 0.5 - 330 + i * 66, s.y - 40 - m.w), 31.0, "tap")
+		_add(pad[i][0], pad[i][1], Vector2(s.x * 0.5 - 366 + i * 66, s.y - 40 - m.w), 31.0, "tap")
 	# doctrine / death-card choices
 	for i in 3: _add("pick%d" % i, str(i + 1), Vector2(s.x * 0.5 - 90 + i * 90, s.y - 70), 34.0, "tap")
 	queue_redraw()
@@ -124,7 +124,7 @@ func _press(b: Dictionary) -> void:
 		if id == "pk_close":
 			var pid := _panel_id()
 			if pid != "": play.do_action(pid)
-		else: _send_key({"pk_left": KEY_LEFT, "pk_right": KEY_RIGHT, "pk_up": KEY_UP, "pk_down": KEY_DOWN, "pk_1": KEY_1, "pk_2": KEY_2, "pk_3": KEY_3, "pk_4": KEY_4, "pk_5": KEY_5, "pk_tab": KEY_TAB}[id])
+		else: _send_key({"pk_left": KEY_LEFT, "pk_right": KEY_RIGHT, "pk_up": KEY_UP, "pk_down": KEY_DOWN, "pk_1": KEY_1, "pk_2": KEY_2, "pk_3": KEY_3, "pk_4": KEY_4, "pk_5": KEY_5, "pk_tab": KEY_TAB, "pk_enter": KEY_ENTER}[id])
 		return
 	if id.begins_with("pick"):
 		var n := int(id.substr(4))

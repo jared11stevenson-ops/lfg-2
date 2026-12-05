@@ -434,7 +434,7 @@ func _draw_blood_panel(f: Font) -> void:
 	var rep := Lineage.report(play.lineage_base, p.genome)
 	draw_string(f, pr.position + Vector2(24, 44), "Your bloodline: generation %d" % play.generation, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
 	var focus_txt := "none" if play.breed_focus == "" else "%s (+%d%% pull per litter)" % [Lineage.FOCUS_NAMES[play.breed_focus], int(Lineage.FOCUS_STEP * 100)]
-	draw_string(f, pr.position + Vector2(24, 68), "Breeding focus: %s   ·   up/down choose · Enter favour/clear · B close" % focus_txt, HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	draw_string(f, pr.position + Vector2(24, 68), Touch.say("Breeding focus: %s   ·   up/down choose · Enter favour/clear · B close") % focus_txt, HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
 	var y := 100.0
 	for i in rep.size():
 		var e: Dictionary = rep[i]
@@ -478,7 +478,7 @@ func _draw_death_card(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(0, 170), "No young of your line survive.", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 20, INK)
 		draw_string(f, pr.position + Vector2(0, 200), "A new bloodline will begin among your kind in %d s." % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 14, INK.lightened(0.2))
 	else:
-		draw_string(f, pr.position + Vector2(30, 128), "Choose who takes up the line  (1-3 or A/B/X, Enter for the eldest; %d s)" % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_LEFT, 600, 15, INK.lightened(0.15))
+		draw_string(f, pr.position + Vector2(30, 128), Touch.say("Choose who takes up the line  (1-3 or A/B/X, Enter for the eldest; %d s)") % int(ceil(float(dc["timer"]))), HORIZONTAL_ALIGNMENT_LEFT, 600, 15, INK.lightened(0.15))
 		for i in rows.size():
 			var r: Dictionary = rows[i]
 			var ry := 150.0 + i * 62.0

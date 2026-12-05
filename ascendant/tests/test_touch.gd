@@ -63,3 +63,8 @@ func test_interface_size_setting_applies_without_a_tree() -> void:
 	if tree != null and tree.root != null: check(absf(tree.root.content_scale_factor - 1.3) < 0.001, "the Interface size slider changes the window content scale")
 	else: check(true, "no live tree in the test runner: apply() is a safe no-op (the live path was checked by running the game)")
 	Settings.ui_scale = was; Settings.apply()
+func test_touch_wording_for_death_card_and_bloodline() -> void:
+	Touch.active = true
+	check("Enter" not in Touch.say("Choose who takes up the line  (1-3 or A/B/X, Enter for the eldest; %d s)"), "the heir prompt has no Enter on touch")
+	check("OK" in Touch.say("Breeding focus: %s   ·   up/down choose · Enter favour/clear · B close"), "the bloodline prompt names the OK button")
+	Touch.active = false

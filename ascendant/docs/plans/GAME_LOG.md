@@ -389,3 +389,5 @@ Boot ladder now recovers: 3 stable launches in a row lower the careful level by 
 
 ## Session 54d (5 Dec, overnight run 4): phone flow sweep
 No game code changed. Added tools/touch_ladder_sweep.sh and ran it: levels 0/1/2 all start a run. Craft screen targets audited. APK unchanged.
+
+## Session 54e (5 Dec, overnight run 5): touch wording for heir prompt and bloodline; OK button on the panel pad. Suite 9157 pass; APK rebuilt; not run on a real phone.

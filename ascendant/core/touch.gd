@@ -78,6 +78,8 @@ const SAY := [
 	["Press C to invent", "Tap CRAFT to invent"],
 	["press R (heirs", "tap MATE (heirs"],
 	["Press P to see", "Tap FOLK to see"],
+	["(1-3 or A/B/X, Enter for the eldest; %d s)", "(tap 1, 2 or 3; the eldest if you wait; %d s)"],
+	["up/down choose · Enter favour/clear · B close", "UP/DOWN choose · OK favour/clear · CLOSE"],
 	["Press C to", "Tap CRAFT to"],
 	["Press R to", "Tap MATE to"],
 ]
