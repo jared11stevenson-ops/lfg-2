@@ -16,3 +16,6 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - Quality tier from fps; particles/shaders only when the phone proves it can.
 - DONE (5 Dec, tested only on the Linux build with --touch): the boot ladder steps down one level after 3 stable launches in a row (Touch.mark_stable). Full effects (safe mode off) are still a manual choice.
 - Crash cause: needs the owner's on-screen report.
+
+## Verified on the Linux build (5 Dec, not a phone)
+tools/touch_ladder_sweep.sh: careful levels 0, 1 and 2 each reach the title and then start a new world into play with the player alive (software GL). Craft screen audited: buttons 40-52 px, list rows 36 px; fine.

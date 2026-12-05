@@ -386,3 +386,6 @@ Found that the Interface size slider was saved but never applied; fixed (Setting
 
 ## Session 54c (5 Dec, overnight run 3): ladder recovery
 Boot ladder now recovers: 3 stable launches in a row lower the careful level by one; a launch that fails goes back up. Suite 9155 pass; APK rebuilt; not run on a real phone.
+
+## Session 54d (5 Dec, overnight run 4): phone flow sweep
+No game code changed. Added tools/touch_ladder_sweep.sh and ran it: levels 0/1/2 all start a run. Craft screen targets audited. APK unchanged.
