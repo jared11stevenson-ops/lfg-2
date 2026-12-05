@@ -36,6 +36,8 @@ static func save_all() -> void:
 	for k in kd2: c.set_value("keys", k, kd2[k])
 	c.save(PATH)
 static func apply() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null: tree.root.content_scale_factor = clampf(ui_scale, 0.8, 1.5)     # the "Interface size" slider
 	var bus := AudioServer.get_bus_index("Master")
 	if bus >= 0: AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master, 0.0001)))
 

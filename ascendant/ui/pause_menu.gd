@@ -62,7 +62,7 @@ func _settings_click(p: Vector2) -> void:
 				"music": Settings.music = v
 	var chk := [Vector2(x0, 450), Vector2(x0, 484), Vector2(x0, 518), Vector2(x0, 552), Vector2(x0, 586)]
 	for i in chk.size():
-		if Rect2(chk[i], Vector2(300, 24)).has_point(p):
+		if Rect2(chk[i] - Vector2(0, 4), Vector2(300, 34)).has_point(p):
 			match i:
 				0: Settings.hints = not Settings.hints
 				1: Settings.captions = not Settings.captions

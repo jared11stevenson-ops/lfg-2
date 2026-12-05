@@ -58,7 +58,7 @@ func _build_title() -> void:
 func _build_new() -> void:
 	btns.clear(); mode = "new"
 	_btn("back", "Back", Rect2(60, size.y - 90, 160, 48))
-	_btn("rand", "Reroll", Rect2(430, 118, 110, 38))
+	_btn("rand", "Reroll", Rect2(430, 113, 110, 48))
 	_btn("begin", "Begin the Age", Rect2(size.x - 330, size.y - 90, 270, 52))
 
 func _build_settings() -> void:
@@ -178,10 +178,10 @@ func _settings_click(p: Vector2) -> void:
 				"master": Settings.master = v
 				"sfx": Settings.sfx = v
 				"music": Settings.music = v
-				"ui_scale": Settings.ui_scale = lerpf(0.8, 1.5, v)
+				"ui_scale": Settings.ui_scale = lerpf(0.8, 1.5, v); Settings.apply()
 	var chk := [Vector2(x0, 430), Vector2(x0, 464), Vector2(x0, 498), Vector2(x0, 532), Vector2(x0, 566), Vector2(x0, 600), Vector2(x0, 632)]
 	for i in chk.size():
-		if Rect2(chk[i], Vector2(300, 24)).has_point(p):
+		if Rect2(chk[i] - Vector2(0, 4), Vector2(300, 34)).has_point(p):
 			match i:
 				0: Settings.hints = not Settings.hints
 				1: Settings.show_numbers = not Settings.show_numbers

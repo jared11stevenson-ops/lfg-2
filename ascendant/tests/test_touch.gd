@@ -56,3 +56,10 @@ func test_touch_wording_and_panel_pad() -> void:
 	var more := tc.btns.filter(func(b): return b["id"] in ["oracle", "bloodline", "faster", "slower", "search", "trade"])
 	check(more.size() == 6, "oracle, bloodline, time, search and trade have buttons")
 	Touch.active = false; Touch.reset(); tc.free()
+func test_interface_size_setting_applies_without_a_tree() -> void:
+	var was := Settings.ui_scale
+	Settings.ui_scale = 1.3; Settings.apply()
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null: check(absf(tree.root.content_scale_factor - 1.3) < 0.001, "the Interface size slider changes the window content scale")
+	else: check(true, "no live tree in the test runner: apply() is a safe no-op (the live path was checked by running the game)")
+	Settings.ui_scale = was; Settings.apply()

@@ -380,3 +380,6 @@ Next: schism drift, conquest absorption, player cultural-exchange action, journa
 
 ## Session 54 (5 Dec, overnight run 1): phone text scale
 Plan: bigger UI on phones. Done: Window.content_scale_size 1024x576 when Touch.wanted() (1.25x), mate box width fitted for it, screenshots checked at that size. Suite 9149 pass. APK rebuilt. Not run on a real phone.
+
+## Session 54b (5 Dec, overnight run 2): touch targets
+Found that the Interface size slider was saved but never applied; fixed (Settings.apply sets root.content_scale_factor). Larger checkbox hit areas and Reroll button. Suite 9150 pass; APK rebuilt; not run on a real phone.
