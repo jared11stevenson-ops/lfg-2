@@ -391,3 +391,6 @@ Boot ladder now recovers: 3 stable launches in a row lower the careful level by 
 No game code changed. Added tools/touch_ladder_sweep.sh and ran it: levels 0/1/2 all start a run. Craft screen targets audited. APK unchanged.
 
 ## Session 54e (5 Dec, overnight run 5): touch wording for heir prompt and bloodline; OK button on the panel pad. Suite 9157 pass; APK rebuilt; not run on a real phone.
+
+## Session 54f (5 Dec, overnight run 6): phone app lifecycle
+Home button/call/swipe: app pause saves the run and opens the pause menu, drops the crash flag (a kill while away is not a crash), restores it on resume (Main._notification). Suite 9160 pass; APK rebuilt; not run on a real phone. The Android notification constants are engine ones; only the code path was tested, not a real pause.

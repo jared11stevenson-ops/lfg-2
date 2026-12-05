@@ -210,6 +210,19 @@ func _input(ev: InputEvent) -> void:
 		if play != null: play.chronicle.append("Safe mode %s." % ("on" if Settings.safe_mode else "off: full effects"))
 	if ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START and play and not title: _toggle_pause()
 
+## Phones: the home button, a call or a swipe-away pauses the app and may kill it. Save and pause the game then, and drop the crash flag (a kill while away is not a crash);
+## put the flag back when the app returns.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and Touch.wanted():
+		if FileAccess.file_exists(SENTINEL): DirAccess.remove_absolute(ProjectSettings.globalize_path(SENTINEL))
+		_log("app paused")
+		if play != null and title == null and is_instance_valid(play) and not paused and end_ui == null:
+			SaveGame.write("autosave", play); _toggle_pause()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		var sf := FileAccess.open(SENTINEL, FileAccess.WRITE)
+		if sf != null: sf.store_string(str(Time.get_unix_time_from_system())); sf.close()
+		_log("app resumed")
+
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE and play and not title: _toggle_pause()
 

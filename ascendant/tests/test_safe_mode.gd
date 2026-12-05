@@ -52,3 +52,12 @@ func test_safe_mode_ground_has_no_shader_and_reads_as_land_and_water() -> void:
 	check(w2.mat != null, "full effects keep the painterly shader")
 	w2.queue_free()
 	Settings.safe_mode = was
+func test_phone_pause_drops_the_crash_flag_and_resume_restores_it() -> void:
+	var m: Node = load("res://main.tscn").instantiate()
+	m._ready()
+	check(FileAccess.file_exists(FLAG), "running: flag present")
+	m._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	check(not FileAccess.file_exists(FLAG), "app paused (home button): a kill now is not counted as a crash")
+	m._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	check(FileAccess.file_exists(FLAG), "app resumed: flag back")
+	m._exit_tree(); m.free()
