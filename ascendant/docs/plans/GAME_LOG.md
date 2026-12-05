@@ -396,3 +396,5 @@ No game code changed. Added tools/touch_ladder_sweep.sh and ran it: levels 0/1/2
 Home button/call/swipe: app pause saves the run and opens the pause menu, drops the crash flag (a kill while away is not a crash), restores it on resume (Main._notification). Suite 9160 pass; APK rebuilt; not run on a real phone. The Android notification constants are engine ones; only the code path was tested, not a real pause.
 
 ## Session 54g (5 Dec, overnight run 7): HANDOVER.md got a Mobile section. No game code changed; APK unchanged.
+
+## Session 54h (5 Dec, overnight run 8, last of the night window): verification only. Repo synced with origin, APK (11:48 build) is the latest, touch_ladder_sweep passes at levels 0/1/2. No changes.
