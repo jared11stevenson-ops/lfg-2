@@ -14,5 +14,5 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (5 Dec, unverified on a phone): phone view 1024x576 content scale (1.25x bigger everything, main.gd PHONE_VIEW); mate box re-fitted. Per-font tuning still open.
 - PARTLY DONE (5 Dec): checkbox hit areas 24->34 px, Reroll button 48 px; the Interface size slider existed but did nothing: it now sets the window content scale (Settings.apply). Craft/end screens still unaudited.
 - Quality tier from fps; particles/shaders only when the phone proves it can.
-- Re-enable full effects per device after N stable launches (the ladder only goes down today).
+- DONE (5 Dec, tested only on the Linux build with --touch): the boot ladder steps down one level after 3 stable launches in a row (Touch.mark_stable). Full effects (safe mode off) are still a manual choice.
 - Crash cause: needs the owner's on-screen report.

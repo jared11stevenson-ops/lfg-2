@@ -97,8 +97,8 @@ func _boot_mobile() -> void:
 ## Three seconds of an undisturbed title screen counts as a good launch.
 func _stable_later() -> void:
 	await get_tree().create_timer(3.0).timeout
-	Touch.boot_stage("stable")
-	_log("mobile boot: stable at level %d" % Touch.level)
+	var next := Touch.mark_stable()
+	_log("mobile boot: stable at level %d (next launch level %d)" % [Touch.level, next])
 
 ## If the previous run died, show the last lines of its log on screen so it can be reported with a screenshot (there is no computer to read the file on).
 func _report_last_run(cl: CanvasLayer) -> void:

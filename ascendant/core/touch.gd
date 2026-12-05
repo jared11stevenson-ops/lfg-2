@@ -25,10 +25,22 @@ static func boot_read() -> Dictionary:
 	return {"level": int(c.get_value("b", "level", 0)), "stage": str(c.get_value("b", "stage", "stable"))}
 
 static func boot_write(lv: int, stage: String) -> void:
-	var c := ConfigFile.new(); c.set_value("b", "level", lv); c.set_value("b", "stage", stage); c.save(BOOT_FILE)
+	var c := ConfigFile.new(); c.set_value("b", "level", lv); c.set_value("b", "stage", stage); c.set_value("b", "good", 0); c.save(BOOT_FILE)
 
 static func boot_stage(stage: String) -> void:
-	boot_write(level, stage)
+	var c := ConfigFile.new(); c.load(BOOT_FILE)
+	c.set_value("b", "level", level); c.set_value("b", "stage", stage); c.save(BOOT_FILE)
+
+const GOOD_TO_RECOVER := 3
+## A stable launch. After GOOD_TO_RECOVER in a row at a careful level, the next launch tries one level less careful. Returns the level the NEXT launch will use.
+static func mark_stable() -> int:
+	var c := ConfigFile.new(); c.load(BOOT_FILE)
+	var good := int(c.get_value("b", "good", 0)) + 1
+	var next := level
+	if level > 0 and good >= GOOD_TO_RECOVER: next = level - 1; good = 0
+	if level == 0: good = 0
+	c.set_value("b", "level", next); c.set_value("b", "stage", "stable"); c.set_value("b", "good", good); c.save(BOOT_FILE)
+	return next
 
 ## Touch has no mouse to aim with: while striking, face the nearest other creature in reach (a different species first), else keep the last heading. Returns NAN if none.
 static func auto_aim(from: Node2D, my_sp: int, critters: Array, max_d: float = 190.0) -> float:

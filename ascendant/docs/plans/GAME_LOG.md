@@ -383,3 +383,6 @@ Plan: bigger UI on phones. Done: Window.content_scale_size 1024x576 when Touch.w
 
 ## Session 54b (5 Dec, overnight run 2): touch targets
 Found that the Interface size slider was saved but never applied; fixed (Settings.apply sets root.content_scale_factor). Larger checkbox hit areas and Reroll button. Suite 9150 pass; APK rebuilt; not run on a real phone.
+
+## Session 54c (5 Dec, overnight run 3): ladder recovery
+Boot ladder now recovers: 3 stable launches in a row lower the careful level by one; a launch that fails goes back up. Suite 9155 pass; APK rebuilt; not run on a real phone.

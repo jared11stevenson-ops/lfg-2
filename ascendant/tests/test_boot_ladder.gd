@@ -12,3 +12,12 @@ func test_boot_ladder_escalates_only_after_an_unstable_launch() -> void:
 	check(true, "and every audio call is a safe no-op")
 	b.free()
 	Touch.level = 0; Touch.boot_write(0, "stable")
+func test_careful_level_recovers_after_three_stable_launches() -> void:
+	Touch.level = 2; Touch.boot_write(2, "start")
+	check(Touch.mark_stable() == 2, "one good launch is not enough")
+	check(Touch.mark_stable() == 2, "two are not either")
+	check(Touch.mark_stable() == 1, "three in a row step the next launch down one level")
+	Touch.level = 1
+	check(Touch.mark_stable() == 1 and Touch.mark_stable() == 1 and Touch.mark_stable() == 0, "and again down to normal")
+	Touch.level = 0; Touch.boot_write(0, "stable")
+	check(Touch.mark_stable() == 0, "level 0 stays 0")
