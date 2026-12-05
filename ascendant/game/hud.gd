@@ -48,7 +48,7 @@ func _draw_tooltip(f: Font) -> void:
 	draw_multiline_string(f, r.position + Vector2(10, 20), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 20.0, 12, -1, Color(0.97, 0.93, 0.82))
 
 func _draw() -> void:
-	if play == null or play.sim == null or play.backdrop: return
+	if play == null or play.sim == null or play.backdrop or play.photo_hide: return
 	_tips.clear()
 	var f := ThemeDB.fallback_font
 	var p := play.player
@@ -486,6 +486,8 @@ func _draw_death_card(f: Font) -> void:
 			draw_rect(Rect2(pr.position + Vector2(24, ry), Vector2(612, 54)), INK, false, 1.5)
 			draw_string(f, pr.position + Vector2(36, ry + 24), "[%d] %s" % [i + 1, r["name"]], HORIZONTAL_ALIGNMENT_LEFT, 360, 17, INK)
 			draw_string(f, pr.position + Vector2(36, ry + 44), "%s · %s" % ["grown" if float(r["mature"]) >= 0.99 else "still growing (%d%%)" % int(float(r["mature"]) * 100.0), r["note"]], HORIZONTAL_ALIGNMENT_LEFT, 560, 13, INK.lightened(0.25))
+	var sm: Array = dc.get("summary", [])
+	for i in sm.size(): draw_string(f, pr.position + Vector2(0, 348 + i * 16), str(sm[i]), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.15))
 
 
 ## F1: every key in the game.
@@ -518,7 +520,7 @@ func _draw_help(f: Font) -> void:
 	var cols := [
 		["Your animal", [["WASD / arrows", "move (mouse aims)"], ["Left mouse / %s" % Keys.label("strike"), "strike"], [Keys.label("dodge"), "dodge"], [Keys.label("ability"), "your body's special move"], [Keys.label("graze"), "graze, or eat a carcass"], [Keys.label("gather"), "gather materials"], ["%s / %s" % [Keys.label("craft"), Keys.label("items")], "invent and craft / items"], [Keys.label("secrete"), "secrete (if your body can)"], ["%s / %s" % [Keys.label("mate"), Keys.label("mate_next")], "mate / cycle mates"], ["%s / %s" % [Keys.label("trade"), Keys.label("search")], "trade with a people / search a ruin"]]],
 		["Your people", [[Keys.label("people"), "people: age, doctrines, wonders"], [Keys.label("diplomacy"), "diplomacy: pacts, alliances, spies"], [Keys.label("bloodline"), "bloodline: traits, breeding focus"], [Keys.label("journal"), "journal: your story and the world's"], ["1 2 3", "choose a doctrine (or an heir)"], ["Up / Down, Enter", "inside panels: choose / confirm"]]],
-		["The world", [["%s  %s" % [Keys.label("slower"), Keys.label("faster")], "slower / faster world time (1x-64x)"], [Keys.label("observer"), "observer camera"], [Keys.label("help"), "this help"], ["Esc", "pause and save"]]],
+		["The world", [["%s  %s" % [Keys.label("slower"), Keys.label("faster")], "slower / faster world time (1x-64x)"], [Keys.label("observer"), "observer camera"], [Keys.label("help"), "this help  ·  H Hall  ·  M map  ·  F2 photo"], ["Esc", "pause and save"]]],
 	]
 	var y := 80.0
 	for group in cols:

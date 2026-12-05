@@ -95,6 +95,9 @@ func max_speed() -> float:
 	if stun > 0.0: s *= 0.25
 	if burrowed: s *= 0.6
 	if energy < 0.15: s *= 0.6
+	if is_player:
+		s *= Meta.speed_mult()
+		if world.has_meta("wevents"): s *= (world.get_meta("wevents") as WorldEvents).speed_mult()
 	return s
 func targetable() -> bool: return not burrowed and dodge_t <= 0.0
 
@@ -112,6 +115,7 @@ func _do_lunge() -> void:
 	var reach: float = ph["L"] * 0.62 * body_scale() + (weapon.get("reach", 0.0) if not weapon.is_empty() else 0.0)
 	var dmg: float = ph["bite"] * 5.0 * (0.5 + 0.5 * maturity()) * (1.0 + (weapon.get("power", 0.0) if not weapon.is_empty() else 0.0))
 	if buff_t > 0.0: dmg *= 2.0; buff_t = 0.0
+	if is_player and world.has_meta("feel"): dmg *= (world.get_meta("feel") as Feel).combo_mult()
 	var hit := false
 	for c in world.get_meta("critters") as Array:
 		var o: Critter = c
@@ -128,15 +132,23 @@ func _do_lunge() -> void:
 			if o.hp <= 0.0 or o.is_queued_for_deletion():
 				it.record_kill(o.sp_name, int(world.sim.tick))
 				world.fx_text(o.position, it.display_name() + " claims another", Color(1.0, 0.85, 0.4))
+	if hit and is_player and world.has_meta("feel"): (world.get_meta("feel") as Feel).register_hit()
 	cooldown = 0.45 if is_player else 1.1 - 0.4 * ph["bite"] / 2.0
 	if hit and not weapon.is_empty():
 		weapon["hits"] = int(weapon.get("hits", 0)) + 1
 
 func take_hit(dmg: float, from, knock: Vector2) -> void:
-	if not targetable(): return
+	if not targetable():
+		if is_player and dodge_t > 0.08 and world.has_meta("feel"): (world.get_meta("feel") as Feel).on_perfect_dodge(self)
+		return
 	var armor: float = ph["armor"]
 	var d := dmg * (1.0 - 0.6 * armor) * (0.8 if burrowed else 1.0)
+	if is_player: d *= Difficulty.damage_taken()
 	hp -= d; hurt = 1.0
+	if world.has_meta("feel"):
+		var fl := world.get_meta("feel") as Feel
+		if is_player: fl.on_player_hurt(d, hp_max, ((from as Critter).position - position).angle() if from is Critter else heading + PI)
+		elif from is Critter and (from as Critter).is_player: fl.on_player_hit_dealt(d)
 	if world.has_meta("sfx"): (world.get_meta("sfx") as Synth.Bank).play("hit" if d > 2.0 else "bite", 0.7, 1.0 / (0.6 + mass))
 	if world.get_meta("show_numbers", true) and (from is Critter and ((from as Critter).is_player or is_player)): world.fx_text(position, str(int(d)), Color(1, 0.9, 0.6) if not is_player else Color(1, 0.4, 0.4))
 	vel += knock / maxf(mass * 4.0 + 1.0, 1.0)
@@ -150,11 +162,14 @@ func take_hit(dmg: float, from, knock: Vector2) -> void:
 		if state != "flee" and carniv < 0.5 and rng.randf() < 0.7: state = "flee"; target = from
 	if from is Critter and is_player == false and ph["toxin"] > 0.5 and rng.randf() < 0.5:
 		(from as Critter).stun = maxf((from as Critter).stun, 0.8 * ph["toxin"])
+	if hp <= 0.0 and is_player and world.has_meta("feel") and (world.get_meta("feel") as Feel).try_second_wind(self): return
 	if hp <= 0.0: die(from)
 
 func die(killer) -> void:
 	if is_queued_for_deletion(): return
-	if killer is Critter: (killer as Critter).kills += 1
+	if killer is Critter:
+		(killer as Critter).kills += 1
+		if (killer as Critter).is_player and world.has_meta("feel"): (world.get_meta("feel") as Feel).stats.add("kills")
 	died.emit(self, killer)
 	queue_free()
 
@@ -301,6 +316,9 @@ func tick(dt: float) -> void:
 		if windup <= 0.0: _do_lunge()
 	# metabolism
 	var drain: float = ph["upkeep"] * 0.0016 * (2.2 if flying else 1.0) * (1.0 + vel.length() / maxf(ph["speed"], 1.0) * 0.6)
+	if is_player:
+		drain *= Difficulty.hunger() * Meta.hunger_mult()
+		if world.has_meta("wevents"): drain *= (world.get_meta("wevents") as WorldEvents).hunger_mult()
 	energy -= drain * dt * 1.4
 	if energy <= 0.0:
 		energy = 0.0

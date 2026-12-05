@@ -54,7 +54,8 @@ static func auto_aim(from: Node2D, my_sp: int, critters: Array, max_d: float = 1
 
 ## A short buzz on contact (phones only; a no-op elsewhere).
 static func buzz(ms: int) -> void:
-	if active: Input.vibrate_handheld(ms)
+	var m := haptic_ms(ms)
+	if active and m > 0: Input.vibrate_handheld(m)
 
 ## Teaching text is written for keyboard and mouse. On a touch screen say the same thing with the on-screen buttons.
 const SAY := [
@@ -87,3 +88,7 @@ static func say(t: String) -> String:
 	if not active: return t
 	for r in SAY: t = t.replace(r[0], r[1])
 	return t
+
+## Haptic strength setting: 0 off, 1 half length, 2 full.
+static func haptic_ms(ms: int) -> int:
+	return 0 if Settings.haptics <= 0 else (ms if Settings.haptics >= 2 else maxi(ms / 2, 8))

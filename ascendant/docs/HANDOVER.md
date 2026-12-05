@@ -60,3 +60,6 @@ Aquatic evolution (E7) and the improvements ledger (docs/IMPROVEMENTS.md, target
 - Touch: floating stick, hold buttons (strike/dodge/special/eat/gather), tap rows (mate, craft, trade, search, journal, folk, diplo, oracle, blood, time -/+, help, pause), panel pad (< > up down 1-5 tab OK close), heir/doctrine pick buttons, auto-aim while striking, haptics, touch wording (`Touch.say`), safe-area insets, phone view 1024x576 (1.25x), working Interface size slider.
 - Tools: tools/touch_ladder_sweep.sh (levels 0-2 start a run on Linux, `-- --touch`), tools/touch_shot.gd / touch_shot2.gd (screenshots). Plan and backlog: docs/plans/MOBILE_PLAN.md.
 - Open: quality tier from measured fps; end-screen touch targets; first-run ask for the owner's on-screen crash report.
+
+## AAA 30 (5 Dec 2026): see docs/plans/AAA_30.md
+New modules: core/feel.gd, status, markers, context_action, run_stats, achievements, trials, meta, bestiary, difficulty, world_events, toasts, photo, perf_tier, touch_tutorial, daily, hall, profile (cross-run file user://profile.dat) and game/aaa_layer.gd. Hooks in game/critter.gd (take_hit, _do_lunge, die, tick drain, max_speed) and game/play.gd (`_init_aaa`, `_aaa_process`, `_aaa_slow`, `take_photo`). Nothing runs at boot; everything is CPU-drawn. Continue-from-save now also gets touch controls (it had none before).

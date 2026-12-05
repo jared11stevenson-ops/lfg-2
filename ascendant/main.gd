@@ -229,6 +229,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 func _toggle_pause() -> void:
 	if end_ui: return
 	paused = not paused
+	Engine.time_scale = 1.0
 	get_tree().paused = paused
 	play.process_mode = Node.PROCESS_MODE_PAUSABLE
 	if paused: _open_pause()

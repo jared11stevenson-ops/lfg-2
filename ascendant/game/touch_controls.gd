@@ -14,7 +14,11 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
+var _sig := ""
 func _process(_dt: float) -> void:
+	var sig := "%s%.2f" % [str(Settings.lefty), Settings.touch_scale]
+	if sig != _sig: _sig = sig; _layout()               # the options changed: rebuild the layout
+	visible = not (play != null and is_instance_valid(play) and play.photo_hide)
 	queue_redraw()
 
 func _ready() -> void:
@@ -27,7 +31,7 @@ func _vs() -> Vector2:
 func _layout() -> void:
 	var s := _vs()
 	btns.clear()
-	var r := 56.0
+	var r := 56.0 * Settings.touch_scale
 	var bx := s.x - 150.0 - _safe().z
 	var by := s.y - 150.0 - _safe().w
 	# hold buttons, thumb-arc on the right
@@ -36,6 +40,9 @@ func _layout() -> void:
 	_add("ability", "SPECIAL", Vector2(bx + 5, by - 135), r * 0.85, "hold")
 	_add("graze", "EAT", Vector2(bx - 120, by - 105), r * 0.7, "hold")
 	_add("gather", "GATHER", Vector2(bx - 225, by - 55), r * 0.7, "hold")
+	_add("act", "ACT", Vector2(bx - 250, by + 45), r * 0.85, "tap")          # the adaptive context button: only shown when there is something to do here
+	if Settings.lefty:
+		for b in btns: b["c"] = Vector2(s.x - b["c"].x, b["c"].y)
 	# tap buttons along the top right
 	var m := _safe()
 	var ids := [["mate", "MATE"], ["craft", "CRAFT"], ["trade", "TRADE"], ["search", "SEARCH"], ["help", "?"], ["pause", "II"]]
@@ -48,6 +55,11 @@ func _layout() -> void:
 	for i in ids2.size():
 		x -= 74.0
 		_add(ids2[i][0], ids2[i][1], Vector2(x + 31, 200 + m.y), 31.0, "tap")
+	var ids3 := [["hall", "HALL"], ["map", "MAP"], ["snap", "SNAP"]]
+	x = s.x - 12.0 - m.z
+	for i in ids3.size():
+		x -= 74.0
+		_add(ids3[i][0], ids3[i][1], Vector2(x + 31, 270 + m.y), 31.0, "tap")
 	# panel pad: only drawn/active while a panel is open
 	var pad := [["pk_left", "<", KEY_LEFT], ["pk_right", ">", KEY_RIGHT], ["pk_up", "UP", KEY_UP], ["pk_down", "DOWN", KEY_DOWN], ["pk_1", "1", KEY_1], ["pk_2", "2", KEY_2], ["pk_3", "3", KEY_3], ["pk_4", "4", KEY_4], ["pk_5", "5", KEY_5], ["pk_tab", "TAB", KEY_TAB], ["pk_enter", "OK", KEY_ENTER], ["pk_close", "CLOSE", 0]]
 	for i in pad.size():
@@ -67,9 +79,15 @@ func _safe() -> Vector4:
 
 func _panel_id() -> String:
 	if play == null or not is_instance_valid(play): return ""
-	for pr in [["show_journal", "journal"], ["show_diplo", "diplomacy"], ["show_blood", "bloodline"], ["show_people", "people"], ["show_oracle", "oracle"], ["show_help", "help"]]:
+	for pr in [["show_hall", "hall"], ["show_journal", "journal"], ["show_diplo", "diplomacy"], ["show_blood", "bloodline"], ["show_people", "people"], ["show_oracle", "oracle"], ["show_help", "help"]]:
 		if play.get(pr[0]): return pr[1]
 	return ""
+
+## Screen position of a control for the tutorial spotlight, or (-1,-1).
+func button_center(id: String) -> Vector2:
+	if id == "stick": return Vector2(_vs().x - 150.0 if Settings.lefty else 150.0, _vs().y - 150.0)
+	for b in btns: if b["id"] == id: return b["c"]
+	return Vector2(-1, -1)
 
 func _add(id: String, label: String, c: Vector2, rad: float, kind: String) -> void:
 	btns.append({"id": id, "label": label, "c": c, "r": rad, "kind": kind, "finger": -1})
@@ -78,6 +96,7 @@ func _visible_btn(b: Dictionary) -> bool:
 	var id: String = b["id"]
 	var panel := _panel_id() != ""
 	if id.begins_with("pk_"): return panel
+	if id == "act": return not panel and play != null and is_instance_valid(play) and play.aaa != null and not play.aaa.context().is_empty()
 	if id.begins_with("pick"): return play != null and is_instance_valid(play) and not panel and (not play.death_card.is_empty() or _offer())
 	if b["kind"] == "hold": return not panel
 	return true
@@ -98,7 +117,7 @@ func _input(ev: InputEvent) -> void:
 				var b: Dictionary = btns[i]
 				b["finger"] = ev.index
 				_press(b)
-			elif stick_id == -1 and p.x < _vs().x * 0.5:
+			elif stick_id == -1 and (p.x < _vs().x * 0.5) != Settings.lefty:
 				stick_id = ev.index; stick_origin = p; stick_pos = p; Touch.move = Vector2.ZERO
 		else:
 			if ev.index == stick_id:
@@ -131,6 +150,10 @@ func _press(b: Dictionary) -> void:
 		if not play.death_card.is_empty(): play.resolve_death(n)
 		else: play._choose_doctrine(n)
 		return
+	if id == "act":
+		var cx: Dictionary = play.aaa.context() if play.aaa != null else {}
+		if not cx.is_empty() and play.death_card.is_empty(): play.do_action(str(cx["id"]))
+		return
 	if play.death_card.is_empty() and is_instance_valid(play.player): play.do_action(id)
 
 func _send_key(code: int) -> void:
@@ -150,13 +173,15 @@ func _draw() -> void:
 		draw_circle(stick_pos, 34.0, Color(1, 1, 1, 0.35))
 	elif Touch.active:
 		var s := _vs()
-		draw_arc(Vector2(150, s.y - 150), STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.15), 2.0)
+		draw_arc(Vector2(s.x - 150 if Settings.lefty else 150.0, s.y - 150), STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.15 * Settings.touch_opacity), 2.0)
 	for b in btns:
 		var down: bool = b["finger"] != -1
 		if not _visible_btn(b): continue
 		var col := Color(1, 0.55, 0.3, 0.55 if down else 0.28) if b["kind"] == "hold" else Color(0.5, 0.8, 1, 0.55 if down else 0.25)
+		if b["id"] == "act": col = Color(1.0, 0.85, 0.3, 0.7 if down else 0.45)
+		col.a *= Settings.touch_opacity
 		draw_circle(b["c"], b["r"], col)
-		draw_arc(b["c"], b["r"], 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0)
+		draw_arc(b["c"], b["r"], 0, TAU, 32, Color(1, 1, 1, 0.5 * Settings.touch_opacity), 2.0)
 		var fs := 15 if b["r"] > 40 else 12
 		var w := f.get_string_size(b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(f, b["c"] + Vector2(-w * 0.5, fs * 0.35), b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.9))
+		draw_string(f, b["c"] + Vector2(-w * 0.5, fs * 0.35), b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.9 * maxf(Settings.touch_opacity, 0.6)))

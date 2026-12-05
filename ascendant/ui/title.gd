@@ -59,6 +59,7 @@ func _build_new() -> void:
 	btns.clear(); mode = "new"
 	_btn("back", "Back", Rect2(60, size.y - 90, 160, 48))
 	_btn("rand", "Reroll", Rect2(430, 113, 110, 48))
+	_btn("daily", "Daily", Rect2(430, 165, 110, 40))
 	_btn("begin", "Begin the Age", Rect2(size.x - 330, size.y - 90, 270, 52))
 
 func _build_settings() -> void:
@@ -164,6 +165,7 @@ func _press(id: String) -> void:
 			if have.size() == 1: start_continue.emit(have[0]["id"])
 			else: _build_load()
 		"rand": seed_text = str(rng.randi() % 1000000)
+		"daily": seed_text = str(Daily.today_seed())
 		"begin":
 			var s := int(seed_text) if seed_text != "" else 1
 			start_new.emit(s, Archetypes.LIST[arch_idx]["id"], DEPTHS[depth_idx][1], Scenario.MODES[mode_idx][0])

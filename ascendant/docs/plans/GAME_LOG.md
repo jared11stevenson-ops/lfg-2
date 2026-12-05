@@ -398,3 +398,6 @@ Home button/call/swipe: app pause saves the run and opens the pause menu, drops 
 ## Session 54g (5 Dec, overnight run 7): HANDOVER.md got a Mobile section. No game code changed; APK unchanged.
 
 ## Session 54h (5 Dec, overnight run 8, last of the night window): verification only. Repo synced with origin, APK (11:48 build) is the latest, touch_ladder_sweep passes at levels 0/1/2. No changes.
+
+## Session 55 (5 Dec): AAA 30 batch
+Plan in docs/plans/AAA_30.md. Built 30 systems, tests 117 checks (core 80 + play 37), suite 9277 pass, phone sweep levels 0-2 pass, screenshots aaa_play/aaa_hall checked. Found and fixed: Continue-from-save had no touch controls. APK rebuilt. Not run on a real phone.

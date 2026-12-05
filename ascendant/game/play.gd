@@ -36,6 +36,29 @@ var craft_ui: CraftUI
 var items: Array = []        # Items owned by the bloodline (see core/item.gd)
 var sfx: Synth.Bank
 var props: PropLayer
+# ---- AAA layer state (see docs/plans/AAA_30.md)
+var toasts := Toasts.new()
+var banners := Toasts.new()
+var stats := RunStats.new()
+var feel: Feel
+var wevents := WorldEvents.new()
+var trials: Array = []
+var trials_done: Dictionary = {}
+var perf := PerfTier.new()
+var hall := Hall.new()
+var show_hall := false          # H: the Hall (trials, achievements, perks, bestiary, options)
+var show_minimap := false       # M
+var photo_hide := false         # F2 photo mode hides the interface for a moment
+var aaa: AaaLayer
+var touch: TouchControls
+var _aaa_t := 0.0
+var _flush_t := 0.0
+var _last_pos := Vector2.ZERO
+var _prev_energy := 1.0
+var _meal_acc := 0.0
+var _last_season := -1
+var _last_era := -1
+var _ev_counted := 0
 var structs: StructureLayer
 signal run_event(result: Dictionary, score: Dictionary)
 var run_seen: Dictionary = {}
@@ -102,8 +125,9 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) -> 
 	layer.add_child(hud)
 	Touch.active = Touch.wanted() and not backdrop
 	Touch.reset()
+	_init_aaa(layer)
 	if Touch.active:
-		var tc := TouchControls.new(); tc.play = self; layer.add_child(tc)
+		var tc := TouchControls.new(); tc.play = self; layer.add_child(tc); touch = tc
 	if backdrop:
 		observer = true
 		focus = world.region_center(sim.idx(EcoSim.RW / 2, EcoSim.RH / 2))
@@ -126,6 +150,7 @@ func _found_bloodline(arch_id: String) -> void:
 	lineage_base = c.genome.duplicate()
 	cam.position = c.position
 	_set_player_cam()
+	_apply_perks(c); _last_pos = c.position
 
 ## Multiplayer/server use: create a mortal individual for a joining player without making it THE local player.
 func spawn_player_critter(arch_id: String) -> Critter:
@@ -187,6 +212,8 @@ var death_card: Dictionary = {}
 
 func _player_died(killer) -> void:
 	var how := FlavorText.death(true, "", generation) if killer == null else (FlavorText.death(false, (killer as Critter).sp_name, generation) if killer is Critter else "unknown")
+	if feel != null:
+		stats.add("deaths"); Profile.add_marks(5); Profile.flush()
 	chronicle.append("Gen %d died (%s)." % [generation, how])
 	journal.append({"tick": sim.tick, "text": Journal.life("died", generation, how), "scope": "life"})
 	var heirs_now: Array = []
@@ -199,7 +226,7 @@ func _player_died(killer) -> void:
 		var best_d: Dictionary = {}
 		for e in rep: if best_d.is_empty() or absf(e["delta"]) > absf(best_d["delta"]): best_d = e
 		rows.append({"critter": h, "name": h.display_name(), "mature": h.maturity(), "note": ("%s %s%d%%" % [best_d["name"], "+" if best_d["delta"] >= 0.0 else "−", int(absf(best_d["delta"]) * 100.0)]) if not best_d.is_empty() and absf(best_d["delta"]) >= 0.01 else "much like you"})
-	death_card = {"line": FlavorText.death_sentence(killer == null, (killer as Critter).sp_name if killer is Critter else "", generation) if (killer == null or killer is Critter) else "", "epitaph": Epitaphs.line(str(sim.species[player.sp]["arch"])), "how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
+	death_card = {"line": FlavorText.death_sentence(killer == null, (killer as Critter).sp_name if killer is Critter else "", generation) if (killer == null or killer is Critter) else "", "epitaph": Epitaphs.line(str(sim.species[player.sp]["arch"])), "how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "summary": stats.summary_lines() if feel != null else [], "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
 	_stinger("defeat", 0.7) if sfx else null
 
 func resolve_death(idx: int) -> void:
@@ -245,6 +272,17 @@ func _become(c: Critter, new_line: bool = false) -> void:
 	if not new_line: generation += 1
 	_set_player_cam()
 	c.age_s = maxf(c.age_s, c.life_s * 0.12 * 0.6)
+	_apply_perks(c)
+	if feel != null: feel.new_life()
+
+## Perks that change the body (health) are applied once to whoever becomes the player.
+func _apply_perks(c: Critter) -> void:
+	if c.has_meta("perked") or Meta.hp_mult() == 1.0: return
+	c.set_meta("perked", true); c.hp_max *= Meta.hp_mult(); c.hp = minf(c.hp * Meta.hp_mult(), c.hp_max)
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	Profile.flush()
 
 func _process(dt: float) -> void:
 	if not sim: return
@@ -303,6 +341,7 @@ func _process(dt: float) -> void:
 	if sim.stepping:
 		# advance the world a few milliseconds per frame so no frame ever pays for a whole tick
 		if sim.step_slice(sim_slice_usec()): _chronicle_new_events()
+	if feel != null and not backdrop: _aaa_process(dt)
 	shake_amt = Impact.decay(shake_amt, dt)
 	cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amt * (0.0 if (Settings.reduce_motion or Settings.safe_mode) else 1.0)
 	if is_instance_valid(player):
@@ -374,6 +413,8 @@ func note_action(k: String) -> void:
 	var map := {"bloodline": "bloodline", "move": "move", "graze": "graze", "strike": "strike", "ability": "ability", "gather": "gather", "mate": "mate", "ruin": "ruin", "civ": "civ", "eatmeat": "eatmeat"}
 	if map.has(k): hints_done[map[k]] = 99
 	if hint_key == k: current_hint = ""
+	var sk := {"mate": "mates", "craft": "crafts", "ruin": "ruins", "civ": "civ_contacts"}
+	if sk.has(k) and feel != null: stats.add(sk[k])
 
 func _any_near(p: Critter, r: float) -> bool:
 	for c in critters:
@@ -544,6 +585,16 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 			KEY_ENTER, KEY_SPACE: resolve_death(0)
 		return
 	if not (ev is InputEventKey and ev.pressed and not ev.echo) or not is_instance_valid(player): return
+	if show_hall:
+		if ev.keycode == KEY_ENTER or ev.keycode == KEY_KP_ENTER:
+			var msg := hall.activate()
+			if msg != "": toasts.add(msg, "gold", 2.5)
+			return
+		if hall.key(ev.keycode): return
+	match ev.keycode:
+		KEY_H: do_action("hall"); return
+		KEY_M: show_minimap = not show_minimap; return
+		KEY_F2: take_photo(); return
 	if show_diplo and _diplo_key(ev.keycode): return
 	if ev.keycode == KEY_N and umwelt != null:
 		if umwelt.lite:          # the player overrides the slow-machine guard
@@ -583,6 +634,11 @@ func do_action(act: String) -> void:
 		"craft": note_action("craft"); _toggle_craft("craft")
 		"items": _toggle_craft("items")
 		"secrete": _secrete(player)
+		"hall":
+			show_hall = not show_hall
+			if show_hall: show_journal = false; show_oracle = false; show_people = false; show_diplo = false; show_blood = false; show_help = false
+		"map": show_minimap = not show_minimap
+		"snap": take_photo()
 
 func _toggle_craft(tab: String) -> void:
 	if craft_ui:
@@ -601,6 +657,7 @@ func equip(c: Critter, it: Item) -> void:
 
 ## Gather raw materials from the ground you stand on (physical limits: carrying capacity, body type).
 func gather(p: Critter, dt: float) -> void:
+	if feel != null: stats.add("gather_s", dt)
 	p.set_meta("gather_t", float(p.get_meta("gather_t", 0.0)) + dt)
 	if float(p.get_meta("gather_t")) < 1.0: return
 	p.set_meta("gather_t", 0.0)
@@ -619,6 +676,7 @@ func gather(p: Critter, dt: float) -> void:
 	var m: String = opts[rng.randi() % opts.size()]
 	if m == "resin" and tr < 0.5: m = "wood"
 	p.inv[m] = p.inv.get(m, 0) + 1
+	toasts.add("+1 %s  (have %d)" % [m, int(p.inv[m])], "info", 1.8)
 	p.train("c_spatial", 0.002)
 	world.fx_text(p.position, "+ " + m, Color(0.85, 0.95, 0.7))
 
@@ -803,6 +861,11 @@ func load_game(d: Dictionary) -> void:
 	_add_view_layers()
 	var layer := CanvasLayer.new(); layer.layer = 10; add_child(layer)
 	hud = Hud.new(); hud.play = self; layer.add_child(hud)
+	Touch.active = Touch.wanted()
+	Touch.reset()
+	_init_aaa(layer)
+	if Touch.active:
+		var tc2 := TouchControls.new(); tc2.play = self; layer.add_child(tc2); touch = tc2
 	generation = d["generation"]; bloodline_id = d["bloodline"]; chronicle = d["chronicle"]; season_t = d["season_t"]; deaths = d["deaths"]; _ev_seen = d["ev_seen"]
 	rep = d.get("rep", {}); searched = d.get("searched", {}); known = d.get("known", {})
 	# everything the player has built up besides the world: the story, the bloodline's founder genome and breeding focus, tutorial progress, announced run events, speed
@@ -819,9 +882,86 @@ func load_game(d: Dictionary) -> void:
 			c.is_player = true; player = c
 	if player == null: observer = true
 	else:
-		cam.position = player.position; _set_player_cam()
+		cam.position = player.position; _set_player_cam(); _apply_perks(player); _last_pos = player.position
 	_spawn_around(true)
 
+
+func _init_aaa(layer: CanvasLayer) -> void:
+	if backdrop: return
+	Profile.load_all()
+	feel = Feel.new(toasts, stats)
+	world.set_meta("feel", feel); world.set_meta("wevents", wevents)
+	trials = Trials.pick(sim.seed_)
+	hall.trials = trials; hall.stats = stats; hall.done = trials_done
+	aaa = AaaLayer.new(); aaa.play = self; layer.add_child(aaa)
+	PerfTier.apply_cap()
+	if is_instance_valid(player): _apply_perks(player); _last_pos = player.position
+	show_minimap = Touch.active
+
+## Per frame: the AAA systems that need the player (combo and hit-stop clocks, heartbeat, run counters, world events).
+func _aaa_process(dt: float) -> void:
+	toasts.update(dt); banners.update(dt)
+	Engine.time_scale = feel.time_scale()
+	var p := player
+	if is_instance_valid(p):
+		if feel.update(dt, p.hp / maxf(p.hp_max, 0.01)) and sfx: sfx.play("bite", 0.25, 0.35)
+		stats.add("run_seconds", dt)
+		var d := p.position.distance_to(_last_pos)
+		if d < 400.0: stats.add("distance", d)
+		_last_pos = p.position
+		var de := p.energy - _prev_energy
+		if de > 0.0 and de < 0.5:
+			_meal_acc += de
+			if _meal_acc >= 0.25: _meal_acc -= 0.25; stats.add("meals")
+		_prev_energy = p.energy
+		stats.peak("generations", float(generation))
+	else:
+		feel.update(dt, 1.0)
+	var ev := wevents.update(dt, rng)
+	if ev != "": banners.add(str(WorldEvents.DEFS[ev]["name"]), str(WorldEvents.DEFS[ev]["kind"]), 4.0)
+	if wevents.seen > _ev_counted: _ev_counted = wevents.seen; stats.add("events_seen")
+	if perf.sample(dt) and not Settings.safe_mode:
+		Settings.safe_mode = true; Settings.save_all(); toasts.add("Running slowly: effects switched off", "warn", 5.0)
+	_aaa_t += dt; _flush_t += dt
+	if _aaa_t >= 1.0: _aaa_t = 0.0; _aaa_slow()
+	if _flush_t >= 20.0: _flush_t = 0.0; Profile.flush()
+
+## Once a second: discoveries, trials, achievements, season and age cards.
+func _aaa_slow() -> void:
+	if is_instance_valid(player):
+		for c in critters:
+			var o: Critter = c
+			if not is_instance_valid(o) or o == player or not Critter.view_rect.has_point(o.position): continue
+			var arch := str(sim.species[o.sp]["arch"])
+			if Bestiary.note(arch, year()):
+				toasts.add("New kind: " + o.sp_name, "gold", 3.5); stats.add("new_species"); stats.peak("species_seen", float(Bestiary.seen_count()))
+	for t in trials:
+		if not trials_done.has(str(t["id"])) and Trials.progress(t, stats) >= 1.0:
+			trials_done[str(t["id"])] = true; Profile.add_marks(int(t["reward"])); stats.add("trials_done")
+			toasts.add("Trial complete: %s (+%d marks)" % [t["text"], int(t["reward"])], "gold", 4.5)
+	for a in Achievements.evaluate(): toasts.add("Achievement: " + str(a["name"]) + "  (+15 marks)", "gold", 4.5)
+	var si := sim.tick % 4
+	if si != _last_season:
+		if _last_season >= 0: banners.add(["Thaw: the ground softens", "Bloom: the land is rich", "Harvest: gather what you can", "Frost: the lean months"][si], "info", 3.5)
+		_last_season = si
+	var mc := Doctrine.players_civ(sim, player_sp) if player_sp >= 0 else {}
+	if not mc.is_empty():
+		var era := int(mc.get("era", 0))
+		if era != _last_era:
+			if _last_era >= 0 and era > _last_era: banners.add("The Age of %s begins" % Civ.ERA_NAMES[era], "gold", 5.0)
+			_last_era = era
+
+## F2 / SNAP: hide the interface for two frames, save the picture.
+func take_photo() -> void:
+	if photo_hide or backdrop or not is_inside_tree(): return
+	photo_hide = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var img := get_viewport().get_texture().get_image()
+	photo_hide = false
+	var path := Photo.save(img)
+	if path != "": stats.add("photos")
+	toasts.add(("Photo saved: " + path) if path != "" else "Could not save the photo", "good" if path != "" else "warn", 6.0)
 
 ## The player's people (its strongest living culture) may be waiting on a doctrine choice; keys 1-3 pick among the offered.
 func _choose_doctrine(idx: int) -> void:
