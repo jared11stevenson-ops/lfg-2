@@ -30,6 +30,7 @@ func _heartbeat(dt: float) -> void:
 	var lite := play != null and play.umwelt != null and play.umwelt.lite
 	_log("alive fps=%d nodes=%d mem=%.0fMB vram=%.0fMB stage=%s lite=%s" % [Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, "title" if title else "play", str(lite)])
 
+const PHONE_VIEW := Vector2i(1024, 576)
 var _prev_crashed := false
 var prev_log_tail := ""
 func _ready() -> void:
@@ -46,6 +47,7 @@ func _ready() -> void:
 	_log("---- start, Godot %s, %s, %s" % [Engine.get_version_info()["string"], RenderingServer.get_video_adapter_name(), OS.get_name()])
 	Settings.load_all(); Settings.apply()
 	if not Touch.wanted() and is_inside_tree(): get_viewport().msaa_2d = Viewport.MSAA_2X
+	if Touch.wanted() and is_inside_tree(): get_window().content_scale_size = PHONE_VIEW       # everything 1.25x bigger on a phone screen
 	var args := OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("seed="):

@@ -377,3 +377,6 @@ Next: schism drift, conquest absorption, player cultural-exchange action, journa
 - Done: GAME_DESIGN.md (loop, modes, screens, AAA checklist, milestones); core/legacy.gd (objectives, run-end events, legacy score), ui/end_screen.gd, HUD objective tracker, play/main wiring; tests/test_legacy.gd (4726 tests pass); screenshots looked at: captures/hud_objectives.png (fixed an overlap with the vitals panel), captures/end_screen.png.
 - Not verified: the end card appearing from a real run (only a staged card was captured); keyboard Enter on the card.
 - Next: wonder-race + doctrine panels (keys), new-game mode picker, tutorial goal chain (M2).
+
+## Session 54 (5 Dec, overnight run 1): phone text scale
+Plan: bigger UI on phones. Done: Window.content_scale_size 1024x576 when Touch.wanted() (1.25x), mate box width fitted for it, screenshots checked at that size. Suite 9149 pass. APK rebuilt. Not run on a real phone.

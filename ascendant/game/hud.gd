@@ -80,7 +80,7 @@ func _draw() -> void:
 		var cands := play.mate_candidates(p)
 		if not cands.is_empty():
 			var o: Critter = cands[play.mate_pick % cands.size()]
-			var mr := Rect2(size.x * 0.5 - 260, 14, 520, 92)
+			var mr := Rect2(maxf(size.x * 0.5 - 260, 410.0 if Touch.active else 0.0), 14, minf(520.0, size.x - 566.0) if Touch.active else 520.0, 92)
 			_tip(mr, "mate_box")
 			_panel(mr, 0.92)
 			draw_string(f, mr.position + Vector2(12, 24), "Potential mate %d/%d — %s" % [play.mate_pick % cands.size() + 1, cands.size(), o.display_name()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)

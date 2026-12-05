@@ -11,7 +11,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 6. **Delivery.** Debug APK via GitHub link (Drive caps at 10 MB). NEXT: release template build, smaller textures.
 
 ## Backlog, in order
-- Phone text scale for HUD and panels (largest readability win).
+- DONE (5 Dec, unverified on a phone): phone view 1024x576 content scale (1.25x bigger everything, main.gd PHONE_VIEW); mate box re-fitted. Per-font tuning still open.
 - Touch targets in title/pause/craft screens (check each is >= 48 px).
 - Quality tier from fps; particles/shaders only when the phone proves it can.
 - Re-enable full effects per device after N stable launches (the ladder only goes down today).
