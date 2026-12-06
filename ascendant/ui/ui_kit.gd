@@ -53,6 +53,12 @@ static func draw_btn(c: CanvasItem, b: Btn, t: float) -> void:
 	var ts := f.get_string_size(b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
 	c.draw_string(f, r.position + Vector2((r.size.x - ts.x) * 0.5, r.size.y * 0.5 + 8), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK if b.enabled else INK.lightened(0.4))
 
+## A full-screen panel's rectangle on a phone: starts no lower than y = 40 and ends 78 px above the bottom, clear of the panel pad (< > UP DOWN 1-5 TAB OK CLOSE) along the bottom edge. Unchanged off phones.
+static func phone_fit(r: Rect2, view: Vector2) -> Rect2:
+	if not Touch.active: return r
+	var y := minf(r.position.y, 40.0)
+	return Rect2(r.position.x, y, r.size.x, view.y - 78.0 - y)
+
 static func slider(c: CanvasItem, r: Rect2, v: float, label: String) -> void:
 	text_c(c, label, r.position + Vector2(0, -6), 15, INK)
 	c.draw_rect(Rect2(r.position + Vector2(0, 6), Vector2(r.size.x, 8)), Color(0.3, 0.22, 0.2, 0.45))

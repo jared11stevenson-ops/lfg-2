@@ -92,14 +92,30 @@ func button_center(id: String) -> Vector2:
 func _add(id: String, label: String, c: Vector2, rad: float, kind: String) -> void:
 	btns.append({"id": id, "label": label, "c": c, "r": rad, "kind": kind, "finger": -1})
 
+func _craft_open() -> bool:
+	return play != null and is_instance_valid(play) and play.craft_ui != null
+
+## A menu, the craft screen or the pause menu is up: the game buttons are hidden and cannot be pressed (they would sit half under the window and fire behind it).
+func _modal_open() -> bool:
+	return _craft_open() or (is_inside_tree() and get_tree().paused)
+
+## How many heir (death card) or doctrine (offer) choices there are right now: the numbered buttons beyond that are not shown.
+func _pick_count() -> int:
+	if play == null or not is_instance_valid(play): return 0
+	if not play.death_card.is_empty(): return (play.death_card.get("heirs", []) as Array).size()
+	var mine: Dictionary = Doctrine.players_civ(play.sim, play.player.sp) if is_instance_valid(play.player) else {}
+	return (mine.get("offer", []) as Array).size()
+
 func _visible_btn(b: Dictionary) -> bool:
+	if _modal_open(): return false
 	var id: String = b["id"]
 	var panel := _panel_id() != ""
+	var dead: bool = play != null and is_instance_valid(play) and not play.death_card.is_empty()
 	if id.begins_with("pk_"): return panel
+	if id.begins_with("pick"): return play != null and is_instance_valid(play) and not panel and int(id.substr(4)) < _pick_count()
+	if dead: return false                       # the heir card is up: only the numbered buttons make sense
 	if id == "act": return not panel and play != null and is_instance_valid(play) and play.aaa != null and not play.aaa.context().is_empty()
-	if id.begins_with("pick"): return play != null and is_instance_valid(play) and not panel and (not play.death_card.is_empty() or _offer())
-	if b["kind"] == "hold": return not panel
-	return true
+	return not panel          # hold and tap buttons are hidden (and not pressable) while a panel is open: only the panel pad shows
 
 func _hit(p: Vector2) -> int:
 	for i in btns.size():
@@ -117,7 +133,7 @@ func _input(ev: InputEvent) -> void:
 				var b: Dictionary = btns[i]
 				b["finger"] = ev.index
 				_press(b)
-			elif stick_id == -1 and (p.x < _vs().x * 0.5) != Settings.lefty:
+			elif stick_id == -1 and not _modal_open() and (p.x < _vs().x * 0.5) != Settings.lefty:
 				stick_id = ev.index; stick_origin = p; stick_pos = p; Touch.move = Vector2.ZERO
 		else:
 			if ev.index == stick_id:
@@ -171,7 +187,7 @@ func _draw() -> void:
 		draw_circle(stick_origin, STICK_R, Color(1, 1, 1, 0.10))
 		draw_arc(stick_origin, STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.35), 2.0)
 		draw_circle(stick_pos, 34.0, Color(1, 1, 1, 0.35))
-	elif Touch.active:
+	elif Touch.active and _panel_id() == "" and not _modal_open():
 		var s := _vs()
 		draw_arc(Vector2(s.x - 150 if Settings.lefty else 150.0, s.y - 150), STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.15 * Settings.touch_opacity), 2.0)
 	for b in btns:

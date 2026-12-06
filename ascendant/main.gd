@@ -275,6 +275,9 @@ func _toggle_pause() -> void:
 	play.process_mode = Node.PROCESS_MODE_PAUSABLE
 	if paused: _open_pause()
 	else: _close_pause()
+	if play != null and is_instance_valid(play):          # the HUD and overlay stop updating while paused: redraw once now so a hint banner or toast does not freeze behind the menu
+		if play.hud != null: play.hud.queue_redraw()
+		if play.aaa != null: play.aaa.queue_redraw()
 
 var pause_ui: Control
 func _open_pause() -> void:

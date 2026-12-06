@@ -83,6 +83,8 @@ const SAY := [
 	["up/down choose · Enter favour/clear · B close", "UP/DOWN choose · OK favour/clear · CLOSE"],
 	["Press C to", "Tap CRAFT to"],
 	["Press R to", "Tap MATE to"],
+	["Left-click a part to cycle materials (right-click: back).", "Tap a part to cycle through your materials."],
+	["Empty. Hold G to gather from the land (or F to secrete, if your body can).", "Empty. Hold GATHER to collect materials from the land."],
 ]
 static func say(t: String) -> String:
 	if not active: return t

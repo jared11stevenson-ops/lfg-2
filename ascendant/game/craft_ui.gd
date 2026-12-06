@@ -11,20 +11,39 @@ var design: Dictionary = {}
 var btns: Array = []
 var item_sel := 0
 var msg := ""
+var list_scroll := 0         # phones: first visible row of the problem list (24 rows do not fit at a size a thumb can hit, so it shows a window of them)
 
 func _ready() -> void:
 	UiKit.fit(self)
+	_show_selected()
 	_rebuild()
 
 func _p() -> Critter: return play.player
 
+## Rows of the problem list shown at once: all of them with a mouse, a window of them (40 px apart) on a phone.
+func _list_rows() -> int:
+	if not Touch.active: return func_ids.size()
+	return maxi(1, mini(func_ids.size(), int((size.y - 190.0 - 56.0) / 40.0)))
+
+## Scroll the phone list just far enough that the selected problem is on screen (not part of _rebuild: More > / < Earlier must be able to move the window away from the selection).
+func _show_selected() -> void:
+	var lrows := _list_rows()
+	if sel_func < list_scroll: list_scroll = sel_func
+	elif sel_func >= list_scroll + lrows: list_scroll = sel_func - lrows + 1
+
 func _rebuild() -> void:
 	btns.clear()
+	var lrows := _list_rows()
+	list_scroll = clampi(list_scroll, 0, maxi(func_ids.size() - lrows, 0))
 	var x := 90.0; var y := 70.0
 	for i in 2:
 		var b := UiKit.Btn.new(); b.id = "tab_" + ["craft", "items"][i]; b.label = ["Workbench", "Heirlooms"][i]; b.rect = Rect2(x + i * 190, y, 180, 40); btns.append(b)
 	var cb := UiKit.Btn.new(); cb.id = "close"; cb.label = "Close"; cb.rect = Rect2(size.x - 220, y, 130, 40); btns.append(cb)
 	if tab == "craft":
+		if lrows < func_ids.size():
+			var ly := 130.0 + lrows * 40.0 + 6.0
+			var pb := UiKit.Btn.new(); pb.id = "list_prev"; pb.label = "< Earlier"; pb.rect = Rect2(90, ly, 160, 48); pb.enabled = list_scroll > 0; btns.append(pb)
+			var nb := UiKit.Btn.new(); nb.id = "list_next"; nb.label = "More >"; nb.rect = Rect2(260, ly, 160, 48); nb.enabled = list_scroll < func_ids.size() - lrows; btns.append(nb)
 		var res := _eval()
 		var mk := UiKit.Btn.new(); mk.id = "make"; mk.label = "Craft"; mk.enabled = res["ok"] and _has_mats(); mk.rect = Rect2(size.x - 360, size.y - 120, 230, 52); btns.append(mk)
 		var f: Dictionary = Invention.FUNCS[func_ids[sel_func]]
@@ -71,6 +90,9 @@ func _input(ev: InputEvent) -> void:
 
 func _press(id: String, dir: int) -> void:
 	if id == "close": closed.emit(); return
+	if id == "list_prev" or id == "list_next":
+		var step := maxi(_list_rows() - 1, 1)
+		list_scroll = clampi(list_scroll + (step if id == "list_next" else -step), 0, maxi(func_ids.size() - _list_rows(), 0)); _rebuild(); return
 	if id.begins_with("tab_"): tab = id.substr(4); _rebuild(); return
 	if id.begins_with("role_"):
 		var role := id.substr(5)
@@ -118,6 +140,10 @@ func _draw() -> void:
 
 ## Rows of the craft list: 38 px apart, packed tighter when there are more crafts than fit (24 of them used to run off the bottom of the screen).
 func _func_rect(i: int) -> Rect2:
+	if Touch.active:
+		var rows := _list_rows()
+		if i < list_scroll or i >= list_scroll + rows: return Rect2()          # scrolled out of view: no rectangle, so it cannot be hit
+		return Rect2(90, 130 + (i - list_scroll) * 40.0, 330, 36)
 	var pitch := minf(38.0, (size.y - 190.0) / maxf(float(func_ids.size()), 1.0))
 	return Rect2(90, 130 + i * pitch, 330, pitch - 4.0)
 
@@ -125,6 +151,7 @@ func _draw_craft(p: Critter) -> void:
 	UiKit.text_c(self, "Problems you could solve", Vector2(90, 122), 15, UiKit.INK)
 	for i in func_ids.size():
 		var r := _func_rect(i)
+		if r.size == Vector2.ZERO: continue
 		var f: Dictionary = Invention.FUNCS[func_ids[i]]
 		var known: bool = play.known.has(func_ids[i])
 		var can := true
@@ -137,14 +164,15 @@ func _draw_craft(p: Critter) -> void:
 	UiKit.text_c(self, "Assemble a %s" % Invention.FUNCS[fid]["verb"], Vector2(470, 160), 26, UiKit.INK)
 	draw_multiline_string(ThemeDB.fallback_font, Vector2(470, 186), CraftGlossary.what(fid), HORIZONTAL_ALIGNMENT_LEFT, 440.0, 13, -1, UiKit.RUST.darkened(0.1))
 	if CraftGlossary.needs(fid) != "": draw_multiline_string(ThemeDB.fallback_font, Vector2(470, 204), CraftGlossary.needs(fid) + ".", HORIZONTAL_ALIGNMENT_LEFT, 440.0, 12, -1, UiKit.INK.lightened(0.25))
-	UiKit.text_c(self, "Left-click a part to cycle materials (right-click: back).", Vector2(470, 228), 14, UiKit.INK.lightened(0.25), 440)
+	UiKit.text_c(self, Touch.say("Left-click a part to cycle materials (right-click: back)."), Vector2(470, 228), 14, UiKit.INK.lightened(0.25), 440)
 	var f2: Dictionary = Invention.FUNCS[fid]
 	var i := 0
 	for role in f2["roles"]:
 		var rw: Dictionary = f2["roles"][role]
 		var want := []
 		for pr in rw: want.append(("low " if rw[pr] < 0 else "") + pr)
-		UiKit.text_c(self, "wants: " + ", ".join(want), Vector2(780, 278 + i * 54), 13, UiKit.INK.lightened(0.3), 220)
+		if _narrow(): draw_multiline_string(ThemeDB.fallback_font, Vector2(780, 272 + i * 54), "wants: " + ", ".join(want), HORIZONTAL_ALIGNMENT_LEFT, size.x - 40.0 - 780.0 - 8.0, 12, 2, UiKit.INK.lightened(0.3))
+		else: UiKit.text_c(self, "wants: " + ", ".join(want), Vector2(780, 278 + i * 54), 13, UiKit.INK.lightened(0.3), 220)
 		if design.has(role):
 			var sc := Invention.score_role(rw, design[role])
 			draw_rect(Rect2(470, 296 + i * 54, 300 * sc, 6), Color(0.4, 0.65, 0.35) if sc > 0.55 else (Color(0.85, 0.6, 0.2) if sc > 0.35 else UiKit.RUST))
@@ -154,18 +182,34 @@ func _draw_craft(p: Critter) -> void:
 	UiKit.text_c(self, "Verdict: %.0f%%  —  %s" % [res["score"] * 100.0, "it will work" if res["ok"] else "not yet"], Vector2(470, y), 20, Color(0.2, 0.5, 0.3) if res["ok"] else UiKit.RUST)
 	for k in res["reasons"].size():
 		UiKit.text_c(self, "• " + res["reasons"][k], Vector2(470, y + 26 + k * 20), 14, UiKit.INK, 560)
-	# pack
+	# pack: a column at the right on wide screens; one line above the recipe on a phone (the recipe text runs under a right-hand column there)
+	var ms := _mats_for_picker()
+	if _narrow():
+		var line := "Pack %d/%d" % [p.inv_count(), p.carry_cap()]
+		if ms.is_empty(): line += ":  empty"
+		else:
+			var fnt := ThemeDB.fallback_font
+			var room := size.x - 470.0 - 70.0
+			line += ":  "
+			for k in ms.size():
+				var part := "%s ×%d%s" % [ms[k], p.inv[ms[k]], ", " if k < ms.size() - 1 else ""]
+				if fnt.get_string_size(line + part + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > room: line += "…"; break
+				line += part
+		UiKit.text_c(self, line, Vector2(470, 124), 14, UiKit.INK)
+		return
 	UiKit.text_c(self, "Pack (%d/%d)" % [p.inv_count(), p.carry_cap()], Vector2(size.x - 330, 150), 17, UiKit.INK)
 	var j := 0
-	var ms := _mats_for_picker()
 	for m in ms:
 		UiKit.text_c(self, "%s ×%d" % [m, p.inv[m]], Vector2(size.x - 330, 180 + j * 22), 15, UiKit.INK); j += 1
-	if ms.is_empty(): draw_multiline_string(ThemeDB.fallback_font, Vector2(size.x - 330, 180), "Empty. Hold G to gather from the land (or F to secrete, if your body can).", HORIZONTAL_ALIGNMENT_LEFT, 230.0, 14, -1, UiKit.INK.lightened(0.3))
+	if ms.is_empty(): draw_multiline_string(ThemeDB.fallback_font, Vector2(size.x - 330, 180), Touch.say("Empty. Hold G to gather from the land (or F to secrete, if your body can)."), HORIZONTAL_ALIGNMENT_LEFT, 230.0, 14, -1, UiKit.INK.lightened(0.3))
+
+## True when the window is too narrow to put the pack beside the recipe (phones at 16:9 are 1024 wide).
+func _narrow() -> bool: return size.x < 1180.0
 
 func _draw_items(p: Critter) -> void:
 	UiKit.text_c(self, "Heirlooms of your line", Vector2(90, 122), 15, UiKit.INK)
 	if play.items.is_empty():
-		UiKit.text_c(self, "Nothing crafted yet. Every object you make keeps its story —\nmakers, owners, battles. Legends are earned, never rolled.", Vector2(90, 170), 17, UiKit.INK.lightened(0.2)); return
+		draw_multiline_string(ThemeDB.fallback_font, Vector2(90, 170), "Nothing crafted yet. Every object you make keeps its story — makers, owners, battles. Legends are earned, never rolled.", HORIZONTAL_ALIGNMENT_LEFT, size.x - 180.0, 17, -1, UiKit.INK.lightened(0.2)); return
 	for i in play.items.size():
 		var it: Item = play.items[i]
 		var r := Rect2(90, 130 + i * 40, 330, 36)

@@ -93,7 +93,7 @@ func _draw() -> void:
 				draw_string(f, mr.position + Vector2(tx, 48), "%s %s%d%%" % [d[0], "+" if d[1] > 0 else "−", int(absf(d[1]) * 100)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 				tx += 118
 			draw_string(f, mr.position + Vector2(12, 66), Courtship.line(str(o.kind)), HORIZONTAL_ALIGNMENT_LEFT, 500, 11, INK.lightened(0.15))
-			draw_string(f, mr.position + Vector2(12, 84), "Z cycle · R pair · your young inherit a blend (+ your practice)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK.lightened(0.3))
+			draw_string(f, mr.position + Vector2(12, 84), ("Tap MATE to pair · your young inherit a blend (+ your practice)" if Touch.active else "Z cycle · R pair · your young inherit a blend (+ your practice)"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK.lightened(0.3))
 	# world clock + stats
 	var alive := 0
 	for s in play.sim.species: if s["extinct"] < 0: alive += 1
@@ -215,7 +215,9 @@ func _draw() -> void:
 		draw_string(f, Vector2(size.x - 250, size.y - 36), "P people   V diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not play.backdrop:
 		var tlabel := ("Time x%d" if Touch.active else "Time x%d   [ ] to change") % int(PlayScene.SPEEDS[play.speed_idx])
-		if Touch.active and play.touch != null and is_instance_valid(play.touch):
+		if Touch.active and (play.open_panel_id() != "" or not play.death_card.is_empty()):
+			pass          # a panel or the heir card covers the buttons: no label either
+		elif Touch.active and play.touch != null and is_instance_valid(play.touch):
 			var fc: Vector2 = play.touch.button_center("faster")          # phones: beside the + / - buttons, not on top of the action buttons
 			if fc.x >= 0.0: draw_string(f, Vector2(fc.x - 40.0 - 90.0, fc.y + 5.0), tlabel, HORIZONTAL_ALIGNMENT_RIGHT, 90.0, 13, Color(1, 1, 1, 0.9))
 		else:
@@ -229,11 +231,15 @@ func _draw() -> void:
 	_draw_tooltip(f)
 
 
+## On a phone the panel pad (< > UP DOWN 1-5 TAB OK CLOSE) sits along the bottom edge: keep panels clear of it.
+func _fit(r: Rect2) -> Rect2:
+	return UiKit.phone_fit(r, size)
+
 ## P: everything about your people on one page: age and progress, doctrines held and on offer, wonders held, and the race for each wonder.
 func _draw_people_panel(f: Font) -> void:
 	var sim: EcoSim = play.sim
 	var mine := Doctrine.players_civ(sim, play.player_sp)
-	var pr := Rect2(size.x * 0.5 - 380, 14, 760, size.y - 40)
+	var pr := _fit(Rect2(size.x * 0.5 - 380, 14, 760, size.y - 40))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
@@ -243,7 +249,7 @@ func _draw_people_panel(f: Font) -> void:
 		var rows: Array = Innovations.status(sim, play.player_sp) if play.player_sp >= 0 else []
 		var yy := 126.0
 		if rows.is_empty():
-			draw_string(f, pr.position + Vector2(24, yy), "Your body plan has no hard limits to evolve past: its minds are held back only by selection.", HORIZONTAL_ALIGNMENT_LEFT, 700, 13, INK.lightened(0.15))
+			draw_string(f, pr.position + Vector2(24, yy), "Your body plan has no hard limits to evolve past: its minds are held back only by selection.", HORIZONTAL_ALIGNMENT_LEFT, 700, 13, INK.lightened(0.15)); yy += 34.0          # (the next heading used to be drawn on this line)
 		else:
 			draw_string(f, pr.position + Vector2(24, yy), "Evolutionary routes open to your kind (they take generations of the right way of life)", HORIZONTAL_ALIGNMENT_LEFT, 712, 17, UiKit.RUST); yy += 26
 			for row in rows:
@@ -334,7 +340,7 @@ func _draw_people_panel(f: Font) -> void:
 func _draw_diplo_panel(f: Font) -> void:
 	var sim: EcoSim = play.sim
 	var mine := Doctrine.players_civ(sim, play.player_sp)
-	var pr := Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160)
+	var pr := _fit(Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
@@ -397,7 +403,7 @@ func _draw_diplo_panel(f: Font) -> void:
 func _draw_oracle(f: Font) -> void:
 	var sim: EcoSim = play.sim
 	var mine := Doctrine.players_civ(sim, play.player_sp)
-	var pr := Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160)
+	var pr := _fit(Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
@@ -450,7 +456,7 @@ func _draw_oracle(f: Font) -> void:
 ## B: your bloodline's traits against the founder's, and a breeding focus you can steer.
 func _draw_blood_panel(f: Font) -> void:
 	var p: Critter = play.player
-	var pr := Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160)
+	var pr := _fit(Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
@@ -462,6 +468,7 @@ func _draw_blood_panel(f: Font) -> void:
 	var focus_txt := "none" if play.breed_focus == "" else "%s (+%d%% pull per litter)" % [Lineage.FOCUS_NAMES[play.breed_focus], int(Lineage.FOCUS_STEP * 100)]
 	draw_string(f, pr.position + Vector2(24, 68), Touch.say("Breeding focus: %s   ·   up/down choose · Enter favour/clear · B close") % focus_txt, HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
 	var y := 100.0
+	var step := 22.0 if pr.size.y < 520.0 else 24.0          # a phone's panel is shorter: tighter rows so the notes below still fit
 	for i in rep.size():
 		var e: Dictionary = rep[i]
 		var sel := i == play.blood_sel
@@ -474,7 +481,7 @@ func _draw_blood_panel(f: Font) -> void:
 		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300.0 * float(e["now"]), 10)), Settings.good() if d >= 0.0 else Settings.bad())
 		draw_rect(Rect2(Vector2(bx + 300.0 * float(e["base"]) - 1.0, pr.position.y + y - 14), Vector2(2, 16)), INK)        # the founder's value
 		draw_string(f, Vector2(bx + 316.0, pr.position.y + y), ("%s%d%%" % ["+" if d >= 0.0 else "−", int(absf(d) * 100.0)]) if absf(d) >= 0.01 else "—", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, Settings.good() if d > 0.01 else (Settings.bad() if d < -0.01 else INK.lightened(0.4)))
-		y += 24.0
+		y += step
 	if play.blood_sel >= 0 and play.blood_sel < rep.size():      # what the selected trait does, in plain words
 		draw_string(f, pr.position + Vector2(24, y + 6), TraitGlossary.describe(str(rep[play.blood_sel]["trait"])), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.1))
 		y += 24.0
@@ -519,7 +526,7 @@ func _draw_death_card(f: Font) -> void:
 ## F1: every key in the game.
 func _draw_glossary(f: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.6))
-	var pr := Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80)
+	var pr := _fit(Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(0, 46), "Glossary", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 32, INK)
@@ -539,10 +546,11 @@ func _draw_glossary(f: Font) -> void:
 func _draw_help(f: Font) -> void:
 	if play.help_page == 1: _draw_glossary(f); return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.6))
-	var pr := Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80)
+	var pr := _fit(Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(0, 46), "Controls", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 32, INK)
+	if Touch.active: _draw_help_touch(f, pr); return
 	var cols := [
 		["Your animal", [["WASD / arrows", "move (mouse aims)"], ["Left mouse / %s" % Keys.label("strike"), "strike"], [Keys.label("dodge"), "dodge"], [Keys.label("ability"), "your body's special move"], [Keys.label("graze"), "graze, or eat a carcass"], [Keys.label("gather"), "gather materials"], ["%s / %s" % [Keys.label("craft"), Keys.label("items")], "invent and craft / items"], [Keys.label("secrete"), "secrete (if your body can)"], ["%s / %s" % [Keys.label("mate"), Keys.label("mate_next")], "mate / cycle mates"], ["%s / %s" % [Keys.label("trade"), Keys.label("search")], "trade with a people / search a ruin"]]],
 		["Your people", [[Keys.label("people"), "people: age, doctrines, wonders"], [Keys.label("diplomacy"), "diplomacy: pacts, alliances, spies"], [Keys.label("bloodline"), "bloodline: traits, breeding focus"], [Keys.label("journal"), "journal: your story and the world's"], ["1 2 3", "choose a doctrine (or an heir)"], ["Up / Down, Enter", "inside panels: choose / confirm"]]],
@@ -560,9 +568,28 @@ func _draw_help(f: Font) -> void:
 	draw_string(f, pr.position + Vector2(0, pr.size.y - 16), "%s to close  ·  Tab: glossary  ·  keys can be changed under Settings > Controls on the title screen" % Keys.label("help"), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
 
 
+## The help page on a phone: the on-screen buttons, not keyboard keys.
+func _draw_help_touch(f: Font, pr: Rect2) -> void:
+	var left := [["Drag left half", "move (a ring follows your thumb)"], ["STRIKE (hold)", "attack; it aims for you"], ["DODGE", "dash: untouchable for a moment"], ["SPECIAL", "your body's special move"],
+		["EAT (hold)", "graze, or eat a carcass"], ["GATHER (hold)", "collect materials from the land"], ["ACT", "appears when there is a use here"]]
+	var right := [["MATE", "pair with a nearby mate"], ["CRAFT", "invent tools from what you carry"], ["TRADE  SEARCH", "trade with a people; search a ruin"], ["LOG  FOLK  DIPLO", "journal; your people; diplomacy"],
+		["ORACLE  BLOOD", "race odds; bloodline traits"], ["+  -", "faster / slower world time"], ["HALL  MAP  SNAP", "hall of fame; minimap; photo"], ["II  ?", "pause; this help"]]
+	var colw := (pr.size.x - 60.0) * 0.5
+	for c in 2:
+		var items: Array = left if c == 0 else right
+		var x := pr.position.x + 30.0 + c * (colw + 0.0)
+		var y := pr.position.y + 84.0
+		draw_string(f, Vector2(x, y), "Your animal" if c == 0 else "Buttons at the top right", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.RUST); y += 26.0
+		for kv in items:
+			draw_string(f, Vector2(x, y), str(kv[0]), HORIZONTAL_ALIGNMENT_LEFT, 130.0, 13, INK)
+			draw_string(f, Vector2(x + 138.0, y), str(kv[1]), HORIZONTAL_ALIGNMENT_LEFT, colw - 146.0, 13, INK.lightened(0.2)); y += 22.0
+	var by := pr.end.y - 66.0
+	draw_string(f, Vector2(pr.position.x, by), "Back button: closes a screen, or pauses.   Home button: the game saves and pauses.", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 13, INK)
+	draw_string(f, Vector2(pr.position.x, by + 22.0), "TAB: glossary   ·   CLOSE: back to the game", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
+
 ## J: the story so far (your people's events and your own generations), or the wider world's big moments.
 func _draw_journal(f: Font) -> void:
-	var pr := Rect2(size.x * 0.5 - 400, 50, 800, size.y - 110)
+	var pr := _fit(Rect2(size.x * 0.5 - 400, 50, 800, size.y - 110))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)

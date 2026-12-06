@@ -93,3 +93,94 @@ func test_touch_buttons_never_overlap_and_stay_on_screen() -> void:
 			check(clash == "", "%dx%d lefty=%s: no two buttons overlap (%s)" % [int(v.x), int(v.y), str(lefty), clash])
 			tc.free()
 	Settings.lefty = false
+
+func test_craft_problem_list_is_a_scrollable_window_on_a_phone() -> void:
+	Touch.active = true
+	var c := CraftUI.new()
+	c.size = Vector2(1024, 576)
+	var rows := c._list_rows()
+	check(rows >= 6 and rows < c.func_ids.size(), "the phone list shows a window of rows (%d of %d)" % [rows, c.func_ids.size()])
+	var seen := {}
+	var bad := ""
+	var scroll := 0
+	for step in 12:
+		c.list_scroll = scroll
+		var shown := 0
+		for i in c.func_ids.size():
+			var r := c._func_rect(i)
+			if r.size == Vector2.ZERO: continue
+			shown += 1; seen[i] = true
+			if r.size.y < 36.0 or r.end.y > 576.0 - 60.0 or r.position.y < 120.0: bad = "row %d at %s" % [i, str(r)]
+		check(shown == rows, "scroll %d: %d rows are hittable (%d)" % [scroll, rows, shown])
+		scroll = mini(scroll + maxi(rows - 1, 1), c.func_ids.size() - rows)
+	check(bad == "", "every shown row is at least 36 px tall and clear of the buttons (%s)" % bad)
+	check(seen.size() == c.func_ids.size(), "stepping the window reaches all %d problems (%d)" % [c.func_ids.size(), seen.size()])
+	# the Earlier / More buttons move the window and clamp at both ends
+	c.list_scroll = 0; c.sel_func = 0
+	c._rebuild()
+	check(c.btns.any(func(b): return b.id == "list_next" and b.rect.size.y >= 48.0), "More > exists and is at least 48 px tall")
+	check(c.btns.any(func(b): return b.id == "list_prev" and not b.enabled), "< Earlier is disabled on the first page")
+	for k in 10: c._press("list_next", 1)
+	check(c.list_scroll == c.func_ids.size() - rows, "More > stops at the last page (%d)" % c.list_scroll)
+	check(c.btns.any(func(b): return b.id == "list_next" and not b.enabled), "More > is disabled on the last page")
+	for k in 10: c._press("list_prev", 1)
+	check(c.list_scroll == 0, "< Earlier stops at the first page")
+	# a selected row that is scrolled out is brought back into the window
+	c.sel_func = c.func_ids.size() - 1; c._show_selected(); c._rebuild()
+	check(c._func_rect(c.sel_func).size != Vector2.ZERO, "the selected problem is always visible")
+	# off a phone every row is shown at once
+	Touch.active = false
+	check(c._list_rows() == c.func_ids.size(), "with a mouse all %d rows are shown" % c.func_ids.size())
+	c.free()
+
+func test_phone_fit_keeps_panels_between_the_top_and_the_pause_button_row() -> void:
+	var r := Rect2(100, 100, 500, 500)
+	check(UiKit.phone_fit(r, Vector2(1024, 576)) == r, "off a phone the panel is untouched")
+	Touch.active = true
+	var f := UiKit.phone_fit(r, Vector2(1024, 576))
+	check(f.position.y <= 40.0 and f.end.y <= 576.0 - 70.0 and f.position.x == 100.0 and f.size.x == 500.0, "on a phone it spans from the top to the bottom margin (%s)" % str(f))
+	check(UiKit.phone_fit(Rect2(100, 20, 400, 100), Vector2(1280, 720)).position.y <= 20.0, "a panel that starts higher is not pushed down")
+	Touch.active = false
+
+func test_title_settings_panel_fits_every_phone_width() -> void:
+	for v in VIEWS:
+		var t := TitleScreen.new()
+		t.size = v
+		tree_root.add_child(t)
+		var lay: Dictionary = t._settings_layout()
+		var pr: Rect2 = lay["panel"]
+		check(Rect2(Vector2.ZERO, v).encloses(pr), "%dx%d: the settings panel is on screen" % [int(v.x), int(v.y)])
+		var inside := true
+		for r in lay["sliders"]: if not pr.encloses(r): inside = false
+		for p in lay["checks"]: if not pr.encloses(Rect2(p, Vector2(lay["check_w"], 20))): inside = false
+		check(inside, "%dx%d: every slider and tick box is inside the panel" % [int(v.x), int(v.y)])
+		var pitch_ok := true
+		for i in range(1, (lay["checks"] as Array).size()): if (lay["checks"][i] as Vector2).y - (lay["checks"][i - 1] as Vector2).y < 34.0: pitch_ok = false
+		check(pitch_ok, "%dx%d: tick boxes are at least 34 px apart" % [int(v.x), int(v.y)])
+		t.queue_free()
+
+func test_pause_menu_side_panels_fit_every_phone_width() -> void:
+	for v in VIEWS:
+		var pm := PauseMenu.new()
+		tree_root.add_child(pm)
+		pm.size = v
+		var tag := "%dx%d" % [int(v.x), int(v.y)]
+		pm.settings_open = true; pm._relayout()
+		var pr: Rect2 = pm._settings_panel()
+		check(Rect2(Vector2.ZERO, v).encloses(pr), "%s: the pause settings panel is on screen (%s)" % [tag, str(pr)])
+		var inside := true
+		for r in pm._slider_rects(): if not pr.encloses(r): inside = false
+		for p in pm._check_pos(): if not pr.encloses(Rect2(p, Vector2(300, 20))): inside = false
+		check(inside, "%s: every slider and tick box is inside the panel" % tag)
+		var clear := true
+		for b in pm.btns: if b.rect.end.x > pr.position.x - 2.0 or b.rect.position.x < 0.0 or b.rect.end.y > v.y: clear = false
+		check(clear, "%s: the menu buttons do not sit under the settings panel" % tag)
+		pm.settings_open = false; pm.saves_open = true; pm._build_slots(); pm._relayout()
+		var slots_ok := not pm.slot_btns.is_empty()
+		for sb in pm.slot_btns: if sb.rect.end.x > v.x or sb.rect.end.y > v.y or sb.rect.size.y < 48.0: slots_ok = false
+		var sp := Rect2(pm._px(), 195, 420, 250)
+		check(slots_ok and sp.end.x <= v.x, "%s: the save slots fit on screen" % tag)
+		var clear2 := true
+		for b in pm.btns: if b.rect.end.x > sp.position.x - 2.0: clear2 = false
+		check(clear2, "%s: the menu buttons do not sit under the slot panel" % tag)
+		pm.queue_free()

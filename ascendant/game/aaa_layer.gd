@@ -32,15 +32,17 @@ func _draw() -> void:
 	var f := ThemeDB.fallback_font
 	_draw_weather()
 	_draw_vignette()
-	if is_instance_valid(play.player) and play.death_card.is_empty():
+	var panel_open: bool = play.open_panel_id() != ""          # a full-screen panel covers the world: no markers, chips, minimap or spotlight on top of its text
+	if is_instance_valid(play.player) and play.death_card.is_empty() and not panel_open:
 		_draw_telegraphs()
 		_draw_markers()
 		_draw_status(f)
-		_draw_prompt(f)
+		if not get_tree().paused: _draw_prompt(f)
 		_draw_minimap()
-	_draw_toasts(f)
-	_draw_banners(f)
-	_draw_spotlight(f)
+	if not get_tree().paused:                                   # a toast or banner would freeze behind the pause menu
+		_draw_toasts(f)
+		_draw_banners(f)
+	if not panel_open and not get_tree().paused and play.death_card.is_empty(): _draw_spotlight(f)
 	if play.show_hall: _draw_hall(f)
 
 # ------------------------------------------------------------------ world events
@@ -134,7 +136,7 @@ func _draw_status(f: Font) -> void:
 
 # ------------------------------------------------------------------ context prompt
 func _draw_prompt(f: Font) -> void:
-	if _ctx.is_empty(): return
+	if _ctx.is_empty() or play.open_panel_id() != "": return          # a panel is open: the prompt would be drawn over its text
 	var txt := ("ACT: %s" % _ctx["label"]) if Touch.active else ("[%s] %s" % [Keys.label(str(_ctx["id"])), _ctx["label"]])
 	var sp := _w2s(play.player.position) + Vector2(0, -56)
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 20.0
@@ -207,7 +209,7 @@ func _draw_spotlight(f: Font) -> void:
 # ------------------------------------------------------------------ the Hall
 func _draw_hall(f: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.55))
-	var pr := Rect2(size.x * 0.5 - 380, 40, 760, size.y - 80)
+	var pr := UiKit.phone_fit(Rect2(size.x * 0.5 - 380, 40, 760, size.y - 80), size)
 	UiKit.panel(self, pr, 0.98)
 	var h: Hall = play.hall
 	var tw := 140.0
