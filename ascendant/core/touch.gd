@@ -15,6 +15,20 @@ static func reset() -> void:
 static func wanted() -> bool:
 	return DisplayServer.is_touchscreen_available() or "--touch" in OS.get_cmdline_user_args() or OS.has_feature("mobile")
 
+## Notch / camera cut-out / rounded-corner insets as (left, top, right, bottom) in view units (the stretched 576-high phone view). Pure: the window size and the OS safe area are in pixels.
+## Zero when the OS reports no cut-out; each inset is capped at a fifth of its side so a bogus report cannot squeeze the game away.
+static func insets_from(win: Vector2, sa: Rect2, view: Vector2) -> Vector4:
+	if win.x <= 0.0 or win.y <= 0.0 or sa.size.x <= 0.0 or sa.size.y <= 0.0 or view.x <= 0.0 or view.y <= 0.0: return Vector4.ZERO
+	var k := view.x / win.x
+	var v := Vector4(maxf(sa.position.x, 0.0), maxf(sa.position.y, 0.0), maxf(win.x - sa.end.x, 0.0), maxf(win.y - sa.end.y, 0.0)) * k
+	return Vector4(minf(v.x, view.x * 0.2), minf(v.y, view.y * 0.2), minf(v.z, view.x * 0.2), minf(v.w, view.y * 0.2))
+
+static var test_insets := Vector4.ZERO      # tests and screenshots: pretend the phone has this notch
+static func safe_insets(view: Vector2) -> Vector4:
+	if test_insets != Vector4.ZERO: return test_insets
+	if not OS.has_feature("mobile"): return Vector4.ZERO          # a desktop's "safe area" is its screen rectangle (a second monitor would read as a huge inset)
+	return insets_from(Vector2(DisplayServer.window_get_size()), DisplayServer.get_display_safe_area(), view)
+
 ## Automatic fallback ladder for phones (no way to read a crash log there): the boot remembers how far it got; if a launch never reached a stable title, the next one
 ## starts one level more careful. 0 normal, 1 no live backdrop world, 2 also no audio.
 const BOOT_FILE := "user://boot_level.cfg"

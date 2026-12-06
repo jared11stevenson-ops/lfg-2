@@ -148,7 +148,7 @@ func _draw_prompt(f: Font) -> void:
 func _draw_minimap() -> void:
 	if not play.show_minimap: return
 	var R := 140.0
-	var o := Vector2(14.0, 262.0)
+	var o := Vector2(14.0, 262.0) + (play.hud.position if play.hud != null else Vector2.ZERO)          # clear of a notch: the HUD is already inset by it
 	var c := o + Vector2(R, R) * 0.5
 	draw_rect(Rect2(o, Vector2(R, R)), Color(0.05, 0.07, 0.1, 0.72)); draw_rect(Rect2(o, Vector2(R, R)), GOLD, false, 1.5)
 	var span := 1800.0

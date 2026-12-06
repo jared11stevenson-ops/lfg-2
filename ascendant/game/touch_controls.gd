@@ -34,8 +34,9 @@ func _layout() -> void:
 	var s := _vs()
 	btns.clear()
 	var r := 56.0 * Settings.touch_scale
-	var bx := s.x - 150.0 - _safe().z
-	var by := s.y - 100.0 - _safe().w          # low enough that the cluster clears the three rows of tap buttons even on a 576 px tall phone view
+	var m := _safe()
+	var bx := s.x - 150.0 - (m.x if Settings.lefty else m.z)         # the hold cluster sits on the thumb's side (mirrored below), so it clears that side's notch
+	var by := s.y - 100.0 - m.w          # low enough that the cluster clears the three rows of tap buttons even on a 576 px tall phone view
 	# hold buttons, thumb-arc on the right
 	_add("strike", "STRIKE", Vector2(bx, by), r * 1.25, "hold")
 	_add("dodge", "DODGE", Vector2(bx - 135, by + 30), r * 0.85, "hold")
@@ -46,7 +47,6 @@ func _layout() -> void:
 	if Settings.lefty:
 		for b in btns: b["c"] = Vector2(s.x - b["c"].x, b["c"].y)
 	# tap buttons along the top right
-	var m := _safe()
 	var ids := [["mate", "MATE"], ["craft", "CRAFT"], ["trade", "TRADE"], ["search", "SEARCH"], ["help", "?"], ["pause", "II"]]
 	var x := s.x - 12.0 - m.z
 	for i in ids.size():
@@ -71,14 +71,9 @@ func _layout() -> void:
 	for i in 3: _add("pick%d" % i, str(i + 1), Vector2((s.x * 0.5 + 10.0 if Settings.lefty else s.x * 0.5 - 190.0) + i * 90.0, s.y - 70), 34.0, "tap")
 	queue_redraw()
 
-## Notch / rounded-corner insets in pixels: (left, top, right, bottom). Zero where the OS reports no cut-outs.
+## Notch / rounded-corner insets in view units: (left, top, right, bottom). Zero where the OS reports no cut-outs (see Touch.safe_insets).
 func _safe() -> Vector4:
-	if not is_inside_tree(): return Vector4.ZERO
-	var win := DisplayServer.window_get_size()
-	var sa := DisplayServer.get_display_safe_area()
-	if win.x <= 0 or sa.size.x <= 0: return Vector4.ZERO
-	var k := _vs().x / float(win.x)
-	return Vector4(maxf(sa.position.x, 0.0) * k, maxf(sa.position.y, 0.0) * k, maxf(win.x - sa.end.x, 0.0) * k, maxf(win.y - sa.end.y, 0.0) * k)
+	return Touch.safe_insets(_vs())
 
 func _panel_id() -> String:
 	if play == null or not is_instance_valid(play): return ""
@@ -129,14 +124,14 @@ func _hit(p: Vector2) -> int:
 func _panel_tap(p: Vector2) -> bool:
 	if _modal_open() or _panel_id() == "" or play == null or not is_instance_valid(play) or play.hud == null: return false
 	for tp in play.hud.panel_taps:
-		if (tp["rect"] as Rect2).has_point(p): return play.panel_tap(tp)
+		if (tp["rect"] as Rect2).has_point(p - play.hud.position): return play.panel_tap(tp)
 	return false
 
 ## A tap on the potential-mate panel shows the next candidate (a keyboard player presses Z). True when the tap was used.
 func _mate_tap(p: Vector2) -> bool:
 	if _modal_open() or _panel_id() != "" or play == null or not is_instance_valid(play) or play.hud == null or not play.death_card.is_empty(): return false
 	var r: Rect2 = play.hud.mate_rect
-	if r.size == Vector2.ZERO or not r.has_point(p): return false
+	if r.size == Vector2.ZERO or not r.has_point(p - play.hud.position): return false
 	play.do_action("mate_next")
 	return true
 

@@ -12,6 +12,16 @@ static func fit(c: Control) -> void:
 	apply.call()
 	c.get_viewport().size_changed.connect(apply)
 
+## Like fit, but on a phone the control's rectangle leaves the notch / rounded-corner insets free, so everything it draws stays on the visible part. Returns the callable that re-applies it.
+static func fit_safe(c: Control) -> Callable:
+	var apply := func():
+		var v := c.get_viewport_rect().size
+		var m := Touch.safe_insets(v) if Touch.active else Vector4.ZERO
+		c.position = Vector2(m.x, m.y); c.size = v - Vector2(m.x + m.z, m.y + m.w)
+	apply.call()
+	c.get_viewport().size_changed.connect(apply)
+	return apply
+
 static func panel(c: CanvasItem, r: Rect2, a: float = 0.95) -> void:
 	var sh := r; sh.position += Vector2(4, 6)
 	c.draw_rect(sh, Color(0, 0, 0, 0.3 * a))

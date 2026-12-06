@@ -7,12 +7,21 @@ const PARCH := Color(0.93, 0.87, 0.72, 0.92)
 const INK := Color(0.16, 0.12, 0.2)
 const GOLD := Color(0.78, 0.6, 0.22)
 
+var _fit_safe: Callable
+var _fit_touch := false
 func _ready() -> void:
-	UiKit.fit(self)
+	_fit_safe = UiKit.fit_safe(self)
+	_fit_touch = Touch.active
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _process(_dt: float) -> void:
+	if Touch.active != _fit_touch and _fit_safe.is_valid():       # the touch layer switched on after this node was built: take the notch insets now
+		_fit_touch = Touch.active; _fit_safe.call()
 	queue_redraw()
+
+## The darkening behind a full-screen panel covers the whole screen, including the strips this node leaves free for a notch.
+func _dim(a: float) -> void:
+	draw_rect(Rect2(-position, get_viewport_rect().size), Color(0.04, 0.03, 0.1, a))
 
 func _panel(r: Rect2, a: float = 1.0) -> void:
 	var sh := r; sh.position += Vector2(3, 4)
@@ -246,7 +255,7 @@ func _draw() -> void:
 			pass          # a panel or the heir card covers the buttons: no label either
 		elif Touch.active and play.touch != null and is_instance_valid(play.touch):
 			var fc: Vector2 = play.touch.button_center("faster")          # phones: beside the + / - buttons, not on top of the action buttons
-			if fc.x >= 0.0: draw_string(f, Vector2(fc.x - 40.0 - 90.0, fc.y + 5.0), tlabel, HORIZONTAL_ALIGNMENT_RIGHT, 90.0, 13, Color(1, 1, 1, 0.9))
+			if fc.x >= 0.0: draw_string(f, Vector2(fc.x - 40.0 - 90.0, fc.y + 5.0) - position, tlabel, HORIZONTAL_ALIGNMENT_RIGHT, 90.0, 13, Color(1, 1, 1, 0.9))
 		else:
 			draw_string(f, Vector2(size.x - 250, size.y - 54), tlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
@@ -273,7 +282,7 @@ func _draw_people_panel(f: Font) -> void:
 	var sim: EcoSim = play.sim
 	var mine := Doctrine.players_civ(sim, play.player_sp)
 	var pr := _fit(Rect2(size.x * 0.5 - 380, 14, 760, size.y - 40))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	_dim(0.45)
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	if mine.is_empty():
@@ -379,7 +388,7 @@ func _draw_diplo_panel(f: Font) -> void:
 	var sim: EcoSim = play.sim
 	var mine := Doctrine.players_civ(sim, play.player_sp)
 	var pr := _fit(Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	_dim(0.45)
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	if mine.is_empty():
@@ -447,7 +456,7 @@ func _draw_oracle(f: Font) -> void:
 	var sim: EcoSim = play.sim
 	var mine := Doctrine.players_civ(sim, play.player_sp)
 	var pr := _fit(Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	_dim(0.45)
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(24, 44), "The Oracle (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
@@ -500,7 +509,7 @@ func _draw_oracle(f: Font) -> void:
 func _draw_blood_panel(f: Font) -> void:
 	var p: Critter = play.player
 	var pr := _fit(Rect2(size.x * 0.5 - 380, 60, 760, size.y - 160))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	_dim(0.45)
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	if not is_instance_valid(p) or play.lineage_base.is_empty():
@@ -540,7 +549,7 @@ func _draw_blood_panel(f: Font) -> void:
 ## The death scene: how you died, and who takes up the line.
 func _draw_death_card(f: Font) -> void:
 	var dc: Dictionary = play.death_card
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.55))
+	_dim(0.55)
 	var rows: Array = dc["heirs"]
 	var pr := Rect2(size.x * 0.5 - 330, size.y * 0.5 - 190, 660, 380)
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
@@ -568,7 +577,7 @@ func _draw_death_card(f: Font) -> void:
 
 ## F1: every key in the game.
 func _draw_glossary(f: Font) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.6))
+	_dim(0.6)
 	var pr := _fit(Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
@@ -588,7 +597,7 @@ func _draw_glossary(f: Font) -> void:
 
 func _draw_help(f: Font) -> void:
 	if play.help_page == 1: _draw_glossary(f); return
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.6))
+	_dim(0.6)
 	var pr := _fit(Rect2(size.x * 0.5 - 400, 40, 800, size.y - 80))
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
@@ -633,7 +642,7 @@ func _draw_help_touch(f: Font, pr: Rect2) -> void:
 ## J: the story so far (your people's events and your own generations), or the wider world's big moments.
 func _draw_journal(f: Font) -> void:
 	var pr := _fit(Rect2(size.x * 0.5 - 400, 50, 800, size.y - 110))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.45))
+	_dim(0.45)
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(24, 44), "Journal", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, INK)
