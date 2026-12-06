@@ -79,9 +79,7 @@ func _safe() -> Vector4:
 
 func _panel_id() -> String:
 	if play == null or not is_instance_valid(play): return ""
-	for pr in [["show_hall", "hall"], ["show_journal", "journal"], ["show_diplo", "diplomacy"], ["show_blood", "bloodline"], ["show_people", "people"], ["show_oracle", "oracle"], ["show_help", "help"]]:
-		if play.get(pr[0]): return pr[1]
-	return ""
+	return play.open_panel_id()
 
 ## Screen position of a control for the tutorial spotlight, or (-1,-1).
 func button_center(id: String) -> Vector2:

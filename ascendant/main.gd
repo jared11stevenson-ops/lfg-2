@@ -45,6 +45,7 @@ func _ready() -> void:
 	var sf := FileAccess.open(SENTINEL, FileAccess.WRITE)
 	if sf != null: sf.store_string(str(Time.get_unix_time_from_system())); sf.close()
 	_log("---- start, Godot %s, %s, %s" % [Engine.get_version_info()["string"], RenderingServer.get_video_adapter_name(), OS.get_name()])
+	if is_inside_tree(): get_tree().quit_on_go_back = false          # Android Back / back swipe: _go_back() steps out of a screen instead of closing the game
 	Settings.load_all(); Settings.apply()
 	if not Touch.wanted() and is_inside_tree(): get_viewport().msaa_2d = Viewport.MSAA_2X
 	if Touch.wanted() and is_inside_tree(): get_window().content_scale_size = PHONE_VIEW       # everything 1.25x bigger on a phone screen
@@ -212,16 +213,56 @@ func _input(ev: InputEvent) -> void:
 
 ## Phones: the home button, a call or a swipe-away pauses the app and may kill it. Save and pause the game then, and drop the crash flag (a kill while away is not a crash);
 ## put the flag back when the app returns.
+## A touch device, or the touch layer forced on (tests, --touch): losing window focus then means the player left the app.
+func _phone_like() -> bool:
+	return Touch.active or Touch.wanted()
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and Touch.wanted():
+	if what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _phone_like()):
 		if FileAccess.file_exists(SENTINEL): DirAccess.remove_absolute(ProjectSettings.globalize_path(SENTINEL))
 		_log("app paused")
 		if play != null and title == null and is_instance_valid(play) and not paused and end_ui == null:
 			SaveGame.write("autosave", play); _toggle_pause()
-	elif what == NOTIFICATION_APPLICATION_RESUMED:
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or (what == NOTIFICATION_WM_WINDOW_FOCUS_IN and _phone_like()):
+		# focus can come back without a full resume (the notification shade was pulled down and closed): the flag must be back either way, or a later crash would go unnoticed
 		var sf := FileAccess.open(SENTINEL, FileAccess.WRITE)
 		if sf != null: sf.store_string(str(Time.get_unix_time_from_system())); sf.close()
-		_log("app resumed")
+		_log("app resumed" if what == NOTIFICATION_APPLICATION_RESUMED else "focus back")
+
+var back_last := -10.0       # time of the last Back request (a phone can send it twice for one press)
+var back_exit_t := -10.0     # time of the last "press back again to exit" hint on the title
+## Phone Back button / back swipe (rules in core/back_nav.gd): steps out of what is open; only the title screen can leave the game, with a second press.
+func _go_back() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - back_last < 0.3: return
+	back_last = now
+	var has_title := title != null and is_instance_valid(title)
+	var has_play := play != null and is_instance_valid(play)
+	var act := BackNav.decide({
+		"end": end_ui != null, "title": has_title, "title_mode": title.mode if has_title else "", "play": has_play,
+		"death": has_play and not play.death_card.is_empty(), "paused": paused,
+		"panel": play.open_panel_id() if has_play else "", "since_last": now - back_exit_t})
+	_log("back: " + act)
+	match act:
+		"title_back": title.go_back()
+		"exit_hint": back_exit_t = now; _back_hint()
+		"exit": get_tree().quit()
+		"resume": _toggle_pause()
+		"close_panel": play.do_action(play.open_panel_id())
+		"escape":
+			var e := InputEventKey.new(); e.keycode = KEY_ESCAPE; e.pressed = true
+			Input.parse_input_event(e)          # the same path as the on-screen pause button
+
+func _back_hint() -> void:
+	if layer == null: return
+	var l := Label.new(); l.text = "Press back again to exit"; l.add_theme_font_size_override("font_size", 18)
+	l.add_theme_color_override("font_color", Color(1, 0.95, 0.8)); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9)); l.add_theme_constant_override("outline_size", 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size = Vector2(500, 30); l.position = Vector2((get_viewport().get_visible_rect().size.x - 500.0) * 0.5, get_viewport().get_visible_rect().size.y - 70.0)
+	layer.add_child(l)
+	var tw := l.create_tween(); tw.tween_interval(BackNav.EXIT_WINDOW - 0.5); tw.tween_property(l, "modulate:a", 0.0, 0.5); tw.tween_callback(l.queue_free)
 
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE and play and not title: _toggle_pause()

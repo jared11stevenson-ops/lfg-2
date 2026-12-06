@@ -60,4 +60,12 @@ func test_phone_pause_drops_the_crash_flag_and_resume_restores_it() -> void:
 	check(not FileAccess.file_exists(FLAG), "app paused (home button): a kill now is not counted as a crash")
 	m._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	check(FileAccess.file_exists(FLAG), "app resumed: flag back")
+	# focus lost and regained without a full pause (the notification shade): the flag must come back too, or a later crash goes unnoticed
+	var was_active: bool = Touch.active
+	Touch.active = true
+	m._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	check(not FileAccess.file_exists(FLAG), "focus lost: flag dropped")
+	m._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	check(FileAccess.file_exists(FLAG), "focus back: flag restored without a full resume")
+	Touch.active = was_active
 	m._exit_tree(); m.free()

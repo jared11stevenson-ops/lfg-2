@@ -150,6 +150,13 @@ func _input(ev: InputEvent) -> void:
 		elif ev.unicode >= 48 and ev.unicode <= 57 and seed_text.length() < 9: seed_text += char(ev.unicode)
 		elif ev.keycode == KEY_ENTER: typing = false
 
+## The phone's Back button: step back one screen. False on the main title screen and while a world is being made (nothing to step back to).
+func go_back() -> bool:
+	if mode == "title" or mode == "generating": return false
+	if mode == "controls" and rebind != "": rebind = ""; return true
+	_press("back" if btns.any(func(b): return b.id == "back") else "settings")
+	return true
+
 func _press(id: String) -> void:
 	if id.begins_with("load:"): start_continue.emit(id.substr(5)); return
 	if id.begins_with("del:"): SaveGame.delete(id.substr(4)); save_info = SaveGame.summary("autosave"); _build_load(); return

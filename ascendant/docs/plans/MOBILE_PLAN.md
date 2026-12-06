@@ -17,6 +17,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (6 Dec): end screen buttons audited (340x52 px, fine for thumbs); title, pause, craft audited earlier.
 - DONE (6 Dec): phone diagnostics app (diag/, release/ASCENDANT-diag.apk) for the unreproduced crash; see HANDOVER.md.
 - DONE (5 Dec, tested only on the Linux build with --touch): the boot ladder steps down one level after 3 stable launches in a row (Touch.mark_stable). Full effects (safe mode off) are still a manual choice.
+- DONE (6 Dec, 06:47 run, Linux-tested only): Android Back button / back swipe steps out of the open screen instead of closing the app (core/back_nav.gd, main.gd `_go_back`); crash flag restored on focus-in. See HANDOVER.md.
 - Crash cause: needs the owner's on-screen report.
 
 ## Verified on the Linux build (5 Dec, not a phone)

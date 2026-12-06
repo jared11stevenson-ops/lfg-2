@@ -614,6 +614,12 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	do_action(act)
 
 ## One place for every action the player can trigger, whether by key or gamepad button.
+## Id of the full-screen panel that is open (hall, journal, ...), or "": the do_action id that closes it.
+func open_panel_id() -> String:
+	for pr in [["show_hall", "hall"], ["show_journal", "journal"], ["show_diplo", "diplomacy"], ["show_blood", "bloodline"], ["show_people", "people"], ["show_oracle", "oracle"], ["show_help", "help"]]:
+		if get(pr[0]): return pr[1]
+	return ""
+
 func do_action(act: String) -> void:
 	match act:
 		"help": show_help = not show_help; help_page = 0
