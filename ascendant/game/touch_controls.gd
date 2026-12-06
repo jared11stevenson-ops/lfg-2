@@ -67,7 +67,8 @@ func _layout() -> void:
 	for i in pad.size():
 		_add(pad[i][0], pad[i][1], Vector2(s.x * 0.5 - 366 + i * 66, s.y - 40 - m.w), 31.0, "tap")
 	# doctrine / death-card choices
-	for i in 3: _add("pick%d" % i, str(i + 1), Vector2(s.x * 0.5 - 90 + i * 90, s.y - 70), 34.0, "tap")
+	# (left of ACT, which sits right of centre; mirrored for the left-handed layout so the two never overlap)
+	for i in 3: _add("pick%d" % i, str(i + 1), Vector2((s.x * 0.5 + 10.0 if Settings.lefty else s.x * 0.5 - 190.0) + i * 90.0, s.y - 70), 34.0, "tap")
 	queue_redraw()
 
 ## Notch / rounded-corner insets in pixels: (left, top, right, bottom). Zero where the OS reports no cut-outs.
@@ -124,10 +125,19 @@ func _hit(p: Vector2) -> int:
 		if p.distance_to(b["c"]) <= float(b["r"]) + 10.0: return i
 	return -1
 
+## A tap on the potential-mate panel shows the next candidate (a keyboard player presses Z). True when the tap was used.
+func _mate_tap(p: Vector2) -> bool:
+	if _modal_open() or _panel_id() != "" or play == null or not is_instance_valid(play) or play.hud == null or not play.death_card.is_empty(): return false
+	var r: Rect2 = play.hud.mate_rect
+	if r.size == Vector2.ZERO or not r.has_point(p): return false
+	play.do_action("mate_next")
+	return true
+
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		var p: Vector2 = ev.position
 		if ev.pressed:
+			if _hit(p) < 0 and _mate_tap(p): return
 			var i := _hit(p)
 			if i >= 0:
 				var b: Dictionary = btns[i]

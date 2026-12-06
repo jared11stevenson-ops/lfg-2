@@ -74,6 +74,8 @@ var show_journal := false       # J
 var show_oracle := false        # O
 var journal: Array = []         # [{tick, text, scope}] scope: me / world / life
 var journal_scroll := 0
+var people_scroll := 0          # the people panel's body is taller than a phone screen: pixels scrolled (the HUD sets people_max each frame)
+var people_max := 0
 var journal_scope := "me"
 var show_help := false          # F1
 var umwelt: Umwelt
@@ -605,6 +607,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if show_help and ev.keycode == KEY_TAB:
 		help_page = 1 - help_page; return
 	if show_journal and _journal_key(ev.keycode): return
+	if show_people and _people_key(ev.keycode): return
 	if show_blood and _blood_key(ev.keycode): return
 	var act := Keys.action_for(ev.keycode)
 	match ev.keycode:
@@ -634,7 +637,7 @@ func do_action(act: String) -> void:
 		"search": note_action("ruin"); search_ruin(player)
 		"mate": note_action("mate"); try_mate(player)
 		"observer": observer = not observer
-		"people": show_people = not show_people; show_oracle = false; show_diplo = false; show_blood = false; show_journal = false; note_action("people")
+		"people": show_people = not show_people; people_scroll = 0; show_oracle = false; show_diplo = false; show_blood = false; show_journal = false; note_action("people")
 		"faster": change_speed(1)
 		"slower": change_speed(-1)
 		"craft": note_action("craft"); _toggle_craft("craft")
@@ -1015,6 +1018,15 @@ func _blood_key(code: int) -> bool:
 			return true
 	return false
 
+
+## People panel keys: Up/Down/PageUp/PageDown scroll the body when it is taller than the panel (phones). Returns true if used.
+func _people_key(code: int) -> bool:
+	match code:
+		KEY_UP: people_scroll = maxi(people_scroll - 40, 0); return true
+		KEY_DOWN: people_scroll = mini(people_scroll + 40, people_max); return true
+		KEY_PAGEUP: people_scroll = maxi(people_scroll - 160, 0); return true
+		KEY_PAGEDOWN: people_scroll = mini(people_scroll + 160, people_max); return true
+	return false
 
 ## Journal keys: Up/Down/PageUp/PageDown scroll, Left/Right switch between your people's story and the world's. Returns true if used.
 func _journal_key(code: int) -> bool:

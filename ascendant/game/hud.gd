@@ -47,7 +47,17 @@ func _draw_tooltip(f: Font) -> void:
 	draw_rect(r, Color(0.08, 0.06, 0.12, 0.94)); draw_rect(r, GOLD, false, 1.5)
 	draw_multiline_string(f, r.position + Vector2(10, 20), txt, HORIZONTAL_ALIGNMENT_LEFT, w - 20.0, 12, -1, Color(0.97, 0.93, 0.82))
 
+## The potential-mate panel: centred on a desktop; on a phone it starts after the stats panel and ends before the clock panel (a 16:9 phone view is only 1024 wide).
+static func mate_panel_rect(view_w: float) -> Rect2:
+	var mx := maxf(view_w * 0.5 - 260, 410.0 if Touch.active else 0.0)
+	if Touch.active and view_w < 1200.0: mx = 326.0
+	return Rect2(mx, 14, minf(520.0, view_w - 260.0 - mx) if Touch.active else 520.0, 92)
+
+## Phones: where the potential-mate panel is this frame (Rect2() when it is not shown or there is only one candidate); a tap on it shows the next candidate.
+var mate_rect := Rect2()
+
 func _draw() -> void:
+	mate_rect = Rect2()
 	if play == null or play.sim == null or play.backdrop or play.photo_hide: return
 	_tips.clear()
 	var f := ThemeDB.fallback_font
@@ -80,10 +90,9 @@ func _draw() -> void:
 		var cands := play.mate_candidates(p)
 		if not cands.is_empty():
 			var o: Critter = cands[play.mate_pick % cands.size()]
-			var mx := maxf(size.x * 0.5 - 260, 410.0 if Touch.active else 0.0)
-			if Touch.active and size.x < 1200.0: mx = 326.0          # a 16:9 phone view is only 1024 wide: start right after the stats panel
-			var mr := Rect2(mx, 14, minf(520.0, size.x - 260.0 - mx) if Touch.active else 520.0, 92)       # ends before the clock panel
+			var mr := mate_panel_rect(size.x)
 			_tip(mr, "mate_box")
+			if Touch.active and cands.size() > 1 and play.death_card.is_empty(): mate_rect = mr
 			_panel(mr, 0.92)
 			draw_string(f, mr.position + Vector2(12, 24), "Potential mate %d/%d — %s" % [play.mate_pick % cands.size() + 1, cands.size(), o.display_name()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
 			var tr2 := play.mate_traits(p, o)
@@ -93,7 +102,7 @@ func _draw() -> void:
 				draw_string(f, mr.position + Vector2(tx, 48), "%s %s%d%%" % [d[0], "+" if d[1] > 0 else "−", int(absf(d[1]) * 100)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 				tx += 118
 			draw_string(f, mr.position + Vector2(12, 66), Courtship.line(str(o.kind)), HORIZONTAL_ALIGNMENT_LEFT, 500, 11, INK.lightened(0.15))
-			draw_string(f, mr.position + Vector2(12, 84), ("Tap MATE to pair · your young inherit a blend (+ your practice)" if Touch.active else "Z cycle · R pair · your young inherit a blend (+ your practice)"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK.lightened(0.3))
+			draw_string(f, mr.position + Vector2(12, 84), (("Tap here for the next mate · tap MATE to pair" if cands.size() > 1 else "Tap MATE to pair · your young inherit a blend (+ your practice)") if Touch.active else "Z cycle · R pair · your young inherit a blend (+ your practice)"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK.lightened(0.3))
 	# world clock + stats
 	var alive := 0
 	for s in play.sim.species: if s["extinct"] < 0: alive += 1
@@ -120,7 +129,7 @@ func _draw() -> void:
 		lines2.append(Civ.orbit_blocker_text(sim, mine)); lines2_ids.append("people_orbit")
 		var off: Array = mine.get("offer", [])
 		if not off.is_empty():
-			lines2.append("Doctrine choice waiting: keys 1-3"); lines2_ids.append("people_doctrine_wait")
+			lines2.append("Choose a doctrine: tap 1, 2 or 3" if Touch.active else "Doctrine choice waiting: keys 1-3"); lines2_ids.append("people_doctrine_wait")
 		var held: Array = mine.get("doctrines", [])
 		if not held.is_empty(): lines2.append("Doctrines: " + ", ".join(held.map(func(i): return Doctrine.POOL[i]["name"]))); lines2_ids.append("people_doctrines")
 	if sim.hegemon >= 0:
@@ -131,8 +140,15 @@ func _draw() -> void:
 		lines2.append("First to orbit: %s (year %d)" % [fz["name"], int(fz["orbit_t"]) / 4]); lines2_ids.append("first_orbit")
 	if sim.transcended_first >= 0:
 		lines2.append("First to transcend: %s" % sim.civs[sim.transcended_first]["name"]); lines2_ids.append("first_transcend")
+	if Touch.active:
+		# phones: the box under the clock sat beneath the TRADE / CRAFT / MATE / DIPLO / FOLK / LOG buttons and could not be read. Keep the two lines that matter and put them in the free space under the minimap.
+		var keep_ids := ["people_age", "people_doctrine_wait", "ruler", "first_orbit", "first_transcend"]
+		var l3: Array = []; var i3: Array = []
+		for i in lines2.size():
+			if lines2_ids[i] in keep_ids and l3.size() < 2: l3.append(lines2[i]); i3.append(lines2_ids[i])
+		lines2 = l3; lines2_ids = i3
 	if lines2.size() > 0:
-		var cr2 := Rect2(size.x - 250, 92, 236, 14 + lines2.size() * 17)
+		var cr2 := Rect2(14, 408, 236, 14 + lines2.size() * 17) if Touch.active else Rect2(size.x - 250, 92, 236, 14 + lines2.size() * 17)
 		_panel(cr2, 0.85)
 		for i in lines2.size(): _tip(Rect2(cr2.position.x, cr2.position.y + 12 + i * 17, cr2.size.x, 17), lines2_ids[i])
 		for i in lines2.size():
@@ -164,12 +180,20 @@ func _draw() -> void:
 	# captions for sound cues (accessibility): a short line per cue, fading out
 	if Settings.captions and not play.captions.is_empty():
 		var cy := 98.0
+		var shown := 0
 		for cap in play.captions:
+			if Touch.active and shown >= 2: break          # phones: two lines at most, in the gap between the stats panel and the top buttons
+			shown += 1
 			var a := clampf(float(cap["t"]) / 0.6, 0.0, 1.0)
-			var tw := f.get_string_size(str(cap["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 28.0
-			var crr := Rect2(size.x * 0.5 - tw * 0.5, cy, tw, 26)
+			var cfs := 12 if Touch.active else 14
+			var tw := f.get_string_size(str(cap["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x + 28.0
+			var cx0 := size.x * 0.5 - tw * 0.5
+			if Touch.active:
+				cy = maxf(cy, 110.0)                         # below the mate panel
+				cx0 = maxf(322.0, minf(cx0, 556.0 - tw))     # right of the stats panel, left of the II / ? buttons
+			var crr := Rect2(cx0, cy, tw, 26)
 			draw_rect(crr, Color(0.05, 0.04, 0.12, 0.72 * a))
-			draw_string(f, crr.position + Vector2(14, 18), str(cap["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, a))
+			draw_string(f, crr.position + Vector2(14, 18), str(cap["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color(1, 1, 1, a))
 			cy += 30.0
 	# teaching hint
 	if play.current_hint != "" and is_instance_valid(p) and not get_tree().paused:
@@ -236,6 +260,12 @@ func _fit(r: Rect2) -> Rect2:
 	return UiKit.phone_fit(r, size)
 
 ## P: everything about your people on one page: age and progress, doctrines held and on offer, wonders held, and the race for each wonder.
+## One line of the people panel's scrolling body: drawn only while it is inside the panel (below the fixed heading, above the footer), shifted up by the scroll.
+func _pp(f: Font, pr: Rect2, x: float, y: float, text: String, align: int, w: float, fs: int, col: Color) -> void:
+	var yy := y - float(play.people_scroll)
+	if yy < 126.0 or yy > pr.size.y - 30.0: return
+	draw_string(f, pr.position + Vector2(x, yy), text, align, w, fs, col)
+
 func _draw_people_panel(f: Font) -> void:
 	var sim: EcoSim = play.sim
 	var mine := Doctrine.players_civ(sim, play.player_sp)
@@ -288,36 +318,36 @@ func _draw_people_panel(f: Font) -> void:
 	draw_string(f, pr.position + Vector2(24, 112), Civ.orbit_blocker_text(sim, mine), HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST)
 	# doctrines
 	var y := 140.0
-	draw_string(f, pr.position + Vector2(24, y), "Doctrines", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
+	_pp(f, pr, 24, y, "Doctrines", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
 	var off: Array = mine.get("offer", [])
 	if not off.is_empty():
 		for i in off.size():
 			var d: Dictionary = Doctrine.POOL[off[i]]
-			_tip(Rect2(pr.position + Vector2(20, y - 15), Vector2(720, 19)), "p_doctrine_offer")
-			draw_string(f, pr.position + Vector2(24, y), "[%d] %s%s: %s" % [i + 1, "★ " if d.has("arch") else "", d["name"], d["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, Settings.good()); y += 19
+			_tip(Rect2(pr.position + Vector2(20, y - 15 - float(play.people_scroll)), Vector2(720, 19)), "p_doctrine_offer")
+			_pp(f, pr, 24, y, "[%d] %s%s: %s" % [i + 1, "★ " if d.has("arch") else "", d["name"], d["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, Settings.good()); y += 19
 	for id in mine.get("doctrines", []):
 		var d2: Dictionary = Doctrine.POOL[id]
-		_tip(Rect2(pr.position + Vector2(20, y - 15), Vector2(720, 19)), "p_doctrine_held")
-		draw_string(f, pr.position + Vector2(24, y), "• %s%s: %s" % ["★ " if d2.has("arch") else "", d2["name"], d2["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
+		_tip(Rect2(pr.position + Vector2(20, y - 15 - float(play.people_scroll)), Vector2(720, 19)), "p_doctrine_held")
+		_pp(f, pr, 24, y, "• %s%s: %s" % ["★ " if d2.has("arch") else "", d2["name"], d2["text"]], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 19
 	if off.is_empty() and (mine.get("doctrines", []) as Array).is_empty():
-		draw_string(f, pr.position + Vector2(24, y), "None yet: a choice of three is offered at every new age.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
+		_pp(f, pr, 24, y, "None yet: a choice of three is offered at every new age.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
 	# cultural norms (experimental memetics)
 	y += 8
-	draw_string(f, pr.position + Vector2(24, y), "Cultural norms (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
+	_pp(f, pr, 24, y, "Cultural norms (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
 	var mm: Array = mine.get("memes", [])
-	if mm.is_empty(): draw_string(f, pr.position + Vector2(24, y), "None yet: norms arise, mutate and spread from neighbours.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
+	if mm.is_empty(): _pp(f, pr, 24, y, "None yet: norms arise, mutate and spread from neighbours.", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.3)); y += 19
 	else:
 		for id in mm:
 			var mi: Dictionary = Memes.POOL[Memes.index_of(id)]
 			var fx := []
 			for k in mi["fx"]: var xv: float = float(mi["fx"][k]); fx.append("%s %+d%%" % [k, int(round(xv * (Memes.GAIN_SCALE if xv > 0.0 else 1.0) * 100.0))])
-			_tip(Rect2(pr.position + Vector2(20, y - 15), Vector2(720, 19)), "p_norm")
-			draw_string(f, pr.position + Vector2(24, y), "• %s: %s" % [mi["name"], ", ".join(fx)], HORIZONTAL_ALIGNMENT_LEFT, 380, 13, INK)
-			draw_string(f, pr.position + Vector2(410, y), Memes.why(mine, id), HORIZONTAL_ALIGNMENT_LEFT, 330, 12, INK.lightened(0.3)); y += 16
-			if Memes.GENES.has(id): draw_string(f, pr.position + Vector2(40, y), "breeds toward: " + Memes.pressure_text(id), HORIZONTAL_ALIGNMENT_LEFT, 600, 11, INK.lightened(0.4)); y += 15
+			_tip(Rect2(pr.position + Vector2(20, y - 15 - float(play.people_scroll)), Vector2(720, 19)), "p_norm")
+			_pp(f, pr, 24, y, "• %s: %s" % [mi["name"], ", ".join(fx)], HORIZONTAL_ALIGNMENT_LEFT, 380, 13, INK)
+			_pp(f, pr, 410, y, Memes.why(mine, id), HORIZONTAL_ALIGNMENT_LEFT, 330, 12, INK.lightened(0.3)); y += 16
+			if Memes.GENES.has(id): _pp(f, pr, 40, y, "breeds toward: " + Memes.pressure_text(id), HORIZONTAL_ALIGNMENT_LEFT, 600, 11, INK.lightened(0.4)); y += 15
 	# wonder race
 	y += 8
-	draw_string(f, pr.position + Vector2(24, y), "The race for wonders", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
+	_pp(f, pr, 24, y, "The race for wonders", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.RUST); y += 22
 	var goal: String = mine.get("wonder_goal", "")
 	for id in Wonders.CATALOG:
 		var w: Dictionary = Wonders.CATALOG[id]
@@ -330,10 +360,15 @@ func _draw_people_panel(f: Font) -> void:
 		elif not mine["know"].has(w["fn"]): status = "needs the %s craft" % str(w["fn"]).replace("_", " ")
 		elif era < int(w["era"]): status = "opens in the %s age" % Civ.ERA_NAMES[int(w["era"])]
 		else: status = "available"
-		draw_string(f, pr.position + Vector2(24, y), "%s  (%s)" % [w["name"], ", ".join((w["bonus"] as Dictionary).keys().map(func(k): return "+%s %s" % [str(w["bonus"][k]), k]))], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, col)
-		draw_string(f, pr.position + Vector2(520, y), status, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, col)
+		_pp(f, pr, 24, y, "%s  (%s)" % [w["name"], ", ".join((w["bonus"] as Dictionary).keys().map(func(k): return "+%s %s" % [str(w["bonus"][k]), k]))], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, col)
+		_pp(f, pr, 520, y, status, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, col)
 		y += 17
-	draw_string(f, pr.position + Vector2(24, pr.size.y - 14), "P close", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.3))
+	play.people_max = maxi(int(y - (pr.size.y - 34.0)), 0)
+	play.people_scroll = clampi(play.people_scroll, 0, play.people_max)
+	var foot := "P close"
+	if Touch.active: foot = "UP / DOWN scroll  ·  CLOSE: back to the game" if play.people_max > 0 else "CLOSE: back to the game"
+	elif play.people_max > 0: foot = "Up / Down scroll  ·  P close"
+	draw_string(f, pr.position + Vector2(24, pr.size.y - 14), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.3))
 
 
 ## V: the peoples you have met, how they feel about you, and five things you can do about it.

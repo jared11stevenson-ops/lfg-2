@@ -184,3 +184,23 @@ func test_pause_menu_side_panels_fit_every_phone_width() -> void:
 		for b in pm.btns: if b.rect.end.x > sp.position.x - 2.0: clear2 = false
 		check(clear2, "%s: the menu buttons do not sit under the slot panel" % tag)
 		pm.queue_free()
+
+func test_choice_buttons_clear_the_action_cluster_on_every_phone_size() -> void:
+	for lefty in [false, true]:
+		for v in VIEWS:
+			Settings.lefty = lefty
+			var tc := TouchControls.new()
+			tc.test_view = v
+			tc._layout()
+			var picks: Array = tc.btns.filter(func(b): return str(b["id"]).begins_with("pick"))
+			var others: Array = tc.btns.filter(func(b): return not str(b["id"]).begins_with("pk_") and not str(b["id"]).begins_with("pick"))
+			var bad := ""
+			for pk in picks:
+				var c: Vector2 = pk["c"]
+				if c.x - 34.0 < 0.0 or c.x + 34.0 > v.x or c.y + 34.0 > v.y: bad += " %s off screen" % pk["id"]
+				for o in others:
+					if c.distance_to(o["c"]) < 34.0 + float(o["r"]) - 1.0: bad += " %s/%s" % [pk["id"], o["id"]]
+			check(picks.size() == 3 and bad == "", "%dx%d lefty=%s: heir / doctrine buttons 1-3 are on screen and clear of every action button (%s)" % [int(v.x), int(v.y), str(lefty), bad])
+			for i in range(1, picks.size()): check(picks[i]["c"].x > picks[i - 1]["c"].x, "%dx%d lefty=%s: choice %d is right of choice %d" % [int(v.x), int(v.y), str(lefty), i + 1, i])
+			tc.free()
+	Settings.lefty = false

@@ -43,7 +43,7 @@ static func draw_btn(c: CanvasItem, b: Btn, t: float) -> void:
 	var r := b.rect
 	var lift := 3.0 if b.hover and b.enabled else 0.0
 	r.position.y -= lift
-	var a := 1.0 if b.enabled else 0.5
+	var a := 1.0 if b.enabled else 0.7          # disabled buttons used to be 0.5 with a very pale label: 1.1:1 contrast on the dark title screen (unreadable outdoors); now 3.4:1 there, 6:1 on parchment
 	c.draw_rect(Rect2(r.position + Vector2(3, 5 + lift), r.size), Color(0, 0, 0, 0.35 * a))
 	var fill := PARCH.lerp(Color(1.0, 0.95, 0.75), 0.6 if b.hover else 0.0)
 	c.draw_rect(r, Color(fill.r, fill.g, fill.b, a))
@@ -51,7 +51,7 @@ static func draw_btn(c: CanvasItem, b: Btn, t: float) -> void:
 	c.draw_rect(r.grow(-4), Color(GOLD.r, GOLD.g, GOLD.b, 0.8 if b.hover else 0.45), false, 1.2)
 	var f := ThemeDB.fallback_font
 	var ts := f.get_string_size(b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
-	c.draw_string(f, r.position + Vector2((r.size.x - ts.x) * 0.5, r.size.y * 0.5 + 8), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK if b.enabled else INK.lightened(0.4))
+	c.draw_string(f, r.position + Vector2((r.size.x - ts.x) * 0.5, r.size.y * 0.5 + 8), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK if b.enabled else INK.lightened(0.2))
 
 ## A full-screen panel's rectangle on a phone: starts no lower than y = 40 and ends 78 px above the bottom, clear of the panel pad (< > UP DOWN 1-5 TAB OK CLOSE) along the bottom edge. Unchanged off phones.
 static func phone_fit(r: Rect2, view: Vector2) -> Rect2:
