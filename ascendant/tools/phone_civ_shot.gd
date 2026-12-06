@@ -24,9 +24,21 @@ func _initialize() -> void:
 		"doctrines": ["warrens_of_craft", "ritual_calendar", "public_granaries"], "offer": ["open_sky_program", "bridge_builders", "surveyors_guild"],
 		"memes": ["tithe", "ancestor", "inquiry", "ledger"], "wonder_goal": "", "wp": 0.0, "wonders": []}
 	ps.sim.civs.append(civ)
+	# a neighbouring people of another species, so diplomacy has someone to talk to
+	var other_sp := 0
+	for i in ps.sim.species.size():
+		if i != ps.player.sp and ps.sim.species[i]["extinct"] < 0: other_sp = i; break
+	var rival := civ.duplicate(true)
+	rival["id"] = ps.sim.civs.size(); rival["sp"] = other_sp; rival["name"] = "Rival Hold"; rival["leader"] = "Maru"; rival["era"] = 1; rival["doctrines"] = ["warrens_of_craft"]; rival["offer"] = []
+	rival["rel"] = {civ["id"]: 0.4}; civ["rel"] = {rival["id"]: 0.4}
+	ps.sim.civs.append(rival)
 	ps.do_action("people"); await wait_s(1.0); snap("people_civ")
 	for i in 20: ps._people_key(KEY_DOWN)
 	await wait_s(0.5); snap("people_civ_end")
 	ps.do_action("people"); await wait_s(0.5)
 	snap("doctrine")
+	for id in ["diplomacy", "oracle", "hall", "bloodline", "journal"]:
+		ps.do_action(id); await wait_s(0.8); snap("civ_" + id)
+		if ps.open_panel_id() != "": ps.do_action(id)
+		await wait_s(0.3)
 	quit()

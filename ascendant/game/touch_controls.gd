@@ -125,6 +125,13 @@ func _hit(p: Vector2) -> int:
 		if p.distance_to(b["c"]) <= float(b["r"]) + 10.0: return i
 	return -1
 
+## A tap on a tappable row of the open panel (the diplomacy rows). True when the tap was used.
+func _panel_tap(p: Vector2) -> bool:
+	if _modal_open() or _panel_id() == "" or play == null or not is_instance_valid(play) or play.hud == null: return false
+	for tp in play.hud.panel_taps:
+		if (tp["rect"] as Rect2).has_point(p): return play.panel_tap(tp)
+	return false
+
 ## A tap on the potential-mate panel shows the next candidate (a keyboard player presses Z). True when the tap was used.
 func _mate_tap(p: Vector2) -> bool:
 	if _modal_open() or _panel_id() != "" or play == null or not is_instance_valid(play) or play.hud == null or not play.death_card.is_empty(): return false
@@ -137,7 +144,7 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		var p: Vector2 = ev.position
 		if ev.pressed:
-			if _hit(p) < 0 and _mate_tap(p): return
+			if _hit(p) < 0 and (_mate_tap(p) or _panel_tap(p)): return
 			var i := _hit(p)
 			if i >= 0:
 				var b: Dictionary = btns[i]

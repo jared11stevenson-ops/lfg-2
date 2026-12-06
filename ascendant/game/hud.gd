@@ -35,7 +35,7 @@ func _tip(r: Rect2, id: String) -> void:
 	_tips.append([r, id])
 
 func _draw_tooltip(f: Font) -> void:
-	if not Settings.tooltips: return
+	if not Settings.tooltips or Touch.active: return          # no hover on a phone: a tip would stick where the last tap was
 	if play.show_help or not play.death_card.is_empty(): return
 	var m: Vector2 = tip_mouse if tip_mouse.x >= 0.0 else get_local_mouse_position()
 	var txt := Tooltips.at(_tips, m)
@@ -55,9 +55,12 @@ static func mate_panel_rect(view_w: float) -> Rect2:
 
 ## Phones: where the potential-mate panel is this frame (Rect2() when it is not shown or there is only one candidate); a tap on it shows the next candidate.
 var mate_rect := Rect2()
+## Phones: tappable rows of the open panel this frame, each {rect, kind, idx} (the diplomacy panel's contact and action rows).
+var panel_taps: Array = []
 
 func _draw() -> void:
 	mate_rect = Rect2()
+	panel_taps.clear()
 	if play == null or play.sim == null or play.backdrop or play.photo_hide: return
 	_tips.clear()
 	var f := ThemeDB.fallback_font
@@ -383,7 +386,7 @@ func _draw_diplo_panel(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, 50), "Your species has no people yet, so there is nobody to speak for.", HORIZONTAL_ALIGNMENT_LEFT, 700, 18, INK)
 		return
 	draw_string(f, pr.position + Vector2(24, 44), "Diplomacy: %s" % mine["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
-	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · up/down choose a people · 1-8 act · V close" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	draw_string(f, pr.position + Vector2(24, 66), ("Wealth %d · tap a people, then tap an action · CLOSE" if Touch.active else "Wealth %d · up/down choose a people · 1-8 act · V close") % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
 	var cs := Diplomacy.contacts(sim, mine)
 	if cs.is_empty():
 		draw_string(f, pr.position + Vector2(24, 110), "You have met no other people yet. Neighbours appear as borders meet.", HORIZONTAL_ALIGNMENT_LEFT, 700, 15, INK)
@@ -394,6 +397,7 @@ func _draw_diplo_panel(f: Font) -> void:
 		var sel := i == mini(play.diplo_sel, cs.size() - 1)
 		var rel := Diplomacy.relation(mine, o)
 		if sel: draw_rect(Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 24)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
+		if Touch.active: panel_taps.append({"rect": Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 24)), "kind": "diplo_sel", "idx": i})
 		draw_string(f, pr.position + Vector2(24, y), "%s (%s)" % [o["name"], sim.species[o["sp"]]["name"]], HORIZONTAL_ALIGNMENT_LEFT, 330, 14, INK)
 		draw_string(f, pr.position + Vector2(360, y), "%s age" % Civ.ERA_NAMES[int(o["era"])], HORIZONTAL_ALIGNMENT_LEFT, 110, 12, INK.lightened(0.2))
 		var col := Settings.good() if rel > 0.25 else (Settings.bad() if rel < -0.25 else Color(0.5, 0.45, 0.3))
@@ -428,8 +432,12 @@ func _draw_diplo_panel(f: Font) -> void:
 	for k in Diplomacy.ACTIONS.size():
 		var a: Array = Diplomacy.ACTIONS[k]
 		var afford := float(mine["wealth"]) >= float(a[2])
-		draw_string(f, pr.position + Vector2(24, y), "[%d] %s  (%d)" % [k + 1, a[1], int(a[2])], HORIZONTAL_ALIGNMENT_LEFT, 220, 14, INK if afford else INK.lightened(0.5))
-		draw_string(f, pr.position + Vector2(250, y), a[3], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, INK.lightened(0.2)); y += 20
+		if Touch.active and not cs.is_empty():
+			var rr := Rect2(pr.position + Vector2(16, y - 16), Vector2(728, 23))
+			panel_taps.append({"rect": rr, "kind": "diplo_act", "idx": k})
+			draw_rect(rr, Color(INK.r, INK.g, INK.b, 0.07 if afford else 0.03))
+		draw_string(f, pr.position + Vector2(24, y), "%s%s  (%d)" % ["" if Touch.active else "[%d] " % (k + 1), a[1], int(a[2])], HORIZONTAL_ALIGNMENT_LEFT, 220, 14, INK if afford else INK.lightened(0.5))
+		draw_string(f, pr.position + Vector2(250, y), a[3], HORIZONTAL_ALIGNMENT_LEFT, 480, 12, INK.lightened(0.2)); y += 24.0 if Touch.active else 20.0
 	if play.diplo_msg != "":
 		draw_string(f, pr.position + Vector2(24, pr.size.y - 20), play.diplo_msg, HORIZONTAL_ALIGNMENT_LEFT, 712, 14, UiKit.RUST)
 
@@ -443,7 +451,7 @@ func _draw_oracle(f: Font) -> void:
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(24, 44), "The Oracle (experimental)", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
-	draw_string(f, pr.position + Vector2(24, 66), "Odds that each people is first to orbit, from its research pace, programme still to run and gates. O close", HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	draw_string(f, pr.position + Vector2(24, 66), "Odds that each people is first to orbit, from its research pace, programme still to run and gates." + ("" if Touch.active else " O close"), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
 	var rows := Oracle.forecast(sim)
 	if rows.is_empty():
 		draw_string(f, pr.position + Vector2(24, 110), "The race is over: someone has reached orbit." if sim.space_first >= 0 else "No people is in the race yet (Settled age and up).", HORIZONTAL_ALIGNMENT_LEFT, 700, 16, INK)
@@ -485,7 +493,7 @@ func _draw_oracle(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, y), "Biggest emitters: " + ", ".join(parts), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK); y += 20
 	if not mine.is_empty():
 		_tip(Rect2(pr.position + Vector2(20, y - 14), Vector2(728, 18)), "o_accord")
-		draw_string(f, pr.position + Vector2(24, y), "Your accord: %s. Sign one in V (Clean-works accord)." % ("in force" if Planet.accord_active(mine, sim.tick) else "none"), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
+		draw_string(f, pr.position + Vector2(24, y), ("Your accord: %s. Sign one in DIPLO (Clean-works accord)." if Touch.active else "Your accord: %s. Sign one in V (Clean-works accord).") % ("in force" if Planet.accord_active(mine, sim.tick) else "none"), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 20), "A forecast, not a promise: odds come from a fitted model and the world can still surprise it.", HORIZONTAL_ALIGNMENT_LEFT, 712, 12, INK.lightened(0.3))
 
 ## B: your bloodline's traits against the founder's, and a breeding focus you can steer.
@@ -637,7 +645,7 @@ func _draw_journal(f: Font) -> void:
 		draw_rect(Rect2(pr.position + Vector2(tx, 20), Vector2(130, 30)), INK, false, 1.5)
 		draw_string(f, pr.position + Vector2(tx + 12, 41), str(t[1]), HORIZONTAL_ALIGNMENT_LEFT, 110, 15, INK if on else INK.lightened(0.3))
 		tx += 140.0
-	draw_string(f, pr.position + Vector2(24, 70), "left/right switch · up/down/page scroll · %s close" % Keys.label("journal"), HORIZONTAL_ALIGNMENT_LEFT, 760, 12, INK.lightened(0.3))
+	draw_string(f, pr.position + Vector2(24, 70), ("< > switch · UP / DOWN scroll · CLOSE" if Touch.active else "left/right switch · up/down/page scroll · %s close" % Keys.label("journal")), HORIZONTAL_ALIGNMENT_LEFT, 760, 12, INK.lightened(0.3))
 	var entries := Journal.visible(play.journal, play.journal_scope)
 	var rows := int((pr.size.y - 110.0) / 22.0)
 	var last := entries.size() - 1 - play.journal_scroll

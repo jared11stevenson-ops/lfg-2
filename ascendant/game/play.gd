@@ -1019,6 +1019,14 @@ func _blood_key(code: int) -> bool:
 	return false
 
 
+## A tap on a row of the open panel (Hud.panel_taps): choose a people, or perform a diplomacy action (the pad only has keys 1-5 and there are eight actions). Returns true if used.
+func panel_tap(tp: Dictionary) -> bool:
+	if not show_diplo: return false
+	match str(tp.get("kind", "")):
+		"diplo_sel": diplo_sel = int(tp["idx"]); diplo_msg = ""; return true
+		"diplo_act": return _diplo_key(KEY_1 + int(tp["idx"]))
+	return false
+
 ## People panel keys: Up/Down/PageUp/PageDown scroll the body when it is taller than the panel (phones). Returns true if used.
 func _people_key(code: int) -> bool:
 	match code:
