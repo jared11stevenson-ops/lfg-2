@@ -4,6 +4,7 @@ config_version=5
 [application]
 config/name="ASCENDANT"
 run/main_scene="res://main.tscn"
+run/main_scene.diag="res://diag/diag.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]
