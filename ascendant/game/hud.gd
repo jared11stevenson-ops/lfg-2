@@ -80,7 +80,9 @@ func _draw() -> void:
 		var cands := play.mate_candidates(p)
 		if not cands.is_empty():
 			var o: Critter = cands[play.mate_pick % cands.size()]
-			var mr := Rect2(maxf(size.x * 0.5 - 260, 410.0 if Touch.active else 0.0), 14, minf(520.0, size.x - 566.0) if Touch.active else 520.0, 92)
+			var mx := maxf(size.x * 0.5 - 260, 410.0 if Touch.active else 0.0)
+			if Touch.active and size.x < 1200.0: mx = 326.0          # a 16:9 phone view is only 1024 wide: start right after the stats panel
+			var mr := Rect2(mx, 14, minf(520.0, size.x - 260.0 - mx) if Touch.active else 520.0, 92)       # ends before the clock panel
 			_tip(mr, "mate_box")
 			_panel(mr, 0.92)
 			draw_string(f, mr.position + Vector2(12, 24), "Potential mate %d/%d — %s" % [play.mate_pick % cands.size() + 1, cands.size(), o.display_name()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
@@ -170,15 +172,32 @@ func _draw() -> void:
 			draw_string(f, crr.position + Vector2(14, 18), str(cap["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, a))
 			cy += 30.0
 	# teaching hint
-	if play.current_hint != "" and is_instance_valid(p):
+	if play.current_hint != "" and is_instance_valid(p) and not get_tree().paused:
 		var hl: PackedStringArray = Touch.say(play.current_hint).split("\n")
-		var hr := Rect2(size.x * 0.5 - 330, size.y - 148 - 20 * (hl.size() - 1), 660, 44 + 20 * (hl.size() - 1))
-		_panel(hr, 0.9)
-		for k in hl.size(): draw_string(f, hr.position + Vector2(16, 28 + 20 * k), hl[k], HORIZONTAL_ALIGNMENT_CENTER, 628, 15 if k == 0 else 13, INK)
+		if Touch.active:
+			# phones: stay between the move stick and the action buttons, and wrap
+			var room := size.x - 722.0
+			var hw := clampf(room, 260.0, 660.0)
+			var hx := 262.0 + maxf(room - hw, 0.0) * 0.5
+			var hts: Array = []; var th := 0.0
+			for k in hl.size():
+				var hsz := f.get_multiline_string_size(hl[k], HORIZONTAL_ALIGNMENT_CENTER, hw - 32.0, 15 if k == 0 else 13)
+				hts.append(hsz.y); th += hsz.y + 3.0
+			var hr2 := Rect2(hx, size.y - 112 - th - 16.0, hw, th + 16.0)
+			_panel(hr2, 0.9)
+			var hy := hr2.position.y + 8.0
+			for k in hl.size():
+				var fsz := 15 if k == 0 else 13
+				draw_multiline_string(f, Vector2(hr2.position.x + 16.0, hy + fsz), hl[k], HORIZONTAL_ALIGNMENT_CENTER, hw - 32.0, fsz, -1, INK)
+				hy += float(hts[k]) + 3.0
+		else:
+			var hr := Rect2(size.x * 0.5 - 330, size.y - 148 - 20 * (hl.size() - 1), 660, 44 + 20 * (hl.size() - 1))
+			_panel(hr, 0.9)
+			for k in hl.size(): draw_string(f, hr.position + Vector2(16, 28 + 20 * k), hl[k], HORIZONTAL_ALIGNMENT_CENTER, 628, 15 if k == 0 else 13, INK)
 	# chronicle
 	var lines: Array = play.chronicle.slice(-5)
 	if lines.size() > 0:
-		var cr := Rect2(14, size.y - 28 - lines.size() * 18, 340, 20 + lines.size() * 18)
+		var cr := Rect2(14, size.y - 48 - lines.size() * 18, 340, 20 + lines.size() * 18)         # leaves the "Senses" line below it free
 		_tip(cr, "chronicle")
 		_panel(cr, 0.8)
 		for i in lines.size():
@@ -195,11 +214,18 @@ func _draw() -> void:
 		draw_string(f, Vector2(size.x - 290, size.y - 18), "B bloodline  J journal  O oracle  F1 help", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 		draw_string(f, Vector2(size.x - 250, size.y - 36), "P people   V diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 	if not play.backdrop:
-		draw_string(f, Vector2(size.x - 250, size.y - 54), ("Time x%d" if Touch.active else "Time x%d   [ ] to change") % int(PlayScene.SPEEDS[play.speed_idx]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
+		var tlabel := ("Time x%d" if Touch.active else "Time x%d   [ ] to change") % int(PlayScene.SPEEDS[play.speed_idx])
+		if Touch.active and play.touch != null and is_instance_valid(play.touch):
+			var fc: Vector2 = play.touch.button_center("faster")          # phones: beside the + / - buttons, not on top of the action buttons
+			if fc.x >= 0.0: draw_string(f, Vector2(fc.x - 40.0 - 90.0, fc.y + 5.0), tlabel, HORIZONTAL_ALIGNMENT_RIGHT, 90.0, 13, Color(1, 1, 1, 0.9))
+		else:
+			draw_string(f, Vector2(size.x - 250, size.y - 54), tlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
 		draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
 	if play.umwelt != null and not play.observer:
-		draw_string(f, Vector2(16, size.y - 14), "Senses: %s%s  ·  N toggles" % [play.umwelt.label, "" if play.umwelt.on else " (off)"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.75))
+		var slabel: String = str(play.umwelt.label)
+		if Touch.active: slabel = slabel.replace(", F9 for full effects", "")          # no keyboard on a phone
+		draw_string(f, Vector2(16, size.y - 14), ("Senses: %s%s" if Touch.active else "Senses: %s%s  ·  N toggles") % [slabel, "" if play.umwelt.on else " (off)"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.75))
 	_draw_tooltip(f)
 
 

@@ -58,8 +58,10 @@ func _build_title() -> void:
 func _build_new() -> void:
 	btns.clear(); mode = "new"
 	_btn("back", "Back", Rect2(60, size.y - 90, 160, 48))
-	_btn("rand", "Reroll", Rect2(430, 113, 110, 48))
-	_btn("daily", "Daily", Rect2(430, 165, 110, 40))
+	_btn("rand", "Reroll", Rect2(310, 113, 100, 48))
+	_btn("daily", "Daily", Rect2(418, 113, 110, 48))
+	_btn("rows_prev", "< Prev", Rect2(240, size.y - 90, 110, 48))                 # the animal grid scrolls by buttons (a phone has no mouse wheel) and by swiping
+	_btn("rows_next", "Next >", Rect2(size.x - 330 - 126, size.y - 90, 110, 48))
 	_btn("begin", "Begin the Age", Rect2(size.x - 330, size.y - 90, 270, 52))
 
 func _build_settings() -> void:
@@ -97,8 +99,8 @@ func _pad_input(ev: InputEventJoypadButton) -> void:
 	if live.is_empty(): return
 	if mode == "new":
 		match ev.button_index:
-			JOY_BUTTON_DPAD_LEFT: arch_idx = (arch_idx + Archetypes.LIST.size() - 1) % Archetypes.LIST.size(); scroll_row = arch_idx / 5; return
-			JOY_BUTTON_DPAD_RIGHT: arch_idx = (arch_idx + 1) % Archetypes.LIST.size(); scroll_row = arch_idx / 5; return
+			JOY_BUTTON_DPAD_LEFT: arch_idx = (arch_idx + Archetypes.LIST.size() - 1) % Archetypes.LIST.size(); scroll_row = arch_idx / _cols(); return
+			JOY_BUTTON_DPAD_RIGHT: arch_idx = (arch_idx + 1) % Archetypes.LIST.size(); scroll_row = arch_idx / _cols(); return
 			JOY_BUTTON_LEFT_SHOULDER: mode_idx = (mode_idx + 2) % 3; return
 			JOY_BUTTON_RIGHT_SHOULDER: mode_idx = (mode_idx + 1) % 3; return
 	pad_focus = clampi(pad_focus, 0, live.size() - 1)
@@ -110,8 +112,30 @@ func _pad_input(ev: InputEventJoypadButton) -> void:
 	for b in btns: b.hover = false
 	live[pad_focus].hover = true
 
+var drag_on := false             # a finger / mouse went down on the animal grid
+var drag_acc := Vector2.ZERO
+var drag_fired := false
+var press_card := -1
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventJoypadButton: _pad_input(ev); return
+	if mode == "new":
+		# swipe the animal grid (either direction) to scroll it by one row; a plain tap picks the animal under the finger when it lifts
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed:
+				drag_acc = Vector2.ZERO; drag_fired = false
+				drag_on = _cards_area().has_point(ev.position)
+				press_card = -1
+				if drag_on:
+					for i in card_rects.size():
+						if card_rects[i].has_point(ev.position): press_card = i
+			else:
+				if drag_on and not drag_fired and press_card >= 0 and press_card < card_rects.size() and card_rects[press_card].has_point(ev.position): arch_idx = press_card
+				drag_on = false; press_card = -1
+		elif ev is InputEventMouseMotion and drag_on and not drag_fired and (ev.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			drag_acc += ev.relative
+			var main_axis := drag_acc.x if absf(drag_acc.x) > absf(drag_acc.y) else drag_acc.y
+			if absf(main_axis) >= 60.0:
+				scroll_row = maxi(scroll_row + (1 if main_axis < 0.0 else -1), 0); drag_fired = true
 	if mode == "controls":
 		if ev is InputEventKey and ev.pressed and not ev.echo and rebind != "":
 			if ev.keycode != KEY_ESCAPE:
@@ -138,11 +162,9 @@ func _input(ev: InputEvent) -> void:
 		if hit: return
 		if mode == "new":
 			typing = seed_rect.has_point(ev.position)
-			for i in card_rects.size():
-				if card_rects[i].has_point(ev.position): arch_idx = i
 			for i in 3:
 				if Rect2(60 + i * 200, size.y - 170, 190, 60).has_point(ev.position): depth_idx = i
-				if Rect2(560 + i * 230, 112, 220, 50).has_point(ev.position): mode_idx = i
+				if _mode_rect(i).has_point(ev.position): mode_idx = i
 		elif mode == "settings":
 			_settings_click(ev.position)
 	elif ev is InputEventKey and ev.pressed and mode == "new" and typing:
@@ -157,12 +179,27 @@ func go_back() -> bool:
 	_press("back" if btns.any(func(b): return b.id == "back") else "settings")
 	return true
 
+## Animal cards per row: five need 1228 px, the phone view is only 1024 wide at 16:9 and about 1250 on a tall phone.
+func _cols() -> int:
+	return 5 if size.x >= 1228.0 else (4 if size.x >= 996.0 else 3)
+
+func _mode_w() -> float:
+	return clampf((size.x - 560.0 - 60.0) / 3.0 - 10.0, 118.0, 220.0)
+
+func _mode_rect(i: int) -> Rect2:
+	return Rect2(560.0 + i * (_mode_w() + 10.0), 112, _mode_w(), 50)
+
+func _cards_area() -> Rect2:
+	return Rect2(40, 190, size.x - 80.0, _rows_visible() * 128.0 + 16.0)
+
 func _press(id: String) -> void:
 	if id.begins_with("load:"): start_continue.emit(id.substr(5)); return
 	if id.begins_with("del:"): SaveGame.delete(id.substr(4)); save_info = SaveGame.summary("autosave"); _build_load(); return
 	match id:
 		"new": _build_new()
 		"back": _build_title()
+		"rows_prev": scroll_row = maxi(scroll_row - 1, 0)
+		"rows_next": scroll_row += 1
 		"settings": _build_settings()
 		"controls": _build_controls()
 		"reset_keys": Keys.reset(); Settings.save_all()
@@ -222,23 +259,28 @@ func _draw() -> void:
 func _draw_new(sz: Vector2) -> void:
 	UiKit.title_text(self, "Found a World", Vector2(60, 90), 48)
 	UiKit.text_c(self, "World seed", Vector2(60, 130), 16, Color(0.95, 0.9, 0.75))
-	seed_rect = Rect2(60, 118, 360, 38)
+	seed_rect = Rect2(60, 118, 240, 38)
 	draw_rect(seed_rect, UiKit.PARCH); draw_rect(seed_rect, UiKit.INK if not typing else UiKit.RUST, false, 2.5)
 	UiKit.text_c(self, seed_text + ("|" if typing and int(t * 2) % 2 == 0 else ""), Vector2(72, 145), 22, UiKit.INK)
 	for m in 3:
-		var mr := Rect2(560 + m * 230, 112, 220, 50)
+		var mr := _mode_rect(m)
 		UiKit.panel(self, mr, 0.97 if m == mode_idx else 0.7)
 		if m == mode_idx: draw_rect(mr.grow(3), UiKit.RUST, false, 3.0)
-		UiKit.text_c(self, Scenario.MODES[m][1], mr.position + Vector2(10, 22), 16, UiKit.INK, 200)
-		UiKit.text_c(self, Scenario.MODES[m][2], mr.position + Vector2(10, 40), 11, UiKit.INK.lightened(0.25), 205)
+		UiKit.text_c(self, Scenario.MODES[m][1], mr.position + Vector2(10, 22), 16 if mr.size.x >= 160.0 else 14, UiKit.INK, mr.size.x - 14.0)
+		if mr.size.x >= 160.0:
+			var msub := str(Scenario.MODES[m][2])
+			var msz := 11
+			while msz > 8 and ThemeDB.fallback_font.get_string_size(msub, HORIZONTAL_ALIGNMENT_LEFT, -1, msz).x > mr.size.x - 18.0: msz -= 1
+			UiKit.text_c(self, msub, mr.position + Vector2(10, 40), msz, UiKit.INK.lightened(0.25), mr.size.x - 14.0)
 	UiKit.text_c(self, "Choose the animal your bloodline begins as. Evolution decides everything after.", Vector2(60, 184), 16, Color(0.95, 0.9, 0.75))
 	card_rects.clear()
 	var i := 0
 	var rows_vis := _rows_visible()
-	var rows_total := (Archetypes.LIST.size() + 4) / 5
+	var cols := _cols()
+	var rows_total := (Archetypes.LIST.size() + cols - 1) / cols
 	scroll_row = clampi(scroll_row, 0, maxi(rows_total - rows_vis, 0))
 	for a in Archetypes.LIST:
-		var col := i % 5; var row := i / 5
+		var col := i % cols; var row := i / cols
 		if row < scroll_row or row >= scroll_row + rows_vis:
 			card_rects.append(Rect2()); cards[i].visible = false; i += 1; continue
 		var r := Rect2(60 + col * 232, 200 + (row - scroll_row) * 128, 220, 118)
@@ -260,9 +302,14 @@ func _draw_new(sz: Vector2) -> void:
 	for k in 3:
 		if SpeciesTips.line(tip_arch, k) != "":
 			UiKit.text_c(self, ["Plays: ", "Peril: ", "Rises: "][k] + SpeciesTips.line(tip_arch, k), Vector2(64, ty + 16 + k * 19), 13, Color(0.97, 0.92, 0.78) if k == 0 else Color(0.85, 0.8, 0.68), 1130)
-	var tot_rows := (Archetypes.LIST.size() + 4) / 5
+	var tot_rows := rows_total
+	for b in btns:
+		if b.id == "rows_prev": b.enabled = tot_rows > rows_vis and scroll_row > 0
+		elif b.id == "rows_next": b.enabled = tot_rows > rows_vis and scroll_row < tot_rows - rows_vis
 	if tot_rows > rows_vis:
-		UiKit.text_c(self, "Mouse wheel: more animals (%d-%d of %d)" % [scroll_row * 5 + 1, mini((scroll_row + rows_vis) * 5, Archetypes.LIST.size()), Archetypes.LIST.size()], Vector2(500, size.y - 60), 14, Color(0.95, 0.9, 0.75))
+		var gl := 350.0; var gr := size.x - 330.0 - 126.0
+		UiKit.text_c(self, "Animals %d-%d of %d" % [scroll_row * cols + 1, mini((scroll_row + rows_vis) * cols, Archetypes.LIST.size()), Archetypes.LIST.size()], Vector2(gl, size.y - 60), 14, Color(0.95, 0.9, 0.75), gr - gl, HORIZONTAL_ALIGNMENT_CENTER)
+		UiKit.text_c(self, "Swipe the animals or use Prev / Next", Vector2(gl, size.y - 42), 11, Color(0.8, 0.75, 0.65), gr - gl, HORIZONTAL_ALIGNMENT_CENTER)
 	for d in 3:
 		var r := Rect2(60 + d * 200, size.y - 170, 190, 60)
 		UiKit.panel(self, r, 0.97 if d == depth_idx else 0.7)

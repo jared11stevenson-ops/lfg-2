@@ -25,7 +25,9 @@ func _ready() -> void:
 	_layout()
 	get_viewport().size_changed.connect(_layout)
 
+var test_view := Vector2.ZERO        # tests: lay out for this screen size instead of the viewport's
 func _vs() -> Vector2:
+	if test_view != Vector2.ZERO: return test_view
 	return get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
 
 func _layout() -> void:
@@ -33,11 +35,11 @@ func _layout() -> void:
 	btns.clear()
 	var r := 56.0 * Settings.touch_scale
 	var bx := s.x - 150.0 - _safe().z
-	var by := s.y - 150.0 - _safe().w
+	var by := s.y - 100.0 - _safe().w          # low enough that the cluster clears the three rows of tap buttons even on a 576 px tall phone view
 	# hold buttons, thumb-arc on the right
 	_add("strike", "STRIKE", Vector2(bx, by), r * 1.25, "hold")
 	_add("dodge", "DODGE", Vector2(bx - 135, by + 30), r * 0.85, "hold")
-	_add("ability", "SPECIAL", Vector2(bx + 5, by - 135), r * 0.85, "hold")
+	_add("ability", "SPECIAL", Vector2(bx + 5, by - 122), r * 0.85, "hold")
 	_add("graze", "EAT", Vector2(bx - 120, by - 105), r * 0.7, "hold")
 	_add("gather", "GATHER", Vector2(bx - 225, by - 55), r * 0.7, "hold")
 	_add("act", "ACT", Vector2(bx - 250, by + 45), r * 0.85, "tap")          # the adaptive context button: only shown when there is something to do here
@@ -49,17 +51,17 @@ func _layout() -> void:
 	var x := s.x - 12.0 - m.z
 	for i in ids.size():
 		x -= 74.0
-		_add(ids[i][0], ids[i][1], Vector2(x + 31, 130 + m.y), 31.0, "tap")
+		_add(ids[i][0], ids[i][1], Vector2(x + 31, 138 + m.y), 31.0, "tap")
 	var ids2 := [["journal", "LOG"], ["people", "FOLK"], ["diplomacy", "DIPLO"], ["oracle", "ORACLE"], ["bloodline", "BLOOD"], ["slower", "-"], ["faster", "+"]]
 	x = s.x - 12.0 - m.z
 	for i in ids2.size():
 		x -= 74.0
-		_add(ids2[i][0], ids2[i][1], Vector2(x + 31, 200 + m.y), 31.0, "tap")
+		_add(ids2[i][0], ids2[i][1], Vector2(x + 31, 205 + m.y), 31.0, "tap")
 	var ids3 := [["hall", "HALL"], ["map", "MAP"], ["snap", "SNAP"]]
 	x = s.x - 12.0 - m.z
 	for i in ids3.size():
 		x -= 74.0
-		_add(ids3[i][0], ids3[i][1], Vector2(x + 31, 270 + m.y), 31.0, "tap")
+		_add(ids3[i][0], ids3[i][1], Vector2(x + 31, 272 + m.y), 31.0, "tap")
 	# panel pad: only drawn/active while a panel is open
 	var pad := [["pk_left", "<", KEY_LEFT], ["pk_right", ">", KEY_RIGHT], ["pk_up", "UP", KEY_UP], ["pk_down", "DOWN", KEY_DOWN], ["pk_1", "1", KEY_1], ["pk_2", "2", KEY_2], ["pk_3", "3", KEY_3], ["pk_4", "4", KEY_4], ["pk_5", "5", KEY_5], ["pk_tab", "TAB", KEY_TAB], ["pk_enter", "OK", KEY_ENTER], ["pk_close", "CLOSE", 0]]
 	for i in pad.size():
