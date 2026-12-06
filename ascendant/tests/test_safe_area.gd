@@ -112,3 +112,26 @@ func test_pause_menu_slides_clear_of_a_left_notch() -> void:
 	check(pr.end.x <= 1152.0 - 30.0, "the settings panel still ends before the right inset (%.0f)" % pr.end.x)
 	pm.queue_free()
 	_reset()
+
+func test_left_handed_civ_box_clears_the_buttons_and_the_minimap() -> void:
+	Touch.active = true
+	for v in [Vector2(1024, 576), Vector2(1152, 576), Vector2(1248, 576), Vector2(1280, 576)]:
+		for lefty in [false, true]:
+			Settings.lefty = lefty
+			var tc := _buttons(v)
+			var box := Hud.civ_box_rect(v.x, 2)
+			var minimap := Rect2(14.0, 262.0, 140.0, 140.0)
+			if lefty: minimap = Rect2(v.x - 14.0 - 140.0, 312.0, 140.0, 140.0)
+			var tag := "%dx%d lefty=%s" % [int(v.x), int(v.y), str(lefty)]
+			var clash := ""
+			for b in tc.btns:
+				var id := str(b["id"])
+				if id.begins_with("pk_") or id.begins_with("pick"): continue        # shown only while a panel / the heir card is up
+				var c: Vector2 = b["c"]; var r: float = b["r"]
+				var nx := clampf(c.x, box.position.x, box.end.x); var ny := clampf(c.y, box.position.y, box.end.y)
+				if Vector2(nx, ny).distance_to(c) < r: clash = id
+			check(clash == "", "%s: the people box (%s) is not under a button (%s)" % [tag, str(box), clash])
+			check(not box.intersects(minimap), "%s: the people box does not cover the minimap" % tag)
+			check(Rect2(Vector2.ZERO, v).encloses(box), "%s: the people box is on screen" % tag)
+			tc.free()
+	_reset()

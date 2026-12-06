@@ -19,6 +19,13 @@ func _process(_dt: float) -> void:
 		_fit_touch = Touch.active; _fit_safe.call()
 	queue_redraw()
 
+## The "Your people" status box: under the clock on a desktop; on a phone in the free space under the minimap, or, left-handed (button cluster and minimap swap sides), at the right under the minimap.
+static func civ_box_rect(view_w: float, n_lines: int) -> Rect2:
+	var h := 14.0 + float(n_lines) * 17.0
+	if not Touch.active: return Rect2(view_w - 250.0, 92.0, 236.0, h)
+	if Settings.lefty: return Rect2(view_w - 250.0, 460.0, 236.0, h)
+	return Rect2(14.0, 408.0, 236.0, h)
+
 ## The darkening behind a full-screen panel covers the whole screen, including the strips this node leaves free for a notch.
 func _dim(a: float) -> void:
 	draw_rect(Rect2(-position, get_viewport_rect().size), Color(0.04, 0.03, 0.1, a))
@@ -160,7 +167,7 @@ func _draw() -> void:
 			if lines2_ids[i] in keep_ids and l3.size() < 2: l3.append(lines2[i]); i3.append(lines2_ids[i])
 		lines2 = l3; lines2_ids = i3
 	if lines2.size() > 0:
-		var cr2 := Rect2(14, 408, 236, 14 + lines2.size() * 17) if Touch.active else Rect2(size.x - 250, 92, 236, 14 + lines2.size() * 17)
+		var cr2 := civ_box_rect(size.x, lines2.size())
 		_panel(cr2, 0.85)
 		for i in lines2.size(): _tip(Rect2(cr2.position.x, cr2.position.y + 12 + i * 17, cr2.size.x, 17), lines2_ids[i])
 		for i in lines2.size():

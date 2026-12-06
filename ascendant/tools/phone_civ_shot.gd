@@ -41,4 +41,7 @@ func _initialize() -> void:
 		ps.do_action(id); await wait_s(0.8); snap("civ_" + id)
 		if ps.open_panel_id() != "": ps.do_action(id)
 		await wait_s(0.3)
+	Settings.lefty = true; ps.touch._layout(); await wait_s(0.8); snap("lefty_civ")        # left-handed: the people box and the minimap move to the right
+	ps.show_minimap = true; await wait_s(0.5); snap("lefty_civ_map")
+	Settings.lefty = false
 	quit()
