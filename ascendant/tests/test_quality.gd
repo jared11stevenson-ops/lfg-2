@@ -4,8 +4,14 @@ func _reset() -> void:
 	Quality.set_tier(0); Engine.max_fps = 0; Settings.battery_saver = false
 
 func test_tier_tables_get_lighter_as_the_tier_rises() -> void:
-	check(Quality.FAR_STRIDE.size() == 3 and Quality.NEAR_DIST2.size() == 3 and Quality.LAYER_SLOW.size() == 3 and Quality.SIM_SHARE.size() == 3, "three tiers everywhere")
+	for arr in [Quality.NEAR_DIST2, Quality.NEAR_IV, Quality.FAR_IV, Quality.IDLE_IV, Quality.ROWS_CAP, Quality.PER_CAP, Quality.SEG_SCALE, Quality.RINGS, Quality.LAYER_SLOW, Quality.SIM_SHARE]:
+		check(arr.size() == 3, "three tiers everywhere")
 	check(Quality.NEAR_DIST2[0] > Quality.NEAR_DIST2[1] and Quality.NEAR_DIST2[1] > Quality.NEAR_DIST2[2], "fewer animals count as near")
+	check(Quality.FAR_IV[0] < Quality.FAR_IV[1] and Quality.FAR_IV[1] < Quality.FAR_IV[2], "far animals redraw less often")
+	check(Quality.IDLE_IV[0] < Quality.IDLE_IV[1] and Quality.IDLE_IV[1] < Quality.IDLE_IV[2], "idle animals redraw less often")
+	for t in 3: check(Quality.FAR_IV[t] >= Quality.NEAR_IV[t] and Quality.IDLE_IV[t] >= Quality.FAR_IV[t] * 0.5, "idle is never faster than far by much (tier %d)" % t)
+	check(Quality.ROWS_CAP[2] >= 3 and Quality.PER_CAP[2] >= 2 and Quality.RINGS[2] >= 2, "detail never drops below what the meshes need")
+	check(Quality.ROWS_CAP[0] >= 5 and Quality.PER_CAP[0] >= 5 and Quality.SEG_SCALE[0] == 1.0 and Quality.RINGS[0] == 3, "tier 0 keeps the full art")
 	check(Quality.LAYER_SLOW[0] < Quality.LAYER_SLOW[1] and Quality.LAYER_SLOW[1] < Quality.LAYER_SLOW[2], "plants and structures redraw less often")
 	check(Quality.SIM_SHARE[0] == 1.0 and Quality.SIM_SHARE[2] < Quality.SIM_SHARE[1], "the simulation slice shrinks")
 	Quality.set_tier(9); check(Quality.tier == 2, "tiers clamp high")
@@ -61,3 +67,24 @@ func test_the_simulation_slice_follows_the_tier() -> void:
 	check(ps.sim_slice_usec() == int(PlayScene.SIM_SLICE_USEC * Quality.SIM_SHARE[2]), "tier 2: a smaller slice")
 	ps.backdrop = true; check(ps.sim_slice_usec() == PlayScene.SIM_SLICE_USEC, "the title backdrop keeps its own slice")
 	ps.free(); _reset()
+
+func test_art_detail_caps_apply_only_to_creature_art() -> void:
+	_reset()
+	var full_dome := Ink.Batch.new(); Ink.dome(full_dome, Vector2.ZERO, 10.0, 8.0, 0.0, Color.RED, 0.0, 20)
+	var pts: Array = [Vector2(0, 0), Vector2(10, 4), Vector2(20, 0), Vector2(30, 6)]
+	var full_smooth := Ink.smooth(pts, 4).size()
+	var sp := PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(20, 0)]); var ws := PackedFloat32Array([3.0, 4.0, 3.0])
+	var full_strip := Ink.Batch.new(); Ink.strip(full_strip, sp, ws, Color.RED, 0.0, Color(0, 0, 0, 0), Callable(), 5)
+	Quality.set_tier(2)
+	var d2 := Ink.Batch.new(); Ink.dome(d2, Vector2.ZERO, 10.0, 8.0, 0.0, Color.RED, 0.0, 20)
+	check(d2.pts.size() == full_dome.pts.size() and Ink.smooth(pts, 4).size() == full_smooth, "rocks, plants and structures are not touched by the tier")
+	Ink.lod = true
+	var d3 := Ink.Batch.new(); Ink.dome(d3, Vector2.ZERO, 10.0, 8.0, 0.0, Color.RED, 0.0, 20)
+	check(d3.pts.size() < full_dome.pts.size() and d3.pts.size() >= 7, "a creature dome has fewer vertices at tier 2 (%d vs %d)" % [d3.pts.size(), full_dome.pts.size()])
+	check(Ink.smooth(pts, 4).size() < full_smooth, "creature splines have fewer samples")
+	var s3 := Ink.Batch.new(); Ink.strip(s3, sp, ws, Color.RED, 0.0, Color(0, 0, 0, 0), Callable(), 5)
+	check(s3.pts.size() == 3 * 3 and full_strip.pts.size() == 3 * 5, "a creature strip has 3 rows instead of 5")
+	Quality.set_tier(0)
+	var d4 := Ink.Batch.new(); Ink.dome(d4, Vector2.ZERO, 10.0, 8.0, 0.0, Color.RED, 0.0, 20)
+	check(d4.pts.size() == full_dome.pts.size(), "tier 0 draws the full art even for creatures")
+	Ink.lod = false; _reset()

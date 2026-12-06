@@ -13,5 +13,7 @@ func _draw() -> void:
 	if ph.is_empty(): return
 	var t0 := Time.get_ticks_usec()
 	pose["rot"] = global_rotation
+	Ink.lod = true
 	CreatureArt.draw(self, ph, pose)
+	Ink.lod = false
 	draw_us += Time.get_ticks_usec() - t0; draws += 1

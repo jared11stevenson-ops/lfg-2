@@ -5,6 +5,8 @@ extends RefCounted
 
 const LIGHT := Vector3(-0.42, -0.62, 0.66)  # from upper-left, above
 static var L: Vector3 = LIGHT.normalized()
+## True only while a creature is being drawn (CreatureNode._draw): the quality tier's detail caps apply to creature art, not to rocks, plants or structures, whose fills and outlines must keep matching.
+static var lod := false
 
 ## Hue-shifted painterly shading: shadows go cool/violet, lights go warm.
 static func shade(base: Color, n: Vector3, rot: float = 0.0, amb: float = 0.0) -> Color:
@@ -48,8 +50,10 @@ class Batch:
 ## Radial dome (ellipse) with volumetric shading. axis = angle of the local x-axis.
 static func dome(b: Batch, c: Vector2, rx: float, ry: float, axis: float, base: Color, rot: float, seg: int = 20, pat: Callable = Callable()) -> void:
 	var ca := cos(axis); var sa := sin(axis)
-	var center := b.vert(c, shade(base, Vector3(0, 0, 1), rot))
 	var rings := 3
+	if lod:
+		seg = maxi(6, int(seg * Quality.seg_scale())); rings = Quality.rings()
+	var center := b.vert(c, shade(base, Vector3(0, 0, 1), rot))
 	var prev: Array = []
 	for r in range(1, rings + 1):
 		var u := float(r) / rings
@@ -76,6 +80,7 @@ static func dome(b: Batch, c: Vector2, rx: float, ry: float, axis: float, base: 
 		prev = cur
 
 static func dome_outline(item: CanvasItem, c: Vector2, rx: float, ry: float, axis: float, col: Color, w: float = 1.6, seg: int = 28) -> void:
+	if lod: seg = maxi(8, int(seg * Quality.seg_scale()))
 	var ca := cos(axis); var sa := sin(axis)
 	var pts := PackedVector2Array()
 	for i in seg + 1:
@@ -86,6 +91,7 @@ static func dome_outline(item: CanvasItem, c: Vector2, rx: float, ry: float, axi
 
 ## Smooth (Catmull-Rom) resample of a polyline.
 static func smooth(pts: Array, per: int = 4) -> PackedVector2Array:
+	if lod: per = mini(per, Quality.per_cap())
 	var out := PackedVector2Array()
 	var n := pts.size()
 	if n < 3:
@@ -106,6 +112,7 @@ static func smooth(pts: Array, per: int = 4) -> PackedVector2Array:
 ## Body strip along a spine with per-point half-width. rows lateral subdivisions.
 ## Returns {left:PackedVector2Array, right:PackedVector2Array} for outlining.
 static func strip(b: Batch, spine: PackedVector2Array, widths: PackedFloat32Array, base: Color, rot: float, belly: Color = Color(0, 0, 0, 0), pat: Callable = Callable(), rows: int = 5) -> Dictionary:
+	if lod: rows = mini(rows, Quality.rows_cap())
 	var n := spine.size()
 	var left := PackedVector2Array(); var right := PackedVector2Array()
 	var grid: Array = []

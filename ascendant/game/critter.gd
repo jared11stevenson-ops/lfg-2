@@ -43,6 +43,7 @@ var use_aim := false
 
 func setup(g: PackedFloat32Array, bp_: int, sp_: int, name_: String, w: GameWorld, age_frac: float = -1.0) -> Critter:
 	id = Critter.next_id; Critter.next_id += 1
+	_art_t = float(id % 7) * 0.007
 	genome = g; bp = bp_; sp = sp_; sp_name = name_; world = w
 	ph = Phenotype.build(g, bp)
 	var tries := 0
@@ -299,7 +300,7 @@ func use_ability() -> bool:
 # ------------------------------------------------------------------ simulation
 ## The area (world px) the camera can see plus a margin. Critters outside it are not drawn and their art is not redrawn: drawing was ~1.8 ms of script per critter per frame.
 static var view_rect := Rect2(-1.0e9, -1.0e9, 2.0e9, 2.0e9)
-var _redraw_n := 0
+var _art_t := 0.0                     # seconds since the art was last redrawn (staggered per animal in setup so they do not all redraw in the same frame)
 
 func _process(dt: float) -> void:
 	tick(dt)
@@ -349,14 +350,18 @@ func tick(dt: float) -> void:
 	art.rotation = heading
 	art.scale = Vector2.ONE * body_scale()
 	art.modulate = Color(1, 1, 1, 0.35 if burrowed else (0.55 if dodge_t > 0.0 else 1.0))
-	_redraw_n += 1
 	var seen: bool = is_player or view_rect.has_point(position)
 	if art.visible != seen: art.visible = seen
 	if seen:
-		# far-from-centre animals redraw every other/third frame (their motion is small on screen); the player and neighbours every frame
-		var near: bool = is_player or position.distance_squared_to(view_rect.get_center()) < Quality.near_dist2()
-		var stride := Quality.far_stride()
-		if near or (_redraw_n + int(get_instance_id()) % stride) % stride == 0: art.queue_redraw()
+		# art redraw cadence by time (not by frame count): the player and animals fighting redraw every frame; others at a rate that depends on how near the screen centre they are,
+		# whether they move, and the quality tier (see core/quality.gd). Their position and rotation still update every frame.
+		_art_t += dt
+		var iv := 0.0
+		if not is_player and windup <= 0.0 and lunge <= 0.0 and hurt <= 0.0 and state != "attack":
+			iv = Quality.near_iv() if position.distance_squared_to(view_rect.get_center()) < Quality.near_dist2() else Quality.far_iv()
+			if vel.length_squared() < 16.0: iv = maxf(iv, Quality.idle_iv())
+		if _art_t >= iv:
+			_art_t = 0.0; art.queue_redraw()
 	z_index = 20 if flying else int(position.y / 40.0)
 
 var move_dir := Vector2.ZERO   # desired direction (unit or zero), set by AI / player
