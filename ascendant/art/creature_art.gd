@@ -78,6 +78,14 @@ static func _eye(b: Ink.Batch, item: CanvasItem, p: Vector2, r: float, pal: Dict
 static func _eye_hi(item: CanvasItem, p: Vector2, r: float) -> void:
 	item.draw_circle(p + Vector2(r * 0.05, -r * 0.3), maxf(r * 0.17, 0.5), Color(1, 1, 1, 0.9))
 
+## The phenotype keeps one colour cache for Ink.strip (a creature's strip colours never change with its pose).
+static func _ink_cache(ph: Dictionary) -> Dictionary:
+	var c: Variant = ph.get("_ink")
+	if c == null:
+		c = {}
+		ph["_ink"] = c
+	return c
+
 static func _line_w(ph: Dictionary) -> float:
 	return clampf(ph["L"] * 0.026, 1.1, 3.4)
 
@@ -217,7 +225,7 @@ static func _quad(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch,
 		var i0 := int(f); var i1 := mini(i0 + 1, tn - 1)
 		tws.append(lerpf(tw[i0], tw[i1], f - i0))
 	var tail_col: Color = pal["base"]
-	var tr := Ink.strip(under, tsp, tws, tail_col.lerp(pal["dark"], 0.25), rot, Color(0, 0, 0, 0), _pattern_fn(ph) if ph["pat"] == 4 else Callable(), 5)
+	var tr := Ink.strip(under, tsp, tws, tail_col.lerp(pal["dark"], 0.25), rot, Color(0, 0, 0, 0), _pattern_fn(ph) if ph["pat"] == 4 else Callable(), 5, _ink_cache(ph), 2)
 	# --- legs (under body)
 	var stride: float = ph["limb_len"] * (0.45 if not reptile else 0.35)
 	var l1: float = ph["limb_len"] * 0.55
@@ -244,7 +252,7 @@ static func _quad(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch,
 		_paw(under, item, foot, lw0 * (0.8 if not ph["swims"] else 1.15), limb_col.lightened(0.05), rot, ph["burrow"] if ph["burrow"] > 0.3 else 0.3, lift)
 	# --- body
 	var patfn := _pattern_fn(ph)
-	var body := Ink.strip(over, spl, wl, pal["base"], rot, pal["belly"], patfn if ph["pat"] != 2 else Callable(), 5)
+	var body := Ink.strip(over, spl, wl, pal["base"], rot, pal["belly"], patfn if ph["pat"] != 2 else Callable(), 5, _ink_cache(ph), 1)
 	# --- armor scutes
 	if ph["armor"] > 0.72:
 		var cnt := 5 + int(ph["armor"] * 6)
@@ -625,7 +633,7 @@ static func _fish(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Batch,
 		var f := float(i) / (spl.size() - 1) * (N - 1)
 		var i0 := int(f); var i1 := mini(i0 + 1, N - 1)
 		wl.append(lerpf(widths[i0], widths[i1], f - i0))
-	var body := Ink.strip(over, spl, wl, pal["base"], rot, pal["belly"], _pattern_fn(ph), 5)
+	var body := Ink.strip(over, spl, wl, pal["base"], rot, pal["belly"], _pattern_fn(ph), 5, _ink_cache(ph), 3)
 	# scale arcs
 	over.flush(rid)
 	Ink.outline_poly(item, body["left"], body["right"], ink, lw)
@@ -977,7 +985,7 @@ static func _seahorse(item: CanvasItem, rid: RID, under: Ink.Batch, over: Ink.Ba
 		var ff := float(i) / (spl.size() - 1) * (N - 1)
 		var i0 := int(ff); var i1 := mini(i0 + 1, N - 1)
 		wl.append(lerpf(widths[i0], widths[i1], ff - i0))
-	var body := Ink.strip(over, spl, wl, pal["base"], rot, pal["belly"], _pattern_fn(ph), 4)
+	var body := Ink.strip(over, spl, wl, pal["base"], rot, pal["belly"], _pattern_fn(ph), 4, _ink_cache(ph), 4)
 	over.flush(rid)
 	Ink.outline_poly(item, body["left"], body["right"], ink, lw)
 	# bony ring plates

@@ -8,7 +8,7 @@ extends Control
 ##
 ## Game classes are only reached through load(path) so a broken game script fails ONE step instead of this whole screen (no class_name of the game is named here).
 
-const VERSION := 1
+const VERSION := 2
 const STATE := "user://diag_state.cfg"
 const PROGRESS := "user://diag_progress.txt"
 ## id, title, what it exercises
@@ -23,6 +23,7 @@ const STAGES: Array = [
 	["backdrop", "Title backdrop", "builds the live backdrop scene the title shows"],
 	["title", "Title screen", "builds the title screen"],
 	["run", "A run", "starts a run with touch controls for about 3 seconds"],
+	["newworld", "New world and save", "the real New World path: slices, founding, save and read back"],
 ]
 const SLICE_SCRIPT_DIRS := ["res://core", "res://game", "res://ui", "res://sim", "res://art", "res://art3d", "res://net"]
 
@@ -359,6 +360,39 @@ func _s_run() -> String:
 	var alive: bool = is_instance_valid(play.get("player")) and play.get("player") != null
 	return "%s; player %s" % [fmt(f), "alive" if alive else "MISSING"]
 
+## What tapping New World does: generate in 8 ms slices across frames, found the people, build the play scene, write a save and read it back.
+func _s_newworld() -> String:
+	var sc := new_scratch()
+	var sim: Variant = load("res://sim/ecosim.gd").new()
+	progress("newworld: generate")
+	sim.call("generate", 3)
+	var target := 40
+	while int(sim.get("tick")) < target or bool(sim.get("stepping")):
+		var t0 := Time.get_ticks_usec()
+		while (int(sim.get("tick")) < target or bool(sim.get("stepping"))) and Time.get_ticks_usec() - t0 < 8000:
+			if not bool(sim.get("stepping")): sim.call("step_begin")
+			progress("newworld: slice at tick %d" % int(sim.get("tick")))
+			sim.call("step_slice", maxi(8000 - (Time.get_ticks_usec() - t0), 500))
+		await get_tree().process_frame
+	progress("newworld: found a people")
+	load("res://core/scenario.gd").call("apply", sim, "origins", "vole")
+	var play: Node = load("res://game/play.gd").new()
+	sc.add_child(play)
+	await get_tree().process_frame
+	progress("newworld: start_from_sim")
+	play.call("start_from_sim", sim, "vole")
+	await get_tree().process_frame
+	progress("newworld: save")
+	var sg: GDScript = load("res://core/save_game.gd")
+	var ok: bool = sg.call("write", "diag_test", play)
+	if not ok: return "FAIL the save could not be written"
+	var size := FileAccess.get_file_as_bytes(sg.call("path", "diag_test")).size()
+	progress("newworld: read back")
+	var d: Dictionary = sg.call("read", "diag_test")
+	sg.call("delete", "diag_test")
+	if d.is_empty(): return "FAIL the save could not be read back"
+	return "world of %d ticks founded, saved (%d KB) and read back" % [int(sim.get("tick")), size / 1024]
+
 ## Files under a res:// folder, as the loader sees them (an exported game lists foo.gd.remap / foo.png.import for foo.gd / foo.png).
 func scan(dir: String, exts: Array) -> Array:
 	var out: Array = []
@@ -433,12 +467,12 @@ func _draw() -> void:
 			"failed": col = Color(1.0, 0.6, 0.3); tag = "FAILED"
 			"crashed": col = Color(1.0, 0.35, 0.35); tag = "CRASHED"
 			"running": col = Color(1.0, 0.9, 0.4); tag = "RUNNING"
-		draw_rect(Rect2(rx, ry, vs.x - rx - m, 36), Color(0.1, 0.12, 0.17))
-		draw_rect(Rect2(rx, ry, 5, 36), col)
-		draw_string(f, Vector2(rx + 12, ry + 16), str(s[1]), HORIZONTAL_ALIGNMENT_LEFT, 260, 16, Color(0.92, 0.94, 1.0))
-		draw_string(f, Vector2(rx + 12, ry + 30), str(st[id]["n"]) if str(st[id]["n"]) != "" else str(s[2]), HORIZONTAL_ALIGNMENT_LEFT, vs.x - rx - 130, 11, Color(0.62, 0.68, 0.78))
-		draw_string(f, Vector2(vs.x - m - 100, ry + 24), tag, HORIZONTAL_ALIGNMENT_RIGHT, 94, 16, col)
-		ry += 38.0
+		draw_rect(Rect2(rx, ry, vs.x - rx - m, 34), Color(0.1, 0.12, 0.17))
+		draw_rect(Rect2(rx, ry, 5, 34), col)
+		draw_string(f, Vector2(rx + 12, ry + 15), str(s[1]), HORIZONTAL_ALIGNMENT_LEFT, 260, 16, Color(0.92, 0.94, 1.0))
+		draw_string(f, Vector2(rx + 12, ry + 28), str(st[id]["n"]) if str(st[id]["n"]) != "" else str(s[2]), HORIZONTAL_ALIGNMENT_LEFT, vs.x - rx - 130, 11, Color(0.62, 0.68, 0.78))
+		draw_string(f, Vector2(vs.x - m - 100, ry + 23), tag, HORIZONTAL_ALIGNMENT_RIGHT, 94, 16, col)
+		ry += 36.0
 	# message lines and buttons, fixed to the bottom edge
 	draw_string(f, Vector2(m, vs.y - 112), banner, HORIZONTAL_ALIGNMENT_LEFT, vs.x - 2.0 * m, 15, Color(1.0, 0.7, 0.4) if banner_warn else Color(0.85, 0.9, 1.0))
 	draw_string(f, Vector2(m, vs.y - 92), verdict(), HORIZONTAL_ALIGNMENT_LEFT, vs.x - 2.0 * m, 13, Color(0.65, 0.72, 0.85))

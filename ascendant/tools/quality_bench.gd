@@ -1,6 +1,6 @@
 extends SceneTree
 ## Cost per frame of the real game scene at each quality tier. Headless: draw callbacks (GDScript) run, the GPU does not. WALL ms/frame is the number to read; Performance.TIME_PROCESS ("avg process") turned out not to be comparable and is only printed for reference.
-## Usage: godot --headless --path . -s res://tools/quality_bench.gd -- tier=0 frames=500 [off=hud,aaa,critters,props,structs]
+## Single runs vary by about +-3 ms (the sim and animals differ run to run): compare MEANS of 4-5 runs. Usage: godot --headless --path . -s res://tools/quality_bench.gd -- tier=0 frames=500 [off=hud,aaa,critters,props,structs]
 func _initialize() -> void:
 	var a := {"tier": "0", "frames": "700", "seed": "5"}
 	for u in OS.get_cmdline_user_args():
@@ -15,6 +15,7 @@ func _initialize() -> void:
 	ps.perf.locked = true
 	for what in str(a.get("off", "")).split(","):
 		match what:
+			"play": ps.process_mode = Node.PROCESS_MODE_DISABLED
 			"hud": ps.hud.process_mode = Node.PROCESS_MODE_DISABLED; ps.hud.visible = false
 			"critters": for c in ps.critters: c.process_mode = Node.PROCESS_MODE_DISABLED; c.visible = false
 			"props": ps.props.process_mode = Node.PROCESS_MODE_DISABLED; ps.props.visible = false
