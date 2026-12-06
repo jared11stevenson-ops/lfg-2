@@ -107,11 +107,16 @@ func _draw_telegraphs() -> void:
 		draw_arc(sp, reach, o.heading - 0.9, o.heading + 0.9, 18, col, 3.0)
 		draw_line(sp, sp + Vector2.from_angle(o.heading) * reach, col, 2.0)
 
+## The notch insets the HUD is already using (zero on a desktop): (left, top, right, bottom).
+func _insets() -> Vector4:
+	if play.hud == null or not Touch.active: return Vector4.ZERO
+	return Vector4(play.hud.position.x, play.hud.position.y, size.x - play.hud.position.x - play.hud.size.x, size.y - play.hud.position.y - play.hud.size.y)
+
 # ------------------------------------------------------------------ off-screen markers
 func _draw_markers() -> void:
 	var p: Critter = play.player
 	for m in _markers:
-		var e := Markers.edge(m["pos"], play.cam.position, play.cam.zoom.x, size)
+		var e := Markers.edge(m["pos"], play.cam.position, play.cam.zoom.x, size, 36.0, _insets())
 		if e.is_empty(): continue
 		var col := Markers.color(str(m["kind"]))
 		var ang: float = e["angle"]; var pos: Vector2 = e["pos"]
@@ -149,6 +154,7 @@ func _draw_minimap() -> void:
 	if not play.show_minimap: return
 	var R := 140.0
 	var o := Vector2(14.0, 262.0) + (play.hud.position if play.hud != null else Vector2.ZERO)          # clear of a notch: the HUD is already inset by it
+	if Touch.active and Settings.lefty: o = Vector2(size.x - 14.0 - R - _insets().z, 312.0)             # left-handed: the SPECIAL button sits where it would be, so it goes under the top-right buttons
 	var c := o + Vector2(R, R) * 0.5
 	draw_rect(Rect2(o, Vector2(R, R)), Color(0.05, 0.07, 0.1, 0.72)); draw_rect(Rect2(o, Vector2(R, R)), GOLD, false, 1.5)
 	var span := 1800.0

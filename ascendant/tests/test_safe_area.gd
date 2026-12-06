@@ -79,3 +79,36 @@ func test_taps_on_hud_rows_follow_the_hud_offset() -> void:
 	check(ps.mate_pick == before + 1, "and cycles the candidate")
 	ps.hud.position = Vector2.ZERO
 	_reset()
+
+func test_marker_arrows_stay_inside_the_safe_rectangle() -> void:
+	var view := Vector2(1152, 576)
+	var ins := Vector4(64, 0, 30, 0)
+	# no insets: exactly the old behaviour (36 px margin, ray from the screen centre)
+	var e0 := Markers.edge(Vector2(2000, 0), Vector2.ZERO, 1.0, view)
+	check(not e0.is_empty() and absf((e0["pos"] as Vector2).x - (view.x - 36.0)) < 0.01 and absf((e0["pos"] as Vector2).y - 288.0) < 0.01, "without insets the arrow sits 36 px from the edge (%s)" % str(e0.get("pos")))
+	check(Markers.edge(Vector2(100, 50), Vector2.ZERO, 1.0, view, 36.0, ins).is_empty(), "something well inside the safe rectangle needs no arrow")
+	# a point that is on screen but under the notch needs one, at the safe edge
+	var under := Markers.edge(Vector2(-view.x * 0.5 + 30.0, 0), Vector2.ZERO, 1.0, view, 36.0, ins)
+	check(not under.is_empty(), "a point under the notch gets an arrow")
+	var ok := true
+	for ang in 24:
+		var d := Vector2.from_angle(float(ang) / 24.0 * TAU) * 3000.0
+		var e := Markers.edge(d, Vector2.ZERO, 1.0, view, 36.0, ins)
+		if e.is_empty(): ok = false; continue
+		var q: Vector2 = e["pos"]
+		if q.x < 64.0 + 19.9 or q.x > view.x - 30.0 - 19.9 or q.y < 36.0 - 0.1 or q.y > view.y - 36.0 + 0.1: ok = false
+	check(ok, "all 24 directions give an arrow inside the safe rectangle")
+
+func test_pause_menu_slides_clear_of_a_left_notch() -> void:
+	Touch.active = true
+	var pm := PauseMenu.new()
+	tree_root.add_child(pm)
+	pm.size = Vector2(1152, 576)
+	pm.settings_open = true
+	check(pm._bx() == 24.0, "without a notch the menu slides to 24 px (%.0f)" % pm._bx())
+	Touch.test_insets = Vector4(64, 0, 30, 0)
+	check(pm._bx() == 88.0, "with a 64 unit notch it stops 24 px beyond it (%.0f)" % pm._bx())
+	var pr: Rect2 = pm._settings_panel()
+	check(pr.end.x <= 1152.0 - 30.0, "the settings panel still ends before the right inset (%.0f)" % pr.end.x)
+	pm.queue_free()
+	_reset()

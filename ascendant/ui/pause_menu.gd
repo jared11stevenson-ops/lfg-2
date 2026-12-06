@@ -15,7 +15,8 @@ func _process(_d: float) -> void:
 	_relayout(); queue_redraw()
 
 ## On a phone (1024 wide at 16:9) the menu and a side panel do not fit side by side from the centre: slide the menu to the left edge while a panel is open.
-func _bx() -> float: return 24.0 if (_narrow() and (settings_open or saves_open)) else size.x * 0.5 - 170.0
+func _bx() -> float: return 24.0 + _inset_l() if (_narrow() and (settings_open or saves_open)) else size.x * 0.5 - 170.0
+func _inset_l() -> float: return Touch.safe_insets(size).x if Touch.active else 0.0          # a camera notch on the left edge
 func _narrow() -> bool: return size.x < 1180.0
 func _px() -> float: return _bx() + 340.0 + 16.0 if _narrow() else size.x * 0.5 + 170.0     # left edge of the side panel
 func _oy() -> float: return minf(0.0, size.y - 628.0)                                      # the settings panel is 416 tall: lift it on short screens

@@ -37,10 +37,17 @@ static func color(kind: String) -> Color:
 		"food": return Color(0.6, 0.95, 0.5)
 	return Color.WHITE
 
-## Where on the screen edge does an off-screen world point sit? Returns {pos, angle} or {} when it is on screen.
-static func edge(world_pos: Vector2, cam_pos: Vector2, zoom: float, view: Vector2, margin: float = 36.0) -> Dictionary:
+## Where on the screen edge does an off-screen world point sit? Returns {pos, angle} or {} when it is on screen. `ins` = notch insets (left, top, right, bottom): the arrows stay inside the safe rectangle.
+static func edge(world_pos: Vector2, cam_pos: Vector2, zoom: float, view: Vector2, margin: float = 36.0, ins: Vector4 = Vector4.ZERO) -> Dictionary:
 	var rel := (world_pos - cam_pos) * zoom
-	var half := view * 0.5 - Vector2(margin, margin)
-	if absf(rel.x) <= half.x and absf(rel.y) <= half.y: return {}
-	var k := maxf(absf(rel.x) / half.x, absf(rel.y) / half.y)
-	return {"pos": view * 0.5 + rel / k, "angle": rel.angle()}
+	var c := view * 0.5
+	var lo := Vector2(maxf(margin, ins.x + 20.0), maxf(margin, ins.y + 20.0))
+	var hi := view - Vector2(maxf(margin, ins.z + 20.0), maxf(margin, ins.w + 20.0))
+	var p := c + rel
+	if p.x >= lo.x and p.x <= hi.x and p.y >= lo.y and p.y <= hi.y: return {}
+	var t := INF          # how far along the ray from the screen centre the safe rectangle's border lies
+	if rel.x > 0.0: t = minf(t, (hi.x - c.x) / rel.x)
+	elif rel.x < 0.0: t = minf(t, (lo.x - c.x) / rel.x)
+	if rel.y > 0.0: t = minf(t, (hi.y - c.y) / rel.y)
+	elif rel.y < 0.0: t = minf(t, (lo.y - c.y) / rel.y)
+	return {"pos": c + rel * t, "angle": rel.angle()}
