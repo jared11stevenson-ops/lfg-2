@@ -529,7 +529,7 @@ func _player_input(dt: float) -> void:
 func sim_slice_usec() -> int:
 	if backdrop: return SIM_SLICE_USEC
 	# 1x-8x: proportional. Above that the world is being fast-forwarded: take most of each frame for the simulation (the frame rate dips; the creature stays controllable)
-	return SIM_SLICE_USEC * [1, 2, 4, 8, 10, 14, 20][speed_idx]
+	return int(SIM_SLICE_USEC * [1, 2, 4, 8, 10, 14, 20][speed_idx] * Quality.sim_share())
 
 ## A new doctrine offer for the player's people slows world time to at most 4x (once per offer) so the choice is not missed.
 func auto_slow_for_offer(mine: Dictionary) -> bool:
@@ -920,8 +920,12 @@ func _aaa_process(dt: float) -> void:
 	var ev := wevents.update(dt, rng)
 	if ev != "": banners.add(str(WorldEvents.DEFS[ev]["name"]), str(WorldEvents.DEFS[ev]["kind"]), 4.0)
 	if wevents.seen > _ev_counted: _ev_counted = wevents.seen; stats.add("events_seen")
-	if perf.sample(dt) and not Settings.safe_mode:
-		Settings.safe_mode = true; Settings.save_all(); toasts.add("Running slowly: effects switched off", "warn", 5.0)
+	if not backdrop and speed_idx < 4:                  # fast-forward dips the frame rate on purpose: do not read that as a slow phone
+		var up := perf.sample(dt)
+		if up == 1: toasts.add("Running slowly: lighter drawing, 30 fps", "warn", 5.0)
+		elif up == 2:
+			toasts.add("Still slow: lightest drawing, effects off", "warn", 5.0)
+			if not Settings.safe_mode: Settings.safe_mode = true; Settings.save_all()
 	_aaa_t += dt; _flush_t += dt
 	if _aaa_t >= 1.0: _aaa_t = 0.0; _aaa_slow()
 	if _flush_t >= 20.0: _flush_t = 0.0; Profile.flush()

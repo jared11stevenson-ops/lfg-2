@@ -162,13 +162,15 @@ func test_daily_seed_is_a_pure_function_of_the_date() -> void:
 func test_photo_names_and_perf_tier() -> void:
 	check(Photo.file_name({"year": 2026, "month": 1, "day": 2, "hour": 3, "minute": 4, "second": 5}) == "ascendant_20260102_030405.png", "photo file name")
 	var pt := PerfTier.new(); var asked := false
-	for i in 12 * 60: if pt.sample(1.0 / 12.0): asked = true
-	check(not asked or pt.fps < 24.0, "12 fps for a minute asks to go lighter")
+	for i in 12 * 60: if pt.sample(1.0 / 12.0) == 2: asked = true
+	check(asked and pt.fps < 24.0, "12 fps for a minute asks for the lightest tier")
+	Quality.set_tier(0)
 	var pt2 := PerfTier.new(); var asked2 := false
-	for i in 60 * 20: if pt2.sample(1.0 / 60.0): asked2 = true
-	check(not asked2, "a steady 60 fps never does")
+	for i in 60 * 20: if pt2.sample(1.0 / 60.0) != 0: asked2 = true
+	check(not asked2 and Quality.tier == 0, "a steady 60 fps never does")
 	Settings.battery_saver = true; check(PerfTier.fps_cap() == 30, "battery saver caps at 30"); Settings.battery_saver = false
 	check(PerfTier.fps_cap() == 0, "off means uncapped")
+	Quality.set_tier(0)
 
 func test_hall_navigation_buying_and_options() -> void:
 	_fresh()

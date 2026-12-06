@@ -23,6 +23,7 @@ func _initialize():
 		print("END CARD ORACLE LINE: %s" % str(sc.get("oracle", "")))
 		print("ORACLE LOG [tick, odds]: %s" % str(ps.oracle_log))
 		if a.get("stop_on_event", "0") == "1": ps.set_meta("stop_now", true))
+	if a.has("tier"): Quality.set_tier(int(a["tier"])); ps.perf.locked = true; print("quality tier forced to ", Quality.tier)
 	print("awakened: ", aw)
 	ps.speed_idx = int(a.get("speed", "0"))
 	for what in str(a.get("off", "")).split(","):

@@ -14,7 +14,7 @@ func _process(dt: float) -> void:
 	# redraw at ~12 Hz, or at once if the camera has moved far enough that the margin around the last drawn area would run out
 	_since += dt
 	var cc := cam.get_screen_center_position() if cam else Vector2.ZERO
-	if _since >= 0.083 or cc.distance_squared_to(_drawn_at) > 3600.0:
+	if _since >= 0.083 * Quality.layer_slow() or cc.distance_squared_to(_drawn_at) > 3600.0:
 		_since = 0.0; _drawn_at = cc
 		queue_redraw()
 

@@ -70,5 +70,8 @@ A SECOND app (package com.ascendant.diag, installs next to the game) for finding
 - Export size: the 50 evidence screenshots in assets/evidence (17 MB, not used by the game) are now excluded from every preset, which cut the APK from 40 MB to 29 MB.
 - Repo note: .git is ~600 MB because every APK rebuild was committed (each ~40 MB). Do not commit a rebuilt APK unless the game itself changed.
 
+## Quality tiers (6 Dec 2026)
+core/quality.gd holds the three tiers (full / lighter / lightest): how many animals redraw their art every frame, how often plants and structures redraw, the share of the per-frame simulation slice, and (tier 1+) a 30 fps cap. PerfTier.sample raises the tier from measured fps (below 40 fps for 8 s -> 1; below 24 fps for 8 s -> 2 and safe mode on); play.gd skips sampling during fast-forward and on the title backdrop and shows a toast. Per session only; there is no recovery to a higher tier yet. tools/quality_bench.gd prints wall ms per frame per tier (read WALL; Performance.TIME_PROCESS is not comparable). Creature drawing (art/creature_art.gd, ~1.5 ms each) is about 80% of a frame in a dense scene: the next speed-up.
+
 ## AAA 30 (5 Dec 2026): see docs/plans/AAA_30.md
 New modules: core/feel.gd, status, markers, context_action, run_stats, achievements, trials, meta, bestiary, difficulty, world_events, toasts, photo, perf_tier, touch_tutorial, daily, hall, profile (cross-run file user://profile.dat) and game/aaa_layer.gd. Hooks in game/critter.gd (take_hit, _do_lunge, die, tick drain, max_speed) and game/play.gd (`_init_aaa`, `_aaa_process`, `_aaa_slow`, `take_photo`). Nothing runs at boot; everything is CPU-drawn. Continue-from-save now also gets touch controls (it had none before).

@@ -13,7 +13,9 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 ## Backlog, in order
 - DONE (5 Dec, unverified on a phone): phone view 1024x576 content scale (1.25x bigger everything, main.gd PHONE_VIEW); mate box re-fitted. Per-font tuning still open.
 - PARTLY DONE (5 Dec): checkbox hit areas 24->34 px, Reroll button 48 px; the Interface size slider existed but did nothing: it now sets the window content scale (Settings.apply). Craft/end screens still unaudited.
-- Quality tier from fps; particles/shaders only when the phone proves it can.
+- DONE (6 Dec, measured on the cloud VM only): quality tiers from measured fps (core/quality.gd, PerfTier): <40 fps for 8 s -> lighter drawing + 30 fps cap; <24 fps -> lightest + effects off. Per session, no recovery yet. NEXT SPEED LEVER: creature art costs ~1.5 ms per creature (about 80% of a frame in a dense scene); cache or simplify it (LOD) rather than only drawing it less often. Particles/shaders only when the phone proves it can.
+- DONE (6 Dec): end screen buttons audited (340x52 px, fine for thumbs); title, pause, craft audited earlier.
+- DONE (6 Dec): phone diagnostics app (diag/, release/ASCENDANT-diag.apk) for the unreproduced crash; see HANDOVER.md.
 - DONE (5 Dec, tested only on the Linux build with --touch): the boot ladder steps down one level after 3 stable launches in a row (Touch.mark_stable). Full effects (safe mode off) are still a manual choice.
 - Crash cause: needs the owner's on-screen report.
 

@@ -354,8 +354,9 @@ func tick(dt: float) -> void:
 	if art.visible != seen: art.visible = seen
 	if seen:
 		# far-from-centre animals redraw every other/third frame (their motion is small on screen); the player and neighbours every frame
-		var near: bool = is_player or position.distance_squared_to(view_rect.get_center()) < 360000.0
-		if near or (_redraw_n + int(get_instance_id()) % 3) % 3 == 0: art.queue_redraw()
+		var near: bool = is_player or position.distance_squared_to(view_rect.get_center()) < Quality.near_dist2()
+		var stride := Quality.far_stride()
+		if near or (_redraw_n + int(get_instance_id()) % stride) % stride == 0: art.queue_redraw()
 	z_index = 20 if flying else int(position.y / 40.0)
 
 var move_dir := Vector2.ZERO   # desired direction (unit or zero), set by AI / player
