@@ -46,7 +46,7 @@ func _ready() -> void:
 	if sf != null: sf.store_string(str(Time.get_unix_time_from_system())); sf.close()
 	_log("---- start, Godot %s, %s, %s" % [Engine.get_version_info()["string"], RenderingServer.get_video_adapter_name(), OS.get_name()])
 	if is_inside_tree(): get_tree().quit_on_go_back = false          # Android Back / back swipe: _go_back() steps out of a screen instead of closing the game
-	Settings.load_all(); Settings.apply()
+	Settings.load_all(); Settings.apply(); _safe_seen = Settings.safe_mode
 	if not Touch.wanted() and is_inside_tree(): get_viewport().msaa_2d = Viewport.MSAA_2X
 	if Touch.wanted() and is_inside_tree(): get_window().content_scale_size = PHONE_VIEW       # everything 1.25x bigger on a phone screen
 	var args := OS.get_cmdline_user_args()
@@ -156,8 +156,14 @@ func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "or
 	title.mode = "generating"; title.btns.clear(); title.gen_progress = 0.0; title.gen_lines = ["Seed %d — the first animals stir." % seed_]
 	for c in title.cards: c.visible = false
 
+var _safe_seen := true
 func _process(dt: float) -> void:
 	_heartbeat(dt)
+	if Settings.safe_mode != _safe_seen:          # F9, or the "Full effects" tick box in a Settings screen
+		_safe_seen = Settings.safe_mode
+		_log("safe mode %s" % ("on" if _safe_seen else "off: full effects"))
+		if safe_label != null and Touch.level == 0: safe_label.visible = _safe_seen
+		if play != null: play.chronicle.append("Safe mode %s." % ("on" if _safe_seen else "off: full effects"))
 	if title and title.mode == "generating" and gen_sim:
 		var seen: int = gen_sim.events.size()
 		# advance the pre-history in ~8 ms slices per frame so the loading screen stays responsive however large the world grows
@@ -210,9 +216,7 @@ func _on_continue(slot: String) -> void:
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F9:
-		Settings.safe_mode = not Settings.safe_mode; Settings.save_all(); _log("safe mode %s" % str(Settings.safe_mode))
-		if safe_label != null: safe_label.visible = Settings.safe_mode
-		if play != null: play.chronicle.append("Safe mode %s." % ("on" if Settings.safe_mode else "off: full effects"))
+		Settings.safe_mode = not Settings.safe_mode; Settings.save_all()          # _process logs the change and updates the label
 	if ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START and play and not title: _toggle_pause()
 
 ## Phones: the home button, a call or a swipe-away pauses the app and may kill it. Save and pause the game then, and drop the crash flag (a kill while away is not a crash);

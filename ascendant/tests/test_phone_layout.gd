@@ -159,6 +159,30 @@ func test_title_settings_panel_fits_every_phone_width() -> void:
 		check(pitch_ok, "%dx%d: tick boxes are at least 34 px apart" % [int(v.x), int(v.y)])
 		t.queue_free()
 
+func test_full_effects_tick_box_switches_safe_mode_from_both_settings_screens() -> void:
+	var was := Settings.safe_mode
+	Settings.safe_mode = true
+	var t := TitleScreen.new()
+	t.size = Vector2(1024, 576)
+	tree_root.add_child(t)
+	var ck: Vector2 = (t._settings_layout()["checks"] as Array)[7]
+	t._settings_click(ck + Vector2(40, 12))
+	check(not Settings.safe_mode, "title settings: the Full effects tick box turns safe mode off")
+	t._settings_click(ck + Vector2(40, 12))
+	check(Settings.safe_mode, "title settings: and back on")
+	t.queue_free()
+	var pm := PauseMenu.new()
+	tree_root.add_child(pm)
+	pm.size = Vector2(1024, 576)
+	pm.settings_open = true; pm._relayout()
+	var pk: Vector2 = pm._check_pos()[5]
+	pm._settings_click(pk + Vector2(20, 10))
+	check(not Settings.safe_mode, "pause settings: the Full effects tick box turns safe mode off")
+	pm._settings_click(pk + Vector2(20, 10))
+	check(Settings.safe_mode, "pause settings: and back on")
+	pm.queue_free()
+	Settings.safe_mode = was; Settings.save_all()
+
 func test_pause_menu_side_panels_fit_every_phone_width() -> void:
 	for v in VIEWS:
 		var pm := PauseMenu.new()

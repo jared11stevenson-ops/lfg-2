@@ -19,7 +19,7 @@ func _bx() -> float: return 24.0 + _inset_l() if (_narrow() and (settings_open o
 func _inset_l() -> float: return Touch.safe_insets(size).x if Touch.active else 0.0          # a camera notch on the left edge
 func _narrow() -> bool: return size.x < 1180.0
 func _px() -> float: return _bx() + 340.0 + 16.0 if _narrow() else size.x * 0.5 + 170.0     # left edge of the side panel
-func _oy() -> float: return minf(0.0, size.y - 628.0)                                      # the settings panel is 416 tall: lift it on short screens
+func _oy() -> float: return minf(0.0, size.y - 662.0)                                      # the settings panel is 450 tall: lift it on short screens
 func _relayout() -> void:
 	for b in btns: b.rect.position.x = _bx()
 	for sb in slot_btns: sb.rect.position.x = _px() + 20.0
@@ -62,14 +62,14 @@ func _build_slots() -> void:
 
 ## Inline settings (sliders and toggles) so volume, captions and the colour-blind palette can be changed mid-game.
 func _sx() -> float: return _px() + 50.0
-func _settings_panel() -> Rect2: return Rect2(_sx() - 30.0, 200.0 + _oy(), 360, 416)
+func _settings_panel() -> Rect2: return Rect2(_sx() - 30.0, 200.0 + _oy(), 360, 450)
 func _slider_rects() -> Array:
 	var x0 := _sx(); var oy := _oy()
 	return [Rect2(x0, 280 + oy, 300, 20), Rect2(x0, 340 + oy, 300, 20), Rect2(x0, 400 + oy, 300, 20)]
 func _check_pos() -> Array:
 	var x0 := _sx(); var oy := _oy()
 	var out := []
-	for i in 5: out.append(Vector2(x0, 450 + oy + i * 34.0))
+	for i in 6: out.append(Vector2(x0, 450 + oy + i * 34.0))
 	return out
 func _settings_click(p: Vector2) -> void:
 	var rows := _slider_rects()
@@ -91,6 +91,7 @@ func _settings_click(p: Vector2) -> void:
 				2: Settings.colorblind = not Settings.colorblind
 				3: Settings.reduce_motion = not Settings.reduce_motion
 				4: Settings.tooltips = not Settings.tooltips
+				5: Settings.safe_mode = not Settings.safe_mode          # full effects on / off (a crash puts safe mode back)
 	Settings.apply(); Settings.save_all()
 
 func _draw() -> void:
@@ -114,3 +115,4 @@ func _draw() -> void:
 		UiKit.checkbox(self, ck[2], Settings.colorblind, "Colour-blind palette")
 		UiKit.checkbox(self, ck[3], Settings.reduce_motion, "Reduce motion")
 		UiKit.checkbox(self, ck[4], Settings.tooltips, "Hover tooltips")
+		UiKit.checkbox(self, ck[5], not Settings.safe_mode, "Full effects (music, senses)")

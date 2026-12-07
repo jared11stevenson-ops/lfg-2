@@ -56,6 +56,12 @@ func _initialize() -> void:
 	await tap_at(chk + Vector2(40, 12))
 	step("tap 'Teaching hints' checkbox", Settings.hints != hints0, "(%s -> %s)" % [hints0, Settings.hints])
 	await tap_at(chk + Vector2(40, 12))
+	var safe0: bool = Settings.safe_mode
+	var fx: Vector2 = (lay["checks"] as Array)[7]
+	await tap_at(fx + Vector2(40, 12))
+	step("tap 'Full effects' checkbox", Settings.safe_mode != safe0, "(safe mode %s -> %s)" % [safe0, Settings.safe_mode])
+	await tap_at(fx + Vector2(40, 12))
+	step("tap it again (restores safe mode)", Settings.safe_mode == safe0)
 	var sl: Rect2 = (lay["sliders"] as Array)[0]
 	await tap_at(sl.position + Vector2(sl.size.x * 0.25, 10))
 	step("tap the Master volume slider", absf(Settings.master - 0.25) < 0.05, "(master=%.2f)" % Settings.master)
@@ -97,6 +103,11 @@ func _initialize() -> void:
 	await tap_at((ck[captions_idx] as Vector2) + Vector2(20, 10))
 	step("pause settings: tap a tick box", Settings.captions != cap0, "(captions %s -> %s)" % [cap0, Settings.captions])
 	await tap_at((ck[captions_idx] as Vector2) + Vector2(20, 10))
+	var safe1: bool = Settings.safe_mode
+	await tap_at((ck[5] as Vector2) + Vector2(20, 10)); await wait_s(0.3)
+	step("pause settings: tap 'Full effects'", Settings.safe_mode != safe1, "(safe mode %s -> %s)" % [safe1, Settings.safe_mode])
+	await tap_at((ck[5] as Vector2) + Vector2(20, 10))
+	step("pause settings: tap it again", Settings.safe_mode == safe1)
 	await tap_rect(btn_rect(pm.btns, "settings"))
 	await tap_rect(btn_rect(pm.btns, "save"))
 	step("pause menu: tap Save to a slot", pm.saves_open and not pm.slot_btns.is_empty())

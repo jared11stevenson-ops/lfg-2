@@ -27,6 +27,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (7 Dec, 04:47 run, Linux only): menus driven end to end by touch (tools/touch_bot_menus.gd); first-world time: quick world preselected on phones, depth cards and loading screen honest about time. STILL OPEN: measure on a real phone; a cheaper world generation (cost ~ length squared) would help more than any label.
 - DONE (7 Dec, 05:47 run, Linux only): touch monkey (tools/touch_monkey.gd) clean over 12 animals; craft screen guarded; smaller title backdrop on return. STILL OPEN: long-session behaviour (thermal, memory) and everything on a real phone.
 - DONE (7 Dec, 06:47 run, Linux only): first-minutes filmstrip looked at (tools/phone_first_minutes.gd); stick hint label off the minimap; two soaks (9 min windowed, 8 min headless at x64 up to 776 ticks): no script errors, no node/object leak, memory about 33 KB per world tick. STILL OPEN: the same on a real phone; thermal behaviour.
+- DONE (7 Dec, 07:47 run, Linux only): a touch "Full effects" tick box (title and pause Settings) so a phone-only player can leave safe mode (default unchanged, a crash restores it); frame cap of half the refresh rate on 100 Hz+ phone screens (unmeasured). STILL OPEN: landscape-flip (sensor landscape) once the crash is understood; everything on a real phone.
 - Crash cause: needs the owner's on-screen report.
 
 ## Verified on the Linux build (5 Dec, not a phone)

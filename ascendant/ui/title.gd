@@ -234,7 +234,7 @@ func _settings_layout() -> Dictionary:
 	var sliders: Array = []
 	for i in 4: sliders.append(Rect2(px + 36.0, 158.0 + i * 62.0, minf(w * 0.5 - 60.0, 400.0), 20))
 	var checks: Array = []
-	for i in 7: checks.append(Vector2(px + w * 0.5 + 10.0, 128.0 + i * 40.0))
+	for i in 8: checks.append(Vector2(px + w * 0.5 + 10.0, 128.0 + i * 40.0))
 	return {"panel": Rect2(px, 60, w, size.y - 60.0 - 76.0), "sliders": sliders, "checks": checks, "check_w": w * 0.5 - 30.0, "title": Vector2(px + 36.0, 112.0)}
 
 func _settings_click(p: Vector2) -> void:
@@ -260,6 +260,7 @@ func _settings_click(p: Vector2) -> void:
 				4: Settings.captions = not Settings.captions
 				5: Settings.colorblind = not Settings.colorblind
 				6: Settings.tooltips = not Settings.tooltips
+				7: Settings.safe_mode = not Settings.safe_mode          # full effects: music, weather, the senses view; a crash puts safe mode back (main.gd)
 	Settings.apply(); Settings.save_all()
 
 func _draw() -> void:
@@ -374,6 +375,10 @@ func _draw_settings(_sz: Vector2) -> void:
 	UiKit.checkbox(self, ck[4], Settings.captions, "Captions for sound cues")
 	UiKit.checkbox(self, ck[5], Settings.colorblind, "Colour-blind palette (blue / orange)")
 	UiKit.checkbox(self, ck[6], Settings.tooltips, "Hover tooltips")
+	UiKit.checkbox(self, ck[7], not Settings.safe_mode, "Full effects (music, weather, senses)")
+	var np: Vector2 = (ck[7] as Vector2) + Vector2(32, 44)
+	var notes := ["Uses more battery: best on a strong phone.", "The terrain changes in your next new world.", "If the game closes by itself, safe mode returns."]
+	for i in notes.size(): UiKit.text_c(self, notes[i], np + Vector2(0, 16.0 * i), 12, UiKit.INK.lightened(0.25), float(lay["check_w"]) - 20.0)
 
 func _draw_gen(sz: Vector2) -> void:
 	UiKit.title_text(self, "The world is waking...", Vector2(sz.x * 0.5 - 280, 150), 50)

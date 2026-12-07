@@ -24,5 +24,20 @@ func sample(dt: float) -> int:
 		Quality.set_tier(1); low_mid = 0.0; return 1
 	return 0
 
-static func fps_cap() -> int: return 30 if (Settings.battery_saver or Quality.tier >= 1) else 0
+## The frame cap for a display refreshing at `hz`. Battery saver and the lighter tiers: 30. A phone or tablet whose screen refreshes at 100 Hz or more (90 Hz screens are left alone: half of 90 would be choppy)
+## is held to half of that, 60 for a 120 Hz screen: the art does not need more, and an uncapped game on such a screen runs hot and paces unevenly whenever it cannot reach the full rate. Unknown refresh (hz <= 0): no cap.
+static func cap_for(hz: float, saver: bool, tier: int, mobile: bool) -> int:
+	if saver or tier >= 1: return 30
+	if mobile and hz >= 100.0: return int(round(hz * 0.5))
+	return 0
+
+static var _hz := -2.0
+## The screen's refresh rate, asked once and only when a cap decision needs it (never during boot: apply_cap runs when a run begins or the tier changes).
+static func display_hz() -> float:
+	if _hz < -1.0: _hz = DisplayServer.screen_get_refresh_rate()
+	return _hz
+
+static func fps_cap() -> int:
+	var mobile := OS.has_feature("mobile")
+	return cap_for(display_hz() if (mobile and not Settings.battery_saver and Quality.tier < 1) else 0.0, Settings.battery_saver, Quality.tier, mobile)
 static func apply_cap() -> void: Engine.max_fps = fps_cap()
