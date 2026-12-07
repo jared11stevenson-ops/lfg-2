@@ -15,11 +15,31 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 var _sig := ""
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	var sig := "%s%.2f" % [str(Settings.lefty), Settings.touch_scale]
 	if sig != _sig: _sig = sig; _layout()               # the options changed: rebuild the layout
 	visible = not (play != null and is_instance_valid(play) and play.photo_hide)
-	queue_redraw()
+	_since_draw += dt
+	var h := state_sig()
+	if h != _draw_sig or _since_draw >= 0.5:          # the circles and their labels cost several ms of text shaping per redraw: only redraw when something they show has changed
+		_draw_sig = h; _since_draw = 0.0; queue_redraw()
+
+var _draw_sig := 0
+var _since_draw := 0.0
+## A cheap number that changes whenever the picture the buttons draw changes: which are held, which panel / card / menu hides them, whether ACT shows, the stick and the options.
+## (Layout changes and finger events call queue_redraw themselves.)
+func state_sig() -> int:
+	var h := 17
+	h = h * 31 + (1 if _modal_open() else 0)
+	h = h * 31 + _panel_id().hash()
+	h = h * 31 + (1 if play != null and is_instance_valid(play) and not play.death_card.is_empty() else 0)
+	h = h * 31 + _pick_count()
+	h = h * 31 + (1 if play != null and is_instance_valid(play) and play.aaa != null and not play.aaa.context().is_empty() else 0)
+	h = h * 31 + stick_id
+	h = h * 31 + int(Settings.touch_opacity * 100.0)
+	h = h * 31 + (1 if Touch.active else 0)
+	for b in btns: h = h * 31 + (1 if b["finger"] != -1 else 0)
+	return h
 
 func _ready() -> void:
 	_layout()

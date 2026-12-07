@@ -41,3 +41,25 @@ static func fps_cap() -> int:
 	var mobile := OS.has_feature("mobile")
 	return cap_for(display_hz() if (mobile and not Settings.battery_saver and Quality.tier < 1) else 0.0, Settings.battery_saver, Quality.tier, mobile)
 static func apply_cap() -> void: Engine.max_fps = fps_cap()
+
+# ------------------------------------------------------------------ remembering the tier between runs
+## Without this every launch of a slow phone starts at full drawing and stutters for 8 s, then again for 8 s at the lighter tier, before the tier settles. Now a run that had to go lighter
+## makes the next run start there; after GOOD_TO_RECOVER sessions of GOOD_SESSION_S seconds that held their tier, the next run tries one tier better (and goes back down at once if it was wrong).
+const GOOD_TO_RECOVER := 3
+const GOOD_SESSION_S := 120.0
+## The tier a run starts at: never lower than what is already in force (tests and tools set tiers by hand).
+static func start_tier(saved: int, current: int) -> int:
+	return maxi(clampi(saved, 0, 2), clampi(current, 0, 2))
+## The frame-rate guard raised the tier to `t` during a run: remember it and restart the count of good sessions.
+static func note_raised(t: int) -> void:
+	Settings.perf_start = maxi(Settings.perf_start, clampi(t, 0, 2)); Settings.perf_good = 0
+## A run lasted GOOD_SESSION_S seconds without being raised. True when this lowered the saved tier (so the caller saves).
+static func note_good_session() -> bool:
+	if Settings.perf_start <= 0:
+		var changed := Settings.perf_good != 0
+		Settings.perf_good = 0
+		return changed
+	Settings.perf_good += 1
+	if Settings.perf_good >= GOOD_TO_RECOVER:
+		Settings.perf_start -= 1; Settings.perf_good = 0
+	return true

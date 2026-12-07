@@ -95,3 +95,32 @@ func test_art_detail_caps_apply_only_to_creature_art() -> void:
 	check(PerfTier.cap_for(240.0, false, 0, false) == 0 and PerfTier.cap_for(120.0, false, 0, false) == 0, "desktops are never capped by refresh rate")
 	check(PerfTier.cap_for(120.0, true, 0, true) == 30 and PerfTier.cap_for(120.0, false, 1, true) == 30 and PerfTier.cap_for(60.0, false, 2, false) == 30, "battery saver and the lighter tiers still cap at 30 everywhere")
 	Ink.lod = false; _reset()
+
+func test_the_drawing_tier_is_remembered_and_recovers_after_good_sessions() -> void:
+	var s0 := Settings.perf_start; var g0 := Settings.perf_good
+	Settings.perf_start = 0; Settings.perf_good = 0
+	check(PerfTier.start_tier(0, 0) == 0 and PerfTier.start_tier(2, 0) == 2 and PerfTier.start_tier(1, 2) == 2 and PerfTier.start_tier(9, 0) == 2 and PerfTier.start_tier(-3, 1) == 1, "a run starts at the saved tier, never below one already in force, clamped to 0-2")
+	PerfTier.note_raised(1)
+	check(Settings.perf_start == 1 and Settings.perf_good == 0, "a raise to tier 1 is remembered")
+	PerfTier.note_raised(2); PerfTier.note_raised(1)
+	check(Settings.perf_start == 2, "the saved tier only goes up when raised (2 stays 2)")
+	Settings.perf_good = 2
+	PerfTier.note_raised(2)
+	check(Settings.perf_good == 0, "a raise restarts the count of good sessions")
+	var changed := true
+	for i in 2: changed = PerfTier.note_good_session() and changed
+	check(Settings.perf_start == 2 and Settings.perf_good == 2, "two good sessions are not enough")
+	PerfTier.note_good_session()
+	check(Settings.perf_start == 1 and Settings.perf_good == 0, "the third lowers the saved tier by one (the next run tries one tier better)")
+	for i in 3: PerfTier.note_good_session()
+	check(Settings.perf_start == 0, "three more lower it to full")
+	check(PerfTier.note_good_session() == false and Settings.perf_start == 0 and Settings.perf_good == 0, "at full quality there is nothing to count and nothing to save")
+	Settings.perf_start = s0; Settings.perf_good = g0
+
+func test_the_saved_tier_survives_a_settings_save_and_load() -> void:
+	var s0 := Settings.perf_start; var g0 := Settings.perf_good
+	Settings.perf_start = 2; Settings.perf_good = 1; Settings.save_all()
+	Settings.perf_start = 0; Settings.perf_good = 0; Settings.load_all()
+	check(Settings.perf_start == 2 and Settings.perf_good == 1, "both numbers come back after a save and a load")
+	Settings.perf_start = s0; Settings.perf_good = g0; Settings.save_all()
+

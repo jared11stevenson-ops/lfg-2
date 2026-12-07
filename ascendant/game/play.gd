@@ -45,6 +45,8 @@ var wevents := WorldEvents.new()
 var trials: Array = []
 var trials_done: Dictionary = {}
 var perf := PerfTier.new()
+static var _tier_toast_shown := false          # the "lighter drawing" note is shown once per launch, not at every new world
+var _perf_ok_t := 0.0          # seconds of this run that held their drawing tier (counts once, at PerfTier.GOOD_SESSION_S); -1 once counted or after a raise
 var hall := Hall.new()
 var show_hall := false          # H: the Hall (trials, achievements, perks, bestiary, options)
 var show_minimap := false       # M
@@ -912,7 +914,9 @@ func _init_aaa(layer: CanvasLayer) -> void:
 	trials = Trials.pick(sim.seed_)
 	hall.trials = trials; hall.stats = stats; hall.done = trials_done
 	aaa = AaaLayer.new(); aaa.play = self; layer.add_child(aaa)
+	Quality.tier = PerfTier.start_tier(Settings.perf_start, Quality.tier)          # a phone that had to go lighter last time starts there (apply_cap below reads the tier)
 	PerfTier.apply_cap()
+	if Quality.tier > 0 and not _tier_toast_shown: _tier_toast_shown = true; toasts.add("Lighter drawing: this phone ran slowly last time", "info", 5.0)
 	if is_instance_valid(player): _apply_perks(player); _last_pos = player.position
 	show_minimap = Touch.active
 
@@ -942,6 +946,12 @@ func _aaa_process(dt: float) -> void:
 		var up := perf.sample(dt)
 		if up == 1: toasts.add("Running slowly: lighter drawing, 30 fps", "warn", 5.0)
 		elif up == 2: toasts.add(_still_slow_response(), "warn", 6.0)
+		if up > 0: PerfTier.note_raised(Quality.tier); Settings.save_all(); _perf_ok_t = -1.0
+		elif _perf_ok_t >= 0.0:
+			_perf_ok_t += dt
+			if _perf_ok_t >= PerfTier.GOOD_SESSION_S:
+				_perf_ok_t = -1.0
+				if PerfTier.note_good_session(): Settings.save_all()
 	_aaa_t += dt; _flush_t += dt
 	if _aaa_t >= 1.0: _aaa_t = 0.0; _aaa_slow()
 	if _flush_t >= 20.0: _flush_t = 0.0; Profile.flush()

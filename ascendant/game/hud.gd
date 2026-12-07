@@ -14,10 +14,19 @@ func _ready() -> void:
 	_fit_touch = Touch.active
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if Touch.active != _fit_touch and _fit_safe.is_valid():       # the touch layer switched on after this node was built: take the notch insets now
 		_fit_touch = Touch.active; _fit_safe.call()
-	queue_redraw()
+	_since_draw += dt
+	var busy := play != null and is_instance_valid(play) and (play.open_panel_id() != "" or not play.death_card.is_empty() or (is_inside_tree() and get_tree().paused))
+	if redraw_due(Touch.active, busy, _since_draw): _since_draw = 0.0; queue_redraw()
+
+var _since_draw := 0.0
+const PHONE_REDRAW_S := 0.05
+## The HUD records a lot of text every redraw (about a third of the script time of a play frame on the test machine). On a phone it redraws about 20 times a second while the game
+## is being played, and every frame while a panel, the heir card or the pause menu is up (scrolling and taps must feel immediate). A desktop redraws every frame as before.
+static func redraw_due(touch: bool, busy: bool, since: float) -> bool:
+	return (not touch) or busy or since >= PHONE_REDRAW_S
 
 ## The "Your people" status box: under the clock on a desktop; on a phone in the free space under the minimap, or, left-handed (button cluster and minimap swap sides), at the right under the minimap.
 static func civ_box_rect(view_w: float, n_lines: int) -> Rect2:

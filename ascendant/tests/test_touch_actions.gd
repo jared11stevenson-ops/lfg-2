@@ -117,3 +117,29 @@ func test_a_slow_phone_says_when_it_switches_full_effects_off() -> void:
 	check(Settings.safe_mode and msg == "Still slow: Full effects switched off", "full effects on: the player is told they were switched off, and safe mode is back on")
 	Settings.safe_mode = safe0; Settings.save_all()
 	Touch.active = false
+
+func test_touch_buttons_redraw_only_when_what_they_show_changes() -> void:
+	var ps := _play()
+	var a: int = ps.touch.state_sig()
+	check(ps.touch.state_sig() == a, "nothing changed: same signature, so no redraw")
+	var b0: Dictionary = ps.touch.btns[0]
+	b0["finger"] = 3
+	check(ps.touch.state_sig() != a, "a held button changes it")
+	b0["finger"] = -1
+	check(ps.touch.state_sig() == a, "and letting go brings it back")
+	ps.show_help = true
+	check(ps.touch.state_sig() != a, "a panel opening (the buttons give way to the panel pad) changes it")
+	ps.show_help = false
+	var op := Settings.touch_opacity
+	Settings.touch_opacity = 0.5
+	check(ps.touch.state_sig() != a, "the opacity option changes it")
+	Settings.touch_opacity = op
+	check(ps.touch.state_sig() == a, "and back")
+	Touch.active = false
+
+func test_the_hud_redraws_every_frame_on_a_desktop_and_in_panels_but_about_20_times_a_second_in_phone_play() -> void:
+	check(Hud.redraw_due(false, false, 0.0), "desktop: every frame, as before")
+	check(not Hud.redraw_due(true, false, 0.016), "phone in play: not on the next frame")
+	check(Hud.redraw_due(true, false, Hud.PHONE_REDRAW_S), "phone in play: once 50 ms have passed")
+	check(Hud.redraw_due(true, true, 0.0), "phone with a panel, the heir card or the pause menu up: every frame (scrolling and taps)")
+
