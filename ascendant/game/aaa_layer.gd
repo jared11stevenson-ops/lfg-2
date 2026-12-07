@@ -5,6 +5,7 @@ extends Control
 var play: PlayScene
 var _mk_t := 0.0
 var _markers: Array = []
+var _mate_box := false          # the potential-mate box is up (set with the marker refresh): arrows keep clear of it
 var _ctx: Dictionary = {}
 var _ctx_t := 0.0
 const INK := Color(0.16, 0.12, 0.2)
@@ -18,7 +19,9 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	if play == null or play.sim == null or play.backdrop: return
 	_mk_t -= dt; _ctx_t -= dt
-	if _mk_t <= 0.0: _mk_t = 0.4; _markers = Markers.compute(play)
+	if _mk_t <= 0.0:
+		_mk_t = 0.4; _markers = Markers.compute(play)
+		_mate_box = is_instance_valid(play.player) and not play.mate_candidates(play.player).is_empty()
 	if _ctx_t <= 0.0: _ctx_t = 0.25; _ctx = ContextAction.pick(play)
 	queue_redraw()
 
@@ -120,6 +123,7 @@ func _draw_markers() -> void:
 		if e.is_empty(): continue
 		var col := Markers.color(str(m["kind"]))
 		var ang: float = e["angle"]; var pos: Vector2 = e["pos"]
+		if _mate_box: pos = Markers.clear_of(pos, Hud.mate_panel_rect(size.x))
 		var dir := Vector2.from_angle(ang)
 		draw_polygon(PackedVector2Array([pos + dir * 12.0, pos - dir * 8.0 + dir.orthogonal() * 8.0, pos - dir * 8.0 - dir.orthogonal() * 8.0]), PackedColorArray([col, col, col]))
 		if str(m["kind"]) == "threat": draw_arc(pos, 15.0, 0, TAU, 16, Color(col.r, col.g, col.b, 0.5), 2.0)
@@ -146,8 +150,24 @@ func _draw_prompt(f: Font) -> void:
 	var sp := _w2s(play.player.position) + Vector2(0, -56)
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 20.0
 	var r := Rect2(sp.x - w * 0.5, sp.y - 18.0, w, 24.0)
+	if Touch.active and play.touch != null and is_instance_valid(play.touch):
+		var circles: Array = []
+		for b in play.touch.btns: if b["id"] != "stick": circles.append([b["c"], float(b["r"])])
+		r = prompt_clear_of(r, circles, size.x)
 	draw_rect(r, Color(0.08, 0.06, 0.12, 0.8)); draw_rect(r, GOLD, false, 1.5)
 	draw_string(f, r.position + Vector2(10, 17), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.95, 0.8))
+
+## The prompt hangs over the player, which on a narrow phone view is right where the "+" / "-" speed buttons are: slide it sideways, away from the middle of whichever button
+## it would overlap (circles = [[centre, radius], ...] in the same coordinates), and keep it on screen. Found by looking at the 1024-wide view: "ACT: Pair with a mate" ran through "+".
+static func prompt_clear_of(r: Rect2, circles: Array, view_w: float) -> Rect2:
+	for cr in circles:
+		var c: Vector2 = cr[0]; var rad: float = float(cr[1]) + 4.0
+		var box := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0)
+		if not r.intersects(box): continue
+		if c.x >= r.position.x + r.size.x * 0.5: r.position.x = box.position.x - r.size.x - 2.0
+		else: r.position.x = box.end.x + 2.0
+	r.position.x = clampf(r.position.x, 4.0, maxf(4.0, view_w - r.size.x - 4.0))
+	return r
 
 # ------------------------------------------------------------------ minimap
 func _draw_minimap() -> void:

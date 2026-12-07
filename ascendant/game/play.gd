@@ -941,12 +941,17 @@ func _aaa_process(dt: float) -> void:
 	if not backdrop and speed_idx < 4:                  # fast-forward dips the frame rate on purpose: do not read that as a slow phone
 		var up := perf.sample(dt)
 		if up == 1: toasts.add("Running slowly: lighter drawing, 30 fps", "warn", 5.0)
-		elif up == 2:
-			toasts.add("Still slow: lightest drawing, effects off", "warn", 5.0)
-			if not Settings.safe_mode: Settings.safe_mode = true; Settings.save_all()
+		elif up == 2: toasts.add(_still_slow_response(), "warn", 6.0)
 	_aaa_t += dt; _flush_t += dt
 	if _aaa_t >= 1.0: _aaa_t = 0.0; _aaa_slow()
 	if _flush_t >= 20.0: _flush_t = 0.0; Profile.flush()
+
+## The frame rate stayed too low even at the lighter tier: effects go off for good measure (safe mode is the lightest setting). Returns the toast text, which says so
+## when the player had switched Full effects on themselves, so a slow phone does not silently undo that choice.
+func _still_slow_response() -> String:
+	if Settings.safe_mode: return "Still slow: lightest drawing"
+	Settings.safe_mode = true; Settings.save_all()
+	return "Still slow: Full effects switched off"
 
 ## Once a second: discoveries, trials, achievements, season and age cards.
 func _aaa_slow() -> void:

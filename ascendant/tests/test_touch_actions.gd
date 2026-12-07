@@ -106,3 +106,14 @@ func test_full_effects_tip_state_follows_phone_safe_mode_and_the_two_showings() 
 	Touch.active = false
 	check(not bool(ps._hint_state()["fx_tip"]), "nor off a phone")
 	Settings.safe_mode = safe0; Settings.fx_tips = n0
+
+func test_a_slow_phone_says_when_it_switches_full_effects_off() -> void:
+	var ps := _play()
+	var safe0 := Settings.safe_mode
+	Settings.safe_mode = true
+	check(ps._still_slow_response() == "Still slow: lightest drawing" and Settings.safe_mode, "already in safe mode: only the drawing is mentioned")
+	Settings.safe_mode = false
+	var msg: String = ps._still_slow_response()
+	check(Settings.safe_mode and msg == "Still slow: Full effects switched off", "full effects on: the player is told they were switched off, and safe mode is back on")
+	Settings.safe_mode = safe0; Settings.save_all()
+	Touch.active = false

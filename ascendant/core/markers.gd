@@ -51,3 +51,8 @@ static func edge(world_pos: Vector2, cam_pos: Vector2, zoom: float, view: Vector
 	if rel.y > 0.0: t = minf(t, (hi.y - c.y) / rel.y)
 	elif rel.y < 0.0: t = minf(t, (lo.y - c.y) / rel.y)
 	return {"pos": c + rel * t, "angle": rel.angle()}
+
+## An arrow that would land on a panel (the potential-mate box at the top of the screen) sits just below it instead, same direction, so it never covers the panel's text.
+static func clear_of(pos: Vector2, avoid: Rect2, pad: float = 14.0) -> Vector2:
+	if avoid.size == Vector2.ZERO or not avoid.grow(pad).has_point(pos): return pos
+	return Vector2(pos.x, avoid.end.y + pad + 6.0)

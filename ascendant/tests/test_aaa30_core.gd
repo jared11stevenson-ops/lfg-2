@@ -205,6 +205,30 @@ func test_edge_markers_point_at_offscreen_things() -> void:
 	var e2 := Markers.edge(Vector2(0, -3000), Vector2.ZERO, 1.0, view)
 	check(absf(e2["pos"].y - 36.0) < 1.0, "far above sits on the top edge")
 
+func test_an_arrow_never_sits_on_the_mate_box() -> void:
+	var box := Rect2(326, 14, 520, 92)
+	var top := Vector2(500, 36)
+	var moved := Markers.clear_of(top, box)
+	check(moved.x == top.x and moved.y > box.end.y, "a top-edge arrow over the box moves below it, same column")
+	check(not box.grow(14.0).has_point(moved), "and is clear of the box")
+	check(Markers.clear_of(Vector2(60, 300), box) == Vector2(60, 300), "an arrow elsewhere stays where it was")
+	check(Markers.clear_of(top, Rect2()) == top, "no box, no change")
+	var t := Touch.active; Touch.active = true
+	var r := Hud.mate_panel_rect(1024.0)
+	check(r.position.y < 20.0 and r.end.y < 120.0, "the phone box is a short strip at the top, so the arrow still has room below it")
+	Touch.active = t
+
+func test_the_action_prompt_slides_off_a_touch_button_it_would_cover() -> void:
+	var r := Rect2(805.0, 405.0, 310.0, 24.0)          # as found in the 1024-wide phone view: centred over the player, across the "+" button
+	var plus := [Vector2(984.0, 384.0), 58.0]
+	var moved := AaaLayer.prompt_clear_of(r, [plus], 1920.0)
+	check(not moved.intersects(Rect2(Vector2(984.0, 384.0) - Vector2(58.0, 58.0), Vector2(116.0, 116.0))), "the prompt no longer overlaps the button")
+	check(moved.size == r.size and moved.position.x < r.position.x, "it slid left (the button is to its right) and kept its size")
+	var left_button := AaaLayer.prompt_clear_of(r, [[Vector2(850.0, 384.0), 58.0]], 1920.0)
+	check(left_button.position.x > r.position.x, "a button left of the prompt's middle pushes it right instead")
+	check(AaaLayer.prompt_clear_of(r, [[Vector2(1500.0, 384.0), 58.0]], 1920.0) == r, "a button far away changes nothing")
+	check(AaaLayer.prompt_clear_of(Rect2(-30.0, 405.0, 310.0, 24.0), [], 1920.0).position.x >= 4.0, "the prompt stays on screen")
+
 func test_touch_tutorial_walks_the_first_steps() -> void:
 	Settings.hints = true
 	check(TouchTutorial.target({}, 5.0) == "stick", "first: the stick")
