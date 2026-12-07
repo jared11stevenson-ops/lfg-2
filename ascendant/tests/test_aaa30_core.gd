@@ -188,7 +188,12 @@ func test_hall_navigation_buying_and_options() -> void:
 	h.sel = 1; h.activate(); check(Settings.lefty, "left-handed toggles")
 	h.sel = 5; h.activate(); check(Settings.battery_saver, "battery saver toggles"); h.activate()
 	check(not Settings.battery_saver, "and back")
-	Settings.difficulty = 1; Settings.lefty = false; PerfTier.apply_cap()
+	var sv0 := Settings.sense_view; var sm0 := Settings.safe_mode
+	h.sel = 6; h.activate(); check(Settings.sense_view != sv0 and h.option_value(6) == ("on" if Settings.sense_view else "off"), "the senses view option toggles (the N key, for phones)"); h.activate()
+	check(Settings.sense_view == sv0, "and back")
+	h.sel = 7; h.activate(); check(Settings.safe_mode != sm0 and h.option_value(7) == ("off" if Settings.safe_mode else "on"), "the full effects option toggles safe mode"); h.activate()
+	check(Settings.safe_mode == sm0 and Hall.OPTIONS.size() == 8, "and back")
+	Settings.difficulty = 1; Settings.lefty = false; PerfTier.apply_cap(); Settings.save_all()          # the option rows save as they change: leave the file as it was
 	for i in 5: h.key(KEY_LEFT)
 	check(h.tab == 4, "tabs wrap around")
 

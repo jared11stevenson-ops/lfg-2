@@ -72,3 +72,37 @@ func test_craft_screen_closes_itself_when_the_players_animal_is_gone() -> void:
 	check(true, "asking again does not raise errors (it closes once, deferred)")
 	cu.free()
 	Touch.active = false
+
+func test_senses_view_can_be_switched_without_a_keyboard() -> void:
+	var ps := _play()
+	check(ps.umwelt != null, "the play scene has a senses view")
+	if ps.umwelt != null:
+		var sv := Settings.sense_view
+		ps._set_senses(false); check(not ps.umwelt.on, "it can be switched off")
+		ps._set_senses(true); check(ps.umwelt.on, "and on")
+		ps.umwelt.lite = true; ps.umwelt.guard_enabled = true
+		ps._set_senses(true)
+		check(not ps.umwelt.lite and not ps.umwelt.guard_enabled, "turning it on overrides the slow-machine guard (the player asked for it)")
+		Settings.sense_view = true; ps.umwelt.on = true
+		ps.show_hall = true; ps.hall.tab = 4; ps.hall.sel = 6
+		var ev := InputEventKey.new(); ev.pressed = true; ev.keycode = KEY_ENTER
+		ps._unhandled_key_input(ev)
+		check(not Settings.sense_view and not ps.umwelt.on, "OK on the Hall's Senses view row switches it off (what the N key does, for a phone)")
+		ps._unhandled_key_input(ev)
+		check(Settings.sense_view and ps.umwelt.on, "and on again")
+		Settings.sense_view = sv; Settings.save_all()
+	Touch.active = false
+
+func test_full_effects_tip_state_follows_phone_safe_mode_and_the_two_showings() -> void:
+	var ps := _play()
+	var safe0 := Settings.safe_mode; var n0 := Settings.fx_tips
+	Settings.safe_mode = true; Settings.fx_tips = 0
+	check(bool(ps._hint_state()["fx_tip"]), "a phone in safe mode that has not seen the tip is a candidate")
+	Settings.fx_tips = 2
+	check(not bool(ps._hint_state()["fx_tip"]), "after two showings it never comes back")
+	Settings.fx_tips = 0; Settings.safe_mode = false
+	check(not bool(ps._hint_state()["fx_tip"]), "nor once full effects are on")
+	Settings.safe_mode = true
+	Touch.active = false
+	check(not bool(ps._hint_state()["fx_tip"]), "nor off a phone")
+	Settings.safe_mode = safe0; Settings.fx_tips = n0

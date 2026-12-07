@@ -12,6 +12,7 @@ static var reduce_motion := false
 static var high_contrast := false
 static var captions := true            # on-screen captions for sound cues (stingers, danger drone)
 static var safe_mode := true           # no screen shaders, particles or music thread; on by default until full effects are known to run on this machine (F9)
+static var fx_tips := 0              # how many times the "Full effects" tip has been shown on a phone (twice at most, ever)
 static var sense_view := true          # the Umwelt view (N): the screen shows the world as the body senses it
 static var difficulty := 1             # 0 gentle, 1 standard, 2 harsh
 static var lefty := false              # touch layout mirrored for left-handed play
@@ -29,7 +30,7 @@ static func load_all() -> void:
 	reduce_motion = c.get_value("access", "reduce_motion", reduce_motion); high_contrast = c.get_value("access", "high_contrast", high_contrast)
 	captions = c.get_value("access", "captions", captions); colorblind = c.get_value("access", "colorblind", colorblind); sense_view = c.get_value("access", "sense_view", sense_view); safe_mode = c.get_value("access", "safe_mode", safe_mode)
 	difficulty = int(c.get_value("play", "difficulty", difficulty)); lefty = c.get_value("play", "lefty", lefty); touch_scale = float(c.get_value("play", "touch_scale", touch_scale))
-	touch_opacity = float(c.get_value("play", "touch_opacity", touch_opacity)); haptics = int(c.get_value("play", "haptics", haptics)); battery_saver = c.get_value("play", "battery_saver", battery_saver)
+	touch_opacity = float(c.get_value("play", "touch_opacity", touch_opacity)); haptics = int(c.get_value("play", "haptics", haptics)); battery_saver = c.get_value("play", "battery_saver", battery_saver); fx_tips = int(c.get_value("play", "fx_tips", fx_tips))
 	if c.has_section("keys"):
 		var kd := {}
 		for k in c.get_section_keys("keys"): kd[k] = c.get_value("keys", k)
@@ -41,7 +42,7 @@ static func save_all() -> void:
 	c.set_value("access", "reduce_motion", reduce_motion); c.set_value("access", "high_contrast", high_contrast)
 	c.set_value("access", "captions", captions); c.set_value("access", "colorblind", colorblind); c.set_value("access", "sense_view", sense_view); c.set_value("access", "safe_mode", safe_mode)
 	c.set_value("play", "difficulty", difficulty); c.set_value("play", "lefty", lefty); c.set_value("play", "touch_scale", touch_scale)
-	c.set_value("play", "touch_opacity", touch_opacity); c.set_value("play", "haptics", haptics); c.set_value("play", "battery_saver", battery_saver)
+	c.set_value("play", "touch_opacity", touch_opacity); c.set_value("play", "haptics", haptics); c.set_value("play", "battery_saver", battery_saver); c.set_value("play", "fx_tips", fx_tips)
 	var kd2 := Keys.to_dict()
 	for k in kd2: c.set_value("keys", k, kd2[k])
 	c.save(PATH)

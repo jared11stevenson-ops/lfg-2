@@ -2,7 +2,7 @@ class_name Hall
 extends RefCounted
 ## The Hall: one panel, four tabs (Achievements, Perks, Bestiary, Options), driven by the same keys a touch pad sends.
 const TABS := ["Trials", "Achievements", "Perks", "Bestiary", "Options"]
-const OPTIONS := ["Difficulty", "Left-handed buttons", "Button size", "Button opacity", "Haptics", "Battery saver (30 fps)"]
+const OPTIONS := ["Difficulty", "Left-handed buttons", "Button size", "Button opacity", "Haptics", "Battery saver (30 fps)", "Senses view", "Full effects (music, weather)"]
 var tab := 0
 var sel := 0
 var scroll := 0
@@ -40,6 +40,8 @@ static func option_value(i: int) -> String:
 		3: return "%d%%" % int(Settings.touch_opacity * 100.0)
 		4: return ["off", "light", "full"][clampi(Settings.haptics, 0, 2)]
 		5: return "on" if Settings.battery_saver else "off"
+		6: return "on" if Settings.sense_view else "off"
+		7: return "off" if Settings.safe_mode else "on"
 	return ""
 
 ## ENTER on the selected row: buy a perk or step an option. Returns a message for a toast ("" for none).
@@ -57,6 +59,8 @@ func activate() -> String:
 			3: Settings.touch_opacity = 0.4 if Settings.touch_opacity >= 1.0 else Settings.touch_opacity + 0.2
 			4: Settings.haptics = (Settings.haptics + 1) % 3
 			5: Settings.battery_saver = not Settings.battery_saver; PerfTier.apply_cap()
+			6: Settings.sense_view = not Settings.sense_view          # the play scene copies it to the senses view (the N key's job, for phones)
+			7: Settings.safe_mode = not Settings.safe_mode          # safe mode off = full effects; a crash puts safe mode back
 		Settings.save_all()
 		return "%s: %s" % [OPTIONS[sel], option_value(sel)]
 	return ""

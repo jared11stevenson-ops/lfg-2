@@ -99,6 +99,16 @@ const SAY := [
 	["Press R to", "Tap MATE to"],
 	["Left-click a part to cycle materials (right-click: back).", "Tap a part to cycle through your materials."],
 	["Empty. Hold G to gather from the land (or F to secrete, if your body can).", "Empty. Hold GATHER to collect materials from the land."],
+	["find a mate (R)", "tap MATE to find a mate"],
+	["craft something (C) or drop items in I.", "tap CRAFT to use them, or open its Heirlooms tab."],
+	["press C to open the workbench", "tap CRAFT to open the workbench"],
+	["In the bloodline panel (B), Enter on a trait makes", "In the BLOOD panel, pick a trait and tap OK: it makes"],
+	["J opens your journal", "Tap LOG to open your journal"],
+	["O shows each people's odds", "ORACLE shows each people's odds"],
+	["P lists them and what they breed; V then 8 swaps one with a neighbour.", "FOLK lists them and what they breed; DIPLO then Cultural exchange swaps one with a neighbour."],
+	["V then 6 studies their speech so you can", "DIPLO, then tap Study their speech, so you can"],
+	["V then 7 signs a clean-works accord that halves", "DIPLO, then tap Clean-works accord: it halves"],
+	["press ] to speed up time\n[ slows it again", "tap + to speed up time\n- slows it again"],
 ]
 static func say(t: String) -> String:
 	if not active: return t

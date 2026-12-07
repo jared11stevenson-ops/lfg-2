@@ -393,6 +393,7 @@ func _hint_tick(dt: float) -> void:
 		var sh := Hints.situation(_hint_state(), hints_done)
 		if not sh.is_empty():
 			current_hint = sh[1]; hints_done[sh[0]] = 1; hint_key = sh[0]; hint_age = 0.0
+			if sh[0] == "sit_fx": Settings.fx_tips += 1; Settings.save_all()          # shown twice at most, ever
 
 ## What the situational hints look at: the player's body and, if there is one, its people.
 func _hint_state() -> Dictionary:
@@ -402,7 +403,7 @@ func _hint_state() -> Dictionary:
 	if not mine.is_empty():
 		for o in Diplomacy.contacts(sim, mine): if o["sp"] != mine["sp"]: foreign = true; break
 	return {"danger": danger, "hp_frac": p.hp / maxf(p.hp_max, 1.0), "fed": p.energy, "stamina": p.stamina, "adult": p.is_adult(), "age_frac": p.age_s / maxf(p.life_s, 1.0),
-		"pack_full": p.inv_count() >= p.carry_cap(), "materials": p.inv_count() > 0, "crafted": acted.has("craft"), "generation": generation, "seconds": play_seconds, "mated": acted.has("mate"),
+		"pack_full": p.inv_count() >= p.carry_cap(), "fx_tip": Touch.active and Settings.safe_mode and Settings.fx_tips < 2, "materials": p.inv_count() > 0, "crafted": acted.has("craft"), "generation": generation, "seconds": play_seconds, "mated": acted.has("mate"),
 		"has_civ": not mine.is_empty(), "era": int(mine.get("era", 0)), "norms": (mine.get("memes", []) as Array).size(), "foreign_contact": foreign,
 		"planet_stress": float(mine.get("planet_stress", 0.0)), "accord": Planet.accord_active(mine, sim.tick) if not mine.is_empty() else false,
 		"unrest": float(mine.get("unrest", 0.0)), "wealth": float(mine.get("wealth", 99.0))}
@@ -582,6 +583,14 @@ func _input(ev: InputEvent) -> void:
 		var act := Pad.action_for_button(ev.button_index)
 		if act != "" and act not in ["strike", "dodge", "graze", "gather"]: do_action(act)
 
+## The senses view on or off (the N key, or the Hall's "Senses view" option on a phone). Turning it on overrides the slow-machine guard: the player asked for it.
+func _set_senses(on: bool) -> void:
+	if umwelt == null: return
+	if on and umwelt.lite:
+		umwelt.lite = false; umwelt.slow_t = 0.0; umwelt.guard_enabled = false
+		if atmo != null: atmo.visible = true
+	umwelt.on = on
+
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and not death_card.is_empty():
 		match ev.keycode:
@@ -592,6 +601,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if show_hall:
 		if ev.keycode == KEY_ENTER or ev.keycode == KEY_KP_ENTER:
 			var msg := hall.activate()
+			_set_senses(Settings.sense_view)          # the Hall's "Senses view" option (the N key, for phones)
 			if msg != "": toasts.add(msg, "gold", 2.5)
 			return
 		if hall.key(ev.keycode): return
@@ -601,10 +611,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_F2: take_photo(); return
 	if show_diplo and _diplo_key(ev.keycode): return
 	if ev.keycode == KEY_N and umwelt != null:
-		if umwelt.lite:          # the player overrides the slow-machine guard
-			umwelt.lite = false; umwelt.slow_t = 0.0; umwelt.guard_enabled = false; umwelt.on = true
-			if atmo != null: atmo.visible = true
-		else: umwelt.on = not umwelt.on
+		_set_senses(true if umwelt.lite else not umwelt.on)
 		Settings.sense_view = umwelt.on; Settings.save_all(); return
 	if show_help and ev.keycode == KEY_TAB:
 		help_page = 1 - help_page; return

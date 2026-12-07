@@ -59,6 +59,7 @@ const SITUATIONS := [
 	["sit_young", "You are still young and cannot mate yet: eat, grow and stay safe.", "young"],
 	["sit_old", "You are growing old: find a mate (R) so your line carries on.", "old"],
 	["sit_pack", "Your pack is full: craft something (C) or drop items in I.", "pack_full"],
+	["sit_fx", "Tip: tap II, then Settings. The Full effects box turns on music, weather and the senses view.", "fx"],
 	["sit_materials", "Materials in hand: press C to open the workbench and invent a tool.", "materials"],
 	["sit_heir", "An heir carries your line: its body is a blend of its parents'.", "heir"],
 	["sit_steer", "In the bloodline panel (B), Enter on a trait makes your young favour it.", "steer"],
@@ -81,6 +82,7 @@ static func rule_holds(rule: String, s: Dictionary) -> bool:
 		"young": return not bool(s.get("adult", true)) and float(s.get("seconds", 0.0)) > 40.0
 		"old": return bool(s.get("adult", true)) and float(s.get("age_frac", 0.0)) > 0.8
 		"pack_full": return bool(s.get("pack_full", false))
+		"fx": return bool(s.get("fx_tip", false)) and float(s.get("seconds", 0.0)) > 150.0
 		"materials": return bool(s.get("materials", false)) and not bool(s.get("crafted", false))
 		"heir": return int(s.get("generation", 1)) > 1
 		"steer": return float(s.get("seconds", 0.0)) > 200.0 and bool(s.get("mated", false))
