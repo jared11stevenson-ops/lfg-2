@@ -473,3 +473,17 @@ Done:
 Suite and checks at the end of the run: see the next lines.
 Verified at the end: tools/check.sh clean; full suite 9794 passed, 0 failed, 70 files, no script errors (was 9768); play touch bot all buttons ok; phone boot sweep levels 0-2 reach play; settings file left clean (safe_mode true, lefty false, fx_tips 0). No APK this run. Limits: all Linux, software GL; nothing on a real phone.
 
+
+## Session 73 (7 Dec 09:47 UTC, overnight run 18): the report after a crash
+Plan: the one thing that would settle the crash is the owner reporting what the game says after it closes. Check that what they would see is readable and copyable on a phone, and fix what is not (Linux only, nothing here ran on a phone).
+Found (by reading main.gd and then driving it with synthetic touches, tools/crash_report_shot.gd):
+- The "the last run did not finish" report was drawn on the same layer as the loading screen and was freed about 1 s after launch, so a phone player had about a second to read or photograph it.
+- It had no way to copy the text, and taps on it also reached the title screen behind it (the title reads mouse events itself, so a dim layer cannot block it): a tap meant for the report could press Quit.
+- The title's safe-mode label sat partly off the phone screen and still told the player to press F9.
+Done:
+- The report now stays on its own layer until closed, with two 56 px buttons: COPY (puts the full text on the clipboard, then says COPIED) and CLOSE. While it is open the title ignores input (`TitleScreen.blocked`, reset when the report is freed). The text is built by the new static `Main.report_text(tail, device)`: a headline, a device line (device, OS, GPU, careful level, whether safe mode is on or off, which tells a Full effects crash from a safe mode one) and the last lines of the run log.
+- The phone title's safe-mode label is now bottom right, on screen, and names Settings instead of F9.
+- tools/crash_report_shot.gd fakes a crash flag and run log, boots the real Main with --touch, saves a screenshot, taps COPY (checks the clipboard) and CLOSE, then checks the title works. tests/test_crash_report.gd: 5 checks (text, device line, block flag, buttons exist, close restores the title).
+Looked at: the screenshot of the report on the phone view (text inside the box, buttons large, nothing cut off) and the title after closing.
+Verified: tools/check.sh clean, main.gd and the new tool parse clean, full suite 9799 passed, 0 failed, 71 files, no script errors (was 9794); menus bot 0 failed; ladder sweep levels 0-2 reach play; Back probe 0 failed; settings file left clean. The Android debug export still builds and signs (about 16 s; not committed: this is not the final run).
+Limits: Linux only. On a real phone `DisplayServer.clipboard_set` and the text size are unchecked. The report can only appear if the app starts at all; a crash before the first frame would still leave only the diagnostics app.

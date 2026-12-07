@@ -101,13 +101,34 @@ func _stable_later() -> void:
 	var next := Touch.mark_stable()
 	_log("mobile boot: stable at level %d (next launch level %d)" % [Touch.level, next])
 
-## If the previous run died, show the last lines of its log on screen so it can be reported with a screenshot (there is no computer to read the file on).
-func _report_last_run(cl: CanvasLayer) -> void:
+## Pure: the text of the last-run report; COPY puts exactly this on the clipboard.
+static func report_text(tail: String, device: String) -> String:
+	return "ASCENDANT: the last run did not finish.\n%s\nLast log lines:\n%s" % [device, tail]
+
+## If the previous run died, keep the last lines of its log on screen until the player closes them, so they can be reported with a screenshot or with COPY and a paste (there is no
+## computer to read the file on). It has its own layer: the loading layer it used to share is freed as soon as the title is up, about a second after launch, so it flashed past.
+func _report_last_run(_cl: CanvasLayer) -> void:
 	if not _prev_crashed or prev_log_tail == "": return
-	var rl := Label.new(); rl.text = "The last run did not finish. Its last log lines:\n" + prev_log_tail
-	rl.position = Vector2(40, 120); rl.add_theme_font_size_override("font_size", 14); rl.size = Vector2(1200, 500); rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cl.add_child(rl)
-	get_tree().create_timer(25.0).timeout.connect(func(): if is_instance_valid(rl): rl.queue_free())
+	var device := "Device: %s | %s %s | GPU: %s | careful level %d | safe mode %s" % [OS.get_model_name(), OS.get_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), Touch.level, "on" if Settings.safe_mode else "off"]
+	var full := report_text(prev_log_tail, device)
+	var vs := get_viewport().get_visible_rect().size
+	var rl := CanvasLayer.new(); rl.layer = 95; add_child(rl)
+	var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55); dim.size = vs; rl.add_child(dim)          # also takes the touches meant for the title behind it
+	var box := ColorRect.new(); box.color = Color(0.07, 0.06, 0.12, 0.96); box.position = Vector2(24, 24); box.size = vs - Vector2(48, 48); rl.add_child(box)
+	var lab := Label.new(); lab.text = full + "\n\nSend a screenshot of this, or tap COPY and paste it into the chat."
+	lab.position = box.position + Vector2(20, 14); lab.size = Vector2(box.size.x - 40, box.size.y - 100); lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lab.add_theme_font_size_override("font_size", 14); rl.add_child(lab)
+	var copy := Button.new(); copy.text = "COPY"; copy.position = Vector2(box.position.x + 20, box.position.y + box.size.y - 70); copy.size = Vector2(220, 56)
+	var close := Button.new(); close.text = "CLOSE"; close.position = Vector2(box.position.x + 260, box.position.y + box.size.y - 70); close.size = Vector2(220, 56)
+	for b in [copy, close]:
+		b.add_theme_font_size_override("font_size", 22); rl.add_child(b)
+		for st in ["normal", "hover", "pressed", "focus"]:
+			var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.93, 0.85, 0.62) if st != "pressed" else Color(0.78, 0.62, 0.32); sb.set_corner_radius_all(6); b.add_theme_stylebox_override(st, sb)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(c, Color(0.15, 0.1, 0.12))
+	TitleScreen.blocked = true
+	copy.pressed.connect(func(): DisplayServer.clipboard_set(full); copy.text = "COPIED")
+	close.pressed.connect(func(): TitleScreen.blocked = false; rl.queue_free())
+	rl.tree_exited.connect(func(): TitleScreen.blocked = false)
 
 func _direct_start(args: PackedStringArray) -> void:
 	var seed_ := 1; var arch := "vole"
@@ -143,6 +164,10 @@ func _finish_title() -> void:
 	_log("stage: title built")
 	var sl := Label.new(); sl.position = Vector2(16, 690); sl.add_theme_font_size_override("font_size", 13)
 	sl.text = "Safe mode is ON (no screen effects, particles or music). F9 turns full effects on."
+	if Touch.wanted():          # the phone view is 576 high: the desktop spot (y 690) is off the screen, and there is no F9 key
+		var vs := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1024, 576)
+		sl.size = Vector2(640, 22); sl.position = Vector2(vs.x - 656.0, vs.y - 50.0); sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		sl.text = "Safe mode is ON: no screen effects, particles or music. Settings > Full effects turns them on."
 	if Touch.level > 0: sl.text = "Careful mode %d: the game stopped last time, so it started with less (%s)." % [Touch.level, "no live backdrop" if Touch.level == 1 else "no backdrop, no sound"]
 	sl.visible = Settings.safe_mode or Touch.level > 0; safe_label = sl; layer.add_child(sl)
 

@@ -129,7 +129,10 @@ var drag_on := false             # a finger / mouse went down on the animal grid
 var drag_acc := Vector2.ZERO
 var drag_fired := false
 var press_card := -1
+## True while the last-run report (main.gd) is on screen: the title reads input itself, so a dim layer over it cannot stop a tap on the report's buttons reaching the buttons underneath.
+static var blocked := false
 func _input(ev: InputEvent) -> void:
+	if blocked: return
 	if ev is InputEventJoypadButton: _pad_input(ev); return
 	if mode == "new":
 		# swipe the animal grid (either direction) to scroll it by one row; a plain tap picks the animal under the finger when it lifts
