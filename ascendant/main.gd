@@ -146,10 +146,13 @@ func _finish_title() -> void:
 	if Touch.level > 0: sl.text = "Careful mode %d: the game stopped last time, so it started with less (%s)." % [Touch.level, "no live backdrop" if Touch.level == 1 else "no backdrop, no sound"]
 	sl.visible = Settings.safe_mode or Touch.level > 0; safe_label = sl; layer.add_child(sl)
 
+const GEN_SLICE_USEC := 8000
+const GEN_SLICE_PHONE_USEC := 14000
 func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "origins") -> void:
 	_log("stage: generation start seed=%d arch=%s ticks=%d mode=%s" % [seed_, arch, ticks, game_mode])
 	gen_sim = EcoSim.new(); gen_sim.generate(seed_)
 	gen_target = ticks; gen_arch = arch; gen_mode = game_mode
+	title.gen_t0 = Time.get_ticks_msec()
 	title.mode = "generating"; title.btns.clear(); title.gen_progress = 0.0; title.gen_lines = ["Seed %d — the first animals stir." % seed_]
 	for c in title.cards: c.visible = false
 
@@ -158,14 +161,15 @@ func _process(dt: float) -> void:
 	if title and title.mode == "generating" and gen_sim:
 		var seen: int = gen_sim.events.size()
 		# advance the pre-history in ~8 ms slices per frame so the loading screen stays responsive however large the world grows
+		var budget := GEN_SLICE_PHONE_USEC if Touch.wanted() else GEN_SLICE_USEC          # a phone has nothing else to do on this screen: 60 fps frames leave ~14 ms
 		var t0 := Time.get_ticks_usec()
-		while (gen_sim.tick < gen_target or gen_sim.stepping) and Time.get_ticks_usec() - t0 < 8000:
+		while (gen_sim.tick < gen_target or gen_sim.stepping) and Time.get_ticks_usec() - t0 < budget:
 			if not gen_sim.stepping: gen_sim.step_begin()
-			gen_sim.step_slice(maxi(8000 - (Time.get_ticks_usec() - t0), 500))
+			gen_sim.step_slice(maxi(budget - (Time.get_ticks_usec() - t0), 500))
 		for e in gen_sim.events.slice(seen):
 			if e["type"] in ["dawn", "civ", "speciation", "extinction", "collapse", "war", "invention"]:
 				title.gen_lines.append("Year %d: %s" % [gen_sim.tick / 4, e["text"]])
-		title.gen_progress = float(gen_sim.tick) / gen_target
+		title.gen_progress = TitleScreen.gen_bar(gen_sim.tick, gen_target)
 		if gen_sim.tick >= gen_target and not gen_sim.stepping:
 			var s := gen_sim; gen_sim = null
 			_launch(s, gen_arch, gen_mode)

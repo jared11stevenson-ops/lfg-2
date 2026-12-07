@@ -19,10 +19,19 @@ func _action_index(id: String) -> int:
 	for i in Keys.ACTIONS.size(): if Keys.ACTIONS[i][0] == id: return i
 	return 0
 var scroll_row := 0           # first visible row of the species grid (mouse wheel / PageUp/Down)
-const DEPTHS := [["Young world", 120, "30 years of history"], ["Mature world", 320, "80 years of history"], ["Ancient world", 800, "200 years of history"]]
+## name, ticks of pre-history, text, how long making it takes. Measured on a cloud VM (CPU only): 120 ticks 2 s, 320 ticks 16 s, 800 ticks 97 s; cost grows with the square of the length, and a phone is slower.
+const DEPTHS := [["Young world", 120, "30 years of history", "quick"], ["Mature world", 320, "80 years of history", "slower"], ["Ancient world", 800, "200 years of history", "very slow"]]
+
+## The history depth preselected on the New World screen: the quick one on a phone (the longer ones keep a phone on the loading screen for a minute or more), Mature elsewhere.
+static func default_depth(phone: bool) -> int: return 0 if phone else 1
+
+## Loading bar fill for `tick` of `target` ticks. The work per tick grows with the world, so total cost goes with the square of the length: a bar by ticks would race at first and crawl at the end.
+static func gen_bar(tick: int, target: int) -> float:
+	return pow(clampf(float(tick) / float(maxi(target, 1)), 0.0, 1.0), 1.9)
 var cards: Array = []        # CreatureNodes for species selection
 var typing := false
 var gen_progress := 0.0
+var gen_t0 := 0                # Time.get_ticks_msec() when generation began (loading screen shows the seconds)
 var gen_lines: Array = []
 var save_info := ""
 var rng := RandomNumberGenerator.new()
@@ -31,6 +40,7 @@ var seed_rect := Rect2()
 
 func _ready() -> void:
 	UiKit.fit(self)
+	depth_idx = default_depth(Touch.wanted())
 	rng.randomize()
 	seed_text = str(rng.randi() % 100000)
 	save_info = SaveGame.summary("autosave")
@@ -329,7 +339,7 @@ func _draw_new(sz: Vector2) -> void:
 		UiKit.panel(self, r, 0.97 if d == depth_idx else 0.7)
 		if d == depth_idx: draw_rect(r.grow(3), UiKit.RUST, false, 3.0)
 		UiKit.text_c(self, DEPTHS[d][0], r.position + Vector2(10, 26), 16, UiKit.INK)
-		UiKit.text_c(self, DEPTHS[d][2], r.position + Vector2(10, 46), 12, UiKit.INK.lightened(0.25))
+		UiKit.text_c(self, "%d years · %s" % [int(DEPTHS[d][1]) / 4, DEPTHS[d][3]], r.position + Vector2(10, 46), 12, UiKit.INK.lightened(0.25), 176)          # years of history, and how long it takes to make
 
 func _rows_visible() -> int:
 	return maxi(1, int((size.y - 200.0 - 180.0) / 128.0))
@@ -369,7 +379,9 @@ func _draw_gen(sz: Vector2) -> void:
 	UiKit.title_text(self, "The world is waking...", Vector2(sz.x * 0.5 - 280, 150), 50)
 	var r := Rect2(sz.x * 0.5 - 300, 190, 600, 22)
 	draw_rect(r, Color(0.2, 0.15, 0.2, 0.6)); draw_rect(Rect2(r.position, Vector2(r.size.x * gen_progress, r.size.y)), UiKit.GOLD); draw_rect(r, UiKit.INK, false, 2.0)
-	var y := 250.0
+	var secs := (Time.get_ticks_msec() - gen_t0) / 1000 if gen_t0 > 0 else 0
+	UiKit.text_c(self, "Shaping the world... %d s%s" % [secs, "  ·  longer worlds can take a minute or more on a phone" if Touch.wanted() else ""], Vector2(sz.x * 0.5 - 300, 236), 13, Color(0.85, 0.8, 0.68), 600)
+	var y := 270.0
 	for l in gen_lines.slice(-12):
 		UiKit.text_c(self, l, Vector2(sz.x * 0.5 - 300, y), 16, Color(0.95, 0.9, 0.75)); y += 24
 
