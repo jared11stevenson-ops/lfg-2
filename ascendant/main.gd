@@ -129,7 +129,7 @@ func _show_title() -> void:
 	_clear()
 	# backdrop world: real simulation, observer camera
 	var s := EcoSim.new(); s.generate(7)
-	for i in 70: s.step()
+	for i in (30 if Touch.wanted() else 70): s.step()          # a phone's own boot builds this backdrop from 30 steps; 70 steps in one go froze the screen for seconds when returning to the title
 	play = PlayScene.new(); play.autoplay_input = false
 	add_child(play)
 	play.start_from_sim(s, "", true)

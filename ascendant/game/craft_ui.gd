@@ -69,9 +69,18 @@ func _has_mats() -> bool:
 		if _p().inv.get(m, 0) < need[m]: return false
 	return true
 
-func _process(_d: float) -> void: queue_redraw()
+var _gone := false
+## The workbench is about the player's animal: if that animal is gone (a new line began, the run ended) there is nothing left to craft with. Close once instead of drawing a freed object every frame.
+func _alive() -> bool:
+	if play != null and is_instance_valid(play) and is_instance_valid(play.player): return true
+	if not _gone: _gone = true; closed.emit.call_deferred()
+	return false
+
+func _process(_d: float) -> void:
+	if _alive(): queue_redraw()
 
 func _input(ev: InputEvent) -> void:
+	if not _alive(): return
 	if ev is InputEventMouseMotion:
 		for b in btns: b.hover = b.rect.has_point(ev.position)
 	elif ev is InputEventMouseButton and ev.pressed:
@@ -130,6 +139,7 @@ func _mats_for_picker() -> Array:
 	return a
 
 func _draw() -> void:
+	if not _alive(): return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.1, 0.62))
 	UiKit.panel(self, Rect2(60, 40, size.x - 120, size.y - 80))
 	for b in btns: UiKit.draw_btn(self, b, 0.0)

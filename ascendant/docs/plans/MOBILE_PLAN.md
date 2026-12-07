@@ -25,6 +25,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (6 Dec, 11:47 run, simulated notch on Linux only): HUD / minimap / buttons inside the OS safe area (HANDOVER.md). 12:47 run: pause slide, marker arrows and the left-handed minimap fixed; title / Settings / pause looked at (clear). 13:47 run: left-handed people box moved. STILL OPEN: New World / craft frames touch a 64 unit notch; real-phone check; everything else in this plan is done on Linux only.
 - DONE (7 Dec, 03:47 run, Linux only): end-to-end touch bot (tools/touch_bot.gd): SPECIAL button fixed (was dead), Secrete reachable by ACT, all other buttons and the heir card confirmed by real touch events. Multi-finger play (stick + STRIKE + DODGE) checked by the bot. STILL OPEN: the observer camera has no touch route; real-phone check.
 - DONE (7 Dec, 04:47 run, Linux only): menus driven end to end by touch (tools/touch_bot_menus.gd); first-world time: quick world preselected on phones, depth cards and loading screen honest about time. STILL OPEN: measure on a real phone; a cheaper world generation (cost ~ length squared) would help more than any label.
+- DONE (7 Dec, 05:47 run, Linux only): touch monkey (tools/touch_monkey.gd) clean over 12 animals; craft screen guarded; smaller title backdrop on return. STILL OPEN: long-session behaviour (thermal, memory) and everything on a real phone.
 - Crash cause: needs the owner's on-screen report.
 
 ## Verified on the Linux build (5 Dec, not a phone)

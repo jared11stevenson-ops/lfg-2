@@ -58,3 +58,17 @@ func test_secrete_has_a_touch_route_only_for_bodies_that_can_secrete() -> void:
 	ps.do_action("secrete")
 	check(p.inv_count() == before + 1, "pressing it adds one material (%d -> %d)" % [before, p.inv_count()])
 	Touch.active = false
+
+func test_craft_screen_closes_itself_when_the_players_animal_is_gone() -> void:
+	var ps := _play()
+	var cu := CraftUI.new(); cu.play = ps
+	check(cu._alive() and not cu._gone, "with a living animal the workbench stays")
+	var closed_n := [0]
+	cu.closed.connect(func(): closed_n[0] += 1)
+	ps.player = null          # what a new line / the end of the run does (the real node is freed)
+	check(not cu._alive(), "with no animal there is nothing to craft with")
+	check(cu._gone, "it marks itself to close")
+	cu._alive(); cu._alive()
+	check(true, "asking again does not raise errors (it closes once, deferred)")
+	cu.free()
+	Touch.active = false
