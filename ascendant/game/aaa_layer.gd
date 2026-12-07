@@ -198,9 +198,16 @@ func _draw_minimap() -> void:
 	draw_polygon(PackedVector2Array([c + Vector2.from_angle(p.heading) * 6.0, c + Vector2.from_angle(p.heading + 2.5) * 4.0, c + Vector2.from_angle(p.heading - 2.5) * 4.0]), PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE]))
 
 # ------------------------------------------------------------------ toasts and banners
+## Where the toast stack starts and how many show. A desktop view is 720 high and the stack sits low in the middle; a phone view is 576 high, so the same stack landed on the teaching
+## hint box and then on the player. Phones: start above the tallest hint box and show the newest two (found by staging every overlay at once at 1024 x 576).
+static func toast_plan(view_h: float, touch: bool) -> Vector2:
+	if touch: return Vector2(view_h - 228.0, 2.0)
+	return Vector2(view_h - 196.0, 4.0)
+
 func _draw_toasts(f: Font) -> void:
-	var y := size.y - 196.0
-	for i in range(play.toasts.items.size() - 1, -1, -1):
+	var plan := toast_plan(size.y, Touch.active)
+	var y := plan.x
+	for i in range(play.toasts.items.size() - 1, maxi(play.toasts.items.size() - 1 - int(plan.y), -1), -1):
 		var it: Dictionary = play.toasts.items[i]
 		var a := Toasts.alpha(it)
 		var col := Toasts.color(str(it["kind"]))

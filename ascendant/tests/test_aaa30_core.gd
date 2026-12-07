@@ -229,6 +229,15 @@ func test_the_action_prompt_slides_off_a_touch_button_it_would_cover() -> void:
 	check(AaaLayer.prompt_clear_of(r, [[Vector2(1500.0, 384.0), 58.0]], 1920.0) == r, "a button far away changes nothing")
 	check(AaaLayer.prompt_clear_of(Rect2(-30.0, 405.0, 310.0, 24.0), [], 1920.0).position.x >= 4.0, "the prompt stays on screen")
 
+func test_phone_toasts_start_above_the_hint_box_and_show_two() -> void:
+	var desk := AaaLayer.toast_plan(720.0, false)
+	check(desk == Vector2(524.0, 4.0), "desktop: unchanged (starts 196 above the bottom, four shown)")
+	var ph := AaaLayer.toast_plan(576.0, true)
+	var hint_top := 380.0          # the top of a three-line hint box at 1024 x 576 (measured in the staged screenshot)
+	check(ph.x + 26.0 <= hint_top, "phone: the newest toast ends above a three-line hint box")
+	check(int(ph.y) == 2, "phone: two toasts at most, so the stack stops short of the player")
+	check(ph.x - 30.0 * (ph.y - 1.0) >= 576.0 * 0.5 + 28.0, "and the oldest shown toast is still below the player (screen centre plus a small body)")
+
 func test_touch_tutorial_walks_the_first_steps() -> void:
 	Settings.hints = true
 	check(TouchTutorial.target({}, 5.0) == "stick", "first: the stick")

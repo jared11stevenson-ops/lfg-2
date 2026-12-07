@@ -31,6 +31,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (7 Dec, 08:47 run, Linux only): every keyboard-only function now has a touch route (senses view and Full effects in the Hall's Options); ten hints that told a phone to press keys reworded and guarded by a scan test; one-time tip for the Full effects box. STILL OPEN: toasts / chronicle lines are not scanned for key wording; everything on a real phone.
 - DONE (7 Dec, 09:47 run, Linux only): the report after a crash stays on screen until closed, can be copied (COPY) and no longer leaks taps to the title (it used to vanish after about 1 s); the title's safe-mode label is on screen and names Settings. Not checked on a real phone: clipboard and text size.
 - DONE (7 Dec, 10:47 run, Linux only): keyboard-wording sweep finished (nothing left that a phone shows); a slow phone says when it switched Full effects off; boot weight compared with the old build (+24 nodes, +1 MB at the title); two overlaps found in screenshots at the 1024-wide view and fixed (danger arrow over the mate box, ACT prompt over the + button). STILL OPEN: everything on a real phone.
+- DONE (7 Dec, 11:47 run, Linux only): every overlay staged at once on the 1024 x 576 view and looked at; toasts no longer pile onto the teaching hint box and the player, the chronicle no longer climbs into the hint box. STILL OPEN: season banner over buttons (no free band); everything on a real phone.
 - Crash cause: needs the owner's on-screen report.
 
 ## Verified on the Linux build (5 Dec, not a phone)

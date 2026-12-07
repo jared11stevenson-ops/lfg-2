@@ -238,7 +238,7 @@ func _draw() -> void:
 			_panel(hr, 0.9)
 			for k in hl.size(): draw_string(f, hr.position + Vector2(16, 28 + 20 * k), hl[k], HORIZONTAL_ALIGNMENT_CENTER, 628, 15 if k == 0 else 13, INK)
 	# chronicle
-	var lines: Array = play.chronicle.slice(-5)
+	var lines: Array = play.chronicle.slice(-3 if Touch.active else -5)          # phones: a fifth line reached up into the teaching hint box (its bottom edge is fixed)
 	if lines.size() > 0:
 		var cr := Rect2(14, size.y - 48 - lines.size() * 18, 340, 20 + lines.size() * 18)         # leaves the "Senses" line below it free
 		_tip(cr, "chronicle")
