@@ -40,7 +40,7 @@ func _layout() -> void:
 	# hold buttons, thumb-arc on the right
 	_add("strike", "STRIKE", Vector2(bx, by), r * 1.25, "hold")
 	_add("dodge", "DODGE", Vector2(bx - 135, by + 30), r * 0.85, "hold")
-	_add("ability", "SPECIAL", Vector2(bx + 5, by - 122), r * 0.85, "hold")
+	_add("ability", "SPECIAL", Vector2(bx + 5, by - 122), r * 0.85, "tap")          # one press = one use (like the Q key); it was a "hold" button, which nothing read, so SPECIAL did nothing on a phone
 	_add("graze", "EAT", Vector2(bx - 120, by - 105), r * 0.7, "hold")
 	_add("gather", "GATHER", Vector2(bx - 225, by - 55), r * 0.7, "hold")
 	_add("act", "ACT", Vector2(bx - 250, by + 45), r * 0.85, "tap")          # the adaptive context button: only shown when there is something to do here
@@ -205,7 +205,7 @@ func _draw() -> void:
 	for b in btns:
 		var down: bool = b["finger"] != -1
 		if not _visible_btn(b): continue
-		var col := Color(1, 0.55, 0.3, 0.55 if down else 0.28) if b["kind"] == "hold" else Color(0.5, 0.8, 1, 0.55 if down else 0.25)
+		var col := Color(1, 0.55, 0.3, 0.55 if down else 0.28) if (b["kind"] == "hold" or b["id"] == "ability") else Color(0.5, 0.8, 1, 0.55 if down else 0.25)
 		if b["id"] == "act": col = Color(1.0, 0.85, 0.3, 0.7 if down else 0.45)
 		col.a *= Settings.touch_opacity
 		draw_circle(b["c"], b["r"], col)

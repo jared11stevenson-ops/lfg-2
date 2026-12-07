@@ -410,6 +410,8 @@ func _hint_state() -> Dictionary:
 var hint_key := ""
 var play_seconds := 0.0
 var hint_age := 0.0
+## The actions the game polls every frame while a key or an on-screen button is held (Keys.is_down in _player_input). Every on-screen "hold" button must be one of these, or it does nothing.
+const HELD_ACTIONS := ["strike", "dodge", "gather", "graze"]
 func note_action(k: String) -> void:
 	acted[k] = true
 	var map := {"bloodline": "bloodline", "move": "move", "graze": "graze", "strike": "strike", "ability": "ability", "gather": "gather", "mate": "mate", "ruin": "ruin", "civ": "civ", "eatmeat": "eatmeat"}
@@ -693,7 +695,7 @@ func _secrete(p: Critter) -> void:
 	var sec: float = p.ph["secrete"]
 	if sec < 0.45 or p.energy < 0.25 or p.inv_count() >= p.carry_cap():
 		world.fx_text(p.position, "can't secrete" if sec < 0.45 else "too tired/full", Color(1, 0.8, 0.6)); return
-	var m := "silk" if p.bp == Genome.BP.ARACH or sec > 0.7 else "wax"
+	var m := ContextAction.secrete_material(p)
 	p.inv[m] = p.inv.get(m, 0) + 1; p.energy -= 0.12
 	world.fx_text(p.position, "+ " + m, Color(0.95, 0.95, 1.0))
 
