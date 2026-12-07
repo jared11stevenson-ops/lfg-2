@@ -51,6 +51,8 @@ func one_action() -> void:
 	else:
 		counts["panel_pad"] += 1
 		for b3 in btns: if str(b3["id"]).begins_with("pk_") and rng.randf() < 0.3: await tap_at(b3["c"]); return
+func mem_line(tag: String) -> void:
+	print("MEM %s: static=%.0f MB nodes=%d objects=%d orphans=%d tex=%.0f MB fps=%d tick=%d" % [tag, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, int(Performance.get_monitor(Performance.TIME_FPS)), main.play.sim.tick if main.play != null and main.play.sim != null else -1])
 func start_round(i: int) -> void:
 	var archs: Array = Archetypes.LIST
 	var a: Dictionary = archs[rng.randi() % archs.size()]
@@ -68,6 +70,7 @@ func _initialize() -> void:
 	var rounds := int(nums[0]) if nums.size() > 0 else 3
 	var secs := float(nums[1]) if nums.size() > 1 else 20.0
 	rng.seed = int(nums[2]) if nums.size() > 2 else 1
+	var fast := nums.size() > 3 and int(nums[3]) > 0          # 4th number: 1 = keep the world at its top speed (a long-world soak; use with --headless)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await wait_s(5.0)
@@ -76,7 +79,12 @@ func _initialize() -> void:
 		await wait_s(1.5)
 		var t0 := Time.get_ticks_msec()
 		var alive_checks := 0
+		var next_mem := 0.0
+		mem_line("round %d start" % (i + 1))
+		if fast: main.play.speed_idx = PlayScene.SPEEDS.size() - 1
 		while Time.get_ticks_msec() - t0 < secs * 1000.0:
+			if Time.get_ticks_msec() - t0 >= next_mem * 1000.0 and secs >= 120.0:
+				next_mem += 60.0; mem_line("t=%ds" % int((Time.get_ticks_msec() - t0) / 1000.0))
 			if main.title != null or main.play == null: break
 			if main.pause_ui != null:                                  # the pause menu is up (the craft screen also pauses the tree, but it is not this)
 				counts["pause"] += 1
@@ -87,6 +95,7 @@ func _initialize() -> void:
 				counts["craft_close"] = int(counts.get("craft_close", 0)) + 1
 				main.play.craft_ui._press("close", 1); await wait_s(0.3); continue
 			if main.end_ui != null: main._end_action("title"); break
+			if fast and main.play != null: main.play.speed_idx = PlayScene.SPEEDS.size() - 1
 			await one_action()
 			await wait_s(rng.randf_range(0.05, 0.3))
 		print("  round %d done: gen=%d player_alive=%s death_card=%s paused=%s counts=%s" % [i + 1, main.play.generation if main.play else -1, str(is_instance_valid(main.play.player)) if main.play else "n/a", str(not main.play.death_card.is_empty()) if main.play else "n/a", str(paused), str(counts)])

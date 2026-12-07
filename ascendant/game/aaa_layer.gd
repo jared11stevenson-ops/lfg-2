@@ -210,7 +210,8 @@ func _draw_spotlight(f: Font) -> void:
 	var t := Time.get_ticks_msec() * 0.004
 	for i in 2:
 		draw_arc(c, 54.0 + 8.0 * sin(t + float(i) * 1.6) + float(i) * 10.0, 0, TAU, 32, Color(1, 0.9, 0.4, 0.6 - 0.25 * float(i)), 3.0)
-	draw_string(f, c + Vector2(-60, -76), "Try this", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(1, 0.92, 0.5))
+	# the stick's ring sits right under the minimap: its label goes inside the ring there; every other button keeps it above
+	draw_string(f, c + (Vector2(-60, 5) if id == "stick" else Vector2(-60, -76)), "Try this", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(1, 0.92, 0.5))
 
 # ------------------------------------------------------------------ the Hall
 func _draw_hall(f: Font) -> void:
