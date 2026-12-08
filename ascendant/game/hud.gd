@@ -44,6 +44,11 @@ static func lefty_log_rect(view: Vector2, h: float) -> Rect2:
 	var right := view.x - 14.0 - CIV_BOX_PHONE_W - 8.0
 	return Rect2(x, view.y - 28.0 - h, clampf(right - x, 200.0, 400.0), h)
 
+## Left-handed phones: the numbered doctrine / heir buttons (centres at x = view width / 2 + 10 + 90 i, y = view height - 70, radius 34) lie exactly on the left-handed log rectangle (run 31), so the log is not drawn while they are up;
+## the people box already says "Choose a doctrine: tap 1, 2 or 3". Right-handed play narrows the log instead (see the chronicle code in `_draw`).
+static func log_hidden_by_picks(touch: bool, lefty: bool, picks_up: bool) -> bool:
+	return touch and lefty and picks_up
+
 ## The darkening behind a full-screen panel covers the whole screen, including the strips this node leaves free for a notch.
 func _dim(a: float) -> void:
 	draw_rect(Rect2(-position, get_viewport_rect().size), Color(0.04, 0.03, 0.1, a))
@@ -262,9 +267,10 @@ func _draw() -> void:
 	# chronicle
 	var pad_up: bool = Touch.active and play.open_panel_id() != ""          # phones: a full-screen panel brings the pad (< > UP DOWN 1-5 TAB OK CLOSE) along the bottom edge, right over the log and the Senses line
 	var lines: Array = play.chronicle.slice(-3 if Touch.active else -5)          # phones: a fifth line reached up into the teaching hint box (its bottom edge is fixed)
-	if lines.size() > 0 and not pad_up:
+	var picks_up: bool = Touch.active and lines.size() > 0 and not pad_up and play.touch != null and is_instance_valid(play.touch) and play.touch.pick_buttons_up()          # asked only when it matters (phones, a log to draw)
+	if lines.size() > 0 and not pad_up and not log_hidden_by_picks(Touch.active, Settings.lefty, picks_up):
 		var cw := 470.0 if (Touch.active and not Settings.lefty) else 340.0          # phones: wider (left-handed has its own rect below), because the text is two sizes larger (UiKit.fs); a line that is still too long ends in an ellipsis
-		if Touch.active and not Settings.lefty and play.touch != null and is_instance_valid(play.touch) and play.touch.pick_buttons_up(): cw = 260.0          # the numbered doctrine / heir buttons start at x 288
+		if Touch.active and not Settings.lefty and picks_up: cw = 260.0          # the numbered doctrine / heir buttons start at x 288
 		var cr := Rect2(14, size.y - 48 - lines.size() * 18, cw, 20 + lines.size() * 18)         # leaves the "Senses" line below it free
 		if Touch.active and Settings.lefty:          # left-handed: the hold buttons fill the bottom left, so the log sits between them and the people box
 			cr = lefty_log_rect(size, 20.0 + lines.size() * 18.0); cw = cr.size.x

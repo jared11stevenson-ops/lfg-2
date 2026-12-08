@@ -110,7 +110,7 @@ static func report_text(tail: String, device: String, extra: String = "") -> Str
 func _report_last_run(_cl: CanvasLayer) -> void:
 	if not _prev_crashed or prev_log_tail == "": return
 	var device := "Device: %s | %s %s | GPU: %s | careful level %d | safe mode %s" % [OS.get_model_name(), OS.get_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), Touch.level, "on" if Settings.safe_mode else "off"]
-	var ex_raw = ExitInfo.newest()          # Android's own record of how the last run ended (phones only; the Java calls are unverified: the text says which step failed)
+	var ex_raw = ExitInfo.newest_guarded()          # Android's own record of how the last run ended (phones only; the Java calls are unverified: the text says which step failed)
 	var ex: Dictionary = ex_raw if ex_raw is Dictionary else {"ok": false, "note": "the exit-record code stopped with an error"}          # a failed Java call must never take the report down with it
 	var ex_text := ExitInfo.summary(ex)
 	if ex_text != "": _log("previous exit: " + ex_text.replace("\n", " | "))
@@ -140,8 +140,8 @@ func _report_last_run(_cl: CanvasLayer) -> void:
 ## them on screen. Runs once, only after a native crash / signal / Java crash / not-responding exit; unverified on a phone.
 func _add_trace(lab: Label, holder: Array, ex: Dictionary, device: String, ex_text: String) -> void:
 	await get_tree().create_timer(1.0).timeout
-	var lines := ExitInfo.trace_lines(ExitInfo.trace_bytes(ex), 24)
-	if lines.is_empty(): _log("previous exit: no readable trace"); return
+	var lines := ExitInfo.trace_lines(ExitInfo.trace_bytes_guarded(ex), 24)
+	if lines.is_empty(): _log("previous exit: no readable trace (or the trace read was skipped)"); return
 	_log("previous exit trace: " + " | ".join(lines.slice(0, 6)))
 	holder[0] = report_text(prev_log_tail, device, ex_text + "\nTrace (readable strings):\n" + "\n".join(lines))
 	if is_instance_valid(lab):

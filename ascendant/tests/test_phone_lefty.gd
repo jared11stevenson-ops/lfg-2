@@ -76,3 +76,33 @@ func test_every_banner_text_fits_the_free_column_of_the_toast_stack() -> void:
 		var w := _w(ts, 18) + 28.0
 		if w > widest: widest = w; which = ts
 	check(widest <= 400.0, "the widest banner pill fits the free column: %d px ('%s')" % [int(widest), which])
+
+func test_left_handed_numbered_buttons_do_not_sit_on_the_log() -> void:
+	# run 31: the doctrine / heir buttons 1-3 sit at the bottom centre. Right-handed the log narrows to end before them; left-handed they lay on the log, which is now not drawn while they are up.
+	var was_a := Touch.active; var was_l := Settings.lefty; var was_s := Settings.touch_scale
+	Touch.active = true
+	for lefty in [true, false]:
+		Settings.lefty = lefty
+		for sc in [1.0, 1.5]:
+			Settings.touch_scale = sc
+			for v in VIEWS:
+				var tc := TouchControls.new(); tc.test_view = v; tc._layout()
+				var tag := "%s %dx%d scale %.1f" % ["left-handed" if lefty else "right-handed", int(v.x), int(v.y), sc]
+				var picks: Array = []
+				for b in tc.btns: if str(b["id"]).begins_with("pick"): picks.append(b)
+				check(picks.size() == 3, "%s: three numbered buttons" % tag)
+				for lines in [1, 2, 3]:
+					var h: float = 20.0 + float(lines) * 18.0
+					var log_r: Rect2
+					if lefty: log_r = Hud.lefty_log_rect(v, h)
+					else: log_r = Rect2(14, v.y - 48.0 - float(lines) * 18.0, 260.0, h)          # the narrowed right-handed log (Hud chronicle code)
+					var clash := false
+					for b in picks: if _hits(log_r, b["c"], float(b["r"])): clash = true
+					if lefty: check(clash, "%s, %d lines: control: the log rectangle does lie under a numbered button, so it must not be drawn" % [tag, lines])
+					else: check(not clash, "%s, %d lines: the narrowed log ends before the numbered buttons" % [tag, lines])
+				tc.free()
+	check(Hud.log_hidden_by_picks(true, true, true), "left-handed phone, buttons up: no log")
+	check(not Hud.log_hidden_by_picks(true, true, false), "left-handed phone, no buttons: the log shows")
+	check(not Hud.log_hidden_by_picks(true, false, true), "right-handed phone: the narrowed log shows")
+	check(not Hud.log_hidden_by_picks(false, true, true), "desktop: never hidden")
+	Touch.active = was_a; Settings.lefty = was_l; Settings.touch_scale = was_s

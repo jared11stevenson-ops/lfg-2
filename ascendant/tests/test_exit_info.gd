@@ -82,3 +82,35 @@ func test_the_safe_mode_note_shows_on_the_main_title_only() -> void:
 	check(not m.safe_note_visible(false, 0, "title"), "full effects and no careful level: nothing to say")
 	for mode in ["new", "settings", "load", "controls", "generating", ""]:
 		check(not m.safe_note_visible(true, 2, mode), "no note on the '%s' screen (it ran through the Begin / Back buttons there)" % mode)
+
+func test_a_flag_file_stops_the_exit_record_call_from_closing_the_app_twice() -> void:
+	var flag := "user://test_exit_probe.flag"
+	if FileAccess.file_exists(flag): DirAccess.remove_absolute(ProjectSettings.globalize_path(flag))
+	check(ExitInfo.newest_guarded(false, flag).is_empty() and not FileAccess.file_exists(flag), "off a phone: nothing asked, no flag written")
+	var seen := {"calls": 0, "flag_during": false}
+	var ask := func() -> Dictionary:
+		seen["calls"] = int(seen["calls"]) + 1; seen["flag_during"] = FileAccess.file_exists(flag)
+		return {"ok": true, "reason": 5}
+	var r := ExitInfo.newest_guarded(true, flag, ask)
+	check(int(seen["calls"]) == 1 and bool(seen["flag_during"]) and bool(r.get("ok", false)), "on a phone: the flag is there while the call runs, and the answer is passed on")
+	check(not FileAccess.file_exists(flag), "a call that returns clears the flag")
+	# the app died inside the call: the flag is left behind
+	var f := FileAccess.open(flag, FileAccess.WRITE); f.store_string("asking"); f.close()
+	var r2 := ExitInfo.newest_guarded(true, flag, ask)
+	check(int(seen["calls"]) == 1, "with the flag still there the call is NOT made again")
+	check(not bool(r2.get("ok", true)) and str(r2.get("note", "")).contains("closed the app") and ExitInfo.summary(r2).contains("closed the app"), "the report says why there is no exit record")
+	check(FileAccess.file_exists(flag), "the flag stays, so the next launch skips it too")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(flag))
+
+func test_a_flag_file_guards_the_trace_read_separately() -> void:
+	var flag := "user://test_exit_trace.flag"
+	if FileAccess.file_exists(flag): DirAccess.remove_absolute(ProjectSettings.globalize_path(flag))
+	var n := {"calls": 0}
+	var ask := func() -> PackedByteArray:
+		n["calls"] = int(n["calls"]) + 1
+		return PackedByteArray([1, 2, 3])
+	check(ExitInfo.trace_bytes_guarded({}, flag, ask).size() == 3 and not FileAccess.file_exists(flag), "a trace read that returns passes its bytes on and clears the flag")
+	var f := FileAccess.open(flag, FileAccess.WRITE); f.store_string("asking"); f.close()
+	check(ExitInfo.trace_bytes_guarded({}, flag, ask).is_empty() and int(n["calls"]) == 1, "with the flag left behind the trace is skipped (the exit reason still works: it has its own flag)")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(flag))
+	check(ExitInfo.PROBE_FLAG != ExitInfo.TRACE_FLAG, "two different flag files")

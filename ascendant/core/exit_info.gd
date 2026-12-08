@@ -117,6 +117,35 @@ static func recent(max_n: int = 2) -> Array:
 	if out.is_empty(): fail["note"] = "Android has no record of an earlier exit of this app"; return [fail]
 	return out
 
+## Run 31. The Java calls have never run on a phone. A native failure inside one would close the app on every launch that follows a crash, and the report that exists to explain the crash would never appear.
+## So a flag file brackets each risky call: written before, removed after. If it is still there at the next launch, the app died inside that call, and the call is skipped from then on (the report says so).
+const PROBE_FLAG := "user://exit_probe.flag"
+const TRACE_FLAG := "user://exit_trace.flag"
+
+static func _flag_set(flag: String) -> void:
+	var f := FileAccess.open(flag, FileAccess.WRITE)
+	if f != null: f.store_string("asking"); f.close()
+
+static func _flag_clear(flag: String) -> void:
+	if FileAccess.file_exists(flag): DirAccess.remove_absolute(ProjectSettings.globalize_path(flag))
+
+## newest(), with the flag around it. `android` and `ask` exist so a test can exercise the flag off a phone; `ask` is called with no arguments and must return the Dictionary.
+static func newest_guarded(android: bool = available(), flag: String = PROBE_FLAG, ask: Callable = Callable()) -> Dictionary:
+	if not android: return {}
+	if FileAccess.file_exists(flag): return {"ok": false, "note": "the exit-record call closed the app on an earlier launch, so it is skipped now"}
+	_flag_set(flag)
+	var r: Dictionary = ask.call() if ask.is_valid() else newest()
+	_flag_clear(flag)
+	return r
+
+## trace_bytes(), with its own flag (a trace read that closes the app must not also switch off the exit reason). Empty when skipped.
+static func trace_bytes_guarded(d: Dictionary, flag: String = TRACE_FLAG, ask: Callable = Callable()) -> PackedByteArray:
+	if FileAccess.file_exists(flag): return PackedByteArray()
+	_flag_set(flag)
+	var b: PackedByteArray = ask.call() if ask.is_valid() else trace_bytes(d)
+	_flag_clear(flag)
+	return b
+
 static func _read(info) -> Dictionary:
 	var out := {"ok": true}
 	out["reason"] = int(info.getReason()); out["status"] = int(info.getStatus())
