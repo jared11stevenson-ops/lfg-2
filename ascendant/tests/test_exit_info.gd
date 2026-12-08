@@ -75,3 +75,10 @@ func test_the_static_functions_can_be_called_through_a_loaded_script_as_the_diag
 	check(r is Array and (r as Array).is_empty(), "off Android recent() is an empty list")
 	var l: Variant = s.call("report_lines", [{"ok": false, "note": "x"}], 2, 10)
 	check(l is Array and (l as Array).size() == 1, "report_lines through a loaded script")
+
+func test_the_safe_mode_note_shows_on_the_main_title_only() -> void:
+	var m := load("res://main.gd") as GDScript
+	check(m.safe_note_visible(true, 0, "title") and m.safe_note_visible(false, 1, "title"), "safe mode or a careful level: the note shows on the main title")
+	check(not m.safe_note_visible(false, 0, "title"), "full effects and no careful level: nothing to say")
+	for mode in ["new", "settings", "load", "controls", "generating", ""]:
+		check(not m.safe_note_visible(true, 2, mode), "no note on the '%s' screen (it ran through the Begin / Back buttons there)" % mode)

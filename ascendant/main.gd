@@ -200,12 +200,17 @@ func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "or
 	for c in title.cards: c.visible = false
 
 var _safe_seen := true
+## The safe-mode / careful-mode note belongs to the main title screen only. It sits at the bottom right of the phone view, which is where the Begin the Age button of the New World screen and the Back
+## button of Settings are: it was drawn straight through both (found by looking at the screens at 1280 x 576, run 27; earlier notes saying those screens were clear were wrong).
+static func safe_note_visible(safe: bool, level: int, title_mode: String) -> bool:
+	return (safe or level > 0) and title_mode == "title"
+
 func _process(dt: float) -> void:
 	_heartbeat(dt)
+	if is_instance_valid(safe_label): safe_label.visible = safe_note_visible(Settings.safe_mode, Touch.level, title.mode if is_instance_valid(title) else "")
 	if Settings.safe_mode != _safe_seen:          # F9, or the "Full effects" tick box in a Settings screen
 		_safe_seen = Settings.safe_mode
 		_log("safe mode %s" % ("on" if _safe_seen else "off: full effects"))
-		if safe_label != null and Touch.level == 0: safe_label.visible = _safe_seen
 		if play != null: play.chronicle.append("Safe mode %s." % ("on" if _safe_seen else "off: full effects"))
 	if title and title.mode == "generating" and gen_sim:
 		var seen: int = gen_sim.events.size()
