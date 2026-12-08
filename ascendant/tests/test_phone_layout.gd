@@ -228,3 +228,73 @@ func test_choice_buttons_clear_the_action_cluster_on_every_phone_size() -> void:
 			for i in range(1, picks.size()): check(picks[i]["c"].x > picks[i - 1]["c"].x, "%dx%d lefty=%s: choice %d is right of choice %d" % [int(v.x), int(v.y), str(lefty), i + 1, i])
 			tc.free()
 	Settings.lefty = false
+
+func test_the_continue_screen_buttons_are_thumb_sized_and_on_screen() -> void:
+	for v in VIEWS:
+		var t := TitleScreen.new()
+		t.size = v
+		tree_root.add_child(t)
+		t._build_load()
+		var small := ""; var off := ""
+		for b in t.btns:
+			if b.rect.size.y < 48.0 or b.rect.size.x < 96.0: small += " " + str(b.id)
+			if b.rect.position.x < 0.0 or b.rect.end.x > v.x or b.rect.end.y > v.y: off += " " + str(b.id)
+		check(t.btns.size() >= 9, "%dpx wide: the Continue screen has its slot, Delete and Back buttons (%d)" % [int(v.x), t.btns.size()])
+		check(small == "", "%dpx wide: every Continue button is at least 48 tall and 96 wide (%s)" % [int(v.x), small])
+		check(off == "", "%dpx wide: every Continue button is on screen (%s)" % [int(v.x), off])
+		t.queue_free()
+
+func test_the_settings_buttons_are_thumb_sized_and_on_screen() -> void:
+	for v in VIEWS:
+		var t := TitleScreen.new()
+		t.size = v
+		tree_root.add_child(t)
+		t._build_settings()
+		var bad := ""
+		for b in t.btns:
+			if b.rect.size.y < 48.0 or b.rect.position.x < 0.0 or b.rect.end.x > v.x or b.rect.end.y > v.y: bad += " " + str(b.id)
+		check(t.btns.size() >= 1 and bad == "", "%dpx wide: the Settings buttons are at least 48 tall and on screen (%s)" % [int(v.x), bad])
+		t.queue_free()
+
+
+func test_every_title_screen_button_is_at_least_48_tall() -> void:
+	for v in [Vector2(1024, 576), Vector2(1280, 576)]:
+		var t := TitleScreen.new()
+		t.size = v
+		tree_root.add_child(t)
+		for mode in ["title", "new", "settings", "load"]:
+			match mode:
+				"title": t._build_title()
+				"new": t._build_new()
+				"settings": t._build_settings()
+				"load": t._build_load()
+			var thin := ""
+			for b in t.btns: if b.rect.size.y < 48.0: thin += " %s(%d)" % [str(b.id), int(b.rect.size.y)]
+			check(t.btns.size() > 0 and thin == "", "%dpx wide, %s screen: every button is at least 48 tall (%s)" % [int(v.x), mode, thin])
+		t.queue_free()
+
+func test_the_craft_screen_buttons_are_thumb_sized_and_do_not_overlap() -> void:
+	var was := Touch.active
+	Touch.active = true
+	var root: Node = tree_root
+	var p := PlayScene.new(); p.autoplay_input = false
+	root.add_child(p)
+	p.start_new(21, "hare", 24)
+	for v in [Vector2(1024, 576), Vector2(1280, 576)]:
+		var cu := CraftUI.new()
+		cu.play = p
+		cu.size = v
+		root.add_child(cu)
+		cu._rebuild()
+		var thin := ""; var clash := ""
+		for b in cu.btns:
+			if b.rect.size.y < 48.0 and str(b.id) != "": thin += " %s(%d)" % [str(b.id), int(b.rect.size.y)]
+		for i in cu.btns.size():
+			for j in range(i + 1, cu.btns.size()):
+				if cu.btns[i].rect.intersects(cu.btns[j].rect): clash += " %s/%s" % [cu.btns[i].id, cu.btns[j].id]
+		check(cu.btns.size() >= 5, "%dpx wide: the craft screen has its tabs, Close, part and Craft buttons (%d)" % [int(v.x), cu.btns.size()])
+		check(thin == "", "%dpx wide: every craft button is at least 48 tall (%s)" % [int(v.x), thin])
+		check(clash == "", "%dpx wide: no two craft buttons overlap (%s)" % [int(v.x), clash])
+		cu.queue_free()
+	p.queue_free()
+	Touch.active = was

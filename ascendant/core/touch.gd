@@ -114,6 +114,17 @@ const SAY := [
 static func say(t: String) -> String:
 	if not active: return t
 	for r in SAY: t = t.replace(r[0], r[1])
+	return handed(t, Settings.lefty)
+
+## Where the move stick is: "left" for the usual layout, "right" when the layout is mirrored for left-handed play. Teaching text says where to drag.
+const HANDED := [
+	["Drag on the left to move", "Drag on the right to move"],
+	["Drag the left side of the screen to move", "Drag the right side of the screen to move"],
+	["Drag left half", "Drag right half"],
+]
+static func handed(t: String, lefty: bool) -> String:
+	if not lefty: return t
+	for r in HANDED: t = t.replace(r[0], r[1])
 	return t
 
 ## Haptic strength setting: 0 off, 1 half length, 2 full.

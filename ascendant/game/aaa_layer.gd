@@ -204,20 +204,35 @@ static func toast_plan(view_h: float, touch: bool) -> Vector2:
 	if touch: return Vector2(view_h - 228.0, 2.0)
 	return Vector2(view_h - 196.0, 4.0)
 
+## Phones: a season / era / world-event banner has no free full-width band on a 576-high view (the one at 36 % of the height ran through the First steps box, the Time label and the BLOOD button, found
+## in run 28), so on a phone banners ride in the toast stack, which is the free space between the player and the teaching hint box. Which entries show, bottom of the stack first: the newest
+## banners, then the newest toasts, at most `max_n` in all. Each entry is [0 for a banner or 1 for a toast, index into that list].
+static func stack_order(banner_n: int, toast_n: int, max_n: int) -> Array:
+	var out: Array = []
+	for i in range(banner_n - 1, -1, -1):
+		if out.size() < max_n: out.append([0, i])
+	for i in range(toast_n - 1, -1, -1):
+		if out.size() < max_n: out.append([1, i])
+	return out
+
 func _draw_toasts(f: Font) -> void:
 	var plan := toast_plan(size.y, Touch.active)
 	var y := plan.x
-	for i in range(play.toasts.items.size() - 1, maxi(play.toasts.items.size() - 1 - int(plan.y), -1), -1):
-		var it: Dictionary = play.toasts.items[i]
+	for e in stack_order(play.banners.items.size() if Touch.active else 0, play.toasts.items.size(), int(plan.y)):
+		var is_banner: bool = int(e[0]) == 0
+		var it: Dictionary = play.banners.items[int(e[1])] if is_banner else play.toasts.items[int(e[1])]
 		var a := Toasts.alpha(it)
 		var col := Toasts.color(str(it["kind"]))
-		var w := minf(f.get_string_size(str(it["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 28.0, size.x - 40.0)
-		var r := Rect2(size.x * 0.5 - w * 0.5, y, w, 26.0)
+		var fsz := 18 if is_banner else 14
+		var h := 32.0 if is_banner else 26.0
+		var w := minf(f.get_string_size(str(it["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x + 28.0, size.x - 40.0)
+		var r := Rect2(size.x * 0.5 - w * 0.5, y - (6.0 if is_banner else 0.0), w, h)          # a banner is 6 px taller than a toast and grows upward, so its bottom edge matches
 		draw_rect(r, Color(0.05, 0.04, 0.12, 0.78 * a)); draw_rect(r, Color(col.r, col.g, col.b, a), false, 1.5)
-		draw_string(f, r.position + Vector2(14, 18), str(it["text"]), HORIZONTAL_ALIGNMENT_LEFT, w - 20.0, 14, Color(col.r, col.g, col.b, a))
-		y -= 30.0
+		draw_string(f, r.position + Vector2(14, 22 if is_banner else 18), str(it["text"]), HORIZONTAL_ALIGNMENT_LEFT, w - 20.0, fsz, Color(col.r, col.g, col.b, a))
+		y -= 36.0 if is_banner else 30.0
 
 func _draw_banners(f: Font) -> void:
+	if Touch.active: return          # phones: banners are drawn in the toast stack (_draw_toasts)
 	var y := size.y * 0.36
 	for it in play.banners.items:
 		var a := Toasts.alpha(it)

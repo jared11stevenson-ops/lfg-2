@@ -35,10 +35,10 @@ func _rebuild() -> void:
 	btns.clear()
 	var lrows := _list_rows()
 	list_scroll = clampi(list_scroll, 0, maxi(func_ids.size() - lrows, 0))
-	var x := 90.0; var y := 70.0
+	var x := 90.0; var y := 62.0          # the tabs and Close are 48 tall (the touch minimum), so they start 8 px higher than when they were 40: they end at y 110, above the "Problems" label
 	for i in 2:
-		var b := UiKit.Btn.new(); b.id = "tab_" + ["craft", "items"][i]; b.label = ["Workbench", "Heirlooms"][i]; b.rect = Rect2(x + i * 190, y, 180, 40); btns.append(b)
-	var cb := UiKit.Btn.new(); cb.id = "close"; cb.label = "Close"; cb.rect = Rect2(size.x - 220, y, 130, 40); btns.append(cb)
+		var b := UiKit.Btn.new(); b.id = "tab_" + ["craft", "items"][i]; b.label = ["Workbench", "Heirlooms"][i]; b.rect = Rect2(x + i * 190, y, 180, 48); btns.append(b)          # 48 px tall: the touch minimum (it was 40)
+	var cb := UiKit.Btn.new(); cb.id = "close"; cb.label = "Close"; cb.rect = Rect2(size.x - 220, y, 130, 48); btns.append(cb)
 	if tab == "craft":
 		if lrows < func_ids.size():
 			var ly := 130.0 + lrows * 40.0 + 6.0
@@ -49,7 +49,7 @@ func _rebuild() -> void:
 		var f: Dictionary = Invention.FUNCS[func_ids[sel_func]]
 		var i := 0
 		for role in f["roles"]:
-			var rb := UiKit.Btn.new(); rb.id = "role_" + role; rb.label = "%s: %s" % [role, design.get(role, "—")]; rb.rect = Rect2(470, 250 + i * 54, 300, 44); btns.append(rb); i += 1
+			var rb := UiKit.Btn.new(); rb.id = "role_" + role; rb.label = "%s: %s" % [role, design.get(role, "—")]; rb.rect = Rect2(470, 250 + i * 54, 300, 48); btns.append(rb); i += 1          # 48 px tall (it was 44); the score bar is drawn inside its bottom edge
 	else:
 		var items: Array = play.items
 		if items.size() > 0:
@@ -158,7 +158,7 @@ func _func_rect(i: int) -> Rect2:
 	return Rect2(90, 130 + i * pitch, 330, pitch - 4.0)
 
 func _draw_craft(p: Critter) -> void:
-	UiKit.text_c(self, "Problems you could solve", Vector2(90, 122), 15, UiKit.INK)
+	UiKit.text_c(self, "Problems you could solve", Vector2(90, 126), 15, UiKit.INK)
 	for i in func_ids.size():
 		var r := _func_rect(i)
 		if r.size == Vector2.ZERO: continue
@@ -184,7 +184,7 @@ func _draw_craft(p: Critter) -> void:
 		else: draw_multiline_string(ThemeDB.fallback_font, Vector2(780, 270 + i * 54), want, HORIZONTAL_ALIGNMENT_LEFT, 220.0, 13, 3, UiKit.INK.lightened(0.3))
 		if design.has(role):
 			var sc := Invention.score_role(rw, design[role])
-			draw_rect(Rect2(470, 296 + i * 54, 300 * sc, 6), Color(0.4, 0.65, 0.35) if sc > 0.55 else (Color(0.85, 0.6, 0.2) if sc > 0.35 else UiKit.RUST))
+			draw_rect(Rect2(472, 290 + i * 54, 296 * sc, 5), Color(0.4, 0.65, 0.35) if sc > 0.55 else (Color(0.85, 0.6, 0.2) if sc > 0.35 else UiKit.RUST))
 		i += 1
 	var res := _eval()
 	var y := 250.0 + i * 54 + 20
@@ -216,7 +216,7 @@ func _draw_craft(p: Critter) -> void:
 func _narrow() -> bool: return size.x < 1180.0
 
 func _draw_items(p: Critter) -> void:
-	UiKit.text_c(self, "Heirlooms of your line", Vector2(90, 122), 15, UiKit.INK)
+	UiKit.text_c(self, "Heirlooms of your line", Vector2(90, 126), 15, UiKit.INK)
 	if play.items.is_empty():
 		draw_multiline_string(ThemeDB.fallback_font, Vector2(90, 170), "Nothing crafted yet. Every object you make keeps its story — makers, owners, battles. Legends are earned, never rolled.", HORIZONTAL_ALIGNMENT_LEFT, size.x - 180.0, 17, -1, UiKit.INK.lightened(0.2)); return
 	for i in play.items.size():

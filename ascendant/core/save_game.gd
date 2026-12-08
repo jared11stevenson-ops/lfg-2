@@ -34,7 +34,22 @@ static func read(slot: String) -> Dictionary:
 static func summary(slot: String) -> String:
 	var d := read(slot)
 	if d.is_empty(): return ""
-	return "Year %d · seed %d · generation %d · %s" % [d.get("year", 0), d["sim"]["seed"], d["generation"], d["stamp"]]
+	return "Year %d · seed %d · generation %d · %s" % [d.get("year", 0), d["sim"]["seed"], d["generation"], stamp_text(str(d["stamp"]))]
+
+const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+## "2026-12-08T07:50:05" -> "8 Dec 07:50" (a save slot is a line a player reads, not a log). Anything that does not look like a stamp is returned as it came.
+static func stamp_text(stamp: String) -> String:
+	var parts := stamp.split("T")
+	if parts.size() != 2: return stamp
+	var ymd := parts[0].split("-")
+	var hms := parts[1].split(":")
+	if ymd.size() != 3 or hms.size() < 2: return stamp
+	for q in [ymd[0], ymd[1], ymd[2], hms[0], hms[1]]:
+		var qs: String = q
+		if not qs.is_valid_int(): return stamp
+	var mo := int(ymd[1])
+	if mo < 1 or mo > 12: return stamp
+	return "%d %s %02d:%02d" % [int(ymd[2]), MONTHS[mo - 1], int(hms[0]), int(hms[1])]
 
 
 ## The save slots shown to the player: the autosave plus three manual slots.

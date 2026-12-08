@@ -36,6 +36,14 @@ static func civ_box_rect(view_w: float, n_lines: int) -> Rect2:
 	if Settings.lefty: return Rect2(view_w - 14.0 - CIV_BOX_PHONE_W, 460.0, CIV_BOX_PHONE_W, h)          # a little wider than on a desktop (236): its text is drawn two sizes larger on a phone (UiKit.fs)
 	return Rect2(14.0, 408.0, CIV_BOX_PHONE_W, h)
 
+## Left-handed play on a phone: the hold buttons fill the bottom left (ACT, the right-most, ends at about x 448 on the 1024 view) and the people box sits at the bottom right (from view width - 258), so
+## the event log and the teaching hint box live between the two. `h` is the box height; the box bottom is where the right-handed log's is (28 above the view's bottom edge). Run 28: before this the
+## buttons were drawn over the log and the hint box.
+static func lefty_log_rect(view: Vector2, h: float) -> Rect2:
+	var x := 400.0 + 47.6 * Settings.touch_scale + 14.0
+	var right := view.x - 14.0 - CIV_BOX_PHONE_W - 8.0
+	return Rect2(x, view.y - 28.0 - h, clampf(right - x, 200.0, 400.0), h)
+
 ## The darkening behind a full-screen panel covers the whole screen, including the strips this node leaves free for a notch.
 func _dim(a: float) -> void:
 	draw_rect(Rect2(-position, get_viewport_rect().size), Color(0.04, 0.03, 0.1, a))
@@ -233,6 +241,9 @@ func _draw() -> void:
 			var room := size.x - 722.0
 			var hw := clampf(room, 260.0, 660.0)
 			var hx := 262.0 + maxf(room - hw, 0.0) * 0.5
+			if Settings.lefty:          # the hold buttons are at the left (to x 448 on the 1024 view) and the people box at the right (from x 766): the box goes between them (run 28)
+				var lr := lefty_log_rect(size, 74.0)
+				hx = lr.position.x; hw = lr.size.x
 			var hts: Array = []; var th := 0.0
 			for k in hl.size():
 				var hsz := f.get_multiline_string_size(hl[k], HORIZONTAL_ALIGNMENT_CENTER, hw - 32.0, 15 if k == 0 else 13)
@@ -252,9 +263,11 @@ func _draw() -> void:
 	var pad_up: bool = Touch.active and play.open_panel_id() != ""          # phones: a full-screen panel brings the pad (< > UP DOWN 1-5 TAB OK CLOSE) along the bottom edge, right over the log and the Senses line
 	var lines: Array = play.chronicle.slice(-3 if Touch.active else -5)          # phones: a fifth line reached up into the teaching hint box (its bottom edge is fixed)
 	if lines.size() > 0 and not pad_up:
-		var cw := 470.0 if (Touch.active and not Settings.lefty) else 340.0          # phones: wider (left-handed keeps 340: the button cluster is at the left there), because the text is two sizes larger (UiKit.fs); a line that is still too long ends in an ellipsis
+		var cw := 470.0 if (Touch.active and not Settings.lefty) else 340.0          # phones: wider (left-handed has its own rect below), because the text is two sizes larger (UiKit.fs); a line that is still too long ends in an ellipsis
 		if Touch.active and not Settings.lefty and play.touch != null and is_instance_valid(play.touch) and play.touch.pick_buttons_up(): cw = 260.0          # the numbered doctrine / heir buttons start at x 288
 		var cr := Rect2(14, size.y - 48 - lines.size() * 18, cw, 20 + lines.size() * 18)         # leaves the "Senses" line below it free
+		if Touch.active and Settings.lefty:          # left-handed: the hold buttons fill the bottom left, so the log sits between them and the people box
+			cr = lefty_log_rect(size, 20.0 + lines.size() * 18.0); cw = cr.size.x
 		_tip(cr, "chronicle")
 		_panel(cr, 0.8)
 		for i in lines.size():
@@ -643,7 +656,7 @@ func _draw_help(f: Font) -> void:
 
 ## The help page on a phone: the on-screen buttons, not keyboard keys.
 func _draw_help_touch(f: Font, pr: Rect2) -> void:
-	var left := [["Drag left half", "move (a ring follows your thumb)"], ["STRIKE (hold)", "attack; it aims for you"], ["DODGE", "dash: untouchable for a moment"], ["SPECIAL", "your body's special move"],
+	var left := [[Touch.handed("Drag left half", Settings.lefty), "move (a ring follows your thumb)"], ["STRIKE (hold)", "attack; it aims for you"], ["DODGE", "dash: untouchable for a moment"], ["SPECIAL", "your body's special move"],
 		["EAT (hold)", "graze, or eat a carcass"], ["GATHER (hold)", "collect materials from the land"], ["ACT", "appears when there is a use here"]]
 	var right := [["MATE", "pair with a nearby mate"], ["CRAFT", "invent tools from what you carry"], ["TRADE  SEARCH", "trade with a people; search a ruin"], ["LOG  FOLK  DIPLO", "journal; your people; diplomacy"],
 		["ORACLE  BLOOD", "race odds; bloodline traits"], ["+  -", "faster / slower world time"], ["HALL  MAP  SNAP", "hall of fame; minimap; photo"], ["II  ?", "pause; this help"]]

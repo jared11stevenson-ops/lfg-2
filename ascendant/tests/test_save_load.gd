@@ -31,3 +31,13 @@ func test_roundtrip() -> void:
 	assert_eq(ta.size(), tb.size(), "post-load determinism: live species")
 	a.queue_free(); b.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path("unit_test")))
+
+func test_a_save_slot_shows_a_readable_date() -> void:
+	check(SaveGame.stamp_text("2026-12-08T07:50:05") == "8 Dec 07:50", "a stamp reads day, month, hour and minute")
+	check(SaveGame.stamp_text("2026-01-31T23:05:59") == "31 Jan 23:05", "the minutes keep their leading zero")
+	check(SaveGame.stamp_text("") == "" and SaveGame.stamp_text("last tuesday") == "last tuesday", "something that is not a stamp comes back unchanged")
+	check(SaveGame.stamp_text("2026-13-08T07:50:05") == "2026-13-08T07:50:05", "a month that does not exist comes back unchanged")
+	check(SaveGame.stamp_text("2026-ab-08T07:50:05") == "2026-ab-08T07:50:05", "a stamp with letters in it comes back unchanged")
+	var now := SaveGame.stamp_text(Time.get_datetime_string_from_system())
+	check(now.length() >= 10 and now.length() <= 12 and not now.contains("T"), "the real clock's stamp is turned into the short form")
+

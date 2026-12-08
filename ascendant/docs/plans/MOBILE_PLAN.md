@@ -39,6 +39,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (8 Dec, 05:47 run, Linux only): backlog item 1 continued: the HUD text that is always on screen in play is two sizes larger on phones (`UiKit.fs`), boxes re-fitted and looked at; long log / people-box lines end in an ellipsis. STILL OPEN: the full-screen panels (people, diplomacy, oracle, journal, Hall, help) keep their 11-13 px text; left-handed bottom-left HUD under the mirrored buttons; whether the new size is comfortable on a real phone.
 - DONE (8 Dec, 06:47 run, Linux only): every phone panel looked at again; the craft screen's "wants" line is in words and wraps; the event log and Senses line stay out from under the panel pad. The other panels read fine at 1024 x 576.
 - DONE (8 Dec, 07:47 run, Linux only): the safe-mode note drew through New World's Begin the Age and Settings' Back on a phone; it now shows on the main title only (Main.safe_note_visible). Corrects an earlier 'clear' note for Settings (above).
+- DONE (8 Dec, 08:47 run, Linux only): left-handed log / hint box clear of the mirrored buttons and saying "right"; banners moved into the toast stack on phones (closes the 'season banner over buttons' item); Continue / Settings / craft buttons at 48 px (item 2). STILL OPEN: craft list rows (40 px), notch margin for New World / craft frames, everything on a real phone.
 - Crash cause: needs the owner's on-screen report.
 
 ## Verified on the Linux build (5 Dec, not a phone)

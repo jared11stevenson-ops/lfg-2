@@ -26,16 +26,18 @@ func test_the_measuring_font_gives_real_widths_in_the_test_run() -> void:
 	check(_w("Hold EAT to graze, or to eat a carcass", 13) > 100.0, "the font measures text (so the fit tests below are not vacuous)")
 
 func test_every_first_step_line_fits_its_box_on_a_phone() -> void:
-	var was := Touch.active
+	var was := Touch.active; var was_l := Settings.lefty
 	Touch.active = true
-	var worst := 0.0; var worst_s := ""
-	for st in Legacy.FIRST_STEPS:
-		var s := "• " + Touch.say(str(st[1]))
-		var w := _w(s, UiKit.fs(11))
-		if w > worst: worst = w; worst_s = s
-	check(worst <= 280.0, "the longest first-step line (%s, %.0f px) fits the 280 px it is drawn in" % [worst_s, worst])
+	for lefty in [false, true]:          # left-handed wording says "right" (run 28), which is a few pixels wider
+		Settings.lefty = lefty
+		var worst := 0.0; var worst_s := ""
+		for st in Legacy.FIRST_STEPS:
+			var s := "• " + Touch.say(str(st[1]))
+			var w := _w(s, UiKit.fs(11))
+			if w > worst: worst = w; worst_s = s
+		check(worst <= 280.0, "lefty=%s: the longest first-step line (%s, %.0f px) fits the 280 px it is drawn in" % [str(lefty), worst_s, worst])
 	check(_w("First steps  8/8", UiKit.fs(13)) < 280.0, "the first-steps title fits")
-	Touch.active = was
+	Touch.active = was; Settings.lefty = was_l
 
 func test_every_objective_line_fits_its_box_on_a_phone() -> void:
 	var was := Touch.active
