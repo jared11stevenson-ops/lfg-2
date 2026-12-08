@@ -53,3 +53,25 @@ func test_the_report_text_carries_the_exit_record_before_the_log() -> void:
 	var t: String = (load("res://main.gd") as GDScript).report_text("12:00:01 line", "Device: x", "Android's record: CRASH_NATIVE")
 	check(t.find("CRASH_NATIVE") > t.find("Device: x") and t.find("CRASH_NATIVE") < t.find("Last log lines:"), "device, then the exit record, then the log")
 	check((load("res://main.gd") as GDScript).report_text("tail", "dev") == "ASCENDANT: the last run did not finish.\ndev\nLast log lines:\ntail", "without an exit record the text is as before")
+
+func test_one_line_and_the_report_lines_for_several_records() -> void:
+	var ok := {"ok": true, "reason": 5, "status": 11, "description": "crashed", "rss_kb": 204800, "pss_kb": 102400, "importance": 100, "age_s": 30.0}
+	var o2 := {"ok": true, "reason": 10, "status": 0, "description": "", "age_s": 5000.0}
+	var bad := {"ok": false, "note": "no activity object"}
+	var l1 := ExitInfo.one_line(ok)
+	check(l1.begins_with("CRASH_NATIVE") and "SIGSEGV" in l1 and "\n" not in l1 and "200 MB" in l1, "one line: the reason first, the signal, the memory, no line breaks")
+	check(ExitInfo.one_line(bad) == "not available (no activity object)", "a failed read says which step")
+	var lines := ExitInfo.report_lines([ok, o2, bad])
+	check(lines.size() == 4, "one line per record, plus one line saying the crash had no readable trace (no Java object off Android)")
+	check(str(lines[0]).begins_with("exit 1: CRASH_NATIVE") and str(lines[1]).contains("no readable trace for exit 1"), "the newest exit comes first, its missing trace is stated")
+	check(str(lines[2]).begins_with("exit 2: USER_REQUESTED") and str(lines[3]).begins_with("exit 3: not available"), "a user close and a failure keep their own lines and get no trace line")
+	check(ExitInfo.report_lines([]).is_empty(), "no records, no lines")
+	check(ExitInfo.CRASH_LIKE.has(5) and ExitInfo.CRASH_LIKE.has(6) and not ExitInfo.CRASH_LIKE.has(10) and not ExitInfo.CRASH_LIKE.has(3), "native crash and not-responding leave a trace worth reading, a user close and a memory kill do not")
+
+func test_the_static_functions_can_be_called_through_a_loaded_script_as_the_diag_app_does() -> void:
+	var s: GDScript = load("res://core/exit_info.gd")
+	check(str(s.call("reason_name", 5)).begins_with("CRASH_NATIVE"), "the diag app reaches ExitInfo by load(), not by class name")
+	var r: Variant = s.call("recent", 5)
+	check(r is Array and (r as Array).is_empty(), "off Android recent() is an empty list")
+	var l: Variant = s.call("report_lines", [{"ok": false, "note": "x"}], 2, 10)
+	check(l is Array and (l as Array).size() == 1, "report_lines through a loaded script")

@@ -12,6 +12,7 @@ const REASONS := {0: "UNKNOWN", 1: "EXIT_SELF (the app quit itself)", 2: "SIGNAL
 const SIGNALS := {4: "SIGILL", 6: "SIGABRT", 7: "SIGBUS", 8: "SIGFPE", 9: "SIGKILL", 11: "SIGSEGV", 13: "SIGPIPE", 15: "SIGTERM"}
 const TRACE_KEYWORDS := ["sig", "abort", "fault", "fatal", "signal", "assert", "gles", "egl", "vulkan", "mali", "adreno", "powervr", "godot", "libc.so", "libart", "oom", "alloc", "memory"]
 const MAX_TRACE_BYTES := 65536
+const CRASH_LIKE := [5, 2, 4, 6]          # native crash, killed by a signal, Java crash, not responding: the exits that leave a trace worth reading
 
 static func reason_name(code: int) -> String:
 	return str(REASONS.get(code, "reason %d" % code))
@@ -37,6 +38,26 @@ static func summary(d: Dictionary) -> String:
 	var desc := str(d.get("description", "")).strip_edges()
 	if desc != "": lines.append("Description: " + desc.substr(0, 200))
 	return "\n".join(lines)
+
+## The same facts on one line (no "Android's record" lead-in), for lists.
+static func one_line(d: Dictionary) -> String:
+	if not bool(d.get("ok", false)): return "not available (%s)" % str(d.get("note", "unknown"))
+	return summary(d).trim_prefix("Android's record of the last exit: ").replace("\n", " ")
+
+## The lines the diagnostics report prints for a list of records as recent() returns them: one line per record ("exit 1" is the newest), and under the first `trace_max_records` crash-like ones
+## (CRASH_LIKE) up to `trace_lines_each` readable lines of their native-crash trace.
+static func report_lines(recs: Array, trace_max_records: int = 2, trace_lines_each: int = 10) -> Array:
+	var out: Array = []
+	var traced := 0
+	for i in recs.size():
+		var d: Dictionary = recs[i]
+		out.append("exit %d: %s" % [i + 1, one_line(d)])
+		if traced < trace_max_records and bool(d.get("ok", false)) and int(d.get("reason", 0)) in CRASH_LIKE:
+			traced += 1
+			var tl := trace_lines(trace_bytes(d), trace_lines_each)
+			if tl.is_empty(): out.append("    (no readable trace for exit %d)" % (i + 1))
+			for s in tl: out.append("    " + s)
+	return out
 
 ## The readable strings of a native-crash trace (a protobuf tombstone): runs of printable text of at least 5 characters, the ones that mention a signal, a library or an abort first, then
 ## any other .so or function-looking lines; deduplicated, at most `max_lines` of at most 100 characters each. Plain text for the report; the bytes themselves are not shown.
@@ -71,22 +92,33 @@ static func available() -> bool:
 
 ## The newest earlier exit of this app as a Dictionary (see summary), plus "info": the Java ApplicationExitInfo object for trace_bytes(). {} when this is not Android.
 static func newest() -> Dictionary:
-	if OS.get_name() != "Android": return {}
-	var out := {"ok": false, "note": ""}
-	if not Engine.has_singleton("AndroidRuntime"): out["note"] = "no AndroidRuntime singleton in this Godot build"; return out
+	var r: Array = recent(1)
+	return {} if r.is_empty() else (r[0] as Dictionary)
+
+## Android's last `max_n` exit records of this app, newest first, each shaped like newest()'s answer. When Android cannot be asked, one entry {"ok": false, "note": the step that failed}. [] when this is not Android.
+static func recent(max_n: int = 2) -> Array:
+	if OS.get_name() != "Android": return []
+	var fail := {"ok": false, "note": ""}
+	if not Engine.has_singleton("AndroidRuntime"): fail["note"] = "no AndroidRuntime singleton in this Godot build"; return [fail]
 	var rt = Engine.get_singleton("AndroidRuntime")
 	var activity = rt.getActivity() if rt != null else null
-	if activity == null: out["note"] = "no activity object"; return out
+	if activity == null: fail["note"] = "no activity object"; return [fail]
 	var pkg = activity.getPackageName()
 	var am = activity.getSystemService("activity")
-	if am == null: out["note"] = "no ActivityManager"; return out
-	if not am.has_java_method("getHistoricalProcessExitReasons"): out["note"] = "this Android is older than 11 (no exit records)"; return out
-	var list = am.getHistoricalProcessExitReasons(str(pkg), 0, 2)
-	if list == null: out["note"] = "the exit-record call returned nothing: " + _java_error(); return out
+	if am == null: fail["note"] = "no ActivityManager"; return [fail]
+	if not am.has_java_method("getHistoricalProcessExitReasons"): fail["note"] = "this Android is older than 11 (no exit records)"; return [fail]
+	var list = am.getHistoricalProcessExitReasons(str(pkg), 0, maxi(1, max_n))
+	if list == null: fail["note"] = "the exit-record call returned nothing: " + _java_error(); return [fail]
 	var it = list.iterator()
-	if it == null or not bool(it.hasNext()): out["note"] = "Android has no record of an earlier exit of this app"; return out
-	var info = it.next()
-	if info == null: out["note"] = "the exit record was empty"; return out
+	var out: Array = []
+	while it != null and bool(it.hasNext()) and out.size() < max_n:
+		var info = it.next()
+		if info != null: out.append(_read(info))
+	if out.is_empty(): fail["note"] = "Android has no record of an earlier exit of this app"; return [fail]
+	return out
+
+static func _read(info) -> Dictionary:
+	var out := {"ok": true}
 	out["reason"] = int(info.getReason()); out["status"] = int(info.getStatus())
 	var desc = info.getDescription()
 	out["description"] = str(desc) if desc != null else ""
@@ -94,7 +126,6 @@ static func newest() -> Dictionary:
 	var ts := int(info.getTimestamp())
 	out["age_s"] = (Time.get_unix_time_from_system() * 1000.0 - float(ts)) / 1000.0 if ts > 0 else -1.0
 	out["info"] = info
-	out["ok"] = true
 	return out
 
 ## The native-crash trace of that exit (the first MAX_TRACE_BYTES bytes), or an empty array when there is none. One call; takes a few tens of milliseconds at most.

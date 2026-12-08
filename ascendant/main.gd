@@ -134,7 +134,7 @@ func _report_last_run(_cl: CanvasLayer) -> void:
 	copy.pressed.connect(func(): DisplayServer.clipboard_set(str(holder[0])); copy.text = "COPIED")
 	close.pressed.connect(func(): TitleScreen.blocked = false; rl.queue_free())
 	rl.tree_exited.connect(func(): TitleScreen.blocked = false)
-	if bool(ex.get("ok", false)) and int(ex.get("reason", 0)) in [5, 2, 4, 6]: _add_trace(lab, holder, ex, device, ex_text)
+	if bool(ex.get("ok", false)) and int(ex.get("reason", 0)) in ExitInfo.CRASH_LIKE: _add_trace(lab, holder, ex, device, ex_text)
 
 ## A native crash leaves a trace (Android 11+): a second after the report is up, read it, keep its readable strings (signal, libraries, functions), put them in the COPY text and a few of
 ## them on screen. Runs once, only after a native crash / signal / Java crash / not-responding exit; unverified on a phone.

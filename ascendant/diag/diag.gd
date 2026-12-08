@@ -8,7 +8,7 @@ extends Control
 ##
 ## Game classes are only reached through load(path) so a broken game script fails ONE step instead of this whole screen (no class_name of the game is named here).
 
-const VERSION := 2
+const VERSION := 3
 const STATE := "user://diag_state.cfg"
 const PROGRESS := "user://diag_progress.txt"
 ## id, title, what it exercises
@@ -24,6 +24,7 @@ const STAGES: Array = [
 	["title", "Title screen", "builds the title screen"],
 	["run", "A run", "starts a run with touch controls for about 3 seconds"],
 	["newworld", "New world and save", "the real New World path: slices, founding, save and read back"],
+	["exits", "Why the app closed", "asks Android for its record of this app's earlier exits (crash signal, memory, closed by you)"],
 ]
 const SLICE_SCRIPT_DIRS := ["res://core", "res://game", "res://ui", "res://sim", "res://art", "res://art3d", "res://net"]
 
@@ -41,6 +42,7 @@ var auto_wait := -1.0               # seconds left before an automatic continue
 var buttons: Array = []             # [{id, rect, label}]
 var scratch: Node = null            # container for the nodes a stage builds
 var last_marker := ""
+var exit_lines: Array = []           # Android's record of the app's last exits (filled by the "exits" step, kept across restarts, printed in the report)
 var game_flag := "user://running.flag"          # the game's own "still running" marker (same app data: START GAME runs the real game in this app)
 var game_log := "user://ascendant_run.log"
 var game_boot := "user://boot_level.cfg"
@@ -54,10 +56,15 @@ func _ready() -> void:
 	var crashed := detect_crash()
 	gather_info()
 	read_game_report()
+	var rearmed := false
+	if (crashed != "" or not game_note.is_empty()) and str(st["exits"]["s"]) in ["ok", "failed"]:
+		st["exits"] = {"s": "pending", "ms": 0, "n": "the app closed again: tap RUN ALL or NEXT STEP to read why"}          # the record has a new entry
+		rearmed = true
 	if crashed != "":
 		banner = "Last time the app died during: %s. Marked as CRASHED; the next step continues from here." % title_of(crashed); banner_warn = true
 	elif launches <= 1: banner = "Tap RUN ALL. If the app closes by itself, open it again: it continues where it stopped."
 	else: banner = "Welcome back. Tap RUN ALL to continue, or RESET to start over."
+	if rearmed: banner += "  RUN ALL reads why."
 	if auto and next_pending() != "":
 		auto_wait = 3.0; banner += "  Continuing in 3 s (tap to stop)."
 	save_state()
@@ -85,11 +92,13 @@ func load_state() -> void:
 	for s in STAGES:
 		var id: String = s[0]
 		st[id] = {"s": str(c.get_value(id, "s", "pending")), "ms": int(c.get_value(id, "ms", 0)), "n": str(c.get_value(id, "n", ""))}
+	var ex: Variant = c.get_value("diag", "exits", [])
+	exit_lines = (ex as Array).duplicate() if ex is Array else []
 	last_marker = FileAccess.get_file_as_string(progress_path).strip_edges() if FileAccess.file_exists(progress_path) else ""
 
 func save_state() -> void:
 	var c := ConfigFile.new()
-	c.set_value("diag", "version", VERSION); c.set_value("diag", "launches", launches); c.set_value("diag", "auto", auto); c.set_value("diag", "paused_in", paused_in)
+	c.set_value("diag", "version", VERSION); c.set_value("diag", "launches", launches); c.set_value("diag", "auto", auto); c.set_value("diag", "paused_in", paused_in); c.set_value("diag", "exits", exit_lines)
 	for s in STAGES:
 		var id: String = s[0]
 		c.set_value(id, "s", st[id]["s"]); c.set_value(id, "ms", st[id]["ms"]); c.set_value(id, "n", st[id]["n"])
@@ -149,6 +158,9 @@ func report() -> String:
 		l.append("%-10s %-8s %5d ms  %s" % [id, str(st[id]["s"]).to_upper(), int(st[id]["ms"]), st[id]["n"]])
 	if last_marker != "": l.append("last marker: " + last_marker)
 	for g in game_note: l.append("game: " + str(g))
+	if not exit_lines.is_empty():
+		l.append("Android's record of this app's earlier exits (newest first):")
+		for x in exit_lines: l.append(str(x))
 	l.append(verdict())
 	return "\n".join(l)
 
@@ -360,6 +372,19 @@ func _s_run() -> String:
 	var alive: bool = is_instance_valid(play.get("player")) and play.get("player") != null
 	return "%s; player %s" % [fmt(f), "alive" if alive else "MISSING"]
 
+## Android's own record of how this app's earlier runs ended (core/exit_info.gd; Android 11+; the Java calls are untested on a phone, a failing call is named in the report).
+func _s_exits() -> String:
+	exit_lines.clear()
+	var ei: GDScript = load("res://core/exit_info.gd")
+	progress("exits: ask Android")
+	var recs: Variant = ei.call("recent", 5)
+	if not (recs is Array) or (recs as Array).is_empty(): return "not an Android phone: there is nothing to read"
+	progress("exits: format")
+	var lines: Variant = ei.call("report_lines", recs, 2, 10)
+	exit_lines = (lines as Array).duplicate() if lines is Array else []
+	var first: Dictionary = (recs as Array)[0]
+	return ("%d record(s); newest: %s" % [(recs as Array).size(), str(ei.call("one_line", first)).left(70)]) if bool(first.get("ok", false)) else str(ei.call("one_line", first)).left(90)
+
 ## What tapping New World does: generate in 8 ms slices across frames, found the people, build the play scene, write a save and read it back.
 func _s_newworld() -> String:
 	var sc := new_scratch()
@@ -453,9 +478,13 @@ func _draw() -> void:
 	y += 10.0
 	var help: Array = ["How to use:", "1. Tap RUN ALL.", "2. If the app closes by itself, just open it again.", "    It carries on from the step that failed.", "3. At DONE, tap COPY REPORT and paste it to me."]
 	if not game_note.is_empty(): help = game_note
+	elif not exit_lines.is_empty(): help = []          # Android's answer is below instead (the how-to is no use to someone who got this far)
 	for line in help:
 		var warn: bool = not game_note.is_empty() and str(line) == str(game_note[0])
 		draw_string(f, Vector2(m, y), str(line), HORIZONTAL_ALIGNMENT_LEFT, 470, 14 if (game_note.is_empty() or warn) else 11, Color(1.0, 0.55, 0.4) if warn else (Color(0.95, 0.85, 0.5) if str(line).begins_with("How") else Color(0.85, 0.9, 1.0))); y += 19.0 if (game_note.is_empty() or warn) else 15.0
+	if not exit_lines.is_empty() and y < vs.y - 150.0:
+		var room := int((vs.y - 122.0 - y) / 14.0)
+		draw_multiline_string(f, Vector2(m, y + 4.0), "Android says: " + "\n".join(PackedStringArray(exit_lines.slice(0, 6))), HORIZONTAL_ALIGNMENT_LEFT, 470, 11, maxi(1, room), Color(0.95, 0.75, 0.5))
 	var rx := 500.0
 	var ry := 56.0
 	for s in STAGES:
@@ -467,12 +496,12 @@ func _draw() -> void:
 			"failed": col = Color(1.0, 0.6, 0.3); tag = "FAILED"
 			"crashed": col = Color(1.0, 0.35, 0.35); tag = "CRASHED"
 			"running": col = Color(1.0, 0.9, 0.4); tag = "RUNNING"
-		draw_rect(Rect2(rx, ry, vs.x - rx - m, 34), Color(0.1, 0.12, 0.17))
-		draw_rect(Rect2(rx, ry, 5, 34), col)
-		draw_string(f, Vector2(rx + 12, ry + 15), str(s[1]), HORIZONTAL_ALIGNMENT_LEFT, 260, 16, Color(0.92, 0.94, 1.0))
-		draw_string(f, Vector2(rx + 12, ry + 28), str(st[id]["n"]) if str(st[id]["n"]) != "" else str(s[2]), HORIZONTAL_ALIGNMENT_LEFT, vs.x - rx - 130, 11, Color(0.62, 0.68, 0.78))
-		draw_string(f, Vector2(vs.x - m - 100, ry + 23), tag, HORIZONTAL_ALIGNMENT_RIGHT, 94, 16, col)
-		ry += 36.0
+		draw_rect(Rect2(rx, ry, vs.x - rx - m, 30), Color(0.1, 0.12, 0.17))
+		draw_rect(Rect2(rx, ry, 5, 30), col)
+		draw_string(f, Vector2(rx + 12, ry + 14), str(s[1]), HORIZONTAL_ALIGNMENT_LEFT, 260, 16, Color(0.92, 0.94, 1.0))
+		draw_string(f, Vector2(rx + 12, ry + 26), str(st[id]["n"]) if str(st[id]["n"]) != "" else str(s[2]), HORIZONTAL_ALIGNMENT_LEFT, vs.x - rx - 130, 11, Color(0.62, 0.68, 0.78))
+		draw_string(f, Vector2(vs.x - m - 100, ry + 21), tag, HORIZONTAL_ALIGNMENT_RIGHT, 94, 16, col)
+		ry += 32.0
 	# message lines and buttons, fixed to the bottom edge
 	draw_string(f, Vector2(m, vs.y - 112), banner, HORIZONTAL_ALIGNMENT_LEFT, vs.x - 2.0 * m, 15, Color(1.0, 0.7, 0.4) if banner_warn else Color(0.85, 0.9, 1.0))
 	draw_string(f, Vector2(m, vs.y - 92), verdict(), HORIZONTAL_ALIGNMENT_LEFT, vs.x - 2.0 * m, 13, Color(0.65, 0.72, 0.85))
