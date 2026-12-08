@@ -63,6 +63,30 @@ static func draw_btn(c: CanvasItem, b: Btn, t: float) -> void:
 	var ts := f.get_string_size(b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
 	c.draw_string(f, r.position + Vector2((r.size.x - ts.x) * 0.5, r.size.y * 0.5 + 8), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK if b.enabled else INK.lightened(0.2))
 
+## Phone text size. A desktop HUD draws its small text at 11-14 view px; on a phone that is about 1.4-1.8 mm tall, too small to read comfortably (the view is 576 px for about 3 inches).
+## On a touch device the small sizes grow (11-12 -> 13-14, 13-14 by one) and anything above 14 stays. Used by the HUD text that is on screen all the time; the boxes around that text were
+## re-fitted and looked at on the narrowest view (1024 x 576). Off a touch device the size is returned unchanged.
+static func fs(n: int) -> int:
+	if not Touch.active: return n
+	return n + 2 if n <= 12 else (n + 1 if n <= 14 else n)
+
+static var _fit_cache := {}
+## `s` cut to fit `w` px at font size `size`, ending in an ellipsis when something was cut (draw_string alone cuts the last letter in half). Cached: the HUD asks every frame it redraws.
+static func ellipsize(f: Font, s: String, size: int, w: float) -> String:
+	var key := "%d|%d|%s" % [size, int(w), s]
+	if _fit_cache.has(key): return str(_fit_cache[key])
+	var out := s
+	if f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w:
+		var lo := 0; var hi := s.length()
+		while lo < hi:
+			var mid := (lo + hi + 1) / 2
+			if f.get_string_size(s.substr(0, mid) + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= w: lo = mid
+			else: hi = mid - 1
+		out = s.substr(0, lo).rstrip(" ") + "…"
+	if _fit_cache.size() > 96: _fit_cache.clear()
+	_fit_cache[key] = out
+	return out
+
 ## A full-screen panel's rectangle on a phone: starts no lower than y = 40 and ends 78 px above the bottom, clear of the panel pad (< > UP DOWN 1-5 TAB OK CLOSE) along the bottom edge. Unchanged off phones.
 static func phone_fit(r: Rect2, view: Vector2) -> Rect2:
 	if not Touch.active: return r

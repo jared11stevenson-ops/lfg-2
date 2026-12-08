@@ -88,8 +88,9 @@ const SAY := [
 	["press 1, 2 or 3 to choose a doctrine (P for details)", "tap 1, 2 or 3 to choose a doctrine (FOLK for details)"],
 	["Esc pauses and saves; F1 lists every key.", "The II button pauses and saves; ? shows help."],
 	["Hold E to graze, or to eat a carcass", "Hold EAT to graze, or to eat a carcass"],
-	["Hold G to gather materials from the land", "Hold GATHER to collect materials from the land"],
+	["Hold G to gather materials from the land", "Hold GATHER to collect materials"],          # shorter than the keyboard line: the first-steps box is 280 px of 13 px text
 	["with Q", "with SPECIAL"],
+	["Press C to invent from what you gathered", "Tap CRAFT to invent from your materials"],
 	["Press C to invent", "Tap CRAFT to invent"],
 	["press R (heirs", "tap MATE (heirs"],
 	["Press P to see", "Tap FOLK to see"],

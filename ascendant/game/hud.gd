@@ -29,11 +29,12 @@ static func redraw_due(touch: bool, busy: bool, since: float) -> bool:
 	return (not touch) or busy or since >= PHONE_REDRAW_S
 
 ## The "Your people" status box: under the clock on a desktop; on a phone in the free space under the minimap, or, left-handed (button cluster and minimap swap sides), at the right under the minimap.
+const CIV_BOX_PHONE_W := 244.0          # ends at x 258 at the left: the teaching hint box starts at x 262
 static func civ_box_rect(view_w: float, n_lines: int) -> Rect2:
 	var h := 14.0 + float(n_lines) * 17.0
 	if not Touch.active: return Rect2(view_w - 250.0, 92.0, 236.0, h)
-	if Settings.lefty: return Rect2(view_w - 250.0, 460.0, 236.0, h)
-	return Rect2(14.0, 408.0, 236.0, h)
+	if Settings.lefty: return Rect2(view_w - 14.0 - CIV_BOX_PHONE_W, 460.0, CIV_BOX_PHONE_W, h)          # a little wider than on a desktop (236): its text is drawn two sizes larger on a phone (UiKit.fs)
+	return Rect2(14.0, 408.0, CIV_BOX_PHONE_W, h)
 
 ## The darkening behind a full-screen panel covers the whole screen, including the strips this node leaves free for a notch.
 func _dim(a: float) -> void:
@@ -52,7 +53,7 @@ func _bar(p: Vector2, w: float, v: float, col: Color, label: String) -> void:
 	draw_rect(Rect2(p, Vector2(w * clampf(v, 0, 1), 12)), col)
 	draw_rect(Rect2(p + Vector2(0, 1), Vector2(w * clampf(v, 0, 1), 4)), Color(1, 1, 1, 0.25))
 	draw_rect(Rect2(p, Vector2(w, 12)), INK, false, 1.5)
-	draw_string(f, p + Vector2(w + 8, 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+	draw_string(f, p + Vector2(w + 8, 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.fs(12), INK)
 
 var _tips: Array = []                 # [[Rect2, tooltip id]] registered while drawing, read after
 var tip_mouse := Vector2(-1, -1)      # tests and screenshots set this; otherwise the real mouse is used
@@ -94,7 +95,7 @@ func _draw() -> void:
 		_panel(Rect2(14, 14, 300, 128))
 		draw_string(f, Vector2(26, 38), p.sp_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 		var stage := "juvenile" if not p.is_adult() else ("elder" if p.age_s > p.life_s * 0.75 else "adult")
-		draw_string(f, Vector2(26, 56), "Generation %d  ·  %s  ·  %d kills" % [play.generation, stage, p.kills], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.2))
+		draw_string(f, Vector2(26, 56), "Generation %d  ·  %s  ·  %d kills" % [play.generation, stage, p.kills], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.fs(12), INK.lightened(0.2))
 		_tip(Rect2(20, 26, 290, 38), "name")
 		for t in [[64, "hp"], [82, "fed"], [100, "stamina"], [118, "age"]]: _tip(Rect2(20, t[0], 290, 16), t[1])
 		_bar(Vector2(26, 66), 170, p.hp / p.hp_max, Color(0.78, 0.24, 0.26), "HP %d" % int(p.hp))
@@ -138,8 +139,8 @@ func _draw() -> void:
 	_tip(Rect2(tr.position.x, tr.position.y, tr.size.x, 30), "clock"); _tip(Rect2(tr.position.x, tr.position.y + 32, tr.size.x, 18), "species"); _tip(Rect2(tr.position.x, tr.position.y + 50, tr.size.x, 20), "dawns")
 	_panel(tr)
 	draw_string(f, tr.position + Vector2(12, 26), "Year %d · %s" % [play.year(), play.season_name()], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, INK)
-	draw_string(f, tr.position + Vector2(12, 46), "%d species alive · %d lost" % [alive, play.sim.species.size() - alive], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.2))
-	draw_string(f, tr.position + Vector2(12, 62), "%d dawns of mind" % play.sim.sapient_events.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.2))
+	draw_string(f, tr.position + Vector2(12, 46), "%d species alive · %d lost" % [alive, play.sim.species.size() - alive], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.fs(12), INK.lightened(0.2))
+	draw_string(f, tr.position + Vector2(12, 62), "%d dawns of mind" % play.sim.sapient_events.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.fs(12), INK.lightened(0.2))
 	# the civilisation panel: your own people (if any), the world ruler and the race to the sky
 	var sim: EcoSim = play.sim
 	var lines2: Array = []
@@ -177,10 +178,11 @@ func _draw() -> void:
 		lines2 = l3; lines2_ids = i3
 	if lines2.size() > 0:
 		var cr2 := civ_box_rect(size.x, lines2.size())
+		var civ_fs := UiKit.fs(11) if Touch.active else 12          # 13 on a phone (the box is 244 wide), 12 as it always was on a desktop
 		_panel(cr2, 0.85)
 		for i in lines2.size(): _tip(Rect2(cr2.position.x, cr2.position.y + 12 + i * 17, cr2.size.x, 17), lines2_ids[i])
 		for i in lines2.size():
-			draw_string(f, cr2.position + Vector2(12, 20 + i * 17), (lines2[i] as String) if (lines2[i] as String).length() <= 34 else (lines2[i] as String).substr(0, 33) + "…", HORIZONTAL_ALIGNMENT_LEFT, 214, 12, INK.lightened(0.1))
+			draw_string(f, cr2.position + Vector2(12, 20 + i * 17), UiKit.ellipsize(f, str(lines2[i]), civ_fs, cr2.size.x - 26.0), HORIZONTAL_ALIGNMENT_LEFT, cr2.size.x - 22.0, civ_fs, INK.lightened(0.1))
 	# the first steps (tutorial chain) come first; once they are all done (or hints are off) the objective tracker takes the same place
 	if play.player_sp >= 0 and not play.backdrop:
 		var steps: Array = Legacy.first_steps(play.acted)
@@ -190,9 +192,9 @@ func _draw() -> void:
 			var sr := Rect2(14, 150, 300, 30 + shown.size() * 19)
 			_tip(sr, "steps")
 			_panel(sr, 0.86)
-			draw_string(f, sr.position + Vector2(12, 21), "First steps  %d/%d" % [steps.size() - left.size(), steps.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.RUST)
+			draw_string(f, sr.position + Vector2(12, 21), "First steps  %d/%d" % [steps.size() - left.size(), steps.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.fs(13), UiKit.RUST)
 			for i in shown.size():
-				draw_string(f, sr.position + Vector2(12, 41 + i * 19), "• " + Touch.say(str(shown[i]["text"])), HORIZONTAL_ALIGNMENT_LEFT, 280, 11, INK)
+				draw_string(f, sr.position + Vector2(12, 41 + i * 19), "• " + Touch.say(str(shown[i]["text"])), HORIZONTAL_ALIGNMENT_LEFT, 280, UiKit.fs(11), INK)
 		else:
 			var objs: Array = Legacy.objectives(sim, play.player_sp, play.generation)
 			var todo: Array = []; var done := 0
@@ -202,9 +204,9 @@ func _draw() -> void:
 			var orr := Rect2(14, 150, 300, 30 + todo.size() * 19)
 			_tip(orr, "objectives")
 			_panel(orr, 0.82)
-			draw_string(f, orr.position + Vector2(12, 21), "Objectives  %d/%d" % [done, objs.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.RUST)
+			draw_string(f, orr.position + Vector2(12, 21), "Objectives  %d/%d" % [done, objs.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.fs(13), UiKit.RUST)
 			for i in todo.size():
-				draw_string(f, orr.position + Vector2(12, 41 + i * 19), "• " + str(todo[i]), HORIZONTAL_ALIGNMENT_LEFT, 280, 12, INK)
+				draw_string(f, orr.position + Vector2(12, 41 + i * 19), "• " + str(todo[i]), HORIZONTAL_ALIGNMENT_LEFT, 280, UiKit.fs(12), INK)
 	# captions for sound cues (accessibility): a short line per cue, fading out
 	if Settings.captions and not play.captions.is_empty():
 		var cy := 98.0
@@ -249,11 +251,13 @@ func _draw() -> void:
 	# chronicle
 	var lines: Array = play.chronicle.slice(-3 if Touch.active else -5)          # phones: a fifth line reached up into the teaching hint box (its bottom edge is fixed)
 	if lines.size() > 0:
-		var cr := Rect2(14, size.y - 48 - lines.size() * 18, 340, 20 + lines.size() * 18)         # leaves the "Senses" line below it free
+		var cw := 470.0 if (Touch.active and not Settings.lefty) else 340.0          # phones: wider (left-handed keeps 340: the button cluster is at the left there), because the text is two sizes larger (UiKit.fs); a line that is still too long ends in an ellipsis
+		if Touch.active and not Settings.lefty and play.touch != null and is_instance_valid(play.touch) and play.touch.pick_buttons_up(): cw = 260.0          # the numbered doctrine / heir buttons start at x 288
+		var cr := Rect2(14, size.y - 48 - lines.size() * 18, cw, 20 + lines.size() * 18)         # leaves the "Senses" line below it free
 		_tip(cr, "chronicle")
 		_panel(cr, 0.8)
 		for i in lines.size():
-			draw_string(f, cr.position + Vector2(12, 22 + i * 18), lines[i], HORIZONTAL_ALIGNMENT_LEFT, 320, 11, INK)
+			draw_string(f, cr.position + Vector2(12, 22 + i * 18), UiKit.ellipsize(f, str(lines[i]), UiKit.fs(11), cw - 24.0), HORIZONTAL_ALIGNMENT_LEFT, cw - 20.0, UiKit.fs(11), INK)
 	if play.show_oracle or play.show_people or play.show_diplo or play.show_journal or play.show_blood: _tips.clear()      # the panel covers the HUD: only its own tips count
 	if not play.death_card.is_empty(): _draw_death_card(f)
 	elif play.show_help: _draw_help(f)
@@ -279,7 +283,7 @@ func _draw() -> void:
 	if play.umwelt != null and not play.observer:
 		var slabel: String = str(play.umwelt.label)
 		if Touch.active: slabel = slabel.replace(", F9 for full effects", "")          # no keyboard on a phone
-		draw_string(f, Vector2(16, size.y - 14), ("Senses: %s%s" if Touch.active else "Senses: %s%s  ·  N toggles") % [slabel, "" if play.umwelt.on else " (off)"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.75))
+		draw_string(f, Vector2(16, size.y - 14), ("Senses: %s%s" if Touch.active else "Senses: %s%s  ·  N toggles") % [slabel, "" if play.umwelt.on else " (off)"], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.fs(12), Color(1, 1, 1, 0.75))
 	_draw_tooltip(f)
 
 

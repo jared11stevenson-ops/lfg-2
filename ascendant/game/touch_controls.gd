@@ -122,6 +122,10 @@ func _pick_count() -> int:
 	var mine: Dictionary = Doctrine.players_civ(play.sim, play.player.sp) if is_instance_valid(play.player) else {}
 	return (mine.get("offer", []) as Array).size()
 
+## True while the numbered doctrine / heir buttons are on screen (right-handed they sit at the bottom left of centre, where the chronicle box is: the HUD narrows it then).
+func pick_buttons_up() -> bool:
+	return _pick_count() > 0 and not _modal_open() and _panel_id() == ""
+
 func _visible_btn(b: Dictionary) -> bool:
 	if _modal_open(): return false
 	var id: String = b["id"]
