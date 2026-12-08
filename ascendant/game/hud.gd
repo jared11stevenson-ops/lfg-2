@@ -417,6 +417,79 @@ func _draw_people_panel(f: Font) -> void:
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 14), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.3))
 
 
+## The phone diplomacy panel has two pages, because eight actions as thumb-sized targets do not fit under five contacts on a 576-high view (they ran off the panel, under the pad buttons: found in
+## run 30). Page 0: the peoples met, 48 px rows, five at a time. Page 1: the chosen people (tongue, pidgin, personality) and the eight actions as a 2 x 4 grid of 48 px cells. All of these rectangles are
+## relative to the panel; a tap on an action cell chooses it (and its line says what it does), a second tap on the same cell, or OK, does it.
+const DIPLO_ROWS := 5
+static func diplo_row_rect(i: int) -> Rect2:
+	return Rect2(16.0, 84.0 + float(i) * 48.0, 728.0, 48.0)
+static func diplo_cell_rect(i: int) -> Rect2:
+	return Rect2(16.0 + float(i % 2) * 368.0, 160.0 + float(i / 2) * 48.0, 360.0, 48.0)
+static func diplo_back_rect(view_w: float) -> Rect2:
+	return Rect2(minf(view_w, 760.0) - 196.0, 10.0, 176.0, 48.0)
+
+func _draw_diplo_phone(f: Font, pr: Rect2, sim: EcoSim, mine: Dictionary) -> void:
+	draw_string(f, pr.position + Vector2(24, 44), "Diplomacy: %s" % mine["name"], HORIZONTAL_ALIGNMENT_LEFT, 400, 26, INK)
+	var cs := Diplomacy.contacts(sim, mine)
+	if cs.is_empty():
+		draw_string(f, pr.position + Vector2(24, 100), "You have met no other people yet. Neighbours appear as borders meet.", HORIZONTAL_ALIGNMENT_LEFT, 712, 15, INK)
+		return
+	var sel := mini(play.diplo_sel, cs.size() - 1)
+	var page: int = play.diplo_page if cs.size() > 1 else 1
+	var rust := UiKit.RUST
+	if page == 0:
+		draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · tap a people · CLOSE" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+		var first := clampi(sel - DIPLO_ROWS / 2, 0, maxi(cs.size() - DIPLO_ROWS, 0))
+		for k in mini(DIPLO_ROWS, cs.size() - first):
+			var i := first + k
+			var o: Dictionary = cs[i]
+			var rr := diplo_row_rect(k); rr.position += pr.position
+			if i == sel: draw_rect(rr.grow(-2.0), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
+			draw_rect(rr.grow(-2.0), INK.lightened(0.55), false, 1.0)
+			panel_taps.append({"rect": rr, "kind": "diplo_sel", "idx": i})
+			var rel := Diplomacy.relation(mine, o)
+			var col := Settings.good() if rel > 0.25 else (Settings.bad() if rel < -0.25 else Color(0.5, 0.45, 0.3))
+			var by := rr.position.y + 30.0
+			draw_string(f, Vector2(rr.position.x + 10.0, by), "%s (%s)" % [o["name"], sim.species[o["sp"]]["name"]], HORIZONTAL_ALIGNMENT_LEFT, 340, 15, INK)
+			draw_string(f, Vector2(rr.position.x + 360.0, by), "%s age" % Civ.ERA_NAMES[int(o["era"])], HORIZONTAL_ALIGNMENT_LEFT, 120, 13, INK.lightened(0.2))
+			draw_rect(Rect2(rr.position.x + 490.0, by - 12.0, 100.0, 10.0), Color(0, 0, 0, 0.2))
+			draw_rect(Rect2(rr.position.x + 490.0 + 50.0 + minf(rel, 0.0) * 25.0, by - 12.0, absf(rel) * 25.0, 10.0), col)
+			draw_string(f, Vector2(rr.position.x + 600.0, by), "friendly" if rel > 0.25 else ("hostile" if rel < -0.25 else ""), HORIZONTAL_ALIGNMENT_LEFT, 110, 13, col)
+		if cs.size() > DIPLO_ROWS:
+			draw_string(f, pr.position + Vector2(24, pr.size.y - 20), "%d-%d of %d: UP / DOWN for more" % [first + 1, mini(first + DIPLO_ROWS, cs.size()), cs.size()], HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.25))
+		return
+	var o: Dictionary = cs[sel]
+	draw_string(f, pr.position + Vector2(24, 66), "Wealth %d · tap an action, then tap it again to do it" % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 560, 13, INK.lightened(0.2))
+	if cs.size() > 1:
+		var br := diplo_back_rect(pr.size.x); br.position += pr.position
+		draw_rect(br, Color(PARCH.r, PARCH.g, PARCH.b, 1.0)); draw_rect(br, INK, false, 2.0)
+		draw_string(f, br.position + Vector2(0, 31), "< Peoples", HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 16, INK)
+		panel_taps.append({"rect": br, "kind": "diplo_page", "idx": 0})
+	var rel := Diplomacy.relation(mine, o)
+	var col := Settings.good() if rel > 0.25 else (Settings.bad() if rel < -0.25 else Color(0.5, 0.45, 0.3))
+	draw_string(f, pr.position + Vector2(24, 94), "%s (%s) · %s age · %s" % [o["name"], sim.species[o["sp"]]["name"], Civ.ERA_NAMES[int(o["era"])], "friendly" if rel > 0.25 else ("hostile" if rel < -0.25 else "neutral")], HORIZONTAL_ALIGNMENT_LEFT, 712, 15, col)
+	var y := 114.0
+	draw_string(f, pr.position + Vector2(24, y), Tongue.explain(mine, o), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, rust); y += 18.0
+	if o["sp"] != mine["sp"]:
+		var gl := []
+		for w in Tongue.glossary(mine, o): gl.append("%s=%s" % [w[0], w[1]])
+		draw_string(f, pr.position + Vector2(24, y), "Pidgin: " + "   ".join(gl), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15)); y += 18.0
+	draw_string(f, pr.position + Vector2(24, y), o["name"] + ": " + Personality.describe(o), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
+	for k in Diplomacy.ACTIONS.size():
+		var a: Array = Diplomacy.ACTIONS[k]
+		var afford := float(mine["wealth"]) >= float(a[2])
+		var cr := diplo_cell_rect(k); cr.position += pr.position
+		var armed: bool = k == play.diplo_arm
+		draw_rect(cr.grow(-2.0), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.55) if armed else Color(INK.r, INK.g, INK.b, 0.08 if afford else 0.03))
+		draw_rect(cr.grow(-2.0), INK if armed else INK.lightened(0.55), false, 2.0 if armed else 1.0)
+		panel_taps.append({"rect": cr, "kind": "diplo_act", "idx": k})
+		draw_string(f, cr.position + Vector2(12, 31), "%s  (%d)" % [a[1], int(a[2])], HORIZONTAL_ALIGNMENT_LEFT, 336, 16, INK if afford else INK.lightened(0.5))
+	var arm: int = play.diplo_arm
+	var line := "Tap an action to see what it does; tap it again to do it." if arm < 0 else "%s: %s  (tap again, or OK)" % [Diplomacy.ACTIONS[arm][1], Diplomacy.ACTIONS[arm][3]]
+	draw_string(f, pr.position + Vector2(24, 160.0 + 4.0 * 48.0 + 20.0), line, HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.1))
+	if play.diplo_msg != "":
+		draw_string(f, pr.position + Vector2(24, pr.size.y - 20), play.diplo_msg, HORIZONTAL_ALIGNMENT_LEFT, 712, 14, rust)
+
 ## V: the peoples you have met, how they feel about you, and five things you can do about it.
 func _draw_diplo_panel(f: Font) -> void:
 	var sim: EcoSim = play.sim
@@ -427,6 +500,9 @@ func _draw_diplo_panel(f: Font) -> void:
 	_panel(pr, 0.97)
 	if mine.is_empty():
 		draw_string(f, pr.position + Vector2(24, 50), "Your species has no people yet, so there is nobody to speak for.", HORIZONTAL_ALIGNMENT_LEFT, 700, 18, INK)
+		return
+	if Touch.active:
+		_draw_diplo_phone(f, pr, sim, mine)
 		return
 	draw_string(f, pr.position + Vector2(24, 44), "Diplomacy: %s" % mine["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
 	draw_string(f, pr.position + Vector2(24, 66), ("Wealth %d · tap a people, then tap an action · CLOSE" if Touch.active else "Wealth %d · up/down choose a people · 1-8 act · V close") % int(mine["wealth"]), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))

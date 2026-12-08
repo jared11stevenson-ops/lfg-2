@@ -83,13 +83,64 @@ func test_diplomacy_rows_can_be_tapped_so_all_eight_actions_are_reachable() -> v
 	var used := 0
 	for k in 8:
 		ps.diplo_msg = ""
+		ps.diplo_arm = -1
 		ps.player.inv.clear()
-		var ok: bool = ps.touch._panel_tap(Vector2(300, 211 + k * 24))
-		if ok and ps.diplo_msg != "": used += 1
-	check(used == 8, "tapping each of the eight action rows performs that action (%d of 8 gave a result)" % used)
+		var ok1: bool = ps.touch._panel_tap(Vector2(300, 211 + k * 24))
+		var first_msg: String = ps.diplo_msg
+		var ok2: bool = ps.touch._panel_tap(Vector2(300, 211 + k * 24))          # the same row again does it
+		if ok1 and ok2 and first_msg == "" and ps.diplo_msg != "": used += 1
+	check(used == 8, "tapping each of the eight action rows twice performs that action, and once only chooses it (%d of 8)" % used)
 	ps.diplo_sel = 3
 	check(ps.touch._panel_tap(Vector2(300, 110)) and ps.diplo_sel == 0, "tapping a people's row chooses it")
 	check(not ps.touch._panel_tap(Vector2(900, 500)), "a tap outside the rows is not used")
 	ps.show_diplo = false
 	check(not ps.touch._panel_tap(Vector2(300, 211)), "with the panel closed the rows do nothing")
 	Touch.active = false
+
+func test_a_diplomacy_action_needs_a_second_tap_or_ok_and_the_pad_flips_pages() -> void:
+	var ps := _play()
+	ps.player_sp = ps.player.sp
+	var cv := _two_civs(ps)
+	var mine: Dictionary = cv[0]
+	ps.show_diplo = true
+	mine["wealth"] = 100.0
+	ps.diplo_page = 0
+	check(ps.panel_tap({"kind": "diplo_sel", "idx": 0}) and ps.diplo_page == 1, "tapping a people opens its page of actions")
+	check(ps.panel_tap({"kind": "diplo_page", "idx": 0}) and ps.diplo_page == 0, "the Peoples button goes back to the list")
+	ps.diplo_page = 1
+	var w0 := float(mine["wealth"])
+	ps.panel_tap({"kind": "diplo_act", "idx": 3})
+	check(ps.diplo_arm == 3 and float(mine["wealth"]) == w0 and ps.diplo_msg == "", "one tap only chooses the action: nothing is spent")
+	ps.panel_tap({"kind": "diplo_act", "idx": 4})
+	check(ps.diplo_arm == 4 and float(mine["wealth"]) == w0, "tapping a different action moves the choice, still nothing spent")
+	check(ps._diplo_key(KEY_ENTER) and ps.diplo_arm == -1 and ps.diplo_msg != "", "OK does the chosen action")
+	check(not ps._diplo_key(KEY_ENTER), "OK with nothing chosen is not used")
+	ps.diplo_arm = 2
+	ps._diplo_key(KEY_DOWN)
+	check(ps.diplo_arm == -1, "moving to another people clears the choice")
+	ps._diplo_key(KEY_LEFT)
+	check(ps.diplo_page == 0, "the pad's < shows the peoples")
+	ps._diplo_key(KEY_RIGHT)
+	check(ps.diplo_page == 1, "the pad's > shows the actions")
+	ps.do_action("diplomacy"); ps.do_action("diplomacy")
+	check(ps.diplo_page == 0 and ps.diplo_arm == -1, "opening the panel starts on the peoples with nothing chosen")
+	Touch.active = false
+
+func test_the_phone_diplomacy_layout_fits_the_panel_and_every_target_is_thumb_sized() -> void:
+	for h in [576.0, 720.0]:
+		var panel_h: float = float(h) - 160.0          # the panel is Rect2(.., 60, 760, view height - 160)
+		var cells_ok := true; var overlap := false
+		for i in 8:
+			var r := Hud.diplo_cell_rect(i)
+			if r.size.y < 48.0 or r.size.x < 300.0 or r.position.x < 0.0 or r.end.x > 760.0 or r.end.y > panel_h - 40.0: cells_ok = false
+			for j in range(i + 1, 8): if r.intersects(Hud.diplo_cell_rect(j)): overlap = true
+		check(cells_ok, "%d high: all eight action cells are 48+ tall, inside the panel, with room left for the description and the result line" % int(h))
+		check(not overlap, "%d high: no two action cells overlap" % int(h))
+		var rows_ok := true
+		for i in Hud.DIPLO_ROWS:
+			var r2 := Hud.diplo_row_rect(i)
+			if r2.size.y < 48.0 or r2.end.y > panel_h - 30.0: rows_ok = false
+			if i > 0 and r2.position.y < Hud.diplo_row_rect(i - 1).end.y: rows_ok = false
+		check(rows_ok, "%d high: the %d contact rows are 48+ tall, do not overlap and leave the footer free" % [int(h), Hud.DIPLO_ROWS])
+		var back := Hud.diplo_back_rect(760.0)
+		check(back.size.y >= 48.0 and back.end.x <= 760.0 and back.position.x > 420.0, "%d high: the Peoples button is 48+ tall and clear of the title" % int(h))

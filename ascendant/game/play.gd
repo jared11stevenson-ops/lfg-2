@@ -94,6 +94,8 @@ var lineage_base: PackedFloat32Array = PackedFloat32Array()
 var show_diplo := false         # V: diplomacy panel (contacts, relations, actions 1-5)
 var diplo_sel := 0
 var diplo_msg := ""
+var diplo_page := 0          # phones: 0 = the peoples you have met, 1 = what you can do about the chosen one (one contact: always page 1)
+var diplo_arm := -1          # phones: the action tapped once (a second tap, or OK, does it); -1 = none
 var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
 var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
 
@@ -638,7 +640,7 @@ func do_action(act: String) -> void:
 	match act:
 		"help": show_help = not show_help; help_page = 0
 		"journal": show_journal = not show_journal; show_oracle = false; show_people = false; show_diplo = false; show_blood = false; journal_scroll = 0; note_action("journal")
-		"diplomacy": show_diplo = not show_diplo; show_oracle = false; show_people = false; show_blood = false; diplo_msg = ""; note_action("diplomacy")
+		"diplomacy": show_diplo = not show_diplo; show_oracle = false; show_people = false; show_blood = false; diplo_msg = ""; diplo_page = 0; diplo_arm = -1; note_action("diplomacy")
 		"oracle": show_oracle = not show_oracle; show_people = false; show_diplo = false; show_blood = false; show_journal = false; note_action("oracle")
 		"bloodline": show_blood = not show_blood; show_oracle = false; show_people = false; show_diplo = false; note_action("bloodline")
 		"ability":
@@ -1017,10 +1019,17 @@ func _diplo_key(code: int) -> bool:
 	if mine.is_empty(): return false
 	var cs := Diplomacy.contacts(sim, mine)
 	match code:
-		KEY_UP: diplo_sel = maxi(diplo_sel - 1, 0); return true
-		KEY_DOWN: diplo_sel = mini(diplo_sel + 1, maxi(cs.size() - 1, 0)); return true
+		KEY_UP: diplo_sel = maxi(diplo_sel - 1, 0); diplo_arm = -1; return true
+		KEY_DOWN: diplo_sel = mini(diplo_sel + 1, maxi(cs.size() - 1, 0)); diplo_arm = -1; return true
+		KEY_LEFT: diplo_page = 0; diplo_arm = -1; return true          # phones: the pad's < and > flip between the peoples and the actions
+		KEY_RIGHT: diplo_page = 1; diplo_arm = -1; return true
+		KEY_ENTER, KEY_KP_ENTER:          # phones: OK does the action that was tapped once
+			if diplo_arm < 0 or cs.is_empty(): return false
+			var armed := diplo_arm; diplo_arm = -1
+			return _diplo_key(KEY_1 + armed)
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 			if cs.is_empty(): return true
+			diplo_arm = -1
 			var act: Array = Diplomacy.ACTIONS[code - KEY_1]
 			var res := Diplomacy.act(sim, mine, cs[mini(diplo_sel, cs.size() - 1)], act[0])
 			diplo_msg = str(res["text"])
@@ -1047,8 +1056,14 @@ func _blood_key(code: int) -> bool:
 func panel_tap(tp: Dictionary) -> bool:
 	if not show_diplo: return false
 	match str(tp.get("kind", "")):
-		"diplo_sel": diplo_sel = int(tp["idx"]); diplo_msg = ""; return true
-		"diplo_act": return _diplo_key(KEY_1 + int(tp["idx"]))
+		"diplo_sel": diplo_sel = int(tp["idx"]); diplo_msg = ""; diplo_arm = -1; diplo_page = 1; return true          # a tap on a people opens its page
+		"diplo_page": diplo_page = int(tp["idx"]); diplo_msg = ""; diplo_arm = -1; return true
+		"diplo_act":
+			# eight actions cost wealth and can anger a people: a tap chooses one (the panel describes it), the same action tapped again does it
+			var idx := int(tp["idx"])
+			if diplo_arm != idx: diplo_arm = idx; diplo_msg = ""; return true
+			diplo_arm = -1
+			return _diplo_key(KEY_1 + idx)
 	return false
 
 ## People panel keys: Up/Down/PageUp/PageDown scroll the body when it is taller than the panel (phones). Returns true if used.
