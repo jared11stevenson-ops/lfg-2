@@ -1,0 +1,55 @@
+extends "res://tests/test_case.gd"
+## What Android recorded about the previous exit (core/exit_info.gd): the wording and the trace-string extraction are pure and tested here; the Java calls are Android-only.
+
+func test_reasons_and_statuses_are_worded_for_a_reader() -> void:
+	check(ExitInfo.reason_name(5).begins_with("CRASH_NATIVE") and ExitInfo.reason_name(3).begins_with("LOW_MEMORY") and ExitInfo.reason_name(10).begins_with("USER_REQUESTED"), "the common reasons are named")
+	check(ExitInfo.reason_name(99) == "reason 99", "an unknown code still says something")
+	check(ExitInfo.status_text(5, 11) == "signal 11 (SIGSEGV)" and ExitInfo.status_text(2, 9) == "signal 9 (SIGKILL)", "a signal reason shows the signal")
+	check(ExitInfo.status_text(5, 77) == "signal 77 (?)", "an unknown signal is marked")
+	check(ExitInfo.status_text(1, 0) == "exit code 0" and ExitInfo.status_text(6, 3) == "status 3", "exit code for a self exit, plain status otherwise")
+
+func test_the_summary_says_what_happened_or_why_it_cannot() -> void:
+	check(ExitInfo.summary({}) == "", "nothing to say off Android")
+	var bad := ExitInfo.summary({"ok": false, "note": "no activity object"})
+	check(bad.contains("not available") and bad.contains("no activity object"), "a failed step is named in the report")
+	var d := {"ok": true, "reason": 5, "status": 11, "description": "crash", "rss_kb": 412 * 1024, "pss_kb": 300 * 1024, "importance": 100, "age_s": 400.0}
+	var s := ExitInfo.summary(d)
+	check(s.contains("CRASH_NATIVE") and s.contains("signal 11 (SIGSEGV)"), "reason and signal")
+	check(s.contains("6 min ago") and s.contains("412 MB (rss)") and s.contains("300 MB (pss)") and s.contains("importance 100"), "time, memory and importance")
+	check(s.contains("Description: crash"), "the description")
+	check(ExitInfo.summary({"ok": true, "reason": 3, "status": 0, "age_s": 30.0}).contains("30 s ago"), "a recent exit is in seconds")
+
+func _bytes_of(parts: Array) -> PackedByteArray:
+	var b := PackedByteArray()
+	for p in parts:
+		b.append_array(String(p).to_utf8_buffer()); b.append(0); b.append(8)          # a protobuf-ish separator: a zero and a tag byte
+	return b
+
+func test_trace_strings_put_the_crash_first_and_drop_noise() -> void:
+	var b := _bytes_of(["ab", "/system/lib64/libc.so", "SIGSEGV", "SEGV_MAPERR", "xyzzy", "libGLESv2_adreno.so", "godot::RenderingServer::draw()", "SIGSEGV", "some other plain words here"])
+	var lines := ExitInfo.trace_lines(b, 24)
+	check(lines.size() >= 4, "the informative strings are kept (%d)" % lines.size())
+	check(not lines.has("ab"), "very short runs are dropped")
+	check(lines.count("SIGSEGV") == 1, "duplicates are dropped")
+	check(lines.find("SIGSEGV") < lines.find("godot::RenderingServer::draw()"), "signal lines come before function-looking ones")
+	check(lines.has("libGLESv2_adreno.so") and lines.has("/system/lib64/libc.so"), "the libraries are kept")
+	check(not lines.has("some other plain words here") and not lines.has("xyzzy"), "plain text without a signal, library or function shape is dropped")
+
+func test_trace_strings_are_capped() -> void:
+	var parts: Array = []
+	for i in 60: parts.append("libthing%d.so" % i)
+	check(ExitInfo.trace_lines(_bytes_of(parts), 10).size() == 10, "at most max_lines")
+	var long := ""
+	for i in 200: long += "a"
+	long = "SIGABRT " + long
+	check(ExitInfo.trace_lines(_bytes_of([long]), 5)[0].length() == 100, "a long run is cut to 100 characters")
+	check(ExitInfo.trace_lines(PackedByteArray(), 5).is_empty(), "no bytes, no lines")
+
+func test_off_android_everything_is_empty() -> void:
+	check(ExitInfo.newest().is_empty() and not ExitInfo.available(), "Linux: no record and no bridge")
+	check(ExitInfo.trace_bytes({}).is_empty() and ExitInfo.trace_bytes({"ok": true}).is_empty(), "no trace without a Java exit record")
+
+func test_the_report_text_carries_the_exit_record_before_the_log() -> void:
+	var t: String = (load("res://main.gd") as GDScript).report_text("12:00:01 line", "Device: x", "Android's record: CRASH_NATIVE")
+	check(t.find("CRASH_NATIVE") > t.find("Device: x") and t.find("CRASH_NATIVE") < t.find("Last log lines:"), "device, then the exit record, then the log")
+	check((load("res://main.gd") as GDScript).report_text("tail", "dev") == "ASCENDANT: the last run did not finish.\ndev\nLast log lines:\ntail", "without an exit record the text is as before")

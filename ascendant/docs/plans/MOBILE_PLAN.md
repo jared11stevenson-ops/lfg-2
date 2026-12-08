@@ -34,6 +34,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (7 Dec, 11:47 run, Linux only): every overlay staged at once on the 1024 x 576 view and looked at; toasts no longer pile onto the teaching hint box and the player, the chronicle no longer climbs into the hint box. STILL OPEN: season banner over buttons (no free band); everything on a real phone.
 - DONE (7 Dec, 12:47 run, Linux only): the drawing tier is now remembered between runs (a slow phone starts lighter and steps back up after three good sessions); the HUD and touch buttons cost about 1 ms less per frame on phones; measured that creature art drawing is about three quarters of a frame's script time. STILL OPEN: making that drawing cheaper (needs a real phone to tune), everything on a real phone.
 - DONE (7 Dec, 13:47 run): game APK rebuilt and committed with the changes of runs 13-21 (versionCode 2, 0.54); static checks only (signature, manifest, 16 KB alignment, script hashes). Still the first thing to learn from the owner: does it start, and what does the diagnostics report say.
+- DONE (8 Dec, 03:47 run, Linux only): the crash report now also carries Android's record of why the last process ended (reason, signal, memory, tombstone strings; `core/exit_info.gd`); the Java half is unverified on a phone and says which step failed if it cannot read the record. The committed APKs do not contain it yet.
 - Crash cause: needs the owner's on-screen report.
 
 ## Verified on the Linux build (5 Dec, not a phone)
