@@ -179,10 +179,9 @@ func _draw_craft(p: Critter) -> void:
 	var i := 0
 	for role in f2["roles"]:
 		var rw: Dictionary = f2["roles"][role]
-		var want := []
-		for pr in rw: want.append(("low " if rw[pr] < 0 else "") + pr)
-		if _narrow(): draw_multiline_string(ThemeDB.fallback_font, Vector2(780, 272 + i * 54), "wants: " + ", ".join(want), HORIZONTAL_ALIGNMENT_LEFT, size.x - 40.0 - 780.0 - 8.0, 12, 2, UiKit.INK.lightened(0.3))
-		else: UiKit.text_c(self, "wants: " + ", ".join(want), Vector2(780, 278 + i * 54), 13, UiKit.INK.lightened(0.3), 220)
+		var want := CraftGlossary.wants(rw)          # in words (it used to print the four-letter data keys: "low brit", "low dens")
+		if _narrow(): draw_multiline_string(ThemeDB.fallback_font, Vector2(780, 266 + i * 54), want, HORIZONTAL_ALIGNMENT_LEFT, size.x - 74.0 - 780.0, 12, 3, UiKit.INK.lightened(0.3))          # the panel ends at size.x - 60
+		else: draw_multiline_string(ThemeDB.fallback_font, Vector2(780, 270 + i * 54), want, HORIZONTAL_ALIGNMENT_LEFT, 220.0, 13, 3, UiKit.INK.lightened(0.3))
 		if design.has(role):
 			var sc := Invention.score_role(rw, design[role])
 			draw_rect(Rect2(470, 296 + i * 54, 300 * sc, 6), Color(0.4, 0.65, 0.35) if sc > 0.55 else (Color(0.85, 0.6, 0.2) if sc > 0.35 else UiKit.RUST))

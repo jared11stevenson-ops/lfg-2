@@ -28,6 +28,19 @@ const LINES := {
 	"mind_core": "A machine thinking engine: the road to transcendence.",
 }
 
+## The material properties as words a player can read (the data keys are four-letter shorthand: "dens", "brit", "tens"...).
+const PROP_WORDS := {"hard": "hardness", "flex": "flexibility", "dens": "density", "sharp": "sharpness", "tens": "tensile strength", "insul": "insulation", "buoy": "buoyancy",
+	"water": "waterproofing", "stick": "stickiness", "brit": "brittleness", "cond": "conductivity"}
+
+static func prop_word(p: String) -> String:
+	return str(PROP_WORDS.get(p, p))
+
+## "wants: sharpness, hardness, low brittleness": what one part of a craft asks of its material (a negative weight means "the less the better").
+static func wants(role_props: Dictionary) -> String:
+	var parts := []
+	for pr in role_props: parts.append(("low " if float(role_props[pr]) < 0.0 else "") + prop_word(str(pr)))
+	return "wants: " + ", ".join(parts)
+
 static func what(fid: String) -> String:
 	return str(LINES.get(fid, ""))
 

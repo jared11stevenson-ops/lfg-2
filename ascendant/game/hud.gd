@@ -249,8 +249,9 @@ func _draw() -> void:
 			_panel(hr, 0.9)
 			for k in hl.size(): draw_string(f, hr.position + Vector2(16, 28 + 20 * k), hl[k], HORIZONTAL_ALIGNMENT_CENTER, 628, 15 if k == 0 else 13, INK)
 	# chronicle
+	var pad_up: bool = Touch.active and play.open_panel_id() != ""          # phones: a full-screen panel brings the pad (< > UP DOWN 1-5 TAB OK CLOSE) along the bottom edge, right over the log and the Senses line
 	var lines: Array = play.chronicle.slice(-3 if Touch.active else -5)          # phones: a fifth line reached up into the teaching hint box (its bottom edge is fixed)
-	if lines.size() > 0:
+	if lines.size() > 0 and not pad_up:
 		var cw := 470.0 if (Touch.active and not Settings.lefty) else 340.0          # phones: wider (left-handed keeps 340: the button cluster is at the left there), because the text is two sizes larger (UiKit.fs); a line that is still too long ends in an ellipsis
 		if Touch.active and not Settings.lefty and play.touch != null and is_instance_valid(play.touch) and play.touch.pick_buttons_up(): cw = 260.0          # the numbered doctrine / heir buttons start at x 288
 		var cr := Rect2(14, size.y - 48 - lines.size() * 18, cw, 20 + lines.size() * 18)         # leaves the "Senses" line below it free
@@ -280,7 +281,7 @@ func _draw() -> void:
 			draw_string(f, Vector2(size.x - 250, size.y - 54), tlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.9))
 	if not is_instance_valid(p) and play.observer:
 		draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
-	if play.umwelt != null and not play.observer:
+	if play.umwelt != null and not play.observer and not pad_up:
 		var slabel: String = str(play.umwelt.label)
 		if Touch.active: slabel = slabel.replace(", F9 for full effects", "")          # no keyboard on a phone
 		draw_string(f, Vector2(16, size.y - 14), ("Senses: %s%s" if Touch.active else "Senses: %s%s  ·  N toggles") % [slabel, "" if play.umwelt.on else " (off)"], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.fs(12), Color(1, 1, 1, 0.75))

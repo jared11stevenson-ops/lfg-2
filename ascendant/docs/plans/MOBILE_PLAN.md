@@ -37,6 +37,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (8 Dec, 03:47 run, Linux only): the crash report now also carries Android's record of why the last process ended (reason, signal, memory, tombstone strings; `core/exit_info.gd`); the Java half is unverified on a phone and says which step failed if it cannot read the record. The committed APKs do not contain it yet.
 - DONE (8 Dec, 04:47 run, Linux only): the diagnostics app (v3) also asks Android why the app closed, as a last step after any step that died, and puts the answer in COPY REPORT and on screen; the observer-camera open item closed as a non-issue. The released APKs do not contain either feature until the 13:47 rebuild.
 - DONE (8 Dec, 05:47 run, Linux only): backlog item 1 continued: the HUD text that is always on screen in play is two sizes larger on phones (`UiKit.fs`), boxes re-fitted and looked at; long log / people-box lines end in an ellipsis. STILL OPEN: the full-screen panels (people, diplomacy, oracle, journal, Hall, help) keep their 11-13 px text; left-handed bottom-left HUD under the mirrored buttons; whether the new size is comfortable on a real phone.
+- DONE (8 Dec, 06:47 run, Linux only): every phone panel looked at again; the craft screen's "wants" line is in words and wraps; the event log and Senses line stay out from under the panel pad. The other panels read fine at 1024 x 576.
 - Crash cause: needs the owner's on-screen report.
 
 ## Verified on the Linux build (5 Dec, not a phone)
