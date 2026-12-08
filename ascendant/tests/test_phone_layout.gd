@@ -298,3 +298,25 @@ func test_the_craft_screen_buttons_are_thumb_sized_and_do_not_overlap() -> void:
 		cu.queue_free()
 	p.queue_free()
 	Touch.active = was
+
+func test_the_craft_problem_rows_are_thumb_sized_and_the_paging_buttons_fit_below_them() -> void:
+	var was := Touch.active
+	Touch.active = true
+	for v in [Vector2(1024, 576), Vector2(1280, 576), Vector2(1280, 720)]:
+		var c := CraftUI.new()
+		c.size = v
+		var rows := c._list_rows()
+		var thin := ""; var gap := ""
+		var last := Rect2()
+		for i in c.func_ids.size():
+			var r := c._func_rect(i)
+			if r.size == Vector2.ZERO: continue
+			if r.size.y < 48.0: thin += " %d" % i
+			if last.size != Vector2.ZERO and absf(r.position.y - last.end.y) > 0.5: gap += " %d" % i
+			last = r
+		check(rows >= 5 and rows < c.func_ids.size(), "%dx%d: the list shows a window of rows (%d)" % [int(v.x), int(v.y), rows])
+		check(thin == "", "%dx%d: every visible problem row is at least 48 tall (%s)" % [int(v.x), int(v.y), thin])
+		check(gap == "", "%dx%d: the visible rows touch, with no dead gap between them (%s)" % [int(v.x), int(v.y), gap])
+		check(last.end.y + 6.0 + 48.0 <= v.y - 20.0, "%dx%d: the Earlier / More buttons fit under the last row (%d of %d)" % [int(v.x), int(v.y), int(last.end.y + 54.0), int(v.y)])
+		c.free()
+	Touch.active = was

@@ -40,6 +40,7 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 - DONE (8 Dec, 06:47 run, Linux only): every phone panel looked at again; the craft screen's "wants" line is in words and wraps; the event log and Senses line stay out from under the panel pad. The other panels read fine at 1024 x 576.
 - DONE (8 Dec, 07:47 run, Linux only): the safe-mode note drew through New World's Begin the Age and Settings' Back on a phone; it now shows on the main title only (Main.safe_note_visible). Corrects an earlier 'clear' note for Settings (above).
 - DONE (8 Dec, 08:47 run, Linux only): left-handed log / hint box clear of the mirrored buttons and saying "right"; banners moved into the toast stack on phones (closes the 'season banner over buttons' item); Continue / Settings / craft buttons at 48 px (item 2). STILL OPEN: craft list rows (40 px), notch margin for New World / craft frames, everything on a real phone.
+- DONE (8 Dec, 09:47 run, Linux only): first-minutes filmstrip, death and end cards looked at again after the run 25-28 changes (clean); craft list rows 48 px; a tap on an heir's name on the death card chooses it. STILL OPEN: notch margin for New World / craft frames (low risk: the camera is not near the corner buttons), world-making time on a real phone, everything on a real phone.
 - Crash cause: needs the owner's on-screen report.
 
 ## Verified on the Linux build (5 Dec, not a phone)

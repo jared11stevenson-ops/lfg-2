@@ -159,11 +159,21 @@ func _mate_tap(p: Vector2) -> bool:
 	play.do_action("mate_next")
 	return true
 
+## A tap on a heir's row of the death card chooses that heir (the numbered buttons below the card do the same). True when the tap was used.
+func _heir_tap(p: Vector2) -> bool:
+	if _modal_open() or play == null or not is_instance_valid(play) or play.hud == null or play.death_card.is_empty(): return false
+	var n := (play.death_card.get("heirs", []) as Array).size()
+	for i in n:
+		if Hud.death_row_rect(play.hud.size, i).has_point(p - play.hud.position):
+			play.resolve_death(i)
+			return true
+	return false
+
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		var p: Vector2 = ev.position
 		if ev.pressed:
-			if _hit(p) < 0 and (_mate_tap(p) or _panel_tap(p)): return
+			if _hit(p) < 0 and (_mate_tap(p) or _panel_tap(p) or _heir_tap(p)): return
 			var i := _hit(p)
 			if i >= 0:
 				var b: Dictionary = btns[i]

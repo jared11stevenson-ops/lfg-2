@@ -581,6 +581,11 @@ func _draw_blood_panel(f: Font) -> void:
 
 
 ## The death scene: how you died, and who takes up the line.
+## The heir rows of the death card (the same rectangles are drawn and tapped, in this node's own coordinates): 612 x 54, 62 apart, inside the 660 x 380 card.
+static func death_row_rect(view: Vector2, i: int) -> Rect2:
+	var pr := Rect2(view.x * 0.5 - 330.0, view.y * 0.5 - 190.0, 660.0, 380.0)
+	return Rect2(pr.position + Vector2(24.0, 150.0 + float(i) * 62.0), Vector2(612.0, 54.0))
+
 func _draw_death_card(f: Font) -> void:
 	var dc: Dictionary = play.death_card
 	_dim(0.55)
@@ -601,8 +606,9 @@ func _draw_death_card(f: Font) -> void:
 		for i in rows.size():
 			var r: Dictionary = rows[i]
 			var ry := 150.0 + i * 62.0
-			draw_rect(Rect2(pr.position + Vector2(24, ry), Vector2(612, 54)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.18))
-			draw_rect(Rect2(pr.position + Vector2(24, ry), Vector2(612, 54)), INK, false, 1.5)
+			var rr := death_row_rect(size, i)
+			draw_rect(rr, Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.18))
+			draw_rect(rr, INK, false, 1.5)
 			draw_string(f, pr.position + Vector2(36, ry + 24), "[%d] %s" % [i + 1, r["name"]], HORIZONTAL_ALIGNMENT_LEFT, 360, 17, INK)
 			draw_string(f, pr.position + Vector2(36, ry + 44), "%s · %s" % ["grown" if float(r["mature"]) >= 0.99 else "still growing (%d%%)" % int(float(r["mature"]) * 100.0), r["note"]], HORIZONTAL_ALIGNMENT_LEFT, 560, 13, INK.lightened(0.25))
 	var sm: Array = dc.get("summary", [])

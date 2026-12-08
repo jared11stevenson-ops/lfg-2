@@ -143,3 +143,41 @@ func test_the_hud_redraws_every_frame_on_a_desktop_and_in_panels_but_about_20_ti
 	check(Hud.redraw_due(true, false, Hud.PHONE_REDRAW_S), "phone in play: once 50 ms have passed")
 	check(Hud.redraw_due(true, true, 0.0), "phone with a panel, the heir card or the pause menu up: every frame (scrolling and taps)")
 
+
+func test_a_tap_on_an_heirs_row_chooses_that_heir() -> void:
+	var ps := _play()
+	if ps.hud.size == Vector2.ZERO: ps.hud.size = Vector2(1152, 576)
+	var others: Array = []
+	for c in ps.critters:
+		if is_instance_valid(c) and c != ps.player and c.is_adult(): others.append(c)
+		if others.size() == 3: break
+	check(others.size() == 3, "the world has three adults to stand in as heirs")
+	if others.size() < 3: return
+	var rows: Array = []
+	for i in 3: rows.append({"critter": others[i], "name": "Heir %d" % (i + 1), "mature": 1.0, "note": "test"})
+	ps.death_card = {"heirs": rows, "gen": 1, "how": "old age", "timer": 20.0, "inv": {}, "weapon": {}, "sp": ps.player_sp, "pos": ps.player.position, "line": "", "epitaph": "", "summary": []}
+	var first := Hud.death_row_rect(ps.hud.size, 0)
+	check(first.size.y >= 48.0, "a heir row is at least 48 px tall (%d)" % int(first.size.y))
+	var miss := Vector2(ps.hud.position.x + 2.0, ps.hud.position.y + 2.0)
+	check(not ps.touch._heir_tap(miss), "a tap outside the rows is not used")
+	check(not ps.death_card.is_empty(), "the card is still up after a missed tap")
+	var p := ps.hud.position + Hud.death_row_rect(ps.hud.size, 1).get_center()
+	var ev := InputEventScreenTouch.new(); ev.index = 5; ev.position = p; ev.pressed = true
+	ps.touch._input(ev)          # the real route: a screen touch, not the helper
+	check(ps.death_card.is_empty(), "the card is gone")
+	check(ps.player == others[1], "the second heir is now the player's animal")
+	Touch.active = false
+
+func test_the_heir_rows_fit_the_card_and_clear_the_numbered_buttons() -> void:
+	for v in [Vector2(1024, 576), Vector2(1280, 576), Vector2(1280, 720)]:
+		var card := Rect2(v.x * 0.5 - 330.0, v.y * 0.5 - 190.0, 660.0, 380.0)
+		var tc := TouchControls.new(); tc.test_view = v; tc._layout()
+		for i in 3:
+			var r := Hud.death_row_rect(v, i)
+			check(card.encloses(r), "%dx%d: heir row %d is inside the card" % [int(v.x), int(v.y), i])
+			if i > 0: check(r.position.y >= Hud.death_row_rect(v, i - 1).end.y, "%dx%d: heir row %d does not overlap the one above" % [int(v.x), int(v.y), i])
+			for b in tc.btns:
+				if str(b["id"]).begins_with("pick"):
+					var c: Vector2 = b["c"]
+					check(c.y - float(b["r"]) >= r.end.y - 0.5 or absf(c.x - r.get_center().x) > 400.0, "%dx%d: numbered button %s clears heir row %d" % [int(v.x), int(v.y), b["id"], i])
+		tc.free()

@@ -11,6 +11,7 @@ var design: Dictionary = {}
 var btns: Array = []
 var item_sel := 0
 var msg := ""
+const LIST_PITCH := 48.0          # phones: the problem list rows are this tall (the touch minimum) and touch each other
 var list_scroll := 0         # phones: first visible row of the problem list (24 rows do not fit at a size a thumb can hit, so it shows a window of them)
 
 func _ready() -> void:
@@ -20,10 +21,10 @@ func _ready() -> void:
 
 func _p() -> Critter: return play.player
 
-## Rows of the problem list shown at once: all of them with a mouse, a window of them (40 px apart) on a phone.
+## Rows of the problem list shown at once: all of them with a mouse, a window of them (48 px apart, the touch minimum) on a phone.
 func _list_rows() -> int:
 	if not Touch.active: return func_ids.size()
-	return maxi(1, mini(func_ids.size(), int((size.y - 190.0 - 56.0) / 40.0)))
+	return maxi(1, mini(func_ids.size(), int((size.y - 190.0 - 56.0) / LIST_PITCH)))
 
 ## Scroll the phone list just far enough that the selected problem is on screen (not part of _rebuild: More > / < Earlier must be able to move the window away from the selection).
 func _show_selected() -> void:
@@ -41,7 +42,7 @@ func _rebuild() -> void:
 	var cb := UiKit.Btn.new(); cb.id = "close"; cb.label = "Close"; cb.rect = Rect2(size.x - 220, y, 130, 48); btns.append(cb)
 	if tab == "craft":
 		if lrows < func_ids.size():
-			var ly := 130.0 + lrows * 40.0 + 6.0
+			var ly := 130.0 + lrows * LIST_PITCH + 6.0
 			var pb := UiKit.Btn.new(); pb.id = "list_prev"; pb.label = "< Earlier"; pb.rect = Rect2(90, ly, 160, 48); pb.enabled = list_scroll > 0; btns.append(pb)
 			var nb := UiKit.Btn.new(); nb.id = "list_next"; nb.label = "More >"; nb.rect = Rect2(260, ly, 160, 48); nb.enabled = list_scroll < func_ids.size() - lrows; btns.append(nb)
 		var res := _eval()
@@ -153,7 +154,7 @@ func _func_rect(i: int) -> Rect2:
 	if Touch.active:
 		var rows := _list_rows()
 		if i < list_scroll or i >= list_scroll + rows: return Rect2()          # scrolled out of view: no rectangle, so it cannot be hit
-		return Rect2(90, 130 + (i - list_scroll) * 40.0, 330, 36)
+		return Rect2(90, 130 + (i - list_scroll) * LIST_PITCH, 330, LIST_PITCH)          # touching rows: the whole 48 px is the target; the drawing is inset by 2 px
 	var pitch := minf(38.0, (size.y - 190.0) / maxf(float(func_ids.size()), 1.0))
 	return Rect2(90, 130 + i * pitch, 330, pitch - 4.0)
 
@@ -166,7 +167,8 @@ func _draw_craft(p: Critter) -> void:
 		var known: bool = play.known.has(func_ids[i])
 		var can := true
 		for need in f["need"]: if Genome.get_g(p.genome, need) < float(f["need"][need]): can = false
-		draw_rect(r, Color(1, 0.95, 0.75) if i == sel_func else Color(0.88, 0.8, 0.62, 0.6)); draw_rect(r, UiKit.INK if i == sel_func else UiKit.INK.lightened(0.5), false, 1.5)
+		var dr := r.grow(-2.0) if Touch.active else r          # on a phone the target (r) is 48 tall and the drawn box leaves a 4 px gap between rows
+		draw_rect(dr, Color(1, 0.95, 0.75) if i == sel_func else Color(0.88, 0.8, 0.62, 0.6)); draw_rect(dr, UiKit.INK if i == sel_func else UiKit.INK.lightened(0.5), false, 1.5)
 		UiKit.text_c(self, "%s  (%s)" % [func_ids[i].capitalize(), f["verb"]], r.position + Vector2(10, r.size.y * 0.68), 17 if r.size.y > 28.0 else 13, UiKit.INK if can else UiKit.INK.lightened(0.5))
 		if known: UiKit.text_c(self, "known", r.position + Vector2(270, r.size.y * 0.68), 13 if r.size.y > 28.0 else 11, Color(0.2, 0.5, 0.3))
 		elif not can: UiKit.text_c(self, "body can't", r.position + Vector2(246, r.size.y * 0.68), 13 if r.size.y > 28.0 else 11, UiKit.RUST)
