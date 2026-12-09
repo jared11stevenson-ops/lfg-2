@@ -418,7 +418,7 @@ func _draw_people_panel(f: Font) -> void:
 	play.people_max = maxi(int(y - (pr.size.y - 34.0)), 0)
 	play.people_scroll = clampi(play.people_scroll, 0, play.people_max)
 	var foot := "P close"
-	if Touch.active: foot = "UP / DOWN scroll  ·  CLOSE: back to the game" if play.people_max > 0 else "CLOSE: back to the game"
+	if Touch.active: foot = "Swipe or UP / DOWN to scroll  ·  CLOSE: back to the game" if play.people_max > 0 else "CLOSE: back to the game"
 	elif play.people_max > 0: foot = "Up / Down scroll  ·  P close"
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 14), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK.lightened(0.3))
 
@@ -788,7 +788,7 @@ func _draw_journal(f: Font) -> void:
 		draw_rect(tr, INK, false, 1.5)
 		draw_string(f, tr.position + Vector2(12, tr.size.y * 0.5 + 6.0), str(JOURNAL_TABS[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 110, 15, INK if on else INK.lightened(0.3))
 		if Touch.active: panel_taps.append({"rect": tr, "kind": "journal_tab", "idx": i})
-	draw_string(f, pr.position + Vector2(24, journal_hint_y()), ("Tap a tab to switch · UP / DOWN scroll · CLOSE" if Touch.active else "left/right switch · up/down/page scroll · %s close" % Keys.label("journal")), HORIZONTAL_ALIGNMENT_LEFT, 760, UiKit.fs(12), INK.lightened(0.3))
+	draw_string(f, pr.position + Vector2(24, journal_hint_y()), ("Tap a tab to switch · swipe or UP / DOWN to scroll · CLOSE" if Touch.active else "left/right switch · up/down/page scroll · %s close" % Keys.label("journal")), HORIZONTAL_ALIGNMENT_LEFT, 760, UiKit.fs(12), INK.lightened(0.3))
 	var entries := Journal.visible(play.journal, play.journal_scope)
 	var rows := int((pr.size.y - 110.0) / 22.0)
 	var last := entries.size() - 1 - play.journal_scroll

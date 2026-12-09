@@ -1079,6 +1079,12 @@ func panel_tap(tp: Dictionary) -> bool:
 			return _diplo_key(KEY_1 + idx)
 	return false
 
+## A vertical swipe on the open Journal or People panel (TouchControls.swipe_by): `steps` > 0 is the finger moving down, so earlier lines come into view (the same as UP), < 0 the other way. Returns true if used.
+func panel_scroll(steps: int) -> bool:
+	if show_journal: journal_scroll = maxi(journal_scroll + steps, 0); return true
+	if show_people: people_scroll = clampi(people_scroll - steps * 40, 0, people_max); return true
+	return false
+
 ## People panel keys: Up/Down/PageUp/PageDown scroll the body when it is taller than the panel (phones). Returns true if used.
 func _people_key(code: int) -> bool:
 	match code:

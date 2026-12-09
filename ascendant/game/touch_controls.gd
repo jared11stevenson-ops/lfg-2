@@ -7,6 +7,10 @@ var stick_id := -1
 var stick_origin := Vector2.ZERO
 var stick_pos := Vector2.ZERO
 const STICK_R := 90.0
+## Run 37: a finger dragged up or down on the open Journal or People panel scrolls it (the walking stick does not start). Pixels of drag per scroll step.
+const SWIPE_STEP := {"journal": 28.0, "people": 40.0}
+var swipe_id := -1
+var swipe_acc := 0.0
 var btns: Array = []        # {id, label, rect, kind: "hold"|"tap", finger}
 
 func _init() -> void:
@@ -190,9 +194,12 @@ func _input(ev: InputEvent) -> void:
 				var b: Dictionary = btns[i]
 				b["finger"] = ev.index
 				_press(b)
+			elif swipe_id == -1 and _swipe_panel():
+				swipe_id = ev.index; swipe_acc = 0.0
 			elif stick_id == -1 and not _modal_open() and (p.x < _vs().x * 0.5) != Settings.lefty:
 				stick_id = ev.index; stick_origin = p; stick_pos = p; Touch.move = Vector2.ZERO
 		else:
+			if ev.index == swipe_id: swipe_id = -1
 			if ev.index == stick_id:
 				stick_id = -1; Touch.move = Vector2.ZERO
 			for b in btns:
@@ -200,12 +207,29 @@ func _input(ev: InputEvent) -> void:
 					b["finger"] = -1
 					if b["kind"] == "hold": Touch.held.erase(b["id"])
 		queue_redraw()
+	elif ev is InputEventScreenDrag and ev.index == swipe_id:
+		swipe_by((ev as InputEventScreenDrag).relative.y)
 	elif ev is InputEventScreenDrag and ev.index == stick_id:
 		stick_pos = ev.position
 		var d := stick_pos - stick_origin
 		if d.length() > STICK_R: stick_origin = stick_pos - d.normalized() * STICK_R; d = stick_pos - stick_origin
 		Touch.move = d / STICK_R if d.length() > 12.0 else Vector2.ZERO
 		queue_redraw()
+
+## True while the open panel is one a swipe scrolls (the Journal or the People panel) and nothing else is on top of it.
+func _swipe_panel() -> bool:
+	if _modal_open() or play == null or not is_instance_valid(play) or not play.death_card.is_empty(): return false
+	return SWIPE_STEP.has(_panel_id())
+
+## A drag of `dy` px (view coordinates, down is positive) on that panel: the content follows the finger, one scroll step per SWIPE_STEP px (the rest is kept for the next move).
+func swipe_by(dy: float) -> void:
+	if not _swipe_panel(): return
+	swipe_acc += dy
+	var step: float = SWIPE_STEP[_panel_id()]
+	var n := int(swipe_acc / step)
+	if n == 0: return
+	swipe_acc -= float(n) * step
+	play.panel_scroll(n)
 
 func _press(b: Dictionary) -> void:
 	var id: String = b["id"]
