@@ -256,26 +256,42 @@ func _draw_spotlight(f: Font) -> void:
 	draw_string(f, c + (Vector2(-60, 5) if id == "stick" else Vector2(-60, -76)), "Try this", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(1, 0.92, 0.5))
 
 # ------------------------------------------------------------------ the Hall
+## The Hall's rectangles, shared by the drawing and by taps (`TouchControls._hall_tap`). On a phone the tabs and rows are 48 px tall (run 35); a computer keeps the old 34.
+static func hall_panel(view: Vector2) -> Rect2:
+	return UiKit.phone_fit(Rect2(view.x * 0.5 - 380, 40, 760, view.y - 80), view)
+
+static func hall_tab_rect(view: Vector2, i: int) -> Rect2:
+	var pr := hall_panel(view)
+	return Rect2(pr.position + Vector2(24 + i * 144.0, 12.0 if Touch.active else 18.0), Vector2(140, 48 if Touch.active else 34))
+
+## `j` is the row's place in the window that is showing (0 = the first visible row).
+static func hall_row_rect(view: Vector2, j: int) -> Rect2:
+	var pr := hall_panel(view)
+	if Touch.active: return Rect2(pr.position.x + 24, pr.position.y + 92.0 + j * 48.0, pr.size.x - 48, 48)
+	return Rect2(pr.position.x + 24, pr.position.y + 92.0 + j * 38.0, pr.size.x - 48, 34)
+
 func _draw_hall(f: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.1, 0.55))
-	var pr := UiKit.phone_fit(Rect2(size.x * 0.5 - 380, 40, 760, size.y - 80), size)
+	var pr := hall_panel(size)
 	UiKit.panel(self, pr, 0.98)
 	var h: Hall = play.hall
-	var tw := 140.0
+	var ph := Touch.active
 	for i in Hall.TABS.size():
-		var r := Rect2(pr.position + Vector2(24 + i * (tw + 4), 18), Vector2(tw, 34))
+		var r := hall_tab_rect(size, i)
 		draw_rect(r, Color(GOLD.r, GOLD.g, GOLD.b, 0.9 if i == h.tab else 0.25)); draw_rect(r, INK, false, 1.5)
-		draw_string(f, r.position + Vector2(0, 23), Hall.TABS[i], HORIZONTAL_ALIGNMENT_CENTER, tw, 14, INK)
-	draw_string(f, pr.position + Vector2(24, 76), "Legacy marks: %d" % Profile.marks(), HORIZONTAL_ALIGNMENT_LEFT, 300, 14, UiKit.RUST)
+		draw_string(f, r.position + Vector2(0, 31 if ph else 23), Hall.TABS[i], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, UiKit.fs(14), INK)
+	draw_string(f, pr.position + Vector2(24, 76), "Legacy marks: %d" % Profile.marks(), HORIZONTAL_ALIGNMENT_LEFT, 300, UiKit.fs(14), UiKit.RUST)
 	var rows: Array = h.rows()
-	var vis := 9
+	var vis := Hall.visible_rows()
+	if ph and rows.size() > vis: draw_string(f, pr.position + Vector2(pr.size.x - 24.0 - 330.0, 76), "%d-%d of %d · UP / DOWN for more" % [h.scroll + 1, mini(rows.size(), h.scroll + vis), rows.size()], HORIZONTAL_ALIGNMENT_RIGHT, 330, UiKit.fs(13), INK.lightened(0.3))          # the window is 7 rows: say there are more
 	for i in range(h.scroll, mini(rows.size(), h.scroll + vis)):
 		var row: Dictionary = rows[i]
-		var ry := pr.position.y + 92.0 + float(i - h.scroll) * 38.0
-		var rr := Rect2(pr.position.x + 24, ry, pr.size.x - 48, 34)
-		if i == h.sel: draw_rect(rr, Color(GOLD.r, GOLD.g, GOLD.b, 0.28)); draw_rect(rr, GOLD, false, 1.5)
+		var rr := hall_row_rect(size, i - h.scroll)
+		if ph: rr = rr.grow(-2.0)          # the rows touch each other as targets; the drawing is inset so they still look separate
+		if i == h.sel: draw_rect(rr, Color(GOLD.r, GOLD.g, GOLD.b, 0.5 if i == h.armed else 0.28)); draw_rect(rr, GOLD, false, 2.5 if i == h.armed else 1.5)
 		var on: bool = row["on"]
-		draw_string(f, rr.position + Vector2(10, 23), ("* " if on and h.tab != 4 else "  ") + str(row["title"]), HORIZONTAL_ALIGNMENT_LEFT, 300, 15, INK if on or h.tab == 4 or h.tab == 2 else INK.lightened(0.45))
-		draw_string(f, rr.position + Vector2(330, 22), str(row["sub"]), HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 340, 13, INK.lightened(0.2))
-	var hint := "Tap < > for tabs · UP/DOWN · OK to buy or change · CLOSE" if Touch.active else "Left/Right tabs · Up/Down · Enter buys or changes · H closes"
-	draw_string(f, pr.position + Vector2(24, pr.size.y - 14), hint, HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 48, 12, INK.lightened(0.3))
+		draw_string(f, rr.position + Vector2(10, 29 if ph else 23), ("* " if on and h.tab != 4 else "  ") + str(row["title"]), HORIZONTAL_ALIGNMENT_LEFT, 300, UiKit.fs(15), INK if on or h.tab == 4 or h.tab == 2 else INK.lightened(0.45))
+		draw_string(f, rr.position + Vector2(330, 28 if ph else 22), str(row["sub"]), HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 340, UiKit.fs(13), INK.lightened(0.2))
+	var hint := "Tap a tab or a row · tap a row again (or OK) to buy or change · CLOSE" if ph else "Left/Right tabs · Up/Down · Enter buys or changes · H closes"
+	if ph and h.armed >= 0 and h.armed < rows.size() and h.tab in [2, 4] and not (h.tab == 2 and bool(rows[h.armed]["on"])): hint = "Tap it again, or OK, to %s" % ("buy" if h.tab == 2 else "change")          # an owned perk has nothing to buy
+	draw_string(f, pr.position + Vector2(24, pr.size.y - 14), hint, HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 48, UiKit.fs(12), INK.lightened(0.3))

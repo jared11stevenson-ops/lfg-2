@@ -151,6 +151,17 @@ func _panel_tap(p: Vector2) -> bool:
 		if (tp["rect"] as Rect2).has_point(p - play.hud.position): return play.panel_tap(tp)
 	return false
 
+## A tap on a tab or a row of the open Hall (run 35): a tab switches, a row is chosen and a second tap on it does it (`PlayScene.hall_tap_row`). True when the tap was used.
+func _hall_tap(p: Vector2) -> bool:
+	if _modal_open() or play == null or not is_instance_valid(play) or not play.show_hall or play.hall == null: return false
+	var v := _vs()
+	for i in Hall.TABS.size():
+		if AaaLayer.hall_tab_rect(v, i).has_point(p): play.hall.tap_tab(i); return true
+	var h: Hall = play.hall
+	for j in mini(h.rows().size() - h.scroll, Hall.visible_rows()):
+		if AaaLayer.hall_row_rect(v, j).has_point(p): play.hall_tap_row(h.scroll + j); return true
+	return false
+
 ## A tap on the potential-mate panel shows the next candidate (a keyboard player presses Z). True when the tap was used.
 func _mate_tap(p: Vector2) -> bool:
 	if _modal_open() or _panel_id() != "" or play == null or not is_instance_valid(play) or play.hud == null or not play.death_card.is_empty(): return false
@@ -173,7 +184,7 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		var p: Vector2 = ev.position
 		if ev.pressed:
-			if _hit(p) < 0 and (_mate_tap(p) or _panel_tap(p) or _heir_tap(p)): return
+			if _hit(p) < 0 and (_mate_tap(p) or _panel_tap(p) or _heir_tap(p) or _hall_tap(p)): return
 			var i := _hit(p)
 			if i >= 0:
 				var b: Dictionary = btns[i]

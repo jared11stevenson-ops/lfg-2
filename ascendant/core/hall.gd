@@ -9,6 +9,11 @@ var scroll := 0
 var trials: Array = []            # this run's trials (set by the play scene)
 var stats: RunStats = null
 var done: Dictionary = {}
+var armed := -1          # phones: the row that has been tapped once; a second tap on it does it (run 35)
+
+## Rows shown at once: a phone shows fewer, 48 px tall rows.
+static func visible_rows() -> int:
+	return 7 if Touch.active else 9
 
 func rows() -> Array:
 	var out: Array = []
@@ -46,6 +51,7 @@ static func option_value(i: int) -> String:
 
 ## ENTER on the selected row: buy a perk or step an option. Returns a message for a toast ("" for none).
 func activate() -> String:
+	armed = -1
 	if tab == 2 and sel < Meta.PERKS.size():
 		var p: Dictionary = Meta.PERKS[sel]
 		if Meta.owned(str(p["id"])): return "%s is already yours" % p["name"]
@@ -69,12 +75,26 @@ func activate() -> String:
 func key(code: int) -> bool:
 	var n := rows().size()
 	match code:
-		KEY_LEFT: tab = (tab + TABS.size() - 1) % TABS.size(); sel = 0; scroll = 0; return true
-		KEY_RIGHT, KEY_TAB: tab = (tab + 1) % TABS.size(); sel = 0; scroll = 0; return true
-		KEY_UP: sel = maxi(sel - 1, 0); _clamp_scroll(); return true
-		KEY_DOWN: sel = mini(sel + 1, maxi(n - 1, 0)); _clamp_scroll(); return true
+		KEY_LEFT: tab = (tab + TABS.size() - 1) % TABS.size(); sel = 0; scroll = 0; armed = -1; return true
+		KEY_RIGHT, KEY_TAB: tab = (tab + 1) % TABS.size(); sel = 0; scroll = 0; armed = -1; return true
+		KEY_UP: sel = maxi(sel - 1, 0); armed = -1; _clamp_scroll(); return true
+		KEY_DOWN: sel = mini(sel + 1, maxi(n - 1, 0)); armed = -1; _clamp_scroll(); return true
 	return false
 
 func _clamp_scroll() -> void:
 	if sel < scroll: scroll = sel
-	if sel >= scroll + 9: scroll = sel - 8
+	var vis := visible_rows()
+	if sel >= scroll + vis: scroll = sel - vis + 1
+
+## A tap on tab `i` (phones).
+func tap_tab(i: int) -> void:
+	tab = clampi(i, 0, TABS.size() - 1); sel = 0; scroll = 0; armed = -1
+
+## A tap on row `i` (an index into rows()): the first tap only chooses it (a perk costs marks, an option can flip the whole layout); a second tap on the same row does it, like OK.
+## Returns the toast text of what was done ("" when it only chose the row, or the row has nothing to do).
+func tap_row(i: int) -> String:
+	if i < 0 or i >= rows().size(): return ""
+	if i != sel or armed != i:
+		sel = i; armed = i; _clamp_scroll()
+		return ""
+	return activate()

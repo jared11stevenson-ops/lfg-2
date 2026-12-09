@@ -1052,6 +1052,13 @@ func _blood_key(code: int) -> bool:
 	return false
 
 
+## A tap on a Hall row (see Hall.tap_row): the first tap chooses it, the second does it, with the same side effects as OK.
+func hall_tap_row(i: int) -> void:
+	var msg := hall.tap_row(i)
+	if msg == "": return
+	_set_senses(Settings.sense_view)          # the Hall's "Senses view" option
+	toasts.add(msg, "gold", 2.5)
+
 ## A tap on a row of the open panel (Hud.panel_taps): choose a people, or perform a diplomacy action (the pad only has keys 1-5 and there are eight actions). Returns true if used.
 func panel_tap(tp: Dictionary) -> bool:
 	if not show_diplo: return false

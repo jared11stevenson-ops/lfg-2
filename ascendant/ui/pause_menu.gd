@@ -94,8 +94,12 @@ func _settings_click(p: Vector2) -> void:
 				5: Settings.safe_mode = not Settings.safe_mode          # full effects on / off (a crash puts safe mode back)
 	Settings.apply(); Settings.save_all()
 
+## The darkening behind the menu. On a phone the HUD boxes at the left (the First steps box in particular) lie exactly where the "Paused" title is, and at 0.6 their text still showed through it (run 35).
+static func dim_alpha(touch: bool) -> float:
+	return 0.9 if touch else 0.6
+
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.12, 0.6))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.04, 0.12, dim_alpha(Touch.active)))
 	UiKit.title_text(self, "Paused", Vector2(_bx() + 80.0, 220), 56)
 	for b in btns: UiKit.draw_btn(self, b, 0.0)
 	if saves_open:
