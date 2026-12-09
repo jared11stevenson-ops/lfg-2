@@ -130,12 +130,28 @@ func _pick_count() -> int:
 func pick_buttons_up() -> bool:
 	return _pick_count() > 0 and not _modal_open() and _panel_id() == ""
 
+## Run 38: which of the panel pad's buttons each full-screen panel uses (the keys its handler in PlayScene / Hall answers). A pad button not listed is not drawn and not pressable
+## there: before, all 12 showed on every panel and a key the panel ignores fell through to the game (1 / 2 / 3 on the Journal picked a doctrine). CLOSE is always there.
+## Checked against the real handlers in tests/test_pad_keys.gd. An unknown panel shows the whole pad.
+const PAD_KEYS := {
+	"hall": ["pk_left", "pk_right", "pk_up", "pk_down", "pk_tab", "pk_enter"],
+	"journal": ["pk_left", "pk_right", "pk_up", "pk_down"],
+	"diplomacy": ["pk_left", "pk_right", "pk_up", "pk_down", "pk_1", "pk_2", "pk_3", "pk_4", "pk_5", "pk_enter"],
+	"bloodline": ["pk_up", "pk_down", "pk_enter"],
+	"people": ["pk_up", "pk_down"],
+	"oracle": [],
+	"help": ["pk_tab"],
+}
+static func pad_shows(panel_id: String, id: String) -> bool:
+	if id == "pk_close" or not PAD_KEYS.has(panel_id): return true
+	return id in (PAD_KEYS[panel_id] as Array)
+
 func _visible_btn(b: Dictionary) -> bool:
 	if _modal_open(): return false
 	var id: String = b["id"]
 	var panel := _panel_id() != ""
 	var dead: bool = play != null and is_instance_valid(play) and not play.death_card.is_empty()
-	if id.begins_with("pk_"): return panel
+	if id.begins_with("pk_"): return panel and pad_shows(_panel_id(), id)
 	if id.begins_with("pick"): return play != null and is_instance_valid(play) and not panel and int(id.substr(4)) < _pick_count()
 	if dead: return false                       # the heir card is up: only the numbered buttons make sense
 	if id == "act": return not panel and play != null and is_instance_valid(play) and play.aaa != null and not play.aaa.context().is_empty()
