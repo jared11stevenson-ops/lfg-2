@@ -1059,8 +1059,14 @@ func hall_tap_row(i: int) -> void:
 	_set_senses(Settings.sense_view)          # the Hall's "Senses view" option
 	toasts.add(msg, "gold", 2.5)
 
-## A tap on a row of the open panel (Hud.panel_taps): choose a people, or perform a diplomacy action (the pad only has keys 1-5 and there are eight actions). Returns true if used.
+## A tap on a row of the open panel (Hud.panel_taps): choose a people, or perform a diplomacy action (the pad only has keys 1-5 and there are eight actions), or a Journal tab. Returns true if used.
 func panel_tap(tp: Dictionary) -> bool:
+	if str(tp.get("kind", "")) == "journal_tab":
+		var i := int(tp.get("idx", -1))
+		if not show_journal or i < 0 or i >= Hud.JOURNAL_TABS.size(): return false
+		var scope: String = str(Hud.JOURNAL_TABS[i][0])
+		if scope != journal_scope: journal_scope = scope; journal_scroll = 0     # the same switch the pad's < > makes
+		return true
 	if not show_diplo: return false
 	match str(tp.get("kind", "")):
 		"diplo_sel": diplo_sel = int(tp["idx"]); diplo_msg = ""; diplo_arm = -1; diplo_page = 1; return true          # a tap on a people opens its page

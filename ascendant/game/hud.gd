@@ -761,6 +761,19 @@ func _draw_help_touch(f: Font, pr: Rect2) -> void:
 	draw_string(f, Vector2(pr.position.x, by), "Back button: closes a screen, or pauses.   Home button: the game saves and pauses.", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 13, INK)
 	draw_string(f, Vector2(pr.position.x, by + 22.0), "TAB: glossary   ·   CLOSE: back to the game", HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 12, INK.lightened(0.3))
 
+## The Journal's two tabs and where each is (relative to the panel): drawn and tapped from the same rectangle. A phone's tab is 48 px tall.
+const JOURNAL_TABS := [["me", "Your story"], ["world", "The world"]]
+static func journal_tab_rect(i: int) -> Rect2:
+	return Rect2(200.0 + float(i) * 140.0, 12.0 if Touch.active else 20.0, 130.0, 48.0 if Touch.active else 30.0)
+
+## The baseline of the Journal's hint line (relative to the panel): lower on a phone so it clears the 48 px tabs, above the first entry (baseline 100).
+static func journal_hint_y() -> float:
+	return 82.0 if Touch.active else 70.0
+
+## What an empty Journal tab says (the world's tab used to say it was waiting for your people's story).
+static func journal_empty_text(scope: String) -> String:
+	return "Nothing recorded yet. The world's big moments will gather here." if scope == "world" else "Nothing recorded yet. Your people's story will gather here."
+
 ## J: the story so far (your people's events and your own generations), or the wider world's big moments.
 func _draw_journal(f: Font) -> void:
 	var pr := _fit(Rect2(size.x * 0.5 - 400, 50, 800, size.y - 110))
@@ -768,25 +781,25 @@ func _draw_journal(f: Font) -> void:
 	draw_rect(pr, Color(PARCH.r, PARCH.g, PARCH.b, 1.0))
 	_panel(pr, 0.97)
 	draw_string(f, pr.position + Vector2(24, 44), "Journal", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, INK)
-	var tabs := [["me", "Your story"], ["world", "The world"]]
-	var tx := 200.0
-	for t in tabs:
-		var on: bool = play.journal_scope == t[0]
-		draw_rect(Rect2(pr.position + Vector2(tx, 20), Vector2(130, 30)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.5 if on else 0.12))
-		draw_rect(Rect2(pr.position + Vector2(tx, 20), Vector2(130, 30)), INK, false, 1.5)
-		draw_string(f, pr.position + Vector2(tx + 12, 41), str(t[1]), HORIZONTAL_ALIGNMENT_LEFT, 110, 15, INK if on else INK.lightened(0.3))
-		tx += 140.0
-	draw_string(f, pr.position + Vector2(24, 70), ("< > switch · UP / DOWN scroll · CLOSE" if Touch.active else "left/right switch · up/down/page scroll · %s close" % Keys.label("journal")), HORIZONTAL_ALIGNMENT_LEFT, 760, 12, INK.lightened(0.3))
+	for i in JOURNAL_TABS.size():
+		var on: bool = play.journal_scope == JOURNAL_TABS[i][0]
+		var tr := journal_tab_rect(i); tr.position += pr.position
+		draw_rect(tr, Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.5 if on else 0.12))
+		draw_rect(tr, INK, false, 1.5)
+		draw_string(f, tr.position + Vector2(12, tr.size.y * 0.5 + 6.0), str(JOURNAL_TABS[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 110, 15, INK if on else INK.lightened(0.3))
+		if Touch.active: panel_taps.append({"rect": tr, "kind": "journal_tab", "idx": i})
+	draw_string(f, pr.position + Vector2(24, journal_hint_y()), ("Tap a tab to switch · UP / DOWN scroll · CLOSE" if Touch.active else "left/right switch · up/down/page scroll · %s close" % Keys.label("journal")), HORIZONTAL_ALIGNMENT_LEFT, 760, UiKit.fs(12), INK.lightened(0.3))
 	var entries := Journal.visible(play.journal, play.journal_scope)
 	var rows := int((pr.size.y - 110.0) / 22.0)
 	var last := entries.size() - 1 - play.journal_scroll
 	play.journal_scroll = clampi(play.journal_scroll, 0, maxi(entries.size() - rows, 0))
 	last = entries.size() - 1 - play.journal_scroll
 	if entries.is_empty():
-		draw_string(f, pr.position + Vector2(24, 120), "Nothing recorded yet. Your people's story will gather here.", HORIZONTAL_ALIGNMENT_LEFT, 760, 15, INK.lightened(0.2))
-	var y := 100.0
+		draw_string(f, pr.position + Vector2(24, 120), journal_empty_text(play.journal_scope), HORIZONTAL_ALIGNMENT_LEFT, 760, 15, INK.lightened(0.2))
+	var top := 108.0 if Touch.active else 100.0       # a phone's hint line is lower (journal_hint_y), so the list starts a little lower too
+	var y := top
 	# long entries wrap onto further lines; fill the page from the newest entry upward by height
-	var avail := pr.size.y - 130.0
+	var avail := pr.size.y - 30.0 - top
 	var picked: Array = []; var used := 0.0
 	var idx := last
 	while idx >= 0:
