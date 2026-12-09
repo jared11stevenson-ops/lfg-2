@@ -621,6 +621,33 @@ func _draw_oracle(f: Font) -> void:
 		draw_string(f, pr.position + Vector2(24, y), ("Your accord: %s. Sign one in DIPLO (Clean-works accord)." if Touch.active else "Your accord: %s. Sign one in V (Clean-works accord).") % ("in force" if Planet.accord_active(mine, sim.tick) else "none"), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.15))
 	draw_string(f, pr.position + Vector2(24, pr.size.y - 20), "A forecast, not a promise: odds come from a fitted model and the world can still surprise it.", HORIZONTAL_ALIGNMENT_LEFT, 712, 12, INK.lightened(0.3))
 
+## The Bloodline panel's trait cells on a phone (run 39), relative to the panel: two columns of 360 x 48, six rows, in Lineage.FOCUS_TRAITS order. The same rectangles are drawn and tapped
+## (`Hud.panel_taps` kind "blood_cell"): a tap chooses a trait, a second tap on the same one favours it (or clears it), like OK.
+static func blood_cell_rect(i: int) -> Rect2:
+	return Rect2(16.0 + float(i % 2) * 368.0, 84.0 + float(i / 2) * 48.0, 360.0, 48.0)
+
+## Draws the phone grid; returns the y (relative to the panel) just below it.
+func _draw_blood_cells(f: Font, pr: Rect2, rep: Array) -> float:
+	for i in rep.size():
+		var e: Dictionary = rep[i]
+		var cr := blood_cell_rect(i); cr.position += pr.position
+		var sel: bool = i == play.blood_sel
+		var armed: bool = sel and play.blood_arm == i
+		if sel: draw_rect(cr.grow(-2.0), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.55 if armed else 0.35))
+		draw_rect(cr.grow(-2.0), INK.lightened(0.55) if not armed else INK, false, 1.0 if not armed else 2.0)
+		panel_taps.append({"rect": cr, "kind": "blood_cell", "idx": i})
+		var star := "★ " if play.breed_focus == e["trait"] else ""
+		draw_string(f, cr.position + Vector2(10, 22), star + str(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, 220, UiKit.fs(14), UiKit.RUST if star != "" else INK)
+		var d: float = e["delta"]
+		var dtxt: String = ("%s%d%%" % ["+" if d >= 0.0 else "−", int(absf(d) * 100.0)]) if absf(d) >= 0.01 else "—"
+		draw_string(f, cr.position + Vector2(cr.size.x - 78.0, 22), dtxt, HORIZONTAL_ALIGNMENT_RIGHT, 68, UiKit.fs(13), Settings.good() if d >= 0.0 else Settings.bad())
+		var bx := cr.position.x + 10.0
+		var by := cr.position.y + 30.0
+		draw_rect(Rect2(bx, by, 340.0, 10), Color(0, 0, 0, 0.2))
+		draw_rect(Rect2(bx, by, 340.0 * float(e["now"]), 10), Settings.good() if d >= 0.0 else Settings.bad())
+		draw_rect(Rect2(bx + 340.0 * float(e["base"]) - 1.0, by - 3.0, 2, 16), INK)          # the founder's value
+	return 84.0 + ceilf(float(rep.size()) / 2.0) * 48.0
+
 ## B: your bloodline's traits against the founder's, and a breeding focus you can steer.
 func _draw_blood_panel(f: Font) -> void:
 	var p: Critter = play.player
@@ -634,24 +661,28 @@ func _draw_blood_panel(f: Font) -> void:
 	var rep := Lineage.report(play.lineage_base, p.genome)
 	draw_string(f, pr.position + Vector2(24, 44), "Your bloodline: generation %d" % play.generation, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, INK)
 	var focus_txt := "none" if play.breed_focus == "" else "%s (+%d%% pull per litter)" % [Lineage.FOCUS_NAMES[play.breed_focus], int(Lineage.FOCUS_STEP * 100)]
-	draw_string(f, pr.position + Vector2(24, 68), Touch.say("Breeding focus: %s   ·   up/down choose · Enter favour/clear · B close") % focus_txt, HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
+	if Touch.active: draw_string(f, pr.position + Vector2(24, 68), UiKit.ellipsize(f, "Breeding focus: %s  ·  tap a trait to read it, tap it again to favour it" % focus_txt, UiKit.fs(13), 712.0), HORIZONTAL_ALIGNMENT_LEFT, 712, UiKit.fs(13), INK.lightened(0.2))
+	else: draw_string(f, pr.position + Vector2(24, 68), Touch.say("Breeding focus: %s   ·   up/down choose · Enter favour/clear · B close") % focus_txt, HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.2))
 	var y := 100.0
 	var step := 22.0 if pr.size.y < 520.0 else 24.0          # a phone's panel is shorter: tighter rows so the notes below still fit
-	for i in rep.size():
-		var e: Dictionary = rep[i]
-		var sel := i == play.blood_sel
-		if sel: draw_rect(Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 22)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
-		var star := "★ " if play.breed_focus == e["trait"] else ""
-		draw_string(f, pr.position + Vector2(24, y), star + str(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, 180, 14, UiKit.RUST if star != "" else INK)
-		var bx := pr.position.x + 220.0
-		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300, 10)), Color(0, 0, 0, 0.2))
-		var d: float = e["delta"]
-		draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300.0 * float(e["now"]), 10)), Settings.good() if d >= 0.0 else Settings.bad())
-		draw_rect(Rect2(Vector2(bx + 300.0 * float(e["base"]) - 1.0, pr.position.y + y - 14), Vector2(2, 16)), INK)        # the founder's value
-		draw_string(f, Vector2(bx + 316.0, pr.position.y + y), ("%s%d%%" % ["+" if d >= 0.0 else "−", int(absf(d) * 100.0)]) if absf(d) >= 0.01 else "—", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, Settings.good() if d > 0.01 else (Settings.bad() if d < -0.01 else INK.lightened(0.4)))
-		y += step
+	if Touch.active:
+		y = _draw_blood_cells(f, pr, rep)          # phones: a grid of 48 px cells that answer taps
+	else:
+		for i in rep.size():
+			var e: Dictionary = rep[i]
+			var sel := i == play.blood_sel
+			if sel: draw_rect(Rect2(pr.position + Vector2(16, y - 17), Vector2(728, 22)), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.35))
+			var star := "★ " if play.breed_focus == e["trait"] else ""
+			draw_string(f, pr.position + Vector2(24, y), star + str(e["name"]), HORIZONTAL_ALIGNMENT_LEFT, 180, 14, UiKit.RUST if star != "" else INK)
+			var bx := pr.position.x + 220.0
+			draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300, 10)), Color(0, 0, 0, 0.2))
+			var d: float = e["delta"]
+			draw_rect(Rect2(Vector2(bx, pr.position.y + y - 11), Vector2(300.0 * float(e["now"]), 10)), Settings.good() if d >= 0.0 else Settings.bad())
+			draw_rect(Rect2(Vector2(bx + 300.0 * float(e["base"]) - 1.0, pr.position.y + y - 14), Vector2(2, 16)), INK)        # the founder's value
+			draw_string(f, Vector2(bx + 316.0, pr.position.y + y), ("%s%d%%" % ["+" if d >= 0.0 else "−", int(absf(d) * 100.0)]) if absf(d) >= 0.01 else "—", HORIZONTAL_ALIGNMENT_LEFT, 70, 13, Settings.good() if d > 0.01 else (Settings.bad() if d < -0.01 else INK.lightened(0.4)))
+			y += step
 	if play.blood_sel >= 0 and play.blood_sel < rep.size():      # what the selected trait does, in plain words
-		draw_string(f, pr.position + Vector2(24, y + 6), TraitGlossary.describe(str(rep[play.blood_sel]["trait"])), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.1))
+		draw_string(f, pr.position + Vector2(24, y + (16.0 if Touch.active else 6.0)), TraitGlossary.describe(str(rep[play.blood_sel]["trait"])), HORIZONTAL_ALIGNMENT_LEFT, 712, 13, INK.lightened(0.1))
 		y += 24.0
 	var mv := Lineage.movers(rep)
 	y += 10.0

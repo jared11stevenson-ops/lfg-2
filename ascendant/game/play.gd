@@ -89,6 +89,7 @@ var captions: Array = []        # [{text, t}] on-screen captions for sound cues
 var _danger_cap_t := 0.0
 var show_blood := false         # B: bloodline panel (traits since the founder, breeding focus)
 var blood_sel := 0
+var blood_arm := -1             # phones: the trait cell that was tapped once (a second tap on it favours it, see panel_tap)
 var breed_focus := ""
 var lineage_base: PackedFloat32Array = PackedFloat32Array()
 var show_diplo := false         # V: diplomacy panel (contacts, relations, actions 1-5)
@@ -642,7 +643,7 @@ func do_action(act: String) -> void:
 		"journal": show_journal = not show_journal; show_oracle = false; show_people = false; show_diplo = false; show_blood = false; journal_scroll = 0; note_action("journal")
 		"diplomacy": show_diplo = not show_diplo; show_oracle = false; show_people = false; show_blood = false; diplo_msg = ""; diplo_page = 0; diplo_arm = -1; note_action("diplomacy")
 		"oracle": show_oracle = not show_oracle; show_people = false; show_diplo = false; show_blood = false; show_journal = false; note_action("oracle")
-		"bloodline": show_blood = not show_blood; show_oracle = false; show_people = false; show_diplo = false; note_action("bloodline")
+		"bloodline": show_blood = not show_blood; blood_arm = -1; show_oracle = false; show_people = false; show_diplo = false; note_action("bloodline")
 		"ability":
 			if player.use_ability(): sfx.play("swing", 0.6, 0.7); note_action("ability")
 		"mate_next": mate_pick += 1
@@ -1042,9 +1043,10 @@ func _diplo_key(code: int) -> bool:
 ## Bloodline panel keys: Up/Down choose a trait, Enter/Space favour it in future litters (again to clear). Returns true if the key was used.
 func _blood_key(code: int) -> bool:
 	match code:
-		KEY_UP: blood_sel = maxi(blood_sel - 1, 0); return true
-		KEY_DOWN: blood_sel = mini(blood_sel + 1, Lineage.FOCUS_TRAITS.size() - 1); return true
+		KEY_UP: blood_sel = maxi(blood_sel - 1, 0); blood_arm = -1; return true
+		KEY_DOWN: blood_sel = mini(blood_sel + 1, Lineage.FOCUS_TRAITS.size() - 1); blood_arm = -1; return true
 		KEY_ENTER, KEY_SPACE:
+			blood_arm = -1
 			var t: String = Lineage.FOCUS_TRAITS[blood_sel]
 			breed_focus = "" if breed_focus == t else t
 			chronicle.append("You favour %s in your young." % Lineage.FOCUS_NAMES[t] if breed_focus != "" else "You stop steering your line.")
@@ -1059,8 +1061,13 @@ func hall_tap_row(i: int) -> void:
 	_set_senses(Settings.sense_view)          # the Hall's "Senses view" option
 	toasts.add(msg, "gold", 2.5)
 
-## A tap on a row of the open panel (Hud.panel_taps): choose a people, or perform a diplomacy action (the pad only has keys 1-5 and there are eight actions), or a Journal tab. Returns true if used.
+## A tap on a row of the open panel (Hud.panel_taps): choose a people, or perform a diplomacy action (the pad only has keys 1-5 and there are eight actions), or a Journal tab, or a Bloodline trait cell. Returns true if used.
 func panel_tap(tp: Dictionary) -> bool:
+	if str(tp.get("kind", "")) == "blood_cell":          # the Bloodline panel's trait cells (phones): a tap chooses, a second tap on the same one favours / clears it (it changes every later litter)
+		var bi := int(tp.get("idx", -1))
+		if not show_blood or bi < 0 or bi >= Lineage.FOCUS_TRAITS.size(): return false
+		if blood_sel != bi or blood_arm != bi: blood_sel = bi; blood_arm = bi; return true
+		return _blood_key(KEY_ENTER)
 	if str(tp.get("kind", "")) == "journal_tab":
 		var i := int(tp.get("idx", -1))
 		if not show_journal or i < 0 or i >= Hud.JOURNAL_TABS.size(): return false
