@@ -263,8 +263,10 @@ func _input(ev: InputEvent) -> void:
 				var b: Dictionary = btns[i]
 				b["finger"] = ev.index
 				_press(b)
-			elif swipe_id == -1 and _swipe_panel():
+			elif swipe_id == -1 and _swipe_panel() and not _beside_page(p):
 				swipe_id = ev.index; swipe_acc = 0.0
+			elif _panel_owns(p):
+				pass          # a finger on an open panel's page (Oracle, Bloodline, Diplomacy, Help, a second finger on a swiping panel) is not the walking stick: a swipe to read would walk the animal
 			elif stick_id == -1 and not _modal_open() and (p.x < _vs().x * 0.5) != Settings.lefty:
 				stick_id = ev.index; stick_origin = p; stick_pos = p; Touch.move = Vector2.ZERO
 		else:
@@ -287,6 +289,20 @@ func _input(ev: InputEvent) -> void:
 		if d.length() > STICK_R: stick_origin = stick_pos - d.normalized() * STICK_R; d = stick_pos - stick_origin
 		Touch.move = d / STICK_R if d.length() > 12.0 else Vector2.ZERO
 		queue_redraw()
+
+## Run 43: true when a full-screen panel is open and the point is on its page (the rectangle the HUD drew this frame). Off the page (the strips of world beside it) the stick still starts, so a
+## player who opened the Journal in a fight can still run.
+func _panel_owns(p: Vector2) -> bool:
+	if _modal_open() or play == null or not is_instance_valid(play) or play.hud == null or _panel_id() == "": return false
+	var hud: Hud = play.hud
+	return hud.panel_area.size.x > 0.0 and hud.panel_area.has_point(p - hud.position)
+
+## Run 43: true when the HUD has drawn the open panel's page and the point is off it (the strips of world beside the page). A swipe never starts there; the stick does.
+## Unknown page (nothing drawn yet, as in tests that do not draw): false, so a swipe starts anywhere as before.
+func _beside_page(p: Vector2) -> bool:
+	if play == null or not is_instance_valid(play) or play.hud == null: return false
+	var hud: Hud = play.hud
+	return hud.panel_area.size.x > 0.0 and not hud.panel_area.has_point(p - hud.position)
 
 ## True while the open panel is one a swipe scrolls (the Journal or the People panel) and nothing else is on top of it.
 func _swipe_panel() -> bool:

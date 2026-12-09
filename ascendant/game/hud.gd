@@ -96,10 +96,13 @@ static func mate_panel_rect(view_w: float) -> Rect2:
 var mate_rect := Rect2()
 ## Phones: tappable rows of the open panel this frame, each {rect, kind, idx} (the diplomacy panel's contact and action rows).
 var panel_taps: Array = []
+## Run 43: the open full-screen panel's rectangle this frame, in this node's coordinates (Rect2() when none is drawn): a touch inside it belongs to the panel, never to the walking stick.
+var panel_area := Rect2()
 
 func _draw() -> void:
 	mate_rect = Rect2()
 	panel_taps.clear()
+	panel_area = Rect2()
 	if play == null or play.sim == null or play.backdrop or play.photo_hide: return
 	_tips.clear()
 	var f := ThemeDB.fallback_font
@@ -309,7 +312,8 @@ func _draw() -> void:
 
 ## On a phone the panel pad (< > UP DOWN 1-5 TAB OK CLOSE) sits along the bottom edge: keep panels clear of it.
 func _fit(r: Rect2) -> Rect2:
-	return UiKit.phone_fit(r, size)
+	panel_area = UiKit.phone_fit(r, size)
+	return panel_area
 
 ## P: everything about your people on one page: age and progress, doctrines held and on offer, wonders held, and the race for each wonder.
 ## One line of the people panel's scrolling body: drawn only while it is inside the panel (below the fixed heading, above the footer), shifted up by the scroll.
