@@ -16,7 +16,9 @@ func _play() -> PlayScene:
 
 func _tap(ps: PlayScene, p: Vector2) -> void:
 	var ev := InputEventScreenTouch.new(); ev.index = 7; ev.position = p; ev.pressed = true
-	ps.touch._input(ev)          # the real route: a screen touch
+	ps.touch._input(ev)          # the real route: a screen touch (since run 41 a tap acts when the finger lifts)
+	var up := InputEventScreenTouch.new(); up.index = 7; up.position = p; up.pressed = false
+	ps.touch._input(up)
 
 func test_a_tab_switches_and_a_row_needs_two_taps() -> void:
 	Profile.reset_for_tests("user://test_profile.dat")

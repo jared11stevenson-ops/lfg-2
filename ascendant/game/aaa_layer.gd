@@ -256,7 +256,7 @@ func _draw_spotlight(f: Font) -> void:
 	draw_string(f, c + (Vector2(-60, 5) if id == "stick" else Vector2(-60, -76)), "Try this", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(1, 0.92, 0.5))
 
 # ------------------------------------------------------------------ the Hall
-## The Hall's rectangles, shared by the drawing and by taps (`TouchControls._hall_tap`). On a phone the tabs and rows are 48 px tall (run 35); a computer keeps the old 34.
+## The Hall's rectangles, shared by the drawing and by taps (`TouchControls._hall_begin` / `_hall_end`). On a phone the tabs and rows are 48 px tall (run 35); a computer keeps the old 34.
 static func hall_panel(view: Vector2) -> Rect2:
 	return UiKit.phone_fit(Rect2(view.x * 0.5 - 380, 40, 760, view.y - 80), view)
 
@@ -283,7 +283,7 @@ func _draw_hall(f: Font) -> void:
 	draw_string(f, pr.position + Vector2(24, 76), "Legacy marks: %d" % Profile.marks(), HORIZONTAL_ALIGNMENT_LEFT, 300, UiKit.fs(14), UiKit.RUST)
 	var rows: Array = h.rows()
 	var vis := Hall.visible_rows()
-	if ph and rows.size() > vis: draw_string(f, pr.position + Vector2(pr.size.x - 24.0 - 330.0, 76), "%d-%d of %d · UP / DOWN for more" % [h.scroll + 1, mini(rows.size(), h.scroll + vis), rows.size()], HORIZONTAL_ALIGNMENT_RIGHT, 330, UiKit.fs(13), INK.lightened(0.3))          # the window is 7 rows: say there are more
+	if ph and rows.size() > vis: draw_string(f, pr.position + Vector2(pr.size.x - 24.0 - 330.0, 76), "%d-%d of %d · swipe or UP / DOWN for more" % [h.scroll + 1, mini(rows.size(), h.scroll + vis), rows.size()], HORIZONTAL_ALIGNMENT_RIGHT, 330, UiKit.fs(13), INK.lightened(0.3))          # the window is 7 rows: say there are more
 	for i in range(h.scroll, mini(rows.size(), h.scroll + vis)):
 		var row: Dictionary = rows[i]
 		var rr := hall_row_rect(size, i - h.scroll)

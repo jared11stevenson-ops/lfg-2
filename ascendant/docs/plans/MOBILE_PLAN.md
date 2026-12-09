@@ -56,3 +56,4 @@ Status honesty: nothing here has been run on a real phone yet. The crash on the 
 
 ## Verified on the Linux build (5 Dec, not a phone)
 tools/touch_ladder_sweep.sh: careful levels 0, 1 and 2 each reach the title and then start a new world into play with the player alive (software GL). Craft screen audited: buttons 40-52 px, list rows 36 px; fine.
+- DONE (9 Dec, 10:47 run, Linux only): the Hall (trials, achievements, perks, bestiary, options) scrolls by swiping, and its taps act on release so a swipe from an armed perk buys nothing. Not in the committed APKs yet (committed one is 0.55). STILL OPEN: panels' 12 px helper text; creature art cost; the real phone (everything above is Linux-rendered and unit-tested only).

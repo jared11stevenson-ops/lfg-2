@@ -86,6 +86,17 @@ func _clamp_scroll() -> void:
 	var vis := visible_rows()
 	if sel >= scroll + vis: scroll = sel - vis + 1
 
+## A swipe on the list (phones): the window moves `n` rows (+ = later rows). The chosen row stays chosen while it is still in the window; otherwise the nearest row in it is chosen and
+## the arming is cleared (so a row that is out of sight is never what the next tap or OK does).
+func scroll_by(n: int) -> void:
+	var total := rows().size()
+	var vis := visible_rows()
+	var ns := clampi(scroll + n, 0, maxi(total - vis, 0))
+	if ns == scroll: return
+	scroll = ns
+	var inside := clampi(sel, scroll, maxi(mini(scroll + vis - 1, total - 1), 0))
+	if inside != sel: sel = inside; armed = -1
+
 ## A tap on tab `i` (phones).
 func tap_tab(i: int) -> void:
 	tab = clampi(i, 0, TABS.size() - 1); sel = 0; scroll = 0; armed = -1

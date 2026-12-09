@@ -13,6 +13,17 @@ func tap(main: Node, p: Vector2) -> void:
 	main.play.touch._input(ev)
 	var up := InputEventScreenTouch.new(); up.index = 9; up.position = p; up.pressed = false
 	main.play.touch._input(up)
+func swipe(main: Node, from: Vector2, dy: float) -> void:
+	var tc: Node = main.play.touch
+	var d := InputEventScreenTouch.new(); d.index = 9; d.position = from; d.pressed = true
+	tc._input(d)
+	var n := 12; var p := from
+	for k in n:
+		var dr := InputEventScreenDrag.new(); dr.index = 9; dr.relative = Vector2(0, dy / n); p += dr.relative; dr.position = p
+		tc._input(dr)
+		await process_frame
+	var u := InputEventScreenTouch.new(); u.index = 9; u.position = p; u.pressed = false
+	tc._input(u)
 func _initialize() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -30,6 +41,13 @@ func _initialize() -> void:
 	tap(main, AaaLayer.hall_row_rect(v, 1).get_center()); await wait_s(0.4); snap("perks_armed")
 	tap(main, AaaLayer.hall_tab_rect(v, 1).get_center()); await wait_s(0.3)
 	tap(main, AaaLayer.hall_row_rect(v, 6).get_center()); await wait_s(0.4); snap("achievements_row7")
+	# run 41: a real swipe on the Achievements list (drag up 3 rows' worth, then 1 back), the chosen row stays chosen only while it is in the window
+	var h = main.play.hall
+	print("before swipe: tab ", h.tab, " rows ", h.rows().size(), " scroll ", h.scroll, " sel ", h.sel, " armed ", h.armed)
+	await swipe(main, AaaLayer.hall_row_rect(v, 5).get_center(), -144.0); await wait_s(0.4); snap("achievements_swiped")
+	print("after swiping up 144 px: scroll ", h.scroll, " sel ", h.sel, " armed ", h.armed)
+	await swipe(main, AaaLayer.hall_row_rect(v, 3).get_center(), 48.0); await wait_s(0.4); snap("achievements_swiped_back")
+	print("after swiping down 48 px: scroll ", h.scroll, " sel ", h.sel, " armed ", h.armed)
 	main.play.do_action("hall"); await wait_s(0.3)
 	main._toggle_pause(); await wait_s(0.8); snap("pause")
 	quit()

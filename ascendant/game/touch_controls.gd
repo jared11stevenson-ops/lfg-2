@@ -11,6 +11,15 @@ const STICK_R := 90.0
 const SWIPE_STEP := {"journal": 28.0, "people": 40.0}
 var swipe_id := -1
 var swipe_acc := 0.0
+## Run 41: a finger on the open Hall. A tap on a tab or a row acts when the finger LIFTS on the same one without having moved (so a swipe that starts on a chosen row cannot buy or change anything);
+## a drag scrolls the list, 48 px = one row.
+const HALL_ROW_PX := 48.0
+const HALL_SLOP := 12.0
+var hall_id := -1
+var hall_target := {}
+var hall_start := Vector2.ZERO
+var hall_moved := false
+var hall_acc := 0.0
 var btns: Array = []        # {id, label, rect, kind: "hold"|"tap", finger}
 
 func _init() -> void:
@@ -171,16 +180,45 @@ func _panel_tap(p: Vector2) -> bool:
 		if (tp["rect"] as Rect2).has_point(p - play.hud.position): return play.panel_tap(tp)
 	return false
 
-## A tap on a tab or a row of the open Hall (run 35): a tab switches, a row is chosen and a second tap on it does it (`PlayScene.hall_tap_row`). True when the tap was used.
-func _hall_tap(p: Vector2) -> bool:
-	if _modal_open() or play == null or not is_instance_valid(play) or not play.show_hall or play.hall == null: return false
+## What is under a finger on the open Hall: {"kind": "tab"|"row"|"none", "idx"} (a row's idx is its index in Hall.rows()), or {} when the Hall is not open / the point is off its panel.
+func _hall_target(p: Vector2) -> Dictionary:
+	if _modal_open() or play == null or not is_instance_valid(play) or not play.show_hall or play.hall == null: return {}
 	var v := _vs()
 	for i in Hall.TABS.size():
-		if AaaLayer.hall_tab_rect(v, i).has_point(p): play.hall.tap_tab(i); return true
+		if AaaLayer.hall_tab_rect(v, i).has_point(p): return {"kind": "tab", "idx": i}
 	var h: Hall = play.hall
 	for j in mini(h.rows().size() - h.scroll, Hall.visible_rows()):
-		if AaaLayer.hall_row_rect(v, j).has_point(p): play.hall_tap_row(h.scroll + j); return true
-	return false
+		if AaaLayer.hall_row_rect(v, j).has_point(p): return {"kind": "row", "idx": h.scroll + j}
+	return {"kind": "none", "idx": -1} if AaaLayer.hall_panel(v).has_point(p) else {}
+
+## A finger goes down on the open Hall panel: nothing happens yet (see _hall_end); the touch is kept so it does not start the walking stick. True when the Hall took it.
+func _hall_begin(finger: int, p: Vector2) -> bool:
+	if hall_id != -1: return false
+	var t := _hall_target(p)
+	if t.is_empty(): return false
+	hall_id = finger; hall_target = t; hall_start = p; hall_moved = false; hall_acc = 0.0
+	return true
+
+## The finger moved: past a small slop it is a swipe, and the list follows it (down = earlier rows).
+func hall_drag(p: Vector2, dy: float) -> void:
+	if play == null or not is_instance_valid(play) or not play.show_hall or play.hall == null: return
+	if p.distance_to(hall_start) > HALL_SLOP: hall_moved = true
+	hall_acc += dy
+	if not hall_moved: return
+	var n := int(hall_acc / HALL_ROW_PX)
+	if n == 0: return
+	hall_acc -= float(n) * HALL_ROW_PX
+	(play.hall as Hall).scroll_by(-n)
+
+## The finger lifted: if it never moved and is still on the tab or row it went down on, that is a tap (a tab switches, a row is chosen, a second tap on the chosen row does it).
+func _hall_end(p: Vector2) -> void:
+	var t := hall_target; var moved := hall_moved
+	hall_id = -1; hall_target = {}; hall_moved = false; hall_acc = 0.0
+	if moved or t.is_empty() or str(t["kind"]) == "none": return
+	var now := _hall_target(p)
+	if now.is_empty() or str(now["kind"]) != str(t["kind"]) or int(now["idx"]) != int(t["idx"]): return
+	if str(t["kind"]) == "tab": play.hall.tap_tab(int(t["idx"]))
+	else: play.hall_tap_row(int(t["idx"]))
 
 ## A tap on the potential-mate panel shows the next candidate (a keyboard player presses Z). True when the tap was used.
 func _mate_tap(p: Vector2) -> bool:
@@ -204,7 +242,7 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		var p: Vector2 = ev.position
 		if ev.pressed:
-			if _hit(p) < 0 and (_mate_tap(p) or _panel_tap(p) or _heir_tap(p) or _hall_tap(p)): return
+			if _hit(p) < 0 and (_mate_tap(p) or _panel_tap(p) or _heir_tap(p) or _hall_begin(ev.index, p)): return
 			var i := _hit(p)
 			if i >= 0:
 				var b: Dictionary = btns[i]
@@ -216,6 +254,7 @@ func _input(ev: InputEvent) -> void:
 				stick_id = ev.index; stick_origin = p; stick_pos = p; Touch.move = Vector2.ZERO
 		else:
 			if ev.index == swipe_id: swipe_id = -1
+			if ev.index == hall_id: _hall_end(p)
 			if ev.index == stick_id:
 				stick_id = -1; Touch.move = Vector2.ZERO
 			for b in btns:
@@ -225,6 +264,8 @@ func _input(ev: InputEvent) -> void:
 		queue_redraw()
 	elif ev is InputEventScreenDrag and ev.index == swipe_id:
 		swipe_by((ev as InputEventScreenDrag).relative.y)
+	elif ev is InputEventScreenDrag and ev.index == hall_id:
+		hall_drag((ev as InputEventScreenDrag).position, (ev as InputEventScreenDrag).relative.y)
 	elif ev is InputEventScreenDrag and ev.index == stick_id:
 		stick_pos = ev.position
 		var d := stick_pos - stick_origin
