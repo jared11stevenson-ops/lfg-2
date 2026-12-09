@@ -109,8 +109,7 @@ static func report_text(tail: String, device: String, extra: String = "") -> Str
 ## computer to read the file on). It has its own layer: the loading layer it used to share is freed as soon as the title is up, about a second after launch, so it flashed past.
 func _report_last_run(_cl: CanvasLayer) -> void:
 	if not _prev_crashed or prev_log_tail == "": return
-	var win := DisplayServer.window_get_size(); var sa := DisplayServer.get_display_safe_area()          # run 32: the screen and the OS safe area (cut-out), to tune the layout for this phone
-	var device := "Device: %s | %s %s | GPU: %s | careful level %d | safe mode %s | screen %dx%d, safe area %d,%d %dx%d" % [OS.get_model_name(), OS.get_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), Touch.level, "on" if Settings.safe_mode else "off", win.x, win.y, sa.position.x, sa.position.y, sa.size.x, sa.size.y]
+	var device := RunLog.device_line()          # the same line Settings > Copy log starts with
 	var ex_raw = ExitInfo.newest_guarded()          # Android's own record of how the last run ended (phones only; the Java calls are unverified: the text says which step failed)
 	var ex: Dictionary = ex_raw if ex_raw is Dictionary else {"ok": false, "note": "the exit-record code stopped with an error"}          # a failed Java call must never take the report down with it
 	var ex_text := ExitInfo.summary(ex)

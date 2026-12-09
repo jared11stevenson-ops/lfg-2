@@ -76,11 +76,15 @@ func _build_new() -> void:
 
 func _build_settings() -> void:
 	btns.clear(); mode = "settings"
-	if Touch.wanted():          # a phone has no keys to change
-		_btn("back", "Back", Rect2(size.x * 0.5 - 80, size.y - 60, 160, 48))
-	else:
-		_btn("back", "Back", Rect2(size.x * 0.5 - 180, size.y - 60, 160, 48))
-		_btn("controls", "Controls...", Rect2(size.x * 0.5 + 20, size.y - 60, 200, 48))
+	var rects := _settings_btn_rects(Touch.wanted())
+	for id in rects: _btn(id, {"back": "Back", "controls": "Controls...", "copylog": "Copy log"}[id], rects[id])
+
+## The row of buttons under the Settings panel, drawn and tapped from the same rectangles. A phone has no keys to change, so it has Back and Copy log (run 34: puts the run log on the clipboard for pasting into a chat);
+## a computer has Back, Controls and Copy log.
+func _settings_btn_rects(phone: bool) -> Dictionary:
+	var y := size.y - 60.0
+	if phone: return {"back": Rect2(size.x * 0.5 - 180, y, 160, 48), "copylog": Rect2(size.x * 0.5 + 20, y, 200, 48)}
+	return {"back": Rect2(size.x * 0.5 - 250, y, 160, 48), "controls": Rect2(size.x * 0.5 - 70, y, 200, 48), "copylog": Rect2(size.x * 0.5 + 150, y, 200, 48)}
 
 func _build_load() -> void:
 	btns.clear(); mode = "load"
@@ -218,6 +222,9 @@ func _press(id: String) -> void:
 		"rows_next": scroll_row += 1
 		"settings": _build_settings()
 		"controls": _build_controls()
+		"copylog":
+			DisplayServer.clipboard_set(RunLog.report())
+			for b in btns: if b.id == "copylog": b.label = "Copied"
 		"reset_keys": Keys.reset(); Settings.save_all()
 		"quit": quit_game.emit()
 		"continue":
