@@ -273,6 +273,10 @@ func _settings_click(p: Vector2) -> void:
 				7: Settings.safe_mode = not Settings.safe_mode          # full effects: music, weather, the senses view; a crash puts safe mode back (main.gd)
 	Settings.apply(); Settings.save_all()
 
+## The small build line at the bottom right of the title ("v0.56 — in development"): the number the owner reads out to say which APK is installed.
+static func version_text() -> String:
+	return "v%s — in development" % str(ProjectSettings.get_setting("application/config/version", "dev"))
+
 func _draw() -> void:
 	var sz := size
 	# veil over the live world behind
@@ -283,7 +287,7 @@ func _draw() -> void:
 			UiKit.text_c(self, "Every world writes its own evolution.", Vector2(92, 232), 22, Color(0.95, 0.88, 0.7))
 			UiKit.text_c(self, "An evolutionary civilization sandbox", Vector2(92, 258), 16, Color(0.8, 0.75, 0.65))
 			if save_info != "": UiKit.text_c(self, save_info, Vector2(92, 590), 14, Color(0.9, 0.85, 0.7))
-			UiKit.text_c(self, "v0.1 — in development", Vector2(sz.x - 190, sz.y - 20), 13, Color(0.8, 0.75, 0.65, 0.7))
+			UiKit.text_c(self, version_text(), Vector2(sz.x - 190, sz.y - 20), UiKit.fs(13), Color(0.8, 0.75, 0.65, 0.7))
 		"new": _draw_new(sz)
 		"settings": _draw_settings(sz)
 		"controls": _draw_controls(sz)

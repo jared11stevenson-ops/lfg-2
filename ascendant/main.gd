@@ -102,6 +102,15 @@ func _stable_later() -> void:
 	_log("mobile boot: stable at level %d (next launch level %d)" % [Touch.level, next])
 
 ## Pure: the text of the last-run report; COPY puts exactly this on the clipboard.
+## The report's text label, `area` px. Word wrap is switched on BEFORE the size is set: a Label cannot be narrower than its unwrapped text, so the other way round (as it used to be) a long
+## Device line made the label wider than the panel and the end of the line ran off it (run 40: found when the build number lengthened that line).
+static func report_label(text: String, area: Vector2) -> Label:
+	var lab := Label.new()
+	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lab.add_theme_font_size_override("font_size", 14); lab.clip_contents = true
+	lab.text = text; lab.size = area
+	return lab
+
 static func report_text(tail: String, device: String, extra: String = "") -> String:
 	return "ASCENDANT: the last run did not finish.\n%s\n%sLast log lines:\n%s" % [device, (extra + "\n") if extra != "" else "", tail]
 
@@ -120,9 +129,8 @@ func _report_last_run(_cl: CanvasLayer) -> void:
 	var rl := CanvasLayer.new(); rl.layer = 95; add_child(rl)
 	var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55); dim.size = vs; rl.add_child(dim)          # also takes the touches meant for the title behind it
 	var box := ColorRect.new(); box.color = Color(0.07, 0.06, 0.12, 0.96); box.position = Vector2(24, 24); box.size = vs - Vector2(48, 48); rl.add_child(box)
-	var lab := Label.new(); lab.text = full + "\n\nSend a screenshot of this, or tap COPY and paste it into the chat."
-	lab.position = box.position + Vector2(20, 14); lab.size = Vector2(box.size.x - 40, box.size.y - 100); lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lab.add_theme_font_size_override("font_size", 14); lab.clip_contents = true; rl.add_child(lab)
+	var lab := report_label(full + "\n\nSend a screenshot of this, or tap COPY and paste it into the chat.", Vector2(box.size.x - 40, box.size.y - 100))
+	lab.position = box.position + Vector2(20, 14); rl.add_child(lab)
 	var copy := Button.new(); copy.text = "COPY"; copy.position = Vector2(box.position.x + 20, box.position.y + box.size.y - 70); copy.size = Vector2(220, 56)
 	var close := Button.new(); close.text = "CLOSE"; close.position = Vector2(box.position.x + 260, box.position.y + box.size.y - 70); close.size = Vector2(220, 56)
 	for b in [copy, close]:

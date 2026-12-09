@@ -7,9 +7,13 @@ extends RefCounted
 const PATH := "user://ascendant_run.log"          # the same file Main writes (Main.RUN_LOG)
 
 ## The device line the last-run report also starts with: model, OS, GPU, boot level, safe mode, screen size and the OS safe area (cut-out).
+## The build number this game was exported with: project.godot application/config/version, kept equal to the Android preset's version/name (tests/test_build_label.gd checks that).
+static func build_label() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "dev"))
+
 static func device_line() -> String:
 	var win := DisplayServer.window_get_size(); var sa := DisplayServer.get_display_safe_area()
-	return "Device: %s | %s %s | GPU: %s | careful level %d | safe mode %s | screen %dx%d, safe area %d,%d %dx%d" % [OS.get_model_name(), OS.get_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), Touch.level, "on" if Settings.safe_mode else "off", win.x, win.y, sa.position.x, sa.position.y, sa.size.x, sa.size.y]
+	return "Device: %s | %s %s | GPU: %s | careful level %d | safe mode %s | screen %dx%d, safe area %d,%d %dx%d | build %s" % [OS.get_model_name(), OS.get_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), Touch.level, "on" if Settings.safe_mode else "off", win.x, win.y, sa.position.x, sa.position.y, sa.size.x, sa.size.y, build_label()]
 
 ## The last `n` lines of `text` ("" for an empty text).
 static func tail_text(text: String, n: int) -> String:
