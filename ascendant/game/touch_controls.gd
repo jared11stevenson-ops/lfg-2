@@ -150,17 +150,32 @@ const PAD_KEYS := {
 	"people": ["pk_up", "pk_down"],
 	"oracle": [],
 	"help": ["pk_tab"],
+	# Run 42: the same panels while there is nothing to act on (see `_pad_panel`): only CLOSE.
+	"diplomacy_none": [],
+	"people_fits": [],
 }
 static func pad_shows(panel_id: String, id: String) -> bool:
 	if id == "pk_close" or not PAD_KEYS.has(panel_id): return true
 	return id in (PAD_KEYS[panel_id] as Array)
+
+## Run 42: the key into PAD_KEYS for the panel as it is right now. Diplomacy with nobody to speak to (no people of your own yet, or no neighbour met: the panel only says so) and a People
+## panel whose text already fits the screen (UP / DOWN had nothing to scroll) show only CLOSE; every other panel is its own id. Cheap: only looked at while a panel is open.
+func _pad_panel() -> String:
+	var pid := _panel_id()
+	if pid == "" or play == null or not is_instance_valid(play): return pid
+	if pid == "diplomacy" and play.sim != null:
+		var mine: Dictionary = Doctrine.players_civ(play.sim, play.player_sp)
+		if mine.is_empty() or Diplomacy.contacts(play.sim, mine).is_empty(): return "diplomacy_none"
+	elif pid == "people" and play.people_max <= 0:
+		return "people_fits"
+	return pid
 
 func _visible_btn(b: Dictionary) -> bool:
 	if _modal_open(): return false
 	var id: String = b["id"]
 	var panel := _panel_id() != ""
 	var dead: bool = play != null and is_instance_valid(play) and not play.death_card.is_empty()
-	if id.begins_with("pk_"): return panel and pad_shows(_panel_id(), id)
+	if id.begins_with("pk_"): return panel and pad_shows(_pad_panel(), id)
 	if id.begins_with("pick"): return play != null and is_instance_valid(play) and not panel and int(id.substr(4)) < _pick_count()
 	if dead: return false                       # the heir card is up: only the numbered buttons make sense
 	if id == "act": return not panel and play != null and is_instance_valid(play) and play.aaa != null and not play.aaa.context().is_empty()

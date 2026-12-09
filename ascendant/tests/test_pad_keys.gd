@@ -89,6 +89,8 @@ func test_the_buttons_follow_the_table_and_a_hidden_one_cannot_be_hit() -> void:
 	if ps.touch == null: Touch.active = false; return
 	var tc: TouchControls = ps.touch
 	var flags := {"hall": "show_hall", "journal": "show_journal", "diplomacy": "show_diplo", "bloodline": "show_blood", "people": "show_people", "oracle": "show_oracle", "help": "show_help"}
+	_two_civs(ps)          # run 42: Diplomacy shows its keys only with somebody to speak to, People only when its text is taller than the screen
+	ps.people_max = 400
 	for b in tc.btns:
 		if str(b["id"]).begins_with("pk_"): check(not tc._visible_btn(b), "no panel open: %s is not shown" % b["id"])
 	for panel in PANELS:
@@ -108,3 +110,54 @@ func test_the_buttons_follow_the_table_and_a_hidden_one_cannot_be_hit() -> void:
 	Touch.active = false
 
 const PAD_COUNT_CHECK := {"hall": 7, "journal": 5, "diplomacy": 11, "bloodline": 4, "people": 3, "oracle": 1, "help": 2}
+
+## Run 42: a panel with nothing to act on shows only CLOSE (before: Diplomacy with no people showed ten buttons that did nothing, People with text that fits showed UP / DOWN).
+func _visible_pk(tc: TouchControls) -> Array:
+	var out: Array = []
+	for b in tc.btns:
+		if str(b["id"]).begins_with("pk_") and tc._visible_btn(b): out.append(str(b["id"]))
+	return out
+
+func test_diplomacy_with_nobody_to_speak_to_shows_only_close() -> void:
+	var ps := _play()
+	if ps.touch == null: Touch.active = false; return
+	var tc: TouchControls = ps.touch
+	check(tc._pad_panel() == "", "no panel open: no pad key")
+	ps.sim.civs.clear()
+	ps.show_diplo = true
+	check(tc._pad_panel() == "diplomacy_none", "no people of your own: the pad key is diplomacy_none (%s)" % tc._pad_panel())
+	check(_visible_pk(tc) == ["pk_close"], "no people: only CLOSE is on the pad (%s)" % str(_visible_pk(tc)))
+	for id in CODES: check(not ps._diplo_key(CODES[id]), "no people: the real handler ignores %s, so hiding it loses nothing" % id)
+	var cv := _two_civs(ps)
+	check(tc._pad_panel() == "diplomacy", "a people with a neighbour: the whole diplomacy pad (%s)" % tc._pad_panel())
+	check(_visible_pk(tc).size() == 11, "a neighbour met: %d pad buttons" % _visible_pk(tc).size())
+	cv[1]["collapsed"] = 5
+	check(tc._pad_panel() == "diplomacy_none" and _visible_pk(tc) == ["pk_close"], "the only neighbour has collapsed: only CLOSE again (%s)" % str(_visible_pk(tc)))
+	var before := {"sel": ps.diplo_sel, "arm": ps.diplo_arm, "wealth": float(cv[0]["wealth"]), "n": ps.chronicle.size()}
+	for id in CODES: ps._diplo_key(CODES[id])
+	check(ps.diplo_arm == -1 and float(cv[0]["wealth"]) == before["wealth"] and ps.chronicle.size() == before["n"], "no neighbour: the keys the pad no longer shows changed nothing (arm %d, wealth %.0f, chronicle %d)" % [ps.diplo_arm, float(cv[0]["wealth"]), ps.chronicle.size()])
+	cv[1]["collapsed"] = -1
+	check(tc._pad_panel() == "diplomacy" and _visible_pk(tc).size() == 11, "a neighbour appears while the panel is open: the buttons come back")
+	var up := -1
+	for i in tc.btns.size(): if tc.btns[i]["id"] == "pk_4": up = i
+	cv[1]["collapsed"] = 5
+	check(up >= 0 and tc._hit(tc.btns[up]["c"]) == -1, "a hidden number button cannot be hit")
+	ps.show_diplo = false
+	Touch.active = false
+
+func test_people_panel_that_fits_shows_only_close() -> void:
+	var ps := _play()
+	if ps.touch == null: Touch.active = false; return
+	var tc: TouchControls = ps.touch
+	ps.show_people = true; ps.people_max = 0
+	check(tc._pad_panel() == "people_fits", "text that fits: the pad key is people_fits (%s)" % tc._pad_panel())
+	check(_visible_pk(tc) == ["pk_close"], "text that fits: only CLOSE (%s)" % str(_visible_pk(tc)))
+	var down := -1
+	for i in tc.btns.size(): if tc.btns[i]["id"] == "pk_down": down = i
+	check(down >= 0 and tc._hit(tc.btns[down]["c"]) == -1, "the hidden DOWN button is not hit")
+	ps.people_scroll = 0
+	check(ps._people_key(KEY_DOWN) and ps.people_scroll == 0, "(the key itself would only have scrolled by nothing)")
+	ps.people_max = 400
+	check(tc._pad_panel() == "people" and _visible_pk(tc).size() == 3, "taller text: UP, DOWN and CLOSE (%s)" % str(_visible_pk(tc)))
+	ps.show_people = false
+	Touch.active = false
