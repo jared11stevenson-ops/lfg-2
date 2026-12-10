@@ -1,0 +1,4 @@
+# Overhaul status (lead's running ledger; newest at the bottom)
+
+- 10 Dec ~06:20 UTC: owner (first real message in many hours) asked for an all-night push to a near-triple-A fully playable game: many Opus agents, relearn the loop, test against cooler ideas, pick a direction, ambitious, experimental, work until their noon (assumed ~18:00 UTC; the container clock read 06:03 UTC when the message arrived and they said it was midnight). Charter: docs/overhaul/CHARTER.md.
+- Plan: Phase 1 (to ~07:45 UTC): 10 scouts (3 analysis, 7 prototype slices in separate worktrees). Phase 2 (to ~14:30): pick the direction, implementers by area. Phase 3 (to ~17:00): integrate, full suite, phone-path bots, APK rebuild (version 0.57 / code 5 in project.godot AND export_presets.cfg; verify with tools/verify_apk.sh: must list INTERNET + VIBRATE), commit, push. Interim APK at the 13:47 fire if the merged tree is green.
