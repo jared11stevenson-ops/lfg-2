@@ -28,14 +28,19 @@ func tap(pos: Vector2) -> void:
 	_ev(pos, true, f); await frames(3); _ev(pos, false, f); await frames(3)
 
 func title_btn(id: String) -> Vector2:
+	if main.title == null or not is_instance_valid(main.title): return Vector2(-1, -1)
 	for b in main.title.btns: if b.id == id: return b.rect.get_center()
 	return Vector2(-1, -1)
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if "=" in a: args[a.split("=")[0]] = a.split("=")[1]
+	if FileAccess.file_exists("user://running.flag"): DirAccess.remove_absolute(ProjectSettings.globalize_path("user://running.flag"))          # a parallel bot in the same slot dir must not trigger the last-run report
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	await frames(30)
+	for ch in main.get_children():
+		if ch is CanvasLayer and (ch as CanvasLayer).layer == 95: ch.queue_free(); TitleScreen.blocked = false
 	var sp_list: Array = str(args.get("species", "stoat,weaver,porcupine")).split(",")
 	var runs := int(args.get("runs", "3"))
 	var auto := str(args.get("auto", "1")) == "1"
@@ -66,12 +71,12 @@ func one_run(sp: String, auto: bool, shots: String, idx: int) -> Dictionary:
 		print("NOTE the title tap did not register; pressing the button directly"); main.title._press("ascent")
 	var t0 := Time.get_ticks_msec()
 	while (main.play == null or not is_instance_valid(main.play) or main.play.get("ascent") == null) and Time.get_ticks_msec() - t0 < 180000: await process_frame
-	if main.play == null or main.play.ascent == null: return {"error": "run did not start"}
+	if main.play == null or not is_instance_valid(main.play) or main.play.ascent == null or main.play.ascent.over: return {"error": "run did not start"}
 	var play: PlayScene = main.play
 	var asc: Ascent = play.ascent
 	await frames(5)
 	if not auto: await tap(asc.hud.target("auto"))
-	var info := {"species": sp, "arch_name": str(play.sim.species[play.player.sp]["name"]), "auto": asc.auto_attack}
+	var info := {"species": sp, "arch_name": str(play.sim.species[play.player.sp]["name"]) if is_instance_valid(play.player) else "?", "auto": asc.auto_attack}
 	var rng := RandomNumberGenerator.new(); rng.seed = idx * 31 + 7
 	finger += 1; stick_f = finger
 	_ev(stick_o, true, stick_f)
@@ -88,8 +93,8 @@ func one_run(sp: String, auto: bool, shots: String, idx: int) -> Dictionary:
 			all_us.append(fus)
 			if asc.alive_foes() >= 25: frame_us.append(fus)
 		if asc.hud.mode == "cards":
-			if shots != "" and not shot_card and asc.level >= 3: shot_card = true; _shot(shots + "_cards.png")
 			if asc.hud.open_t > 0.6:
+				if shots != "" and not shot_card and asc.level >= 3: shot_card = true; await _shot(shots + "_cards.png")
 				var pick := _choose(asc, rng)
 				await tap(asc.hud.target("card%d" % pick))
 			continue
@@ -98,6 +103,7 @@ func one_run(sp: String, auto: bool, shots: String, idx: int) -> Dictionary:
 		if dec_t > 0: continue
 		dec_t = 2
 		var p: Critter = play.player
+		if str(args.get("tough", "0")) == "1" and asc.t < 240.0: p.hp = maxf(p.hp, p.hp_max * 0.4)          # screenshots only: keep the animal alive long enough to reach a busy wave (never in the measured runs)
 		# kite: away from the nearby foes' centre, circling; toward pickups when nothing is close
 		var away := Vector2.ZERO; var near := 0; var closest := 1e9
 		for f in asc.foes:
@@ -128,7 +134,7 @@ func one_run(sp: String, auto: bool, shots: String, idx: int) -> Dictionary:
 		if near >= 4 and closest < 60.0 and p.stamina > 0.5 and rng.randf() < 0.25:
 			finger += 1; var df := finger
 			_ev(play.touch.button_center("dodge"), true, df); _ev(play.touch.button_center("dodge"), false, df)
-		if shots != "" and not shot_mid and asc.alive_foes() >= 18: shot_mid = true; _shot(shots + "_mid.png")
+		if shots != "" and not shot_mid and asc.alive_foes() >= 14: shot_mid = true; _shot(shots + "_mid.png")
 	if strike_f >= 0: _ev(Vector2.ZERO, false, strike_f)
 	_ev(stick_o, false, stick_f)
 	await frames(30)
@@ -141,6 +147,9 @@ func one_run(sp: String, auto: bool, shots: String, idx: int) -> Dictionary:
 	# back to the title with the result card's own button
 	await frames(20)
 	await tap(asc.hud.target("title"))
+	await frames(20)
+	if main.title == null or not is_instance_valid(main.title):
+		print("NOTE the TITLE tap on the result card did not register; calling it directly"); asc.to_title()
 	return res
 
 func _nearest(asc: Ascent, p: Critter) -> Vector2:

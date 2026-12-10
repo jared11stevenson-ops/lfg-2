@@ -607,7 +607,7 @@ func _spawn_foe_sp(tier: String, sp: int, pos: Vector2) -> Critter:
 	c.set_meta("asc_tier", tier)
 	c.hp_max = base_bite * AscentRules.foe_hp(t) * AscentRules.tier_hp(tier) * 0.6; c.hp = c.hp_max
 	c.ph = c.ph.duplicate()
-	c.ph["bite"] = base_hp * AscentRules.foe_bite(t) * AscentRules.tier_bite(tier) / 5.0
+	c.ph["bite"] = base_hp * AscentRules.foe_bite(t) * AscentRules.tier_bite(tier) * clampf(t / 240.0, 0.45, 1.0) / 5.0          # early stalkers scare more than they kill
 	c.ph["speed"] = float(p.ph["speed"]) * 0.9
 	c.ph["toxin"] = minf(float(c.ph["toxin"]), 0.4)
 	c.scale = Vector2.ONE * 1.3; c.modulate = Color(1.1, 0.8, 0.8)

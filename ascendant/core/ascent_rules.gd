@@ -37,7 +37,7 @@ static func group_size(t: float) -> int:
 
 ## Most hostile animals alive at once (the creature drawing is the frame cost: capped).
 static func max_alive(t: float) -> int:
-	return mini(8 + int(t / 14.0), 40)
+	return mini(6 + int(t / 15.0), 40)
 
 ## Toughness of an ordinary foe, as multiples of the player's own opening bite (1.0 = one bite kills it).
 static func foe_hp(t: float) -> float:
@@ -45,7 +45,7 @@ static func foe_hp(t: float) -> float:
 
 ## A foe's bite as a fraction of the player's starting health.
 static func foe_bite(t: float) -> float:
-	return minf(0.035 + t / 9000.0, 0.12)
+	return minf(0.026 + t / 9000.0, 0.11)
 
 static func tier_hp(tier: String) -> float:
 	return {"fodder": 1.0, "elite": 7.0, "boss": 45.0}.get(tier, 1.0)
