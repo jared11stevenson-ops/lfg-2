@@ -39,18 +39,50 @@ func test_no_teaching_hint_tells_a_phone_to_press_a_key() -> void:
 	check(not sp.is_empty(), "the speed hint exists")
 	if not sp.is_empty(): all.append(["speed", str(sp[1])])
 	for a in Archetypes.LIST:
+		var shown := {}          # run 45: remember what was shown, or only the first tip of each kind is ever scanned (the second and third were not)
 		for k in 8:
-			var h := Hints.species(str(a["id"]), {}, 1000.0 * float(k + 1))
-			if not h.is_empty(): all.append(["species:" + str(a["id"]), str(h[1])])
+			var h := Hints.species(str(a["id"]), shown, 1000.0 * float(k + 1))
+			if not h.is_empty(): all.append(["species:" + str(a["id"]), str(h[1])]); shown[h[0]] = 1
 	var re := RegEx.new()
-	re.compile("(\\b[Pp]ress [A-Z\\[\\]]|\\([A-Z]\\)|\\b[A-Z] (opens|shows|lists|swaps|signs|studies|then|to)\\b|\\bEnter\\b|\\bEsc\\b|\\bF[0-9]+\\b|[Cc]lick|\\bkey\\b|\\bWASD\\b|\\bmouse\\b|\\[ \\]| \\] )")
+	re.compile("(\\b[Pp]ress [A-Z\\[\\]]|\\([A-Z]\\)|\\b[A-Z] (opens|shows|lists|swaps|signs|studies|then|to)\\b|\\bEnter\\b|\\bEsc\\b|\\bF[0-9]+\\b|[Cc]lick|\\bkey\\b|\\bWASD\\b|\\bmouse\\b|\\[ \\]| \\] |\\b[B-HJ-Z] panel\\b)")
 	check(re.search("J opens your journal") != null and re.search("press ] to speed up") != null and re.search("find a mate (R)") != null, "the scan does catch keyboard wording")
 	var bad := 0
 	for e in all:
 		var t := Touch.say(str(e[1]))
 		if re.search(t) != null:
 			bad += 1; check(false, "%s still says a key on a phone: %s" % [e[0], t.replace("\n", " / ")])
-	check(bad == 0 and all.size() > 100, "%d hint texts scanned, none asks a phone for a keyboard key" % all.size())
+	check(bad == 0 and all.size() > 90, "%d hint texts scanned, none asks a phone for a keyboard key" % all.size())
 	check(Touch.say("press ] to speed up time\n[ slows it again").contains("tap +"), "the speed hint names the + button")
 	Touch.active = false
+
+## Run 45: found by looking at the first-minutes render of a phone: "Starving: hold E on plants or beside a carcass." (the button is EAT). The list scan above only covers the situation, speed and species hints and has no
+## pattern for "hold E" or "Shift". This one reads every text literal in core/hints.gd and core/species_tips.gd (the people hints as well: "Press V for diplomacy", "P shows the race") and checks it after Touch.say. Lines for a gamepad are skipped.
+func test_every_hint_text_in_the_source_says_buttons_not_keys_on_a_phone() -> void:
+	Touch.active = true
+	Settings.lefty = false
+	var re := RegEx.new()
+	re.compile("(\\b[Pp]ress [A-Z0-9\\[\\]]|\\([A-Z]\\)|\\b[A-Z] (opens|shows|lists|swaps|signs|studies|then|to|picks|toggles|closes|dodges)\\b|\\bEnter\\b|\\bEsc\\b|\\bF[0-9]+\\b|[Cc]lick|\\bkeys?\\b|\\bWASD\\b|\\bmouse\\b|\\[ \\]| \\] |\\b[Hh]old [A-Z]\\b|\\bShift\\b|\\bTab\\b|\\b[B-HJ-Z] panel\\b)")
+	check(re.search("Starving: hold E on plants") != null and re.search("Shift dodges") != null and re.search("Press V for diplomacy") != null and re.search("P shows the race") != null, "the scan does catch the four wordings that slipped through")
+	var lit := RegEx.new()
+	lit.compile("\"((?:[^\"\\\\\\n]|\\\\.)*)\"")
+	var n := 0
+	var bad := 0
+	for path in ["res://core/hints.gd", "res://core/species_tips.gd"]:
+		var src := FileAccess.get_file_as_string(path)
+		for line in src.split("\n"):
+			if line.contains("Pad.connected()") or line.strip_edges().begins_with("#"): continue
+			for m in lit.search_all(line):
+				var text: String = m.get_string(1).replace("\\n", "\n")
+				if text.length() < 12 or not text.contains(" "): continue
+				n += 1
+				var t := Touch.say(text)
+				if re.search(t) != null:
+					bad += 1; check(false, "%s still says a key on a phone: %s" % [path, t.replace("\n", " / ")])
+	check(bad == 0 and n > 100, "%d texts in core/hints.gd and core/species_tips.gd scanned, none asks a phone for a keyboard key" % n)
+	check(Touch.say("Starving: hold E on plants or beside a carcass.").contains("hold EAT on plants"), "the starving hint names the EAT button")
+	check(Touch.say("A hunter is near: Shift dodges, but cover and distance save you.").contains("DODGE"), "the danger hint names the DODGE button")
+	check(Touch.say("Another people lives nearby. Press V for diplomacy").contains("DIPLO"), "the neighbour hint names the DIPLO button")
+	check(Touch.say("Rivals can claim it first: P shows the race").contains("FOLK"), "the wonder hint names the FOLK button")
+	Touch.active = false
+	check(Touch.say("Starving: hold E on plants or beside a carcass.").contains("hold E on plants"), "a computer keeps the keyboard wording")
 

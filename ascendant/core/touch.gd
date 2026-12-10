@@ -110,6 +110,14 @@ const SAY := [
 	["V then 6 studies their speech so you can", "DIPLO, then tap Study their speech, so you can"],
 	["V then 7 signs a clean-works accord that halves", "DIPLO, then tap Clean-works accord: it halves"],
 	["press ] to speed up time\n[ slows it again", "tap + to speed up time\n- slows it again"],
+	# run 45: found in a first-minutes render and by tests/test_situation_hints.gd (it reads core/hints.gd): the starving, danger, neighbour and wonder hints still named keys
+	["Starving: hold E on plants", "Starving: hold EAT on plants"],
+	["Shift dodges, but cover and distance", "DODGE helps, but cover and distance"],
+	["Press V for diplomacy", "Tap DIPLO for diplomacy"],
+	["P shows the race", "FOLK shows the race"],
+	["(P panel", "(FOLK panel"],          # five species tips (minnow, pike, mossnail, seahorse, snapper) pointed a phone at "the P panel"
+	["hold E ", "hold EAT "],          # catch-alls for a hold-E hint written later (the longer lines above are applied first, and "hold EAT " does not match "hold E ")
+	["Hold E ", "Hold EAT "],
 ]
 static func say(t: String) -> String:
 	if not active: return t
