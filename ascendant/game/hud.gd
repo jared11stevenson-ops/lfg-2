@@ -107,6 +107,12 @@ func _draw() -> void:
 	_tips.clear()
 	var f := ThemeDB.fallback_font
 	var p := play.player
+	if Touch.active and PhoneHud.on:          # WP3 phone strip (game/phone_hud.gd): vitals, one goal line, one-line toasts; the rest is behind the MENU drawer
+		mate_rect = PhoneHud.draw(self, f)
+		if not play.death_card.is_empty() or play.open_panel_id() != "": mate_rect = Rect2()
+		if not is_instance_valid(p) and play.observer: draw_string(f, Vector2(size.x * 0.5 - 120, 60), "OBSERVING THE WORLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1))
+		_draw_panels(f)
+		return
 	if is_instance_valid(p):
 		_panel(Rect2(14, 14, 300, 128))
 		draw_string(f, Vector2(26, 38), p.sp_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
@@ -282,13 +288,7 @@ func _draw() -> void:
 		for i in lines.size():
 			draw_string(f, cr.position + Vector2(12, 22 + i * 18), UiKit.ellipsize(f, str(lines[i]), UiKit.fs(11), cw - 24.0), HORIZONTAL_ALIGNMENT_LEFT, cw - 20.0, UiKit.fs(11), INK)
 	if play.show_oracle or play.show_people or play.show_diplo or play.show_journal or play.show_blood: _tips.clear()      # the panel covers the HUD: only its own tips count
-	if not play.death_card.is_empty(): _draw_death_card(f)
-	elif play.show_help: _draw_help(f)
-	elif play.show_oracle: _draw_oracle(f)
-	elif play.show_people: _draw_people_panel(f)
-	elif play.show_diplo: _draw_diplo_panel(f)
-	elif play.show_journal: _draw_journal(f)
-	elif play.show_blood: _draw_blood_panel(f)
+	if _draw_panels(f): pass
 	elif play.player_sp >= 0 and not play.backdrop and not Touch.active:
 		draw_string(f, Vector2(size.x - 290, size.y - 18), "B bloodline  J journal  O oracle  F1 help", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
 		draw_string(f, Vector2(size.x - 250, size.y - 36), "P people   V diplomacy", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.8))
@@ -311,6 +311,18 @@ func _draw() -> void:
 
 
 ## On a phone the panel pad (< > UP DOWN 1-5 TAB OK CLOSE) sits along the bottom edge: keep panels clear of it.
+## The death card or the open full-screen panel, if any (shared by the desktop HUD and the phone strip). True when one was drawn.
+func _draw_panels(f: Font) -> bool:
+	if not play.death_card.is_empty(): _draw_death_card(f)
+	elif play.show_help: _draw_help(f)
+	elif play.show_oracle: _draw_oracle(f)
+	elif play.show_people: _draw_people_panel(f)
+	elif play.show_diplo: _draw_diplo_panel(f)
+	elif play.show_journal: _draw_journal(f)
+	elif play.show_blood: _draw_blood_panel(f)
+	else: return false
+	return true
+
 func _fit(r: Rect2) -> Rect2:
 	panel_area = UiKit.phone_fit(r, size)
 	return panel_area

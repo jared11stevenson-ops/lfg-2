@@ -136,9 +136,10 @@ func test_touch_controls_lefty_size_act_and_hall_buttons() -> void:
 	check(r2 > r1 * 1.25, "button size follows the option")
 	Settings.touch_scale = 1.0; tc._layout()
 	var ids: Array = tc.btns.map(func(b): return b["id"])
-	check("act" in ids and "hall" in ids and "map" in ids and "snap" in ids, "ACT, HALL, MAP and SNAP buttons exist")
-	var act: Dictionary = tc.btns.filter(func(b): return b["id"] == "act")[0]
-	check(not tc._visible_btn(act) or not ps.aaa.context().is_empty(), "ACT only shows when there is something to do")
+	# WP3 phone strip: HALL, MAP and SNAP are MENU rows; ACT is the context button (EAT when there is nothing to do here)
+	var rows: Array = tc.menu_rows().map(func(r): return r["id"])
+	check("use" in ids and "menu" in ids and "hall" in rows and "map" in rows and "snap" in rows, "the context button, MENU, and HALL / MAP / SNAP rows exist")
+	check((tc.use_label() == "EAT") == ps.aaa.context().is_empty(), "the context button says ACT's verb only when there is something to do")
 	check(tc.button_center("stick").x == 150.0, "the spotlight can find the stick")
 	ps.show_hall = true
 	check(tc._panel_id() == "hall", "the Hall counts as a panel for the pad")

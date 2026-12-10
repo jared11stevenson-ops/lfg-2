@@ -22,6 +22,7 @@ func test_every_hold_button_is_polled_by_the_game() -> void:
 	var tc := TouchControls.new(); tc.test_view = Vector2(1152, 576); tc._layout()
 	var hold: Array = []
 	for b in tc.btns: if b["kind"] == "hold": hold.append(str(b["id"]))
+	for b in tc.btns: if b["kind"] == "use": hold.append_array(["graze", "gather"])          # WP3 phone strip: the one context button holds EAT and GATHER
 	check(not hold.is_empty(), "there are hold buttons (%s)" % str(hold))
 	for id in hold: check(id in PlayScene.HELD_ACTIONS, "hold button %s is polled every frame" % id)
 	for id in PlayScene.HELD_ACTIONS: check(id in hold, "polled action %s has a hold button" % id)
