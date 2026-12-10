@@ -67,10 +67,10 @@ func test_wave_clock_escalates() -> void:
 	check(AscentRules.spawn_every(0.0) > AscentRules.spawn_every(300.0), "spawns speed up")
 	check(AscentRules.spawn_every(600.0) >= 0.45, "spawn floor")
 	check(AscentRules.max_alive(0.0) < AscentRules.max_alive(400.0), "more foes later")
-	check(AscentRules.max_alive(10000.0) <= 40, "foe cap holds (frame cost)")
+	check(AscentRules.max_alive(10000.0) <= 24, "foe cap holds (frame cost)")
 	check(AscentRules.foe_hp(0.0) < 1.0, "an opening foe dies to one bite")
 	check(AscentRules.foe_hp(540.0) > 5.0, "late foes need mutations")
-	check(AscentRules.foe_bite(600.0) <= 0.11, "foe bite capped")
+	check(AscentRules.foe_bite(600.0) <= 0.1, "foe bite capped")
 
 func test_events_and_shocks() -> void:
 	var kinds := {}

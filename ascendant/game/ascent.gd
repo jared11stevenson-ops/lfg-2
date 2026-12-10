@@ -20,6 +20,18 @@ var tele: Array = []              # pending threats: {p, sp, t (s until it lands
 var threats := 0
 var xp_total := 0
 var calm_t := 0.0
+var _old_age := false
+var raid_pending := 0
+var den: Dictionary = {}                 # safe den from the council (shelter): {p, t}
+var food_mult := 1.0
+var helpers := 0
+var life_mods: Dictionary = {}           # the council's modifiers this life started with (consumed)
+var inherited: Dictionary = {}           # mutations this life began with (from the previous life)
+var last_life: Dictionary = {}           # the last life_ended info
+var lives := 0
+var _woke := true
+var _promoted_this_life := false
+var nemeses_made := 0
 var live_t := 0.0
 var play: Node
 var hud: AscentHud
@@ -66,22 +78,31 @@ func setup(p: Node, arch_id: String) -> Ascent:
 	play = p; arch = arch_id
 	rng.seed = int(p.sim.seed_) * 977 + 13
 	z_index = 60
-	var pl: Critter = p.player
+	_prep_body(p.player)
+	return self
+
+## A run body: tougher than an ordinary life so the first minute is about killing, not dying. Used for the founder and for every heir.
+func _prep_body(pl: Critter) -> void:
 	traits = Mutations.traits_of(pl.ph, pl.genome)
 	base_bite = float(pl.ph["bite"]) * 5.0
-	pl.hp_max = maxf(pl.hp_max, 30.0) * 1.5          # a run character: tougher than an ordinary life so the first minute is about killing, not dying
+	if not pl.has_meta("asc_body"):
+		pl.set_meta("asc_body", true)
+		pl.hp_max = maxf(pl.hp_max, 30.0) * 1.5
 	pl.hp = pl.hp_max
 	base_hp = pl.hp_max
 	pl.age_s = pl.life_s * 0.3
-	return self
 
 func _ready() -> void:
 	var layer := CanvasLayer.new(); layer.layer = 12
 	play.add_child(layer)
 	hud = AscentHud.new(); hud.asc = self
 	layer.add_child(hud)
-	if play.hud != null: play.hud.visible = false          # the sandbox HUD (peoples, seasons, chronicle) is not this mode's: the run draws its own
-	play.toasts.add("ASCENT: survive 10 minutes. Kill, eat, mutate.", "gold", 4.0)
+	if play.hud != null: play.hud.visible = false          # the sandbox HUD (peoples, seasons, chronicle) is not this mode's: the run draws its own (life mode shows it again for the death card)
+	if life_mode:
+		play.toasts.add("A life lasts about five minutes. Hunt, eat, mutate: your heir inherits.", "gold", 5.0)
+		_apply_life_mods()
+	else:
+		play.toasts.add("ASCENT: survive 10 minutes. Kill, eat, mutate.", "gold", 4.0)
 
 func player() -> Critter:
 	return play.player if is_instance_valid(play.player) else null
@@ -110,7 +131,7 @@ func _process(dt: float) -> void:
 	if spawn_t <= 0.0:
 		spawn_t = AscentRules.spawn_every(t)
 		for i in AscentRules.group_size(t):
-			if foes.size() < AscentRules.max_alive(t): _spawn_foe("fodder")
+			if foes.size() < (mini(AscentRules.max_alive(t), 5 + int(t / 25.0)) if life_mode else AscentRules.max_alive(t)): _spawn_foe("fodder")
 	_steer_foes(dt, p)
 	calm_t -= dt
 	if calm_t <= 0.0:
@@ -130,7 +151,22 @@ func _process(dt: float) -> void:
 	if auto_attack: _auto_strike(p)
 	for r in rings: r["t"] = float(r["t"]) - dt
 	rings = rings.filter(func(r): return float(r["t"]) > 0.0)
-	if t >= run_len(): _finish(not life_mode, null, "old age" if life_mode else "triumph")
+	if t >= run_len():
+		if life_mode: _old_age = true; p.die(null)          # old age: the normal death card and heir follow (play._player_died)
+		else: _finish(true, null, "triumph")
+	if raid_pending > 0 and t >= 15.0:
+		for i in raid_pending: _spawn_foe("elite", true)
+		play.banners.add("Raiders come for the heir!", "danger", 3.0)
+		raid_pending = 0
+	if not den.is_empty():
+		den["t"] = float(den["t"]) - dt
+		var dp: Vector2 = den["p"]
+		if p.position.distance_to(dp) < 150.0: p.hp = minf(p.hp + p.hp_max * 0.02 * dt, p.hp_max)
+		for f in foes:
+			var fc: Critter = f["c"]
+			var dd := fc.position - dp
+			if dd.length() < 150.0: fc.position = dp + dd.normalized() * 150.0
+		if float(den["t"]) <= 0.0: den = {}
 	queue_redraw()
 
 func _event(e: Dictionary) -> void:
@@ -220,7 +256,7 @@ func _steer_foes(dt: float, p: Critter) -> void:
 			c.position = p.position + (p.position - c.position).normalized() * 650.0
 
 func _steer_allies(p: Critter) -> void:
-	var want := int(owned.get("pack", 0)) + (1 if evolved.has("chorus") else 0)
+	var want := int(owned.get("pack", 0)) + (1 if evolved.has("chorus") else 0) + helpers
 	if allies.size() < want and foes.size() > 0:
 		var a: Critter = play._make_critter(p.genome.duplicate(), p.bp, p.sp, p.position, 0.35)
 		a.hp_max = base_hp * 0.6; a.hp = a.hp_max; a.ph = a.ph.duplicate(); a.ph["bite"] = float(p.ph["bite"]) * 0.8
@@ -238,7 +274,7 @@ func _steer_allies(p: Critter) -> void:
 		elif a.position.distance_to(p.position) > 140.0: a.state = "wander"; a.wander_to = p.position; a.think_t = 0.5
 
 func _forage(dt: float, p: Critter) -> void:
-	var mult: float = float(AscentRules.SHOCKS[shock]["forage"]) if shock != "" else 1.0
+	var mult: float = (float(AscentRules.SHOCKS[shock]["forage"]) if shock != "" else 1.0) * food_mult
 	forage_t -= dt * mult
 	if forage_t <= 0.0:
 		forage_t = 2.5
@@ -339,9 +375,88 @@ func on_died(c: Critter, killer) -> void:
 	var p := player()
 	if p != null and evolved.has("jaws"): p.hp = minf(p.hp + p.hp_max * 0.04, p.hp_max)
 
-func on_player_died(killer) -> void:
-	if over: return
-	_finish(false, killer)
+## play._player_died calls this first. Stand-alone run: the result card, returns true (play stops there). Life mode: the nemesis is told, life_ended
+## is emitted and false is returned so the normal death card / heir follow.
+func on_player_died(killer) -> bool:
+	if over: return not life_mode
+	if not life_mode:
+		_finish(false, killer); return true
+	var cause := "old age" if _old_age else ("killed" if killer is Critter else "died")
+	if play.nemesis != null and killer is Critter: play.nemesis.on_player_death("killed", killer, {"gen": play.generation})
+	_finish(false, killer, cause)
+	return false
+
+## After play built the death card: each heir row says which mutations it inherits.
+func decorate_death_card() -> void:
+	if play.death_card.is_empty(): return
+	var inh := inherit_from(owned)
+	var names: Array = inh.keys().map(func(k): return Mutations.name_of(k))
+	play.death_card["inherit"] = names
+	if names.is_empty(): return
+	for r in (play.death_card.get("heirs", []) as Array): r["note"] = "%s · inherits %s" % [r["note"], ", ".join(names)]
+
+## Which mutations an heir inherits: the two most-stacked, at half their stacks (rounded up). Pure.
+static func inherit_from(o: Dictionary) -> Dictionary:
+	var ids: Array = o.keys()
+	ids.sort_custom(func(a, b): return int(o[a]) > int(o[b]) or (int(o[a]) == int(o[b]) and str(a) < str(b)))
+	var out := {}
+	for id in ids.slice(0, 2): out[id] = int(ceil(float(o[id]) / 2.0))
+	return out
+
+## play._become calls this when the heir (or a new line's founder) takes over. The between-lives screen (ui/between_lives.gd, another work package) runs first
+## if it exists; the heir wakes when it calls back, or after 60 s at the latest.
+func begin_life(c: Critter) -> void:
+	if not life_mode: return
+	_woke = false
+	var info := last_life.duplicate()
+	info["gen"] = play.generation
+	info["heir_picks"] = inherit_from(owned).keys()
+	info["killer_name"] = str((last_life.get("killer", {}) as Dictionary).get("name", ""))
+	var path := "res://ui/between_lives.gd"
+	if ResourceLoader.exists(path):
+		var cls = load(path)
+		if cls != null and cls.has_method("begin"):
+			get_tree().create_timer(60.0, true).timeout.connect(func(): _wake(c))
+			cls.call("begin", play, info, func(): _wake(c))
+			return
+	_wake(c)
+
+func _wake(c: Critter) -> void:
+	if _woke: return
+	_woke = true
+	if not is_instance_valid(c): return
+	var inh := inherit_from(owned)
+	for f in foes: if is_instance_valid(f["c"]): (f["c"] as Critter).queue_free()
+	for a in allies: if is_instance_valid(a): (a as Critter).queue_free()
+	foes = []; allies = []; orbs = []; spits = []; strikes = []; tele = []; rings = []
+	t = 0.0; xp = 0; level = 1; kills = 0; picks = []; levelups = []; evolved = {}; owned = {}
+	_promoted_this_life = false
+	story_next = 45.0; spawn_t = 2.0; over = false; _old_age = false; _sp_cache.erase("pred")
+	_prep_body(c)
+	inherited = inh
+	for id in inh:
+		for k in int(inh[id]):
+			owned[id] = int(owned.get(id, 0)) + 1
+			_apply_now(id, false)
+	if not inh.is_empty(): play.toasts.add("Inherited: " + ", ".join(inh.keys().map(func(k): return Mutations.name_of(k))), "gold", 4.0)
+	_apply_life_mods()
+
+## The council's next-life effects (sim/council.gd life_modifiers), read and consumed when a life begins: food (forage rate), raiders (elites at 15 s),
+## heir_vigor (health), helpers (kin allies), shelter (a safe den at the start: heals, foes kept out, 90 s).
+func _apply_life_mods() -> void:
+	life_mods = Council.consume_life_modifiers(play.sim) if play.sim != null else {}
+	food_mult = clampf(1.0 + float(life_mods.get("food", 0.0)), 0.2, 3.0)
+	raid_pending = int(life_mods.get("raiders", 0))
+	helpers = int(life_mods.get("helpers", 0))
+	var p := player()
+	if p != null:
+		var v := float(life_mods.get("heir_vigor", 0.0))
+		if v != 0.0: p.hp_max *= clampf(1.0 + v, 0.5, 2.0); p.hp = p.hp_max
+		den = {"p": p.position, "t": 90.0} if int(life_mods.get("shelter", 0)) > 0 else {}
+	if not life_mods.is_empty():
+		var bits: Array = []
+		for k in life_mods: bits.append("%s %s" % [k.replace("_", " "), str(life_mods[k])])
+		play.toasts.add("This life: " + ", ".join(bits), "info", 5.0)
 
 func _finish(won: bool, killer = null, cause := "") -> void:
 	over = true; triumph = won
@@ -363,7 +478,10 @@ func _finish(won: bool, killer = null, cause := "") -> void:
 		var kc: Critter = killer
 		kinfo = {"sp": kc.sp, "name": kc.sp_name, "tier": str(kc.get_meta("asc_tier", "wild")), "critter_id": kc.id}
 	result["cause"] = cause if cause != "" else ("killed" if not kinfo.is_empty() else "died")
-	life_ended.emit({"cause": result["cause"], "killer": kinfo, "picks": picks.duplicate(), "owned": owned.duplicate(), "evolved": evolved.keys(), "score": sc, "xp_total": xp_total, "level": level, "t": t})
+	last_life = {"cause": result["cause"], "killer": kinfo, "picks": picks.duplicate(), "owned": owned.duplicate(), "evolved": evolved.keys(), "score": sc, "xp_total": xp_total, "level": level, "t": t, "kills": kills}
+	lives += 1
+	life_ended.emit(last_life)
+	if life_mode: return
 	get_tree().paused = true
 	Touch.reset()
 	if hud: hud.open_result()
@@ -547,6 +665,12 @@ func _draw() -> void:
 			var bar := Rect2(c.position + Vector2(-w * 0.5, -rr - 16.0), Vector2(w, 7))
 			draw_rect(bar, Color(0, 0, 0, 0.6)); draw_rect(Rect2(bar.position, Vector2(w * clampf(c.hp / c.hp_max, 0.0, 1.0), 7)), Color(1, 0.3, 0.2))
 	var p := player()
+	if p != null:          # find yourself at a glance: a pulsing gold ring on the ground
+		var pr := p.radius() + 8.0 + 3.0 * sin(t * 5.0)
+		draw_arc(p.position, pr, 0, TAU, 40, Color(1.0, 0.9, 0.35, 0.85), 3.0)
+		draw_arc(p.position, pr + 5.0, 0, TAU, 40, Color(0, 0, 0, 0.35), 2.0)
+	if not den.is_empty():
+		draw_arc(den["p"], 150.0, 0, TAU, 48, Color(0.5, 1.0, 0.6, 0.5), 3.0)
 	if p != null and not owned.is_empty():
 		var k := 0
 		for id in owned:
@@ -597,6 +721,13 @@ func _storyteller(dt: float, p: Critter) -> void:
 				var d: Vector2 = (p.position - c.position).normalized()
 				c.heading = d.angle(); c.vel = d * float(p.ph["speed"]) * 2.2          # the pounce: a straight rush you can sidestep or DODGE through
 	tele = tele.filter(func(x): return float(x["t"]) > 0.0)
+	if play.nemesis != null and not _promoted_this_life and p.aggro_to != null and is_instance_valid(p.aggro_to) and p.aggro_to.has_meta("asc_story"):
+		var st: Critter = p.aggro_to
+		var n: Dictionary = play.nemesis.promote(st, "wounded")
+		if not n.is_empty():
+			_promoted_this_life = true; nemeses_made += 1
+			foes = foes.filter(func(f): return f["c"] != st)          # the nemesis layer steers it from now on
+			play.banners.add("%s will remember you" % Nemesis.full_name(n), "danger", 3.5)
 
 func _spawn_foe_sp(tier: String, sp: int, pos: Vector2) -> Critter:
 	var g := _genome_of(sp)
