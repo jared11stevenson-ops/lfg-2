@@ -100,6 +100,7 @@ func _initialize() -> void:
 	await _pause_tap(tc); await wait_s(0.3)
 	step("tap II -> pause menu", paused and main.pause_ui != null)
 	var pm: PauseMenu = main.pause_ui
+	if pm == null: snap("pause_fail"); print("STEPS FAILED: ", fails); quit(); return          # end cleanly: a hung bot killed by a timeout leaves the crash sentinel, and the next run opens on the last-run report
 	await tap_rect(btn_rect(pm.btns, "settings"))
 	step("pause menu: tap Settings", pm.settings_open)
 	var ck: Array = pm._check_pos()

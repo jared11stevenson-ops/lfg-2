@@ -197,17 +197,19 @@ func _finish_title() -> void:
 	if Touch.level > 0: sl.text = "Careful mode %d: the game stopped last time, so it started with less (%s)." % [Touch.level, "no live backdrop" if Touch.level == 1 else "no backdrop, no sound"]
 	sl.visible = Settings.safe_mode or Touch.level > 0; safe_label = sl; layer.add_child(sl)
 
+var gen_frames := 0          # frames the loading screen has been up
+const GEN_MIN_MS := 500
 const GEN_SLICE_USEC := 8000
 const GEN_SLICE_PHONE_USEC := 14000
 func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "origins") -> void:
-	var baked := StoryStart.load_baked(seed_, ticks)          # instant start: a baked Young world (the same world generation would make) skips the loading screen
-	if baked != null:
-		_log("stage: baked world seed=%d arch=%s mode=%s (instant start)" % [seed_, arch, game_mode])
-		call_deferred("_launch", baked, arch, game_mode)
-		return
-	_log("stage: generation start seed=%d arch=%s ticks=%d mode=%s" % [seed_, arch, ticks, game_mode])
-	gen_sim = EcoSim.new(); gen_sim.generate(seed_)
-	gen_target = ticks; gen_arch = arch; gen_mode = game_mode
+	# instant start: a baked Young world (core/story_start.gd: the same world generation would make, loaded in ~10 ms) is handed to the loading screen
+	# already finished, so _process launches it on the next frame instead of after a minute of pre-history
+	gen_sim = StoryStart.load_baked(seed_, ticks)
+	if gen_sim != null: _log("stage: baked world seed=%d arch=%s mode=%s (instant start)" % [seed_, arch, game_mode])
+	else:
+		_log("stage: generation start seed=%d arch=%s ticks=%d mode=%s" % [seed_, arch, ticks, game_mode])
+		gen_sim = EcoSim.new(); gen_sim.generate(seed_)
+	gen_target = ticks; gen_arch = arch; gen_mode = game_mode; gen_frames = 0
 	title.gen_t0 = Time.get_ticks_msec()
 	title.mode = "generating"; title.btns.clear(); title.gen_progress = 0.0; title.gen_lines = ["Seed %d — the first animals stir." % seed_]
 	for c in title.cards: c.visible = false
@@ -237,7 +239,10 @@ func _process(dt: float) -> void:
 			if e["type"] in ["dawn", "civ", "speciation", "extinction", "collapse", "war", "invention"]:
 				title.gen_lines.append("Year %d: %s" % [gen_sim.tick / 4, e["text"]])
 		title.gen_progress = TitleScreen.gen_bar(gen_sim.tick, gen_target)
-		if gen_sim.tick >= gen_target and not gen_sim.stepping:
+		gen_frames += 1
+		# a baked world is ready at once: the loading screen still stays up for a few frames and half a second, so the tap answers before the launch frame
+		# and the finger that pressed Begin has lifted (its release landed on the new touch controls and the next tap went astray: touch_bot_menus 'tap II' failed)
+		if gen_sim.tick >= gen_target and not gen_sim.stepping and gen_frames > 2 and Time.get_ticks_msec() - title.gen_t0 >= GEN_MIN_MS:
 			var s := gen_sim; gen_sim = null
 			_launch(s, gen_arch, gen_mode)
 	if play and not title and not paused and is_instance_valid(play.player) and _can_save():

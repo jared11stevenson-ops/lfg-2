@@ -17,7 +17,7 @@ static func has_baked(seed_: int, ticks: int) -> bool:
 
 ## The baked world for `seed_`, or null (not baked, unreadable, or not at the expected tick).
 static func load_baked(seed_: int, ticks: int) -> EcoSim:
-	if not enabled or not has_baked(seed_, ticks): return null
+	if not enabled or "--no-baked" in OS.get_cmdline_user_args() or not has_baked(seed_, ticks): return null          # --no-baked: tools time the old path
 	var f := FileAccess.open_compressed(path_for(seed_), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null: return null
 	var d = f.get_var(false)
