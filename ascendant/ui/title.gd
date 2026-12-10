@@ -238,6 +238,10 @@ func _press(id: String) -> void:
 			start_new.emit(s, Archetypes.LIST[arch_idx]["id"], DEPTHS[depth_idx][1], Scenario.MODES[mode_idx][0])
 
 ## Settings layout, shared by drawing and clicking: two columns (sliders left, switches right), so it fits a 576 px tall phone view.
+## Run 46: true on a phone. `force_phone` is for tests (a headless run has no touch screen and no --touch flag).
+var force_phone := false
+func _phone() -> bool: return force_phone or Touch.wanted()
+
 func _settings_layout() -> Dictionary:
 	var w := minf(size.x - 80.0, 900.0)
 	var px := size.x * 0.5 - w * 0.5
@@ -269,7 +273,7 @@ func _settings_click(p: Vector2) -> void:
 				3: Settings.high_contrast = not Settings.high_contrast
 				4: Settings.captions = not Settings.captions
 				5: Settings.colorblind = not Settings.colorblind
-				6: Settings.tooltips = not Settings.tooltips
+				6: Settings.hover_row_toggle(_phone())          # "Hover tooltips" on a computer, "Vibration on touch" on a phone
 				7: Settings.safe_mode = not Settings.safe_mode          # full effects: music, weather, the senses view; a crash puts safe mode back (main.gd)
 	Settings.apply(); Settings.save_all()
 
@@ -388,7 +392,7 @@ func _draw_settings(_sz: Vector2) -> void:
 	UiKit.checkbox(self, ck[3], Settings.high_contrast, "High-contrast outlines")
 	UiKit.checkbox(self, ck[4], Settings.captions, "Captions for sound cues")
 	UiKit.checkbox(self, ck[5], Settings.colorblind, "Colour-blind palette (blue / orange)")
-	UiKit.checkbox(self, ck[6], Settings.tooltips, "Hover tooltips")
+	UiKit.checkbox(self, ck[6], Settings.hover_row_on(_phone()), Settings.hover_row_label(_phone()))
 	UiKit.checkbox(self, ck[7], not Settings.safe_mode, "Full effects (music, weather, senses)")
 	var np: Vector2 = (ck[7] as Vector2) + Vector2(32, 44)
 	var notes := ["Uses more battery: best on a strong phone.", "The terrain changes in your next new world.", "If the game closes by itself, safe mode returns."]

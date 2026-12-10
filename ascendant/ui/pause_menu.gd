@@ -90,7 +90,7 @@ func _settings_click(p: Vector2) -> void:
 				1: Settings.captions = not Settings.captions
 				2: Settings.colorblind = not Settings.colorblind
 				3: Settings.reduce_motion = not Settings.reduce_motion
-				4: Settings.tooltips = not Settings.tooltips
+				4: Settings.hover_row_toggle(Touch.active)          # "Hover tooltips" on a computer, "Vibration on touch" on a phone
 				5: Settings.safe_mode = not Settings.safe_mode          # full effects on / off (a crash puts safe mode back)
 	Settings.apply(); Settings.save_all()
 
@@ -118,5 +118,5 @@ func _draw() -> void:
 		UiKit.checkbox(self, ck[1], Settings.captions, "Captions for sound")
 		UiKit.checkbox(self, ck[2], Settings.colorblind, "Colour-blind palette")
 		UiKit.checkbox(self, ck[3], Settings.reduce_motion, "Reduce motion")
-		UiKit.checkbox(self, ck[4], Settings.tooltips, "Hover tooltips")
+		UiKit.checkbox(self, ck[4], Settings.hover_row_on(Touch.active), Settings.hover_row_label(Touch.active))
 		UiKit.checkbox(self, ck[5], not Settings.safe_mode, "Full effects (music, senses)")
