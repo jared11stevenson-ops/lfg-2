@@ -231,9 +231,11 @@ func life_session(sp: String, idx: int, shots: String) -> Dictionary:
 	_ev(stick_o, true, stick_f)
 	var total := 0.0
 	var secs := float(args.get("secs", "600"))
+	var idle_after := float(args.get("idle", "0"))
 	var headless := DisplayServer.get_name() == "headless"
 	var shot_first := false; var shot_death := false; var shot_card := false
 	var dead_t := 0.0
+	var bl_tick0 := -1; var bl_t0 := 0; var bl_stages: Array = []; var shot_bl := {}; var bl_last_tap := -9.0; var bl_log: Array = []; var wake_shot_t := -1.0
 	_last_us = Time.get_ticks_usec()
 	var orbit := 1.0
 	while total < secs:
@@ -244,6 +246,32 @@ func life_session(sp: String, idx: int, shots: String) -> Dictionary:
 		if not paused:
 			all_us.append(fus)
 			if asc.alive_foes() >= 15: frame_us.append(fus)
+		var bll := play.get_node_or_null("BetweenLivesLayer")
+		var bl: Node = bll.get_child(0) if bll != null and bll.get_child_count() > 0 else null
+		if bl != null and not bool(bl.get("finished")):
+			total -= 0.05 if headless else fus / 1.0e6          # the sleep between lives is not life time
+			if bl_tick0 < 0: bl_tick0 = play.sim.tick; bl_t0 = Time.get_ticks_msec(); bl_stages = []
+			var stg := str(bl.stage)
+			if bl_stages.is_empty() or bl_stages.back() != stg: bl_stages.append(stg)
+			if shots != "" and not shot_bl.has(stg) and (bl._stage_t > (1.2 if stg != "awaken" else 6.0)) and (stg != "block" or bl.ticks_done * 2 >= bl.ticks_total):
+				shot_bl[stg] = true; await _shot(shots + "_bl_%s.png" % stg)
+			if stg == "card" and is_instance_valid(bl._cards) and bl._cards.is_open() and bl._stage_t > 1.5 and bl._stage_t - bl_last_tap > 1.0:
+				bl_last_tap = bl._stage_t
+				var L: Dictionary = bl._cards.layout(bl._cards.card())
+				await tap((bl._cards as Control).global_position + (L["tiles"][0] as Rect2).get_center())
+			elif stg in ["summary", "after_card"] and bl._stage_t > 2.0 and bl._stage_t - bl_last_tap > 1.0:
+				bl_last_tap = bl._stage_t; await tap(play.get_viewport().get_visible_rect().size * Vector2(0.5, 0.45))
+			elif stg == "awaken" and bl._stage_t > 7.0 and bl._stage_t - bl_last_tap > 1.0:
+				bl_last_tap = bl._stage_t; await tap(play.get_viewport().get_visible_rect().size * Vector2(0.5, 0.45))
+			continue
+		if bl_tick0 >= 0:
+			var civ := Doctrine.players_civ(play.sim, int(play.player_sp))
+			bl_log.append({"ticks": play.sim.tick - bl_tick0, "secs": snappedf((Time.get_ticks_msec() - bl_t0) / 1000.0, 0.1), "stages": bl_stages, "people": not civ.is_empty(), "gen": play.generation})
+			print("BL %s" % JSON.stringify(bl_log.back()))
+			bl_tick0 = -1; bl_last_tap = -9.0
+			if shots != "" and not shot_bl.has("wake"): shot_bl["wake"] = true; wake_shot_t = asc.t
+		if shots != "" and shot_bl.has("wake") and wake_shot_t >= 0.0 and asc.t > wake_shot_t + 3.0:
+			wake_shot_t = -1.0; await _shot(shots + "_wake.png")
 		if not play.death_card.is_empty():
 			dead_t += 0.05 if headless else fus / 1.0e6
 			if shots != "" and not shot_death and dead_t > 1.0: shot_death = true; await _shot(shots + "_death.png")
@@ -261,6 +289,8 @@ func life_session(sp: String, idx: int, shots: String) -> Dictionary:
 		if not is_instance_valid(play.player) or asc.over: continue
 		if shots != "" and not shot_first and (not asc.tele.is_empty() or asc.t > 70.0) and asc.t > 30.0: shot_first = true; _shot(shots + "_first.png")
 		var p: Critter = play.player
+		if idle_after > 0.0 and asc.t > idle_after:          # (idle=N: stop playing after N s of a life, so a rendered walkthrough reaches a death by predators quickly)
+			_drag(stick_o, stick_f); continue
 		var away := Vector2.ZERO; var near := 0; var closest := 1e9
 		var threats: Array = asc.foes.duplicate()
 		if play.nemesis != null: for b in play.nemesis.bodies.values(): if is_instance_valid(b): threats.append({"c": b, "tier": "elite"})
@@ -290,7 +320,8 @@ func life_session(sp: String, idx: int, shots: String) -> Dictionary:
 	print("DEBUG end: asc.t=%.1f over=%s player=%s death_card=%s lives=%d" % [asc.t, asc.over, is_instance_valid(play.player), not play.death_card.is_empty(), lives.size()])
 	var nem := play.nemesis.reg.active().size() if play.nemesis != null else -1
 	var out := {"species": sp, "lives": lives.map(func(l): return {"t": snappedf(float(l["t"]), 1.0), "cause": l["cause"], "killer": str((l["killer"] as Dictionary).get("name", "")), "level": l["level"], "kills": l["kills"], "first_card": l["first_card"], "evolved": l["evolved"], "picks": (l["picks"] as Array).map(func(pk): return pk[1])}),
-		"gen": play.generation, "nemeses_active": nem, "nemeses_from_storyteller": asc.nemeses_made}
+		"gen": play.generation, "nemeses_active": nem, "nemeses_from_storyteller": asc.nemeses_made, "between": bl_log,
+		"world_tick": play.sim.tick, "people": not Doctrine.players_civ(play.sim, int(play.player_sp)).is_empty()}
 	# back to the title for the next session
 	main._show_title()
 	return out

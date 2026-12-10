@@ -12,6 +12,8 @@ signal level_up(level: int, t: float)
 signal threat_telegraphed(info: Dictionary)   # storyteller: {sp, name, dir (Vector2), lands_in (s)}
 ## true: this run is one LIFE of the normal game (old age ends it at LIFE_LEN, no boss clock); false: the stand-alone 10-minute Ascent mode.
 var life_mode := false
+const LIFE_DMG_EARLY := 0.3
+const LIFE_DMG_LATE := 0.75
 const LIFE_LEN := 300.0
 func run_len() -> float: return LIFE_LEN if life_mode else AscentRules.RUN_LEN
 ## Storyteller: a telegraphed threat from the species' real predators every 40-90 s (first at ~30 s).
@@ -87,10 +89,15 @@ func _prep_body(pl: Critter) -> void:
 	base_bite = float(pl.ph["bite"]) * 5.0
 	if not pl.has_meta("asc_body"):
 		pl.set_meta("asc_body", true)
-		pl.hp_max = maxf(pl.hp_max, 30.0) * (2.0 if life_mode else 1.5)
+		pl.hp_max = maxf(pl.hp_max, 45.0 if life_mode else 30.0) * (2.0 if life_mode else 1.5)          # (a young heir is small: the floor keeps it a fighter)
 	pl.hp = pl.hp_max
 	base_hp = pl.hp_max
 	pl.age_s = pl.life_s * 0.3
+
+## Life mode: the share of incoming damage the player's animal takes (critter.take_hit reads the meta). A young life is forgiving, an old one is not:
+## the target is a median life of 3-5 minutes in the bot (docs/overhaul/proto_ascent.md).
+static func life_dmg_mult(t_: float) -> float:
+	return lerpf(LIFE_DMG_EARLY, LIFE_DMG_LATE, clampf(t_ / 270.0, 0.0, 1.0))
 
 func _ready() -> void:
 	var layer := CanvasLayer.new(); layer.layer = 12
@@ -117,6 +124,7 @@ func _process(dt: float) -> void:
 	if p == null: return
 	var t0 := t
 	t += dt
+	if life_mode: p.set_meta("dmg_mult", life_dmg_mult(t))
 	shock = AscentRules.shock_at(t)
 	p.age_s = p.life_s * 0.3                         # the run never ages you out
 	p.energy = maxf(p.energy, 0.62)                  # hunger is not this mode's pressure (forage heals instead)
@@ -426,17 +434,31 @@ func begin_life(c: Critter) -> void:
 	if not life_mode: return
 	_woke = false
 	var info := last_life.duplicate()
-	info["gen"] = play.generation
+	info["gen"] = maxi(int(play.generation) - 1, 1)          # the generation that just ended (the heir is play.generation)
+	info["heir_gen"] = play.generation
 	info["heir_picks"] = inherit_from(owned).keys()
 	info["killer_name"] = str((last_life.get("killer", {}) as Dictionary).get("name", ""))
 	var path := "res://ui/between_lives.gd"
 	if ResourceLoader.exists(path) and is_inside_tree():          # (a scene that is not in a live tree, e.g. a unit test, wakes the heir at once)
 		var cls = load(path)
 		if cls != null and cls.has_method("begin"):
-			get_tree().create_timer(60.0, true).timeout.connect(func(): _wake(c))
-			cls.call("begin", play, info, func(): _wake(c))
+			var bl = cls.call("begin", play, info, func(): _wake(c))
+			_bl_fallback(bl, c, 60.0)
 			return
 	_wake(c)
+
+## The between-lives sequence must never soft-lock a life: after `secs` the heir wakes anyway. A council card the player is still reading gets
+## up to two more 30 s grace periods; anything else still running is closed (its pause and hidden layers are restored by abort()).
+func _bl_fallback(bl, c: Critter, secs: float, grace: int = 2) -> void:
+	if not is_inside_tree(): return
+	get_tree().create_timer(secs, true).timeout.connect(func():
+		if _woke: return
+		if is_instance_valid(bl) and not bool(bl.get("finished")):
+			if str(bl.get("stage")) == "card" and grace > 0: _bl_fallback(bl, c, 30.0, grace - 1); return
+			var lay = bl.get_parent()
+			if bl.has_method("abort"): bl.abort()
+			if is_instance_valid(lay) and lay is CanvasLayer: lay.queue_free()
+		_wake(c))
 
 func _wake(c: Critter) -> void:
 	if _woke: return
@@ -469,7 +491,7 @@ func _apply_life_mods() -> void:
 	if p != null:
 		var v := float(life_mods.get("heir_vigor", 0.0))
 		if v != 0.0: p.hp_max *= clampf(1.0 + v, 0.5, 2.0); p.hp = p.hp_max
-		den = {"p": p.position, "t": 90.0 if int(life_mods.get("shelter", 0)) > 0 else (30.0 if lives > 0 else 0.0)} if int(life_mods.get("shelter", 0)) > 0 or lives > 0 else {}          # every heir wakes in a 30 s den (no spawn-kill by a waiting nemesis); a council shelter makes it 90 s
+		den = {"p": p.position, "t": 90.0 if int(life_mods.get("shelter", 0)) > 0 else (45.0 if lives > 0 else 0.0)} if int(life_mods.get("shelter", 0)) > 0 or lives > 0 else {}          # every heir wakes in a 30 s den (no spawn-kill by a waiting nemesis); a council shelter makes it 90 s
 	if not life_mods.is_empty():
 		var bits: Array = []
 		for k in life_mods: bits.append("%s %s" % [k.replace("_", " "), str(life_mods[k])])

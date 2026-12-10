@@ -499,8 +499,9 @@ func _danger_now() -> float:
 	if not is_instance_valid(player): return 0.0
 	var best := 0.0
 	for c in critters:
+		if not is_instance_valid(c): continue          # (a freed body can sit in the list for a frame, e.g. the foes cleared when an heir wakes)
 		var o: Critter = c
-		if not is_instance_valid(o) or o == player or o.sp == player.sp or o.carniv < 0.5 or o.mass < player.mass * 0.6: continue
+		if o == player or o.sp == player.sp or o.carniv < 0.5 or o.mass < player.mass * 0.6: continue
 		var d := player.position.distance_to(o.position)
 		if d < 360.0: best = maxf(best, 1.0 - d / 360.0)
 	return best

@@ -22,7 +22,7 @@ func _process(dt: float) -> void:
 	t += dt; open_t += dt
 	if mode == "cards" and asc != null and asc.cards.is_empty(): mode = "run"
 	if asc != null and asc.life_mode and asc.play.hud != null:          # life mode: the normal HUD comes back only for the death card (heirs, nemesis line)
-		var dying: bool = not asc.play.death_card.is_empty()
+		var dying: bool = not asc.play.death_card.is_empty() or asc.play.open_panel_id() != ""          # (and for a panel opened from the MENU drawer)
 		if asc.play.hud.visible != dying: asc.play.hud.visible = dying
 		visible = not dying
 	queue_redraw()
@@ -30,7 +30,15 @@ func _process(dt: float) -> void:
 # ---------------------------------------------------------------- layout (shared by drawing, tapping and the bot)
 func auto_rect() -> Rect2:
 	var m := Touch.safe_insets(_vs())
-	return Rect2(16.0 + m.x, 64.0 + m.y, 112, 56)
+	return Rect2(16.0 + m.x + menu_pad().x, 64.0 + m.y, 112, 56)
+
+## A life (the normal game) keeps the phone HUD's MENU button (game/touch_controls.gd, top right; top left when left-handed) instead of the run's own
+## pause button: the bars keep clear of it. x = room on the left, y = room on the right.
+func menu_pad() -> Vector2:
+	if asc == null or not asc.life_mode: return Vector2.ZERO
+	return Vector2(84.0, 0.0) if Settings.lefty else Vector2(0.0, 84.0)
+
+func pause_shown() -> bool: return asc == null or not asc.life_mode
 
 func pause_rect() -> Rect2:
 	var m := Touch.safe_insets(_vs())
@@ -72,7 +80,7 @@ func _input(ev: InputEvent) -> void:
 			elif result_btn("title").grow(8).has_point(p): asc.to_title()
 		_:
 			if not visible: return
-			if pause_rect().grow(6).has_point(p):
+			if pause_shown() and pause_rect().grow(6).has_point(p):
 				get_viewport().set_input_as_handled()
 				var e := InputEventKey.new(); e.keycode = KEY_ESCAPE; e.pressed = true
 				Input.parse_input_event(e)          # the same path as the old on-screen pause button
@@ -95,14 +103,15 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, s), AscentRules.SHOCKS[asc.shock]["tint"])
 	# XP bar across the top
 	var need := Mutations.xp_to_next(asc.level)
-	var xr := Rect2(m.x + 8.0, m.y + 6.0, s.x - m.x - m.z - 16.0, 16)
+	var mp := menu_pad()
+	var xr := Rect2(m.x + 8.0 + mp.x, m.y + 6.0, s.x - m.x - m.z - 16.0 - mp.x - mp.y, 16)
 	draw_rect(xr, Color(0, 0, 0, 0.55))
 	draw_rect(Rect2(xr.position, Vector2(xr.size.x * clampf(float(asc.xp) / float(need), 0.0, 1.0), xr.size.y)), Color(0.45, 0.9, 1.0))
 	draw_rect(xr, Color(1, 1, 1, 0.5), false, 1.5)
 	_txt("Lv %d" % asc.level, Vector2(xr.position.x + 6, xr.position.y + 14), 14, Color.WHITE)
 	# health
 	var pl := asc.player()
-	var hr := Rect2(m.x + 16.0, m.y + 30.0, 260, 22)
+	var hr := Rect2(m.x + 16.0 + mp.x, m.y + 30.0, 260, 22)
 	draw_rect(hr, Color(0, 0, 0, 0.55))
 	if pl != null:
 		var fr := clampf(pl.hp / pl.hp_max, 0.0, 1.0)
@@ -114,8 +123,9 @@ func _draw() -> void:
 	var left := maxf(asc.run_len() - asc.t, 0.0)
 	_txt(("Gen %d  ·  " % asc.play.generation if asc.life_mode else "") + "%d:%02d" % [int(left) / 60, int(left) % 60], Vector2(0, m.y + 56.0), 30 if asc.life_mode else 34, Color(1, 0.95, 0.8), s.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var pz := pause_rect()
-	draw_rect(pz, Color(0.3, 0.3, 0.35, 0.55)); draw_rect(pz, Color(1, 1, 1, 0.7), false, 2.0)
-	draw_rect(Rect2(pz.position + Vector2(18, 14), Vector2(7, 28)), Color.WHITE); draw_rect(Rect2(pz.position + Vector2(31, 14), Vector2(7, 28)), Color.WHITE)
+	if pause_shown():
+		draw_rect(pz, Color(0.3, 0.3, 0.35, 0.55)); draw_rect(pz, Color(1, 1, 1, 0.7), false, 2.0)
+		draw_rect(Rect2(pz.position + Vector2(18, 14), Vector2(7, 28)), Color.WHITE); draw_rect(Rect2(pz.position + Vector2(31, 14), Vector2(7, 28)), Color.WHITE)
 	_txt("Kills %d" % asc.kills, Vector2(s.x - m.z - 290.0, m.y + 48.0), 20, Color(1, 0.9, 0.7), 200, HORIZONTAL_ALIGNMENT_RIGHT)
 	if asc.shock != "": _txt(str(AscentRules.SHOCKS[asc.shock]["name"]), Vector2(0, m.y + 82.0), 18, Color(0.85, 0.95, 1.0), s.x, HORIZONTAL_ALIGNMENT_CENTER)
 	# AUTO toggle
