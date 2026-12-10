@@ -214,7 +214,7 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 		"drought":
 			text = "%s %s The %s lands are parched and the young go hungry %s." % [_pick({"flier": "From the high roosts the fields look brown to the horizon.", "burrower": "The galleries are dry; the worms have gone down out of reach.", "swimmer": "The shallows shrink back from the reed-beds, warm and thin.", "walker": "The grazing is gone to dust."}, lz), "" if lz["blind"] else "", lz["kind"], BODY_WORD[lz["body"]]]
 			text = text.replace("  ", " ")
-			ch.append({"label": "Ration the stores", "fx": {"unrest": 0.12, "pop": -0.03}, "why": "Everyone eats less. Grumbling, but few die."})
+			ch.append({"label": "Ration the stores", "fx": {"unrest": 0.12, "pop": -0.03, "life": {"food": -0.2}}, "why": "Everyone eats less. Grumbling, but few die."})
 			ch.append(_pick({"flier": {"label": "Send flights to far water", "fx": {"wealth": -minf(12.0, W), "later": [{"in": 15, "fx": {"pop": 0.05}, "text": "the flights come back heavy with seed from far valleys"}]}, "why": "Wings carry what feet cannot."},
 				"burrower": {"label": "Dig for the deep water", "fx": {"wealth": -minf(15.0, W), "later": [{"in": 20, "fx": {"pop": 0.06, "unrest": -0.05}, "text": "the deep wells fill: the galleries drink"}]}, "why": "Below the dust the ground is still wet."},
 				"swimmer": {"label": "Follow the cold current out", "fx": {"pop": -0.02, "later": [{"in": 15, "fx": {"pop": 0.05, "xp": 0.03 * span}, "text": "the shoals return fat from the cold current, with tales of new waters"}]}, "why": "Some are lost on the way; the rest feed well."},
@@ -223,13 +223,13 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 				var weak: Dictionary = cs[0]
 				for c in cs: if float(c["pop"]) < float(weak["pop"]): weak = c
 				needs.append(weak["id"])
-				ch.append({"label": "Take grain from %s" % _pname(weak), "fx": {"wealth": 10.0, "pop": 0.02, "rel": {weak["id"]: -0.5}}, "why": "They have stores. They will not forget."})
+				ch.append({"label": "Take grain from %s" % _pname(weak), "fx": {"wealth": 10.0, "pop": 0.02, "rel": {weak["id"]: -0.5}, "life": {"raiders": 1}}, "why": "They have stores. They will not forget."})
 			ride = 0
 		"plague":
 			text = "A sickness moves through the %s. %s" % [lz["kind"], _pick({"chirp": "The echoes in the roosts come back thin and coughing.", "scent": "The sick smell of it is everywhere; the trails are fouled.", "tremor": "Fewer feet drum on the gallery floors each night.", "glow": "Lights gutter out one by one across the colony.", "song": "The evening chorus has holes in it.", "sign": "The sick sit apart, hands still."}, lz)]
-			ch.append({"label": "Close the borders", "fx": {"wealth": -minf(10.0, W), "unrest": 0.1, "pop": -0.02}, "why": "Trade stops. The sickness stops with it."})
+			ch.append({"label": "Close the borders", "fx": {"wealth": -minf(10.0, W), "unrest": 0.1, "pop": -0.02, "life": {"heir_vigor": -0.05}}, "why": "Trade stops. The sickness stops with it."})
 			ch.append({"label": "Raise the healers", "fx": {"wealth": -minf(18.0, W), "meme": "healer_lines", "later": [{"in": 20, "fx": {"pop": 0.03}, "text": "the healers' lines keep the sick alive"}]}, "why": "A craft of healing, kept in families."})
-			ch.append({"label": "Scatter the nests", "fx": {"pop": -0.06, "unrest": -0.05, "later": [{"in": 30, "fx": {"pop": 0.05}, "text": "the scattered nests regather, cleaner"}]}, "why": "Lose many now, recover later."})
+			ch.append({"label": "Scatter the nests", "fx": {"pop": -0.06, "unrest": -0.05, "life": {"heir_vigor": -0.12}, "later": [{"in": 30, "fx": {"pop": 0.05}, "text": "the scattered nests regather, cleaner"}]}, "why": "Lose many now, recover later."})
 			ride = 0
 		"ultimatum":
 			var foe := _worst(civ, cs)
@@ -239,7 +239,7 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 			var demand: float = minf(roundf(10.0 + 0.25 * W), W)
 			text = "Envoys of %s (%s, %s toward you) stand at the border: pay %d in tribute, or answer for it. %s" % [_pname(foe), _kind_of(sim, foe), mood(fr), int(demand), GATHER[lz["sense"]]]
 			ch.append({"label": "Pay the tribute", "fx": {"wealth": -demand, "rel": {foe["id"]: 0.4}, "unrest": 0.06}, "why": "Peace, at a price your own people resent."})
-			ch.append({"label": "Defy them", "fx": {"rel": {foe["id"]: -0.3}, "unrest": -0.08, "follow": {"type": "reckoning", "in": 25, "foe": foe["id"]}}, "why": "Pride at home. They will come."})
+			ch.append({"label": "Defy them", "fx": {"rel": {foe["id"]: -0.3}, "unrest": -0.08, "life": {"raiders": 2}, "follow": {"type": "reckoning", "in": 25, "foe": foe["id"]}}, "why": "Pride at home. They will come."})
 			ch.append(_pick({"chirp": {"label": "Listen at their walls", "fx": {"xp": 0.05 * span, "rel": {foe["id"]: -0.15}}, "why": "Echo-spies learn what they know."},
 				"scent": {"label": "Mark the border with warning scent", "fx": {"wealth": -minf(4.0, W), "rel": {foe["id"]: 0.1}, "unrest": -0.03}, "why": "A threat they can smell, not a war."},
 				"flier": {"label": "Fly over their councils", "fx": {"xp": 0.04 * span, "rel": {foe["id"]: -0.1}}, "why": "See their numbers from above."},
@@ -252,7 +252,7 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 			var foe2: Dictionary = sim.civs[f2]
 			needs.append(f2)
 			text = "%s have come, as they said they would. Their bands are in your %s." % [_pname(foe2), _pick({"flier": "roost-trees", "burrower": "outer galleries", "swimmer": "reed-beds", "walker": "outer fields"}, lz)]
-			ch.append({"label": "Stand and fight", "fx": {"pop": -0.05, "unrest": -0.1, "rel": {f2: -0.2}}, "why": "Blood for blood; pride holds."})
+			ch.append({"label": "Stand and fight", "fx": {"pop": -0.05, "unrest": -0.1, "rel": {f2: -0.2}, "life": {"raiders": 3}}, "why": "Blood for blood; pride holds."})
 			ch.append({"label": "Pay now, double", "fx": {"wealth": -minf(roundf(20.0 + 0.3 * W), W), "rel": {f2: 0.5}}, "why": "Late tribute costs more."})
 			ride = 0
 		"heretics":
@@ -324,7 +324,7 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 			ride = 0
 		"bounty":
 			text = "A year of plenty %s: stores full, treasury at %d. %s" % [BODY_WORD[lz["body"]], int(W), GATHER[lz["sense"]]]
-			ch.append({"label": "A great feast", "fx": {"wealth": -minf(15.0, W), "unrest": -0.15, "pop": 0.03}, "why": "Joy, and many young next spring."})
+			ch.append({"label": "A great feast", "fx": {"wealth": -minf(15.0, W), "unrest": -0.15, "pop": 0.03, "life": {"food": 0.25}}, "why": "Joy, and many young next spring."})
 			ch.append({"label": "Store it", "fx": {"later": [{"in": 30, "fx": {"wealth": 18.0}, "text": "the stored plenty is sold in a lean year"}]}, "why": "Patience pays later."})
 			if not cs.is_empty():
 				var g2: Dictionary = cs[0]
@@ -333,7 +333,7 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 			ride = 1
 		"refugees":
 			text = "A fallen people's survivors reach your %s. They are hungry, and they bring their crafts." % _pick({"flier": "roost-cliffs", "burrower": "gallery mouths", "swimmer": "reef edge", "walker": "border"}, lz)
-			ch.append({"label": "Take them in", "fx": {"pop": 0.05, "unrest": 0.1}, "why": "More hands, more mouths, more tension."})
+			ch.append({"label": "Take them in", "fx": {"pop": 0.05, "unrest": 0.1, "life": {"helpers": 2}}, "why": "More hands, more mouths, more tension."})
 			ch.append({"label": "Take only the crafters", "fx": {"xp": 0.05 * span, "wealth": -minf(6.0, W)}, "why": "Their knowledge, not their hunger."})
 			ch.append({"label": "Turn them away", "fx": {"unrest": -0.03}, "why": "Nothing gained, nothing risked."})
 			ride = 2
@@ -350,7 +350,7 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 		"fouling":
 			text = "The works foul the %s: %s" % [_pick({"flier": "air above the roosts", "burrower": "deep galleries", "swimmer": "water itself", "walker": "fields"}, lz), "the young sicken and the plants wilt."]
 			ch.append({"label": "Clean works", "fx": {"wealth": -minf(20.0, W), "later": [{"in": 25, "fx": {"pop": 0.04}, "text": "the cleaned lands recover"}]}, "why": "Filters and flues."})
-			ch.append({"label": "Burn on", "fx": {"wealth": 12.0, "pop": -0.03, "unrest": 0.06}, "why": "Profit now, sickness now."})
+			ch.append({"label": "Burn on", "fx": {"wealth": 12.0, "pop": -0.03, "unrest": 0.06, "life": {"food": -0.15, "heir_vigor": -0.05}}, "why": "Profit now, sickness now."})
 			ride = 0
 		"omen":
 			text = "%s The seers argue what it means." % _pick({"flier": "A comet crosses the roost-sky; every wing goes still.", "burrower": "The ground shudders all night, a long low tremor from the deep.", "swimmer": "The tide comes in wrong, cold and bright with glowing things.", "walker": "The moon rises red three nights running.", "blind": "The ground hums with a note nobody has felt before."}, lz) if not lz["blind"] or lz["body"] == "burrower" else "The ground hums with a note nobody has felt before. The seers argue what it means."
@@ -362,8 +362,8 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 			if foe3.is_empty(): return {}
 			needs.append(foe3["id"])
 			text = "Blood at the border with %s (%s, %s toward you). Your %s want an answer." % [_pname(foe3), _kind_of(sim, foe3), mood(Diplomacy.relation(civ, foe3)), {"flier": "flights", "burrower": "diggers", "swimmer": "shoals", "walker": "bands"}[lz["body"]]]
-			ch.append({"label": "Strike back", "fx": {"rel": {foe3["id"]: -0.35}, "unrest": -0.06, "wealth": 6.0}, "why": "Their stores are yours."})
-			ch.append({"label": "Build the walls", "fx": {"wealth": -minf(10.0, W), "unrest": -0.03}, "why": "Safer, poorer."})
+			ch.append({"label": "Strike back", "fx": {"rel": {foe3["id"]: -0.35}, "unrest": -0.06, "wealth": 6.0, "life": {"raiders": 1}}, "why": "Their stores are yours."})
+			ch.append({"label": "Build the walls", "fx": {"wealth": -minf(10.0, W), "unrest": -0.03, "life": {"shelter": 1}}, "why": "Safer, poorer."})
 			ch.append({"label": "Parley", "fx": {"wealth": -minf(5.0, W), "rel": {foe3["id"]: 0.25}}, "why": "Talk costs less than war."})
 			ride = 1
 		"ally_call":
@@ -478,6 +478,11 @@ static func resolve(sim: EcoSim, civ: Dictionary, fx: Dictionary, commit: bool) 
 			if not civ.has("pacts"): civ["pacts"] = {}
 			if not o3.has("pacts"): o3["pacts"] = {}
 			civ["pacts"][pid] = sim.tick; o3["pacts"][civ["id"]] = sim.tick
+	if fx.has("life"):
+		out["life"] = (fx["life"] as Dictionary).duplicate()
+		if commit:
+			var lm: Dictionary = life_modifiers_of(civ)
+			for k in fx["life"]: lm[k] = float(lm.get(k, 0.0)) + float(fx["life"][k])
 	if fx.has("later"):
 		out["later"] = fx["later"]
 		if commit:
@@ -518,7 +523,14 @@ static func chips(sim: EcoSim, pv: Dictionary) -> Array:
 		var lc := resolve_chip_hint(l["fx"])
 		out.append(["later", "in %d: %s" % [int(l["in"]), lc], 0])
 	if pv.has("follow"): out.append(["follow", "they will answer", 0])
+	for k in pv.get("life", {}):
+		var lv: float = float(pv["life"][k])
+		var good: bool = (lv > 0.0) != (k == "raiders")
+		var shown: float = lv * 100.0 if k in ["food", "heir_vigor"] else lv
+		out.append(["life", "next life: " + (str(LIFE_WORDS.get(k, k + " %+.2f")) % shown), 1 if good else -1])
 	return out
+
+const LIFE_WORDS := {"food": "food %+.0f%%", "raiders": "%+.0f raiders", "heir_vigor": "heir vigour %+.0f%%", "helpers": "%+.0f kin helpers", "shelter": "%+.0f safe den"}
 
 static func resolve_chip_hint(fx: Dictionary) -> String:
 	var parts: Array = []
@@ -562,3 +574,43 @@ static func _run_pending(sim: EcoSim, civ: Dictionary, st: Dictionary) -> void:
 static func chronicle(civ: Dictionary, n: int = 3) -> Array:
 	var lg: Array = state(civ)["log"]
 	return lg.slice(maxi(lg.size() - n, 0))
+
+
+# ------------------------------------------------------------------ BLOODLINE: the between-lives entry points
+## Modifiers the NEXT LIFE reads (the life loop consumes them when the heir starts): food (fraction, e.g. -0.2 = 20% scarcer forage), raiders (extra hostile
+## bands sent at the heir), heir_vigor (fraction of the heir's health/energy), helpers (friendly kin that follow the heir), shelter (safe dens near the start).
+static func life_modifiers_of(civ: Dictionary) -> Dictionary:
+	var st := state(civ)
+	if not st.has("life"): st["life"] = {}
+	return st["life"]
+
+## What the next life will feel (a copy; {} when nothing is pending or the player has no people).
+static func life_modifiers(sim: EcoSim) -> Dictionary:
+	var civ := people(sim)
+	return {} if civ.is_empty() else life_modifiers_of(civ).duplicate()
+
+## The life loop calls this when the heir begins: returns the modifiers and clears them (each card's next-life effect is felt by exactly one life).
+static func consume_life_modifiers(sim: EcoSim) -> Dictionary:
+	var civ := people(sim)
+	if civ.is_empty(): return {}
+	var lm := life_modifiers_of(civ).duplicate()
+	state(civ)["life"] = {}
+	return lm
+
+## Between lives: deal one card now (cooldowns respected, the gap between cards ignored: a death is a natural pause). {} if nothing calls for one.
+static func deal_between_lives(sim: EcoSim) -> Dictionary:
+	var civ := people(sim)
+	if civ.is_empty(): return {}
+	var st := state(civ)
+	if not (st["cur"] as Dictionary).is_empty(): return st["cur"]
+	st["next_ok"] = 0
+	var c := deal(sim, civ)
+	if not c.is_empty(): st["cur"] = c
+	return c
+
+## Apply choice i of the dealt card (or ride it: i = -1). Returns the applied effects, which equal Council.preview of that choice made just before.
+static func apply(sim: EcoSim, card: Dictionary, i: int) -> Dictionary:
+	var civ := people(sim)
+	if civ.is_empty() or card.is_empty(): return {}
+	state(civ)["cur"] = card
+	return choose(sim, civ, int(card["ride"]) if i < 0 else i, "rode" if i < 0 else "chose")

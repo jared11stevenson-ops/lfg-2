@@ -182,3 +182,32 @@ func test_off_by_default() -> void:
 	sim.planet_flags.erase("council")
 	Council.step(sim)
 	check(not a.has("council") or Council.state(a)["cur"].is_empty(), "no council runs unless the play scene turns it on")
+
+func test_between_lives_entry_points_and_next_life_modifiers() -> void:
+	var sim := EcoSim.new(); sim.generate(18)
+	var ab := _setup(sim); var a: Dictionary = ab[0]
+	var c := Council.deal_between_lives(sim)
+	check(not c.is_empty(), "a death deals a card between lives")
+	var pv := Council.preview(sim, a, c["choices"][0])
+	var ap := Council.apply(sim, c, 0)
+	check(str(pv) == str(ap), "Council.apply applies exactly the preview")
+	check(Council.state(a)["cur"].is_empty(), "the card is gone after apply")
+	var with_life := {}
+	Council.state(a)["arg_reckoning"] = ab[1]["id"]
+	for tp in Council.TYPES:
+		var b := Council.build(sim, a, tp)
+		for ch in b.get("choices", []):
+			if (ch["fx"] as Dictionary).has("life"): with_life[tp] = true
+	check(with_life.size() >= 6, "at least 6 card types change the next life (%s)" % str(with_life.keys()))
+	Council.consume_life_modifiers(sim)
+	var u := Council.build(sim, a, "ultimatum")
+	var r := Council.apply(sim, u, 1)          # defy
+	check(float(Council.life_modifiers(sim).get("raiders", 0.0)) == 2.0, "defying the ultimatum sends 2 raiders at the next life")
+	check(str(Council.chips(sim, r)).contains("raiders"), "the chips say so")
+	var b2 := Council.build(sim, a, "bounty")
+	Council.apply(sim, b2, 0)          # feast
+	var lm := Council.consume_life_modifiers(sim)
+	assert_near(float(lm.get("food", 0.0)), 0.25, 0.001, "the feast makes the next life's food richer")
+	check(Council.life_modifiers(sim).is_empty(), "consumed: felt by exactly one life")
+	var ride := Council.apply(sim, Council.build(sim, a, "heretics"), -1)
+	check(not ride.is_empty() and str(Council.chronicle(a, 1)).contains("let it ride"), "i = -1 lets it ride")

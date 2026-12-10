@@ -19,7 +19,7 @@ var force_view := Vector2.ZERO  # tests: lay out for this view size instead of t
 
 const COL := {"wealth": Color(0.86, 0.66, 0.18), "pop": Color(0.3, 0.62, 0.3), "unrest": Color(0.75, 0.25, 0.2), "xp": Color(0.25, 0.42, 0.75), "wp": Color(0.6, 0.42, 0.7),
 	"space": Color(0.2, 0.55, 0.7), "rel": Color(0.8, 0.45, 0.5), "rival_wp": Color(0.5, 0.35, 0.25), "meme": Color(0.45, 0.4, 0.65), "pact": Color(0.3, 0.55, 0.55),
-	"doctrine": Color(0.55, 0.4, 0.15), "later": Color(0.45, 0.45, 0.45), "follow": Color(0.45, 0.45, 0.45),
+	"doctrine": Color(0.55, 0.4, 0.15), "life": Color(0.75, 0.35, 0.55), "later": Color(0.45, 0.45, 0.45), "follow": Color(0.45, 0.45, 0.45),
 	"food": Color(0.4, 0.6, 0.25), "research": Color(0.25, 0.42, 0.75), "trade": Color(0.3, 0.55, 0.55), "atk": Color(0.7, 0.25, 0.2), "def": Color(0.45, 0.45, 0.55), "expand": Color(0.55, 0.5, 0.3)}
 const BODY_COL := {"flier": Color(0.35, 0.5, 0.75), "burrower": Color(0.5, 0.35, 0.2), "swimmer": Color(0.2, 0.55, 0.6), "walker": Color(0.45, 0.55, 0.25)}
 
@@ -209,6 +209,7 @@ func _icon(c: Vector2, r: float, key: String, col: Color) -> void:
 		"wp", "rival_wp", "def": draw_rect(Rect2(c - Vector2(r * 0.5, r), Vector2(r, r * 2)), col); draw_rect(Rect2(c - Vector2(r, -r * 0.4), Vector2(r * 2, r * 0.6)), col)
 		"space": draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.5, r * 0.6), c + Vector2(-r * 0.5, r * 0.6)]), col); draw_circle(c + Vector2(0, r * 0.8), r * 0.3, Color(0.9, 0.5, 0.2))
 		"rel", "pact", "trade": draw_circle(c + Vector2(-r * 0.4, 0), r * 0.6, col); draw_circle(c + Vector2(r * 0.4, 0), r * 0.6, col.lightened(0.25))
+		"life": draw_circle(c, r * 0.75, col); draw_circle(c + Vector2(0, -r * 0.15), r * 0.3, Color(1, 1, 1, 0.85))
 		"later", "follow": draw_arc(c, r * 0.9, 0, TAU, 16, col, 2.0); draw_line(c, c + Vector2(0, -r * 0.6), col, 2.0); draw_line(c, c + Vector2(r * 0.5, 0), col, 2.0)
 		_: draw_circle(c, r * 0.8, col)
 
