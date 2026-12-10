@@ -1,0 +1,1186 @@
+diff --git a/ascendant/game/critter.gd b/ascendant/game/critter.gd
+index bef3c81..82fd04b 100644
+--- a/ascendant/game/critter.gd
++++ b/ascendant/game/critter.gd
+@@ -40,6 +40,7 @@ var think_t := 0.0
+ var aggro_to: Critter = null
+ var aim := 0.0
+ var use_aim := false
++var pack: RefCounted = null      # PACK prototype (game/pack.gd): set while this animal is in the player's pack (the leader carries it too)
+ 
+ func setup(g: PackedFloat32Array, bp_: int, sp_: int, name_: String, w: GameWorld, age_frac: float = -1.0) -> Critter:
+ 	id = Critter.next_id; Critter.next_id += 1
+@@ -121,6 +122,7 @@ func _do_lunge() -> void:
+ 	for c in world.get_meta("critters") as Array:
+ 		var o: Critter = c
+ 		if o == self or not is_instance_valid(o) or not o.targetable(): continue
++		if pack != null and o.pack == pack: continue          # no friendly fire inside the pack
+ 		var d := o.position - position
+ 		if d.length() > reach + o.radius(): continue
+ 		if d.length() > 10.0 and absf(angle_difference(heading, d.angle())) > 1.0: continue
+@@ -327,7 +329,7 @@ func tick(dt: float) -> void:
+ 		if hp <= 0.0: die(null); return
+ 	elif energy > 0.5 and hp < hp_max:
+ 		hp = minf(hp + dt * 0.25 * ph["hp"] / 30.0, hp_max)
+-	if not is_player: _think(dt)
++	if not is_player and (pack == null or not pack.call("drive", self, dt)): _think(dt)
+ 	_move(dt)
+ 	# environment hazards
+ 	var wat := world.is_water(position)
+diff --git a/ascendant/game/orders_ui.gd b/ascendant/game/orders_ui.gd
+new file mode 100644
+index 0000000..66840a4
+--- /dev/null
++++ b/ascendant/game/orders_ui.gd
+@@ -0,0 +1,147 @@
++class_name OrdersUI
++extends Control
++## PACK prototype: the phone controls for your pack. Lives in the HUD canvas layer next to TouchControls (which forwards touches to it: see the two hook lines there).
++##  - CALL (big, right thumb, left of the action cluster): everyone regroups; stray kin in earshot join.
++##  - MODE chip above it: what a tap on open ground means (GATHER / BUILD / GUARD / SCOUT).
++##  - A short tap anywhere on the world (either half, as long as the finger did not drag: a drag is the move stick) gives an order at that spot:
++##    a creature = attack it, a stray of your kind = bring it home, a carcass = gather there, yourself = CALL, open ground = the MODE verb.
++##  - A roster strip of role badges with health rings, and the world marks (role rings under kin, order flags, nest pieces) drawn by PackMarks.
++var play
++var pack: Pack
++var test_view := Vector2.ZERO
++const TAP_S := 0.32               # a touch shorter than this ...
++const TAP_SLOP := 16.0            # ... that moved less than this (view px) is a tap, not a stick drag
++var _down: Dictionary = {}        # finger -> {p, t, moved, ok}
++var _flash := {}                  # button id -> seconds left of the pressed look
++var taps_used := 0                # metric: world taps turned into orders
++
++func _init() -> void:
++	mouse_filter = Control.MOUSE_FILTER_IGNORE
++	set_anchors_preset(Control.PRESET_FULL_RECT)
++
++func _vs() -> Vector2:
++	if test_view != Vector2.ZERO: return test_view
++	return get_viewport_rect().size if is_inside_tree() else Vector2(1152, 576)
++
++## Button centres and radii (view units). Right-handed: CALL sits left of the ACT / GATHER buttons and right of the numbered doctrine buttons; mirrored for lefties.
++func buttons() -> Array:
++	var s := _vs()
++	var m := Touch.safe_insets(s)
++	var x := s.x - 502.0 - m.z
++	var out := [{"id": "call", "c": Vector2(x, s.y - 70.0 - m.w), "r": 40.0}, {"id": "mode", "c": Vector2(x + 6.0, s.y - 160.0 - m.w), "r": 30.0}]
++	if Settings.lefty:
++		for b in out: b["c"] = Vector2(s.x - b["c"].x, b["c"].y)
++	return out
++
++func button_center(id: String) -> Vector2:
++	for b in buttons(): if b["id"] == id: return b["c"]
++	return Vector2(-1, -1)
++
++func _shown() -> bool:
++	if play == null or not is_instance_valid(play) or pack == null: return false
++	if play.craft_ui != null or (is_inside_tree() and get_tree().paused) or play.open_panel_id() != "" or not play.death_card.is_empty() or play.photo_hide: return false
++	return is_instance_valid(play.player)
++
++## TouchControls hook 1: a finger went down where no game button is. True when one of OUR buttons took it (so it does not start the stick).
++func press(idx: int, p: Vector2) -> bool:
++	if not _shown(): return false
++	for b in buttons():
++		if p.distance_to(b["c"]) <= float(b["r"]) + 8.0:
++			_flash[b["id"]] = 0.25
++			if _down.has(idx): _down[idx]["ok"] = false          # the press was on our button: its release is not also a world tap
++			if b["id"] == "call": pack.call_back(); _sfx()
++			else: pack.cycle_verb(); pack.say("tap the ground to " + pack.ground_verb())
++			queue_redraw()
++			return true
++	return false
++
++## TouchControls hook 2: every screen-touch / drag event, seen before TouchControls handles it. A short, still touch on the world becomes an order on release.
++## `on_button` = the game's own buttons or panels took the press (then it is never an order).
++func observe(ev: InputEvent, on_button: bool) -> void:
++	if ev is InputEventScreenTouch:
++		var e := ev as InputEventScreenTouch
++		if e.pressed:
++			var hud_r: Rect2 = play.hud.mate_rect if play != null and is_instance_valid(play) and play.hud != null else Rect2()
++			var on_mate := hud_r.size != Vector2.ZERO and hud_r.has_point(e.position - play.hud.position)
++			_down[e.index] = {"p": e.position, "t": Time.get_ticks_msec(), "moved": false, "ok": not on_button and not on_mate and _shown()}
++		elif _down.has(e.index):
++			var d: Dictionary = _down[e.index]; _down.erase(e.index)
++			if d["ok"] and not d["moved"] and (Time.get_ticks_msec() - int(d["t"])) <= int(TAP_S * 1000.0) and _shown():
++				world_tap(e.position)
++	elif ev is InputEventScreenDrag:
++		var e := ev as InputEventScreenDrag
++		if _down.has(e.index) and e.position.distance_to(_down[e.index]["p"]) > TAP_SLOP: _down[e.index]["moved"] = true
++
++## A tap at a view point: turn it into a world point and an order.
++func world_tap(p: Vector2) -> Dictionary:
++	if pack == null or play == null: return {}
++	var wp: Vector2 = play.get_viewport().canvas_transform.affine_inverse() * p if is_inside_tree() else p
++	var t := classify_world(wp)
++	if t.is_empty(): return t
++	taps_used += 1
++	pack.command(t)
++	_sfx()
++	return t
++
++## What a tap at world point `wp` means (see Pack.classify_tap). The pick radius grows when zoomed out so a fingertip still hits a small animal.
++func classify_world(wp: Vector2) -> Dictionary:
++	var l = pack.leader()
++	if l == null: return {}
++	var zoom: float = play.cam.zoom.x if play.cam != null else 1.0
++	var pick := 48.0 / maxf(zoom, 0.3)
++	var foes: Array = []; var strays: Array = []
++	for o in play.critters:
++		if o == null or not is_instance_valid(o) or o == l or o.pack == pack: continue
++		if (o.position as Vector2).distance_to(wp) > pick * 1.5: continue
++		if pack.can_recruit(o): strays.append(o)
++		elif o.sp != l.sp: foes.append(o)
++	var cps: Array = []
++	for cc in play.carcasses:
++		if is_instance_valid(cc) and (cc.position as Vector2).distance_to(wp) < pick * 1.5 and float(cc.food) > 0.0: cps.append(cc.position)
++	return Pack.classify_tap(wp, l.position, foes, strays, cps, pack.ground_verb(), pick)
++
++func _sfx() -> void:
++	if play != null and play.sfx != null: play.sfx.play("chime", 0.35, 1.4)
++	Touch.buzz(12)
++
++var _t := 0.0
++func _process(dt: float) -> void:
++	for k in _flash.keys():
++		_flash[k] = float(_flash[k]) - dt
++		if float(_flash[k]) <= 0.0: _flash.erase(k)
++	_t += dt
++	if _t >= 0.2 or not _flash.is_empty(): _t = 0.0; queue_redraw()          # the roster's health rings change slowly: 5 redraws a second is plenty
++
++func _draw() -> void:
++	visible = true
++	if not _shown(): return
++	var f := ThemeDB.fallback_font
++	var op := Settings.touch_opacity
++	for b in buttons():
++		var down := _flash.has(b["id"])
++		var c: Vector2 = b["c"]; var r: float = b["r"]
++		var col := Color(0.55, 1.0, 0.65, (0.6 if down else 0.32) * op) if b["id"] == "call" else Color(0.85, 0.75, 1.0, (0.6 if down else 0.3) * op)
++		draw_circle(c, r, col)
++		draw_arc(c, r, 0, TAU, 32, Color(1, 1, 1, 0.55 * op), 2.0)
++		var label := "CALL" if b["id"] == "call" else pack.ground_verb().to_upper()
++		var fs := 15 if b["id"] == "call" else 11
++		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
++		draw_string(f, c + Vector2(-w * 0.5, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95))
++		if b["id"] == "call":
++			var n := pack.living().size()
++			var t2 := "%d kin" % n
++			var w2 := f.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
++			draw_string(f, c + Vector2(-w2 * 0.5, 18), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.85))
++	# roster: one badge per member, a health ring and the role letter, in a column beside the chip
++	var mc := button_center("mode")
++	var bx: float = mc.x + (-52.0 if not Settings.lefty else 52.0)
++	var i := 0
++	for c in pack.living():
++		var p := Vector2(bx + (i % 2) * (-26.0 if not Settings.lefty else 26.0), mc.y - 40.0 + (i / 2) * 26.0)
++		var role := pack.role_of(c)
++		var rc: Color = Pack.ROLE_COLOR.get(role, Color.WHITE)
++		draw_circle(p, 11.0, Color(0, 0, 0, 0.45))
++		draw_arc(p, 11.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(c.hp / maxf(c.hp_max, 0.1), 0.0, 1.0), 20, rc, 3.0)
++		var lt: String = Pack.ROLE_LETTER.get(role, "?")
++		draw_string(f, p + Vector2(-4, 4), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.95))
++		i += 1
+diff --git a/ascendant/game/orders_ui.gd.uid b/ascendant/game/orders_ui.gd.uid
+new file mode 100644
+index 0000000..9f3cb23
+--- /dev/null
++++ b/ascendant/game/orders_ui.gd.uid
+@@ -0,0 +1 @@
++uid://c54x6en11jnwq
+diff --git a/ascendant/game/pack.gd b/ascendant/game/pack.gd
+new file mode 100644
+index 0000000..c58bf2e
+--- /dev/null
++++ b/ascendant/game/pack.gd
+@@ -0,0 +1,457 @@
++class_name Pack
++extends RefCounted
++## PACK prototype (overhaul scout PACK-COMMAND): your kin follow you and obey simple orders, Pikmin-style.
++## The leader is always `play.player`. Members are ordinary Critters of the player's species with `c.pack == self`; their AI is `drive()` instead of Critter._think
++## (one hook line in Critter.tick). Orders: "follow" (formation), "attack" a creature, "gather" at a spot (carry food home to the leader), "build" a nest piece at a spot
++## with the species' own building operation (excavate / weave / bind / deposit), "guard" a spot, "scout" toward a spot and report back.
++## Roles come from the members' bodies RELATIVE to the rest of the pack (kin share a species, so absolute numbers would make everyone the same role).
++## What the pack does is credited to the player's people (the Age layer): food and building work become build points, victories and nests feed the culture counters,
++## and the leader's practice (which shapes the next litter) leans toward what the pack did.
++
++const MAX := 8                    # followers at most (frame cost was measured with 8: see docs/overhaul/proto_pack.md)
++const CALL_R := 420.0             # CALL reaches stray kin this far from the leader (world px)
++const TOUCH_RECRUIT_R := 70.0     # walking this close to a stray kin recruits it
++const ROLES := ["fighter", "carrier", "scout", "builder"]
++const ROLE_LETTER := {"fighter": "F", "carrier": "C", "scout": "S", "builder": "B", "young": "y"}
++const ROLE_COLOR := {"fighter": Color(1.0, 0.45, 0.35), "carrier": Color(0.95, 0.85, 0.35), "scout": Color(0.45, 0.85, 1.0), "builder": Color(0.65, 1.0, 0.55), "young": Color(1, 1, 1)}
++const VERBS := ["gather", "build", "guard", "scout"]          # what a tap on open ground means (the MODE chip cycles these); a tap on a creature always means attack (or recruit, for stray kin)
++
++var play                          # PlayScene (untyped so unit tests can pass a stub)
++var members: Array = []           # Critters
++var mem: Dictionary = {}          # critter id -> {task, pt, target, t, carry, trips, role, xp, lvl, name}
++var verb_idx := 0
++var fallen: Array = []            # [{name, role, lvl, how, tick}]
++var nests: Array = []             # [{pos, op, lvl, label}]
++var ledger := {"food": 0, "nests": 0, "wins": 0, "scouted": 0, "recruited": 0, "born": 0, "fallen": 0, "tasks": 0}
++var last_msg := ""
++var last_msg_t := 0.0
++var flags: Array = []             # [{pos, verb, t}] where orders were given (drawn as a flag for a moment)
++var lost_t := 20.0                # seconds until the next lost kin appears (only while the pack is small)
++var lost_kin_on := true           # tests and bots can turn the spawner off
++var usec_drive := 0               # metric: microseconds spent in drive() since the last reset
++var usec_tick := 0
++var _scan_t := 0.0
++
++func _init(p = null) -> void:
++	play = p
++
++# ------------------------------------------------------------------ pure helpers (unit-tested)
++## Body scores for the four roles. Same species: callers compare them to the pack mean.
++static func role_scores(ph: Dictionary, cap: int) -> Dictionary:
++	return {
++		"fighter": float(ph.get("bite", 1.0)) * (1.0 + float(ph.get("armor", 0.0))) + 0.3 * float(ph.get("strength", 1.0)),
++		"carrier": float(cap) / 8.0 + 0.4 * float(ph.get("strength", 1.0)),
++		"scout": float(ph.get("speed", 100.0)) / 100.0 + float(ph.get("sight", 200.0)) / 300.0,
++		"builder": float(ph.get("dex", 0.3)) * 2.0 + float(ph.get("secrete", 0.0)) + (0.5 if ph.get("digs", false) else 0.0),
++	}
++
++## Roles for a list of {id, scores, adult}: each adult gets the role it is most above the pack mean in; juveniles are "young".
++## With several members the four roles are spread: a role already held by more than half the pack is not given again while another role is near (within 15%).
++static func assign_roles(rows: Array) -> Dictionary:
++	var out := {}
++	var mean := {}
++	var n := 0
++	for r in rows:
++		if not r["adult"]: continue
++		n += 1
++		for k in ROLES: mean[k] = float(mean.get(k, 0.0)) + float(r["scores"][k])
++	for k in ROLES: mean[k] = maxf(float(mean.get(k, 0.0)) / maxf(n, 1), 0.001)
++	var count := {}
++	for r in rows:
++		if not r["adult"]: out[r["id"]] = "young"; continue
++		var rel: Array = []
++		for k in ROLES: rel.append([k, float(r["scores"][k]) / float(mean[k])])
++		rel.sort_custom(func(a, b): return a[1] > b[1])
++		var pick: String = rel[0][0]
++		if n >= 3 and int(count.get(pick, 0)) * 2 >= n and float(rel[1][1]) >= float(rel[0][1]) * 0.85: pick = rel[1][0]
++		count[pick] = int(count.get(pick, 0)) + 1
++		out[r["id"]] = pick
++	return out
++
++## Where member `i` of `n` walks while following: a loose wedge behind the leader (rows of 3, 34 px apart scaled by body length), so the pack reads as a group behind you.
++static func formation_slot(i: int, n: int, lead: Vector2, heading: float, spacing: float) -> Vector2:
++	var row := i / 3
++	var col := i % 3
++	var in_row := mini(3, n - row * 3)
++	var side := (float(col) - (in_row - 1) * 0.5) * spacing * 1.15
++	var back := -(row + 1.0) * spacing
++	return lead + Vector2(back, side).rotated(heading)
++
++## Leveling: xp needed for each level (1..5).
++static func level_for(xp: int) -> int:
++	return clampi(1 + int(sqrt(float(xp) / 2.0)), 1, 5)
++
++## What a tap at `pt` (world px) means. `foes` and `strays` are Critters near the point (pre-filtered by the caller), `carcasses` positions.
++## Returns {verb, target, pt}. Order of precedence: a creature under the finger (stray kin: recruit, else attack), a carcass (gather), the leader (call), else the ground verb.
++static func classify_tap(pt: Vector2, lead_pos: Vector2, foes: Array, strays: Array, carcasses: Array, ground_verb: String, pick_r: float) -> Dictionary:
++	var best = null; var bd := pick_r
++	for s in strays:
++		var d: float = (s.position as Vector2).distance_to(pt)
++		if d < bd: bd = d; best = s
++	if best != null: return {"verb": "recruit", "target": best, "pt": pt}
++	bd = pick_r
++	for f in foes:
++		var d: float = (f.position as Vector2).distance_to(pt)
++		if d < bd: bd = d; best = f
++	if best != null: return {"verb": "attack", "target": best, "pt": pt}
++	for cp in carcasses:
++		if (cp as Vector2).distance_to(pt) < pick_r * 1.2: return {"verb": "gather", "target": null, "pt": cp}
++	if pt.distance_to(lead_pos) < pick_r * 1.1: return {"verb": "call", "target": null, "pt": pt}
++	return {"verb": ground_verb, "target": null, "pt": pt}
++
++## The nest piece a species makes, from its building capabilities (sim/civ.gd Civ.capabilities): the strongest operation wins.
++static func nest_op(caps: Dictionary) -> Dictionary:
++	var best := "deposit"; var bv := -1.0
++	for k in ["excavate", "weave", "bind", "deposit"]:
++		if float(caps.get(k, 0.0)) > bv: bv = float(caps.get(k, 0.0)); best = k
++	return {"op": best, "label": {"excavate": "burrow", "weave": "woven nest", "bind": "silk cocoon", "deposit": "mound"}[best], "verb": {"excavate": "dig", "weave": "weave", "bind": "spin", "deposit": "pile"}[best]}
++
++## Who goes for an order: attack sends fighters first then every adult; gather / build / guard send all adults whose role fits first; scout sends the single best scout.
++## `rows` are {id, role, adult, busy}; returns ids.
++static func pick_for(verb: String, rows: Array) -> Array:
++	var adults: Array = rows.filter(func(r): return r["adult"])
++	if adults.is_empty(): return []
++	var want: String = {"attack": "fighter", "gather": "carrier", "build": "builder", "guard": "fighter", "scout": "scout"}.get(verb, "")
++	adults.sort_custom(func(a, b): return (1 if a["role"] == want else 0) > (1 if b["role"] == want else 0))
++	if verb == "scout": return [adults[0]["id"]]
++	var out: Array = []
++	for r in adults: out.append(r["id"])
++	if verb == "guard" or verb == "build":
++		out = out.slice(0, maxi(2, (out.size() + 1) / 2))          # half the pack builds / guards; the rest stays at your side
++	return out
++
++# ------------------------------------------------------------------ membership
++func leader():
++	if play == null: return null
++	var p = play.player
++	return p if p != null and is_instance_valid(p) else null
++
++func is_member(c) -> bool:
++	return c != null and is_instance_valid(c) and c.pack == self and not c.is_player
++
++func living() -> Array:
++	members = members.filter(func(c): return c != null and is_instance_valid(c) and not c.is_queued_for_deletion() and not c.is_player)
++	return members
++
++## A creature that could join: the leader's species, not someone else's citizen, not already in a pack, alive.
++func can_recruit(c) -> bool:
++	var l = leader()
++	return l != null and c != null and is_instance_valid(c) and c != l and not c.is_player and c.sp == l.sp and c.pack == null and c.civ_id < 0 and not c.is_queued_for_deletion() and living().size() < MAX
++
++func recruit(c, how: String = "joined") -> bool:
++	if not can_recruit(c): return false
++	c.pack = self
++	members.append(c)
++	mem[c.id] = {"task": "follow", "pt": c.position, "target": null, "t": 0.0, "carry": 0, "trips": 0, "role": "", "xp": 0, "lvl": 1}
++	c.state = "pack"; c.target = null; c.aggro_to = null
++	if how == "born": ledger["born"] += 1
++	else: ledger["recruited"] += 1
++	_reroles()
++	say("%s %s your pack" % [c.display_name(), "is born into" if how == "born" else "joins"])
++	if play != null and play.world != null: play.world.fx_text(c.position, "+ kin", Color(0.7, 1.0, 0.8))
++	return true
++
++func _reroles() -> void:
++	var rows: Array = []
++	for c in living(): rows.append({"id": c.id, "scores": role_scores(c.ph, c.carry_cap()), "adult": c.is_adult()})
++	var roles := assign_roles(rows)
++	for id in roles:
++		if mem.has(id): mem[id]["role"] = roles[id]
++
++func role_of(c) -> String:
++	return str(mem.get(c.id, {}).get("role", "young"))
++
++func say(t: String) -> void:
++	last_msg = t; last_msg_t = 3.0
++	if play != null and play.get("toasts") != null: play.toasts.add(t, "info", 2.5)
++
++# ------------------------------------------------------------------ orders
++func ground_verb() -> String: return VERBS[verb_idx % VERBS.size()]
++func cycle_verb() -> String:
++	verb_idx = (verb_idx + 1) % VERBS.size(); return ground_verb()
++
++## CALL: everyone drops what they do and regroups; stray kin within CALL_R hear it and come. Returns recruits.
++func call_back() -> int:
++	for c in living(): _set_task(c, "follow")
++	var n := 0
++	var l = leader()
++	if l != null and play != null:
++		for o in play.critters:
++			if living().size() >= MAX: break
++			if can_recruit(o) and (o.position as Vector2).distance_to(l.position) < CALL_R and recruit(o, "called"): n += 1
++	say("CALL: the pack regroups" + (" (+%d kin)" % n if n > 0 else ""))
++	return n
++
++## A tap at a world point, already classified (see classify_tap). Returns how many members took the order.
++func command(t: Dictionary) -> int:
++	var verb: String = t["verb"]
++	if verb == "call": call_back(); return living().size()
++	if verb == "recruit":
++		var ok := recruit(t["target"], "called")
++		if not ok: say("they will not come")
++		return 1 if ok else 0
++	var rows: Array = []
++	for c in living(): rows.append({"id": c.id, "role": role_of(c), "adult": c.is_adult()})
++	var ids := pick_for(verb, rows)
++	var n := 0
++	for c in living():
++		if not c.id in ids: continue
++		_set_task(c, verb, t["pt"], t.get("target"))
++		n += 1
++	flags.append({"pos": t["pt"], "verb": verb, "t": 1.6})
++	if n == 0: say("no grown kin to send" if not living().is_empty() else "no kin yet: CALL strays of your kind, or raise young")
++	else: say("%d %s" % [n, {"attack": "attack!", "gather": "go gather", "build": "go build (%s)" % _op()["label"], "guard": "stand guard", "scout": "scouts out"}.get(verb, verb)])
++	return n
++
++func _set_task(c, task: String, pt: Vector2 = Vector2.ZERO, target = null) -> void:
++	if not mem.has(c.id): return
++	var m: Dictionary = mem[c.id]
++	m["task"] = task; m["pt"] = pt; m["target"] = target; m["t"] = 0.0; m["trips"] = 0; m["w"] = 0.0
++	c.state = "pack"
++
++func _op() -> Dictionary:
++	if play == null or play.get("sim") == null: return nest_op({})
++	var l = leader()
++	return nest_op(Civ.capabilities(l.genome, l.bp)) if l != null else nest_op({})
++
++# ------------------------------------------------------------------ per-member AI (called from Critter.tick instead of _think)
++## Returns false if the pack has no say over this creature (it then runs its own AI).
++func drive(c, dt: float) -> bool:
++	if not mem.has(c.id): return false
++	var l = leader()
++	if l == null: return false
++	var t0 := Time.get_ticks_usec()
++	var m: Dictionary = mem[c.id]
++	m["t"] = float(m["t"]) + dt
++	var task: String = m["task"]
++	var spd := 1.0
++	var goal: Vector2 = c.position
++	var reach: float = c.ph["L"] * 0.55
++	# hungry kin graze when idle (they would starve otherwise: the AI that fed them is off)
++	if task == "follow" and c.energy < 0.3 and c.position.distance_to(l.position) < 260.0:
++		c.move_dir = Vector2.ZERO; c._graze(dt); usec_drive += Time.get_ticks_usec() - t0; return true
++	# defend: a creature hunting the leader or a member is fought by nearby fighters and guards (everyone, if the leader is the prey)
++	if task == "follow" or task == "guard":
++		var foe = _threat_near(c, l, 240.0 if task == "follow" else 200.0)
++		if foe != null and c.is_adult() and (role_of(c) == "fighter" or task == "guard" or foe.target == l):
++			m["target"] = foe; task = "fight_back"
++	match task:
++		"follow":
++			var i := members.find(c)
++			goal = formation_slot(maxi(i, 0), members.size(), l.position, l.heading, maxf(l.ph["L"] * 0.9, 26.0))
++			spd = 1.0
++		"attack", "fight_back":
++			var tg = m["target"]
++			if tg == null or not is_instance_valid(tg) or tg.is_queued_for_deletion() or tg.hp <= 0.0:
++				if task == "attack": _done(c, "win")
++				m["target"] = null
++				if task == "attack" or m["task"] == "attack": m["task"] = "follow"
++				goal = l.position
++			else:
++				goal = tg.position
++				var d: Vector2 = tg.position - c.position
++				if d.length() < reach + tg.radius() + 6.0:
++					c.heading = d.angle()
++					c.start_attack()
++				if float(m["t"]) > 25.0 and task == "attack": m["task"] = "follow"
++		"gather":
++			goal = m["pt"]
++			if c.position.distance_to(goal) < 34.0:
++				c.move_dir = Vector2.ZERO
++				if c.carniv > 0.2 and c.eat_carcass(dt * 0.5): pass
++				else: c._graze(dt * 0.5)
++				if float(m["t"]) > 1.6:
++					m["t"] = 0.0
++					m["carry"] = int(m["carry"]) + 1
++					if int(m["carry"]) >= mini(c.carry_cap(), 3):
++						m["task"] = "return"
++				usec_drive += Time.get_ticks_usec() - t0
++				return true
++			elif float(m["t"]) > 30.0: m["task"] = "follow"
++		"return":
++			goal = l.position
++			if c.position.distance_to(l.position) < 60.0 + l.radius():
++				var food: int = m["carry"]
++				m["carry"] = 0
++				ledger["food"] += food
++				feed_age("food", food)
++				if play != null and play.world != null: play.world.fx_text(c.position, "+%d food stored" % food, Color(0.95, 0.9, 0.5))
++				m["trips"] = int(m["trips"]) + 1
++				_done(c, "gather", false)
++				if int(m["trips"]) < 3: m["task"] = "gather"; m["t"] = 0.0          # Pikmin loop: carriers go back for more until the spot has given 3 loads
++				else: m["task"] = "follow"
++		"build":
++			goal = m["pt"] + Vector2(18, 0).rotated(float(members.find(c)) * 1.9)
++			if c.position.distance_to(goal) < 36.0:
++				c.move_dir = Vector2.ZERO
++				c.heading += dt * 2.0          # work wiggle
++				m["w"] = float(m.get("w", 0.0)) + dt
++				var need := 4.0 if role_of(c) == "builder" else 6.0
++				if float(m["w"]) > need:
++					m["w"] = 0.0
++					_build_at(m["pt"], c)
++					_done(c, "build")
++					m["task"] = "follow"
++				usec_drive += Time.get_ticks_usec() - t0
++				return true
++			if float(m["t"]) > 30.0: m["task"] = "follow"
++		"guard":
++			goal = m["pt"] + Vector2(26, 0).rotated(float(members.find(c)) * TAU / maxf(members.size(), 1))
++			spd = 1.0
++		"scout":
++			goal = m["pt"]
++			spd = 1.0
++			if c.position.distance_to(goal) < 40.0 or float(m["t"]) > 14.0:
++				_scout_report(c)
++				_done(c, "scout")
++				m["task"] = "follow"
++	var dv: Vector2 = goal - c.position
++	var dist := dv.length()
++	if dist > 10.0:
++		var k := clampf(dist / 110.0, 0.35, 1.0) * spd
++		if task == "follow" and dist > 260.0: k = 1.0
++		c.move_dir = dv / dist * k
++	else:
++		c.move_dir = Vector2.ZERO
++		if task == "follow": c.heading = lerp_angle(c.heading, l.heading, clampf(dt * 3.0, 0.0, 1.0))
++	usec_drive += Time.get_ticks_usec() - t0
++	return true
++
++func _threat_near(c, l, r: float):
++	for o in play.critters:
++		if o == null or not is_instance_valid(o) or o.sp == l.sp or o.is_player: continue
++		if o.state != "hunt" or o.target == null or not is_instance_valid(o.target): continue
++		if o.target != l and not is_member(o.target): continue
++		if (o.position as Vector2).distance_to(c.position) < r: return o
++	return null
++
++func _done(c, what: String, count_task: bool = true) -> void:
++	if not mem.has(c.id): return
++	var m: Dictionary = mem[c.id]
++	m["xp"] = int(m["xp"]) + (2 if what == "win" else 1)
++	ledger["tasks"] += 1
++	if what == "win": ledger["wins"] += 1; feed_age("win", 1)
++	var nl := level_for(int(m["xp"]))
++	if nl > int(m["lvl"]):
++		m["lvl"] = nl
++		c.hp_max *= 1.08; c.hp = minf(c.hp + c.hp_max * 0.3, c.hp_max)
++		say("%s grows: level %d %s" % [c.display_name(), nl, role_of(c)])
++		if play != null and play.world != null: play.world.fx_text(c.position, "LEVEL %d" % nl, Color(1.0, 0.9, 0.4))
++	# the pack's deeds lean the leader's practice, which shapes the next litter (Critter.practice -> PlayScene.try_mate)
++	var l = leader()
++	if l != null:
++		l.train({"win": "c_coop", "gather": "c_plan", "build": "c_manip", "scout": "c_curio"}.get(what, "c_coop"), 0.004)
++
++func _build_at(pt: Vector2, c) -> void:
++	var op := _op()
++	for n in nests:
++		if (n["pos"] as Vector2).distance_to(pt) < 60.0:
++			n["lvl"] = mini(int(n["lvl"]) + 1, 5)
++			say("the %s grows (level %d)" % [n["label"], n["lvl"]])
++			ledger["nests"] += 1; feed_age("build", 1)
++			return
++	nests.append({"pos": pt, "op": op["op"], "lvl": 1, "label": op["label"]})
++	ledger["nests"] += 1
++	feed_age("build", 1)
++	say("%s %ss a %s" % [c.display_name(), op["verb"], op["label"]])
++
++func _scout_report(c) -> void:
++	var foes := 0; var kin := 0; var big := ""
++	if play == null: return
++	var l = leader()
++	for o in play.critters:
++		if o == null or not is_instance_valid(o) or o == c: continue
++		if (o.position as Vector2).distance_to(c.position) > float(c.ph["sight"]) * 1.2: continue
++		if l != null and o.sp == l.sp and o.pack == null and o.civ_id < 0: kin += 1
++		elif l != null and o.sp != l.sp and o.carniv > 0.5 and o.mass > l.mass * 0.6: foes += 1; big = o.sp_name
++	ledger["scouted"] += 1
++	feed_age("scout", 1)
++	say("%s scouted: %d lost kin, %d hunters%s" % [c.display_name(), kin, foes, (" (" + big + ")") if big != "" else ""])
++
++## The Age layer: what the pack does is credited to the player's people (if it exists yet; before that it is kept in the ledger and paid in when they found one).
++var banked := {"food": 0.0, "build": 0.0, "win": 0.0, "scout": 0.0}
++func feed_age(kind: String, amt: float) -> void:
++	banked[kind] = float(banked.get(kind, 0.0)) + amt
++	_pay_age()
++
++func _pay_age() -> void:
++	if play == null or play.get("sim") == null or play.player_sp < 0: return
++	var civ: Dictionary = Doctrine.players_civ(play.sim, play.player_sp)
++	if civ.is_empty(): return
++	civ["bp_pts"] = float(civ["bp_pts"]) + float(banked["food"]) * 0.4 + float(banked["build"]) * 2.0
++	civ["pack_food"] = float(civ.get("pack_food", 0.0)) + float(banked["food"])
++	civ["culture"]["victory"] = int(civ["culture"]["victory"]) + int(banked["win"])
++	civ["pack_scouted"] = int(civ.get("pack_scouted", 0)) + int(banked["scout"])
++	for k in banked: banked[k] = 0.0
++
++# ------------------------------------------------------------------ per-frame upkeep (PlayScene._process)
++func tick(dt: float) -> void:
++	var t0 := Time.get_ticks_usec()
++	last_msg_t = maxf(last_msg_t - dt, 0.0)
++	for f in flags: f["t"] = float(f["t"]) - dt
++	flags = flags.filter(func(f): return float(f["t"]) > 0.0)
++	var l = leader()
++	if l == null: usec_tick += Time.get_ticks_usec() - t0; return
++	if l.pack != self: l.pack = self          # the leader carries the pack too (Critter._do_lunge skips packmates: no friendly fire)
++	_scan_t -= dt
++	if _scan_t <= 0.0:
++		_scan_t = 0.4
++		var before := living().size()
++		for o in play.critters:
++			if living().size() >= MAX: break
++			if can_recruit(o) and (o.position as Vector2).distance_to(l.position) < TOUCH_RECRUIT_R + l.radius(): recruit(o, "found")
++		if living().size() != before: _reroles()
++		for c in living():          # young that grew up get a role
++			if role_of(c) == "young" and c.is_adult(): _reroles(); break
++	if lost_kin_on and living().size() < 3:
++		lost_t -= dt
++		if lost_t <= 0.0:
++			lost_t = 75.0
++			spawn_lost_kin()
++	usec_tick += Time.get_ticks_usec() - t0
++
++## A lost young of your kind, alone a short walk away (and announced), so a new player has someone to rescue in the first minute.
++func spawn_lost_kin():
++	var l = leader()
++	if l == null or play == null or not play.has_method("_make_critter"): return null
++	var ang: float = play.rng.randf() * TAU
++	var at: Vector2 = l.position + Vector2(360, 0).rotated(ang)
++	var g: PackedFloat32Array = l.genome.duplicate()
++	for i in Genome.N: g[i] = clampf(g[i] + play.rng.randfn(0.0, 0.04), 0.0, 1.0)
++	var c = play._make_critter(g, l.bp, l.sp, at, 0.14)
++	c.civ_id = -1; c.energy = 0.5
++	say("A lost %s calls nearby. Walk to it, or tap it, to bring it home." % l.sp_name.to_lower())
++	return c
++
++## Mourning: a dead member is remembered (journal, chronicle, a line on screen); the pack's ledger keeps the fallen.
++func on_died(c, killer) -> void:
++	if not mem.has(c.id): return
++	var m: Dictionary = mem[c.id]
++	var how := "old age" if killer == null else ("killed by a %s" % killer.sp_name if killer is Critter else "lost")
++	fallen.append({"name": c.display_name(), "role": m["role"], "lvl": m["lvl"], "how": how, "tick": play.sim.tick if play != null and play.get("sim") != null else 0})
++	ledger["fallen"] += 1
++	mem.erase(c.id)
++	members.erase(c)
++	say("%s (%s, level %d) has fallen, %s. The pack mourns." % [c.display_name(), m["role"], m["lvl"], how])
++	if play != null and play.get("journal") != null and play.get("sim") != null:
++		play.journal.append({"tick": play.sim.tick, "text": "%s of your pack fell (%s)." % [c.display_name(), how], "scope": "life"})
++	_reroles()
++
++## The player became `c` (an heir): it leaves the follower list; everyone else now follows the heir.
++func on_become(c) -> void:
++	if c == null: return
++	members.erase(c); mem.erase(c.id)
++	c.pack = self
++	_reroles()
++
++## A newborn of the leader joins the pack (PlayScene.try_mate).
++func adopt(kid) -> void:
++	if kid == null or living().size() >= MAX: return
++	kid.civ_id = -1
++	recruit(kid, "born")
++
++func stats() -> Dictionary:
++	var d := ledger.duplicate()
++	d["alive"] = living().size()
++	d["nest_pieces"] = nests.size()
++	return d
+diff --git a/ascendant/game/pack.gd.uid b/ascendant/game/pack.gd.uid
+new file mode 100644
+index 0000000..5f844ce
+--- /dev/null
++++ b/ascendant/game/pack.gd.uid
+@@ -0,0 +1 @@
++uid://crllcxnwvkdjr
+diff --git a/ascendant/game/pack_marks.gd b/ascendant/game/pack_marks.gd
+new file mode 100644
+index 0000000..4d4e642
+--- /dev/null
++++ b/ascendant/game/pack_marks.gd
+@@ -0,0 +1,48 @@
++class_name PackMarks
++extends Node2D
++## PACK prototype: what the pack looks like in the world. A role-coloured ring under each kin (so "my people" read apart from strangers of the same species),
++## a dot for food being carried home, a flag where an order was given, a line to an attack target, and the nest pieces the pack has built. Cheap: a few circles per member.
++var pack: Pack
++
++func _ready() -> void:
++	z_index = 3
++
++func _process(_dt: float) -> void:
++	queue_redraw()
++
++func _draw() -> void:
++	if pack == null: return
++	var l = pack.leader()
++	for n in pack.nests:
++		var p: Vector2 = n["pos"]
++		var lv: int = n["lvl"]
++		var col: Color = {"excavate": Color(0.35, 0.25, 0.15, 0.85), "weave": Color(0.75, 0.65, 0.4, 0.85), "bind": Color(0.92, 0.92, 0.98, 0.85), "deposit": Color(0.55, 0.45, 0.32, 0.85)}.get(n["op"], Color(0.5, 0.4, 0.3, 0.8))
++		var r := 14.0 + 5.0 * lv
++		if n["op"] == "excavate":
++			draw_circle(p, r, Color(0.1, 0.07, 0.04, 0.85)); draw_arc(p, r + 3.0, 0, TAU, 24, col, 5.0)
++		elif n["op"] == "weave" or n["op"] == "bind":
++			draw_circle(p, r, col)
++			for k in 3 + lv: draw_arc(p, r * (0.3 + 0.15 * k), 0, TAU, 18, Color(0.3, 0.22, 0.1, 0.5), 1.5)
++		else:
++			draw_circle(p, r, col); draw_circle(p + Vector2(-r * 0.3, -r * 0.3), r * 0.45, col.lightened(0.2))
++	if l != null:
++		draw_arc(l.position, l.radius() + 10.0, 0, TAU, 28, Color(1.0, 0.95, 0.6, 0.55), 2.5)
++	for c in pack.living():
++		var role := pack.role_of(c)
++		var rc: Color = Pack.ROLE_COLOR.get(role, Color.WHITE)
++		rc.a = 0.7
++		draw_arc(c.position, c.radius() + 7.0, 0, TAU, 20, rc, 2.0)
++		var m: Dictionary = pack.mem.get(c.id, {})
++		if int(m.get("carry", 0)) > 0:
++			draw_circle(c.position + Vector2(0, -c.radius() - 10.0), 4.0 + float(m["carry"]), Color(0.95, 0.85, 0.35, 0.95))
++		var tg = m.get("target")
++		if str(m.get("task", "")) == "attack" and tg != null and is_instance_valid(tg):
++			draw_line(c.position, tg.position, Color(1, 0.4, 0.3, 0.35), 1.5)
++	for f in pack.flags:
++		var p: Vector2 = f["pos"]
++		var a := clampf(float(f["t"]), 0.0, 1.0)
++		var vc: Color = {"attack": Color(1, 0.35, 0.3), "gather": Color(0.95, 0.85, 0.35), "build": Color(0.65, 1.0, 0.55), "guard": Color(1, 0.6, 0.3), "scout": Color(0.45, 0.85, 1.0)}.get(f["verb"], Color.WHITE)
++		vc.a = a
++		draw_arc(p, 18.0 + (1.6 - float(f["t"])) * 30.0, 0, TAU, 24, vc, 3.0)
++		draw_line(p, p + Vector2(0, -34), vc, 2.0)
++		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -34), p + Vector2(16, -28), p + Vector2(0, -22)]), vc)
+diff --git a/ascendant/game/pack_marks.gd.uid b/ascendant/game/pack_marks.gd.uid
+new file mode 100644
+index 0000000..7ec1762
+--- /dev/null
++++ b/ascendant/game/pack_marks.gd.uid
+@@ -0,0 +1 @@
++uid://d4a0p0oegg6gf
+diff --git a/ascendant/game/play.gd b/ascendant/game/play.gd
+index 3da88f6..55d91ca 100644
+--- a/ascendant/game/play.gd
++++ b/ascendant/game/play.gd
+@@ -99,6 +99,8 @@ var diplo_page := 0          # phones: 0 = the peoples you have met, 1 = what yo
+ var diplo_arm := -1          # phones: the action tapped once (a second tap, or OK, does it); -1 = none
+ var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
+ var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
++var pack: Pack                 # PACK prototype: your kin who follow and take orders (game/pack.gd)
++var orders: OrdersUI           # its phone controls (null without the touch layer)
+ 
+ func start_new(seed_: int, arch_id: String, history_ticks: int = 120) -> void:
+ 	var s := EcoSim.new()
+@@ -143,8 +145,16 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) ->
+ 		_spawn_around(true)
+ 		return
+ 	_found_bloodline(arch_id)
++	_init_pack(layer)
+ 	_spawn_around(true)
+ 
++## PACK prototype: the pack, its world marks and (on a touch screen) its orders UI.
++func _init_pack(layer: CanvasLayer) -> void:
++	pack = Pack.new(self)
++	var pm := PackMarks.new(); pm.pack = pack; world.add_child(pm)
++	if touch != null:
++		orders = OrdersUI.new(); orders.play = self; orders.pack = pack; layer.add_child(orders)
++
+ func _found_bloodline(arch_id: String) -> void:
+ 	var pd := Scenario.player_deme(sim, arch_id)
+ 	var best_r: int = pd["r"]; var best_sp: int = pd["sp"]; var d0: Dictionary = pd["d"]
+@@ -200,6 +210,7 @@ func _make_critter(g: PackedFloat32Array, bp: int, sp: int, pos: Vector2, age_fr
+ 
+ func _on_died(c: Critter, killer) -> void:
+ 	critters.erase(c)
++	if pack != null: pack.on_died(c, killer)
+ 	deaths += 1
+ 	var r := world.region_of(c.position)
+ 	for d in sim.pops[r]:
+@@ -275,6 +286,7 @@ func _begin_new_line(card: Dictionary) -> void:
+ func _become(c: Critter, new_line: bool = false) -> void:
+ 	var old := player
+ 	player = c; c.is_player = true; c.bloodline = bloodline_id
++	if pack != null: pack.on_become(c)
+ 	if new_line or lineage_base.is_empty(): lineage_base = c.genome.duplicate(); breed_focus = ""
+ 	if not new_line: generation += 1
+ 	_set_player_cam()
+@@ -336,6 +348,7 @@ func _process(dt: float) -> void:
+ 		Critter.view_rect = Rect2(cam.position - vs * 0.5 - Vector2(260, 260), vs + Vector2(520, 520))
+ 	critters = critters.filter(func(c): return is_instance_valid(c))
+ 	world.set_meta("critters", critters)
++	if pack != null: pack.tick(dt)
+ 	spawn_t -= dt
+ 	if spawn_t <= 0.0:
+ 		spawn_t = 0.6
+@@ -825,6 +838,7 @@ func try_mate(p: Critter) -> bool:
+ 		kid.bloodline = p.bloodline if p.bloodline >= 0 else -1
+ 		kid.gen = p.gen + 1; kid.parents = [p.id, best.id]
+ 		kid.energy = 0.7
++		if pack != null: pack.adopt(kid)
+ 	if not p.practice.is_empty(): chronicle.append("Your practiced skills echo in the young."); p.practice.clear()
+ 	p.mate_cd = 25.0; best.mate_cd = 25.0; p.energy -= 0.25; best.energy -= 0.2
+ 	world.fx_text(p.position, "%d young!" % litter, Color(1, 0.7, 0.8))
+@@ -866,7 +880,7 @@ func _spawn_around(initial: bool) -> void:
+ 	if true:
+ 		for c in critters:
+ 			var cc: Critter = c
+-			if cc != player and cc.bloodline < 0 and cc.position.distance_to(anchor) > 2300.0:
++			if cc != player and cc.bloodline < 0 and cc.pack == null and cc.position.distance_to(anchor) > 2300.0:
+ 				cc.died.disconnect(_on_died)
+ 				critters.erase(cc); cc.queue_free()
+ 
+diff --git a/ascendant/game/touch_controls.gd b/ascendant/game/touch_controls.gd
+index 985d171..fae7d92 100644
+--- a/ascendant/game/touch_controls.gd
++++ b/ascendant/game/touch_controls.gd
+@@ -254,9 +254,11 @@ func _heir_tap(p: Vector2) -> bool:
+ 	return false
+ 
+ func _input(ev: InputEvent) -> void:
++	if play != null and is_instance_valid(play) and play.orders != null: play.orders.observe(ev, ev is InputEventScreenTouch and ev.pressed and (_hit(ev.position) >= 0 or _modal_open() or _panel_id() != ""))          # PACK: a short still tap on the world is an order
+ 	if ev is InputEventScreenTouch:
+ 		var p: Vector2 = ev.position
+ 		if ev.pressed:
++			if _hit(p) < 0 and play != null and is_instance_valid(play) and play.orders != null and play.orders.press(ev.index, p): return          # PACK: CALL / MODE
+ 			if _hit(p) < 0 and (_mate_tap(p) or _panel_tap(p) or _heir_tap(p) or _hall_begin(ev.index, p)): return
+ 			var i := _hit(p)
+ 			if i >= 0:
+diff --git a/ascendant/tests/test_pack.gd b/ascendant/tests/test_pack.gd
+new file mode 100644
+index 0000000..2609260
+--- /dev/null
++++ b/ascendant/tests/test_pack.gd
+@@ -0,0 +1,206 @@
++extends "res://tests/test_case.gd"
++## PACK prototype (game/pack.gd, game/orders_ui.gd): roles, formation, tap meaning, who answers an order, and the follower AI in a real PlayScene.
++
++func _play() -> PlayScene:
++	Profile.reset_for_tests("user://test_profile.dat")
++	Settings.difficulty = 1; Settings.lefty = false; Settings.touch_scale = 1.0; Settings.touch_opacity = 1.0
++	Touch.active = true
++	var ps := PlayScene.new(); ps.autoplay_input = false
++	tree_root.add_child(ps); ps.start_new(3, "rook", 40)
++	if ps.touch == null:
++		var tc := TouchControls.new(); tc.play = ps; ps.add_child(tc); ps.touch = tc
++	if ps.orders == null:
++		var ou := OrdersUI.new(); ou.play = ps; ou.pack = ps.pack; ps.add_child(ou); ps.orders = ou
++	ps.pack.lost_kin_on = false
++	Touch.active = true
++	return ps
++
++func _kin(ps: PlayScene, off: Vector2, age := 0.45) -> Critter:
++	var p := ps.player
++	var c := ps._make_critter(p.genome.duplicate(), p.bp, p.sp, p.position, age)
++	c.position = p.position + off; c.civ_id = -1; c.energy = 0.9
++	return c
++
++func _foe(ps: PlayScene, off: Vector2) -> Critter:
++	var p := ps.player
++	for s in ps.sim.species.size():
++		if s == p.sp or Genome.aquatic_bp(int(ps.sim.species[s]["bp"])): continue
++		for r in ps.sim.pops.size():
++			for d in ps.sim.pops[r]:
++				if d["sp"] == s:
++					var c := ps._make_critter(d["g"].duplicate(), int(ps.sim.species[s]["bp"]), s, p.position, 0.5)
++					c.position = p.position + off; c.civ_id = -1
++					return c
++	return null
++
++func _run(ps: PlayScene, secs: float, cs: Array) -> void:
++	var dt := 0.05
++	for i in int(secs / dt):
++		for c in cs:
++			if is_instance_valid(c) and not c.is_queued_for_deletion(): c.tick(dt)
++		ps.pack.tick(dt)
++
++func test_roles_spread_and_young() -> void:
++	var rows := [
++		{"id": 1, "adult": true, "scores": {"fighter": 3.0, "carrier": 1.0, "scout": 1.0, "builder": 1.0}},
++		{"id": 2, "adult": true, "scores": {"fighter": 1.0, "carrier": 1.0, "scout": 3.0, "builder": 1.0}},
++		{"id": 3, "adult": true, "scores": {"fighter": 1.0, "carrier": 3.0, "scout": 1.0, "builder": 1.0}},
++		{"id": 4, "adult": true, "scores": {"fighter": 1.0, "carrier": 1.0, "scout": 1.0, "builder": 3.0}},
++		{"id": 5, "adult": false, "scores": {"fighter": 9.0, "carrier": 1.0, "scout": 1.0, "builder": 1.0}},
++	]
++	var r := Pack.assign_roles(rows)
++	assert_eq(r[1], "fighter", "biggest biter fights"); assert_eq(r[2], "scout", "fastest scouts")
++	assert_eq(r[3], "carrier", "strongest carries"); assert_eq(r[4], "builder", "deftest builds")
++	assert_eq(r[5], "young", "juveniles are young whatever their body")
++	var same: Array = []
++	for i in 4: same.append({"id": i, "adult": true, "scores": {"fighter": 1.0 + 0.01 * i, "carrier": 1.0, "scout": 1.0, "builder": 1.0}})
++	var r2 := Pack.assign_roles(same)
++	var kinds := {}
++	for k in r2: kinds[r2[k]] = true
++	check(kinds.size() >= 2, "near-identical kin do not all get the same role (%s)" % str(r2))
++
++func test_formation_is_behind_and_distinct() -> void:
++	var lead := Vector2(500, 500)
++	var seen := {}
++	for n in [1, 3, 8]:
++		for i in n:
++			var s := Pack.formation_slot(i, n, lead, 0.0, 30.0)
++			check(s.x < lead.x - 10.0, "slot %d/%d is behind a leader facing +x (%s)" % [i, n, str(s)])
++			if n == 8: seen[Vector2i(s)] = true
++	assert_eq(seen.size(), 8, "8 followers get 8 different slots")
++	var s2 := Pack.formation_slot(0, 1, lead, PI * 0.5, 30.0)
++	check(s2.y < lead.y - 10.0, "facing +y, the slot is above (behind) the leader")
++
++func test_level_curve() -> void:
++	assert_eq(Pack.level_for(0), 1, "level 1 at 0 xp")
++	check(Pack.level_for(8) > Pack.level_for(2), "more xp, higher level")
++	assert_eq(Pack.level_for(9999), 5, "capped at 5")
++
++class Dot:
++	var position := Vector2.ZERO
++	func _init(p: Vector2) -> void: position = p
++
++func test_tap_meaning_precedence() -> void:
++	var lead := Vector2(0, 0)
++	var foe := Dot.new(Vector2(300, 0)); var stray := Dot.new(Vector2(310, 0))
++	var t := Pack.classify_tap(Vector2(305, 0), lead, [foe], [stray], [], "gather", 40.0)
++	assert_eq(t["verb"], "recruit", "a stray of your kind under the finger is brought home, before a foe")
++	t = Pack.classify_tap(Vector2(300, 0), lead, [foe], [], [], "gather", 40.0)
++	assert_eq(t["verb"], "attack", "a creature under the finger is attacked"); check(t["target"] == foe, "the tapped one")
++	t = Pack.classify_tap(Vector2(200, 200), lead, [foe], [], [Vector2(210, 205)], "build", 40.0)
++	assert_eq(t["verb"], "gather", "a carcass is gathered whatever the mode")
++	t = Pack.classify_tap(Vector2(10, 5), lead, [], [], [], "build", 40.0)
++	assert_eq(t["verb"], "call", "a tap on yourself calls the pack")
++	t = Pack.classify_tap(Vector2(400, 400), lead, [foe], [], [], "scout", 40.0)
++	assert_eq(t["verb"], "scout", "open ground means the MODE verb")
++
++func test_who_answers() -> void:
++	var rows := [{"id": 1, "role": "fighter", "adult": true}, {"id": 2, "role": "scout", "adult": true}, {"id": 3, "role": "carrier", "adult": true}, {"id": 4, "role": "young", "adult": false}]
++	assert_eq(Pack.pick_for("scout", rows), [2], "one scout goes scouting")
++	var at := Pack.pick_for("attack", rows)
++	check(at.size() == 3 and at[0] == 1 and not 4 in at, "attack: fighters first, every adult, never the young (%s)" % str(at))
++	check(Pack.pick_for("guard", rows).size() == 2, "half the pack guards")
++	assert_eq(Pack.pick_for("gather", [{"id": 9, "role": "young", "adult": false}]), [], "the young are never sent")
++
++func test_nest_op_from_body() -> void:
++	assert_eq(Pack.nest_op({"excavate": 0.9, "weave": 0.1})["label"], "burrow", "diggers dig a burrow")
++	assert_eq(Pack.nest_op({"weave": 0.8, "deposit": 0.2})["label"], "woven nest", "weavers weave")
++
++func test_recruit_follow_gather_attack_in_a_real_scene() -> void:
++	var ps := _play()
++	check(ps.pack != null, "a new run has a pack")
++	if ps.pack == null or not is_instance_valid(ps.player): Touch.active = false; return
++	var pk := ps.pack
++	var a := _kin(ps, Vector2(40, 0)); var b := _kin(ps, Vector2(300, 0)); var y := _kin(ps, Vector2(-40, 10), 0.02)
++	pk.tick(0.5)
++	check(pk.is_member(a), "kin right beside you joins on contact")
++	check(not pk.is_member(b), "kin 300 px away does not join by itself")
++	print("DBG b=", b.position.distance_to(ps.player.position), " civ=", b.civ_id, " pack=", b.pack, " valid=", is_instance_valid(b), " in=", ps.critters.has(b), " can=", pk.can_recruit(b))
++	check(pk.call_back() >= 1 and pk.is_member(b), "CALL brings kin in earshot")
++	check(pk.role_of(y) == "young", "a juvenile is young")
++	check(a.pack == pk and ps.player.pack == pk, "members and the leader carry the pack")
++	# follow: members walk to slots behind the leader
++	_run(ps, 4.0, [a, b, y])
++	var d := ps.player.position.distance_to(a.position)
++	check(d < 160.0, "a follower stays near the leader (%.0f px)" % d)
++	# no friendly fire: the leader's lunge does not hurt a packmate
++	a.position = ps.player.position + Vector2(20, 0).rotated(ps.player.heading); var hp0 := a.hp
++	ps.player._do_lunge()
++	check(a.hp == hp0, "your strike never hits your kin")
++	# gather: carriers go, fill up, carry food home
++	var food0: int = pk.ledger["food"]
++	var spot := ps.player.position + Vector2(120, 60)
++	check(pk.command({"verb": "gather", "pt": spot, "target": null}) == 2, "both grown kin go gather (the young stays)")
++	_run(ps, 25.0, [a, b, y])
++	check(int(pk.ledger["food"]) > food0, "food was carried home (%d)" % int(pk.ledger["food"]))
++	check(int(pk.ledger["tasks"]) >= 1, "gather counts as task completions (%d)" % int(pk.ledger["tasks"]))
++	# attack: a foe is fought
++	var foe := _foe(ps, Vector2(140, 0))
++	check(foe != null, "a foe of another species to fight")
++	if foe != null:
++		foe.hp = minf(foe.hp, 6.0); var fhp := foe.hp
++		pk.call_back()
++		check(pk.command({"verb": "attack", "pt": foe.position, "target": foe}) == 2, "both grown kin attack")
++		_run(ps, 12.0, [a, b, y, foe])
++		check(not is_instance_valid(foe) or foe.is_queued_for_deletion() or foe.hp < fhp, "the foe took damage or died")
++	# build: a nest piece appears and is credited
++	pk.call_back()
++	pk.command({"verb": "build", "pt": ps.player.position + Vector2(0, 90), "target": null})
++	_run(ps, 14.0, [a, b, y])
++	for c in [a, b]: if is_instance_valid(c): print("DBG build ", pk.mem.get(c.id, {}).get("task"), " t=", pk.mem.get(c.id, {}).get("t"), " d=", c.position.distance_to(ps.player.position + Vector2(0, 90)), " hp=", c.hp)
++	check(pk.nests.size() >= 1, "a nest piece was built (%d)" % pk.nests.size())
++	# mourning: a dead member is remembered and leaves the roster
++	var n0 := pk.living().size()
++	a.die(null)
++	check(pk.living().size() == n0 - 1 and pk.fallen.size() == 1, "the fallen leave the roster and are remembered")
++	check(str(ps.journal[ps.journal.size() - 1]["text"]).find("fell") >= 0, "the journal mourns them")
++	ps.queue_free(); Touch.active = false
++
++func test_orders_ui_taps_and_drags() -> void:
++	var ps := _play()
++	if ps.pack == null or ps.orders == null or not is_instance_valid(ps.player): check(false, "scene has orders UI"); Touch.active = false; return
++	var ou := ps.orders
++	ou.test_view = Vector2(1152, 576)
++	var call := ou.button_center("call")
++	check(ps.touch._hit(call) < 0, "CALL is not on top of a game button (%s)" % str(call))
++	for b in ps.touch.btns:
++		if b["id"].begins_with("pk_") or b["id"].begins_with("pick"): continue
++		check(call.distance_to(b["c"]) > float(b["r"]) + 40.0 + 8.0, "CALL clears %s" % b["id"])
++		check(ou.button_center("mode").distance_to(b["c"]) > float(b["r"]) + 30.0 + 8.0, "MODE clears %s" % b["id"])
++	# a press on CALL is taken (no stick) and its release is not also an order
++	var e := InputEventScreenTouch.new(); e.index = 5; e.position = call; e.pressed = true
++	ou.observe(e, false)
++	check(ou.press(5, call), "CALL takes the press")
++	e = InputEventScreenTouch.new(); e.index = 5; e.position = call; e.pressed = false
++	var used := ou.taps_used
++	ou.observe(e, false)
++	check(ou.taps_used == used, "the CALL release is not a world order")
++	# the MODE chip cycles the ground verb
++	var v0 := ps.pack.ground_verb()
++	ou.press(6, ou.button_center("mode"))
++	check(ps.pack.ground_verb() != v0, "MODE changes what a ground tap means")
++	# a drag (the move stick) is never an order
++	e = InputEventScreenTouch.new(); e.index = 7; e.position = Vector2(200, 300); e.pressed = true
++	ou.observe(e, false)
++	var dr := InputEventScreenDrag.new(); dr.index = 7; dr.position = Vector2(260, 300)
++	ou.observe(dr, false)
++	e = InputEventScreenTouch.new(); e.index = 7; e.position = Vector2(260, 300); e.pressed = false
++	ou.observe(e, false)
++	check(ou.taps_used == used, "a stick drag gives no order")
++	# a press that a game button took is never an order
++	e = InputEventScreenTouch.new(); e.index = 8; e.position = Vector2(900, 400); e.pressed = true
++	ou.observe(e, true)
++	e = InputEventScreenTouch.new(); e.index = 8; e.position = Vector2(900, 400); e.pressed = false
++	ou.observe(e, false)
++	check(ou.taps_used == used, "a button press gives no order")
++	# a short still tap is
++	e = InputEventScreenTouch.new(); e.index = 9; e.position = Vector2(700, 250); e.pressed = true
++	ou.observe(e, false)
++	e = InputEventScreenTouch.new(); e.index = 9; e.position = Vector2(702, 251); e.pressed = false
++	ou.observe(e, false)
++	check(ou.taps_used == used + 1, "a short still tap on the world is an order")
++	# panels hide it
++	ps.show_journal = true
++	check(not ou.press(10, call), "with a panel open CALL does nothing")
++	ps.show_journal = false
++	ps.queue_free(); Touch.active = false
+diff --git a/ascendant/tests/test_pack.gd.uid b/ascendant/tests/test_pack.gd.uid
+new file mode 100644
+index 0000000..a54c569
+--- /dev/null
++++ b/ascendant/tests/test_pack.gd.uid
+@@ -0,0 +1 @@
++uid://ccosk1r1jmchy
+diff --git a/ascendant/tools/pack_bot.gd b/ascendant/tools/pack_bot.gd
+new file mode 100644
+index 0000000..9af771e
+--- /dev/null
++++ b/ascendant/tools/pack_bot.gd
+@@ -0,0 +1,147 @@
++extends SceneTree
++## PACK prototype bot: a real run driven ONLY by synthetic screen-touch events (the move stick, CALL, MODE and taps on the world), as a phone player would:
++## rescues lost kin (walks into one, taps others, CALLs the rest) until it leads 3-6, sends them to gather, picks a skirmish with a hunter by tapping it,
++## has them build a nest piece, then measures frame cost with 8 followers on screen. Prints PACKBOT lines; saves screenshots with the given prefix.
++## Usage: xvfb-run -a -s "-screen 0 2560x1200x24" $GODOT --path . --rendering-driver opengl3 --resolution 2160x1080 -s tools/pack_bot.gd -- --touch /tmp/pack/pb
++var main: Node
++var play: PlayScene
++var finger := 0
++var prefix := "/tmp/pack/pb"
++func wait_s(s: float) -> void:
++	var t0 := Time.get_ticks_msec()
++	while Time.get_ticks_msec() - t0 < s * 1000.0: await process_frame
++func _win(pos: Vector2) -> Vector2: return root.get_final_transform() * pos
++func _ev(pos: Vector2, pressed: bool, idx: int) -> void:
++	var e := InputEventScreenTouch.new(); e.index = idx; e.position = _win(pos); e.pressed = pressed
++	Input.parse_input_event(e); Input.flush_buffered_events()
++func _drag(pos: Vector2, idx: int) -> void:
++	var e := InputEventScreenDrag.new(); e.index = idx; e.position = _win(pos)
++	Input.parse_input_event(e); Input.flush_buffered_events()
++func tap_at(v: Vector2) -> void:
++	finger += 1
++	_ev(v, true, finger); await wait_s(0.12); _ev(v, false, finger); await wait_s(0.25)
++func tap_ui(id: String) -> void: await tap_at(play.orders.button_center(id))
++func view_of(wp: Vector2) -> Vector2: return play.get_viewport().canvas_transform * wp
++## Walk toward a world point with the stick for up to `secs`.
++func walk_to(wp: Vector2, secs: float) -> void:
++	finger += 1
++	var o := Vector2(170, 400)
++	_ev(o, true, finger); await wait_s(0.05)
++	var t0 := Time.get_ticks_msec()
++	while Time.get_ticks_msec() - t0 < secs * 1000.0 and is_instance_valid(play.player):
++		var d: Vector2 = wp - play.player.position
++		if d.length() < 30.0: break
++		_drag(o + d.normalized() * 80.0, finger)
++		await wait_s(0.1)
++	_ev(o, false, finger); await wait_s(0.2)
++func shot(name: String) -> void:
++	await process_frame; await process_frame
++	var img := root.get_texture().get_image()
++	img.save_png(prefix + "_" + name + ".png")
++	print("PACKBOT shot ", prefix + "_" + name + ".png ", img.get_size())
++func say(s: String) -> void: print("PACKBOT ", s)
++
++func _initialize() -> void:
++	var args := OS.get_cmdline_user_args()
++	for a in args: if not a.begins_with("--"): prefix = a
++	main = load("res://main.tscn").instantiate()
++	root.add_child(main)
++	await wait_s(4.0)
++	main._on_start_new(7, "rook", 40, "origins")
++	var t0 := Time.get_ticks_msec()
++	while main.title != null and Time.get_ticks_msec() - t0 < 60000: await process_frame
++	await wait_s(2.0)
++	play = main.play
++	say("touch=%s orders=%s pack=%s view=%s" % [play.touch != null, play.orders != null, play.pack != null, root.get_visible_rect().size])
++	if play.orders == null or play.pack == null: say("FAIL no pack UI"); quit(1); return
++	var pk: Pack = play.pack
++	pk.lost_kin_on = false
++	play.player.hp_max *= 4.0; play.player.hp = play.player.hp_max          # the bot is here to test orders, not to die to a passing hunter
++	# --- rescue: lost kin appear around you (the game's own spawner); walk into one, tap one, CALL the rest
++	var lost: Array = []
++	for i in 6: lost.append(pk.spawn_lost_kin())
++	for c in lost: if c != null: c.age_s = c.life_s * 0.2          # grown enough to work
++	await wait_s(0.5)
++	await walk_to(lost[0].position, 6.0)
++	await wait_s(0.6)
++	say("after walking into one: followers=%d" % pk.living().size())
++	# tap a stray on screen (it is 360 px away: bring it into view first by walking half way)
++	await walk_to(play.player.position.lerp(lost[1].position, 0.5), 3.0)
++	if is_instance_valid(lost[1]):
++		var tv := view_of(lost[1].position)
++		var t := play.orders.classify_world(lost[1].position)
++		await tap_at(tv)
++		say("tap on stray at view %s (classified %s): followers=%d" % [str(tv.round()), t.get("verb", "?"), pk.living().size()])
++	await walk_to(play.player.position.lerp(lost[2].position, 0.4), 3.0)
++	await tap_ui("call")
++	say("after CALL: followers=%d recruited=%d" % [pk.living().size(), int(pk.ledger["recruited"])])
++	await wait_s(1.0)
++	# --- follow: walk a loop, the pack trails behind
++	var p0: Vector2 = play.player.position
++	await walk_to(p0 + Vector2(260, 80), 3.0)
++	await shot("follow")
++	var spread := 0.0
++	for c in pk.living(): spread = maxf(spread, c.position.distance_to(play.player.position))
++	say("follow: %d followers, farthest %.0f px from the leader" % [pk.living().size(), spread])
++	# --- gather: tap open ground (MODE is GATHER by default)
++	var food0: int = pk.ledger["food"]
++	var gp: Vector2 = play.player.position + Vector2(140, -60)
++	await tap_at(view_of(gp))
++	await wait_s(1.0)
++	await shot("orders")
++	await wait_s(20.0)
++	say("gather: food stored %d -> %d, tasks %d" % [food0, int(pk.ledger["food"]), int(pk.ledger["tasks"])])
++	await tap_ui("call"); await wait_s(1.5)
++	# --- skirmish: a hunter of another species comes for you; tap it
++	var foe: Critter = null
++	for s in play.sim.species.size():
++		if s == play.player.sp or Genome.aquatic_bp(int(play.sim.species[s]["bp"])): continue
++		for r in play.sim.pops.size():
++			for d in play.sim.pops[r]:
++				if d["sp"] == s and foe == null:
++					var c := play._make_critter(d["g"].duplicate(), int(play.sim.species[s]["bp"]), s, play.player.position, 0.5)
++					if c.carniv > 0.4 and c.mass > play.player.mass * 0.5: foe = c
++					else: c.died.disconnect(play._on_died); play.critters.erase(c); c.queue_free()
++			if foe != null: break
++		if foe != null: break
++	if foe == null: say("no hunter species found; skirmish skipped")
++	else:
++		foe.position = play.player.position + Vector2(170, 20); foe.civ_id = -1
++		foe.aggro_to = play.player; foe.state = "hunt"; foe.target = play.player
++		say("skirmish: a %s (hp %.0f, carniv %.2f) hunts you" % [foe.sp_name, foe.hp, foe.carniv])
++		await wait_s(0.4)
++		if is_instance_valid(foe): await tap_at(view_of(foe.position))
++		var wins0: int = pk.ledger["wins"]
++		var t1 := Time.get_ticks_msec(); var shot_done := false
++		while Time.get_ticks_msec() - t1 < 15000 and is_instance_valid(foe) and not foe.is_queued_for_deletion():
++			if not shot_done and Time.get_ticks_msec() - t1 > 1500: await shot("skirmish"); shot_done = true
++			await wait_s(0.2)
++		say("skirmish: foe %s after %.1f s; wins %d -> %d; followers alive %d; fallen %d" % ["dead" if not is_instance_valid(foe) or foe.is_queued_for_deletion() else "alive hp %.1f" % foe.hp, (Time.get_ticks_msec() - t1) / 1000.0, wins0, int(pk.ledger["wins"]), pk.living().size(), pk.fallen.size()])
++		if not shot_done: await shot("skirmish")
++	await tap_ui("call"); await wait_s(1.0)
++	# --- build: MODE -> BUILD, tap the ground
++	await tap_ui("mode")
++	say("mode now %s" % pk.ground_verb())
++	await tap_at(view_of(play.player.position + Vector2(-120, 70)))
++	await wait_s(10.0)
++	say("build: nest pieces %d (%s)" % [pk.nests.size(), pk.nests[0]["label"] if not pk.nests.is_empty() else "-"])
++	await shot("build")
++	# --- frame cost: 8 followers on screen
++	await tap_ui("call")
++	for i in 8:
++		if pk.living().size() >= 8: break
++		var c = pk.spawn_lost_kin(); c.position = play.player.position + Vector2(40, 0).rotated(i); c.age_s = c.life_s * 0.2
++	await wait_s(1.0)
++	say("followers for the frame test: %d" % pk.living().size())
++	var frames := 0; var acc := 0.0; var worst := 0.0
++	pk.usec_drive = 0; pk.usec_tick = 0
++	var t2 := Time.get_ticks_msec()
++	await walk_to(play.player.position + Vector2(-400, 0), 5.0)
++	while Time.get_ticks_msec() - t2 < 6000:
++		await process_frame
++		var pt := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
++		acc += pt; worst = maxf(worst, pt); frames += 1
++	say("frame cost with %d followers: %d frames in 6 s, process avg %.2f ms worst %.2f ms; pack drive %.3f ms/frame, pack tick %.3f ms/frame" % [pk.living().size(), frames, acc / maxf(frames, 1), worst, pk.usec_drive / 1000.0 / maxf(frames, 1), pk.usec_tick / 1000.0 / maxf(frames, 1)])
++	await shot("eight")
++	say("STATS %s taps_used=%d" % [str(pk.stats()), play.orders.taps_used])
++	quit(0)
+diff --git a/ascendant/tools/pack_bot.gd.uid b/ascendant/tools/pack_bot.gd.uid
+new file mode 100644
+index 0000000..0d99c6b
+--- /dev/null
++++ b/ascendant/tools/pack_bot.gd.uid
+@@ -0,0 +1 @@
++uid://ck7uup6asvxcx

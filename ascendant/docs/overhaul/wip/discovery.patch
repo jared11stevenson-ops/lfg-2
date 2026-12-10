@@ -1,0 +1,942 @@
+diff --git a/ascendant/core/fog.gd b/ascendant/core/fog.gd
+new file mode 100644
+index 0000000..91ffc19
+--- /dev/null
++++ b/ascendant/core/fog.gd
+@@ -0,0 +1,41 @@
++class_name FogMap
++extends RefCounted
++## Fog of war over the whole world: a coarse grid of cells, each seen or not. Revealing returns how many cells were newly cleared, so a discovery can
++## make a satisfying "the map opens" moment. `img` is a small L8 image (255 = fog) the map views draw on top of the terrain.
++const N := 64
++var world_px := 8192.0
++var seen := PackedByteArray()
++var img: Image
++var cleared := 0
++var dirty := true
++
++func _init(w: float = 8192.0) -> void:
++	world_px = w
++	seen.resize(N * N); seen.fill(0)
++	img = Image.create(N, N, false, Image.FORMAT_LA8)
++	img.fill(Color(0.0, 0.0, 0.0, 1.0))
++
++func cell_px() -> float: return world_px / N
++
++## Clear every cell whose centre is within `r` px of `p`. Returns the number newly cleared.
++func reveal(p: Vector2, r: float) -> int:
++	var c := cell_px()
++	var x0 := clampi(int((p.x - r) / c), 0, N - 1); var x1 := clampi(int((p.x + r) / c), 0, N - 1)
++	var y0 := clampi(int((p.y - r) / c), 0, N - 1); var y1 := clampi(int((p.y + r) / c), 0, N - 1)
++	var n := 0
++	for y in range(y0, y1 + 1):
++		for x in range(x0, x1 + 1):
++			var i := y * N + x
++			if seen[i] != 0: continue
++			if Vector2((x + 0.5) * c, (y + 0.5) * c).distance_to(p) > r: continue
++			seen[i] = 1; n += 1
++			img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
++	cleared += n
++	if n > 0: dirty = true
++	return n
++
++func is_seen(p: Vector2) -> bool:
++	var c := cell_px()
++	return seen[clampi(int(p.y / c), 0, N - 1) * N + clampi(int(p.x / c), 0, N - 1)] != 0
++
++func fraction() -> float: return float(cleared) / float(N * N)
+diff --git a/ascendant/core/fog.gd.uid b/ascendant/core/fog.gd.uid
+new file mode 100644
+index 0000000..fe16032
+--- /dev/null
++++ b/ascendant/core/fog.gd.uid
+@@ -0,0 +1 @@
++uid://btrc5vh4sb3ec
+diff --git a/ascendant/core/poi.gd b/ascendant/core/poi.gd
+new file mode 100644
+index 0000000..406440f
+--- /dev/null
++++ b/ascendant/core/poi.gd
+@@ -0,0 +1,179 @@
++class_name Poi
++extends RefCounted
++## Points of interest: the exploration pull. A deterministic generator places landmarks (ruins of an earlier people, nests and dens, shrines, springs,
++## meteor craters, bone yards, rival camps, hidden caches, strange plants, relic stones) on the land; each has a sign visible from afar (glow, smoke column,
++## circling birds, a tall silhouette) or is hidden and found only by a sense (smell, tremor, echo). Rewards are pure functions of the POI and the body.
++## Pure data + static functions (no nodes): game/poi_layer.gd draws and applies them; tests/test_poi.gd checks determinism and rewards.
++
++const CELL := 1150.0          # jittered grid spacing in px (world is 8192 px): ~45 POIs per world
++const SKIP := 0.12            # chance a grid cell holds nothing
++const START_RING := [520.0, 900.0]   # the opening: three POIs this far from the start, in different directions
++const FIND_R := 80.0          # walk this close to a visible POI to discover it
++
++## kind -> name, sign (how it shows from afar), sense ("" = seen by anyone; smell / vibe / hearing = hidden until that sense picks it up), colour, reward family
++const KINDS := {
++	"ruin":   {"name": "Ruin of the Old Ones", "sign": "silhouette", "sense": "", "col": Color(0.75, 0.62, 1.0), "verb": "You walk among stones an earlier people raised"},
++	"nest":   {"name": "Great nest", "sign": "birds", "sense": "", "col": Color(0.95, 0.85, 0.55), "verb": "Watching the nest, you learn how its makers live"},
++	"den":    {"name": "Hidden den", "sign": "none", "sense": "vibe", "col": Color(0.85, 0.55, 0.35), "verb": "Through the ground you feel a den below"},
++	"shrine": {"name": "Shrine", "sign": "glow", "sense": "", "col": Color(1.0, 0.92, 0.5), "verb": "Something here quiets the mind"},
++	"spring": {"name": "Warm spring", "sign": "mist", "sense": "", "col": Color(0.55, 0.9, 1.0), "verb": "You drink from a warm spring"},
++	"crater": {"name": "Sky-stone crater", "sign": "smoke", "sense": "", "col": Color(1.0, 0.55, 0.3), "verb": "A stone fell from the sky here"},
++	"bones":  {"name": "Bone yard", "sign": "birds", "sense": "", "col": Color(0.92, 0.9, 0.82), "verb": "Old bones lie thick where great beasts died"},
++	"camp":   {"name": "Abandoned camp", "sign": "smoke", "sense": "", "col": Color(1.0, 0.75, 0.4), "verb": "Cold hearths of a people who moved on"},
++	"cache":  {"name": "Buried cache", "sign": "none", "sense": "smell", "col": Color(0.7, 1.0, 0.5), "verb": "Your nose finds something buried"},
++	"hollow": {"name": "Echo hollow", "sign": "none", "sense": "hearing", "col": Color(0.6, 0.75, 1.0), "verb": "Your calls ring back from a hidden hollow"},
++	"plant":  {"name": "Strange bloom", "sign": "glow", "sense": "", "col": Color(0.6, 1.0, 0.85), "verb": "A plant you have never seen"},
++	"relic":  {"name": "Relic stone", "sign": "silhouette", "sense": "", "col": Color(0.9, 0.8, 1.0), "verb": "A standing stone guards an heirloom"},
++}
++const ORDER := ["ruin", "nest", "den", "shrine", "spring", "crater", "bones", "camp", "cache", "hollow", "plant", "relic"]
++
++## Biomes (from elevation / moisture / temperature, same thresholds as the terrain colours) and what each one prefers.
++const BIOME_KINDS := {
++	"shore":  {"nest": 3, "spring": 1, "bones": 1, "cache": 1, "plant": 1, "hollow": 1},
++	"marsh":  {"plant": 3, "spring": 2, "nest": 1, "cache": 1, "den": 1},
++	"forest": {"ruin": 2, "den": 2, "shrine": 1, "plant": 2, "cache": 2, "hollow": 1, "camp": 1},
++	"grass":  {"ruin": 2, "camp": 2, "bones": 2, "nest": 1, "relic": 1, "den": 1, "cache": 1},
++	"desert": {"crater": 3, "bones": 3, "ruin": 1, "relic": 1, "hollow": 1},
++	"tundra": {"bones": 2, "shrine": 2, "spring": 2, "relic": 1, "crater": 1},
++	"peak":   {"shrine": 3, "relic": 2, "hollow": 3, "nest": 1, "crater": 1},
++}
++## Each biome's hazard and the gene that resists it (a body built for the place walks through freely).
++const HAZARDS := {
++	"tundra": {"id": "cold", "name": "Bitter cold", "gene": "cold", "alt": "fur"},
++	"desert": {"id": "heat", "name": "Searing heat", "gene": "heat", "alt": "secrete"},
++	"shore":  {"id": "tide", "name": "Rising tide", "gene": "aqua", "alt": "climb"},
++	"marsh":  {"id": "poison", "name": "Foul water", "gene": "toxin", "alt": "aqua"},
++	"scrub":  {"id": "thorn", "name": "Thorn scrub", "gene": "armor", "alt": "fur"},
++	"peak":   {"id": "thin_air", "name": "Thin air", "gene": "stamina", "alt": "wing"},
++}
++
++static func biome(e: float, m: float, t: float) -> String:
++	if e < 0.325: return "sea"
++	if e < 0.36: return "shore"
++	if e > 0.7: return "peak"
++	if t < 0.25: return "tundra"
++	if t > 0.68 and m < 0.3: return "desert"
++	if m > 0.78 and e < 0.45: return "marsh"
++	if m > 0.5: return "forest"
++	if m < 0.32: return "scrub"
++	return "grass"
++
++## What biome a position sits in, from tile elevation + region moisture/temperature (the inputs `generate` takes).
++static func biome_at(p: Vector2, elev: PackedFloat32Array, tw: int, tile: float, moist: PackedFloat32Array, temp: PackedFloat32Array, rw: int) -> String:
++	var tx := clampi(int(p.x / tile), 0, tw - 1); var ty := clampi(int(p.y / tile), 0, tw - 1)
++	var tpr := maxi(tw / rw, 1)
++	var r := clampi(ty / tpr, 0, rw - 1) * rw + clampi(tx / tpr, 0, rw - 1)
++	return biome(elev[ty * tw + tx], moist[r], temp[r])
++
++static func _pick_kind(b: String, rng: RandomNumberGenerator) -> String:
++	var w: Dictionary = BIOME_KINDS.get("grass" if b == "scrub" else b, BIOME_KINDS["grass"])
++	var tot := 0.0
++	for k in w: tot += float(w[k])
++	var x := rng.randf() * tot
++	for k in ORDER:
++		if not w.has(k): continue
++		x -= float(w[k])
++		if x <= 0.0: return k
++	return "ruin"
++
++## The world's POIs. Deterministic for (seed, terrain, start). Returns [{id, kind, pos, biome, found}] (pos in px).
++static func generate(seed_: int, elev: PackedFloat32Array, tw: int, tile: float, moist: PackedFloat32Array, temp: PackedFloat32Array, rw: int, start: Vector2) -> Array:
++	var rng := RandomNumberGenerator.new(); rng.seed = hash(seed_ * 7919 + 4243)
++	var W := tw * tile
++	var out: Array = []
++	var land := func(p: Vector2) -> bool:
++		if p.x < 60.0 or p.y < 60.0 or p.x > W - 60.0 or p.y > W - 60.0: return false
++		return elev[clampi(int(p.y / tile), 0, tw - 1) * tw + clampi(int(p.x / tile), 0, tw - 1)] >= 0.33
++	# the opening: three POIs near the start in three directions, so the first minute has somewhere to go
++	var a0 := rng.randf() * TAU
++	var opening := ["ruin", "nest", "shrine", "spring", "camp", "plant"]
++	for i in 3:
++		for attempt in 10:
++			var a := a0 + TAU * i / 3.0 + rng.randf_range(-0.5, 0.5)
++			var p := start + Vector2.from_angle(a) * rng.randf_range(START_RING[0], START_RING[1])
++			if land.call(p):
++				var b := biome_at(p, elev, tw, tile, moist, temp, rw)
++				var k: String = opening[rng.randi() % opening.size()] if i < 2 else _pick_kind(b, rng)
++				out.append({"kind": k, "pos": p, "biome": b})
++				break
++	var n := int(ceil(W / CELL))
++	for gy in n:
++		for gx in n:
++			if rng.randf() < SKIP: continue
++			for attempt in 6:
++				var p := Vector2((gx + rng.randf_range(0.15, 0.85)) * CELL, (gy + rng.randf_range(0.15, 0.85)) * CELL)
++				if not land.call(p): continue
++				if p.distance_to(start) < 400.0: break
++				var close := false
++				for q in out:
++					if (q["pos"] as Vector2).distance_to(p) < 420.0: close = true; break
++				if close: break
++				var b := biome_at(p, elev, tw, tile, moist, temp, rw)
++				out.append({"kind": _pick_kind(b, rng), "pos": p, "biome": b})
++				break
++	for i in out.size():
++		out[i]["id"] = i; out[i]["found"] = false; out[i]["roll"] = hash(seed_ * 131 + i * 977) & 0x7fffffff
++	return out
++
++## How far away this body notices a POI. Visible signs: far (smoke, birds, glow) by sight; hidden ones only through their sense (bat: echo; mole: tremor; nose: smell).
++static func notice_range(kind: String, ph: Dictionary, g: PackedFloat32Array) -> float:
++	var k: Dictionary = KINDS[kind]
++	var sense := str(k["sense"])
++	var sight: float = ph.get("sight", 200.0)
++	match sense:
++		"smell": return 120.0 + float(ph.get("smell", 30.0)) * 2.2
++		"vibe": return 100.0 + Genome.get_g(g, "vibe") * 700.0
++		"hearing": return 100.0 + Genome.get_g(g, "hearing") * 700.0
++	match str(k["sign"]):
++		"smoke", "birds": return 1700.0 + sight * 1.5
++		"glow", "mist": return 1300.0 + sight * 1.5
++		"silhouette": return 1100.0 + sight * 2.0
++	return 400.0 + sight
++
++## Everything a discovery gives, decided by the POI (its roll) and the body. Pure: the layer applies it.
++## {title, line, inv:{mat:n}, gene:"", gene_d:0.0, energy:0.0, hp:0.0, know:bool (try to learn a craft), relic:bool, bestiary:bool, reveal:px}
++static func reward(poi: Dictionary, g: PackedFloat32Array) -> Dictionary:
++	var kind := str(poi["kind"])
++	var roll := int(poi.get("roll", 0))
++	var rr := func(i: int) -> float: return float((roll >> (i * 3)) & 0xff) / 255.0
++	var r := {"title": str(KINDS[kind]["name"]), "line": str(KINDS[kind]["verb"]), "inv": {}, "gene": "", "gene_d": 0.0, "energy": 0.0, "hp": 0.0,
++		"know": false, "relic": false, "bestiary": false, "reveal": 900.0}
++	match kind:
++		"ruin": r["know"] = true; r["inv"] = {"stone": 2}; r["gene"] = "c_learn"; r["gene_d"] = 0.02
++		"nest": r["bestiary"] = true; r["energy"] = 0.25; r["inv"] = {"fiber": 1 + int(rr.call(1) * 2.0)}
++		"den": r["bestiary"] = true; r["inv"] = {"fur": 2, "bone": 1}; r["gene"] = "vibe"; r["gene_d"] = 0.02
++		"shrine": r["gene"] = ["c_curio", "c_memory", "c_spatial"][int(rr.call(1) * 2.99)]; r["gene_d"] = 0.03; r["reveal"] = 1600.0
++		"spring": r["energy"] = 0.5; r["hp"] = 0.5; r["gene"] = "aqua"; r["gene_d"] = 0.015
++		"crater": r["inv"] = {"flint": 2 + int(rr.call(1) * 2.0), "stone": 1}; r["know"] = true; r["reveal"] = 1300.0
++		"bones": r["inv"] = {"bone": 3}; r["bestiary"] = true
++		"camp": r["relic"] = true; r["inv"] = {"wood": 1, "fiber": 1}
++		"cache": r["inv"] = {["resin", "salt", "wax", "shell"][int(rr.call(1) * 3.99)]: 2, "fiber": 1}; r["energy"] = 0.2
++		"hollow": r["gene"] = "hearing"; r["gene_d"] = 0.025; r["inv"] = {"silk": 1}; r["reveal"] = 1300.0
++		"plant": r["energy"] = 0.3; r["gene"] = ["toxin", "glow", "metab"][int(rr.call(2) * 2.99)]; r["gene_d"] = 0.02; r["inv"] = {"leaf": 2}
++		"relic": r["relic"] = true; r["reveal"] = 1200.0
++	# a body that cannot hold things gets a little more of what it CAN use (no tools from a relic for a jellyfish, but its stone still teaches)
++	if Genome.get_g(g, "c_manip") < 0.2 and r["relic"]: r["gene"] = "c_memory"; r["gene_d"] = 0.02
++	return r
++
++## Hazard of a biome for a body: {id, name, strength 0..1} (strength 0 = this body is built for it). Biomes without a hazard return {}.
++static func hazard(b: String, g: PackedFloat32Array) -> Dictionary:
++	if not HAZARDS.has(b): return {}
++	var h: Dictionary = HAZARDS[b]
++	var resist := maxf(Genome.get_g(g, str(h["gene"])), Genome.get_g(g, str(h["alt"])) * 0.8)
++	return {"id": h["id"], "name": h["name"], "strength": clampf((0.6 - resist) / 0.6, 0.0, 1.0)}
++
++## The nearest undiscovered POI this body knows of (noticed or with a far sign), for the "something that way" compass. {} when none.
++static func compass(pois: Array, from: Vector2, ph: Dictionary, g: PackedFloat32Array, max_r: float = 2600.0) -> Dictionary:
++	var best: Dictionary = {}; var bd := INF
++	for p in pois:
++		if p["found"]: continue
++		var d := from.distance_to(p["pos"])
++		if d > minf(notice_range(str(p["kind"]), ph, g), max_r): continue
++		if d < bd: bd = d; best = p
++	return best
++
++## Kinds of discoveries by count, for reports.
++static func tally(pois: Array) -> Dictionary:
++	var t := {}
++	for p in pois: if p["found"]: t[p["kind"]] = int(t.get(p["kind"], 0)) + 1
++	return t
+diff --git a/ascendant/core/poi.gd.uid b/ascendant/core/poi.gd.uid
+new file mode 100644
+index 0000000..57d82b8
+--- /dev/null
++++ b/ascendant/core/poi.gd.uid
+@@ -0,0 +1 @@
++uid://bufywyfwk2ucv
+diff --git a/ascendant/game/aaa_layer.gd b/ascendant/game/aaa_layer.gd
+index 222b9c5..e2f945c 100644
+--- a/ascendant/game/aaa_layer.gd
++++ b/ascendant/game/aaa_layer.gd
+@@ -195,6 +195,7 @@ func _draw_minimap() -> void:
+ 		var mc := Markers.color(str(m["kind"]))
+ 		if str(m["kind"]) in ["ruin", "people"]: draw_rect(Rect2(c + d2 - Vector2(3, 3), Vector2(6, 6)), mc)
+ 		elif str(m["kind"]) == "mate": draw_circle(c + d2, 3.0, mc)
++	if play.pois != null: play.pois.draw_minimap(self, c, R, k)          # fog of war and points of interest
+ 	draw_polygon(PackedVector2Array([c + Vector2.from_angle(p.heading) * 6.0, c + Vector2.from_angle(p.heading + 2.5) * 4.0, c + Vector2.from_angle(p.heading - 2.5) * 4.0]), PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE]))
+ 
+ # ------------------------------------------------------------------ toasts and banners
+diff --git a/ascendant/game/play.gd b/ascendant/game/play.gd
+index 3da88f6..68f2ea5 100644
+--- a/ascendant/game/play.gd
++++ b/ascendant/game/play.gd
+@@ -99,6 +99,7 @@ var diplo_page := 0          # phones: 0 = the peoples you have met, 1 = what yo
+ var diplo_arm := -1          # phones: the action tapped once (a second tap, or OK, does it); -1 = none
+ var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
+ var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
++var pois: PoiLayer             # exploration: points of interest, fog, hazards (game/poi_layer.gd); null on the title backdrop
+ 
+ func start_new(seed_: int, arch_id: String, history_ticks: int = 120) -> void:
+ 	var s := EcoSim.new()
+@@ -135,6 +136,9 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) ->
+ 	_init_aaa(layer)
+ 	if Touch.active:
+ 		var tc := TouchControls.new(); tc.play = self; layer.add_child(tc); touch = tc
++	if not backdrop and not PoiLayer.off:
++		pois = PoiLayer.new(); pois.play = self; pois.z_index = 3; world.add_child(pois)
++		pois.hud = PoiHud.new(); pois.hud.layer = pois; layer.add_child(pois.hud)
+ 	if backdrop:
+ 		observer = true
+ 		focus = world.region_center(sim.idx(EcoSim.RW / 2, EcoSim.RH / 2))
+diff --git a/ascendant/game/poi_hud.gd b/ascendant/game/poi_hud.gd
+new file mode 100644
+index 0000000..a8cf2d9
+--- /dev/null
++++ b/ascendant/game/poi_hud.gd
+@@ -0,0 +1,190 @@
++class_name PoiHud
++extends Control
++## Phone overlay of the exploration layer: the "something that way" compass chip (arrow + what + seconds of walking), the discoveries tally (tap: the atlas),
++## the hazard chip, the discovery card with its fog-clearing flourish, and the atlas (whole world, fog over what you have not seen). CPU-drawn; safe mode fine.
++var layer: PoiLayer
++var fog_tex: ImageTexture
++var terrain_tex: ImageTexture
++var show_atlas := false
++var _card: Dictionary = {}
++var _card_t := 0.0
++var _tgt: Dictionary = {}
++var _tgt_t := 0.0
++const INK := Color(0.08, 0.06, 0.12, 0.82)
++const GOLD := Color(0.86, 0.68, 0.28)
++
++func _ready() -> void:
++	UiKit.fit(self)
++	mouse_filter = Control.MOUSE_FILTER_IGNORE
++
++func flash(r: Dictionary) -> void:
++	_card = r; _card_t = 3.2
++
++func sync_fog() -> void:
++	if layer == null or layer.fog == null: return
++	if fog_tex == null: fog_tex = ImageTexture.create_from_image(layer.fog.img); layer.fog.dirty = false
++	elif layer.fog.dirty: fog_tex.update(layer.fog.img); layer.fog.dirty = false
++
++func _play() -> PlayScene: return layer.play if layer else null
++
++func _process(dt: float) -> void:
++	var play := _play()
++	if play == null or layer.pois.is_empty(): return
++	_card_t = maxf(_card_t - dt, 0.0)
++	_tgt_t -= dt
++	if _tgt_t <= 0.0:
++		_tgt_t = 0.3
++		_tgt = target()
++	queue_redraw()
++
++## The compass target: the nearest POI this body has noticed or can see the sign of; else the nearest unfound one with a sign anywhere (a rumour).
++func target() -> Dictionary:
++	var play := _play()
++	if play == null or not is_instance_valid(play.player): return {}
++	var p := play.player
++	var tg := Poi.compass(layer.pois, p.position, p.ph, p.genome)
++	if not tg.is_empty(): return {"poi": tg, "rumour": false}
++	var best: Dictionary = {}; var bd := INF
++	for poi in layer.pois:
++		if poi["found"] or str(Poi.KINDS[str(poi["kind"])]["sense"]) != "": continue
++		var d := p.position.distance_to(poi["pos"])
++		if d < bd: bd = d; best = poi
++	return {} if best.is_empty() else {"poi": best, "rumour": true}
++
++func chip_rect() -> Rect2:
++	return Rect2(size.x * 0.5 - 150.0, 6.0, 300.0, 50.0)
++
++func tally_rect() -> Rect2:
++	var c := chip_rect()
++	return Rect2(c.end.x + 8.0, c.position.y, 96.0, 50.0)
++
++func _input(e: InputEvent) -> void:
++	var play := _play()
++	if play == null or layer.pois.is_empty() or play.backdrop: return
++	var pos := Vector2(-1, -1)
++	if e is InputEventScreenTouch and e.pressed: pos = get_global_transform_with_canvas().affine_inverse() * e.position
++	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not Touch.active: pos = get_local_mouse_position()
++	if pos.x < 0.0: return
++	if show_atlas: show_atlas = false; get_viewport().set_input_as_handled(); return
++	if tally_rect().has_point(pos) or chip_rect().has_point(pos):
++		show_atlas = true; get_viewport().set_input_as_handled()
++
++func _draw() -> void:
++	var play := _play()
++	if play == null or layer.pois.is_empty() or play.photo_hide or not is_instance_valid(play.player): return
++	if play.open_panel_id() != "" or not play.death_card.is_empty(): return
++	var f := ThemeDB.fallback_font
++	if show_atlas: _draw_atlas(f); return
++	_draw_compass(f)
++	_draw_tally(f)
++	_draw_hazard(f)
++	if _card_t > 0.0: _draw_card(f)
++
++func _draw_compass(f: Font) -> void:
++	var play := _play()
++	var r := chip_rect()
++	draw_rect(r, INK); draw_rect(r, GOLD, false, 1.5)
++	if _tgt.is_empty():
++		draw_string(f, r.position + Vector2(14, 32), "The land is quiet here", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.85, 0.8, 0.7))
++		return
++	var poi: Dictionary = _tgt["poi"]
++	var kind := str(poi["kind"])
++	var col: Color = Poi.KINDS[kind]["col"]
++	var rel: Vector2 = poi["pos"] - play.player.position
++	var a := rel.angle()
++	var ac := r.position + Vector2(26, 25)
++	draw_circle(ac, 19.0, Color(col.r, col.g, col.b, 0.25))
++	draw_colored_polygon(PackedVector2Array([ac + Vector2.from_angle(a) * 17.0, ac + Vector2.from_angle(a + 2.5) * 10.0, ac + Vector2.from_angle(a) * -3.0, ac + Vector2.from_angle(a - 2.5) * 10.0]), col)
++	var sp := maxf(play.player.max_speed(), 30.0)
++	var secs := int(round(rel.length() / sp))
++	var what: String = {"smoke": "Smoke rising", "birds": "Birds circling", "glow": "A glow", "mist": "Mist rising", "silhouette": "A tall shape"}.get(str(Poi.KINDS[kind]["sign"]), "")
++	if str(Poi.KINDS[kind]["sense"]) != "": what = {"smell": "A buried smell", "vibe": "Hollow ground", "hearing": "An echo"}[str(Poi.KINDS[kind]["sense"])]
++	if _tgt["rumour"]: what = "Unexplored land"
++	draw_string(f, r.position + Vector2(54, 22), what, HORIZONTAL_ALIGNMENT_LEFT, 236, 17, Color(1, 0.95, 0.85))
++	draw_string(f, r.position + Vector2(54, 42), "%s · %d s walk" % [_dir_word(a), secs], HORIZONTAL_ALIGNMENT_LEFT, 236, 14, Color(0.85, 0.8, 0.7))
++	# the edge-of-screen beacon: a pulsing tick on the screen border where the target lies
++	var ed := Markers.edge(poi["pos"], play.cam.position, play.cam.zoom.x, size, 40.0)
++	if not ed.is_empty():
++		var pul := 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.006)
++		var q: Vector2 = ed["pos"]
++		draw_circle(q, 16.0 * pul + 6.0, Color(col.r, col.g, col.b, 0.3))
++		draw_colored_polygon(PackedVector2Array([q + Vector2.from_angle(a) * 14.0, q + Vector2.from_angle(a + 2.4) * 9.0, q + Vector2.from_angle(a - 2.4) * 9.0]), col)
++
++static func _dir_word(a: float) -> String:
++	var i := int(round(fposmod(a, TAU) / (TAU / 8.0))) % 8
++	return ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][i]
++
++func _draw_tally(f: Font) -> void:
++	var r := tally_rect()
++	draw_rect(r, INK); draw_rect(r, GOLD, false, 1.5)
++	draw_colored_polygon(PackedVector2Array([r.position + Vector2(18, 13), r.position + Vector2(27, 25), r.position + Vector2(18, 37), r.position + Vector2(9, 25)]), GOLD)
++	draw_string(f, r.position + Vector2(34, 24), str(layer.found_n), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 0.8))
++	draw_string(f, r.position + Vector2(34, 42), "%d%% map" % int(layer.fog.fraction() * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.85, 0.8, 0.7))
++
++func _draw_hazard(f: Font) -> void:
++	var h := layer.hazard
++	if h.is_empty() or float(h["strength"]) <= 0.0: return
++	var r := Rect2(chip_rect().position + Vector2(0, 56), Vector2(300, 30))
++	var col := Color(0.55, 0.8, 1.0) if str(h["id"]) == "cold" else (Color(1.0, 0.55, 0.3) if str(h["id"]) == "heat" else Color(0.85, 0.9, 0.5))
++	draw_rect(r, Color(0.1, 0.04, 0.06, 0.75)); draw_rect(r, col, false, 1.5)
++	var s := float(h["strength"])
++	draw_string(f, r.position + Vector2(10, 21), "%s: %s" % [h["name"], "your body suffers" if s > 0.5 else "you feel it"], HORIZONTAL_ALIGNMENT_LEFT, 280, 14, col)
++
++func _draw_card(f: Font) -> void:
++	var k := _card_t / 3.2
++	var a := clampf(_card_t / 0.4, 0.0, 1.0)
++	var col: Color = Poi.KINDS[str(_card["kind"])]["col"]
++	var c := Vector2(size.x * 0.5, size.y * 0.30)
++	# the reveal ring sweeping outward
++	draw_arc(c, 40.0 + (1.0 - k) * 420.0, 0, TAU, 48, Color(col.r, col.g, col.b, 0.5 * k), 4.0)
++	var lines: Array = _card["lines"]
++	var w := 420.0; var h := 72.0 + 20.0 * mini(lines.size(), 3)
++	var r := Rect2(c - Vector2(w * 0.5, 30.0), Vector2(w, h))
++	draw_rect(r, Color(0.06, 0.05, 0.1, 0.86 * a)); draw_rect(r, Color(col.r, col.g, col.b, a), false, 2.0)
++	draw_string(f, r.position + Vector2(0, 22), "DISCOVERED", HORIZONTAL_ALIGNMENT_CENTER, w, 13, Color(GOLD.r, GOLD.g, GOLD.b, a))
++	draw_string(f, r.position + Vector2(0, 46), str(_card["title"]), HORIZONTAL_ALIGNMENT_CENTER, w, 22, Color(1, 0.96, 0.86, a))
++	var y := 68.0
++	for i in mini(lines.size(), 3):
++		draw_string(f, r.position + Vector2(0, y), str(lines[i]), HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color(col.r, col.g, col.b, a)); y += 20.0
++	if lines.is_empty(): draw_string(f, r.position + Vector2(0, y), str(_card["line"]), HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(0.85, 0.8, 0.7, a))
++
++func _ensure_terrain() -> void:
++	if terrain_tex != null: return
++	var w := layer.play.world
++	var n := 128
++	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
++	var step := GameWorld.TW / n
++	for y in n:
++		for x in n:
++			var c := w.data_img.get_pixel(x * step, y * step)
++			img.set_pixel(x, y, GameWorld.ground_color(c.r, c.g, c.a))
++	terrain_tex = ImageTexture.create_from_image(img)
++
++func _draw_atlas(f: Font) -> void:
++	_ensure_terrain(); sync_fog()
++	var play := _play()
++	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.05, 0.8))
++	var s := minf(size.y - 70.0, size.x - 40.0)
++	var o := Vector2(size.x * 0.5 - s * 0.5, 50.0)
++	var R := Rect2(o, Vector2(s, s))
++	draw_texture_rect(terrain_tex, R, false)
++	draw_texture_rect(fog_tex, R, false, Color(0.1, 0.09, 0.14, 0.92))
++	draw_rect(R, GOLD, false, 2.0)
++	var k := s / play.world.world_px()
++	for poi in layer.pois:
++		var kind := str(poi["kind"])
++		var col: Color = Poi.KINDS[kind]["col"]
++		var q: Vector2 = o + (poi["pos"] as Vector2) * k
++		if poi["found"]:
++			draw_circle(q, 6.0, col); draw_arc(q, 6.0, 0, TAU, 12, Color(0.1, 0.08, 0.1), 1.5)
++		elif layer.noticed.has(poi["id"]) or (layer.fog.is_seen(poi["pos"]) and str(Poi.KINDS[kind]["sense"]) == ""):
++			draw_arc(q, 6.0, 0, TAU, 12, col, 2.0)
++	var pp: Vector2 = o + play.player.position * k
++	draw_circle(pp, 6.0, Color.WHITE); draw_arc(pp, 10.0 + 3.0 * sin(Time.get_ticks_msec() * 0.006), 0, TAU, 16, Color.WHITE, 1.5)
++	var tl := Poi.tally(layer.pois)
++	var parts: Array = []
++	for kk in Poi.ORDER: if tl.has(kk): parts.append("%s %d" % [str(Poi.KINDS[kk]["name"]).to_lower(), tl[kk]])
++	draw_string(f, Vector2(0, 30), "ATLAS · %d discoveries · %d%% of the world seen  (tap to close)" % [layer.found_n, int(layer.fog.fraction() * 100.0)], HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(1, 0.95, 0.85))
++	var y := 70.0
++	for ln in parts:
++		draw_string(f, Vector2(R.end.x + 16.0, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, size.x - R.end.x - 24.0, 14, Color(0.9, 0.85, 0.7)); y += 20.0
+diff --git a/ascendant/game/poi_hud.gd.uid b/ascendant/game/poi_hud.gd.uid
+new file mode 100644
+index 0000000..5eb2626
+--- /dev/null
++++ b/ascendant/game/poi_hud.gd.uid
+@@ -0,0 +1 @@
++uid://dj2f4jotbm1re
+diff --git a/ascendant/game/poi_layer.gd b/ascendant/game/poi_layer.gd
+new file mode 100644
+index 0000000..edd7f46
+--- /dev/null
++++ b/ascendant/game/poi_layer.gd
+@@ -0,0 +1,263 @@
++class_name PoiLayer
++extends Node2D
++## The exploration pull in the world: draws each point of interest (core/poi.gd) with a sign seen from afar (smoke column, circling birds, glow, mist,
++## tall silhouette), notices hidden ones through the body's senses, discovers them when the player walks close, applies the reward, clears the fog,
++## and runs the biome hazards. The phone overlay (compass, tally, hazard chip, discovery card, atlas) is game/poi_hud.gd.
++## Generated lazily on the first frame with a player (so a loaded game gets one too); nothing runs at boot.
++var play: PlayScene
++var pois: Array = []
++var fog: FogMap
++var hud: PoiHud
++var t := 0.0
++var _chk := 0.0
++var _haz_t := 0.0
++var found_n := 0
++var noticed: Dictionary = {}          # poi id -> true once the body's senses picked a hidden POI up
++var hazard: Dictionary = {}           # current hazard {id, name, strength}
++var biome_here := ""
++var disc_log: Array = []                 # [{t (walking seconds at discovery), kind, id}] for bots and the journal
++var walk_s := 0.0                     # seconds the player has spent moving (the rhythm clock)
++var last_reward: Dictionary = {}
++var draw_usec := 0                    # last _draw cost (for the frame-cost report)
++var enabled := true
++static var off := false               # bots and the frame-cost A/B run can switch the whole layer off before a world starts
++
++func ensure() -> bool:
++	if not pois.is_empty() or play == null or not is_instance_valid(play.player): return not pois.is_empty()
++	var w := play.world
++	pois = Poi.generate(play.sim.seed_, w.elev, GameWorld.TW, GameWorld.TILE, play.sim.moist, play.sim.temp, EcoSim.RW, play.player.position)
++	fog = FogMap.new(w.world_px())
++	fog.reveal(play.player.position, 700.0)
++	return true
++
++func _process(dt: float) -> void:
++	t += dt
++	if not enabled or play == null or play.backdrop or not ensure(): return
++	var p: Critter = play.player
++	if not is_instance_valid(p): return
++	if p.vel.length() > 12.0: walk_s += dt
++	_chk -= dt
++	if _chk <= 0.0:
++		_chk = 0.2
++		fog.reveal(p.position, clampf(float(p.ph.get("sight", 200.0)) * 1.4, 280.0, 700.0))
++		_check(p)
++	_haz_t -= dt
++	if _haz_t <= 0.0:
++		_haz_t = 1.0
++		_hazard_tick(p)
++	queue_redraw()
++
++func _check(p: Critter) -> void:
++	for poi in pois:
++		if poi["found"]: continue
++		var d := p.position.distance_to(poi["pos"])
++		var kind := str(poi["kind"])
++		var sense := str(Poi.KINDS[kind]["sense"])
++		if sense != "" and not noticed.has(poi["id"]) and d <= Poi.notice_range(kind, p.ph, p.genome):
++			noticed[poi["id"]] = true
++			var how: String = {"smell": "You smell something buried nearby", "vibe": "You feel hollow ground through your feet", "hearing": "Your calls echo strangely nearby"}[sense]
++			if play.toasts: play.toasts.add(how, "info", 3.0)
++		if d <= Poi.FIND_R + p.radius():
++			discover(poi, p)
++
++## Walk-up discovery: reward, fog reveal, tally, card. Public so tests and bots can call it.
++func discover(poi: Dictionary, p: Critter) -> Dictionary:
++	if poi["found"]: return {}
++	poi["found"] = true; found_n += 1
++	var r := Poi.reward(poi, p.genome)
++	var lines: Array = []
++	# materials (as many as the body can carry)
++	for m in r["inv"]:
++		var n: int = mini(int(r["inv"][m]), maxi(p.carry_cap() - p.inv_count(), 0))
++		if n > 0: p.inv[m] = int(p.inv.get(m, 0)) + n; lines.append("+%d %s" % [n, m])
++	if float(r["energy"]) > 0.0: p.energy = minf(p.energy + float(r["energy"]), 1.0); lines.append("well fed")
++	if float(r["hp"]) > 0.0: p.hp = minf(p.hp + p.hp_max * float(r["hp"]), p.hp_max)
++	if str(r["gene"]) != "":
++		var gn := str(r["gene"])
++		Genome.set_g(p.genome, gn, Genome.get_g(p.genome, gn) + float(r["gene_d"]))
++		p.practice[gn] = float(p.practice.get(gn, 0.0)) + float(r["gene_d"])          # the young carry it too
++		lines.append("%s +%d%%" % [gn.trim_prefix("c_"), int(round(float(r["gene_d"]) * 100.0))])
++	var k := _learn(p) if r["know"] else ""
++	if k != "": lines.append("learned: " + k)
++	var rn := _relic(p, poi) if r["relic"] else ""
++	if rn != "": lines.append("heirloom: " + rn)
++	var bn := _scan(poi) if r["bestiary"] else ""
++	if bn != "": lines.append("studied: " + bn)
++	var cleared := fog.reveal(poi["pos"], float(r["reveal"]))
++	disc_log.append({"t": walk_s, "kind": poi["kind"], "id": poi["id"]})
++	last_reward = {"title": r["title"], "line": r["line"], "lines": lines, "kind": poi["kind"], "cleared": cleared}
++	if hud: hud.flash(last_reward)
++	var col: Color = Poi.KINDS[str(poi["kind"])]["col"]
++	play.world.fx_ring(poi["pos"], col, 160.0); play.world.fx_burst(poi["pos"], col, 26, 1.4)
++	if play.sfx: play.sfx.play("chime", 0.7)
++	if play.feel != null: play.stats.add("discoveries")
++	play.chronicle.append("Discovered: %s." % r["title"])
++	play.journal.append({"tick": play.sim.tick, "text": "Found a %s. %s." % [str(r["title"]).to_lower(), r["line"]], "scope": "me"})
++	return last_reward
++
++## A craft the earlier people knew that this body can use (first era only); "" if none.
++func _learn(p: Critter) -> String:
++	var pool: Array = Materials.DB.keys()
++	for fn in Invention.FUNCS:
++		if play.known.has(fn) or int(Invention.FUNCS[fn].get("era", 0)) > 0: continue
++		var d := Invention.best_design(fn, pool, p.genome)
++		if d.is_empty(): continue
++		var ev := Invention.evaluate(fn, d, p.genome)
++		if ev["ok"]:
++			play.known[fn] = {"score": ev["score"], "design": d, "name": Invention.design_name(fn, d)}
++			return Invention.design_name(fn, d)
++	return ""
++
++func _relic(p: Critter, poi: Dictionary) -> String:
++	var fns := ["cut", "pierce", "pound", "dig"]
++	var fn: String = fns[int(poi["roll"]) % fns.size()]
++	var d := Invention.best_design(fn, Materials.DB.keys(), p.genome)
++	if d.is_empty(): return ""
++	var it := Item.create(fn, d, 0.55 + float(int(poi["roll"]) % 30) / 100.0, "a maker of the Old Ones", 0, "a vanished people")
++	it.log_event(play.sim.tick, "found", "Found at a %s by %s." % [str(Poi.KINDS[str(poi["kind"])]["name"]).to_lower(), p.display_name()], 1.5)
++	play.items.append(it)
++	return it.name
++
++func _scan(poi: Dictionary) -> String:
++	var r := play.world.region_of(poi["pos"])
++	for d in play.sim.pops[r]:
++		var sp: Dictionary = play.sim.species[d["sp"]]
++		if Bestiary.note(str(sp["arch"]), play.year()): return str(sp["name"])
++	for d in play.sim.pops[r]: return str(play.sim.species[d["sp"]]["name"])
++	return ""
++
++func _hazard_tick(p: Critter) -> void:
++	var tl := play.world.tile_of(p.position)
++	var r := play.world.region_of(p.position)
++	biome_here = Poi.biome(play.world.elev[tl.y * GameWorld.TW + tl.x], play.sim.moist[r], play.sim.temp[r])
++	hazard = Poi.hazard(biome_here, p.genome)
++	if hazard.is_empty() or float(hazard["strength"]) <= 0.0: return
++	var s := float(hazard["strength"])
++	if str(hazard["id"]) == "thin_air": p.stamina = maxf(p.stamina - 0.15 * s, 0.0)
++	else: p.energy = maxf(p.energy - 0.006 * s, 0.05)          # a slow drain: it pushes you on or calls for a different body, it does not kill outright
++
++# ------------------------------------------------------------------ drawing
++func _draw() -> void:
++	if pois.is_empty() or play.cam == null: return
++	var t0 := Time.get_ticks_usec()
++	var c := play.cam.get_screen_center_position()
++	var vs := get_viewport_rect().size / play.cam.zoom
++	var view := Rect2(c - vs * 0.5, vs).grow(700.0)          # signs rise high above their POI: draw those a little off-screen too
++	for poi in pois:
++		var pos: Vector2 = poi["pos"]
++		if not view.has_point(pos): continue
++		var kind := str(poi["kind"])
++		var hidden: bool = str(Poi.KINDS[kind]["sense"]) != "" and not noticed.has(poi["id"]) and not poi["found"]
++		if hidden: continue
++		_base(pos, kind, poi["found"])
++		if not poi["found"]: _sign(pos, kind, int(poi["id"]))
++	draw_usec = Time.get_ticks_usec() - t0
++
++func _base(p: Vector2, kind: String, found: bool) -> void:
++	var col: Color = Poi.KINDS[kind]["col"]
++	var ink := Color(0.12, 0.09, 0.14, 0.9)
++	var a := 0.55 if found else 1.0
++	draw_circle(p + Vector2(6, 8), 34.0, Color(0.03, 0.03, 0.08, 0.25))
++	match kind:
++		"ruin":
++			for i in 4:
++				var q := p + Vector2(-42 + i * 28, (i % 2) * 10.0)
++				var h: float = [70.0, 38.0, 90.0, 24.0][i]
++				draw_rect(Rect2(q - Vector2(9, h), Vector2(18, h)), Color(0.66, 0.6, 0.66, a)); draw_rect(Rect2(q - Vector2(9, h), Vector2(18, h)), ink, false, 2.0)
++				draw_rect(Rect2(q - Vector2(12, h + 6), Vector2(24, 6)), Color(0.72, 0.66, 0.7, a))
++			draw_line(p + Vector2(-60, 14), p + Vector2(60, 14), ink, 3.0)
++		"relic":
++			var pts := PackedVector2Array([p + Vector2(-14, 10), p + Vector2(-10, -96), p + Vector2(4, -110), p + Vector2(14, -92), p + Vector2(16, 10)])
++			draw_colored_polygon(pts, Color(0.42, 0.38, 0.5, a)); draw_polyline(pts + PackedVector2Array([pts[0]]), ink, 2.5)
++			for i in 3: draw_circle(p + Vector2(0, -80 + i * 22), 4.0, Color(col.r, col.g, col.b, 0.5 + 0.4 * sin(t * 2.0 + i)))
++		"nest":
++			draw_circle(p, 30.0, Color(0.5, 0.38, 0.22, a)); draw_arc(p, 30.0, 0, TAU, 20, ink, 2.0)
++			for i in 10: draw_arc(p, 18.0 + i % 3 * 5.0, i * 0.7, i * 0.7 + 1.4, 6, Color(0.7, 0.55, 0.3, a), 2.0)
++			for i in 3: draw_circle(p + Vector2(-8 + i * 8, -2), 5.0, Color(0.95, 0.93, 0.85, a))
++		"den":
++			draw_circle(p, 22.0, Color(0.16, 0.11, 0.08, a)); draw_arc(p, 26.0, PI, TAU, 12, Color(0.5, 0.36, 0.22, a), 7.0)
++		"shrine":
++			for i in 6:
++				var q := p + Vector2.from_angle(TAU * i / 6.0) * 46.0
++				draw_rect(Rect2(q - Vector2(6, 26), Vector2(12, 26)), Color(0.6, 0.58, 0.62, a)); draw_rect(Rect2(q - Vector2(6, 26), Vector2(12, 26)), ink, false, 1.5)
++			draw_circle(p, 10.0, Color(col.r, col.g, col.b, a))
++		"spring":
++			draw_circle(p, 34.0, Color(0.2, 0.55, 0.7, a)); draw_circle(p, 24.0, Color(0.45, 0.8, 0.9, a)); draw_arc(p, 34.0, 0, TAU, 24, ink, 2.0)
++		"crater":
++			draw_circle(p, 56.0, Color(0.3, 0.24, 0.22, a)); draw_circle(p, 40.0, Color(0.16, 0.12, 0.12, a)); draw_arc(p, 56.0, 0, TAU, 28, ink, 2.5)
++			draw_circle(p + Vector2(6, -4), 11.0, Color(0.35, 0.3, 0.4, a)); draw_circle(p + Vector2(6, -4), 6.0, Color(1.0, 0.5, 0.2, a * (0.6 + 0.4 * sin(t * 3.0))))
++		"bones":
++			for i in 6:
++				var q := p + Vector2(-30 + i * 12, 0)
++				draw_arc(q, 18.0, PI * 1.1, PI * 1.9, 8, Color(0.93, 0.9, 0.82, a), 4.0)
++			draw_line(p + Vector2(-40, 0), p + Vector2(40, 0), Color(0.9, 0.87, 0.8, a), 5.0)
++			draw_circle(p + Vector2(50, -4), 11.0, Color(0.93, 0.9, 0.82, a))
++		"camp":
++			for i in 7: draw_circle(p + Vector2.from_angle(TAU * i / 7.0) * 18.0, 6.0, Color(0.5, 0.48, 0.5, a))
++			draw_circle(p, 10.0, Color(0.15, 0.1, 0.08, a))
++			for s in [-1, 1]:
++				var b := p + Vector2(s * 48, 0)
++				draw_colored_polygon(PackedVector2Array([b + Vector2(-20, 12), b + Vector2(0, -32), b + Vector2(20, 12)]), Color(0.6, 0.45, 0.3, a))
++		"cache":
++			draw_circle(p, 16.0, Color(0.4, 0.3, 0.2, a)); draw_line(p + Vector2(-12, -12), p + Vector2(12, 12), ink, 3.0); draw_line(p + Vector2(12, -12), p + Vector2(-12, 12), ink, 3.0)
++		"hollow":
++			draw_circle(p, 26.0, Color(0.1, 0.1, 0.16, a)); draw_arc(p, 32.0, 0, TAU, 20, Color(0.5, 0.5, 0.56, a), 6.0)
++		"plant":
++			for i in 7:
++				var ang := TAU * i / 7.0 + sin(t * 0.8) * 0.1
++				draw_line(p, p + Vector2.from_angle(ang) * 34.0, Color(0.2, 0.5, 0.35, a), 5.0)
++				draw_circle(p + Vector2.from_angle(ang) * 34.0, 8.0, Color(col.r, col.g, col.b, a))
++			draw_circle(p, 9.0, Color(1.0, 0.95, 0.6, a))
++
++## The sign seen from afar (only while undiscovered).
++func _sign(p: Vector2, kind: String, id: int) -> void:
++	var col: Color = Poi.KINDS[kind]["col"]
++	match str(Poi.KINDS[kind]["sign"]):
++		"smoke":
++			for i in 16:
++				var k := fposmod(t * 0.18 + i / 16.0, 1.0)
++				var q := p + Vector2(sin(k * 5.0 + id) * 30.0 * k + k * 60.0, -30.0 - k * 520.0)
++				draw_circle(q, 14.0 + 40.0 * k, Color(0.5, 0.5, 0.52, 0.42 * (1.0 - k)))
++		"birds":
++			for i in 5:
++				var ang := t * (0.9 + 0.1 * i) + i * 1.3 + id
++				var q := p + Vector2(cos(ang) * (70.0 + i * 16.0), -150.0 + sin(ang) * (28.0 + i * 6.0) - i * 10.0)
++				var flap := sin(t * 9.0 + i) * 5.0
++				draw_polyline(PackedVector2Array([q + Vector2(-10, -flap), q, q + Vector2(10, -flap)]), Color(0.1, 0.08, 0.12, 0.9), 2.5)
++		"glow":
++			var pul := 0.5 + 0.5 * sin(t * 2.2 + id)
++			for i in 5:
++				draw_circle(p, 40.0 + i * 34.0 + pul * 12.0, Color(col.r, col.g, col.b, 0.12 - i * 0.02))
++			draw_line(p, p + Vector2(0, -260.0), Color(col.r, col.g, col.b, 0.18 + 0.1 * pul), 10.0)
++			draw_line(p, p + Vector2(0, -200.0), Color(1, 1, 1, 0.15 + 0.1 * pul), 3.0)
++		"mist":
++			for i in 10:
++				var k := fposmod(t * 0.12 + i / 10.0, 1.0)
++				draw_circle(p + Vector2(sin(i * 2.1 + t * 0.5) * 30.0, -k * 300.0), 18.0 + 26.0 * k, Color(0.85, 0.95, 1.0, 0.35 * (1.0 - k)))
++		"silhouette":
++			var pul := 0.5 + 0.5 * sin(t * 1.6 + id)
++			draw_line(p + Vector2(0, -110), p + Vector2(0, -330), Color(col.r, col.g, col.b, 0.10 + 0.08 * pul), 26.0)
++			draw_line(p + Vector2(0, -110), p + Vector2(0, -300), Color(1, 1, 1, 0.12 + 0.08 * pul), 4.0)
++		"none":
++			var pul := 0.5 + 0.5 * sin(t * 3.0 + id)
++			draw_arc(p, 40.0 + pul * 20.0, 0, TAU, 24, Color(col.r, col.g, col.b, 0.5), 2.5)
++
++# ------------------------------------------------------------------ the minimap hook (called by AaaLayer._draw_minimap)
++func draw_minimap(ci: CanvasItem, c: Vector2, R: float, k: float) -> void:
++	if fog == null or not is_instance_valid(play.player): return
++	var pp := play.player.position
++	if hud: hud.sync_fog()
++	if hud and hud.fog_tex:
++		var span := R * 0.5 / k
++		var cp := fog.cell_px()
++		var src := Rect2((pp - Vector2(span, span)) / cp, Vector2(span * 2.0, span * 2.0) / cp)
++		ci.draw_texture_rect_region(hud.fog_tex, Rect2(c - Vector2(R, R) * 0.5, Vector2(R, R)), src, Color(1, 1, 1, 0.8))
++	for poi in pois:
++		var hidden: bool = str(Poi.KINDS[str(poi["kind"])]["sense"]) != "" and not noticed.has(poi["id"]) and not poi["found"]
++		if hidden or not fog.is_seen(poi["pos"]) and not poi["found"]: continue
++		var d: Vector2 = (poi["pos"] - pp) * k
++		if absf(d.x) > R * 0.5 - 4.0 or absf(d.y) > R * 0.5 - 4.0: continue
++		var col: Color = Poi.KINDS[str(poi["kind"])]["col"]
++		if poi["found"]: ci.draw_circle(c + d, 2.5, Color(col.r, col.g, col.b, 0.6))
++		else:
++			ci.draw_colored_polygon(PackedVector2Array([c + d + Vector2(0, -5), c + d + Vector2(4, 0), c + d + Vector2(0, 5), c + d + Vector2(-4, 0)]), col)
+diff --git a/ascendant/game/poi_layer.gd.uid b/ascendant/game/poi_layer.gd.uid
+new file mode 100644
+index 0000000..818ae92
+--- /dev/null
++++ b/ascendant/game/poi_layer.gd.uid
+@@ -0,0 +1 @@
++uid://to6xbhad5ojh
+diff --git a/ascendant/tests/test_poi.gd b/ascendant/tests/test_poi.gd
+new file mode 100644
+index 0000000..455c01e
+--- /dev/null
++++ b/ascendant/tests/test_poi.gd
+@@ -0,0 +1,104 @@
++extends "res://tests/test_case.gd"
++## Points of interest (core/poi.gd) and the fog map (core/fog.gd): deterministic generation, sense-gated noticing, rewards, hazards.
++
++func _terrain(seed_: int) -> Dictionary:
++	var tw := 256; var rw := 32
++	var noise := FastNoiseLite.new(); noise.seed = seed_; noise.frequency = 0.02
++	var elev := PackedFloat32Array(); elev.resize(tw * tw)
++	for y in tw:
++		for x in tw: elev[y * tw + x] = 0.5 + noise.get_noise_2d(x, y) * 0.35
++	var moist := PackedFloat32Array(); moist.resize(rw * rw)
++	var temp := PackedFloat32Array(); temp.resize(rw * rw)
++	for i in rw * rw: moist[i] = fposmod(i * 0.137, 1.0); temp[i] = fposmod(i * 0.071, 1.0)
++	return {"elev": elev, "tw": tw, "moist": moist, "temp": temp, "rw": rw}
++
++func _gen(seed_: int, start := Vector2(4000, 4000)) -> Array:
++	var t := _terrain(seed_)
++	return Poi.generate(seed_, t["elev"], t["tw"], 32.0, t["moist"], t["temp"], t["rw"], start)
++
++func test_generation_is_deterministic() -> void:
++	var a := _gen(11); var b := _gen(11); var c := _gen(12)
++	check(a.size() >= 20, "a world has many POIs (%d)" % a.size())
++	assert_eq(a.size(), b.size(), "same seed, same count")
++	var same := true
++	for i in a.size():
++		if a[i]["kind"] != b[i]["kind"] or (a[i]["pos"] as Vector2).distance_to(b[i]["pos"]) > 0.001 or a[i]["roll"] != b[i]["roll"]: same = false
++	check(same, "same seed gives identical POIs")
++	var differs := a.size() != c.size()
++	if not differs:
++		for i in a.size(): if a[i]["kind"] != c[i]["kind"]: differs = true
++	check(differs, "another seed gives another layout")
++
++func test_pois_on_land_spaced_and_varied() -> void:
++	var t := _terrain(5)
++	var ps := Poi.generate(5, t["elev"], t["tw"], 32.0, t["moist"], t["temp"], t["rw"], Vector2(4000, 4000))
++	var kinds := {}
++	var ok_land := true; var ok_space := true
++	for i in ps.size():
++		var p: Vector2 = ps[i]["pos"]
++		var e: float = t["elev"][int(p.y / 32.0) * 256 + int(p.x / 32.0)]
++		if e < 0.33: ok_land = false
++		kinds[ps[i]["kind"]] = true
++		for j in range(i + 1, ps.size()):
++			if p.distance_to(ps[j]["pos"]) < 300.0: ok_space = false
++	check(ok_land, "every POI stands on land")
++	check(ok_space, "POIs do not pile up")
++	check(kinds.size() >= 6, "at least six kinds in one world (%d)" % kinds.size())
++
++func test_opening_ring_near_start() -> void:
++	var ps := _gen(21)
++	var near := 0
++	for p in ps:
++		if (p["pos"] as Vector2).distance_to(Vector2(4000, 4000)) <= Poi.START_RING[1] + 1.0: near += 1
++	check(near >= 2, "the opening places POIs within reach of the start (%d)" % near)
++
++func test_senses_decide_hidden_finds() -> void:
++	var nose := Genome.blank(); Genome.set_g(nose, "smell", 1.0); Genome.set_g(nose, "vibe", 0.0); Genome.set_g(nose, "hearing", 0.0)
++	var mole := Genome.blank(); Genome.set_g(mole, "smell", 0.0); Genome.set_g(mole, "vibe", 1.0); Genome.set_g(mole, "hearing", 0.0)
++	var bat := Genome.blank(); Genome.set_g(bat, "smell", 0.0); Genome.set_g(bat, "vibe", 0.0); Genome.set_g(bat, "hearing", 1.0)
++	var ph_nose := {"smell": 360.0, "sight": 100.0}; var ph_dull := {"smell": 30.0, "sight": 100.0}
++	check(Poi.notice_range("cache", ph_nose, nose) > Poi.notice_range("cache", ph_dull, mole) * 2.0, "a nose finds caches from much further")
++	check(Poi.notice_range("den", {}, mole) > Poi.notice_range("den", {}, bat) * 3.0, "tremor sense finds dens")
++	check(Poi.notice_range("hollow", {}, bat) > Poi.notice_range("hollow", {}, mole) * 3.0, "echo finds hollows")
++	check(Poi.notice_range("crater", {"sight": 100.0}, mole) > 1500.0, "smoke is seen from far by anyone")
++
++func test_rewards_are_pure_and_typed() -> void:
++	var g := Genome.blank(); Genome.set_g(g, "c_manip", 0.5)
++	for k in Poi.ORDER:
++		var poi := {"kind": k, "roll": 12345, "pos": Vector2.ZERO}
++		var a := Poi.reward(poi, g); var b := Poi.reward(poi, g)
++		check(str(a) == str(b), "reward is deterministic for " + k)
++		var gives: bool = not (a["inv"] as Dictionary).is_empty() or a["gene"] != "" or float(a["energy"]) > 0.0 or a["know"] or a["relic"] or a["bestiary"]
++		check(gives, k + " gives something")
++		check(float(a["reveal"]) >= 900.0, k + " clears fog")
++		if a["gene"] != "": check(Genome.NAMES.has(str(a["gene"])), k + " boosts a real gene")
++		for m in a["inv"]: check(Materials.DB.has(m), "%s gives a real material (%s)" % [k, m])
++	var nohands := Genome.blank(); Genome.set_g(nohands, "c_manip", 0.0)
++	check(Poi.reward({"kind": "relic", "roll": 1}, nohands)["gene"] == "c_memory", "a body without hands still gains from a relic")
++
++func test_hazards_by_body() -> void:
++	var furry := Genome.blank(); Genome.set_g(furry, "cold", 0.9)
++	var bare := Genome.blank(); Genome.set_g(bare, "cold", 0.0); Genome.set_g(bare, "fur", 0.0)
++	assert_eq(float(Poi.hazard("tundra", furry)["strength"]), 0.0, "a cold-built body shrugs off the tundra")
++	check(float(Poi.hazard("tundra", bare)["strength"]) > 0.8, "a bare body suffers the cold")
++	check(Poi.hazard("grass", bare).is_empty(), "grassland has no hazard")
++	assert_eq(Poi.biome(0.2, 0.5, 0.5), "sea"); assert_eq(Poi.biome(0.5, 0.1, 0.9), "desert"); assert_eq(Poi.biome(0.5, 0.5, 0.1), "tundra"); assert_eq(Poi.biome(0.8, 0.5, 0.5), "peak")
++
++func test_compass_points_to_nearest_noticed() -> void:
++	var g := Genome.blank()
++	var ps := [{"id": 0, "kind": "crater", "pos": Vector2(1000, 0), "found": false}, {"id": 1, "kind": "crater", "pos": Vector2(500, 0), "found": false},
++		{"id": 2, "kind": "cache", "pos": Vector2(300, 0), "found": false}]
++	var tg := Poi.compass(ps, Vector2.ZERO, {"sight": 100.0, "smell": 30.0}, g)
++	assert_eq(int(tg["id"]), 1, "nearest visible sign (the buried cache is out of a dull nose's range)")
++	ps[1]["found"] = true
++	assert_eq(int(Poi.compass(ps, Vector2.ZERO, {"sight": 100.0, "smell": 30.0}, g)["id"]), 0, "found ones drop out")
++	assert_eq(Poi.tally(ps), {"crater": 1})
++
++func test_fog_reveal() -> void:
++	var f := FogMap.new(8192.0)
++	assert_eq(f.fraction(), 0.0)
++	var n := f.reveal(Vector2(4096, 4096), 1000.0)
++	check(n > 150 and n < 260, "a 1000 px reveal clears about pi*(1000/128)^2 cells (%d)" % n)
++	assert_eq(f.reveal(Vector2(4096, 4096), 1000.0), 0, "revealing again clears nothing new")
++	check(f.is_seen(Vector2(4096, 4096)) and not f.is_seen(Vector2(100, 100)), "seen / unseen")
++	check(f.img.get_pixel(32, 32).a < 0.5 and f.img.get_pixel(0, 0).a > 0.5, "the fog image follows")
+diff --git a/ascendant/tools/discovery_bot.gd b/ascendant/tools/discovery_bot.gd
+new file mode 100644
+index 0000000..d8a9fc3
+--- /dev/null
++++ b/ascendant/tools/discovery_bot.gd
+@@ -0,0 +1,67 @@
++extends SceneTree
++## Headless explorer bot for the points-of-interest layer (game/poi_layer.gd): starts a world, then each frame steers the player toward the compass target
++## (PoiHud.target, the same hint a phone player sees), skipping a target it makes no progress on for 10 s. Prints one JSON line per run:
++## discoveries, walking seconds between them, kinds, fog cleared, hidden finds by sense, and the layer's own CPU cost.
++## The bot keeps the player alive (hp topped up): it measures the LAYOUT's rhythm, not survival.
++## Usage: tools/gslot.sh $GODOT --headless --path . --fixed-fps 30 -s tools/discovery_bot.gd -- SEED ANIMAL SECONDS
++var main: Node
++var play: PlayScene
++
++func _initialize() -> void:
++	var a := OS.get_cmdline_user_args()
++	var seed_ := int(a[0]) if a.size() > 0 else 1
++	var animal := str(a[1]) if a.size() > 1 else "vole"
++	var secs := float(a[2]) if a.size() > 2 else 150.0
++	main = load("res://main.tscn").instantiate()
++	root.add_child(main)
++	for i in 30: await process_frame
++	main._on_start_new(seed_, animal, 120, "origins")
++	var guard := 0
++	while main.title != null and guard < 20000: guard += 1; await process_frame
++	play = main.play
++	for i in 10: await process_frame
++	play.autoplay_input = false
++	var L := play.pois
++	var black := {}
++	var cur := -1; var best_d := INF; var stall := 0.0
++	var frames := 0; var t := 0.0
++	var layer_us := 0
++	while t < secs:
++		await process_frame
++		var dt := 1.0 / 30.0
++		t += dt; frames += 1
++		var p := play.player
++		if not is_instance_valid(p):
++			if not play.death_card.is_empty(): play.resolve_death(0)
++			continue
++		p.hp = p.hp_max; p.energy = maxf(p.energy, 0.6)
++		var tg := L.hud.target() if L.hud else {}
++		var poi: Dictionary = tg.get("poi", {})
++		if not poi.is_empty() and black.has(poi["id"]):
++			poi = {}; var bd := INF
++			for q in L.pois:
++				if q["found"] or black.has(q["id"]) or str(Poi.KINDS[str(q["kind"])]["sense"]) != "": continue
++				var d := p.position.distance_to(q["pos"])
++				if d < bd: bd = d; poi = q
++		if poi.is_empty(): p.move_dir = Vector2.ZERO; continue
++		if int(poi["id"]) != cur: cur = int(poi["id"]); best_d = INF; stall = 0.0
++		var dist := p.position.distance_to(poi["pos"])
++		if dist < best_d - 20.0: best_d = dist; stall = 0.0
++		else: stall += dt
++		if stall > 10.0: black[cur] = true
++		var dir: Vector2 = (poi["pos"] - p.position).normalized()
++		# feel around water: if the step ahead is water and we cannot swim, slide sideways
++		if play.world.is_water(p.position + dir * 60.0) and not p.ph["swims"]:
++			dir = dir.rotated(1.2 if (cur % 2) == 0 else -1.2)
++		p.move_dir = dir
++		var t0 := Time.get_ticks_usec(); L._check(p); layer_us += Time.get_ticks_usec() - t0
++	var gaps: Array = []
++	var prev := 0.0
++	for e in L.disc_log: gaps.append(snappedf(float(e["t"]) - prev, 0.1)); prev = float(e["t"])
++	var hidden := 0
++	for e in L.disc_log: if str(Poi.KINDS[str(e["kind"])]["sense"]) != "": hidden += 1
++	var res := {"seed": seed_, "animal": animal, "pois": L.pois.size(), "found": L.found_n, "walk_s": snappedf(L.walk_s, 0.1), "gaps": gaps,
++		"kinds": Poi.tally(L.pois), "fog": snappedf(L.fog.fraction(), 0.001), "hidden_found": hidden, "noticed_hidden": L.noticed.size(),
++		"skipped": black.size(), "check_us_per_frame": snappedf(float(layer_us) / maxf(frames, 1), 0.1)}
++	print("DISCOVERY_BOT " + JSON.stringify(res))
++	quit()

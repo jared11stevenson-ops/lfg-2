@@ -1,0 +1,701 @@
+diff --git a/ascendant/docs/overhaul/simgold.md b/ascendant/docs/overhaul/simgold.md
+new file mode 100644
+index 0000000..5a50f72
+--- /dev/null
++++ b/ascendant/docs/overhaul/simgold.md
+@@ -0,0 +1,185 @@
++# SIM-GOLD: how much story the simulation makes, and how to turn it into game
++
++Agent: SIM-GOLD, overhaul night of 10 Dec. Only new files: this doc and `tools/story_extract.gd`. No gameplay code was changed.
++
++**Short answer.** The sim produces a lot of named, causal history: peoples found, rise, split in civil wars, conquer and fall; ruled by named
++leaders who succeed each other; feuds that run for decades; sworn alliances that end in battle; tribute that is thrown off; plagues on whole
++lineages; species that die out; tongues that die with their last speakers; wonder and orbit races. The player sees almost none of it in a way
++that matters. Nearly every event goes into a **3-line HUD ticker on a phone** (`hud.gd:272`, `play.chronicle.slice(-3)`), mixed with build and
++invention spam, and is gone in seconds at fast world speed. The journal keeps only the player's own species' events plus four kinds of world
++events. Wars, conquests, collapses, schisms, plagues, alliances and successions of *other* peoples never reach the journal. Nothing in the
++moment game (the creature on screen) reacts to sim droughts, plagues, warming or war. The weather the player feels is a separate random timer
++(`core/world_events.gd`).
++
++Measured (sections 3 and 4): the story extractor finds roughly **N_STORIES** candidate stories per 1200 to 1600 tick world. The best ones in
++mature worlds work as raw material for a Nemesis or chronicle layer: named rivals with win/loss records, betrayals with dates, falls with causes.
++The weak spots: no named *individuals* below the leader (a leader is a name and a reign, with no traits), the founding years are quiet, and
++the "why" behind events is shallow (one cause line, not motives). Read sections 3 and 6 for my verdict.
++
++---
++
++## 1. Inventory: what the sim produces, and whether the player sees it
++
++How the player sees anything today (all in `game/play.gd`, `game/hud.gd`, `core/journal.gd`, `main.gd`):
++
++- **Ticker** (`play.chronicle`, every `sim.events` entry, `play.gd:_chronicle_new_events`): the HUD shows the last **3 lines on a phone** (5 on a desktop).
++  At 16x to 64x world speed a line lives a second or two. Everything goes in, unfiltered (build, expand, invention, meme spam included).
++- **Journal** (LOG button): `Journal.scope_of`: "me" = the player's *species* and one of 22 types; "world" = only `space`, `hegemony`, `wonder`, `extinction` of anyone. Cap 500.
++- **Loading screen** (`main.gd:_process`): during pre-history, lines of type dawn, civ, speciation, extinction, collapse, war, invention.
++- **Stingers** (sound): own era, own wonder, own orbit.
++- **Banners**: own new era, seasons, and `WorldEvents` weather (not connected to the sim).
++- **Panels**: FOLK (people panel: era, wealth, **unrest number**, doctrines, wonders, the wonder race, innovations, awakening gates, memes), DIPLO (contacts, relation, tongue understanding, glossary, `Personality.describe`), ORACLE (orbit odds, levers, biosphere, top emitters), HUD corner (ruler of the world, first to orbit).
++- **World view**: structures and ruins of civs are drawn; civ members walk around as critters; searching a ruin gives an heirloom item named after the civ's leader (`play.gd:797`). Hitting a civ member lowers a *play-layer* `rep[civ_id]` only, not the sim's `civ["rel"]`.
++
++### 1a. Event types in `sim.events` ({tick, type, text, sp, region}, a few have `detail`)
++
++| type | where emitted | what it is | player sees it today |
++|---|---|---|---|
++| `dawn` | ecosim.gd `_cognition_step` | a species crosses into shared culture | ticker; loading screen; journal only if own species |
++| `civ` | civ.gd `found`; personality.gd `_learn` | a people is founded (society, way, ambition); a people changes ambition ("turn from conquest to research: lesson") | ticker; journal if own |
++| `speciation` | ecosim.gd `_speciate_one` | "X diverges from Y" | ticker; loading screen. Listed in `Journal.WORLD_TYPES` but `scope_of` drops it: **never in journal** |
++| `extinction` | ecosim.gd `_cull` | a species is gone | ticker; journal (world) |
++| `disaster` | ecosim.gd `_world_events` | drought, flood, cold snap, heat wave, volcanic winter, **plague on a named lineage**, impact, plague end | ticker only. **Never in journal, not felt in the moment game** (no reads of `sim.shock`, `sim.plague`, `temp_off` outside sim/) |
++| `famine` | civ.gd `step` | a people starves (famine_t hits 6) | ticker; journal if own |
++| `succession` | civ.gd `step` | "Kabar succeeds Ranol as elder flock of Corvé Court" | ticker only (**not even own**: not in MINE_TYPES) |
++| `era` | civ.gd `_era_step` | a people enters an age (+ innovation + flavour) | ticker; journal if own; own: stinger + banner |
++| `crisis` | civ.gd `_era_crisis` | stumble at an age threshold (famine/revolt/invasion/bankruptcy) | ticker; journal if own |
++| `invention` | civ.gd `_discover` | a people devises a named design | ticker (a lot of these); journal if own |
++| `build` | civ.gd `_build` | a structure goes up | ticker (spam) |
++| `harm` | civ.gd `_harm_region` | one people's works damage another's (floods, tunnels) | ticker only |
++| `expand` | civ.gd `_expand` | settle / buy a new region | ticker only (spam) |
++| `collapse` | civ.gd `_collapse` | a people falls (starvation, attrition, conquest), with `detail` [origin, age, pop, regions, era, unrest] | ticker; loading screen; journal if own |
++| `trade` | civ.gd `interact` | technique learned from a neighbour | ticker; journal if own |
++| `alliance` | civ.gd `interact` | two peoples swear an alliance (silently dissolved when rel < 0.2: no event) | ticker; journal if own |
++| `theft` | civ.gd `_raid` | winner seizes a secret | ticker; journal if own |
++| `war` | civ.gd `_raid` | "A defeat B in battle" (winner first) | ticker; loading screen; journal if own |
++| `vassal` | civ.gd `_war_style_effects`, `_ambition_step` | forced tribute; throw off / rise against overlord; sphere of trade | ticker only (**not in MINE_TYPES**) |
++| `conquest` | civ.gd `_annex` | land annexed | ticker; journal if own |
++| `hegemony` | civ.gd `update_dominion` | rise to / end of world hegemony | ticker; journal (world); HUD corner |
++| `schism` | civ.gd `_schism` | civil war: a new people breaks away | ticker; journal if own |
++| `domestication` | civ.gd `_domestication_step` | a people begins to keep a species | ticker; journal if own |
++| `space` | civ.gd `_space_*`, `_sky_arc`, `_release_lands`, `_strike_colony` | programme stages, falters, orbit, colonies, transcend, orbital strikes | ticker; journal (world); own orbit stinger; HUD corner |
++| `wonder` | wonders.gd `try_build` | a wonder completed (+ WonderLines flavour) | ticker; journal (world); FOLK wonder race; own stinger |
++| `doctrine` | doctrine.gd `adopt` | doctrine embraced / lapsed | ticker; journal if own; FOLK panel |
++| `tech` | doctrine.gd `learn_path` | a second/third road of invention taken up | ticker; journal if own |
++| `meme` | memes.gd `_add`, `shape` | a norm adopted (how), customs breeding a trait | ticker; journal if own; FOLK panel |
++| `contact` | tongue.gd `contact` | first contact (with channels), misunderstanding read as threat | ticker; journal if own |
++| `innovation` | innovations.gd `step` | a lineage evolves a body innovation | ticker; journal if own species |
++| `planet` | planet.gd | biosphere failing / recovering; accord adopted | ticker only; ORACLE panel shows biosphere % |
++
++### 1b. State with story in it that is never an event
++
++| state | where | player sees it |
++|---|---|---|
++| `civ["leader"]`, `leader_born`, `leader_title` | civ.gd | leader name only on heirloom items from ruins; no portrait, no age, no traits |
++| `civ["rel"][other_id]` (-2..2), `allies`, `pacts`, `embargoed_by`, `war_t_<id>` | civ.gd, diplomacy.gd | DIPLO shows the player's relation to contacts; AI-AI relations are invisible |
++| `civ["unrest"]`, `famine_t`, `low_t` (how close to attrition collapse), `peak_pop` | civ.gd | own unrest as a number in FOLK; nobody sees that a rival is about to fall |
++| `civ["culture"]` counters: raided, flooded, famine, victory, traded, sky_raids, inventions | civ.gd | invisible (they drive memes) |
++| `civ["wonder_goal"]`, `wp` (saving for a wonder) | wonders.gd | FOLK "race for wonders" (owner only, I believe; the saving progress of rivals is not shown) |
++| `civ["orc"]` research rate, `Oracle.forecast` | oracle.gd | ORACLE panel |
++| `civ["lesson"]`, `pers_switches`, personality weights | personality.gd | one DIPLO line |
++| `civ["heirlooms"]`, `sim.heritage[sp]` (what a fallen people's descendants remember) | civ.gd `_collapse` | invisible; `reborn` peoples get no story |
++| `civ["domestic"]` | civ.gd | invisible except event |
++| `civ["origin"]` ("schism"), `collapse_why`, collapse `detail` | civ.gd | invisible except event text |
++| `sim.plague` {sp, regions, end} | ecosim.gd | invisible |
++| `sim.shock[r]`, `temp_off`, `pollution[r]`, `warming`, `biosphere` | ecosim.gd, planet.gd | biosphere and warming in ORACLE panel only |
++| `sim.hegemon`, `space_first`, `transcended_first` | ecosim.gd | HUD corner |
++| species tree: `parent`, `born`, `extinct`, `arch`, innovations `unl` | ecosim.gd, innovations.gd | bestiary (critters you meet), awakening gates for own species |
++| `sim.history` (key events kept after trimming) and `sim.chronicle()` | ecosim.gd | **unused by any UI** (only used in tests/tools) |
++| tongue channel, understanding, `Tongue.glossary` words | tongue.gd | DIPLO, for contacts |
++
++---
++
++## 2. The story extractor
++
++`tools/story_extract.gd` runs one world headless and prints ranked stories. It only watches: after every `sim.step()` it copies new events
++(robust to `_trim_events`), resolves which peoples each text names (names are unique among the living at a given tick), and tracks leader
++reigns, per-people peaks, wonder saving (goal and `wp` per tick), species population peaks and domestication. Then 12 finders build stories:
++rise and fall (with leader at the peak, at the fall, and the causes in the 60 ticks before), long feuds (battle record and swaps of the upper
++hand), betrayals (allies who later fight), revenge (tribute thrown off or avenged), wonder races (closest rival's estimated ticks to finish),
++extinctions (peak, plague, domestication, whether they had been a people), schisms, plagues and their aftermath, dying tongues, the space race,
++hegemonies (with the coalition defeats), and the apex hunter lineage. Score = a heuristic of height, length, reversal and loss.
++
++```
++source tools/get_godot.sh
++tools/gslot.sh $GODOT --headless --path . -s res://tools/story_extract.gd -- seed=7 mode=origins ticks=1600 top=14 perf=1
++# args: seed, mode (origins | head_start | seven), ticks (total, including pre), pre=120 (pre-history before the mode is applied, like the
++# title's Young world), arch=rook (the player's kind for head_start / seven), top=12, perf=1 (timing, state size, threaded-step check), all=1
++```
++
++A 1600-tick world takes about 1.5 to 3 minutes on this shared box.
++
++SAMPLES_PLACEHOLDER
++
++---
++
++## 4. API map for gameplay agents
++
++All sim state is plain Dictionaries and Arrays on one `EcoSim` (`play.sim`). No signals: everything is pull. Event feed = `sim.events` (append-only
++except `_trim_events` every 50 ticks when > 3500, which moves key types into `sim.history`). The play layer already tails it in
++`play._chronicle_new_events()` with `_ev_seen`. **Caveat: `_ev_seen` is an index; after a trim it points past entries** (it is a count; the
++trim slices the front, so `_ev_seen` can skip up to the trimmed amount of new events once a world has > 3500 events; I did not check if
++anything compensates; the extractor uses identity of the last seen dict instead).
++
++A tick is one season (4 per year). At 1x a season lasts 45 s (`play.gd SEASON_SECONDS`); speeds 1 to 64x. Each tick runs in time slices:
++`sim.step_begin()` then `sim.step_slice(budget_usec)` until true (`play.gd:345`). **Only mutate sim state when `not sim.stepping`** (between
++ticks), or the phase in progress may hold stale references.
++
++### EcoSim (`sim/ecosim.gd`), the world
++- Read: `tick`, `species[]` {id, parent, bp, name, born, extinct, arch, ...}, `pops[region]` = Array of demes {sp, n, g (genome), fed, civ, ratchet},
++  `civs[]`, `region_civs[r]` (ids holding region r, rebuilt each tick), `hegemon`, `space_first`, `transcended_first`, `plague` {sp, regions, end},
++  `shock[r]`, `temp_off`, `pollution[r]`, `warming`, `biosphere`, `heritage[sp]`, `history`, `chronicle(n)`, `totals()`, `stats_hist`.
++- Regions: 32x32 grid, `idx(x, y)`, `regions_near(c, rad)`, `in_bounds`. Terrain: `elev, moist, temp, water, trees, plant, fert`.
++- Make things happen: append to `events` (any {tick,type,text,sp,region}: the ticker and journal pick it up); set `plague = {"sp": s, "regions": {r: true}, "end": tick + 25}` (one at a time);
++  `shock[r] = 0.4` (drought: plant multiplier); `temp_off -= 0.12` (cold snap); scale deme `n` (kill); `player_sp`, `player_civ_hint` (the player's species/people; AI accords skip it).
++- `save_dict()/load_dict()`, `save_checkpoint(path)`. RNG: `sim.rng` (draws from it change the world's future; use your own RNG for presentation).
++- Caveat: `_world_events` disasters are random per tick (1.6%); a gameplay layer that wants authored disasters should write the same fields, not call `_world_events`.
++
++### Civ (`sim/civ.gd`, static), peoples
++- A people is a Dictionary in `sim.civs` (id = index, never removed; `collapsed >= 0` = dead). Key fields: `name, sp, bp, society, home, regions[], founded, collapsed, collapse_why, origin ("schism"),
++  leader, leader_born, leader_title, era, xp, path, paths, ambition, wealth, unrest, pop, peak_pop, famine_t, low_t, vassal_of, allies[], rel{id: -2..2}, know{fn: design}, structures[], wonders[], wonder_goal, wp,
++  doctrines[], offer[], memes, domestic{sp}, culture{raided, flooded, famine, victory, traded, sky_raids, inventions}, space_prog, colonies, orbit_t, transcended_t, power_rank, dominion, orc{rate}`.
++- Read helpers: `Civ.era_name(civ)`, `Civ.ERA_NAMES`, `Civ.civ_resources(sim, civ)`, `Civ.orbit_blocker_text(sim, civ)`, `Civ.capabilities(g, bp)`, `Doctrine.players_civ(sim, sp)`.
++- Make things happen (all are `static func` and safe to call between ticks; they are "private" by name but stable):
++  `Civ.found(sim, deme, r)` (wake a people from a deme; `Scenario._found(sim, arch)` wraps it with a grace period), `Civ._raid(sim, attacker, defender)` (a battle, with theft, annex and colony strike),
++  `Civ._annex(sim, w, l)`, `Civ._collapse(sim, civ, why)`, `Civ._schism(sim, civ)`, `Civ._expand(sim, civ, fedm)`.
++  Simple writes that the sim respects next tick: `civ["rel"][other] = x` (both directions are separate), `civ["unrest"] += x` (schism when high), `civ["wealth"]`, `civ["vassal_of"] = id`, `civ["allies"]` (keep symmetric), `civ["wonder_goal"]`.
++  **Spawn a named rival**: pick a deme of a living, non-sapient species near the player (`sim.pops[r]`), call `Scenario._found(sim, arch, false)` or `Civ.found(sim, deme, r)`, then set `civ["name"]`, `civ["leader"]`, `civ["rel"][player_civ_id] = -1.0`, `civ["ambition"] = "military"`. `civ["grace_until"] = tick + 150` keeps it from dying of attrition at once. Peoples of an `avoid/withdraw/reciprocal` war style never open wars (`Society.PROFILES[soc]["war"]`).
++- Wars are decided in `Civ.interact` every 3 ticks: a pair fights when `rel < -0.7` (0.2 for military ambition), 4.5% per check, not kin unless rel < -1.6, rest 30 to 40 ticks between battles.
++- Territory: `civ["regions"]` (region ids), `sim.region_civs[r]`; a deme's owner is `d["civ"]`. Structures: `civ["structures"]` {kind, style, tile (Vector2i in world tiles), region, hp, state alive|ruin, built, wonder?}.
++- Mood: there is no mood field. Proxies: `unrest` (>= 1.3 blocks space; schism risk), `famine_t` (> 30 = starvation collapse), `low_t` (>= 25 = attrition collapse), `Personality` `lesson`, relations.
++
++### Society (`sim/society.gd`): `Society.PROFILES[id]` {title, gov (queen|matriline|elders|pair|hierarchy|alpha|chorus|none), growth, war style, bonus{}, fn[], ladder[]}; `Society.profile(civ)`, `bonus(civ, key)`, `id_for(arch, bp)`, `innovation_for_era(civ, era)`. 26 kinds.
++### Doctrine (`sim/doctrine.gd`): `POOL[id]` {name, text, bonus, min_era, fn, arch?}; `civ["doctrines"]` (max 4), `civ["offer"]` (player choice waiting; elders pick after 60 ticks), `offers(sim, civ, era)`, `adopt(sim, civ, id)`, `appeal(civ, id)`, `bonus(civ, key)`.
++### Diplomacy (`sim/diplomacy.gd`): `ACTIONS` (trade, alliance, gift, embargo, spy, study, accord, culture), `act(sim, me, other, id)` -> {ok, text} (charges wealth), `contacts(sim, me)` (8 nearest), `relation(me, other)`, `has_pact`, `embargoes_on`. Usable by AI-for-AI stories too: `act` works for any two civs.
++### Wonders (`sim/wonders.gd`): `CATALOG` (13 wonders, era 2 to 6), `owner(sim, id)`, `options(sim, civ)`, `try_build`, `civ["wonder_goal"]`, `civ["wp"]` (saved points; price = cost x (1 + 0.5 x wonders held)). A race is readable live: all civs with the same `wonder_goal`, their `wp`, and price.
++### Memes (`sim/memes.gd`): `POOL`, `held(civ)`, `bonus(civ, key)`, `exchange_action`, `absorb(sim, winner, loser)` (conquerors take norms), `drift(sim, splinter)`, `pressure(civ)` (trait drift from customs), `why(civ, id)`.
++### Innovations (`sim/innovations.gd`): body innovations per lineage, `status(sim, sp)`, `progress_of(sp_dict, id)`, `unlocked(sp_dict, id)`.
++### Awakening (`sim/awakening.gd`): `report(sim, sp)` -> 4 gates (mind, hands, numbers, culture) with `frac` 0..1: a perfect "how close is my kind to waking" meter.
++### Tongue (`sim/tongue.gd`): `channel_of(civ)` (chirp, scent, tremor, glow, song, sign), `understanding(a, b)`, `factor(a, b)` (trade speed), `study(sim, me, other)`, `word(other, concept)`, `glossary(me, other)` (procedural words per people), `NAMES`.
++### Oracle (`sim/oracle.gd`): `forecast(sim)` -> [{id, name, sp, p, eta, gate}] odds of orbit; `levers(sim, civ)` (plain-language blockers); `eta`, `gate`.
++### Planet (`sim/planet.gd`): `health(sim)`, `stress_of(h)`, `emitters(sim, n)`, `adopt_accord(sim, civ)`, `accord_active(civ, tick)`.
++### Personality (`sim/personality.gd`): ambition learning; `describe(c)`; writes `lesson`, `pers_switches`; emits a `civ` event when a people changes course.
++### Naming (`sim/naming.gd`): `pick(society, rng, used)` people names per society, `personal(society, id)` personal names: **use this for named champions / rivals** (it already exists and fits each kind).
++### WorldEvents (`core/world_events.gd`): moment-game weather (storm, bloom, eclipse, heat) on its own timer; `speed_mult`, `hunger_mult`, `darkness`. **Not linked to sim disasters**: the cheapest big win is to start a matching WorldEvent when the sim emits a disaster in or near the player's region.
++### Play hooks (`game/play.gd`): `_chronicle_new_events()` is the single place to route sim events to new UI; `rep[civ_id]` (player standing per people, play-only), `world.civ_attacked` signal, `interact_civ`, `search_ruin`, `banners.add(text, kind, secs)`, `toasts.add`, `_stinger(kind)`.
++
++PERF_PLACEHOLDER
++
++## 6. Eight gameplay ideas the data supports
++
++Each names the sim data it stands on. Scores use the charter rubric (Hook / Decisions / Juice / Replay / Sim strength / Phone fit / Cost (5 = cheap) / Risk (5 = safe)), my judgement, not measured.
++
++1. **The Nemesis people.** At world start (or at the player's first contact) pick the neighbour people with the lowest `rel` and the most warlike `Society.PROFILES[soc]["war"]`, give its leader a face (Naming.personal + the species' procedural critter art) and a card: name, title, battle record vs you, what they stole from you (`theft` events), their grudge (`rel`). Every `war`/`theft`/`conquest`/`vassal` event between the two goes to a banner, not the ticker. When their leader dies (`succession`) the heir inherits the grudge, and the card says so. Their warriors in the moment game are the people's critters (`critter.civ_id`), with the leader as a rare tougher champion. Data: `civ.rel`, `war_t_<id>`, `leader`, the feud finder (section 3 shows feuds of 6 to 20+ battles in mature worlds). 4/4/4/4/5/4/3/4 = 32.
++2. **The chronicle as the death screen and the load screen.** Turn `story_extract`'s finders into a runtime `core/story.gd` that ranks the stories of the run so far (it needs only the event log and a few per-tick peaks: cheap). Show the top 3 on the end card and the "while you were away" card after resume, and 1 at each heir. Data: everything in section 3. Replay value: every world reads differently. 3/1/3/5/5/5/4/5 = 31.
++3. **World events felt in the body.** When `_world_events` emits a drought, flood, cold snap, volcano or plague near the player's region (`event.region` within `regions_near(player_region, 4)`), start the matching moment-game WorldEvent (heat, storm, eclipse-dark for a volcano; a new "sickness" event that drains health of the plagued `sim.plague.sp` critters on screen). Data: `sim.events` disaster with `region`, `sim.plague`, `sim.shock`. One hook in `_chronicle_new_events`. 4/3/5/3/4/5/5/5 = 34.
++4. **Pick a side in a live war.** Wars between AI peoples are decided by `Civ._raid` strength (pop, era, allies at 0.4x their pop). When two contacts of the player are at `rel < -0.7`, offer "Fight for X" in DIPLO: the player's people becomes X's ally (`allies` symmetric) for the next battle; the moment game spawns a skirmish with that people's critters near the border region. Win: `rel` with X up, loot. Data: `Civ.interact` thresholds, `Diplomacy.act`. 4/5/4/4/5/4/2/3 = 31.
++5. **The wonder race as a timed objective.** The FOLK panel shows the race; make it a pressure meter: each rival saving for the same wonder (`wonder_goal`, `wp`, price) gets a progress bar; the player's labour (gathering materials in the moment game) adds `wp`. The extractor finds races decided by tens of ticks: a few minutes at 16x. A loss leaves a named grudge. 3/4/4/3/4/5/4/5 = 32.
++6. **Rise and fall of the player's own people as a run arc.** `famine_t`, `low_t`, `unrest` are exact countdowns to starvation, attrition collapse and schism. Surface them as an "omens" strip (three icons that fill), and let the player act on them in the moment game (bring food to the home region, slay the raiders). A schism makes the breakaway people a ready-made rival of the same species. Data: civ.gd `step`, `_unrest_step`, `_schism`. 3/4/3/4/4/5/4/4 = 31.
++7. **Last of their kind.** When a species' total numbers fall under a threshold (the extractor sees declines over 10 to 40 years before extinction), mark it in the bestiary and on its critters ("one of the last Venom Meadow Voles"); hunting or saving the last ones is a choice with a codex reward. Domesticated species' extinctions name the people that kept them. Data: `sim.pops` totals per species, `species.extinct`, `domestic`. 3/3/3/3/5/5/4/5 = 31.
++8. **Dying tongues and the glossary.** `Tongue.glossary` already invents words per people. When the last people of a channel falls, its words become a collectable "dead tongue" page; ruins of that people (searchable already) give fragments; a living people that shares the channel can translate them for knowledge (`heritage` already stores what a fallen people knew). Data: `Tongue.channel_of`, `sim.heritage`, `search_ruin`. 2/3/3/4/5/5/3/5 = 30.
++
++My pick for a vertical slice tonight: **3 (sim disasters felt in the moment) + 1 (Nemesis card fed by real feuds)**, with **2** as the cheap glue. They need no new simulation, only routing and presentation, and they put the sim's unique drama in front of the thumb.
++
++### A real bug found on the way (not fixed: gameplay code is out of scope for me)
++`play._chronicle_new_events()` reads `sim.events` by index (`_ev_seen`). `EcoSim._trim_events()` (every 50 ticks once there are > 3500 events) cuts the front of the array down to 2500. After that `_ev_seen` points past the end, and the next ~1000 events (including the player's own era, wonder and doctrine events) are **never shown, journalled or stingered**. Saves store `_ev_seen` too. Fix (one line, for the lead): in `_trim_events` keep a counter `trimmed += cut`, and in play use `sim.events[_ev_seen - sim.trimmed]` with `_ev_seen` as an absolute count; or reset `_ev_seen = sim.events.size()` when it exceeds it (loses only the events of that tick). Whether real games get there depends on the event rate: see section 3's event counts.
+diff --git a/ascendant/tools/story_extract.gd b/ascendant/tools/story_extract.gd
+new file mode 100644
+index 0000000..1d3adeb
+--- /dev/null
++++ b/ascendant/tools/story_extract.gd
+@@ -0,0 +1,504 @@
++extends SceneTree
++## STORY EXTRACT (SIM-GOLD, overhaul 10 Dec): run one world headless and print the most dramatic human-readable stories it produced,
++## with named peoples, leaders, species and causes, ranked by a drama score. Read-only on the sim: it only watches sim.events and the civ /
++## species dictionaries after every tick (no gameplay code is changed or called beyond what the game itself calls).
++##   tools/gslot.sh $GODOT --headless --path . -s res://tools/story_extract.gd -- seed=7 mode=origins ticks=1200 top=12 arch=rook pre=120
++## mode: origins | head_start | seven (core/scenario.gd, applied after `pre` ticks of pre-history, like the title screen's world depth).
++## perf=1 adds per-tick timing (mean / p95 / max, split by tick-of-cycle), state size and a threaded-step check.
++## Scores are a heuristic (see _score notes); they rank, they do not prove anything is fun.
++
++var sim: EcoSim
++var args := {"seed": "7", "mode": "origins", "ticks": "1200", "top": "12", "arch": "rook", "pre": "120", "perf": "0", "all": "0"}
++var log_: Array = []                 # every event, in order, with resolved civ ids: {tick,type,text,sp,civs:[ids]}
++var _last_ev = null
++var reigns := {}                     # civ id -> Array of {name, from, to}
++var peak := {}                       # civ id -> {pop, pop_t, regions, regions_t, era, era_t, wealth}
++var goals := {}                      # civ id -> {goal, wp, t}: the wonder each people is saving for (last seen)
++var wonder_race := {}                # wonder id -> {civ id -> {first_t, wp_last, t_last, rate}}
++var sp_peak := {}                    # species id -> {n, t}
++var sp_hunted := {}                  # species id -> {civ id -> ticks kept}
++var tick_us: Array = []
++
++func _initialize() -> void:
++	for a in OS.get_cmdline_user_args():
++		var kv := a.split("=")
++		if kv.size() == 2: args[kv[0]] = kv[1]
++	var seed_ := int(args["seed"]); var ticks := int(args["ticks"]); var pre := mini(int(args["pre"]), ticks)
++	var mem0 := OS.get_static_memory_usage()
++	var tg := Time.get_ticks_usec()
++	sim = EcoSim.new()
++	sim.generate(seed_)
++	var gen_ms := (Time.get_ticks_usec() - tg) / 1000.0
++	for i in pre: _tick()
++	var awakened: Array = []
++	if str(args["mode"]) != "origins":
++		awakened = Scenario.apply(sim, str(args["mode"]), str(args["arch"]))
++		_harvest()
++	for i in ticks - pre: _tick()
++	var mem1 := OS.get_static_memory_usage()
++	print("=== STORY EXTRACT seed=%d mode=%s arch=%s ticks=%d (world year %d)  awakened by mode: %s" % [seed_, args["mode"], args["arch"], ticks, sim.tick / 4, str(awakened)])
++	var live := 0
++	for c in sim.civs: if c["collapsed"] < 0: live += 1
++	var ext := 0
++	for s in sim.species: if s["extinct"] >= 0: ext += 1
++	var by_type := {}
++	for e in log_: by_type[e["type"]] = int(by_type.get(e["type"], 0)) + 1
++	print("world: %d species ever (%d extinct), %d peoples ever (%d alive), %d events: %s" % [sim.species.size(), ext, sim.civs.size(), live, log_.size(), str(by_type)])
++	var stories: Array = []
++	stories.append_array(_rise_and_fall())
++	stories.append_array(_rivalries())
++	stories.append_array(_betrayals())
++	stories.append_array(_revenge())
++	stories.append_array(_wonder_races())
++	stories.append_array(_extinctions())
++	stories.append_array(_schisms())
++	stories.append_array(_plagues())
++	stories.append_array(_tongues())
++	stories.append_array(_space_race())
++	stories.append_array(_hegemons())
++	stories.append_array(_apex())
++	stories.sort_custom(func(x, y): return float(x["score"]) > float(y["score"]))
++	# one story per protagonist pair at most twice: variety beats ten stories about the same empire
++	var shown := 0; var used := {}
++	for s in stories:
++		var k: String = str(s.get("key", s["title"]))
++		if int(used.get(k, 0)) >= 2 and args["all"] == "0": continue
++		used[k] = int(used.get(k, 0)) + 1
++		print("\n[%.0f] %s  (%s)" % [float(s["score"]), s["title"], s["kind"]])
++		for l in s["lines"]: print("   " + str(l))
++		shown += 1
++		if shown >= int(args["top"]): break
++	var kinds := {}
++	for s in stories: kinds[s["kind"]] = int(kinds.get(s["kind"], 0)) + 1
++	print("\n(%d candidate stories found: %s)" % [stories.size(), str(kinds)])
++	if args["perf"] == "1": _perf_report(gen_ms, mem0, mem1, seed_)
++	quit()
++
++# ------------------------------------------------------------------ watching the world
++func _tick() -> void:
++	var t0 := Time.get_ticks_usec()
++	sim.step()
++	tick_us.append(Time.get_ticks_usec() - t0)
++	_harvest()
++	_observe()
++
++## New events since the last call. sim._trim_events() slices the front of sim.events, so find the last one we saw by identity.
++func _harvest() -> void:
++	var ev: Array = sim.events
++	var start := 0
++	if _last_ev != null:
++		start = ev.size()
++		for i in range(ev.size() - 1, -1, -1):
++			if is_same(ev[i], _last_ev): start = i + 1; break
++	for i in range(start, ev.size()):
++		var e: Dictionary = ev[i]
++		log_.append({"tick": int(e["tick"]), "type": str(e["type"]), "text": str(e["text"]), "sp": int(e.get("sp", -1)), "civs": _civs_in(str(e["text"]), int(e["tick"])), "detail": str(e.get("detail", ""))})
++	if not ev.is_empty(): _last_ev = ev[ev.size() - 1]
++
++## Civ ids named in an event text, in the order they appear (names are unique among living peoples at one moment).
++func _civs_in(text: String, t: int) -> Array:
++	var hits: Array = []
++	for c in sim.civs:
++		if int(c["founded"]) > t or (int(c["collapsed"]) >= 0 and int(c["collapsed"]) < t): continue
++		var p := text.find(str(c["name"]))
++		if p >= 0: hits.append([p, c["id"], str(c["name"]).length()])
++	hits.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and x[2] > y[2]))
++	var out: Array = []; var last_end := -1
++	for h in hits:
++		if h[0] < last_end: continue          # a shorter name inside a longer one
++		out.append(h[1]); last_end = h[0] + h[2]
++	return out
++
++func _observe() -> void:
++	for c in sim.civs:
++		var id: int = c["id"]
++		if not reigns.has(id): reigns[id] = [{"name": str(c["leader"]), "from": sim.tick, "to": -1}]
++		if c["collapsed"] >= 0:
++			if (reigns[id] as Array).back()["to"] < 0: (reigns[id] as Array).back()["to"] = int(c["collapsed"])
++			continue
++		var rg: Array = reigns[id]
++		if str(rg.back()["name"]) != str(c["leader"]):
++			rg.back()["to"] = sim.tick; rg.append({"name": str(c["leader"]), "from": sim.tick, "to": -1})
++		var p: Dictionary = peak.get(id, {"pop": 0.0, "pop_t": 0, "regions": 0, "regions_t": 0, "era": 0, "era_t": 0, "wealth": 0.0, "unrest": 0.0})
++		if float(c["pop"]) > float(p["pop"]): p["pop"] = float(c["pop"]); p["pop_t"] = sim.tick
++		if (c["regions"] as Array).size() > int(p["regions"]): p["regions"] = (c["regions"] as Array).size(); p["regions_t"] = sim.tick
++		if int(c["era"]) > int(p["era"]): p["era"] = int(c["era"]); p["era_t"] = sim.tick
++		p["wealth"] = maxf(float(p["wealth"]), float(c["wealth"])); p["unrest"] = maxf(float(p["unrest"]), float(c["unrest"]))
++		peak[id] = p
++		var g: String = str(c.get("wonder_goal", ""))
++		if g != "":
++			if not wonder_race.has(g): wonder_race[g] = {}
++			var wr: Dictionary = wonder_race[g]
++			var cur: Dictionary = wr.get(id, {"first_t": sim.tick, "wp_last": float(c.get("wp", 0.0)), "t_last": sim.tick, "rate": 0.0})
++			var dt := sim.tick - int(cur["t_last"])
++			if dt > 0: cur["rate"] = 0.8 * float(cur["rate"]) + 0.2 * maxf(float(c.get("wp", 0.0)) - float(cur["wp_last"]), 0.0) / dt
++			cur["wp_last"] = float(c.get("wp", 0.0)); cur["t_last"] = sim.tick; cur["held"] = (c.get("wonders", []) as Array).size()
++			wr[id] = cur
++		for sp in c.get("domestic", {}):
++			if not sp_hunted.has(int(sp)): sp_hunted[int(sp)] = {}
++			sp_hunted[int(sp)][id] = int(sp_hunted[int(sp)].get(id, 0)) + 1
++	if sim.tick % 10 == 0:
++		var tot := {}
++		for r in sim.pops.size():
++			for d in sim.pops[r]: tot[d["sp"]] = float(tot.get(d["sp"], 0.0)) + float(d["n"])
++		for sp in tot:
++			var q: Dictionary = sp_peak.get(sp, {"n": 0.0, "t": 0})
++			if float(tot[sp]) > float(q["n"]): q["n"] = float(tot[sp]); q["t"] = sim.tick
++			sp_peak[sp] = q
++
++# ------------------------------------------------------------------ helpers
++func Y(t: int) -> String: return "Y%d" % (t / 4)
++func cn(id: int) -> String: return str(sim.civs[id]["name"])
++func spn(sp: int) -> String: return str(sim.species[sp]["name"]) if sp >= 0 and sp < sim.species.size() else "?"
++func kind_of(id: int) -> String:
++	var c: Dictionary = sim.civs[id]
++	return "%s (%s, %s society)" % [cn(id), spn(int(c["sp"])), str(c.get("society", "?"))]
++func ev_of(id: int, types: Array = []) -> Array:
++	return log_.filter(func(e): return (e["civs"] as Array).has(id) and (types.is_empty() or types.has(e["type"])))
++func leader_at(id: int, t: int) -> String:
++	for r in reigns.get(id, []):
++		if int(r["from"]) <= t and (int(r["to"]) < 0 or int(r["to"]) >= t) and str(r["name"]) != "": return str(r["name"])
++	for r in reigns.get(id, []):          # founded between two observations: the first named ruler
++		if str(r["name"]) != "" and int(r["from"]) >= t: return str(r["name"])
++	return ""
++func title_of(id: int) -> String:
++	var tt := str(sim.civs[id].get("leader_title", ""))
++	return tt if tt != "" else "head"
++func war_pairs() -> Dictionary:
++	var out := {}
++	for e in log_:
++		if e["type"] != "war" or (e["civs"] as Array).size() < 2: continue
++		var w: int = e["civs"][0]; var l: int = e["civs"][1]
++		var k := Vector2i(mini(w, l), maxi(w, l))
++		if not out.has(k): out[k] = []
++		out[k].append([int(e["tick"]), w, l])
++	return out
++
++# ------------------------------------------------------------------ story finders
++## A people's arc: founding, peak, leaders, wars, wonders, and (if it came) the fall and its cause. Drama grows with height, length and the fall.
++func _rise_and_fall() -> Array:
++	var out: Array = []
++	for c in sim.civs:
++		var id: int = c["id"]
++		if not peak.has(id): continue
++		var p: Dictionary = peak[id]
++		var evs := ev_of(id)
++		var wins := 0; var losses := 0
++		for e in evs:
++			if e["type"] != "war": continue
++			if e["civs"][0] == id: wins += 1
++			else: losses += 1
++		var wonders := evs.filter(func(e): return e["type"] == "wonder" and e["civs"][0] == id)
++		var fell: bool = c["collapsed"] >= 0
++		var lines: Array = []
++		var origin := str(c.get("origin", "dawn"))
++		lines.append("%s: %s founded%s (%s way, %s ambition). First %s: %s." % [Y(int(c["founded"])), kind_of(id), " in a civil war" if origin == "schism" else (" again from the ruins of an older people" if c.get("reborn", false) else ""), c["path"], c["ambition"], title_of(id), leader_at(id, int(c["founded"])) if leader_at(id, int(c["founded"])) != "" else "nobody (they keep no rulers)"])
++		lines.append("%s: at their height %d regions, %.0f souls, %s age; %s led them then." % [Y(int(p["regions_t"])), int(p["regions"]), float(p["pop"]), Civ.ERA_NAMES[int(p["era"])], leader_at(id, int(p["regions_t"])) if leader_at(id, int(p["regions_t"])) != "" else "no one"])
++		var key_ev := evs.filter(func(e): return e["type"] in ["wonder", "schism", "conquest", "vassal", "hegemony", "space", "famine", "alliance", "crisis"])
++		var per_type := {}; var shown_n := 0
++		for e in key_ev:          # at most 2 of a kind, 7 in all: the arc, not the ledger
++			if int(per_type.get(e["type"], 0)) >= 2 or shown_n >= 7: continue
++			per_type[e["type"]] = int(per_type.get(e["type"], 0)) + 1; shown_n += 1
++			lines.append("%s: %s" % [Y(int(e["tick"])), str(e["text"]).substr(0, 150)])
++		if key_ev.size() > shown_n: lines.append("... and %d more turns of fortune" % (key_ev.size() - shown_n))
++		lines.append("battles: %d won, %d lost; %d rulers in all." % [wins, losses, (reigns.get(id, []) as Array).size()])
++		if fell:
++			var why := str(c.get("collapse_why", "?"))
++			var cause := _cause_before(id, int(c["collapsed"]))
++			lines.append("%s: FALL (%s) under %s, after %d years%s." % [Y(int(c["collapsed"])), why, leader_at(id, int(c["collapsed"]) - 1) if leader_at(id, int(c["collapsed"]) - 1) != "" else "no ruler", (int(c["collapsed"]) - int(c["founded"])) / 4, ("; " + cause) if cause != "" else ""])
++		# a saga is the backbone, not the spice: capped so feuds, betrayals and races can outrank a merely big empire
++		var height := minf(float(p["regions"]), 30.0) * 0.8 + float(p["era"]) * 4.0 + minf(wonders.size(), 4) * 4.0 + minf(wins + losses, 12) * 1.0
++		var score := minf(height * (1.5 if fell else 1.0) + (10.0 if fell and height > 20.0 else 0.0) + (6.0 if origin == "schism" else 0.0), 70.0)
++		if height < 8.0: continue
++		out.append({"score": score, "kind": "rise and fall" if fell else "a people's saga", "title": ("The rise and fall of " if fell else "The saga of ") + kind_of(id), "lines": lines, "key": cn(id)})
++	return out
++
++## What hit a people in the 60 ticks before it fell (wars lost, famine, plague, schism, conquest).
++func _cause_before(id: int, t: int) -> String:
++	var bits: Array = []
++	var lost := 0
++	for e in log_:
++		if int(e["tick"]) < t - 60 or int(e["tick"]) > t: continue
++		if e["type"] == "war" and (e["civs"] as Array).size() > 1 and e["civs"][1] == id: lost += 1
++		elif e["type"] == "famine" and (e["civs"] as Array).has(id): bits.append("famine in %s" % Y(int(e["tick"])))
++		elif e["type"] == "schism" and (e["civs"] as Array).has(id): bits.append("a civil war split them in %s" % Y(int(e["tick"])))
++		elif e["type"] == "conquest" and (e["civs"] as Array).size() > 1 and e["civs"][1] == id: bits.append("%s took their land" % cn(e["civs"][0]))
++		elif e["type"] == "disaster" and int(e["sp"]) == int(sim.civs[id]["sp"]): bits.append("plague struck their kind")
++	if lost > 0: bits.push_front("%d battles lost in the last 15 years" % lost)
++	return ", ".join(bits.slice(0, 3))
++
++## The pair of peoples that fought most: a ready-made Nemesis. Alternating victories score higher than a one-sided beating.
++func _rivalries() -> Array:
++	var out: Array = []
++	var wp := war_pairs()
++	for k in wp:
++		var fights: Array = wp[k]
++		if fights.size() < 3: continue
++		var a: int = k.x; var b: int = k.y
++		var wa := fights.filter(func(f): return f[1] == a).size()
++		var swaps := 0
++		for i in range(1, fights.size()): if fights[i][1] != fights[i - 1][1]: swaps += 1
++		var lines: Array = []
++		lines.append("%d battles between %s and %s over %d years; %s won %d, %s won %d; the upper hand changed %d times." % [fights.size(), kind_of(a), kind_of(b), (int(fights.back()[0]) - int(fights[0][0])) / 4, cn(a), wa, cn(b), fights.size() - wa, swaps])
++		lines.append("%s: first blood: %s beat %s (%s %s vs %s %s)." % [Y(int(fights[0][0])), cn(fights[0][1]), cn(fights[0][2]), title_of(a), leader_at(a, int(fights[0][0])), title_of(b), leader_at(b, int(fights[0][0]))])
++		for e in log_:
++			if (e["type"] in ["conquest", "vassal", "theft", "alliance"]) and (e["civs"] as Array).has(a) and (e["civs"] as Array).has(b): lines.append("%s: %s" % [Y(int(e["tick"])), e["text"]])
++		lines = lines.slice(0, 8)
++		var ends := ""
++		for id in [a, b]:
++			if sim.civs[id]["collapsed"] >= 0: ends += "%s fell in %s (%s). " % [cn(id), Y(int(sim.civs[id]["collapsed"])), sim.civs[id].get("collapse_why", "?")]
++		if ends != "": lines.append(ends.strip_edges())
++		var score := minf(fights.size(), 15) * 3.0 + swaps * 6.0 + (10.0 if ends != "" else 0.0) + (12.0 if fights.size() >= 8 else 0.0)
++		out.append({"score": score, "kind": "rivalry (nemesis material)", "title": "The long feud of %s and %s" % [cn(a), cn(b)], "lines": lines, "key": cn(a) + "|" + cn(b)})
++	return out
++
++## Sworn allies who later fought.
++func _betrayals() -> Array:
++	var out: Array = []
++	var wp := war_pairs()
++	for e in log_:
++		if e["type"] != "alliance" or (e["civs"] as Array).size() < 2: continue
++		var a: int = e["civs"][0]; var b: int = e["civs"][1]
++		var k := Vector2i(mini(a, b), maxi(a, b))
++		if not wp.has(k): continue
++		var later: Array = (wp[k] as Array).filter(func(f): return int(f[0]) > int(e["tick"]))
++		if later.is_empty(): continue
++		var f: Array = later[0]
++		var lines: Array = ["%s: %s" % [Y(int(e["tick"])), e["text"]], "%s: %d years later the oath is broken: %s beat %s in battle (%d more battles followed)." % [Y(int(f[0])), (int(f[0]) - int(e["tick"])) / 4, cn(f[1]), cn(f[2]), later.size() - 1]]
++		out.append({"score": 18.0 + later.size() * 3.0 - (int(f[0]) - int(e["tick"])) * 0.01, "kind": "betrayal", "title": "The broken oath of %s and %s" % [cn(a), cn(b)], "lines": lines, "key": cn(a) + "|" + cn(b)})
++	return out
++
++## Tribute imposed, then thrown off (or avenged in battle).
++func _revenge() -> Array:
++	var out: Array = []
++	for e in log_:
++		if e["type"] != "vassal" or not ("forced to pay tribute" in str(e["text"])) or (e["civs"] as Array).size() < 2: continue
++		var l: int = e["civs"][0]; var w: int = e["civs"][1]
++		for e2 in log_:
++			if int(e2["tick"]) <= int(e["tick"]) or (e2["civs"] as Array).size() < 2: continue
++			var free_: bool = e2["type"] == "vassal" and e2["civs"][0] == l and e2["civs"][1] == w and "break free" in str(e2["text"])
++			var beat: bool = e2["type"] == "war" and e2["civs"][0] == l and e2["civs"][1] == w
++			if free_ or beat:
++				out.append({"score": 20.0 + (6.0 if beat else 0.0), "kind": "revenge", "title": "%s repay %s" % [cn(l), cn(w)], "key": cn(l) + "|" + cn(w),
++					"lines": ["%s: %s" % [Y(int(e["tick"])), e["text"]], "%s: %s (%d years of humiliation)" % [Y(int(e2["tick"])), e2["text"], (int(e2["tick"]) - int(e["tick"])) / 4]]})
++				break
++	return out
++
++## A wonder completed while rivals were saving for the same one: who lost, and by about how many ticks.
++func _wonder_races() -> Array:
++	var out: Array = []
++	for e in log_:
++		if e["type"] != "wonder" or (e["civs"] as Array).is_empty(): continue
++		var w: int = e["civs"][0]
++		var wid := ""
++		for id in Wonders.CATALOG:
++			if str(Wonders.CATALOG[id]["name"]) in str(e["text"]): wid = id; break
++		if wid == "" or not wonder_race.has(wid): continue
++		var best := -1; var best_eta := 1e9; var n := 0
++		for cid in wonder_race[wid]:
++			if cid == w: continue
++			var r: Dictionary = wonder_race[wid][cid]
++			if int(r["t_last"]) < int(e["tick"]) - 12 or int(r["first_t"]) > int(e["tick"]): continue        # not racing at that moment
++			n += 1
++			var price := float(Wonders.CATALOG[wid]["cost"]) * (1.0 + 0.5 * int(r.get("held", 0)))
++			var eta := (price - float(r["wp_last"])) / maxf(float(r["rate"]), 0.001)
++			if eta < best_eta: best_eta = eta; best = cid
++		if best < 0: continue
++		var lines: Array = ["%s: %s" % [Y(int(e["tick"])), str(e["text"]).substr(0, 160)], "%d rival%s had been saving for it; the closest, %s, was about %d ticks (%s) from finishing it." % [n, "s" if n > 1 else "", kind_of(best), int(maxf(best_eta, 0.0)), "%d seasons" % int(maxf(best_eta, 0.0))]]
++		var score := 14.0 + n * 3.0 + maxf(0.0, 30.0 - best_eta) * 0.8
++		out.append({"score": score, "kind": "wonder race", "title": "%s beat %s to %s" % [cn(w), cn(best), str(Wonders.CATALOG[wid]["name"])], "lines": lines, "key": "w" + wid})
++	return out
++
++## Lineages that died out: bigger and more watched (kept by a people, or the kin of a people) matter more.
++func _extinctions() -> Array:
++	var out: Array = []
++	for s in sim.species:
++		if int(s["extinct"]) < 0: continue
++		var sp: int = s["id"]
++		var pk: Dictionary = sp_peak.get(sp, {"n": 0.0, "t": 0})
++		if float(pk["n"]) < 150.0: continue
++		var lines: Array = ["%s: %s (%s) peak %.0f across the world; extinct in %s, %d years later." % [Y(int(pk["t"])), str(s["name"]), str(s["arch"]), float(pk["n"]), Y(int(s["extinct"])), (int(s["extinct"]) - int(pk["t"])) / 4]]
++		var score := minf(float(pk["n"]) / 40.0, 25.0)
++		var had_civ := sim.civs.filter(func(c): return int(c["sp"]) == sp)
++		if not had_civ.is_empty():
++			lines.append("They had been a thinking people: %s. Their kind is gone with them." % ", ".join(had_civ.map(func(c): return str(c["name"]))))
++			score += 20.0
++		if sp_hunted.has(sp):
++			for cid in sp_hunted[sp]: lines.append("%s had kept them as herd animals for %d ticks." % [cn(cid), int(sp_hunted[sp][cid])])
++			score += 8.0
++		for e in log_:
++			if e["type"] == "disaster" and int(e["sp"]) == sp and int(e["tick"]) <= int(s["extinct"]): lines.append("%s: %s" % [Y(int(e["tick"])), str(e["text"]).substr(0, 140)]); score += 6.0
++			if e["type"] == "speciation" and int(e["sp"]) == sp: lines.append("%s: %s" % [Y(int(e["tick"])), e["text"]])
++		var kids := sim.species.filter(func(o): return int(o["parent"]) == sp and int(o["extinct"]) < 0)
++		if not kids.is_empty(): lines.append("Their line lives on in: %s." % ", ".join(kids.map(func(o): return str(o["name"]))))
++		else: score += 4.0
++		out.append({"score": score, "kind": "extinction", "title": "The last of the %s" % str(s["name"]), "lines": lines.slice(0, 6), "key": "x" + str(sp)})
++	return out
++
++func _schisms() -> Array:
++	var out: Array = []
++	for e in log_:
++		if e["type"] != "schism" or (e["civs"] as Array).size() < 2: continue
++		var nc: int = e["civs"][0]; var oc: int = e["civs"][1]
++		var lines: Array = ["%s: %s (%s rule %s; the rebels take %d regions)." % [Y(int(e["tick"])), e["text"], title_of(oc), leader_at(oc, int(e["tick"])), (sim.civs[nc]["regions"] as Array).size() if sim.civs[nc]["collapsed"] < 0 else 0]]
++		var k := Vector2i(mini(nc, oc), maxi(nc, oc))
++		var wp := war_pairs()
++		var fights: Array = wp.get(k, [])
++		if not fights.is_empty(): lines.append("%d battles between the two halves after the split; %s won %d." % [fights.size(), cn(nc), fights.filter(func(f): return f[1] == nc).size()])
++		var who_lasted := ""
++		for id in [oc, nc]:
++			lines.append("%s: %s" % [cn(id), ("fell in %s (%s)" % [Y(int(sim.civs[id]["collapsed"])), sim.civs[id].get("collapse_why", "?")]) if sim.civs[id]["collapsed"] >= 0 else "still stands (%s age, %d regions)" % [Civ.ERA_NAMES[int(sim.civs[id]["era"])], (sim.civs[id]["regions"] as Array).size()]])
++		var score := 12.0 + fights.size() * 3.0 + (8.0 if sim.civs[oc]["collapsed"] >= 0 and sim.civs[nc]["collapsed"] < 0 else 0.0)
++		out.append({"score": score, "kind": "schism", "title": "The sundering of %s" % cn(oc), "lines": lines, "key": cn(oc)})
++	return out
++
++## A plague on a lineage, and what happened to the peoples of that lineage in the next 80 ticks.
++func _plagues() -> Array:
++	var out: Array = []
++	for e in log_:
++		if e["type"] != "disaster" or int(e["sp"]) < 0 or "recede" in str(e["text"]) or "ends" in str(e["text"]): continue
++		var sp: int = e["sp"]
++		var t := int(e["tick"])
++		var lines: Array = ["%s: %s" % [Y(t), str(e["text"]).substr(0, 160)]]
++		var score := 6.0
++		for c in sim.civs:
++			if int(c["sp"]) != sp or int(c["founded"]) > t: continue
++			if int(c["collapsed"]) >= t and int(c["collapsed"]) <= t + 80:
++				lines.append("%s: %s fall (%s) %d seasons after the sickness came." % [Y(int(c["collapsed"])), kind_of(c["id"]), c.get("collapse_why", "?"), int(c["collapsed"]) - t]); score += 18.0
++			elif int(c["collapsed"]) < 0 or int(c["collapsed"]) > t:
++				for e2 in log_:
++					if int(e2["tick"]) > t and int(e2["tick"]) <= t + 80 and (e2["civs"] as Array).size() > 1 and e2["civs"][1] == c["id"] and e2["type"] in ["war", "conquest"]:
++						lines.append("%s: weakened, %s: %s" % [Y(int(e2["tick"])), cn(c["id"]), e2["text"]]); score += 5.0; break
++		# a broken treaty or embargo before the plague (the brief's "plague after a failed treaty")
++		for e3 in log_:
++			if int(e3["tick"]) < t - 60 or int(e3["tick"]) > t: continue
++			if e3["type"] in ["war", "contact"] and int(e3["sp"]) == sp and ("Misunderstanding" in str(e3["text"]) or e3["type"] == "war"):
++				lines.insert(0, "%s: before it: %s" % [Y(int(e3["tick"])), e3["text"]]); score += 3.0; break
++		if lines.size() > 1: out.append({"score": score, "kind": "plague", "title": "The sickness of the %s" % spn(sp), "lines": lines.slice(0, 6), "key": "p" + str(sp)})
++	return out
++
++## A tongue (communication channel) dies when the last living people that uses it falls.
++func _tongues() -> Array:
++	var out: Array = []
++	var by_ch := {}
++	for c in sim.civs:
++		var ch := Tongue.channel_of(c)
++		if not by_ch.has(ch): by_ch[ch] = []
++		by_ch[ch].append(c)
++	for ch in by_ch:
++		var cs: Array = by_ch[ch]
++		var alive := cs.filter(func(c): return int(c["collapsed"]) < 0)
++		if not alive.is_empty() or cs.is_empty(): continue
++		cs.sort_custom(func(x, y): return int(x["collapsed"]) > int(y["collapsed"]))
++		var last: Dictionary = cs[0]
++		out.append({"score": 16.0 + cs.size() * 2.0, "kind": "language death", "title": "The last speakers of %s" % str(Tongue.NAMES.get(ch, ch)), "key": "t" + ch,
++			"lines": ["%d peoples ever spoke in %s; the last, %s, fell in %s (%s). No one alive can read their words now." % [cs.size(), str(Tongue.NAMES.get(ch, ch)), kind_of(last["id"]), Y(int(last["collapsed"])), last.get("collapse_why", "?")]]})
++	# also: the most isolated living tongue (one speaker people left)
++	for ch in by_ch:
++		var alive2: Array = (by_ch[ch] as Array).filter(func(c): return int(c["collapsed"]) < 0)
++		if alive2.size() == 1 and (by_ch[ch] as Array).size() >= 3:
++			out.append({"score": 10.0 + (by_ch[ch] as Array).size(), "kind": "dying language", "title": "%s: the last people of %s" % [cn(alive2[0]["id"]), str(Tongue.NAMES.get(ch, ch))], "key": "t" + ch,
++				"lines": ["%d peoples once spoke in %s; only %s still do." % [(by_ch[ch] as Array).size(), str(Tongue.NAMES.get(ch, ch)), kind_of(alive2[0]["id"])]]})
++	return out
++
++func _space_race() -> Array:
++	var orb := log_.filter(func(e): return e["type"] == "space" and "reach orbit" in str(e["text"]))
++	if orb.is_empty():
++		var prog := log_.filter(func(e): return e["type"] == "space")
++		if prog.is_empty(): return []
++		return [{"score": 8.0 + prog.size(), "kind": "space race", "title": "Reaching for the sky", "lines": prog.slice(0, 6).map(func(e): return "%s: %s" % [Y(int(e["tick"])), e["text"]]), "key": "space"}]
++	var lines: Array = []
++	for e in orb.slice(0, 3): lines.append("%s: %s" % [Y(int(e["tick"])), e["text"]])
++	var score := 20.0
++	if orb.size() > 1: score += maxf(0.0, 40.0 - (int(orb[1]["tick"]) - int(orb[0]["tick"])) * 0.3); lines.append("margin: %d seasons" % (int(orb[1]["tick"]) - int(orb[0]["tick"])))
++	return [{"score": score, "kind": "space race", "title": "The race to orbit", "lines": lines, "key": "space"}]
++
++func _hegemons() -> Array:
++	var out: Array = []
++	for e in log_:
++		if e["type"] != "hegemony" or not ("rise to" in str(e["text"])) or (e["civs"] as Array).is_empty(): continue
++		var id: int = e["civs"][0]; var t := int(e["tick"])
++		var end_ := -1
++		for e2 in log_:
++			if e2["type"] == "hegemony" and int(e2["tick"]) > t and (e2["civs"] as Array).has(id) and "ends" in str(e2["text"]): end_ = int(e2["tick"]); break
++		var lines: Array = ["%s: %s (under %s %s)" % [Y(t), e["text"], title_of(id), leader_at(id, t)]]
++		var coal := log_.filter(func(x): return x["type"] == "war" and int(x["tick"]) > t and (end_ < 0 or int(x["tick"]) <= end_) and (x["civs"] as Array).size() > 1 and x["civs"][1] == id)
++		if not coal.is_empty(): lines.append("%d defeats at the hands of a jealous world while they ruled (first: %s)." % [coal.size(), cn(coal[0]["civs"][0])])
++		lines.append(("%s: their hegemony ends after %d years." % [Y(end_), (end_ - t) / 4]) if end_ >= 0 else "they still rule.")
++		out.append({"score": 14.0 + coal.size() * 2.0 + (6.0 if end_ >= 0 else 0.0), "kind": "hegemony", "title": "The hegemony of %s" % cn(id), "lines": lines, "key": cn(id)})
++	return out
++
++## The champion lineage: the most massive hunter that ever lived in numbers, and its fate (the sim has demes, not named individuals).
++func _apex() -> Array:
++	var best := -1; var bv := 0.0
++	for s in sim.species:
++		var sp: int = s["id"]
++		var pk: Dictionary = sp_peak.get(sp, {"n": 0.0})
++		if float(pk["n"]) < 30.0: continue
++		var g: PackedFloat32Array = _mean_g(sp)
++		if g.is_empty(): continue
++		var v := sim.mass_of(g, int(s["bp"])) * float(g[Genome.I_CARNIV]) * sqrt(float(pk["n"]))
++		if v > bv: bv = v; best = sp
++	if best < 0: return []
++	var s: Dictionary = sim.species[best]
++	var g2 := _mean_g(best)
++	return [{"score": 10.0 + minf(bv, 15.0), "kind": "champion lineage", "title": "The apex hunter: %s" % str(s["name"]), "key": "apex",
++		"lines": ["%s (%s), body mass %.2f, meat-eater %.0f%%, peak %.0f in %s; %s." % [str(s["name"]), str(s["arch"]), sim.mass_of(g2, int(s["bp"])), 100.0 * float(g2[Genome.I_CARNIV]), float(sp_peak[best]["n"]), Y(int(sp_peak[best]["t"])), ("extinct in " + Y(int(s["extinct"]))) if int(s["extinct"]) >= 0 else "still hunting"]]}]
++
++var _g_cache := {}
++func _mean_g(sp: int) -> PackedFloat32Array:
++	if _g_cache.has(sp): return _g_cache[sp]
++	for r in sim.pops.size():
++		for d in sim.pops[r]:
++			if int(d["sp"]) == sp: _g_cache[sp] = d["g"]; return d["g"]
++	for c in sim.civs: if int(c["sp"]) == sp: _g_cache[sp] = c["g"]; return c["g"]
++	return PackedFloat32Array()
++
++# ------------------------------------------------------------------ perf
++func _proc_kb(key: String) -> int:
++	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
++	if f == null: return -1
++	while not f.eof_reached():
++		var l := f.get_line()
++		if l.begins_with(key): return int(l.split(" ", false)[1])
++	return -1
++
++func _perf_report(gen_ms: float, mem0: int, mem1: int, seed_: int) -> void:
++	var s := tick_us.duplicate(); s.sort()
++	var mean := 0.0
++	for v in tick_us: mean += v
++	mean /= maxf(tick_us.size(), 1)
++	print("\n=== PERF (this box, headless, one core; a phone is slower: see the doc)")
++	print("generate: %.1f ms; ticks: %d; mean %.2f ms/tick, p50 %.2f, p95 %.2f, max %.2f" % [gen_ms, tick_us.size(), mean / 1000.0, s[s.size() / 2] / 1000.0, s[int(s.size() * 0.95)] / 1000.0, s.back() / 1000.0])
++	for lo in [[0, 120], [120, 400], [400, 800], [800, 1200], [1200, 2000]]:
++		if tick_us.size() <= lo[0]: break
++		var seg: Array = tick_us.slice(lo[0], mini(lo[1], tick_us.size()))
++		var m := 0.0; var mx := 0
++		for v in seg: m += v; mx = maxi(mx, v)
++		print("  ticks %d-%d: mean %.2f ms, max %.2f ms" % [lo[0], lo[1], m / seg.size() / 1000.0, mx / 1000.0])
++	var by_mod := [0.0, 0.0, 0.0, 0.0]; var cnt := [0, 0, 0, 0]
++	for i in tick_us.size():
++		var t := i + 1
++		var k := 3 if t % 12 == 0 else (2 if t % 8 == 0 else (1 if t % 3 == 0 else 0))
++		by_mod[k] += tick_us[i]; cnt[k] += 1
++	print("  by tick kind: plain %.2f ms, %%3 (interact) %.2f, %%8 (dominion) %.2f, %%12 (speciate+planet) %.2f" % [by_mod[0] / maxf(cnt[0], 1) / 1000.0, by_mod[1] / maxf(cnt[1], 1) / 1000.0, by_mod[2] / maxf(cnt[2], 1) / 1000.0, by_mod[3] / maxf(cnt[3], 1) / 1000.0])
++	var demes := 0
++	for r in sim.pops.size(): demes += (sim.pops[r] as Array).size()
++	var st := 0
++	for c in sim.civs: st += (c["structures"] as Array).size()
++	var bytes := var_to_bytes(sim.save_dict()).size()
++	print("process: VmRSS %d MB, VmHWM %d MB (whole headless engine + this tool)" % [_proc_kb("VmRSS:") / 1024, _proc_kb("VmHWM:") / 1024])
++	print("state: %d demes, %d species, %d civs, %d structures, %d events + %d history; save_dict = %.1f KB; static mem grew %.1f MB during the run (includes this tool's own logs)" % [demes, sim.species.size(), sim.civs.size(), st, sim.events.size(), sim.history.size(), bytes / 1024.0, (mem1 - mem0) / 1048576.0])
++	# threaded stepping: the same world, stepped on a worker thread, must stay deterministic (compare to a main-thread twin)
++	var a := EcoSim.new(); a.generate(seed_ + 1000)
++	var b := EcoSim.new(); b.generate(seed_ + 1000)
++	var t0 := Time.get_ticks_usec()
++	for i in 200: a.step()
++	var main_ms := (Time.get_ticks_usec() - t0) / 1000.0
++	var th := Thread.new()
++	t0 = Time.get_ticks_usec()
++	th.start(func(): for i in 200: b.step())
++	th.wait_to_finish()
++	var th_ms := (Time.get_ticks_usec() - t0) / 1000.0
++	var same := var_to_bytes(a.save_dict()) == var_to_bytes(b.save_dict())
++	print("thread: 200 young-world ticks main %.0f ms vs worker thread %.0f ms; identical result: %s" % [main_ms, th_ms, str(same)])
