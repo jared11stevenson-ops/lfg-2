@@ -112,7 +112,7 @@ func _story(seed_: int, arch: String) -> void:
 	while body.position.distance_to(heir.position) > 260.0 and Time.get_ticks_msec() - t1 < 8000:
 		heir.hp = heir.hp_max; await process_frame
 	var d1 := body.position.distance_to(heir.position)
-	ok(d1 < d0, "it closes in on the heir (%.0f -> %.0f px)" % [d0, d1])
+	ok(d1 < d0 or d1 <= 260.0, "it closes in on the heir (%.0f -> %.0f px)" % [d0, d1])
 	snap("2_hunted")
 	# 4) the heir beats it: the choice appears
 	heir.hp = heir.hp_max

@@ -30,6 +30,9 @@ func _draw() -> void:
 	var f := ThemeDB.fallback_font
 	var p := nl._player()
 	var t := nl.clock
+	if not nl.play.death_card.is_empty() or nl.play.open_panel_id() != "": return     # the death card and full-screen panels tell the feud themselves
+	# the free column between the status panel (left) and the phone button grid (right) on a 1152x576 view
+	var colx := clampf(vs.x * 0.28, 322.0, vs.x * 0.5 - 180.0); var colw := minf(360.0, vs.x - 2.0 * colx)
 	# edge arrows for rivals whose body is off screen
 	if p:
 		for n in nl.reg.active():
@@ -37,7 +40,7 @@ func _draw() -> void:
 			if c == null: continue
 			var e := Markers.edge(c.position, nl.play.cam.get_screen_center_position(), nl.play.cam.zoom.x, vs, 52.0)
 			if e.is_empty(): continue
-			var ep: Vector2 = e["pos"]; var a: float = e["angle"]
+			var ep: Vector2 = Markers.clear_of(e["pos"], Rect2(colx, 64.0, colw, 100.0)); var a: float = e["angle"]
 			var tip := ep + Vector2.RIGHT.rotated(a) * 20.0
 			draw_colored_polygon(PackedVector2Array([tip, ep + Vector2.RIGHT.rotated(a + 2.4) * 16.0, ep + Vector2.RIGHT.rotated(a - 2.4) * 16.0]), RED)
 			draw_circle(ep, 13.0, Color(0.1, 0.02, 0.03, 0.85)); draw_arc(ep, 13.0, 0.0, TAU, 24, RED, 2.5)
@@ -49,7 +52,7 @@ func _draw() -> void:
 	# the name plate of the tensest rival
 	var n0 := nl.focus_rival()
 	if not n0.is_empty():
-		var w := 380.0; var x := vs.x * 0.5 - w * 0.5; var y := 64.0
+		var w := colw; var x := colx; var y := 64.0
 		var c0 := nl.body(int(n0["nid"]))
 		var dist := c0.position.distance_to(p.position) if (c0 and p) else -1.0
 		var ten := Nemesis.tension(n0, dist)
@@ -69,19 +72,19 @@ func _draw() -> void:
 		var pulse := 0.55 + 0.45 * sin(t * 6.0)
 		var msg := "IT IS HUNTING YOU"
 		if not n0.is_empty() and nl.body(int(n0["nid"])) == null: msg = "%s IS COMING FOR YOUR LINE" % str(n0["name"]).to_upper()
-		var wy := 140.0
-		draw_rect(Rect2(vs.x * 0.5 - 220, wy, 440, 34), Color(0.5, 0.0, 0.02, 0.55 * pulse))
-		draw_string_outline(f, Vector2(vs.x * 0.5 - 220, wy + 25), msg, HORIZONTAL_ALIGNMENT_CENTER, 440, 22, 6, Color(0, 0, 0, 0.9))
-		draw_string(f, Vector2(vs.x * 0.5 - 220, wy + 25), msg, HORIZONTAL_ALIGNMENT_CENTER, 440, 22, Color(1.0, 0.3 + 0.3 * pulse, 0.25))
+		var wy := 132.0
+		var fsz := 20 if msg.length() < 22 else 15
+		draw_rect(Rect2(colx, wy, colw, 32), Color(0.5, 0.0, 0.02, 0.55 * pulse))
+		draw_string_outline(f, Vector2(colx, wy + 23), msg, HORIZONTAL_ALIGNMENT_CENTER, colw, fsz, 6, Color(0, 0, 0, 0.9))
+		draw_string(f, Vector2(colx, wy + 23), msg, HORIZONTAL_ALIGNMENT_CENTER, colw, fsz, Color(1.0, 0.3 + 0.3 * pulse, 0.25))
 		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.6, 0.0, 0.0, 0.06 * pulse))       # a faint red pulse at the screen edge
 	# the feud chronicle ticker
-	var ty := vs.y - 190.0
-	for i in nl.ticker.size():
-		var it: Dictionary = nl.ticker[nl.ticker.size() - 1 - i]
+	if not nl.ticker.is_empty():          # the latest feud line, under the plate, wrapped to the column
+		var it: Dictionary = nl.ticker[nl.ticker.size() - 1]
 		var al := clampf(float(it["t"]) / 1.5, 0.0, 1.0)
 		var s := "❧ " + str(it["text"])
-		draw_string_outline(f, Vector2(vs.x * 0.5 - 420, ty - i * 22.0), s, HORIZONTAL_ALIGNMENT_CENTER, 840, 15, 5, Color(0, 0, 0, 0.8 * al))
-		draw_string(f, Vector2(vs.x * 0.5 - 420, ty - i * 22.0), s, HORIZONTAL_ALIGNMENT_CENTER, 840, 15, Color(1.0, 0.88, 0.75, al))
+		draw_multiline_string_outline(f, Vector2(colx, 186.0), s, HORIZONTAL_ALIGNMENT_CENTER, colw, 14, 3, 5, Color(0, 0, 0, 0.8 * al))
+		draw_multiline_string(f, Vector2(colx, 186.0), s, HORIZONTAL_ALIGNMENT_CENTER, colw, 14, 3, Color(1.0, 0.88, 0.75, al))
 	# the choice over a beaten rival
 	if nl.pending >= 0:
 		var n := nl.reg.get_n(nl.pending)
