@@ -19,6 +19,12 @@ func _input(ev: InputEvent) -> void:
 		if (b["rect"] as Rect2).has_point(pos):
 			nl.choose(str(b["choice"])); get_viewport().set_input_as_handled(); return
 
+## The biggest font size (between lo and hi) at which `text` fits `width` on one line: draw_string cuts a long name off ("SONAR BANE OF THE LINE OF FA") rather than shrinking it.
+static func fit_size(f: Font, text: String, width: float, hi: int, lo: int) -> int:
+	var sz := hi
+	while sz > lo and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > width: sz -= 1
+	return sz
+
 func _to_screen(wp: Vector2, vs: Vector2) -> Vector2:
 	var cam := nl.play.cam
 	return (wp - cam.get_screen_center_position()) * cam.zoom + vs * 0.5
@@ -58,11 +64,12 @@ func _draw() -> void:
 		var ten := Nemesis.tension(n0, dist)
 		draw_rect(Rect2(x, y, w, 62), Color(0.08, 0.02, 0.03, 0.78))
 		draw_rect(Rect2(x, y, w, 62), Color(RED, 0.9), false, 2.0)
-		draw_string(f, Vector2(x + 10, y + 22), Nemesis.full_name(n0).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, w - 90, 17, Color(1, 0.86, 0.8))
+		var nm := Nemesis.full_name(n0).to_upper()
+		draw_string(f, Vector2(x + 10, y + 22), nm, HORIZONTAL_ALIGNMENT_LEFT, w - 90, fit_size(f, nm, w - 90, 17, 10), Color(1, 0.86, 0.8))
 		draw_string(f, Vector2(x + w - 80, y + 22), "★".repeat(int(n0["rank"])) + "☆".repeat(Nemesis.MAX_RANK - int(n0["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 72, 15, Color(1, 0.75, 0.3))
 		var sub := "%s · %s" % [n0["sp_name"], ", ".join((n0["behaviours"] as Array).map(func(b): return str(Nemesis.BEHAVIOUR_NAMES.get(b, b))))]
 		if not (n0["scars"] as Array).is_empty(): sub += " · " + str((n0["scars"] as Array)[-1])
-		draw_string(f, Vector2(x + 10, y + 40), sub, HORIZONTAL_ALIGNMENT_LEFT, w - 20, 12, Color(0.95, 0.8, 0.75, 0.9))
+		draw_string(f, Vector2(x + 10, y + 40), sub, HORIZONTAL_ALIGNMENT_LEFT, w - 20, fit_size(f, sub, w - 20, 12, 9), Color(0.95, 0.8, 0.75, 0.9))
 		draw_string(f, Vector2(x + 10, y + 56), "GRUDGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 0.6, 0.55))
 		var bx := x + 70; var bw := w - 80
 		draw_rect(Rect2(bx, y + 47, bw, 9), Color(0.25, 0.06, 0.07))
@@ -73,7 +80,7 @@ func _draw() -> void:
 		var msg := "IT IS HUNTING YOU"
 		if not n0.is_empty() and nl.body(int(n0["nid"])) == null: msg = "%s IS COMING FOR YOUR LINE" % str(n0["name"]).to_upper()
 		var wy := 132.0
-		var fsz := 20 if msg.length() < 22 else 15
+		var fsz := fit_size(f, msg, colw, 20, 11)
 		draw_rect(Rect2(colx, wy, colw, 32), Color(0.5, 0.0, 0.02, 0.55 * pulse))
 		draw_string_outline(f, Vector2(colx, wy + 23), msg, HORIZONTAL_ALIGNMENT_CENTER, colw, fsz, 6, Color(0, 0, 0, 0.9))
 		draw_string(f, Vector2(colx, wy + 23), msg, HORIZONTAL_ALIGNMENT_CENTER, colw, fsz, Color(1.0, 0.3 + 0.3 * pulse, 0.25))

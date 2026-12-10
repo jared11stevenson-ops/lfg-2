@@ -108,3 +108,13 @@ func test_prose_never_leaves_placeholders() -> void:
 	var bad := 0
 	for l in m.lines: if "{" in str(l["text"]): bad += 1; print("  placeholder: ", l["text"])
 	check(bad == 0 and m.lines.size() > 40, "%d lines, none with a placeholder left" % m.lines.size())
+
+## The name plate shrinks a long name to fit its box instead of letting draw_string cut it off (QA run: "SONAR BANE OF THE LINE OF FA").
+func test_name_plate_text_fits() -> void:
+	var f := ThemeDB.fallback_font
+	var name_ := "SONAR BANE OF THE LINE OF FALLING ASH AND LONG WINTERS"
+	var sz := NemesisHud.fit_size(f, name_, 270.0, 17, 10)
+	check(sz < 17, "a long name shrinks (%d)" % sz)
+	check(sz >= 10, "but never below the minimum (%d)" % sz)
+	check(f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x <= 270.0 or sz == 10, "and fits the box, or sits at the minimum")
+	check(NemesisHud.fit_size(f, "ASH", 270.0, 17, 10) == 17, "a short name keeps the full size")
