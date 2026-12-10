@@ -144,7 +144,7 @@ func take_hit(dmg: float, from, knock: Vector2) -> void:
 		return
 	var armor: float = ph["armor"]
 	var d := dmg * (1.0 - 0.6 * armor) * (0.8 if burrowed else 1.0)
-	if is_player: d *= Difficulty.damage_taken()
+	if is_player: d *= Difficulty.damage_taken() * (float(get_meta("dmg_mult")) if has_meta("dmg_mult") else 1.0)          # (an Ascent life sets it)
 	hp -= d; hurt = 1.0
 	if world.has_meta("feel"):
 		var fl := world.get_meta("feel") as Feel

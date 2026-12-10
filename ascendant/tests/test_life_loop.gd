@@ -55,6 +55,22 @@ func test_life_mode_death_names_a_nemesis_and_heir_inherits() -> void:
 	check(asc.t == 0.0 and asc.level == 1 and not asc.over, "a fresh life clock")
 	ps.queue_free()
 
+func test_life_damage_curve_and_menu_in_a_life() -> void:
+	check(is_equal_approx(Ascent.life_dmg_mult(0.0), Ascent.LIFE_DMG_EARLY), "a young life takes the early share of damage")
+	check(Ascent.life_dmg_mult(120.0) > Ascent.life_dmg_mult(30.0) and Ascent.life_dmg_mult(400.0) <= Ascent.LIFE_DMG_LATE + 0.001, "damage taken rises with age, capped")
+	if tree_root == null: return
+	var ps := _play()
+	var asc: Ascent = ps.ascent
+	var hud := AscentHud.new(); hud.asc = asc          # (the run HUD is built in _ready; a unit test checks its layout rules directly)
+	check(not hud.pause_shown(), "a life uses the phone MENU, not the run's own pause button")
+	check(hud.menu_pad() != Vector2.ZERO, "the run bars keep clear of the MENU button")
+	hud.free()
+	var menu_btn := {}
+	if ps.touch != null:
+		for b in ps.touch.btns: if b["id"] == "menu": menu_btn = b
+	if not menu_btn.is_empty(): check(ps.touch._visible_btn(menu_btn) or ps.touch._modal_open(), "MENU is visible in a life")
+	ps.queue_free()
+
 func test_council_modifiers_change_and_are_consumed() -> void:
 	if tree_root == null: check(true); return
 	var ps := _play()

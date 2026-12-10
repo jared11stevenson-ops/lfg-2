@@ -301,7 +301,7 @@ func _pad_panel() -> String:
 func _visible_btn(b: Dictionary) -> bool:
 	if _modal_open(): return false
 	var id: String = b["id"]
-	if play != null and is_instance_valid(play) and play.get("ascent") != null and not id in ["strike", "dodge", "ability"] and not id.begins_with("pick"): return false          # (pause: the run HUD draws its own, top right)          # Ascent mode: only the fight buttons
+	if play != null and is_instance_valid(play) and play.get("ascent") != null and not id in ["strike", "dodge", "ability"] and not id.begins_with("pick") and not (id == "menu" and bool(play.ascent.life_mode)): return false          # (pause: the run HUD draws its own, top right)          # Ascent mode: only the fight buttons
 	if menu_open and id != "menu": return false          # the drawer covers the action side
 	var panel := _panel_id() != ""
 	var dead: bool = play != null and is_instance_valid(play) and not play.death_card.is_empty()

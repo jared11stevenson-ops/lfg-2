@@ -65,3 +65,60 @@ Bot: kites away from crowds, charges when fewer than 4 foes are near and HP > 35
 
 How to run: title -> ASCENT. Bot: `tools/gslot.sh $GODOT --headless --path . --fixed-fps 20 -s tools/ascent_bot.gd -- --touch runs=5 species=stoat,weaver,porcupine` (add `shots=/tmp/x/asc tough=1` under xvfb for screenshots).
 Full suite (gslot, 09:39 UTC): TOTAL passed=11720 failed=0 files=86 (85 existing + test_ascent.gd); no existing test changed.
+
+## Life loop: end-to-end QA and balance (WP1, merged with WP2 BetweenLives and WP3 phone HUD)
+Walkthrough with real touch events (`tools/ascent_bot.gd mode=life species=stoat secs=340 idle=60 menu=1 shots=...`, xvfb, 2160x1080 `--touch`; `idle=N` stops the
+bot after N s so a predator gets it). The sequence:
+- New World.
+- First life: the first card comes at 24-37 s (mean); the telegraphed stalker at 45 s.
+- Death by a predator. The death card names the nemesis, shows the heirs with "inherits X, Y", and the pick taps work.
+- BetweenLives (block, summary).
+- The heir wakes in the den with "Inherited: ..." and the nemesis banner.
+- Second life: MENU drawer, then left-handed, then the drawer again.
+
+The last run had no script errors.
+Shots (looked at): `shots/life_{first,death,bl_block,wake,menu,lefty}.png`.
+
+Fixed in this pass:
+- **BetweenLives fallback.** It now really closes a hung sequence. At 60 s, a council card that is still open gets two 30 s grace periods. Anything else is `abort()`ed: its pause and hidden layers are restored and its layer is freed. Then the heir wakes. Before, the timer woke the heir under a still-paused overlay.
+- **Generation number.** BetweenLives got the heir's generation, so the first death read "Generation 2 rests". `info.gen` is now the generation that ended; `info.heir_gen` is the heir's.
+- **MENU in a life.** The run HUD's own pause button collided with the phone MENU button. In a life the run HUD keeps the MENU button and drops its pause button; the XP bar, HP bar and AUTO keep clear of MENU (lefty too). The run HUD hides while the drawer is open (it drew over it). The normal HUD returns while a drawer panel is open.
+- **Freed body.** `play._danger_now` did a typed assign of a freed body (a script error when an heir woke and the foes were freed).
+- **Life length.** In a life the player takes 30% of incoming damage at birth, rising to 75% by 4:30 (`Ascent.life_dmg_mult`, one meta read in `critter.take_hit`). Heirs get a 45 s den (was 30 s). The life body has an HP floor of 45 before the x2, so a small young heir still fights.
+
+Balance, headless bot, `--fixed-fps 20`, 3 species (stoat, weaver, porcupine), 600 s of life time per session, 3 bots in parallel:
+
+| | before (6 sessions) | pass 1: dmg 0.4-0.85 (9 sessions) | pass 2: dmg 0.3-0.75, den 45 s (5 sessions) |
+|---|---|---|---|
+| lives | 23 | 24 | 12 |
+| median life | 55 s | 155 s | 162 s |
+| deaths by old age | 0 | 3 | 1 |
+| first card, mean | 26 s | 30 s | 37 s |
+| evolutions | 3 (blur, chorus) | 5 (ambush, blur, chorus, night, widow) | 6 (blur, chorus) |
+| nemeses per 10-min session | 1,1,3,3,1,1 | 0,1,2,2,1,2,2,0,2 | 1,3,0,1,2 |
+| world ticks per BetweenLives block | - | 14-16 | 13-14 |
+| frame ms with 15+ foes (CPU shared by 3 bots) | - | median 15-23 | median 19.7, p95 34 |
+
+Pick spread in pass 2: 15 different ids (pack 14, nose 10, echo 7, sprint 6, chorus 5, ...).
+
+Pass 3 (committed values: dmg 0.25-0.65, den 45 s), 3 sessions, one per species:
+- 6 lives, median **178 s** (139, 173, 175, 181, 195, 300).
+- 1 death by old age; first card mean 40 s.
+- Evolutions: fortress, widow. Nemeses per session: 1, 1, 2. 12 different picks.
+
+A solo bot (porcupine, no other bot running) measured a frame cost of **median 16.3 ms, p95 26.9 ms with 15+ foes** (n=764). That is at the 16 ms target, not under it.
+The small samples (6 and 2 lives) make the median only indicative.
+
+Still wrong:
+- **Median life is borderline.** Pass 2 measured 2:40 (n=12); pass 3 measured 2:58 (n=6, too small to call it 3-5 min). The short lives are mostly nemesis repeats on heirs: Sun Kestrel and Dragon Snake heirs die at 34-70 s. The next knob is the nemesis's damage to an heir in its first minute.
+- **First card is later.** The first card moved from about 26-30 s to 37-57 s mean, with XP rules unchanged. The bot kills less while it is tougher? Not investigated.
+- **No people dawns for these species.** Measured with `tools/dawn_probe.gd`, 8 lives of BetweenLives feed at 12-15 ticks each:
+  - The stoat's ratchet is 8 of 70 by tick 148.
+  - The weaver and porcupine stay at ci 0.05-0.17 (the gate is 0.3), with a ratchet of 0.
+  - BetweenLives' "+6 culture" is gone within about 4 ticks: the ratchet decays 1.5/tick whenever the per-tick gate fails.
+  - A bigger block cannot fix this: 24 ticks x 6 lives gives roughly 30 gate ticks at +0.2 each.
+  - It needs a sim/WP2 change: a culture floor that does not decay, or a lower ratchet gate for the player's line.
+- **Frame cost is at the target, not under it.** A solo run measured 16.3 ms median with 15+ foes (the pre-merge Ascent run measured 10.8 ms). Not profiled; the first thing to try is the life-mode foe cap, now 5 + t/25 up to 24.
+- **Bot timeouts.** In 2 parallel sessions, the second New World did not start within the bot's 180 s wait (CPU contention); this was not a life-loop failure.
+- **Nemesis banner.** The banner in game/nemesis_layer.gd truncates long names ("SONAR BANE OF THE LINE OF FA") and its subtitle runs past the box.
+- **Council card not seen.** A fresh New World has no people, so this walkthrough never reached the council card. WP2's `tools/between_lives_bot.gd world=mature` covers it.
