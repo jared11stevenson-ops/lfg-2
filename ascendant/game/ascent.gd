@@ -87,7 +87,7 @@ func _prep_body(pl: Critter) -> void:
 	base_bite = float(pl.ph["bite"]) * 5.0
 	if not pl.has_meta("asc_body"):
 		pl.set_meta("asc_body", true)
-		pl.hp_max = maxf(pl.hp_max, 30.0) * 1.5
+		pl.hp_max = maxf(pl.hp_max, 30.0) * (2.0 if life_mode else 1.5)
 	pl.hp = pl.hp_max
 	base_hp = pl.hp_max
 	pl.age_s = pl.life_s * 0.3
@@ -717,10 +717,16 @@ func _storyteller(dt: float, p: Critter) -> void:
 		if float(th["t"]) <= 0.0:
 			var c := _spawn_foe_sp("elite", int(th["sp"]), th["p"])
 			if c != null:
-				c.set_meta("asc_story", true)
+				c.set_meta("asc_story", true); c.set_meta("asc_until", t + 22.0)          # a stalker gives up after ~20 s if it has not got you
 				var d: Vector2 = (p.position - c.position).normalized()
 				c.heading = d.angle(); c.vel = d * float(p.ph["speed"]) * 2.2          # the pounce: a straight rush you can sidestep or DODGE through
 	tele = tele.filter(func(x): return float(x["t"]) > 0.0)
+	for f in foes.filter(func(f): return (f["c"] as Critter).has_meta("asc_until") and t > float((f["c"] as Critter).get_meta("asc_until"))):
+		var gc: Critter = f["c"]
+		foes.erase(f); gc.remove_meta("asc_until")
+		gc.state = "wander"; gc.target = null; gc.aggro_to = null; gc.think_t = 3.0
+		gc.wander_to = gc.position + (gc.position - p.position).normalized() * 900.0
+		play.toasts.add("The %s gives up the hunt" % gc.sp_name, "info", 2.0)
 	if play.nemesis != null and not _promoted_this_life and p.aggro_to != null and is_instance_valid(p.aggro_to) and p.aggro_to.has_meta("asc_story"):
 		var st: Critter = p.aggro_to
 		var n: Dictionary = play.nemesis.promote(st, "wounded")

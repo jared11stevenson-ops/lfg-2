@@ -104,8 +104,9 @@ var ascent: Ascent = null      # Ascent mode (game/ascent.gd): the 10-minute run
 
 ## Ascent mode: turn this play scene into a survival run (called by main.gd right after start_from_sim).
 func start_ascent(arch_id: String, life_mode := false) -> Ascent:
-	ascent = Ascent.new().setup(self, arch_id)
+	ascent = Ascent.new()
 	ascent.life_mode = life_mode
+	ascent.setup(self, arch_id)
 	world.add_child(ascent)
 	return ascent
 
