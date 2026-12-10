@@ -167,8 +167,8 @@ func _draw_card(f: Font, c: Dictionary) -> void:
 	var lz := Council.lens(sim, civ)
 	draw_string(f, cr.position + Vector2(112, 80), "Council of %s · %s · %s, %s" % [str(civ.get("name", "?")), str(lz["kind"]), str(lz["body"]), Tongue.NAMES.get(str(lz["sense"]), "")], HORIZONTAL_ALIGNMENT_LEFT, cr.size.x - 130, 14, UiKit.RUST)
 	var tile_top: float = (L["tiles"][0] as Rect2).position.y
-	var body_h: float = tile_top - (cr.position.y + 104.0) - 6.0
-	draw_multiline_string(f, cr.position + Vector2(24, 116), str(c["text"]), HORIZONTAL_ALIGNMENT_LEFT, cr.size.x - 48, 19, maxi(1, int(body_h / 24.0)), UiKit.INK, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+	var body_h: float = tile_top - (cr.position.y + 116.0) - 6.0
+	draw_multiline_string(f, cr.position + Vector2(24, 134), str(c["text"]), HORIZONTAL_ALIGNMENT_LEFT, cr.size.x - 48, 19, maxi(1, int(body_h / 24.0)), UiKit.INK, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
 	var ch: Array = c["choices"]
 	for i in ch.size():
 		var r: Rect2 = L["tiles"][i]

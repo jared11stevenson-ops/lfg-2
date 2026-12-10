@@ -42,8 +42,9 @@ static func lens(sim: EcoSim, civ: Dictionary) -> Dictionary:
 	var bp: int = int(civ.get("bp", 0))
 	var body := "walker"
 	if bp in [Genome.BP.AVIAN, Genome.BP.BAT] or (bp == Genome.BP.INSECT and g[Genome.I_WING] > 0.3): body = "flier"
-	elif Genome.aquatic_bp(bp) or g[Genome.I_AQUA] > 0.6: body = "swimmer"
-	elif g[Genome.I_BURROW] > 0.45: body = "burrower"
+	elif Genome.aquatic_bp(bp): body = "swimmer"
+	elif g[Genome.I_BURROW] > 0.45: body = "burrower"          # a digger that also swims (the mole) is a digger first
+	elif g[Genome.I_AQUA] > 0.6: body = "swimmer"
 	var sp: int = int(civ["sp"])
 	var kind: String = str(sim.species[sp]["name"]) if sp < sim.species.size() else "folk"
 	return {"body": body, "sense": Tongue.channel_of(civ), "kind": kind, "arch": str(sim.species[sp]["arch"]) if sp < sim.species.size() else "", "blind": g[Genome.I_VISION] < 0.25}
@@ -79,6 +80,7 @@ static func step(sim: EcoSim) -> void:
 		if not _still_valid(sim, civ, cur): st["cur"] = {}
 		elif sim.tick - int(cur["tick"]) >= RIDE_TICKS: choose(sim, civ, int(cur["ride"]), "rode")
 		return
+	if bool(sim.planet_flags.get("council_between_lives_only", false)): return          # BLOODLINE: cards come only through deal_between_lives
 	var card := deal(sim, civ)
 	if not card.is_empty(): st["cur"] = card
 
@@ -223,7 +225,7 @@ static func build(sim: EcoSim, civ: Dictionary, tp: String) -> Dictionary:
 				var weak: Dictionary = cs[0]
 				for c in cs: if float(c["pop"]) < float(weak["pop"]): weak = c
 				needs.append(weak["id"])
-				ch.append({"label": "Take grain from %s" % _pname(weak), "fx": {"wealth": 10.0, "pop": 0.02, "rel": {weak["id"]: -0.5}, "life": {"raiders": 1}}, "why": "They have stores. They will not forget."})
+				ch.append({"label": "Take grain from %s" % _short(_pname(weak)), "fx": {"wealth": 10.0, "pop": 0.02, "rel": {weak["id"]: -0.5}, "life": {"raiders": 1}}, "why": "They have stores. They will not forget."})
 			ride = 0
 		"plague":
 			text = "A sickness moves through the %s. %s" % [lz["kind"], _pick({"chirp": "The echoes in the roosts come back thin and coughing.", "scent": "The sick smell of it is everywhere; the trails are fouled.", "tremor": "Fewer feet drum on the gallery floors each night.", "glow": "Lights gutter out one by one across the colony.", "song": "The evening chorus has holes in it.", "sign": "The sick sit apart, hands still."}, lz)]
