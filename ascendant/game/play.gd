@@ -98,6 +98,7 @@ var diplo_msg := ""
 var diplo_page := 0          # phones: 0 = the peoples you have met, 1 = what you can do about the chosen one (one contact: always page 1)
 var diplo_arm := -1          # phones: the action tapped once (a second tap, or OK, does it); -1 = none
 var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
+var nemesis: NemesisLayer = null   # named rivals that remember the line (game/nemesis_layer.gd)
 var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
 
 func start_new(seed_: int, arch_id: String, history_ticks: int = 120) -> void:
@@ -135,6 +136,7 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) -> 
 	_init_aaa(layer)
 	if Touch.active:
 		var tc := TouchControls.new(); tc.play = self; layer.add_child(tc); touch = tc
+	if not backdrop: nemesis = NemesisLayer.attach(self, layer)
 	if backdrop:
 		observer = true
 		focus = world.region_center(sim.idx(EcoSim.RW / 2, EcoSim.RH / 2))
@@ -199,6 +201,7 @@ func _make_critter(g: PackedFloat32Array, bp: int, sp: int, pos: Vector2, age_fr
 	return c
 
 func _on_died(c: Critter, killer) -> void:
+	if nemesis: nemesis.on_died(c, killer)
 	critters.erase(c)
 	deaths += 1
 	var r := world.region_of(c.position)
@@ -235,6 +238,7 @@ func _player_died(killer) -> void:
 		rows.append({"critter": h, "name": h.display_name(), "mature": h.maturity(), "note": ("%s %s%d%%" % [best_d["name"], "+" if best_d["delta"] >= 0.0 else "−", int(absf(best_d["delta"]) * 100.0)]) if not best_d.is_empty() and absf(best_d["delta"]) >= 0.01 else "much like you"})
 	death_card = {"line": FlavorText.death_sentence(killer == null, (killer as Critter).sp_name if killer is Critter else "", generation) if (killer == null or killer is Critter) else "", "epitaph": Epitaphs.line(str(sim.species[player.sp]["arch"])), "how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "summary": stats.summary_lines() if feel != null else [], "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
 	_stinger("defeat", 0.7) if sfx else null
+	if nemesis: nemesis.on_player_died(killer)
 
 func resolve_death(idx: int) -> void:
 	if death_card.is_empty(): return
@@ -251,6 +255,7 @@ func resolve_death(idx: int) -> void:
 	_become(best)
 	chronicle.append("Your heir takes up the line (gen %d)." % generation)
 	journal.append({"tick": sim.tick, "text": Journal.life("heir", generation), "scope": "life"})
+	if nemesis: nemesis.on_heir(false)
 
 func _begin_new_line(card: Dictionary) -> void:
 	# bloodline ended: a new one begins in the SAME species whenever possible, so the player stays one of their own people (and keeps its objectives)
@@ -271,6 +276,7 @@ func _begin_new_line(card: Dictionary) -> void:
 	chronicle.append("Your line is extinct. A new bloodline begins%s..." % ("" if pick != null and pick.sp == psp else " as another animal"))
 	if pick: _become(pick, true)
 	else: observer = true
+	if nemesis and pick: nemesis.on_heir(true)
 
 func _become(c: Critter, new_line: bool = false) -> void:
 	var old := player
@@ -336,6 +342,7 @@ func _process(dt: float) -> void:
 		Critter.view_rect = Rect2(cam.position - vs * 0.5 - Vector2(260, 260), vs + Vector2(520, 520))
 	critters = critters.filter(func(c): return is_instance_valid(c))
 	world.set_meta("critters", critters)
+	if nemesis: nemesis.step(dt)
 	spawn_t -= dt
 	if spawn_t <= 0.0:
 		spawn_t = 0.6

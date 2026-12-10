@@ -164,6 +164,7 @@ func take_hit(dmg: float, from, knock: Vector2) -> void:
 	if from is Critter and is_player == false and ph["toxin"] > 0.5 and rng.randf() < 0.5:
 		(from as Critter).stun = maxf((from as Critter).stun, 0.8 * ph["toxin"])
 	if hp <= 0.0 and is_player and world.has_meta("feel") and (world.get_meta("feel") as Feel).try_second_wind(self): return
+	if hp <= 0.0 and has_meta("nemesis") and world.has_meta("nemesis_layer") and (world.get_meta("nemesis_layer") as NemesisLayer).on_lethal(self, from): return
 	if hp <= 0.0: die(from)
 
 func die(killer) -> void:
