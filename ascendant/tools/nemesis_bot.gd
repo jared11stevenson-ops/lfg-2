@@ -82,12 +82,13 @@ func _story(seed_: int, arch: String) -> void:
 	# 2) it comes back and kills the player
 	pred.position = p.position + Vector2(60, 0)
 	var name_before := Nemesis.full_name(n)
-	p.hp = 0.5; p.take_hit(999.0, pred, Vector2.ZERO)
+	p.die(pred)          # a killing blow (take_hit can be saved by the second-wind perk, which made the first bot run fail)
 	await wait_s(0.6)
 	ok(int(n["wins"]) == 1 and int(n["rank"]) == 2, "it beat the player: rank %d, wins %d" % [n["rank"], n["wins"]])
 	ok(Nemesis.full_name(n) != name_before, "it earned a title: %s -> %s" % [name_before, Nemesis.full_name(n)])
 	ok((n["behaviours"] as Array).size() == 2, "it learned a behaviour: %s" % str(n["behaviours"]))
-	ok(str(ps.death_card.get("epitaph", "")).contains(str(n["name"])), "the death card names it: " + str(ps.death_card.get("epitaph", "")))
+	ok(str(ps.death_card.get("epitaph", "")).contains(str(n["name"])), "the death card's prose names it: " + str(ps.death_card.get("epitaph", "")))
+	ok(str(ps.death_card.get("line", "")).contains(Nemesis.full_name(n)), "the death card's line names killer and title: " + str(ps.death_card.get("line", "")))
 	await wait_s(1.0)
 	snap("1_death")
 	# 3) the heir takes up the line; the nemesis comes for it
@@ -95,7 +96,7 @@ func _story(seed_: int, arch: String) -> void:
 	ps.resolve_death(0)
 	await wait_s(0.3)
 	ok(ps.player == heir and ps.generation == gen0 + 1, "the heir is chosen (gen %d)" % ps.generation)
-	ok(str(n["state"]) == "hunting" and float(n["hunt_t"]) > 0.0, "the nemesis sets out to hunt the heir (arrives in %.0f s)" % float(n["hunt_t"]))
+	ok(str(n["state"]) == "hunting" and float(n["hunt_t"]) > 0.0 and float(n["hunt_t"]) <= 60.0, "the nemesis sets out to hunt the heir (arrives in %.0f s)" % float(n["hunt_t"]))
 	print("  (bot shortens the %.0f s wait to 1 s)" % float(n["hunt_t"]))
 	n["hunt_t"] = 1.0
 	await wait_s(2.0)
@@ -166,6 +167,9 @@ func _rate(args: Dictionary) -> void:
 			for n in reg.rivals:
 				kinds[n["kind"]] = int(kinds.get(n["kind"], 0)) + 1; causes[n["cause"]] = int(causes.get(n["cause"], 0)) + 1; sps[n["sp_name"]] = int(sps.get(n["sp_name"], 0)) + 1
 				all_sp[n["sp_name"]] = int(all_sp.get(n["sp_name"], 0)) + 1
+			var wins := 0
+			for n in reg.rivals: wins += int(n["wins"])
+			print("   heir_hunts=%d nemesis_kills_of_player=%d" % [ps.nemesis.heir_hunts, wins])
 			var top := ""
 			for n in reg.rivals: top += "%s(r%d %s) " % [Nemesis.full_name(n), n["rank"], n["state"]]
 			print("RATE species=%s seed=%s game_s=%.0f deaths=%d gens=%d nemeses=%d per10min=%.1f kinds=%s causes=%s species=%s wall=%.0fs" % [sp_arch, s, t, ps.chronicle.filter(func(l): return str(l).contains(" died (")).size(), ps.generation, reg.created, reg.created * 600.0 / maxf(t, 1.0), str(kinds), str(causes), str(sps), (Time.get_ticks_msec() - t0) / 1000.0])

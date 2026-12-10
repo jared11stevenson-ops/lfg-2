@@ -1,6 +1,14 @@
 class_name Nemesis
 extends RefCounted
 ## The Nemesis system (prototype): named individual rivals that REMEMBER the bloodline and each other.
+##
+## ENTRY POINTS for the life loop (game/nemesis_layer.gd, reached as play.nemesis):
+##   play.nemesis.on_player_death(cause: String, killer: Critter, run_info := {name, sp_name, gen}) -> Dictionary
+##       a life ended; if another species' animal killed it, that animal becomes/stays a named nemesis (rank+1, title, behaviour, feud on the line).
+##       Returns {nid, name, title, full, sp_name, rank, line, prose} for the death card, or {}. play._on_died already calls it for the normal game.
+##   play.nemesis.on_heir_spawn(heir: Critter, new_line := false) -> Array
+##       the heir takes up the line: feuds pass on, hunters spawn near where the heir woke within the first minute. play.resolve_death already calls it.
+##   play.nemesis.reg.to_dict() / play.nemesis.adopt(dict): save and resume (core/save_game.gd does it).
 ## Pure data + rules, no nodes: game/nemesis_layer.gd binds these records to living Critters and draws them.
 ## A rival record is a Dictionary (saveable as-is):
 ##   {nid, name, title, sp, sp_name, arch, kind ("apex" | "champion" | "rook"), civ_id, rank 1..MAX_RANK, scars [], wins, losses, escapes,
@@ -34,7 +42,7 @@ static func title_for(n: Dictionary) -> String:
 	if int(n["escapes"]) >= 2: return "the Unkillable"
 	if v.size() >= 3: return "Who Took %d Generations" % v.size()
 	if w >= 2 and not v.is_empty(): return "Bane of the Line of %s" % str(v[0]["name"])
-	if w >= 1 and not v.is_empty(): return "the %s-Breaker" % _cap(str(v[v.size() - 1]["sp"]))
+	if w >= 1 and not v.is_empty(): return "the %s-Breaker" % _cap(str(v[v.size() - 1]["sp"]).split(" ")[-1])
 	if (n["scars"] as Array).size() >= 2: return "the Twice-Scarred"
 	if (n["scars"] as Array).size() == 1: return "the Scarred"
 	if str(n["kind"]) == "champion": return "Champion of the %s" % str(n.get("civ_name", "Clans"))
@@ -76,7 +84,8 @@ func promote(info: Dictionary, cause: String, tick: int, line_id: int) -> Dictio
 		for o in active(): if weakest.is_empty() or int(o["rank"]) < int(weakest["rank"]): weakest = o
 		weakest["state"] = "forgotten"
 	var kind := "champion" if int(info.get("civ_id", -1)) >= 0 else ("rook" if bool(info.get("is_rook", false)) else "apex")
-	var n := {"nid": next_nid, "name": make_name(int(info.get("seed", next_nid * 13))), "title": "", "sp": int(info.get("sp", -1)), "sp_name": str(info.get("sp_name", "beast")),
+	var tongue_name := Naming.personal(str(info.get("tongue", "")), int(info.get("seed", 0))) if str(info.get("tongue", "")) != "" else ""
+	var n := {"nid": next_nid, "name": tongue_name if tongue_name != "" else make_name(int(info.get("seed", next_nid * 13)) + next_nid), "title": "", "sp": int(info.get("sp", -1)), "sp_name": str(info.get("sp_name", "beast")),
 		"arch": str(info.get("arch", "")), "kind": kind, "civ_id": int(info.get("civ_id", -1)), "civ_name": str(info.get("civ_name", "")), "rank": 1, "scars": [], "wins": 0, "losses": 0,
 		"escapes": 0, "grudge": 0.35, "behaviours": ["hunts_heirs"], "victims": [], "feud_line": line_id, "state": "lurking", "hunt_t": 0.0, "rivals": [], "born_tick": tick,
 		"last_tick": tick, "critter_id": int(info.get("critter_id", -1)), "cause": cause, "home": info.get("home", Vector2.ZERO)}

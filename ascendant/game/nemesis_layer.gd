@@ -17,6 +17,7 @@ var ticker: Array = []           # [{text, t}] recent feud lines for the on-scre
 var nest := Vector2.ZERO         # where the current heir took up the line (ambushers wait here)
 var engaged_kin := {}            # nid -> true once it has called kin this encounter
 var bluffed := {}                # nid -> seconds of the current bluff, or -1 once done
+var heir_hunts := 0              # bodies sent after an heir (reports)
 var clock := 0.0                 # seconds of play this layer has seen (for rates)
 
 static func attach(p: PlayScene, layer: CanvasLayer) -> NemesisLayer:
@@ -49,7 +50,7 @@ func _info(c: Critter) -> Dictionary:
 	var civ_name := ""
 	if c.civ_id >= 0 and c.civ_id < play.sim.civs.size(): civ_name = str(play.sim.civs[c.civ_id]["name"])
 	var arch := str(play.sim.species[c.sp].get("arch", "")) if c.sp < play.sim.species.size() else ""
-	return {"critter_id": c.id, "sp": c.sp, "sp_name": c.sp_name, "arch": arch, "civ_id": c.civ_id, "civ_name": civ_name, "seed": c.id * 31 + c.sp * 7 + play.sim.seed_, "is_rook": arch == "rook", "home": c.position}
+	return {"critter_id": c.id, "sp": c.sp, "sp_name": c.sp_name, "arch": arch, "civ_id": c.civ_id, "civ_name": civ_name, "seed": c.id * 31 + c.sp * 7 + play.sim.seed_, "tongue": c.kind, "is_rook": arch == "rook", "home": c.position}
 
 func _bind(n: Dictionary, c: Critter) -> void:
 	bodies[int(n["nid"])] = c; n["critter_id"] = c.id
@@ -75,18 +76,8 @@ func promote(c: Critter, cause: String) -> Dictionary:
 # ------------------------------------------------------------------ hooks called by play.gd / critter.gd
 func on_died(c: Critter, killer) -> void:
 	var p := play.player
-	if c == p and killer is Critter and is_instance_valid(killer) and (killer as Critter).sp != c.sp:
-		var k: Critter = killer
-		var n := reg.by_critter(k.id)
-		if n.is_empty(): n = promote(k, "killed")
-		if not n.is_empty():
-			reg.on_beat_player(n, c.display_name(), c.sp_name, play.generation, play.sim.tick, int(n["nid"]) + int(n["wins"]))
-			var b := body(int(n["nid"]))
-			bodies.erase(int(n["nid"]))     # it leaves the kill: its next body comes for the heir
-			n["hunt_t"] = 45.0
-			if b and b != p: b.remove_meta("nemesis"); b.think_t = 0.0
-			play.set_meta("nem_killer", int(n["nid"]))
-			_flush()
+	if c == p:
+		on_player_death("killed" if killer is Critter else "other", killer, {"name": c.display_name(), "sp_name": c.sp_name, "gen": play.generation})
 		return
 	if c.has_meta("nemesis"):
 		var n2 := reg.get_n(int(c.get_meta("nemesis")))
@@ -134,20 +125,54 @@ func choose(choice: String) -> void:
 	if play.sfx: play.sfx.play_stinger("era", 0.5)
 	_flush()
 
-func on_player_died(killer) -> void:
+## ENTRY POINT 1 (a life ends). cause: "killed" | "old_age" | "starved" | "other"; killer: the Critter that dealt the blow (or null); run_info: {name, sp_name, gen}
+## (defaults from the dying player). When an animal of another species killed you it becomes (or stays) a named nemesis: rank +1, a grown title, a learned
+## behaviour, the feud recorded on the bloodline. Returns the card {nid, name, title, full, sp_name, rank, line, prose} or {} when no nemesis is involved.
+func on_player_death(cause: String, killer, run_info: Dictionary = {}) -> Dictionary:
+	var p := play.player
+	if cause != "killed" or not (killer is Critter) or not is_instance_valid(killer): return {}
+	var k: Critter = killer
+	if is_instance_valid(p) and k.sp == p.sp: return {}
+	var n := reg.by_critter(k.id)
+	if n.is_empty(): n = promote(k, "killed")
+	if n.is_empty(): return {}
+	var vname := str(run_info.get("name", p.display_name() if is_instance_valid(p) else "your ancestor"))
+	var vsp := str(run_info.get("sp_name", p.sp_name if is_instance_valid(p) else "beast"))
+	reg.on_beat_player(n, vname, vsp, int(run_info.get("gen", play.generation)), play.sim.tick, int(n["nid"]) + int(n["wins"]))
+	var b := body(int(n["nid"]))
+	bodies.erase(int(n["nid"]))     # it leaves the kill: its next body comes for the heir
+	n["hunt_t"] = 45.0
+	if b and b != p: b.remove_meta("nemesis"); b.think_t = 0.0
+	play.set_meta("nem_killer", int(n["nid"]))
+	_flush()
+	return card(n)
+
+## What the death card shows about a rival.
+func card(n: Dictionary) -> Dictionary:
+	return {"nid": n["nid"], "name": n["name"], "title": n["title"], "full": Nemesis.full_name(n), "sp_name": n["sp_name"], "rank": n["rank"],
+		"line": "You were killed by %s, a %s (rank %d)." % [Nemesis.full_name(n), n["sp_name"], int(n["rank"])], "prose": NemesisProse.death_card(n)}
+
+## play.gd hook after the death card is built: the card names the killer and gives one line of feud prose (drawn by the existing hud.gd death card).
+func on_player_died(_killer) -> void:
 	if not play.has_meta("nem_killer"): return
 	var n := reg.get_n(int(play.get_meta("nem_killer"))); play.remove_meta("nem_killer")
 	if n.is_empty() or play.death_card.is_empty(): return
-	play.death_card["epitaph"] = NemesisProse.death_card(n)
-	play.death_card["nemesis"] = int(n["nid"])
+	var cd := card(n)
+	play.death_card["line"] = cd["line"]; play.death_card["epitaph"] = cd["prose"]
+	play.death_card["nemesis"] = cd
 
 func on_heir(new_line: bool) -> void:
-	var p := _player()
-	if p: nest = p.position
+	if _player(): on_heir_spawn(_player(), new_line)
+
+## ENTRY POINT 2 (the heir wakes). Every feud against the line passes to the heir; rivals that hunt heirs set out at once and arrive within the first
+## minute (45 s at rank 1, sooner per rank), waiting in ambush just off screen from where the heir woke. Returns the hunting records.
+func on_heir_spawn(heir: Critter, new_line: bool = false) -> Array:
+	nest = heir.position
 	wound.clear(); _prev_hp = -1.0
 	var hunters := reg.on_heir(play.bloodline_id, play.generation, play.sim.tick, new_line)
 	for n in hunters: bodies.erase(int(n["nid"]))
 	_flush()
+	return hunters
 
 # ------------------------------------------------------------------ per frame
 func step(dt: float) -> void:
@@ -233,10 +258,12 @@ func _spawn_body(n: Dictionary, p: Critter) -> Critter:
 	var bp: int = play.sim.species[sp]["bp"]
 	var ambush: bool = "ambush" in (n["behaviours"] as Array) and nest != Vector2.ZERO and str(n["state"]) != "hunting"
 	var at: Vector2 = nest if ambush else p.position + Vector2.RIGHT.rotated(play.rng.randf() * TAU) * 560.0
+	if str(n["state"]) == "hunting" and nest != Vector2.ZERO and p.position.distance_to(nest) < 900.0: at = nest + Vector2.RIGHT.rotated(play.rng.randf() * TAU) * 420.0   # ambush near where the heir woke
 	var c := play._make_critter((best["g"] as PackedFloat32Array).duplicate(), bp, sp, at, 0.35)
 	if not ambush: c.position = play.world.random_land_near(at, 60.0, play.rng, Genome.aquatic_bp(bp))
 	c.civ_id = int(n["civ_id"])
 	_bind(n, c)
+	if str(n["state"]) == "hunting": heir_hunts += 1
 	if str(n["state"]) in ["fled", "maimed"]: n["state"] = "lurking"
 	n["hunt_t"] = 0.0
 	reg.say(play.sim.tick, ("%s is waiting at your nest." if ambush else "%s has your scent. It is coming.") % Nemesis.full_name(n))
