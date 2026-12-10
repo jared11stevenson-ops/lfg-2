@@ -101,15 +101,24 @@ Balance, headless bot, `--fixed-fps 20`, 3 species (stoat, weaver, porcupine), 6
 
 Pick spread in pass 2: 15 different ids (pack 14, nose 10, echo 7, sprint 6, chorus 5, ...).
 
+Pass 3 (committed values: dmg 0.25-0.65, den 45 s), 3 sessions, one per species:
+- 6 lives, median **178 s** (139, 173, 175, 181, 195, 300).
+- 1 death by old age; first card mean 40 s.
+- Evolutions: fortress, widow. Nemeses per session: 1, 1, 2. 12 different picks.
+
+A solo bot (porcupine, no other bot running) measured a frame cost of **median 16.3 ms, p95 26.9 ms with 15+ foes** (n=764). That is at the 16 ms target, not under it.
+The small samples (6 and 2 lives) make the median only indicative.
+
 Still wrong:
-- **Median life is 2:40, not 3-5 min.** The main cause is nemesis repeats on heirs: Sun Kestrel and Dragon Snake heirs die at 34-70 s. The next knob is the nemesis's damage to an heir in its first minute.
+- **Median life is borderline.** Pass 2 measured 2:40 (n=12); pass 3 measured 2:58 (n=6, too small to call it 3-5 min). The short lives are mostly nemesis repeats on heirs: Sun Kestrel and Dragon Snake heirs die at 34-70 s. The next knob is the nemesis's damage to an heir in its first minute.
+- **First card is later.** The first card moved from about 26-30 s to 37-57 s mean, with XP rules unchanged. The bot kills less while it is tougher? Not investigated.
 - **No people dawns for these species.** Measured with `tools/dawn_probe.gd`, 8 lives of BetweenLives feed at 12-15 ticks each:
   - The stoat's ratchet is 8 of 70 by tick 148.
   - The weaver and porcupine stay at ci 0.05-0.17 (the gate is 0.3), with a ratchet of 0.
   - BetweenLives' "+6 culture" is gone within about 4 ticks: the ratchet decays 1.5/tick whenever the per-tick gate fails.
   - A bigger block cannot fix this: 24 ticks x 6 lives gives roughly 30 gate ticks at +0.2 each.
   - It needs a sim/WP2 change: a culture floor that does not decay, or a lower ratchet gate for the player's line.
-- **Frame cost was not measured alone.** This pass measured it with 3 bots sharing the CPU (median 19.7 ms). An earlier solo run gave 10.8 ms median with 15+ foes.
+- **Frame cost is at the target, not under it.** A solo run measured 16.3 ms median with 15+ foes (the pre-merge Ascent run measured 10.8 ms). Not profiled; the first thing to try is the life-mode foe cap, now 5 + t/25 up to 24.
 - **Bot timeouts.** In 2 parallel sessions, the second New World did not start within the bot's 180 s wait (CPU contention); this was not a life-loop failure.
 - **Nemesis banner.** The banner in game/nemesis_layer.gd truncates long names ("SONAR BANE OF THE LINE OF FA") and its subtitle runs past the box.
 - **Council card not seen.** A fresh New World has no people, so this walkthrough never reached the council card. WP2's `tools/between_lives_bot.gd world=mature` covers it.

@@ -12,8 +12,8 @@ signal level_up(level: int, t: float)
 signal threat_telegraphed(info: Dictionary)   # storyteller: {sp, name, dir (Vector2), lands_in (s)}
 ## true: this run is one LIFE of the normal game (old age ends it at LIFE_LEN, no boss clock); false: the stand-alone 10-minute Ascent mode.
 var life_mode := false
-const LIFE_DMG_EARLY := 0.3
-const LIFE_DMG_LATE := 0.75
+const LIFE_DMG_EARLY := 0.25
+const LIFE_DMG_LATE := 0.65
 const LIFE_LEN := 300.0
 func run_len() -> float: return LIFE_LEN if life_mode else AscentRules.RUN_LEN
 ## Storyteller: a telegraphed threat from the species' real predators every 40-90 s (first at ~30 s).
