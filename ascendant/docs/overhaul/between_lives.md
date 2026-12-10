@@ -23,7 +23,7 @@ Stages: **block** ("WHILE YOU SLEPT", progress bar, SKIP) -> **summary** (CONTIN
 - mature (Seven Peoples, seed 11, mole, `awaken=1 crisis=1`): 16/16 ticks in 3.9 s, 79 frames, frame ms max 149.6 / p95 66.9, sim work per frame max 9.4 / p95 7.6 ms. 5 lines (first contacts, the mole people's warren and spread, a web hall: a young world's 16 seasons are not very dramatic). Effect: 20 kin, 212 -> 232, +8 lore. Awakening shown (forced: the people predates the block). Card: drought ("The rains fail"; the crisis was STAGED by the bot: unrest 0.6 + famine), rode after 5 s: -13 folk, +6% unrest, next life food -20%.
 - young (origins, vole, no people): 16/16 ticks in 1.9 s, 44 frames, frame max 137 / p95 54 ms, sim max 10 / p95 9 ms. 2 event lines (a freeze, a speciation) + nemesis/seasons fillers. Effect 20 kin (1830 -> 1850: tiny for a vole) + culture. No awakening, no card (no people).
 - The frame max (~140-150 ms) is the first frame / screenshot frames under software GL; p95 is the steady state. Our own sim work stays under the budget (<= 10 ms).
-- Tests: `tools/gslot.sh tools/run_tests.sh between_lives` (7 tests).
+- Tests: `tools/gslot.sh tools/run_tests.sh between_lives` (7 tests, 43 checks). Full suite at the end: 12,431 passed, 0 failed, 89 files.
 
 ## Looked at (2160x1080, --touch)
 `shots/between_lives_montage.jpg`, `shots/between_lives_awakening.jpg`, `shots/between_lives_card.jpg`. Fixed after looking: HUD panels showed through the awakening veil (now hidden), "FIRST CONTACT / First contact:" said twice (prefix stripped), routine own-kind lines (huts) outranked real events (own-kind bonus now +10 for routine types), the gold frame crossed the title.
