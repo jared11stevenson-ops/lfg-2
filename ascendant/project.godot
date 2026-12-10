@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="ASCENDANT"
-config/version="0.57"
+config/version="0.58"
 run/main_scene="res://main.tscn"
 config/icon="res://art/icon/game_192.png"
 run/main_scene.diag="res://diag/diag.tscn"
