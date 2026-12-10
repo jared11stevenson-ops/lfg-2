@@ -430,7 +430,7 @@ func begin_life(c: Critter) -> void:
 	info["heir_picks"] = inherit_from(owned).keys()
 	info["killer_name"] = str((last_life.get("killer", {}) as Dictionary).get("name", ""))
 	var path := "res://ui/between_lives.gd"
-	if ResourceLoader.exists(path):
+	if ResourceLoader.exists(path) and is_inside_tree():          # (a scene that is not in a live tree, e.g. a unit test, wakes the heir at once)
 		var cls = load(path)
 		if cls != null and cls.has_method("begin"):
 			get_tree().create_timer(60.0, true).timeout.connect(func(): _wake(c))
