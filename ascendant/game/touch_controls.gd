@@ -40,6 +40,7 @@ const MENU_STAYS := ["slower", "faster", "map", "fx"]
 
 func set_menu(open: bool) -> void:
 	menu_open = open
+	z_index = 5 if open else 0          # over the nemesis plate and feud ticker (same canvas layer, added later), seen at 1920x1080 / 1024 view
 	if open:
 		for b in btns:          # fingers on the action buttons let go: the drawer covers them
 			if b["finger"] != -1 and b["kind"] != "tap": b["finger"] = -1
