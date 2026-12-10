@@ -100,6 +100,14 @@ var diplo_arm := -1          # phones: the action tapped once (a second tap, or 
 var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
 var nemesis: NemesisLayer = null   # named rivals that remember the line (game/nemesis_layer.gd)
 var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
+var ascent: Ascent = null      # Ascent mode (game/ascent.gd): the 10-minute run, or null in the sandbox
+
+## Ascent mode: turn this play scene into a survival run (called by main.gd right after start_from_sim).
+func start_ascent(arch_id: String, life_mode := false) -> Ascent:
+	ascent = Ascent.new().setup(self, arch_id)
+	ascent.life_mode = life_mode
+	world.add_child(ascent)
+	return ascent
 
 func start_new(seed_: int, arch_id: String, history_ticks: int = 120) -> void:
 	var s := EcoSim.new()
@@ -214,6 +222,7 @@ func _on_died(c: Critter, killer) -> void:
 		world.add_child(cc); carcasses.append(cc)
 		cc.tree_exited.connect(func(): carcasses.erase(cc))
 	if sfx and is_instance_valid(player) and c.position.distance_to(player.position) < 600.0: sfx.play("death", 0.5, 1.0 / (0.6 + c.mass))
+	if ascent != null: ascent.on_died(c, killer)
 	if c == player:
 		_player_died(killer)
 
@@ -222,6 +231,7 @@ func _on_died(c: Critter, killer) -> void:
 var death_card: Dictionary = {}
 
 func _player_died(killer) -> void:
+	if ascent != null: ascent.on_player_died(killer); return          # a run ends in its result card, not the heir card
 	var how := FlavorText.death(true, "", generation) if killer == null else (FlavorText.death(false, (killer as Critter).sp_name, generation) if killer is Critter else "unknown")
 	if feel != null:
 		stats.add("deaths"); Profile.add_marks(5); Profile.flush()
