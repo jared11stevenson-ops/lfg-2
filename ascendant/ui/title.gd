@@ -45,7 +45,7 @@ func _ready() -> void:
 	UiKit.fit(self)
 	depth_idx = default_depth(Touch.wanted())
 	rng.randomize()
-	seed_text = str(rng.randi() % 100000)
+	seed_text = str(StoryStart.pick_seed(rng)) if depth_idx == 0 else str(rng.randi() % 100000)          # the quick (Young) world a phone preselects starts on a baked seed: no loading screen
 	save_info = SaveGame.summary("autosave")
 	var r := RandomNumberGenerator.new(); r.seed = 5
 	var k := 0
