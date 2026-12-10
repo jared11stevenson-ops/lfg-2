@@ -18,12 +18,19 @@ func _drag(pos: Vector2, idx: int) -> void:
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 func hold(id: String, secs: float) -> void:
+	if _in_menu(id) and not play.touch.menu_open:          # WP3 phone strip: a panel / time / map button is a row of the MENU drawer: open it first
+		var mc: Vector2 = play.touch.button_center("menu")
+		finger += 1; _ev(mc, true, finger); await wait_s(0.1); _ev(mc, false, finger); await wait_s(0.2)
 	var c: Vector2 = play.touch.button_center(id)
 	finger += 1
 	_ev(c, true, finger)
 	await wait_s(secs)
 	_ev(c, false, finger)
 	await wait_s(0.2)
+func _in_menu(id: String) -> bool:
+	if not PhoneHud.on: return false
+	for e in TouchControls.MENU: if str(e[1]) == id: return true
+	return false
 func tap(id: String) -> void: await hold(id, 0.15)
 func drag_stick(dx: float, dy: float, secs: float) -> void:
 	finger += 1
@@ -67,7 +74,9 @@ func _initialize() -> void:
 		var opened: bool = play.open_panel_id() == id
 		if play.open_panel_id() != "": await tap("pk_close")
 		await wait_s(0.3)
-		print("BTN %-10s %s (panel opened=%s, closed again=%s)" % [id, "ok" if opened and play.open_panel_id() == "" else "FAIL", opened, play.open_panel_id() == ""])
+		var by_design: bool = PhoneHud.on and not opened and not play.touch.menu_row_shown(id)          # WP3: Diplomacy / Oracle rows only exist once a people exists
+		if play.touch.menu_open: play.touch.set_menu(false)
+		print("BTN %-10s %s (panel opened=%s, closed again=%s)" % [id, "ok (no row before a people exists, by design)" if by_design else ("ok" if opened and play.open_panel_id() == "" else "FAIL"), opened, play.open_panel_id() == ""])
 	await tap("help"); await wait_s(0.4)
 	var h_open: bool = play.show_help
 	if play.open_panel_id() != "": await tap("pk_close")

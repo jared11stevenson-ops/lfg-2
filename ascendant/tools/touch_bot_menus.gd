@@ -41,6 +41,11 @@ func wait_play(limit: float = 60.0) -> bool:
 		if main.title == null and main.play != null and is_instance_valid(main.play) and is_instance_valid(main.play.player): return true
 		await process_frame
 	return false
+## WP3 phone strip: PAUSE is a row of the MENU drawer (open it, then tap the row); the old layout had a II button.
+func _pause_tap(tc) -> void:
+	if PhoneHud.on and not tc.menu_open: await tap_at(tc.button_center("menu")); await wait_s(0.3)
+	await tap_at(tc.button_center("pause"))
+
 func _initialize() -> void:
 	SaveGame.delete("autosave")
 	main = load("res://main.tscn").instantiate()
@@ -92,7 +97,7 @@ func _initialize() -> void:
 	if not started: print("STEPS FAILED: ", fails); quit(); return
 	var play: PlayScene = main.play
 	var tc: TouchControls = play.touch
-	await tap_at(tc.button_center("pause")); await wait_s(0.3)
+	await _pause_tap(tc); await wait_s(0.3)
 	step("tap II -> pause menu", paused and main.pause_ui != null)
 	var pm: PauseMenu = main.pause_ui
 	await tap_rect(btn_rect(pm.btns, "settings"))
@@ -117,7 +122,7 @@ func _initialize() -> void:
 	step("tap a save slot", SaveGame.slots().any(func(s): return s["id"] == slot.id.substr(5) and s["exists"]), "(%s)" % slot.id)
 	await tap_rect(btn_rect(pm.btns, "resume")); await wait_s(0.4)
 	step("tap Resume", not paused and play.touch != null)
-	await tap_at(tc.button_center("pause")); await wait_s(0.3)
+	await _pause_tap(tc); await wait_s(0.3)
 	pm = main.pause_ui
 	await tap_rect(btn_rect(pm.btns, "title")); await wait_s(2.0)
 	step("tap Save & return to title", main.title != null and main.title.mode == "title")

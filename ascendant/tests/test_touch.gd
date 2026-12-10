@@ -53,8 +53,11 @@ func test_touch_wording_and_panel_pad() -> void:
 	check(tc._panel_id() == "journal" and tc._visible_btn(pk), "opening a panel shows the pad")
 	tc._press(pk)
 	check(not ps.show_journal, "CLOSE shuts the panel")
-	var more := tc.btns.filter(func(b): return b["id"] in ["oracle", "bloodline", "faster", "slower", "search", "trade"])
-	check(more.size() == 6, "oracle, bloodline, time, search and trade have buttons")
+	# WP3 phone strip: the panel / time buttons moved into the MENU drawer; search and trade are the context button; the Oracle only once a people exists
+	var rows: Array = tc.menu_rows().map(func(r): return r["id"])
+	check("bloodline" in rows and "faster" in rows and "slower" in rows, "bloodline and time are in the menu (%s)" % str(rows))
+	check(tc.button_center("search") == tc.button_center("use") and tc.button_center("trade") == tc.button_center("use"), "search and trade are the context button")
+	check(("oracle" in rows) == not Doctrine.players_civ(ps.sim, ps.player_sp).is_empty(), "the Oracle row only once a people exists")
 	Touch.active = false; Touch.reset(); tc.free()
 func test_interface_size_setting_applies_without_a_tree() -> void:
 	var was := Settings.ui_scale
