@@ -75,7 +75,7 @@ func test_lifes_work_is_capped_and_applied_once() -> void:
 	var s := _world()
 	var b := _biggest(s); var dm: Dictionary = b["d"]
 	var sp: int = int(dm["sp"]); s.player_sp = sp
-	var n0: float = float(dm["n"])
+	var n0: float = float(dm["n"]); var r0: float = float(dm.get("ratchet", 0.0))
 	var huge := {"gen": 4, "food_brought": 999, "kills": 999, "level": 99, "score": 1e6}
 	var e1 := BetweenLives.feed(s, sp, huge)
 	check(bool(e1["applied"]), "applied the first time")
@@ -83,9 +83,10 @@ func test_lifes_work_is_capped_and_applied_once() -> void:
 	check(int(e1["kin"]) > 0, "a real effect")
 	check(absf(float(dm["n"]) - (n0 + float(e1["kin"]))) < 0.01, "the deme really grew")
 	check("fed %d" % int(e1["kin"]) in str(e1["line"]), "the line says it: " + str(e1["line"]))
-	var n1: float = float(dm["n"])
+	check(float(e1["culture"]) == BetweenLives.CULTURE_CAP and absf(float(dm["ratchet"]) - r0 - BetweenLives.CULTURE_CAP) < 0.01, "no people yet: culture (ratchet) capped and applied")
+	var n1: float = float(dm["n"]); var r1: float = float(dm["ratchet"])
 	var e2 := BetweenLives.feed(s, sp, huge)
-	check(not bool(e2["applied"]) and absf(float(dm["n"]) - n1) < 0.001, "same generation: not applied twice")
+	check(not bool(e2["applied"]) and absf(float(dm["n"]) - n1) < 0.001 and absf(float(dm["ratchet"]) - r1) < 0.001, "same generation: not applied twice")
 	var small := BetweenLives.feed(s, sp, {"gen": 5, "food_brought": 2, "kills": 1, "level": 3, "score": 100})
 	check(int(small["kin"]) == int(round(1.5 * 2 + 2.0 + 3.0 + 0.4)), "formula: %d" % int(small["kin"]))
 	var none := BetweenLives.feed(s, 9999, huge)

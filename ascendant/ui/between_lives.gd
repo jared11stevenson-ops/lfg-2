@@ -19,6 +19,7 @@ const SLOW_FRAME_S := 0.12         # a frame slower than this: do no sim work ne
 const KIN_CAP := 20                # the most kin one life can feed
 const KIN_FRAC_CAP := 0.25         # ... and never more than a quarter of the deme it feeds
 const LORE_CAP := 8.0              # the most lore (civ xp) one life can teach
+const CULTURE_CAP := 6.0           # before a people exists: the most culture (deme ratchet, the 4th gate of the dawn) one life adds
 const SUMMARY_AUTO_S := 7.0
 const AWAKEN_S := 10.0
 const AFTER_CARD_S := 4.5
@@ -44,11 +45,13 @@ var frame_ms: Array = []           # real frame times during the block
 var pump_ms: Array = []            # sim work per frame during the block
 var finished := false
 var _carry := false                # a tick the play scene had started: finished first, not counted
+var _last_pump_ms := 0.0
 var _skip_next := false            # true right after a frame given back to the phone
 var _stage_t := 0.0
 var _was_paused := false
 var _paused_by_me := false
 var _restore_modes: Array = []     # [[node, mode]]
+var _hidden: Array = []            # [[node, visible]] layers hidden under the opaque montage
 var _cam_zoom0 := Vector2.ONE
 var _cards: CouncilCards = null
 var _btn := Rect2()
@@ -70,7 +73,6 @@ static func begin(p: Node, inf: Dictionary, done: Callable = Callable()) -> Betw
 	return bl
 
 func _init() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -84,6 +86,12 @@ func _ready() -> void:
 			if n is Node: _restore_modes.append([n, (n as Node).process_mode]); (n as Node).process_mode = Node.PROCESS_MODE_ALWAYS
 		var cam = play.get("cam")
 		if cam is Camera2D: _cam_zoom0 = (cam as Camera2D).zoom
+		# the montage is opaque: stop drawing the world and the HUD under it (on a phone the creature art is the biggest per-frame cost, and every
+		# millisecond not spent drawing goes to the world simulation instead). The world comes back for the awakening's pull-back.
+		for ch in play.get_children():
+			if ch == get_parent(): continue
+			if ch is CanvasLayer: _hidden.append([ch, (ch as CanvasLayer).visible]); (ch as CanvasLayer).visible = false
+			elif ch is CanvasItem and ch == play.get("world"): _hidden.append([ch, (ch as CanvasItem).visible]); (ch as CanvasItem).visible = false
 
 ## Everything that does not need the tree (tests call it directly).
 func setup() -> void:
@@ -109,6 +117,9 @@ func _release() -> void:
 	for pr in _restore_modes:
 		if is_instance_valid(pr[0]): (pr[0] as Node).process_mode = pr[1]
 	_restore_modes = []
+	for pr in _hidden:
+		if is_instance_valid(pr[0]): pr[0].visible = pr[1]
+	_hidden = []
 	var cam = play.get("cam") if is_instance_valid(play) else null
 	if is_instance_valid(cam) and cam is Camera2D: (cam as Camera2D).zoom = _cam_zoom0
 
@@ -148,16 +159,20 @@ func _process(dt: float) -> void:
 	match stage:
 		"block":
 			frame_ms.append(dt * 1000.0)
-			if dt > SLOW_FRAME_S and not _skip_next:          # the last frame was very slow: give this one to the phone (but never two in a row)
+			# the budget follows what the frame can afford: drawing cost = frame time minus our own sim work; keep the frame under ~45 ms (>= 22 fps)
+			var draw_ms: float = maxf(dt * 1000.0 - _last_pump_ms, 0.0)
+			var cap: int = SKIP_BUDGET_USEC if skipping else MAX_BUDGET_USEC
+			var room: int = int((45.0 - draw_ms) * 1000.0)
+			budget_usec = clampi(mini(room, int(budget_usec * 1.2) + 300), MIN_BUDGET_USEC, cap)
+			if dt > SLOW_FRAME_S and _last_pump_ms > 0.5 * dt * 1000.0 and not _skip_next:          # our own work made the last frame very slow: give this one back (never two in a row)
 				_skip_next = true
-				pump_ms.append(0.0)
+				pump_ms.append(0.0); _last_pump_ms = 0.0
 			else:
 				_skip_next = false
-				if dt > 0.05: budget_usec = maxi(MIN_BUDGET_USEC, int(budget_usec * 0.7))
-				elif dt < 0.025: budget_usec = mini(SKIP_BUDGET_USEC if skipping else MAX_BUDGET_USEC, int(budget_usec * 1.15) + 200)
 				var t0 := Time.get_ticks_usec()
 				pump(budget_usec)
-				pump_ms.append((Time.get_ticks_usec() - t0) / 1000.0)
+				_last_pump_ms = (Time.get_ticks_usec() - t0) / 1000.0
+				pump_ms.append(_last_pump_ms)
 			if block_done(): _goto("summary")
 		"summary":
 			if _stage_t > (2.5 if skipping else SUMMARY_AUTO_S): _advance()
@@ -184,6 +199,7 @@ func _process(dt: float) -> void:
 
 func _goto(s: String) -> void:
 	stage = s; _stage_t = 0.0
+	_show_world(s == "awaken")
 	if s == "awaken":
 		var snd = play.get("sfx")
 		if snd != null and snd.has_method("play_stinger"): snd.play_stinger("wonder", 0.9)
@@ -196,6 +212,10 @@ func _goto(s: String) -> void:
 		_cards.position = Vector2.ZERO; _cards.size = size          # this node already keeps clear of the notch
 	elif s == "done":
 		_finish()
+
+func _show_world(on: bool) -> void:
+	for pr in _hidden:
+		if is_instance_valid(pr[0]) and pr[0] == play.get("world"): pr[0].visible = on and bool(pr[1])
 
 ## Next stage after the current one has been read (tap or timer).
 func _advance() -> void:
@@ -253,7 +273,7 @@ static func drama(e: Dictionary, player_sp: int) -> int:
 	var t: String = str(e.get("type", ""))
 	if t == "council": return -1                 # our own card log is shown separately
 	var s: int = int(WEIGHT.get(t, 8))
-	if player_sp >= 0 and int(e.get("sp", -2)) == player_sp: s += 40
+	if player_sp >= 0 and int(e.get("sp", -2)) == player_sp: s += 40 if s >= 30 else 10          # your own kind matters, but a routine hut is still routine
 	if t == "disaster" and "plague" in str(e.get("text", "")).to_lower(): s += 10
 	return s
 
@@ -273,12 +293,22 @@ static func rank(evs: Array, player_sp: int, n: int = 5) -> Array:
 		var tx := _clean(str(e.get("text", "")))
 		if sc < 0 or tx == "" or seen.has(tx): continue
 		seen[tx] = true
-		rows.append({"head": head_of(e, player_sp), "text": tx, "score": sc, "tick": int(e.get("tick", 0))})
+		var hd := head_of(e, player_sp)
+		var pre := hd.get_slice(" · ", hd.get_slice_count(" · ") - 1).to_lower() + ": "
+		if tx.to_lower().begins_with(pre): tx = tx.substr(pre.length()); tx = tx.left(1).to_upper() + tx.substr(1)     # "FIRST CONTACT / First contact: ..." says it once
+		rows.append({"head": hd, "text": tx, "score": sc, "tick": int(e.get("tick", 0)), "type": str(e.get("type", ""))})
 	rows.sort_custom(func(a, b):
 		if a["score"] != b["score"]: return a["score"] > b["score"]
 		if a["tick"] != b["tick"]: return a["tick"] < b["tick"]
 		return str(a["text"]) < str(b["text"]))
-	return rows.slice(0, n)
+	var out: Array = []
+	var per := {}
+	for r in rows:          # variety: at most two lines of one kind of event
+		if int(per.get(r["type"], 0)) >= 2: continue
+		per[r["type"]] = int(per.get(r["type"], 0)) + 1
+		out.append(r)
+		if out.size() >= n: break
+	return out
 
 static func _clean(s: String) -> String:
 	s = s.strip_edges()
@@ -342,16 +372,21 @@ static func feed(s: EcoSim, player_sp: int, inf: Dictionary) -> Dictionary:
 	var lore := 0.0
 	if not civ.is_empty(): lore = clampf(round(level + 0.5 * kills + 0.25 * food), 0.0, LORE_CAP)
 	out["lore"] = lore
+	var culture := 0.0
+	if civ.is_empty(): culture = clampf(round(0.5 * level + 0.5 * kills), 0.0, CULTURE_CAP)
+	out["culture"] = culture
 	var done: bool = int(s.planet_flags.get("bl_fed_gen", -1)) == gen
 	if not done:
 		dm["n"] = n0 + float(kin)
 		if lore > 0.0: civ["xp"] = float(civ.get("xp", 0.0)) + lore
+		if culture > 0.0: dm["ratchet"] = float(dm.get("ratchet", 0.0)) + culture
 		s.planet_flags["bl_fed_gen"] = gen
 		out["applied"] = true
 	out["after"] = int(round(float(dm["n"])))
 	if kin <= 0: out["line"] = "Your life brought nothing home; the %s holds at %d." % [out["home"], out["after"]]
 	else: out["line"] = "Your life fed %d of your kin; the %s grew to %d." % [kin, out["home"], out["after"]]
 	if lore > 0.0: out["line"] += " %s learned from your deeds (+%d lore)." % [_short(str(civ.get("name", "Your people"))), int(lore)]
+	if culture > 0.0: out["line"] += " They remember your tricks (+%d culture toward a mind)." % int(culture)
 	return out
 
 static func _short(n: String) -> String: return n if n.length() <= 22 else n.split(" ")[0]
@@ -444,7 +479,7 @@ func _parchment(full: Rect2) -> void:
 	for k in 6:          # a burnt vignette edge, cheap: nested translucent frames
 		var g := float(k) * 9.0
 		draw_rect(full.grow(-g), Color(0.45, 0.3, 0.15, 0.10), false, 10.0)
-	draw_rect(full.grow(-62.0), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.5), false, 1.5)
+	draw_rect(full.grow(-26.0), Color(UiKit.GOLD.r, UiKit.GOLD.g, UiKit.GOLD.b, 0.5), false, 1.5)
 
 func _center(f: Font, s: String, y: float, fsz: int, col: Color, w: float) -> void:
 	draw_string(f, Vector2(0, y), s, HORIZONTAL_ALIGNMENT_CENTER, w, fsz, col)
