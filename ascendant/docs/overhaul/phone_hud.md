@@ -6,7 +6,7 @@ Touch only (`Touch.active`). The desktop layout is unchanged. `PhoneHud.on = fal
 ## What is on screen (right-handed; left-handed mirrors everything)
 - **STRIKE** (big), **DODGE**, **SPECIAL**, and the **context button**. The context button reads EAT. When there is something to do here it reads MATE / TRADE / SEARCH / SILK / WAX instead, with "hold: eat" under the word.
   - Hold it to EAT. While the bag has room it also gathers (this replaces the old GATHER button).
-  - A short tap (under 300 ms) does the verb when one is shown. The verb fires when the finger lifts.
+  - A short tap (under 450 ms) does the verb when one is shown. The verb fires when the finger lifts.
   - The first version fired the verb on press. tools/touch_bot.gd showed that eating was then impossible while a mate stood nearby (the "EAT" hold paired instead), so I changed it.
 - **DODGE has its own button.** Evidence is the touch bot's MULTI line: stick, STRIKE and DODGE are held by three fingers at once and release cleanly. DODGE cannot share a button with STRIKE.
 - **MENU**: top corner on the thumb side, 64 px across.

@@ -100,7 +100,7 @@ func menu_do(id: String) -> void:
 		"fx": Settings.safe_mode = not Settings.safe_mode; Settings.save_all()
 		_: play.do_action(id)
 
-const USE_TAP_MS := 300
+const USE_TAP_MS := 450          # generous: a slow phone (or xvfb at ~7 fps) stretches a quick tap
 var _use_t0 := 0
 ## The context button lifted: a short tap does the ACT verb if there is one.
 func _use_release() -> void:

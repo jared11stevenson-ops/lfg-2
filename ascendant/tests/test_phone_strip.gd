@@ -66,7 +66,7 @@ func test_the_context_button_eats_gathers_and_acts() -> void:
 	_touch(tc, c, false, 7)
 	check(not Touch.held.has("graze") and not Touch.held.has("gather"), "letting go stops both")
 	# a short tap with a verb does the verb: fake a context by standing a mate next to us is costly here, so check the rule directly
-	check(TouchControls.USE_TAP_MS <= 350, "a tap is short (%d ms)" % TouchControls.USE_TAP_MS)
+	check(TouchControls.USE_TAP_MS <= 500, "a tap is short (%d ms)" % TouchControls.USE_TAP_MS)
 	for id in ["graze", "gather", "act", "mate", "trade", "search"]: check(tc.button_center(id) == u["c"], "the old %s id finds the context button" % id)
 	Touch.active = false; Touch.reset()
 
