@@ -95,7 +95,7 @@ static func offer(traits: Dictionary, owned: Dictionary, evolved: Dictionary, rn
 
 ## XP needed to go from `level` to the next: the first level-up comes after a handful of kills, later ones need more.
 static func xp_to_next(level: int) -> int:
-	return 5 + 4 * (level - 1) + int(pow(float(maxi(level - 6, 0)), 1.6))
+	return 18 + 6 * (level - 1) + int(pow(float(maxi(level - 6, 0)), 1.6))
 
 ## Take a card: returns the new owned / evolved dictionaries' state (in place).
 static func take(card: Dictionary, owned: Dictionary, evolved: Dictionary) -> void:

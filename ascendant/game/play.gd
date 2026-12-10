@@ -102,8 +102,9 @@ var player_sp := -1            # species the player has been playing (survives t
 var ascent: Ascent = null      # Ascent mode (game/ascent.gd): the 10-minute run, or null in the sandbox
 
 ## Ascent mode: turn this play scene into a survival run (called by main.gd right after start_from_sim).
-func start_ascent(arch_id: String) -> Ascent:
+func start_ascent(arch_id: String, life_mode := false) -> Ascent:
 	ascent = Ascent.new().setup(self, arch_id)
+	ascent.life_mode = life_mode
 	world.add_child(ascent)
 	return ascent
 

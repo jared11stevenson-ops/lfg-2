@@ -101,6 +101,7 @@ func one_run(sp: String, auto: bool, shots: String, idx: int) -> Dictionary:
 		# kite: away from the nearby foes' centre, circling; toward pickups when nothing is close
 		var away := Vector2.ZERO; var near := 0; var closest := 1e9
 		for f in asc.foes:
+			if not is_instance_valid(f["c"]): continue
 			var c: Critter = f["c"]
 			var d := c.position - p.position
 			if d.length() < 320.0: away -= d.normalized() * (320.0 - d.length()) * (3.0 if str(f["tier"]) != "fodder" else 1.0); near += 1
@@ -108,7 +109,8 @@ func one_run(sp: String, auto: bool, shots: String, idx: int) -> Dictionary:
 		var want := Vector2.ZERO
 		if near > 0:
 			want = away.normalized().rotated(0.9 * orbit)
-			if closest > 90.0 and p.hp / p.hp_max > 0.5: want = (want + (_nearest(asc, p) - p.position).normalized() * 0.8).normalized()
+			if near < 4 and p.hp / p.hp_max > 0.35: want = (_nearest(asc, p) - p.position).normalized()          # few foes and healthy: go and fight
+			elif closest > 90.0 and p.hp / p.hp_max > 0.5: want = (want + (_nearest(asc, p) - p.position).normalized() * 0.8).normalized()
 		elif not asc.orbs.is_empty():
 			var bo: Vector2 = asc.orbs[0]["p"]
 			for o in asc.orbs: if (o["p"] as Vector2).distance_to(p.position) < bo.distance_to(p.position): bo = o["p"]
@@ -144,6 +146,7 @@ func one_run(sp: String, auto: bool, shots: String, idx: int) -> Dictionary:
 func _nearest(asc: Ascent, p: Critter) -> Vector2:
 	var best := p.position + Vector2(1, 0); var bd := 1e9
 	for f in asc.foes:
+		if not is_instance_valid(f["c"]): continue
 		var d: float = (f["c"] as Critter).position.distance_to(p.position)
 		if d < bd: bd = d; best = (f["c"] as Critter).position
 	return best
@@ -162,7 +165,7 @@ func _shot(path: String) -> void:
 	print("shot ", path, " ", img.get_size())
 
 func _summary(results: Array) -> void:
-	var ok := results.filter(func(r): return not r.has("error"))
+	var ok := results.filter(func(r): return r.has("t"))
 	if ok.is_empty(): print("SUMMARY no runs"); return
 	var firsts: Array = ok.map(func(r): return float(r["first_lvl"]))
 	var times: Array = ok.map(func(r): return float(r["t"]))

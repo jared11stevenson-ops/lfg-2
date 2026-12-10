@@ -5,6 +5,22 @@ extends Node2D
 ## Waves of real Critters (other species of this world) are told to hunt the player; kills and forage drop XP; level-ups offer Mutations cards.
 ## Rules and numbers: core/ascent_rules.gd, core/mutations.gd.
 signal finished(action: String)
+## Hooks for the BLOODLINE direction (a life = a run inside the normal game): the Nemesis reads life_ended's killer, the heir card reads the picks.
+signal life_ended(info: Dictionary)          # {cause: "killed"|"old age"|"triumph"|"died", killer: {sp, name, tier, critter_id} or {}, picks: [[t, id]], owned, evolved, score, xp_total, level, t}
+signal mutation_picked(id: String, kind: String, stack: int)
+signal level_up(level: int, t: float)
+signal threat_telegraphed(info: Dictionary)   # storyteller: {sp, name, dir (Vector2), lands_in (s)}
+## true: this run is one LIFE of the normal game (old age ends it at LIFE_LEN, no boss clock); false: the stand-alone 10-minute Ascent mode.
+var life_mode := false
+const LIFE_LEN := 300.0
+func run_len() -> float: return LIFE_LEN if life_mode else AscentRules.RUN_LEN
+## Storyteller: a telegraphed threat from the species' real predators every 40-90 s (first at ~30 s).
+var story_next := 45.0
+var tele: Array = []              # pending threats: {p, sp, t (s until it lands), name}
+var threats := 0
+var xp_total := 0
+var calm_t := 0.0
+var live_t := 0.0
 var play: Node
 var hud: AscentHud
 var arch := ""
@@ -86,7 +102,9 @@ func _process(dt: float) -> void:
 	foes = foes.filter(func(f): return is_instance_valid(f["c"]) and not (f["c"] as Critter).is_queued_for_deletion())
 	allies = allies.filter(func(a): return is_instance_valid(a) and not (a as Critter).is_queued_for_deletion())
 	max_alive_seen = maxi(max_alive_seen, foes.size())
-	for e in AscentRules.events_between(t0, t): _event(e)
+	for e in AscentRules.events_between(t0, t):
+		if not life_mode or str(e["kind"]) == "shock": _event(e)
+	_storyteller(dt, p)
 	if shock != "" and AscentRules.shock_at(t0) != shock: _shock_start(shock)
 	spawn_t -= dt
 	if spawn_t <= 0.0:
@@ -94,6 +112,15 @@ func _process(dt: float) -> void:
 		for i in AscentRules.group_size(t):
 			if foes.size() < AscentRules.max_alive(t): _spawn_foe("fodder")
 	_steer_foes(dt, p)
+	calm_t -= dt
+	if calm_t <= 0.0:
+		calm_t = 0.4
+		for c in (play.critters as Array):
+			var o: Critter = c
+			if is_instance_valid(o) and not o.has_meta("asc_tier") and not o.has_meta("asc_ally") and (o.target == p or o.aggro_to == p):
+				o.target = null; o.aggro_to = null; o.state = "wander"
+	live_t += dt
+	if live_t >= 6.0: live_t = 0.0; gain_xp(1)          # surviving is XP too
 	_steer_allies(p)
 	_forage(dt, p)
 	_pickups(dt, p)
@@ -103,7 +130,7 @@ func _process(dt: float) -> void:
 	if auto_attack: _auto_strike(p)
 	for r in rings: r["t"] = float(r["t"]) - dt
 	rings = rings.filter(func(r): return float(r["t"]) > 0.0)
-	if t >= AscentRules.RUN_LEN: _finish(true)
+	if t >= run_len(): _finish(not life_mode, null, "old age" if life_mode else "triumph")
 	queue_redraw()
 
 func _event(e: Dictionary) -> void:
@@ -238,11 +265,11 @@ func _pickups(dt: float, p: Critter) -> void:
 
 func gain_xp(n: int) -> void:
 	var mult := 1.0 + 0.1 * int(owned.get("nose", 0))
-	xp += int(ceil(float(n) * mult))
+	xp += int(ceil(float(n) * mult)); xp_total += int(ceil(float(n) * mult))
 	while xp >= Mutations.xp_to_next(level):
 		xp -= Mutations.xp_to_next(level)
 		level += 1
-		levelups.append(t)
+		levelups.append(t); level_up.emit(level, t)
 		pending_cards.append(true)
 	if not pending_cards.is_empty() and cards.is_empty(): _open_cards()
 
@@ -261,6 +288,7 @@ func choose(i: int) -> void:
 	var c: Dictionary = cards[i]
 	cards = []
 	Mutations.take(c, owned, evolved)
+	mutation_picked.emit(str(c["id"]), str(c["kind"]), int(c["stack"]))
 	picks.append([snappedf(t, 0.1), str(c["id"])])
 	_apply_now(str(c["id"]), str(c["kind"]) == "evo")
 	get_tree().paused = false
@@ -315,7 +343,7 @@ func on_player_died(killer) -> void:
 	if over: return
 	_finish(false, killer)
 
-func _finish(won: bool, killer = null) -> void:
+func _finish(won: bool, killer = null, cause := "") -> void:
 	over = true; triumph = won
 	var sc := AscentRules.score(t, kills, level, evolved.size(), bosses, won)
 	var mk := AscentRules.marks_for(sc)
@@ -330,6 +358,12 @@ func _finish(won: bool, killer = null) -> void:
 		"muts": owned.duplicate(), "evos": evolved.keys(), "bosses": bosses, "killer": killer_name,
 		"species": str(play.sim.species[play.player_sp]["name"]) if play.player_sp >= 0 else arch}
 	if won and play.sfx: play._stinger("orbit", 1.0)
+	var kinfo := {}
+	if killer is Critter and is_instance_valid(killer):
+		var kc: Critter = killer
+		kinfo = {"sp": kc.sp, "name": kc.sp_name, "tier": str(kc.get_meta("asc_tier", "wild")), "critter_id": kc.id}
+	result["cause"] = cause if cause != "" else ("killed" if not kinfo.is_empty() else "died")
+	life_ended.emit({"cause": result["cause"], "killer": kinfo, "picks": picks.duplicate(), "owned": owned.duplicate(), "evolved": evolved.keys(), "score": sc, "xp_total": xp_total, "level": level, "t": t})
 	get_tree().paused = true
 	Touch.reset()
 	if hud: hud.open_result()
@@ -487,12 +521,24 @@ func _draw() -> void:
 		var k := 1.0 - float(s["t"]) / 1.1
 		draw_arc(s["p"], 70.0, 0, TAU, 32, Color(1.0, 1.0, 0.6, 0.3 + 0.6 * k), 3.0)
 		draw_circle(s["p"], 70.0 * k, Color(1.0, 1.0, 0.7, 0.15))
+	var pp0 := player()
+	for th in tele:
+		var k2 := 1.0 - float(th["t"]) / 2.5
+		draw_circle(th["p"], 40.0 + 30.0 * k2, Color(0, 0, 0, 0.25 + 0.3 * k2))
+		draw_arc(th["p"], 70.0, 0, TAU, 32, Color(1, 0.25, 0.2, 0.5 + 0.5 * k2), 4.0)
+		if pp0 != null:
+			var dd: Vector2 = ((th["p"] as Vector2) - pp0.position).normalized()
+			var a0 := pp0.position + dd * (pp0.radius() + 40.0)
+			var tip := a0 + dd * 60.0
+			draw_line(a0, tip, Color(1, 0.3, 0.2, 0.9), 6.0)
+			draw_colored_polygon(PackedVector2Array([tip + dd * 18.0, tip + dd.orthogonal() * 12.0, tip - dd.orthogonal() * 12.0]), Color(1, 0.3, 0.2, 0.95))
 	for r in rings:
 		var col: Color = r["col"]
 		col.a *= clampf(float(r["t"]) / 0.4, 0.0, 1.0)
 		draw_arc(r["p"], float(r["r"]) * (1.15 - 0.15 * clampf(float(r["t"]) / 0.4, 0.0, 1.0)), 0, TAU, 48, col, 4.0)
 	# foes' tier marks and the player's mutation halo
 	for f in foes:
+		if not is_instance_valid(f["c"]): continue
 		var c: Critter = f["c"]
 		if str(f["tier"]) != "fodder":
 			var rr := c.radius() * c.scale.x + 10.0
@@ -507,3 +553,63 @@ func _draw() -> void:
 			var col2: Color = Mutations.CATALOG[id]["col"]; col2.a = 0.55
 			draw_arc(p.position, p.radius() + 14.0 + 4.0 * k, -PI * 0.5, -PI * 0.5 + TAU * float(owned[id]) / Mutations.MAX_STACK, 24, col2, 2.5)
 			k += 1
+
+# ------------------------------------------------------------------ storyteller: telegraphed threats from real predators
+## The species' real predators in this world: land carnivores at least 70% of your mass. Falls back to the elite pool.
+func _predators(p: Critter) -> Array:
+	if _sp_cache.has("pred"): return _sp_cache["pred"]
+	var out: Array = []
+	for i in play.sim.species.size():
+		var s: Dictionary = play.sim.species[i]
+		if i == p.sp or Genome.aquatic_bp(int(s["bp"])): continue
+		var g := _genome_of(i)
+		if g.is_empty(): continue
+		var ph := Phenotype.build(g, int(s["bp"]))
+		if float(ph["carniv"]) > 0.55 and float(ph["mass"]) >= float(p.ph["mass"]) * 0.7 and float(ph["speed"]) >= 20.0: out.append(i)
+	if out.is_empty():
+		_pick_species("elite", p); out = _sp_cache["elite"]
+	_sp_cache["pred"] = out
+	return out
+
+func _storyteller(dt: float, p: Critter) -> void:
+	if t >= story_next:
+		story_next = t + rng.randf_range(40.0, 90.0)
+		var preds := _predators(p)
+		if not preds.is_empty():
+			var sp: int = preds[rng.randi() % preds.size()]
+			var dir := Vector2.RIGHT.rotated(rng.randf() * TAU)
+			var at: Vector2 = p.position + dir * 520.0
+			var lim: float = play.world.world_px() - 40.0
+			at = at.clamp(Vector2(40, 40), Vector2(lim, lim))
+			var nm := str(play.sim.species[sp]["name"])
+			tele.append({"p": at, "sp": sp, "t": 2.5, "name": nm})
+			threats += 1
+			play.banners.add("A %s is stalking you!" % nm, "danger", 3.0)
+			if play.sfx: play._stinger("danger", 0.9)
+			Touch.buzz(40)
+			threat_telegraphed.emit({"sp": sp, "name": nm, "dir": dir, "lands_in": 2.5})
+	for th in tele:
+		th["t"] = float(th["t"]) - dt
+		if float(th["t"]) <= 0.0:
+			var c := _spawn_foe_sp("elite", int(th["sp"]), th["p"])
+			if c != null:
+				c.set_meta("asc_story", true)
+				var d: Vector2 = (p.position - c.position).normalized()
+				c.heading = d.angle(); c.vel = d * float(p.ph["speed"]) * 2.2          # the pounce: a straight rush you can sidestep or DODGE through
+	tele = tele.filter(func(x): return float(x["t"]) > 0.0)
+
+func _spawn_foe_sp(tier: String, sp: int, pos: Vector2) -> Critter:
+	var g := _genome_of(sp)
+	var p := player()
+	if g.is_empty() or p == null: return null
+	var c: Critter = play._make_critter(g, int(play.sim.species[sp]["bp"]), sp, pos, 0.35)
+	c.position = pos
+	c.set_meta("asc_tier", tier)
+	c.hp_max = base_bite * AscentRules.foe_hp(t) * AscentRules.tier_hp(tier) * 0.6; c.hp = c.hp_max
+	c.ph = c.ph.duplicate()
+	c.ph["bite"] = base_hp * AscentRules.foe_bite(t) * AscentRules.tier_bite(tier) / 5.0
+	c.ph["speed"] = float(p.ph["speed"]) * 0.9
+	c.ph["toxin"] = minf(float(c.ph["toxin"]), 0.4)
+	c.scale = Vector2.ONE * 1.3; c.modulate = Color(1.1, 0.8, 0.8)
+	foes.append({"c": c, "tier": tier})
+	return c

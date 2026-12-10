@@ -54,14 +54,14 @@ func test_evolution_unlocks_and_is_offered_first() -> void:
 		check(Mutations.CATALOG.has(Mutations.EVOLUTIONS[e]["a"]) and Mutations.CATALOG.has(Mutations.EVOLUTIONS[e]["b"]), "evolution parents exist: " + e)
 
 func test_xp_curve() -> void:
-	assert_eq(Mutations.xp_to_next(1), 5, "first level-up after five fodder kills")
+	assert_eq(Mutations.xp_to_next(1), 18, "first card at ~0:40 (bot: ~0.5 kills/s early, plus forage and survival XP)")
 	var prev := 0
 	var total := 0
 	for l in range(1, 30):
 		var n := Mutations.xp_to_next(l)
 		check(n > prev, "the curve rises at level %d" % l)
 		prev = n; total += n
-	check(total < 2500, "level 30 reachable in a long run (%d xp)" % total)
+	check(total < 5000, "level 30 within 5000 xp (%d xp)" % total)
 
 func test_wave_clock_escalates() -> void:
 	check(AscentRules.spawn_every(0.0) > AscentRules.spawn_every(300.0), "spawns speed up")
@@ -70,7 +70,7 @@ func test_wave_clock_escalates() -> void:
 	check(AscentRules.max_alive(10000.0) <= 40, "foe cap holds (frame cost)")
 	check(AscentRules.foe_hp(0.0) < 1.0, "an opening foe dies to one bite")
 	check(AscentRules.foe_hp(540.0) > 5.0, "late foes need mutations")
-	check(AscentRules.foe_bite(600.0) <= 0.13, "foe bite capped")
+	check(AscentRules.foe_bite(600.0) <= 0.12, "foe bite capped")
 
 func test_events_and_shocks() -> void:
 	var kinds := {}
@@ -94,3 +94,11 @@ func test_score_and_marks() -> void:
 	var win := AscentRules.score(600.0, 300, 22, 2, 2, true)
 	check(win > lose * 3, "a triumph is worth far more")
 	check(AscentRules.marks_for(lose) >= 1 and AscentRules.marks_for(win) > AscentRules.marks_for(lose), "marks grow with score")
+
+func test_life_mode_clock() -> void:
+	var a := Ascent.new()
+	assert_eq(a.run_len(), AscentRules.RUN_LEN, "stand-alone run: 10 minutes")
+	a.life_mode = true
+	check(a.run_len() <= 300.0, "a life in the normal game ends by 5 minutes")
+	check(a.story_next >= 20.0 and a.story_next <= 45.0, "first storyteller threat within the first minute")
+	a.free()

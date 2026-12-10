@@ -45,7 +45,7 @@ static func foe_hp(t: float) -> float:
 
 ## A foe's bite as a fraction of the player's starting health.
 static func foe_bite(t: float) -> float:
-	return minf(0.045 + t / 9000.0, 0.13)
+	return minf(0.035 + t / 9000.0, 0.12)
 
 static func tier_hp(tier: String) -> float:
 	return {"fodder": 1.0, "elite": 7.0, "boss": 45.0}.get(tier, 1.0)

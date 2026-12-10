@@ -96,7 +96,7 @@ func _draw() -> void:
 		draw_rect(Rect2(hr.position + Vector2(0, 24), Vector2(hr.size.x * pl.stamina, 4)), Color(0.95, 0.85, 0.4, 0.8))
 	draw_rect(hr, Color(1, 1, 1, 0.5), false, 1.5)
 	# clock and kills
-	var left := maxf(AscentRules.RUN_LEN - asc.t, 0.0)
+	var left := maxf(asc.run_len() - asc.t, 0.0)
 	_txt("%d:%02d" % [int(left) / 60, int(left) % 60], Vector2(0, m.y + 56.0), 34, Color(1, 0.95, 0.8), s.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_txt("Kills %d" % asc.kills, Vector2(s.x - m.z - 200.0, m.y + 48.0), 20, Color(1, 0.9, 0.7), 180, HORIZONTAL_ALIGNMENT_RIGHT)
 	if asc.shock != "": _txt(str(AscentRules.SHOCKS[asc.shock]["name"]), Vector2(0, m.y + 82.0), 18, Color(0.85, 0.95, 1.0), s.x, HORIZONTAL_ALIGNMENT_CENTER)
