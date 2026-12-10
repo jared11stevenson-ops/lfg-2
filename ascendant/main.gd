@@ -200,6 +200,11 @@ func _finish_title() -> void:
 const GEN_SLICE_USEC := 8000
 const GEN_SLICE_PHONE_USEC := 14000
 func _on_start_new(seed_: int, arch: String, ticks: int, game_mode: String = "origins") -> void:
+	var baked := StoryStart.load_baked(seed_, ticks)          # instant start: a baked Young world (the same world generation would make) skips the loading screen
+	if baked != null:
+		_log("stage: baked world seed=%d arch=%s mode=%s (instant start)" % [seed_, arch, game_mode])
+		call_deferred("_launch", baked, arch, game_mode)
+		return
 	_log("stage: generation start seed=%d arch=%s ticks=%d mode=%s" % [seed_, arch, ticks, game_mode])
 	gen_sim = EcoSim.new(); gen_sim.generate(seed_)
 	gen_target = ticks; gen_arch = arch; gen_mode = game_mode
@@ -254,6 +259,7 @@ func _launch(s: EcoSim, arch: String, game_mode: String = "origins") -> void:
 	add_child(play)
 	play.start_from_sim(s, arch)
 	play.chronicle.append("The world is %d years old. Your line begins." % (s.tick / 4))
+	if is_instance_valid(play.player): play.chronicle.append(Narrator.new(s.seed_).say("start", {"name": play.player.display_name(), "kind": play.player.sp_name.to_lower()}))          # the narrator's first line (core/narrator.gd)
 	if not awakened.is_empty(): play.chronicle.append("%s: %d %s awake." % [game_mode.capitalize().replace("_", " "), awakened.size(), "people" if awakened.size() == 1 else "peoples"])
 	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)

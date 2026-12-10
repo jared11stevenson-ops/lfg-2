@@ -5,6 +5,7 @@ extends RefCounted
 ## (tests/test_story.gd regenerates one and compares fingerprints; tools/story_bake.gd rebuilds them when the simulation changes).
 ## Nothing is read at boot: the file is opened only when the player starts a new world with a baked seed. Any failure falls back to normal generation.
 
+static var enabled := true          # tools/instant_start_time.gd baked=0 switches it off to time the old path
 const DIR := "res://assets/story/"
 const SEEDS := [7, 4242, 31337]
 const TICKS := 120
@@ -16,7 +17,7 @@ static func has_baked(seed_: int, ticks: int) -> bool:
 
 ## The baked world for `seed_`, or null (not baked, unreadable, or not at the expected tick).
 static func load_baked(seed_: int, ticks: int) -> EcoSim:
-	if not has_baked(seed_, ticks): return null
+	if not enabled or not has_baked(seed_, ticks): return null
 	var f := FileAccess.open_compressed(path_for(seed_), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null: return null
 	var d = f.get_var(false)
