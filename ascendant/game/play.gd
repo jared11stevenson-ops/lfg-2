@@ -896,6 +896,8 @@ func load_game(d: Dictionary) -> void:
 	_init_aaa(layer)
 	if Touch.active:
 		var tc2 := TouchControls.new(); tc2.play = self; layer.add_child(tc2); touch = tc2
+	nemesis = NemesisLayer.attach(self, layer)
+	nemesis.adopt(d.get("nemesis", {}))
 	generation = d["generation"]; bloodline_id = d["bloodline"]; chronicle = d["chronicle"]; season_t = d["season_t"]; deaths = d["deaths"]; _ev_seen = d["ev_seen"]
 	rep = d.get("rep", {}); searched = d.get("searched", {}); known = d.get("known", {})
 	# everything the player has built up besides the world: the story, the bloodline's founder genome and breeding focus, tutorial progress, announced run events, speed

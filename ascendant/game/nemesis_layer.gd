@@ -22,9 +22,20 @@ var clock := 0.0                 # seconds of play this layer has seen (for rate
 static func attach(p: PlayScene, layer: CanvasLayer) -> NemesisLayer:
 	var n := NemesisLayer.new(); n.play = p; n.z_index = 30
 	p.world.add_child(n); p.world.set_meta("nemesis_layer", n)
+	n._war_seen = p.sim.events.size()          # wars of the prehistory are not the player's
 	n.hud = NemesisHud.new(); n.hud.nl = n; n.hud.set_anchors_preset(Control.PRESET_FULL_RECT); n.hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(n.hud)
 	return n
+
+## Resume the feuds of a saved game: bodies are not saved, so every living rival comes back after its timer.
+func adopt(d: Dictionary) -> void:
+	if not d.has("rivals"): return
+	reg = Nemesis.from_dict(d); reg.lines.clear()
+	for n in reg.rivals:
+		n["critter_id"] = -1
+		if str(n["state"]) == "engaged": n["state"] = "lurking"
+		n["hunt_t"] = maxf(float(n["hunt_t"]), 30.0)
+	_war_seen = play.sim.events.size()
 
 func _player() -> Critter:
 	return play.player if is_instance_valid(play.player) and not play.player.is_queued_for_deletion() else null
