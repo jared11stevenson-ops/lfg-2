@@ -99,6 +99,15 @@ func menu_do(id: String) -> void:
 		"fx": Settings.safe_mode = not Settings.safe_mode; Settings.save_all()
 		_: play.do_action(id)
 
+const USE_TAP_MS := 300
+var _use_t0 := 0
+## The context button lifted: a short tap does the ACT verb if there is one.
+func _use_release() -> void:
+	if play == null or not is_instance_valid(play) or not play.death_card.is_empty(): return
+	if Time.get_ticks_msec() - _use_t0 > USE_TAP_MS: return
+	var cu: Dictionary = play.aaa.context() if play.aaa != null else {}
+	if not cu.is_empty(): play.do_action(str(cu["id"]))
+
 ## The bag has room for one more material (the EAT button also gathers then).
 func _bag_room() -> bool:
 	return play != null and is_instance_valid(play) and is_instance_valid(play.player) and play.player.inv_count() < play.player.carry_cap()
@@ -399,7 +408,7 @@ func _input(ev: InputEvent) -> void:
 				if b["finger"] == ev.index:
 					b["finger"] = -1
 					if b["kind"] == "hold": Touch.held.erase(b["id"])
-					if b["kind"] == "use": Touch.held.erase("graze"); Touch.held.erase("gather")
+					if b["kind"] == "use": Touch.held.erase("graze"); Touch.held.erase("gather"); _use_release()
 		queue_redraw()
 	elif ev is InputEventScreenDrag and ev.index == swipe_id:
 		swipe_by((ev as InputEventScreenDrag).relative.y)
@@ -447,10 +456,11 @@ func _press(b: Dictionary) -> void:
 	if play == null or not is_instance_valid(play): return
 	if id == "menu": set_menu(not menu_open); return
 	if b["kind"] == "use":
-		var cu: Dictionary = play.aaa.context() if play.aaa != null else {}
-		if not cu.is_empty() and play.death_card.is_empty(): play.do_action(str(cu["id"])); return          # something to do here: the button is ACT (one tap)
-		Touch.held["graze"] = true          # else it is EAT, held; it also gathers while the bag has room (the old GATHER button)
+		# Held = EAT (it also gathers while the bag has room: the old GATHER button). A short tap while there is something to do here = ACT, done when the finger lifts
+		# (see _use_release): found by tools/touch_bot.gd, where an ACT-on-press button paired with a nearby mate instead of eating, so EAT was unreachable near a mate.
+		Touch.held["graze"] = true
 		if _bag_room(): Touch.held["gather"] = true
+		_use_t0 = Time.get_ticks_msec()
 		return
 	if id == "pause": _send_key(KEY_ESCAPE); return
 	if id.begins_with("pk_"):
@@ -507,6 +517,7 @@ func _draw() -> void:
 		var fs := 15 if b["r"] > 40 else 12
 		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(f, b["c"] + Vector2(-w * 0.5, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.9 * maxf(Settings.touch_opacity, 0.6)))
+		if b["kind"] == "use" and label != "EAT": draw_string(f, b["c"] + Vector2(-40, 26), "hold: eat", HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color(1, 1, 1, 0.75))
 
 ## The MENU drawer: a dim over the world, the drawer on the action side, a header with the world's clock, then the rows (52 px tall, two columns, coloured by group).
 func _draw_menu(f: Font) -> void:

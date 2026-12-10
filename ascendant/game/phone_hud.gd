@@ -20,7 +20,7 @@ const STEP_PHONE := {
 	"ability": "Tap SPECIAL: your body's own move",
 	"gather": "Hold EAT: it also picks up materials",
 	"craft": "MENU > Craft: invent from what you gathered",
-	"mate": "Find a mate: tap MATE when it lights up",
+	"mate": "Find a mate: tap the button when it says MATE",
 	"people": "MENU > Your kind: see your people",
 }
 
