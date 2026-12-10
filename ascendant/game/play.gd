@@ -135,6 +135,7 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) -> 
 	_init_aaa(layer)
 	if Touch.active:
 		var tc := TouchControls.new(); tc.play = self; layer.add_child(tc); touch = tc
+	_council_attach(layer)
 	if backdrop:
 		observer = true
 		focus = world.region_center(sim.idx(EcoSim.RW / 2, EcoSim.RH / 2))
@@ -889,6 +890,7 @@ func load_game(d: Dictionary) -> void:
 	_init_aaa(layer)
 	if Touch.active:
 		var tc2 := TouchControls.new(); tc2.play = self; layer.add_child(tc2); touch = tc2
+	_council_attach(layer)
 	generation = d["generation"]; bloodline_id = d["bloodline"]; chronicle = d["chronicle"]; season_t = d["season_t"]; deaths = d["deaths"]; _ev_seen = d["ev_seen"]
 	rep = d.get("rep", {}); searched = d.get("searched", {}); known = d.get("known", {})
 	# everything the player has built up besides the world: the story, the bloodline's founder genome and breeding focus, tutorial progress, announced run events, speed
@@ -1002,6 +1004,13 @@ func take_photo() -> void:
 	var path := Photo.save(img)
 	if path != "": stats.add("photos")
 	toasts.add(("Photo saved: " + path) if path != "" else "Could not save the photo", "good" if path != "" else "warn", 6.0)
+
+## The council cards (overhaul prototype, sim/council.gd + ui/council_cards.gd): the age layer dealt as choices. Added last so it sits over the touch buttons.
+var council_ui: CouncilCards
+func _council_attach(layer: CanvasLayer) -> void:
+	if backdrop or sim == null: return
+	sim.planet_flags["council"] = true
+	council_ui = CouncilCards.new(); council_ui.play = self; layer.add_child(council_ui)
 
 ## The player's people (its strongest living culture) may be waiting on a doctrine choice; keys 1-3 pick among the offered.
 func _choose_doctrine(idx: int) -> void:
