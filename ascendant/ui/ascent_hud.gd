@@ -143,6 +143,70 @@ func _draw() -> void:
 	if mode == "cards": _draw_cards(s)
 	elif mode == "result": _draw_result(s)
 
+## A small drawn picture for each mutation card (it used to be a plain coloured disc). `ci` is the node whose _draw is running; `c` the centre, `r` the radius (30 on a card).
+## Only draw_* primitives (CPU, works in safe mode); the shapes are deliberately simple and read at thumb size.
+static func draw_icon(ci: CanvasItem, id: String, c: Vector2, r: float, col: Color) -> void:
+	var dk := col.darkened(0.6); var lt := col.lightened(0.55); var k := r / 30.0
+	ci.draw_circle(c, r, Color(dk, 0.85))
+	ci.draw_arc(c, r, 0.0, TAU, 32, col, 2.0 * k)
+	match id:
+		"fangs":
+			for sx in [-1.0, 1.0]: ci.draw_colored_polygon(PackedVector2Array([c + Vector2(sx * 17, -14) * k, c + Vector2(sx * 5, -14) * k, c + Vector2(sx * 11, 17) * k]), lt)
+		"hide":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-15, -15) * k, c + Vector2(15, -15) * k, c + Vector2(15, 2) * k, c + Vector2(0, 18) * k, c + Vector2(-15, 2) * k]), col)
+			ci.draw_line(c + Vector2(0, -12) * k, c + Vector2(0, 13) * k, dk, 2.0 * k)
+		"sprint":
+			for i in 3: ci.draw_polyline(PackedVector2Array([c + Vector2(-16 + i * 11, -13) * k, c + Vector2(-6 + i * 11, 0) * k, c + Vector2(-16 + i * 11, 13) * k]), lt, 3.5 * k)
+		"heart":
+			ci.draw_circle(c + Vector2(-7, -5) * k, 8.5 * k, col); ci.draw_circle(c + Vector2(7, -5) * k, 8.5 * k, col)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-15, -1) * k, c + Vector2(15, -1) * k, c + Vector2(0, 17) * k]), col)
+		"regen":
+			ci.draw_rect(Rect2(c + Vector2(-4, -15) * k, Vector2(8, 30) * k), lt); ci.draw_rect(Rect2(c + Vector2(-15, -4) * k, Vector2(30, 8) * k), lt)
+		"venom":
+			ci.draw_circle(c + Vector2(0, 6) * k, 11 * k, col)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 2) * k, c + Vector2(10, 2) * k, c + Vector2(0, -17) * k]), col)
+			ci.draw_circle(c + Vector2(-4, 6) * k, 3 * k, lt)
+		"thorns":
+			for i in 8:
+				var a := TAU * i / 8.0
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2.RIGHT.rotated(a - 0.28) * 7 * k, c + Vector2.RIGHT.rotated(a) * 18 * k, c + Vector2.RIGHT.rotated(a + 0.28) * 7 * k]), lt)
+			ci.draw_circle(c, 7 * k, col)
+		"echo":
+			ci.draw_circle(c, 3.5 * k, lt)
+			for i in 3: ci.draw_arc(c, (8 + i * 6) * k, -0.9, 0.9, 12, lt, 2.5 * k); ci.draw_arc(c, (8 + i * 6) * k, PI - 0.9, PI + 0.9, 12, lt, 2.5 * k)
+		"silk":
+			for i in 6: ci.draw_line(c, c + Vector2.RIGHT.rotated(TAU * i / 6.0) * 17 * k, lt, 1.5 * k)
+			for rr in [7.0, 13.0]:
+				var pts := PackedVector2Array()
+				for i in 7: pts.append(c + Vector2.RIGHT.rotated(TAU * i / 6.0) * rr * k)
+				ci.draw_polyline(pts, lt, 1.5 * k)
+		"pack":
+			for pos in [Vector2(-9, 7), Vector2(9, 7), Vector2(0, -10)]: ci.draw_circle(c + pos * k, 6.5 * k, lt)
+			ci.draw_circle(c + Vector2(0, 5) * k, 3 * k, col)
+		"burrow":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-17, 12) * k, c + Vector2(-10, 0) * k, c + Vector2(0, -6) * k, c + Vector2(10, 0) * k, c + Vector2(17, 12) * k]), col)
+			for sx in [-1.0, 1.0]: ci.draw_line(c + Vector2(sx * 8, -14) * k, c + Vector2(sx * 13, -5) * k, lt, 2.5 * k)
+			ci.draw_line(c + Vector2(0, -17) * k, c + Vector2(0, -9) * k, lt, 2.5 * k)
+		"wings":
+			for sx in [-1.0, 1.0]:
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(sx * 3, 2) * k, c + Vector2(sx * 18, -12) * k, c + Vector2(sx * 14, 2) * k, c + Vector2(sx * 17, 10) * k, c + Vector2(sx * 3, 8) * k]), lt)
+		"frenzy":
+			for i in 3: ci.draw_line(c + Vector2(-12 + i * 9, -15) * k, c + Vector2(-4 + i * 9, 15) * k, lt, 4.0 * k)
+		"nose":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-13, 12) * k, c + Vector2(13, 12) * k, c + Vector2(0, -14) * k]), col)
+			for sx in [-1.0, 1.0]: ci.draw_circle(c + Vector2(sx * 5, 7) * k, 2.6 * k, dk)
+			ci.draw_arc(c + Vector2(14, -6) * k, 6 * k, -1.2, 1.2, 8, lt, 2.0 * k)
+		"lungs":
+			for sx in [-1.0, 1.0]: ci.draw_circle(c + Vector2(sx * 8, 3) * k, 9 * k, col)
+			ci.draw_line(c + Vector2(0, -15) * k, c + Vector2(0, 6) * k, lt, 3.0 * k)
+		"evo":
+			var pts2 := PackedVector2Array()
+			for i in 16: pts2.append(c + Vector2.RIGHT.rotated(TAU * i / 16.0 - PI * 0.5) * (18.0 if i % 2 == 0 else 8.0) * k)
+			ci.draw_colored_polygon(pts2, col)
+			ci.draw_circle(c, 5 * k, lt)
+		_:
+			ci.draw_circle(c, 0.6 * r, col)
+
 func _draw_cards(s: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, s), Color(0.03, 0.02, 0.08, 0.62))
 	_txt("LEVEL %d  -  MUTATE" % asc.level, Vector2(0, s.y * 0.5 - 170.0), 34, Color(1, 0.9, 0.55), s.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -158,7 +222,7 @@ func _draw_cards(s: Vector2) -> void:
 		draw_rect(rr, col, false, 5.0 if evo else 3.0)
 		if pop < 1.0: continue
 		draw_rect(Rect2(r.position + Vector2(10, 10), Vector2(r.size.x - 20, 90)), Color(col.r, col.g, col.b, 0.25))
-		draw_circle(r.position + Vector2(r.size.x * 0.5, 55), 30.0, col)
+		draw_icon(self, "evo" if evo else str(c["id"]), r.position + Vector2(r.size.x * 0.5, 55), 30.0, col)
 		_txt("EVOLUTION" if evo else ("NEW" if int(c["stack"]) == 1 else "LEVEL %d" % int(c["stack"])), r.position + Vector2(0, 130), 14, col, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		_txt(str(c["name"]), r.position + Vector2(0, 166), 22 if str(c["name"]).length() < 16 else 18, Color.WHITE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		var f := ThemeDB.fallback_font

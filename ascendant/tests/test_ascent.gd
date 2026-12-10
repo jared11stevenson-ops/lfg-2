@@ -102,3 +102,14 @@ func test_life_mode_clock() -> void:
 	check(a.run_len() <= 300.0, "a life in the normal game ends by 5 minutes")
 	check(a.story_next >= 20.0 and a.story_next <= 45.0, "first storyteller threat within the first minute")
 	a.free()
+
+## Every mutation card has its own drawn icon (AscentHud.draw_icon), not the fallback disc; the evolution star too. Checked against the source because drawing needs a live canvas
+## (tools/icon_sheet.gd renders the sheet to look at).
+func test_every_mutation_has_an_icon() -> void:
+	var src := FileAccess.get_file_as_string("res://ui/ascent_hud.gd")
+	var a := src.find("static func draw_icon"); var b := src.find("func _draw_cards")
+	check(a >= 0 and b > a, "the icon function is in the HUD")
+	var body := src.substr(a, b - a)
+	for id in Mutations.CATALOG:
+		check(body.contains("\"%s\":" % id), "mutation '%s' has an icon arm" % id)
+	check(body.contains("\"evo\":"), "the evolution card has an icon arm")
