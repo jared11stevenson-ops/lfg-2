@@ -1,0 +1,170 @@
+class_name AscentHud
+extends Control
+## Ascent mode's screen layer: XP bar, health, run clock, kills, the AUTO toggle; the three mutation cards at a level-up; the result card.
+## Touch first: every target is 56 px or more, cards ignore taps for their first 0.45 s (a thumb still mashing STRIKE must not pick one by accident).
+var asc: Ascent
+var mode := "run"          # run | cards | result
+var open_t := 0.0
+var t := 0.0
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+func _vs() -> Vector2:
+	return get_viewport_rect().size if is_inside_tree() else Vector2(1152, 576)
+
+func open_cards() -> void: mode = "cards"; open_t = 0.0; queue_redraw()
+func open_result() -> void: mode = "result"; open_t = 0.0; queue_redraw()
+
+func _process(dt: float) -> void:
+	t += dt; open_t += dt
+	if mode == "cards" and asc != null and asc.cards.is_empty(): mode = "run"
+	queue_redraw()
+
+# ---------------------------------------------------------------- layout (shared by drawing, tapping and the bot)
+func auto_rect() -> Rect2:
+	var m := Touch.safe_insets(_vs())
+	return Rect2(16.0 + m.x, 64.0 + m.y, 112, 56)
+
+func card_rect(i: int, n: int = 3) -> Rect2:
+	var s := _vs()
+	var w := minf(300.0, (s.x - 80.0) / float(n) - 20.0); var h := 330.0
+	var x0 := s.x * 0.5 - (w * n + 24.0 * (n - 1)) * 0.5
+	return Rect2(x0 + i * (w + 24.0), s.y * 0.5 - h * 0.5 + 20.0, w, h)
+
+func result_btn(id: String) -> Rect2:
+	var s := _vs()
+	return Rect2(s.x * 0.5 - 250.0, s.y - 110.0, 230, 64) if id == "again" else Rect2(s.x * 0.5 + 20.0, s.y - 110.0, 230, 64)
+
+## The screen point a finger should tap for `id` (cardN, again, title, auto): the bot uses this, as the touch_bot uses button_center.
+func target(id: String) -> Vector2:
+	if id.begins_with("card"): return card_rect(int(id.substr(4)), maxi(asc.cards.size(), 1)).get_center()
+	if id == "auto": return auto_rect().get_center()
+	return result_btn(id).get_center()
+
+func _input(ev: InputEvent) -> void:
+	if asc == null: return
+	var p := Vector2(-1, -1)
+	if ev is InputEventScreenTouch and ev.pressed: p = ev.position
+	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not Touch.active: p = ev.position
+	if p.x < 0.0: return
+	match mode:
+		"cards":
+			get_viewport().set_input_as_handled()
+			if open_t < 0.45: return
+			for i in asc.cards.size():
+				if card_rect(i, asc.cards.size()).grow(8).has_point(p): asc.choose(i); return
+		"result":
+			get_viewport().set_input_as_handled()
+			if open_t < 0.8: return
+			if result_btn("again").grow(8).has_point(p): asc.again()
+			elif result_btn("title").grow(8).has_point(p): asc.to_title()
+		_:
+			if auto_rect().grow(6).has_point(p):
+				asc.auto_attack = not asc.auto_attack
+				get_viewport().set_input_as_handled()
+
+# ---------------------------------------------------------------- drawing
+func _txt(s: String, p: Vector2, fs: int, col: Color, w: float = -1.0, al := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	var f := ThemeDB.fallback_font
+	draw_string_outline(f, p, s, al, w, fs, 5, Color(0, 0, 0, 0.75))
+	draw_string(f, p, s, al, w, fs, col)
+
+func _draw() -> void:
+	if asc == null: return
+	var s := _vs()
+	var m := Touch.safe_insets(s)
+	if asc.shock != "":
+		draw_rect(Rect2(Vector2.ZERO, s), AscentRules.SHOCKS[asc.shock]["tint"])
+	# XP bar across the top
+	var need := Mutations.xp_to_next(asc.level)
+	var xr := Rect2(m.x + 8.0, m.y + 6.0, s.x - m.x - m.z - 16.0, 16)
+	draw_rect(xr, Color(0, 0, 0, 0.55))
+	draw_rect(Rect2(xr.position, Vector2(xr.size.x * clampf(float(asc.xp) / float(need), 0.0, 1.0), xr.size.y)), Color(0.45, 0.9, 1.0))
+	draw_rect(xr, Color(1, 1, 1, 0.5), false, 1.5)
+	_txt("Lv %d" % asc.level, Vector2(xr.position.x + 6, xr.position.y + 14), 14, Color.WHITE)
+	# health
+	var pl := asc.player()
+	var hr := Rect2(m.x + 16.0, m.y + 30.0, 260, 22)
+	draw_rect(hr, Color(0, 0, 0, 0.55))
+	if pl != null:
+		var fr := clampf(pl.hp / pl.hp_max, 0.0, 1.0)
+		draw_rect(Rect2(hr.position, Vector2(hr.size.x * fr, hr.size.y)), Color(0.9, 0.25, 0.25) if fr < 0.3 else Color(0.85, 0.3, 0.35))
+		_txt("%d / %d" % [int(pl.hp), int(pl.hp_max)], hr.position + Vector2(8, 17), 14, Color.WHITE)
+		draw_rect(Rect2(hr.position + Vector2(0, 24), Vector2(hr.size.x * pl.stamina, 4)), Color(0.95, 0.85, 0.4, 0.8))
+	draw_rect(hr, Color(1, 1, 1, 0.5), false, 1.5)
+	# clock and kills
+	var left := maxf(AscentRules.RUN_LEN - asc.t, 0.0)
+	_txt("%d:%02d" % [int(left) / 60, int(left) % 60], Vector2(0, m.y + 56.0), 34, Color(1, 0.95, 0.8), s.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_txt("Kills %d" % asc.kills, Vector2(s.x - m.z - 200.0, m.y + 48.0), 20, Color(1, 0.9, 0.7), 180, HORIZONTAL_ALIGNMENT_RIGHT)
+	if asc.shock != "": _txt(str(AscentRules.SHOCKS[asc.shock]["name"]), Vector2(0, m.y + 82.0), 18, Color(0.85, 0.95, 1.0), s.x, HORIZONTAL_ALIGNMENT_CENTER)
+	# AUTO toggle
+	var ar := auto_rect()
+	draw_rect(ar, Color(0.95, 0.65, 0.25, 0.55) if asc.auto_attack else Color(0.3, 0.3, 0.35, 0.55))
+	draw_rect(ar, Color(1, 1, 1, 0.7), false, 2.0)
+	_txt("AUTO" if asc.auto_attack else "MANUAL", ar.position + Vector2(0, 36), 18, Color.WHITE, ar.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	# owned mutations, small, under the health bar
+	var y := ar.end.y + 22.0
+	for id in asc.owned:
+		_txt("%s %s" % [Mutations.name_of(id), "I".repeat(int(asc.owned[id]))], Vector2(m.x + 18.0, y), 13, Mutations.CATALOG[id]["col"])
+		y += 17.0
+	for e in asc.evolved:
+		_txt("* " + Mutations.name_of(e), Vector2(m.x + 18.0, y), 13, Color(1, 0.85, 0.3)); y += 17.0
+	if mode == "cards": _draw_cards(s)
+	elif mode == "result": _draw_result(s)
+
+func _draw_cards(s: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, s), Color(0.03, 0.02, 0.08, 0.62))
+	_txt("LEVEL %d  -  MUTATE" % asc.level, Vector2(0, s.y * 0.5 - 170.0), 34, Color(1, 0.9, 0.55), s.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var n := asc.cards.size()
+	for i in n:
+		var c: Dictionary = asc.cards[i]
+		var r := card_rect(i, n)
+		var evo := str(c["kind"]) == "evo"
+		var col: Color = Color(1, 0.8, 0.25) if evo else Mutations.CATALOG[c["id"]]["col"]
+		var pop := clampf(open_t / 0.25, 0.0, 1.0)
+		var rr := Rect2(r.get_center() - r.size * 0.5 * pop, r.size * pop)
+		draw_rect(rr, Color(0.12, 0.1, 0.16, 0.95))
+		draw_rect(rr, col, false, 5.0 if evo else 3.0)
+		if pop < 1.0: continue
+		draw_rect(Rect2(r.position + Vector2(10, 10), Vector2(r.size.x - 20, 90)), Color(col.r, col.g, col.b, 0.25))
+		draw_circle(r.position + Vector2(r.size.x * 0.5, 55), 30.0, col)
+		_txt("EVOLUTION" if evo else ("NEW" if int(c["stack"]) == 1 else "LEVEL %d" % int(c["stack"])), r.position + Vector2(0, 130), 14, col, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(str(c["name"]), r.position + Vector2(0, 166), 22 if str(c["name"]).length() < 16 else 18, Color.WHITE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		var f := ThemeDB.fallback_font
+		draw_multiline_string(f, r.position + Vector2(16, 200), str(c["desc"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 32, 16, 4, Color(0.92, 0.9, 0.85))
+		if evo:
+			var d: Dictionary = Mutations.EVOLUTIONS[c["id"]]
+			_txt("%s + %s" % [Mutations.name_of(d["a"]), Mutations.name_of(d["b"])], r.position + Vector2(0, r.size.y - 20), 12, Color(1, 0.85, 0.4), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		else:
+			var tr: String = Mutations.CATALOG[c["id"]]["trait"]
+			if tr != "" and float(asc.traits.get(tr, 0.0)) > 0.55: _txt("your body is built for this", r.position + Vector2(0, r.size.y - 20), 12, Color(0.7, 1.0, 0.7), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_txt("Tap a card", Vector2(0, s.y - 30.0), 16, Color(0.9, 0.88, 0.8), s.x, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _draw_result(s: Vector2) -> void:
+	var r: Dictionary = asc.result
+	draw_rect(Rect2(Vector2.ZERO, s), Color(0.03, 0.02, 0.08, 0.72))
+	var pr := Rect2(s.x * 0.5 - 330.0, 34.0, 660.0, s.y - 160.0)
+	draw_rect(pr, Color(0.13, 0.1, 0.16, 0.96)); draw_rect(pr, Color(1, 0.8, 0.3) if r["triumph"] else Color(0.8, 0.35, 0.3), false, 4.0)
+	_txt("ASCENDED" if r["triumph"] else "FALLEN", pr.position + Vector2(0, 58), 46, Color(1, 0.85, 0.35) if r["triumph"] else Color(1, 0.5, 0.45), pr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var how := "%s survived the full ten minutes." % r["species"] if r["triumph"] else ("%s fell to a %s." % [r["species"], r["killer"]] if str(r["killer"]) != "" else "%s fell." % r["species"])
+	_txt(how, pr.position + Vector2(0, 92), 17, Color(0.95, 0.9, 0.8), pr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var rows := [["Time", "%d:%02d" % [int(r["t"]) / 60, int(r["t"]) % 60]], ["Kills", str(r["kills"])], ["Level", str(r["level"])], ["Apex felled", str(r["bosses"])],
+		["Legacy score", "%d%s" % [int(r["score"]), "  NEW BEST" if r["new_best"] else ""]], ["Marks for the Hall", "+%d" % int(r["marks"])]]
+	for i in rows.size():
+		var y := pr.position.y + 130.0 + i * 30.0
+		_txt(str(rows[i][0]), Vector2(pr.position.x + 40, y), 19, Color(0.85, 0.8, 0.7))
+		_txt(str(rows[i][1]), Vector2(pr.position.x + 40, y), 19, Color.WHITE, 260, HORIZONTAL_ALIGNMENT_RIGHT)
+	var mx := pr.position.x + 360.0; var my := pr.position.y + 130.0
+	_txt("Mutations", Vector2(mx, my), 17, Color(1, 0.85, 0.5)); my += 24.0
+	for id in r["muts"]:
+		_txt("%s x%d" % [Mutations.name_of(id), int(r["muts"][id])], Vector2(mx, my), 15, Mutations.CATALOG[id]["col"]); my += 20.0
+	for e in r["evos"]:
+		_txt("* " + Mutations.name_of(e), Vector2(mx, my), 15, Color(1, 0.85, 0.3)); my += 20.0
+	for id in ["again", "title"]:
+		var b := result_btn(id)
+		draw_rect(b, Color(0.93, 0.85, 0.62) if open_t >= 0.8 else Color(0.5, 0.47, 0.4))
+		draw_rect(b, Color(0.3, 0.2, 0.1), false, 2.0)
+		_txt("AGAIN" if id == "again" else "TITLE", b.position + Vector2(0, 42), 24, Color(0.15, 0.1, 0.12), b.size.x, HORIZONTAL_ALIGNMENT_CENTER)

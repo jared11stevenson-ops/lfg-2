@@ -235,7 +235,7 @@ func _process(dt: float) -> void:
 		if gen_sim.tick >= gen_target and not gen_sim.stepping:
 			var s := gen_sim; gen_sim = null
 			_launch(s, gen_arch, gen_mode)
-	if play and not title and not paused and is_instance_valid(play.player):
+	if play and not title and not paused and is_instance_valid(play.player) and _can_save():
 		autosave_t += dt
 		if autosave_t > 90.0:
 			autosave_t = 0.0; SaveGame.write("autosave", play)
@@ -258,8 +258,21 @@ func _launch(s: EcoSim, arch: String, game_mode: String = "origins") -> void:
 	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
 	_log("stage: play scene built")
+	if game_mode == "ascent":          # Ascent: a run, not a world to keep; it never touches the sandbox autosave
+		play.start_ascent(arch).finished.connect(_on_ascent_done.bind(s.seed_, arch))
+		return
 	SaveGame.write("autosave", play)
 	_log("stage: first autosave written")
+
+## The run's result card: AGAIN starts a fresh run of the same animal on a new seed (through the title's loading screen), TITLE goes back.
+func _on_ascent_done(action: String, seed_: int, arch: String) -> void:
+	get_tree().paused = false
+	_show_title()
+	if action == "again": _on_start_new(seed_ + 1, arch, 120, "ascent")
+
+## False in Ascent mode: a run never overwrites the sandbox autosave.
+func _can_save() -> bool:
+	return play != null and is_instance_valid(play) and play.ascent == null
 
 func _on_continue(slot: String) -> void:
 	var d := SaveGame.read(slot)
@@ -286,7 +299,8 @@ func _notification(what: int) -> void:
 		if FileAccess.file_exists(SENTINEL): DirAccess.remove_absolute(ProjectSettings.globalize_path(SENTINEL))
 		_log("app paused")
 		if play != null and title == null and is_instance_valid(play) and not paused and end_ui == null:
-			SaveGame.write("autosave", play); _toggle_pause()
+			if _can_save(): SaveGame.write("autosave", play)
+			_toggle_pause()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
 	elif what == NOTIFICATION_APPLICATION_RESUMED or (what == NOTIFICATION_WM_WINDOW_FOCUS_IN and _phone_like()):
@@ -354,7 +368,7 @@ func _pause_action(id: String) -> void:
 	match id:
 		"resume": paused = false; get_tree().paused = false; _close_pause()
 		"save": SaveGame.write("autosave", play); play.chronicle.append("World saved.")
-		"title": paused = false; get_tree().paused = false; SaveGame.write("autosave", play); _show_title()
+		"title": paused = false; get_tree().paused = false; (SaveGame.write("autosave", play) if _can_save() else null); _show_title()
 		_:
 			if id.begins_with("save:"):
 				SaveGame.write(id.substr(5), play); play.chronicle.append("Saved to %s." % SaveGame.label_of(id.substr(5)))
