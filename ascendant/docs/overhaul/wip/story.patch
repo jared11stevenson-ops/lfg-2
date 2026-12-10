@@ -1,0 +1,362 @@
+diff --git a/ascendant/assets/story/young_31337.ckpt b/ascendant/assets/story/young_31337.ckpt
+new file mode 100644
+index 0000000..f94911d
+Binary files /dev/null and b/ascendant/assets/story/young_31337.ckpt differ
+diff --git a/ascendant/assets/story/young_4242.ckpt b/ascendant/assets/story/young_4242.ckpt
+new file mode 100644
+index 0000000..8785a80
+Binary files /dev/null and b/ascendant/assets/story/young_4242.ckpt differ
+diff --git a/ascendant/assets/story/young_7.ckpt b/ascendant/assets/story/young_7.ckpt
+new file mode 100644
+index 0000000..b1822b1
+Binary files /dev/null and b/ascendant/assets/story/young_7.ckpt differ
+diff --git a/ascendant/core/narrator.gd b/ascendant/core/narrator.gd
+new file mode 100644
+index 0000000..3104c0d
+--- /dev/null
++++ b/ascendant/core/narrator.gd
+@@ -0,0 +1,63 @@
++class_name Narrator
++extends RefCounted
++## The story's narrator: one voice, dry and fond, that comments on what REALLY happens (never on what did not). Short captions, one at a time,
++## turns between funny and sad. Pure logic: game/story_layer.gd detects the moments and asks for a line.
++## Tokens: {name} the player's animal, {kind} its kind, {gen} generation, {killer} what killed it, {other} another kind seen, {season}.
++
++const LINES := {
++	"start": ["This is {name}. {name} is a {kind}. Nobody has told {name} that the world is very large.",
++		"Morning. A {kind} named {name} wakes, hungry, which is how most stories start.",
++		"{name} the {kind}. Small. Mortal. The first of a line, if it lives long enough to be first of anything."],
++	"moved": ["Good. Legs work. Most of survival is legs.", "{name} sets off, with the confidence of something that has never been eaten.",
++		"The grass bends. The grass does not care. Go on."],
++	"hungry": ["{name}'s stomach makes a sound that the whole meadow hears.", "Hunger: the oldest teacher, and the least patient.",
++		"Food, {name}. Before the world decides you are food."],
++	"meal": ["The first meal. It tasted of earth, and of being alive a little longer.", "{name} eats. Somewhere a philosopher will one day call this 'meaning'. It is lunch.",
++		"Full. For now. Hunger always comes back; it has a key."],
++	"kill": ["Something died so {name} would not. The world keeps very simple books.", "{name} wins. The other one does not get a narrator.",
++		"Blood on the grass. {name} does not look back, which is either wisdom or not yet having learned to."],
++	"danger": ["Something large is near. {name} feels it before seeing it, the old way.", "A {other} is watching {name}. Not admiringly.",
++		"Run, or be brave. The {other} has opinions about which."],
++	"escaped": ["Gone. The heart takes a while to believe it.", "Survived. Nobody saw. That is fine; the narrator saw."],
++	"hurt": ["{name} is hurt. Find a quiet place; the world heals slowly, but it heals.", "Pain, sharp and new. Remember who did this.",
++		"Bleeding. This is the part where wiser animals hide."],
++	"adult": ["{name} is grown. The world notices, in its way: it starts expecting things.", "Grown now. Somewhere out there is someone else's {kind} who has also noticed."],
++	"mate": ["Two {kind}s, one future. It was awkward. They all are.", "{name} has found a mate. The line will go on, which is the only kind of forever there is.",
++		"Love, or the oldest arithmetic: one plus one makes more."],
++	"death": ["{name} is dead. {killer}. The grass grows over it like it grows over everything.", "And that was {name}. It was small, and it was brave about it.",
++		"{name} lies still. The world goes on, which is the cruel part and the kind part."],
++	"heir": ["Generation {gen}. Same blood, new eyes. Try to keep these ones open.", "The line goes on: {name} now. {name} does not remember the one before, but the body does.",
++		"An heir. Your parent's face, your parent's hunger. Different luck, with any luck."],
++	"season": ["{season}. The year turns over in its sleep.", "{season} comes. {name} does not know the word, only the smell.", "{season}. Another, then another. This is how ages are made: slowly, then all at once."],
++	"new_kind": ["A {other}. {name} has never seen one. It has never seen {name}, either. Mutual suspicion.", "A {other}, new to {name}. The world keeps more than it shows."],
++	"dawn": ["Somewhere, an animal stopped, looked at its own paw, and thought: mine.", "The first people have woken. Nothing will be simple now."],
++	"tool": ["A made thing. Clumsy, crooked, and the most important object on the planet.", "Fire, or something like it. The night is shorter now."],
++	"contact": ["Strangers. They look at {name}, {name} looks at them. History is mostly this.", "Others. With names, and wants, and a word for {name} that is probably rude."],
++	"wonder": ["They built something too big to be useful. That is how you know it matters.", "A wonder rises. Someone will stand here in ten thousand years and feel small."],
++	"idle": ["{name} waits. The world does not.", "A long pause. Even the beetles are getting impatient.", "Thinking, {name}? It is a new habit. It may catch on."],
++}
++
++var used: Dictionary = {}          # kind -> times spoken (each kind cycles through its lines, so nothing repeats until all are heard)
++var last_kind := ""
++var cooldown := 0.0
++var seed_ := 1
++
++func _init(s: int = 1) -> void: seed_ = s
++
++## Say something about `kind`, or "" when the narrator should keep quiet (a line spoken in the last few seconds, unless the moment is a big one).
++func say(kind: String, ctx: Dictionary, big: bool = false) -> String:
++	if not LINES.has(kind): return ""
++	if cooldown > 0.0 and not big: return ""
++	var n: int = int(used.get(kind, 0))
++	var arr: Array = LINES[kind]
++	var i := (n + seed_ * 7 + kind.length()) % arr.size()
++	used[kind] = n + 1; last_kind = kind
++	cooldown = 9.0 if not big else 6.0
++	return fill(str(arr[i]), ctx)
++
++func tick(dt: float) -> void: cooldown = maxf(cooldown - dt, 0.0)
++
++static func fill(t: String, ctx: Dictionary) -> String:
++	for k in ["name", "kind", "gen", "killer", "other", "season"]:
++		t = t.replace("{" + k + "}", str(ctx.get(k, {"name": "the animal", "kind": "creature", "gen": "2", "killer": "It is not known how", "other": "stranger", "season": "The season"}[k])))
++	return t
+diff --git a/ascendant/core/narrator.gd.uid b/ascendant/core/narrator.gd.uid
+new file mode 100644
+index 0000000..abfec67
+--- /dev/null
++++ b/ascendant/core/narrator.gd.uid
+@@ -0,0 +1 @@
++uid://ddmwjo3qrjug4
+diff --git a/ascendant/core/story.gd b/ascendant/core/story.gd
+new file mode 100644
+index 0000000..1044444
+--- /dev/null
++++ b/ascendant/core/story.gd
+@@ -0,0 +1,129 @@
++class_name Story
++extends RefCounted
++## The story opening: chapters, each with ONE goal that teaches a mechanic by doing it, a keepsake, and a cinematic beat when it is met.
++## Pure logic (no nodes): game/story_layer.gd feeds it a snapshot of facts once a second (see facts keys below) and plays what it returns.
++## Facts: meals, kills, mated, generation, deaths, civs (peoples alive in the world), crafted, inventions (world total), contact (met a people), wonders (world total),
++##        moved, speed (time-speed index), seconds (story seconds).
++## Behind a flag: Story.enabled (Settings-free static so tests and tools can switch it; a returning player gets the short "brisk" flow, see brisk).
++
++static var enabled := true
++
++## id, numeral, title, goal (keyboard wording: Touch.say rewrites it on a phone), the control it teaches, keepsake, the cinematic line, the fact test.
++const CHAPTERS := [
++	{"id": "hunger", "num": "I", "title": "Hunger", "goal": "Eat: hold E on open ground, or beside a carcass", "teaches": "graze",
++		"keepsake": "A bitten seed husk", "beat": "The first meal. The world is food, and you are in it.", "fact": "meal"},
++	{"id": "heir", "num": "II", "title": "The First Heir", "goal": "Grow up, find one of your kind and press R to mate", "teaches": "mate",
++		"keepsake": "A tuft of your mate's fur", "beat": "Two become a line. Something of you will outlive you.", "fact": "mated"},
++	{"id": "night", "num": "III", "title": "The Long Night", "goal": "Live. When you fall, an heir takes up your line", "teaches": "bloodline",
++		"keepsake": "Your first name, carved on nothing", "beat": "You died. You did not end.", "fact": "heir"},
++	{"id": "dawn", "num": "IV", "title": "Dawn", "goal": "Speed time up (press ]) until a mind awakens somewhere", "teaches": "faster",
++		"keepsake": "A stone that someone stacked on purpose", "beat": "Somewhere, an animal looked at the stars and wondered.", "fact": "dawn"},
++	{"id": "fire", "num": "V", "title": "Fire", "goal": "Gather (hold G) and invent (C), or see a people make its first tool", "teaches": "craft",
++		"keepsake": "A coal that will not go out", "beat": "A made thing. The world will never be only found again.", "fact": "tool"},
++	{"id": "strangers", "num": "VI", "title": "Strangers", "goal": "Find a people's land and trade with them (T)", "teaches": "trade",
++		"keepsake": "A gift you do not understand", "beat": "Them. Not prey, not kin. Something new: others.", "fact": "contact"},
++	{"id": "wonder", "num": "VII", "title": "Wonder", "goal": "Help your people raise a wonder (P shows the race)", "teaches": "people",
++		"keepsake": "A chip of the first wonder", "beat": "They built something to be remembered. So will you be.", "fact": "wonder"},
++]
++
++const CARD_S := 3.2            # how long a chapter card stays up (a tap skips it)
++const BEAT_S := 3.6            # the cinematic beat: letterbox, pull-back, slowed time
++const BRISK_CARD_S := 1.4
++const MIN_CHAPTER_S := 8.0     # a goal met at once (a world that already has a people) still gets a moment before its beat
++
++var chapter := 0               # index into CHAPTERS; == CHAPTERS.size() when the story is over
++var done: Array = []           # chapter ids completed, in order
++var keepsakes: Array = []
++var brisk := false             # returning player: shorter cards, no slowed time
++var phase := "card"            # card (chapter title up) / play (goal shown) / beat (cinematic) / over
++var phase_t := 0.0             # seconds left in a card or beat
++var in_chapter_s := 0.0
++var times: Dictionary = {}     # chapter id -> story seconds it was completed (for the bot report)
++var seconds := 0.0
++
++func _init(returning: bool = false) -> void:
++	brisk = returning
++	phase_t = BRISK_CARD_S if brisk else CARD_S
++
++func current() -> Dictionary: return CHAPTERS[chapter] if chapter < CHAPTERS.size() else {}
++func over() -> bool: return chapter >= CHAPTERS.size()
++
++## Card title: "Chapter I: Hunger".
++static func card_title(c: Dictionary) -> String: return "Chapter %s: %s" % [c["num"], c["title"]]
++
++## Is the chapter's goal met by these facts?
++static func fact_met(fact: String, f: Dictionary) -> bool:
++	match fact:
++		"meal": return float(f.get("meals", 0.0)) >= 1.0 or float(f.get("kills", 0.0)) >= 1.0
++		"mated": return bool(f.get("mated", false))
++		"heir": return int(f.get("generation", 1)) >= 2
++		"dawn": return int(f.get("civs", 0)) >= 1
++		"tool": return bool(f.get("crafted", false)) or int(f.get("inventions", 0)) >= 1
++		"contact": return bool(f.get("contact", false))
++		"wonder": return int(f.get("wonders", 0)) >= 1
++	return false
++
++## Advance by dt seconds with the latest facts. Returns events for the layer to play, in order:
++##   {"type": "beat", "chapter": c} the goal was met: play the cinematic for c (keepsake c["keepsake"])
++##   {"type": "card", "chapter": c} a new chapter begins: show its title card
++##   {"type": "over"} every chapter done
++func update(dt: float, f: Dictionary) -> Array:
++	var out: Array = []
++	seconds += dt
++	if over(): return out
++	phase_t -= dt
++	match phase:
++		"card":
++			if phase_t <= 0.0: phase = "play"; in_chapter_s = 0.0
++		"play":
++			in_chapter_s += dt
++			var c := current()
++			if fact_met(str(c["fact"]), f) and in_chapter_s >= (2.0 if brisk else MIN_CHAPTER_S):
++				phase = "beat"; phase_t = 1.2 if brisk else BEAT_S
++				done.append(c["id"]); keepsakes.append(c["keepsake"]); times[c["id"]] = snappedf(seconds, 0.1)
++				out.append({"type": "beat", "chapter": c})
++		"beat":
++			if phase_t <= 0.0:
++				chapter += 1
++				if over():
++					phase = "over"; out.append({"type": "over"})
++				else:
++					phase = "card"; phase_t = BRISK_CARD_S if brisk else CARD_S
++					out.append({"type": "card", "chapter": current()})
++	return out
++
++## A tap on a card or a beat skips the rest of it.
++func skip() -> void:
++	if phase in ["card", "beat"]: phase_t = minf(phase_t, 0.0)
++
++## Slowed time during a beat (1 otherwise; brisk players keep full speed). Eases in and out.
++func time_scale() -> float:
++	if phase != "beat" or brisk: return 1.0
++	var k := clampf(phase_t / BEAT_S, 0.0, 1.0)          # 1 at the start of the beat, 0 at the end
++	return lerpf(1.0, 0.35, sin(k * PI))
++
++## Camera pull-back factor during a beat (multiplies the zoom: < 1 shows more of the world).
++func zoom_factor() -> float:
++	if phase != "beat": return 1.0
++	var span := 1.2 if brisk else BEAT_S
++	var k := clampf(1.0 - phase_t / span, 0.0, 1.0)
++	return _zoom_curve(k)
++
++static func _zoom_curve(k: float) -> float:
++	# out over the first 60 %, hold, then back in over the last 25 %
++	var out_k := clampf(k / 0.6, 0.0, 1.0)
++	var back_k := clampf((k - 0.75) / 0.25, 0.0, 1.0)
++	return lerpf(1.0, 0.55, smoothstep(0.0, 1.0, out_k) * (1.0 - smoothstep(0.0, 1.0, back_k)))
++
++## Letterbox bars 0..1 (in during a beat or a card, out in play).
++func letterbox() -> float:
++	if phase == "beat": return 1.0
++	if phase == "card": return 0.6
++	return 0.0
++
++func save() -> Dictionary: return {"chapter": chapter, "done": done, "keepsakes": keepsakes, "brisk": brisk, "seconds": seconds, "times": times}
++static func from_save(d: Dictionary) -> Story:
++	var s := Story.new(bool(d.get("brisk", false)))
++	s.chapter = int(d.get("chapter", 0)); s.done = d.get("done", []); s.keepsakes = d.get("keepsakes", []); s.seconds = float(d.get("seconds", 0.0)); s.times = d.get("times", {})
++	s.phase = "over" if s.over() else "play"; s.phase_t = 0.0
++	return s
+diff --git a/ascendant/core/story.gd.uid b/ascendant/core/story.gd.uid
+new file mode 100644
+index 0000000..f39c431
+--- /dev/null
++++ b/ascendant/core/story.gd.uid
+@@ -0,0 +1 @@
++uid://6vsgjux4eevx
+diff --git a/ascendant/core/story_start.gd b/ascendant/core/story_start.gd
+new file mode 100644
+index 0000000..9ed853e
+--- /dev/null
++++ b/ascendant/core/story_start.gd
+@@ -0,0 +1,50 @@
++class_name StoryStart
++extends RefCounted
++## Instant start: the Young world (120 ticks of pre-history) of a few fixed seeds is baked into the game as a compressed checkpoint, so a first New World
++## starts the moment the player taps Begin instead of after the generation screen. The baked world IS the world generation makes for that seed
++## (tests/test_story.gd regenerates one and compares fingerprints; tools/story_bake.gd rebuilds them when the simulation changes).
++## Nothing is read at boot: the file is opened only when the player starts a new world with a baked seed. Any failure falls back to normal generation.
++
++const DIR := "res://assets/story/"
++const SEEDS := [7, 4242, 31337]
++const TICKS := 120
++
++static func path_for(seed_: int) -> String: return DIR + "young_%d.ckpt" % seed_
++
++static func has_baked(seed_: int, ticks: int) -> bool:
++	return ticks == TICKS and seed_ in SEEDS and FileAccess.file_exists(path_for(seed_))
++
++## The baked world for `seed_`, or null (not baked, unreadable, or not at the expected tick).
++static func load_baked(seed_: int, ticks: int) -> EcoSim:
++	if not has_baked(seed_, ticks): return null
++	var f := FileAccess.open_compressed(path_for(seed_), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
++	if f == null: return null
++	var d = f.get_var(false)
++	f.close()
++	if typeof(d) != TYPE_DICTIONARY: return null
++	var s := EcoSim.new()
++	s.load_dict(d)
++	if s.tick != ticks or s.seed_ != seed_ or s.stepping: return null
++	return s
++
++static func bake(seed_: int, out_path: String) -> bool:
++	var s := EcoSim.new(); s.generate(seed_)
++	while s.tick < TICKS or s.stepping:
++		if not s.stepping: s.step_begin()
++		s.step_slice(50000)
++	var f := FileAccess.open_compressed(out_path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
++	if f == null: return false
++	f.store_var(s.save_dict(), false); f.close()
++	return true
++
++## A short fingerprint of a world (tick, deme count, total population, species count), to check a baked world against a freshly generated one.
++static func fingerprint(s: EcoSim) -> String:
++	var demes := 0; var pop := 0.0
++	for r in s.pops.size():
++		for d in s.pops[r]: demes += 1; pop += float(d["n"])
++	return "t%d d%d p%.2f s%d c%d" % [s.tick, demes, pop, s.species.size(), s.civs.size()]
++
++## First run on this device (no minute of play yet): the New World screen offers a baked seed, and the story runs in full.
++static func first_run() -> bool: return Profile.life("run_seconds") < 60.0
++
++static func pick_seed(rng: RandomNumberGenerator) -> int: return SEEDS[rng.randi() % SEEDS.size()]
+diff --git a/ascendant/core/story_start.gd.uid b/ascendant/core/story_start.gd.uid
+new file mode 100644
+index 0000000..72f0ed1
+--- /dev/null
++++ b/ascendant/core/story_start.gd.uid
+@@ -0,0 +1 @@
++uid://bmyrgjwh7tvh8
+diff --git a/ascendant/tools/story_bake.gd b/ascendant/tools/story_bake.gd
+new file mode 100644
+index 0000000..5f71afd
+--- /dev/null
++++ b/ascendant/tools/story_bake.gd
+@@ -0,0 +1,13 @@
++extends SceneTree
++## Rebuild the baked starter worlds (core/story_start.gd) after a simulation change:
++##   tools/gslot.sh $GODOT --headless --path . -s res://tools/story_bake.gd
++func _initialize() -> void:
++	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(StoryStart.DIR))
++	for sd in StoryStart.SEEDS:
++		var t0 := Time.get_ticks_msec()
++		var p := ProjectSettings.globalize_path(StoryStart.path_for(sd))
++		var ok := StoryStart.bake(sd, p)
++		var t1 := Time.get_ticks_msec()
++		var s := StoryStart.load_baked(sd, StoryStart.TICKS)
++		print("baked seed %d ok=%s bytes=%d bake=%d ms load=%d ms %s" % [sd, ok, FileAccess.get_file_as_bytes(p).size(), t1 - t0, Time.get_ticks_msec() - t1, StoryStart.fingerprint(s) if s else "LOAD FAILED"])
++	quit()
+diff --git a/ascendant/tools/story_bake.gd.uid b/ascendant/tools/story_bake.gd.uid
+new file mode 100644
+index 0000000..f992348
+--- /dev/null
++++ b/ascendant/tools/story_bake.gd.uid
+@@ -0,0 +1 @@
++uid://bx18utdgfpcyo
+diff --git a/ascendant/tools/story_gen_time.gd b/ascendant/tools/story_gen_time.gd
+new file mode 100644
+index 0000000..d8bc6b7
+--- /dev/null
++++ b/ascendant/tools/story_gen_time.gd
+@@ -0,0 +1,30 @@
++extends SceneTree
++## Story-opening scout: time to a playable world by phase. Prints the cost of generate(), of each stretch of pre-history ticks,
++## of saving / loading a pre-baked checkpoint, and of the tiny "starter" world (generate + 20 ticks).
++## tools/gslot.sh $GODOT --headless --path . -s res://tools/story_gen_time.gd -- [seed=7] [ticks=120] [out=/tmp/x.ckpt]
++func _initialize() -> void:
++	var a := {"seed": "7", "ticks": "120", "out": "user://story_young.ckpt"}
++	for u in OS.get_cmdline_user_args():
++		var kv := u.split("=")
++		if kv.size() == 2: a[kv[0]] = kv[1]
++	var ticks := int(a["ticks"])
++	var t0 := Time.get_ticks_msec()
++	var s := EcoSim.new(); s.generate(int(a["seed"]))
++	var t1 := Time.get_ticks_msec()
++	var marks := {}
++	while s.tick < ticks or s.stepping:
++		if not s.stepping: s.step_begin()
++		s.step_slice(8000)
++		if not s.stepping and s.tick % 20 == 0: marks[s.tick] = Time.get_ticks_msec() - t1
++	print("generate=%d ms  cumulative step ms by tick %s" % [t1 - t0, marks])
++	var t2 := Time.get_ticks_msec()
++	s.save_checkpoint(a["out"])
++	var t3 := Time.get_ticks_msec()
++	var s2 := EcoSim.new(); var ok := s2.load_checkpoint(a["out"])
++	var t4 := Time.get_ticks_msec()
++	print("checkpoint save=%d ms load=%d ms ok=%s bytes=%d tick=%d" % [t3 - t2, t4 - t3, ok, FileAccess.get_file_as_bytes(a["out"]).size(), s2.tick])
++	var t5 := Time.get_ticks_msec()
++	var s3 := EcoSim.new(); s3.generate(int(a["seed"]))
++	for i in 20: s3.step()
++	print("starter world generate+20 ticks=%d ms" % (Time.get_ticks_msec() - t5))
++	quit()
+diff --git a/ascendant/tools/story_gen_time.gd.uid b/ascendant/tools/story_gen_time.gd.uid
+new file mode 100644
+index 0000000..10e848f
+--- /dev/null
++++ b/ascendant/tools/story_gen_time.gd.uid
+@@ -0,0 +1 @@
++uid://dk330mfrqlajy

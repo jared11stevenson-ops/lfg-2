@@ -374,6 +374,7 @@ func step_slice(budget_usec: int) -> bool:
 					_spec_by_sp = {}; _spec_keys = []; _ph = 6; _ph_i = 0
 			6:
 				_cull()
+				if planet_flags.get("council", false): Council.step(self)          # the player's council (overhaul prototype; off unless the play scene turns it on)
 				if tick % 4 == 0: _record()
 				if tick % 50 == 0 and events.size() > 3500: _trim_events()
 				stepping = false

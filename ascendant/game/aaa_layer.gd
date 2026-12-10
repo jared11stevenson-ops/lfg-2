@@ -41,7 +41,7 @@ func _draw() -> void:
 		_draw_markers()
 		_draw_status(f)
 		if not get_tree().paused: _draw_prompt(f)
-		_draw_minimap()
+		if play.get("ascent") == null: _draw_minimap()          # Ascent mode: no sandbox minimap
 	if not get_tree().paused:                                   # a toast or banner would freeze behind the pause menu
 		_draw_toasts(f)
 		_draw_banners(f)
@@ -145,6 +145,7 @@ func _draw_status(f: Font) -> void:
 
 # ------------------------------------------------------------------ context prompt
 func _draw_prompt(f: Font) -> void:
+	if play.get("ascent") != null: return          # a run: no ACT prompts (mate, trade...) over the fight
 	if _ctx.is_empty() or play.open_panel_id() != "": return          # a panel is open: the prompt would be drawn over its text
 	var txt := ("ACT: %s" % _ctx["label"]) if Touch.active else ("[%s] %s" % [Keys.label(str(_ctx["id"])), _ctx["label"]])
 	var sp := _w2s(play.player.position) + Vector2(0, -56)
@@ -244,6 +245,7 @@ func _draw_banners(f: Font) -> void:
 
 # ------------------------------------------------------------------ tutorial spotlight (touch)
 func _draw_spotlight(f: Font) -> void:
+	if play.get("ascent") != null: return          # Ascent mode: no first-steps tutorial ring
 	if not Touch.active or play.touch == null or not is_instance_valid(play.player): return
 	var id := TouchTutorial.target(play.acted, play.play_seconds)
 	if id == "": return

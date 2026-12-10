@@ -1,0 +1,1118 @@
+diff --git a/ascendant/core/nemesis.gd b/ascendant/core/nemesis.gd
+new file mode 100644
+index 0000000..11e165e
+--- /dev/null
++++ b/ascendant/core/nemesis.gd
+@@ -0,0 +1,171 @@
++class_name Nemesis
++extends RefCounted
++## The Nemesis system (prototype): named individual rivals that REMEMBER the bloodline and each other.
++## Pure data + rules, no nodes: game/nemesis_layer.gd binds these records to living Critters and draws them.
++## A rival record is a Dictionary (saveable as-is):
++##   {nid, name, title, sp, sp_name, arch, kind ("apex" | "champion" | "rook"), civ_id, rank 1..MAX_RANK, scars [], wins, losses, escapes,
++##    grudge 0..1, behaviours [], victims [{gen, name, line}], feud_line, state ("lurking" | "hunting" | "engaged" | "fled" | "dead" | "spared" | "recruited" | "maimed"),
++##    hunt_t (seconds until it reaches the heir), rivals [nid], born_tick, last_tick, critter_id}
++const MAX_RANK := 5
++const MAX_ACTIVE := 3                 # living, hostile rivals at once
++const WOUND_PROMOTE := 0.45           # a predator that took this share of your health and lived is remembered
++const BEHAVIOURS := ["hunts_heirs", "ambush", "calls_kin", "bluff", "flees_returns"]
++const BEHAVIOUR_NAMES := {"hunts_heirs": "hunts your heirs", "ambush": "waits at your nest", "calls_kin": "calls its kin", "bluff": "feints before it strikes", "flees_returns": "flees when hurt, returns stronger"}
++const SCARS := ["a torn ear", "a blind eye", "a broken fang", "a split lip", "a burnt flank", "a crooked leg", "a notched tail", "a bald scar across the back"]
++const PRE := ["Ash", "Grim", "Rot", "Thorn", "Gore", "Black", "Scar", "Hollow", "Red", "Night", "Bone", "Murk", "Sorrow", "Cinder", "Gall"]
++const SUF := ["maw", "fang", "claw", "tooth", "gut", "hide", "eye", "wing", "tail", "jaw", "spine", "hook"]
++
++var rivals: Array = []          # every record ever made (dead ones stay: the chronicle and heirs remember them)
++var next_nid := 1
++var lines: Array = []             # [{tick, text}] prose lines not yet handed to the journal
++var created := 0                # counters for the reports
++var by_kind := {}
++
++static func make_name(seed_: int) -> String:
++	return str(PRE[seed_ % PRE.size()]) + str(SUF[(seed_ * 7 + 3) % SUF.size()])
++
++static func _cap(s: String) -> String:
++	return s.substr(0, 1).to_upper() + s.substr(1) if s != "" else s
++
++## The epithet earned from what it has done. Pure: depends only on the record.
++static func title_for(n: Dictionary) -> String:
++	var v: Array = n["victims"]
++	var w: int = int(n["wins"])
++	if int(n["escapes"]) >= 2: return "the Unkillable"
++	if v.size() >= 3: return "Who Took %d Generations" % v.size()
++	if w >= 2 and not v.is_empty(): return "Bane of the Line of %s" % str(v[0]["name"])
++	if w >= 1 and not v.is_empty(): return "the %s-Breaker" % _cap(str(v[v.size() - 1]["sp"]))
++	if (n["scars"] as Array).size() >= 2: return "the Twice-Scarred"
++	if (n["scars"] as Array).size() == 1: return "the Scarred"
++	if str(n["kind"]) == "champion": return "Champion of the %s" % str(n.get("civ_name", "Clans"))
++	return "the Watcher"
++
++static func full_name(n: Dictionary) -> String:
++	return "%s %s" % [n["name"], n["title"]]
++
++## Bonus multipliers a rank gives its body (health, bite). Rank 1 is a strong ordinary animal.
++static func body_mult(rank: int) -> Dictionary:
++	return {"hp": 1.0 + 0.3 * float(rank), "bite": 1.0 + 0.15 * float(rank), "speed": 1.0 + 0.04 * float(rank)}
++
++func active() -> Array:
++	return rivals.filter(func(n): return str(n["state"]) in ["lurking", "hunting", "engaged", "fled", "maimed"])
++
++func get_n(nid: int) -> Dictionary:
++	for n in rivals: if int(n["nid"]) == nid: return n
++	return {}
++
++func by_critter(cid: int) -> Dictionary:
++	for n in rivals:
++		if int(n["critter_id"]) == cid and str(n["state"]) in ["lurking", "hunting", "engaged", "fled", "maimed", "recruited"]: return n
++	return {}
++
++func say(tick: int, text: String) -> void:
++	lines.append({"tick": tick, "text": text})
++
++## Should this animal be raised to a nemesis? `cause` is "killed" (it killed the player), "wounded" (it took WOUND_PROMOTE of the player's health and the player
++## escaped), "provoked" (a people's member the player struck), "war" (a war against the player's people).
++func can_promote(cid: int, cause: String) -> bool:
++	if not by_critter(cid).is_empty(): return false
++	if cause == "killed": return true                       # anything that kills you is always remembered (it replaces the weakest rival when full)
++	return active().size() < MAX_ACTIVE
++
++## Make a new rival. info: {critter_id, sp, sp_name, arch, civ_id, civ_name, seed, is_rook}. Returns the record.
++func promote(info: Dictionary, cause: String, tick: int, line_id: int) -> Dictionary:
++	if cause == "killed" and active().size() >= MAX_ACTIVE:
++		var weakest: Dictionary = {}
++		for o in active(): if weakest.is_empty() or int(o["rank"]) < int(weakest["rank"]): weakest = o
++		weakest["state"] = "forgotten"
++	var kind := "champion" if int(info.get("civ_id", -1)) >= 0 else ("rook" if bool(info.get("is_rook", false)) else "apex")
++	var n := {"nid": next_nid, "name": make_name(int(info.get("seed", next_nid * 13))), "title": "", "sp": int(info.get("sp", -1)), "sp_name": str(info.get("sp_name", "beast")),
++		"arch": str(info.get("arch", "")), "kind": kind, "civ_id": int(info.get("civ_id", -1)), "civ_name": str(info.get("civ_name", "")), "rank": 1, "scars": [], "wins": 0, "losses": 0,
++		"escapes": 0, "grudge": 0.35, "behaviours": ["hunts_heirs"], "victims": [], "feud_line": line_id, "state": "lurking", "hunt_t": 0.0, "rivals": [], "born_tick": tick,
++		"last_tick": tick, "critter_id": int(info.get("critter_id", -1)), "cause": cause, "home": info.get("home", Vector2.ZERO)}
++	next_nid += 1
++	for o in active():
++		(o["rivals"] as Array).append(int(n["nid"])); (n["rivals"] as Array).append(int(o["nid"]))
++	n["title"] = title_for(n)
++	rivals.append(n)
++	created += 1; by_kind[kind] = int(by_kind.get(kind, 0)) + 1
++	say(tick, NemesisProse.born(n, cause))
++	for rid in n["rivals"]:
++		var o := get_n(int(rid))
++		if not o.is_empty(): say(tick, NemesisProse.rivalry(n, o)); break
++	return n
++
++## It beat the player (killed them). Rank, scar-free victory, title, a new behaviour, more grudge. `rng_pick` picks the new behaviour (deterministic for tests).
++func on_beat_player(n: Dictionary, victim_name: String, victim_sp: String, gen: int, tick: int, rng_pick: int = 0) -> void:
++	n["wins"] = int(n["wins"]) + 1
++	n["rank"] = mini(int(n["rank"]) + 1, MAX_RANK)
++	(n["victims"] as Array).append({"gen": gen, "name": victim_name, "sp": victim_sp, "line": int(n["feud_line"])})
++	n["grudge"] = minf(float(n["grudge"]) + 0.25, 1.0)
++	var free: Array = BEHAVIOURS.filter(func(b): return not (b in (n["behaviours"] as Array)))
++	var learned := ""
++	if not free.is_empty():
++		learned = str(free[rng_pick % free.size()]); (n["behaviours"] as Array).append(learned)
++	n["title"] = title_for(n)
++	n["state"] = "lurking"; n["last_tick"] = tick
++	say(tick, NemesisProse.victory(n, victim_name, gen, learned))
++
++## The player beat it in a fight. choice: "slay" | "maim" | "spare" | "recruit" | "fled" (it ran before the end).
++func on_player_beats(n: Dictionary, choice: String, gen: int, tick: int, scar_pick: int = 0) -> void:
++	n["losses"] = int(n["losses"]) + 1; n["last_tick"] = tick
++	match choice:
++		"slay":
++			n["state"] = "dead"
++		"maim":
++			(n["scars"] as Array).append(str(SCARS[scar_pick % SCARS.size()]))
++			n["rank"] = maxi(int(n["rank"]) - 1, 1); n["grudge"] = minf(float(n["grudge"]) + 0.3, 1.0); n["state"] = "maimed"; n["hunt_t"] = 90.0
++		"spare":
++			n["grudge"] = maxf(float(n["grudge"]) - 0.4, 0.0)
++			n["state"] = "spared" if float(n["grudge"]) <= 0.05 else "lurking"
++			n["hunt_t"] = 120.0
++		"recruit":
++			n["grudge"] = 0.0; n["state"] = "recruited"
++		"fled":
++			n["escapes"] = int(n["escapes"]) + 1
++			(n["scars"] as Array).append(str(SCARS[scar_pick % SCARS.size()]))
++			n["rank"] = mini(int(n["rank"]) + 1, MAX_RANK); n["grudge"] = minf(float(n["grudge"]) + 0.15, 1.0)
++			n["state"] = "fled"; n["hunt_t"] = 60.0
++	n["title"] = title_for(n)
++	say(tick, NemesisProse.beaten(n, choice, gen))
++
++## Can it be recruited? Only a people's champion or a social, sapient kind can be talked into the line's service, and only once its grudge is low.
++static func recruitable(n: Dictionary) -> bool:
++	return (str(n["kind"]) == "champion" or str(n["kind"]) == "rook") and float(n["grudge"]) <= 0.6
++
++## The heir takes up the line: every feud against the line passes on. The rivals that "hunt heirs" set out for the new body; the others lurk.
++## new_line: the bloodline ended and a new one began in the same people: ancestral feuds carry on at half grudge ("the blood remembers").
++func on_heir(line_id: int, gen: int, tick: int, new_line: bool = false) -> Array:
++	var hunters: Array = []
++	for n in active():
++		if new_line:
++			n["grudge"] = float(n["grudge"]) * 0.5; n["feud_line"] = line_id
++		if int(n["feud_line"]) != line_id: continue
++		if "hunts_heirs" in (n["behaviours"] as Array) and float(n["grudge"]) >= 0.3:
++			n["state"] = "hunting"; n["hunt_t"] = maxf(10.0, 45.0 - 6.0 * float(n["rank"]))
++			hunters.append(n)
++		say(tick, NemesisProse.inherited(n, gen, new_line))
++	return hunters
++
++## How tense is this feud right now (0..1): the grudge, how close it is, and whether it is on the hunt.
++static func tension(n: Dictionary, dist: float) -> float:
++	var near := clampf(1.0 - dist / 900.0, 0.0, 1.0) if dist >= 0.0 else 0.0
++	var hunt := 0.25 if str(n["state"]) == "hunting" else 0.0
++	return clampf(0.45 * float(n["grudge"]) + 0.4 * near + hunt, 0.0, 1.0)
++
++## Two rivals of the line met: the one that wins the fight inherits the other's grudge and fame.
++func on_rival_kills_rival(winner: Dictionary, loser: Dictionary, tick: int) -> void:
++	loser["state"] = "dead"
++	winner["rank"] = mini(int(winner["rank"]) + 1, MAX_RANK)
++	winner["grudge"] = maxf(float(winner["grudge"]), float(loser["grudge"]))
++	for v in loser["victims"]: (winner["victims"] as Array).append(v)
++	winner["title"] = title_for(winner)
++	say(tick, NemesisProse.rival_dead(winner, loser))
++
++func to_dict() -> Dictionary:
++	return {"rivals": rivals.duplicate(true), "next_nid": next_nid, "created": created, "by_kind": by_kind.duplicate()}
++
++static func from_dict(d: Dictionary) -> Nemesis:
++	var m := Nemesis.new()
++	m.rivals = (d.get("rivals", []) as Array).duplicate(true); m.next_nid = int(d.get("next_nid", 1)); m.created = int(d.get("created", 0)); m.by_kind = (d.get("by_kind", {}) as Dictionary).duplicate()
++	return m
+diff --git a/ascendant/core/nemesis.gd.uid b/ascendant/core/nemesis.gd.uid
+new file mode 100644
+index 0000000..ab4fbad
+--- /dev/null
++++ b/ascendant/core/nemesis.gd.uid
+@@ -0,0 +1 @@
++uid://ciwi85er7hriv
+diff --git a/ascendant/core/nemesis_prose.gd b/ascendant/core/nemesis_prose.gd
+new file mode 100644
+index 0000000..372743b
+--- /dev/null
++++ b/ascendant/core/nemesis_prose.gd
+@@ -0,0 +1,55 @@
++class_name NemesisProse
++extends RefCounted
++## The chronicle's voice for feuds. Variant chosen from the rival's own numbers (nid, wins, rank), never from the simulation's random numbers.
++const BORN := {
++	"killed": ["A {sp} the {people} will come to call {name} brings down {victim}. It does not forget the taste.", "{name}, a {sp} with old blood on its muzzle, kills {victim} and lingers by the body, learning the scent of the line.", "The {sp} that killed {victim} is given a name by those who saw it: {name}."],
++	"wounded": ["{name}, a {sp}, mauled {victim} and let them crawl away. It will want to finish what it began.", "A {sp} marks {victim} with its teeth and its smell. From now on it is {name}, and it is patient.", "{victim} escaped the jaws of a {sp}. The {sp} did not like that. They call it {name}."],
++	"provoked": ["The {civ} will not forget the blow struck against them. Their champion {name} swears to answer it.", "{name}, champion of the {civ}, takes up the quarrel your line began.", "Among the {civ} a voice is raised against your blood: {name}, who has never lost a fight."],
++	"war": ["War between the {civ} and your people brings a champion to the front: {name}.", "{name} of the {civ} has been sent to hunt the line that leads your people.", "The {civ} send {name}, their best, to end the war at its root: your blood."],
++}
++const VICTORY := ["{full} kills {victim} of generation {gen}. Its name grows.", "{victim} falls to {full}. The beasts of the land step aside for it now.", "Generation {gen} ends in the jaws of {full}. Somewhere an heir smells blood on the wind.", "{full} stands over {victim}. It is rank {rank} now, and it {learned}."]
++const BEATEN := {
++	"slay": ["Generation {gen} kills {name} at last. The feud is over, but its kin were watching.", "{name} dies under the line's teeth. The land is quieter for it.", "The {sp} called {name} is no more. Generation {gen} carries the story home."],
++	"maim": ["Generation {gen} leaves {name} with {scar}. It limps away, hating.", "{name} escapes with {scar} and a grudge that will not heal.", "Maimed, {name} crawls into the dark. It will come back, and it will remember who did this."],
++	"spare": ["Generation {gen} spares {name}. The {sp} stares a long moment and goes.", "Mercy: {name} is let go. Whether it remembers that kindly, no one can say.", "{name} is beaten and spared. The feud cools, a little."],
++	"recruit": ["{name} bows its head to generation {gen}. The old enemy now walks with the line.", "Beaten and spared twice over, {name} swears itself to your blood.", "{name} joins the line. The {civ} will call it a traitor."],
++	"fled": ["{name} breaks off, bleeding, and runs. It will return stronger, with {scar}.", "Hurt, {name} flees into the brush. Rank {rank} now: what does not kill it teaches it.", "{name} escapes again. They will start to call it {title}."],
++}
++const INHERIT := ["The heir of generation {gen} inherits a feud: {full} still hunts the line.", "Generation {gen} is born into a grudge. {full} has the family's scent.", "No one has to tell generation {gen} about {full}. The old scars in the den say enough."]
++const INHERIT_NEW := ["The old line is gone, but {full} remembers the smell of your people. The blood feud passes on.", "A new line begins, and {full} is still out there, half-remembering."]
++
++static func _pick(arr: Array, k: int) -> String:
++	return str(arr[absi(k) % arr.size()])
++
++static func _fill(t: String, n: Dictionary, extra: Dictionary = {}) -> String:
++	var s := t.replace("{full}", Nemesis.full_name(n)).replace("{name}", str(n["name"])).replace("{sp}", str(n["sp_name"])).replace("{rank}", str(n["rank"]))
++	s = s.replace("{civ}", str(n.get("civ_name", "")) if str(n.get("civ_name", "")) != "" else "clans").replace("{people}", "land").replace("{title}", str(n["title"]))
++	var sc: Array = n["scars"]
++	s = s.replace("{scar}", str(sc[sc.size() - 1]) if not sc.is_empty() else "a fresh scar")
++	for k in extra: s = s.replace("{" + str(k) + "}", str(extra[k]))
++	return s
++
++static func born(n: Dictionary, cause: String) -> String:
++	return _fill(_pick(BORN.get(cause, BORN["wounded"]), int(n["nid"])), n, {"victim": "one of your line"})
++
++static func victory(n: Dictionary, victim: String, gen: int, learned: String) -> String:
++	var t := _pick(VICTORY, int(n["wins"]) + int(n["nid"]))
++	if learned != "": t = VICTORY[3]
++	return _fill(t, n, {"victim": victim, "gen": gen, "learned": str(Nemesis.BEHAVIOUR_NAMES.get(learned, "waits"))})
++
++static func beaten(n: Dictionary, choice: String, gen: int) -> String:
++	return _fill(_pick(BEATEN.get(choice, BEATEN["slay"]), int(n["nid"]) + int(n["losses"])), n, {"gen": gen})
++
++static func inherited(n: Dictionary, gen: int, new_line: bool) -> String:
++	return _fill(_pick(INHERIT_NEW if new_line else INHERIT, int(n["nid"]) + gen), n, {"gen": gen})
++
++static func rivalry(n: Dictionary, o: Dictionary) -> String:
++	return "%s and %s both hunt your line, and each hates the name the other has made." % [n["name"], Nemesis.full_name(o)]
++
++static func rival_dead(w: Dictionary, l: Dictionary) -> String:
++	return "%s kills %s over the right to your blood. It inherits every grudge the dead one held." % [Nemesis.full_name(w), l["name"]]
++
++## The death card's line when a rival killed you.
++static func death_card(n: Dictionary) -> String:
++	if int(n["wins"]) >= 2: return "%s again. It knows your line now; it will come for your heir." % Nemesis.full_name(n)
++	return "%s will remember you, and it will come for your heir." % Nemesis.full_name(n)
+diff --git a/ascendant/core/nemesis_prose.gd.uid b/ascendant/core/nemesis_prose.gd.uid
+new file mode 100644
+index 0000000..c2d443e
+--- /dev/null
++++ b/ascendant/core/nemesis_prose.gd.uid
+@@ -0,0 +1 @@
++uid://bg8hx07rjjv0h
+diff --git a/ascendant/core/save_game.gd b/ascendant/core/save_game.gd
+index 0af317d..6a54ef2 100644
+--- a/ascendant/core/save_game.gd
++++ b/ascendant/core/save_game.gd
+@@ -13,7 +13,7 @@ static func write(slot: String, play: PlayScene) -> bool:
+ 			kin.append(_critter_dict(c))
+ 	var d := {"v": 1, "sim": play.sim.save_dict(), "kin": kin, "player_id": play.player.id if is_instance_valid(play.player) else -1,
+ 		"generation": play.generation, "bloodline": play.bloodline_id, "chronicle": play.chronicle, "season_t": play.season_t, "deaths": play.deaths, "ev_seen": play._ev_seen,
+-		"rep": play.rep, "journal": play.journal, "lineage_base": play.lineage_base, "breed_focus": play.breed_focus, "speed_idx": play.speed_idx, "acted": play.acted, "hints_done": play.hints_done, "run_seen": play.run_seen, "oracle_log": play.oracle_log, "play_seconds": play.play_seconds, "searched": play.searched, "known": play.known, "items": play.items.map(func(i): return i.to_dict()), "stamp": Time.get_datetime_string_from_system(), "year": play.year()}
++		"rep": play.rep, "journal": play.journal, "nemesis": play.nemesis.reg.to_dict() if play.nemesis else {}, "lineage_base": play.lineage_base, "breed_focus": play.breed_focus, "speed_idx": play.speed_idx, "acted": play.acted, "hints_done": play.hints_done, "run_seen": play.run_seen, "oracle_log": play.oracle_log, "play_seconds": play.play_seconds, "searched": play.searched, "known": play.known, "items": play.items.map(func(i): return i.to_dict()), "stamp": Time.get_datetime_string_from_system(), "year": play.year()}
+ 	var f := FileAccess.open(path(slot) + ".tmp", FileAccess.WRITE)
+ 	if f == null: return false
+ 	f.store_var(d, false)
+diff --git a/ascendant/game/critter.gd b/ascendant/game/critter.gd
+index bef3c81..e15c0cb 100644
+--- a/ascendant/game/critter.gd
++++ b/ascendant/game/critter.gd
+@@ -164,6 +164,7 @@ func take_hit(dmg: float, from, knock: Vector2) -> void:
+ 	if from is Critter and is_player == false and ph["toxin"] > 0.5 and rng.randf() < 0.5:
+ 		(from as Critter).stun = maxf((from as Critter).stun, 0.8 * ph["toxin"])
+ 	if hp <= 0.0 and is_player and world.has_meta("feel") and (world.get_meta("feel") as Feel).try_second_wind(self): return
++	if hp <= 0.0 and has_meta("nemesis") and world.has_meta("nemesis_layer") and (world.get_meta("nemesis_layer") as NemesisLayer).on_lethal(self, from): return
+ 	if hp <= 0.0: die(from)
+ 
+ func die(killer) -> void:
+diff --git a/ascendant/game/nemesis_hud.gd b/ascendant/game/nemesis_hud.gd
+new file mode 100644
+index 0000000..f08e668
+--- /dev/null
++++ b/ascendant/game/nemesis_hud.gd
+@@ -0,0 +1,102 @@
++class_name NemesisHud
++extends Control
++## The Nemesis HUD (phone first): the tensest rival's name plate with rank stars and a grudge-tension meter (top centre), a pulsing "IT IS HUNTING YOU"
++## warning, edge arrows to rivals off screen, the feud chronicle ticker, and the slay / maim / spare / recruit choice (48 px+ thumb buttons).
++var nl: NemesisLayer
++var _btns: Array = []           # [{rect, choice}] this frame's choice buttons
++const RED := Color(0.92, 0.2, 0.22)
++
++func _process(_dt: float) -> void:
++	queue_redraw()
++
++func _input(ev: InputEvent) -> void:
++	if nl == null or nl.pending < 0 or _btns.is_empty(): return
++	var pos := Vector2(-1, -1)
++	if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed: pos = (ev as InputEventScreenTouch).position
++	elif ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed: pos = (ev as InputEventMouseButton).position
++	if pos.x < 0.0: return
++	for b in _btns:
++		if (b["rect"] as Rect2).has_point(pos):
++			nl.choose(str(b["choice"])); get_viewport().set_input_as_handled(); return
++
++func _to_screen(wp: Vector2, vs: Vector2) -> Vector2:
++	var cam := nl.play.cam
++	return (wp - cam.get_screen_center_position()) * cam.zoom + vs * 0.5
++
++func _draw() -> void:
++	_btns.clear()
++	if nl == null or nl.play == null or nl.play.backdrop or not is_instance_valid(nl.play.cam): return
++	var vs := get_viewport_rect().size
++	var f := ThemeDB.fallback_font
++	var p := nl._player()
++	var t := nl.clock
++	# edge arrows for rivals whose body is off screen
++	if p:
++		for n in nl.reg.active():
++			var c := nl.body(int(n["nid"]))
++			if c == null: continue
++			var e := Markers.edge(c.position, nl.play.cam.get_screen_center_position(), nl.play.cam.zoom.x, vs, 52.0)
++			if e.is_empty(): continue
++			var ep: Vector2 = e["pos"]; var a: float = e["angle"]
++			var tip := ep + Vector2.RIGHT.rotated(a) * 20.0
++			draw_colored_polygon(PackedVector2Array([tip, ep + Vector2.RIGHT.rotated(a + 2.4) * 16.0, ep + Vector2.RIGHT.rotated(a - 2.4) * 16.0]), RED)
++			draw_circle(ep, 13.0, Color(0.1, 0.02, 0.03, 0.85)); draw_arc(ep, 13.0, 0.0, TAU, 24, RED, 2.5)
++			draw_string(f, ep + Vector2(-6, 6), "☠", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.85, 0.8))
++			var lbl := "%s %dm" % [n["name"], int(c.position.distance_to(p.position) / 10.0)]
++			var lp := ep + Vector2(-60, 32 if ep.y < vs.y * 0.5 else -22)
++			draw_string_outline(f, lp, lbl, HORIZONTAL_ALIGNMENT_CENTER, 120, 14, 4, Color(0, 0, 0, 0.85))
++			draw_string(f, lp, lbl, HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(1, 0.75, 0.7))
++	# the name plate of the tensest rival
++	var n0 := nl.focus_rival()
++	if not n0.is_empty():
++		var w := 380.0; var x := vs.x * 0.5 - w * 0.5; var y := 64.0
++		var c0 := nl.body(int(n0["nid"]))
++		var dist := c0.position.distance_to(p.position) if (c0 and p) else -1.0
++		var ten := Nemesis.tension(n0, dist)
++		draw_rect(Rect2(x, y, w, 62), Color(0.08, 0.02, 0.03, 0.78))
++		draw_rect(Rect2(x, y, w, 62), Color(RED, 0.9), false, 2.0)
++		draw_string(f, Vector2(x + 10, y + 22), Nemesis.full_name(n0).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, w - 90, 17, Color(1, 0.86, 0.8))
++		draw_string(f, Vector2(x + w - 80, y + 22), "★".repeat(int(n0["rank"])) + "☆".repeat(Nemesis.MAX_RANK - int(n0["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 72, 15, Color(1, 0.75, 0.3))
++		var sub := "%s · %s" % [n0["sp_name"], ", ".join((n0["behaviours"] as Array).map(func(b): return str(Nemesis.BEHAVIOUR_NAMES.get(b, b))))]
++		if not (n0["scars"] as Array).is_empty(): sub += " · " + str((n0["scars"] as Array)[-1])
++		draw_string(f, Vector2(x + 10, y + 40), sub, HORIZONTAL_ALIGNMENT_LEFT, w - 20, 12, Color(0.95, 0.8, 0.75, 0.9))
++		draw_string(f, Vector2(x + 10, y + 56), "GRUDGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 0.6, 0.55))
++		var bx := x + 70; var bw := w - 80
++		draw_rect(Rect2(bx, y + 47, bw, 9), Color(0.25, 0.06, 0.07))
++		draw_rect(Rect2(bx, y + 47, bw * ten, 9), Color(1.0, 0.25 + 0.5 * (1.0 - ten), 0.2))
++	# hunted warning
++	if nl.is_hunting_player():
++		var pulse := 0.55 + 0.45 * sin(t * 6.0)
++		var msg := "IT IS HUNTING YOU"
++		if not n0.is_empty() and nl.body(int(n0["nid"])) == null: msg = "%s IS COMING FOR YOUR LINE" % str(n0["name"]).to_upper()
++		var wy := 140.0
++		draw_rect(Rect2(vs.x * 0.5 - 220, wy, 440, 34), Color(0.5, 0.0, 0.02, 0.55 * pulse))
++		draw_string_outline(f, Vector2(vs.x * 0.5 - 220, wy + 25), msg, HORIZONTAL_ALIGNMENT_CENTER, 440, 22, 6, Color(0, 0, 0, 0.9))
++		draw_string(f, Vector2(vs.x * 0.5 - 220, wy + 25), msg, HORIZONTAL_ALIGNMENT_CENTER, 440, 22, Color(1.0, 0.3 + 0.3 * pulse, 0.25))
++		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.6, 0.0, 0.0, 0.06 * pulse))       # a faint red pulse at the screen edge
++	# the feud chronicle ticker
++	var ty := vs.y - 190.0
++	for i in nl.ticker.size():
++		var it: Dictionary = nl.ticker[nl.ticker.size() - 1 - i]
++		var al := clampf(float(it["t"]) / 1.5, 0.0, 1.0)
++		var s := "❧ " + str(it["text"])
++		draw_string_outline(f, Vector2(vs.x * 0.5 - 420, ty - i * 22.0), s, HORIZONTAL_ALIGNMENT_CENTER, 840, 15, 5, Color(0, 0, 0, 0.8 * al))
++		draw_string(f, Vector2(vs.x * 0.5 - 420, ty - i * 22.0), s, HORIZONTAL_ALIGNMENT_CENTER, 840, 15, Color(1.0, 0.88, 0.75, al))
++	# the choice over a beaten rival
++	if nl.pending >= 0:
++		var n := nl.reg.get_n(nl.pending)
++		if n.is_empty(): return
++		var ch := ["slay", "maim", "spare"]
++		if Nemesis.recruitable(n): ch.append("recruit")
++		var labels := {"slay": "Slay", "maim": "Maim", "spare": "Spare", "recruit": "Recruit"}
++		var bw2 := 150.0; var gap := 14.0; var tot := ch.size() * bw2 + (ch.size() - 1) * gap
++		var bx0 := vs.x * 0.5 - tot * 0.5; var by := vs.y * 0.5 + 40.0
++		draw_rect(Rect2(bx0 - 16, by - 50, tot + 32, 130), Color(0.06, 0.02, 0.02, 0.85))
++		draw_string(f, Vector2(bx0 - 16, by - 22), "%s lies beaten at your feet" % Nemesis.full_name(n), HORIZONTAL_ALIGNMENT_CENTER, tot + 32, 18, Color(1, 0.85, 0.8))
++		for i in ch.size():
++			var r := Rect2(bx0 + i * (bw2 + gap), by, bw2, 60)
++			_btns.append({"rect": r, "choice": ch[i]})
++			draw_rect(r, Color(0.45, 0.08, 0.08) if ch[i] == "slay" else Color(0.2, 0.15, 0.12))
++			draw_rect(r, Color(1, 0.7, 0.5), false, 2.0)
++			draw_string(f, Vector2(r.position.x, r.position.y + 38), str(labels[ch[i]]), HORIZONTAL_ALIGNMENT_CENTER, bw2, 20, Color(1, 0.95, 0.9))
++		draw_string(f, Vector2(bx0 - 16, by + 76), "it will be spared in %d s" % int(ceil(nl.pending_t)), HORIZONTAL_ALIGNMENT_CENTER, tot + 32, 12, Color(0.9, 0.8, 0.75, 0.8))
+diff --git a/ascendant/game/nemesis_hud.gd.uid b/ascendant/game/nemesis_hud.gd.uid
+new file mode 100644
+index 0000000..04a3ea1
+--- /dev/null
++++ b/ascendant/game/nemesis_hud.gd.uid
+@@ -0,0 +1 @@
++uid://7sfpbf14lmfb
+diff --git a/ascendant/game/nemesis_layer.gd b/ascendant/game/nemesis_layer.gd
+new file mode 100644
+index 0000000..06b2e43
+--- /dev/null
++++ b/ascendant/game/nemesis_layer.gd
+@@ -0,0 +1,325 @@
++class_name NemesisLayer
++extends Node2D
++## Binds core/nemesis.gd rivals to living Critters: promotes killers and maulers, steers them (hunt the heir, ambush at the nest, call kin, bluff, flee and
++## return), offers the spare / maim / slay / recruit choice when one is beaten, hands the prose to the journal, and draws the HUD (game/nemesis_layer.gd Hud).
++## Driven from PlayScene._process via step(dt) so headless bots that call ps._process work too. Additive: play.gd and critter.gd only call in.
++var play: PlayScene
++var reg := Nemesis.new()
++var bodies := {}                 # nid -> Critter (not saved: bodies are re-made from the species' living demes)
++var hud: NemesisHud
++var wound := {}                  # critter id -> damage dealt to the player this life
++var _prev_hp := -1.0
++var _poll_t := 0.0
++var _war_seen := 0
++var pending := -1                # nid of a beaten rival waiting for the player's choice
++var pending_t := 0.0
++var ticker: Array = []           # [{text, t}] recent feud lines for the on-screen chronicle ticker
++var nest := Vector2.ZERO         # where the current heir took up the line (ambushers wait here)
++var engaged_kin := {}            # nid -> true once it has called kin this encounter
++var bluffed := {}                # nid -> seconds of the current bluff, or -1 once done
++var clock := 0.0                 # seconds of play this layer has seen (for rates)
++
++static func attach(p: PlayScene, layer: CanvasLayer) -> NemesisLayer:
++	var n := NemesisLayer.new(); n.play = p; n.z_index = 30
++	p.world.add_child(n); p.world.set_meta("nemesis_layer", n)
++	n._war_seen = p.sim.events.size()          # wars of the prehistory are not the player's
++	n.hud = NemesisHud.new(); n.hud.nl = n; n.hud.set_anchors_preset(Control.PRESET_FULL_RECT); n.hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	layer.add_child(n.hud)
++	return n
++
++## Resume the feuds of a saved game: bodies are not saved, so every living rival comes back after its timer.
++func adopt(d: Dictionary) -> void:
++	if not d.has("rivals"): return
++	reg = Nemesis.from_dict(d); reg.lines.clear()
++	for n in reg.rivals:
++		n["critter_id"] = -1
++		if str(n["state"]) == "engaged": n["state"] = "lurking"
++		n["hunt_t"] = maxf(float(n["hunt_t"]), 30.0)
++	_war_seen = play.sim.events.size()
++
++func _player() -> Critter:
++	return play.player if is_instance_valid(play.player) and not play.player.is_queued_for_deletion() else null
++
++func body(nid: int) -> Critter:
++	var c = bodies.get(nid, null)
++	if c == null or not is_instance_valid(c) or (c as Critter).is_queued_for_deletion(): bodies.erase(nid); return null
++	return c
++
++func _info(c: Critter) -> Dictionary:
++	var civ_name := ""
++	if c.civ_id >= 0 and c.civ_id < play.sim.civs.size(): civ_name = str(play.sim.civs[c.civ_id]["name"])
++	var arch := str(play.sim.species[c.sp].get("arch", "")) if c.sp < play.sim.species.size() else ""
++	return {"critter_id": c.id, "sp": c.sp, "sp_name": c.sp_name, "arch": arch, "civ_id": c.civ_id, "civ_name": civ_name, "seed": c.id * 31 + c.sp * 7 + play.sim.seed_, "is_rook": arch == "rook", "home": c.position}
++
++func _bind(n: Dictionary, c: Critter) -> void:
++	bodies[int(n["nid"])] = c; n["critter_id"] = c.id
++	if c.has_meta("nemesis"): return
++	c.set_meta("nemesis", int(n["nid"]))
++	var m := Nemesis.body_mult(int(n["rank"]))
++	c.hp_max *= float(m["hp"]); c.hp = c.hp_max
++	c.ph["bite"] = float(c.ph["bite"]) * float(m["bite"]); c.ph["speed"] = float(c.ph["speed"]) * float(m["speed"])
++	c.given_name = str(n["name"])
++	c.age_s = maxf(c.age_s, c.life_s * 0.2); c.age_s = minf(c.age_s, c.life_s * 0.5)   # a rival is in its prime and does not die of age mid-feud
++	c.think_t = 1.0e9                     # the layer steers it (critter._think only acts)
++	engaged_kin.erase(int(n["nid"])); bluffed.erase(int(n["nid"]))
++
++func promote(c: Critter, cause: String) -> Dictionary:
++	if not reg.can_promote(c.id, cause): return {}
++	if Genome.aquatic_bp(c.bp) and cause != "killed": return {}
++	var n := reg.promote(_info(c), cause, play.sim.tick, play.bloodline_id)
++	_bind(n, c)
++	if cause != "killed": n["state"] = "lurking"; n["hunt_t"] = 70.0
++	_flush()
++	return n
++
++# ------------------------------------------------------------------ hooks called by play.gd / critter.gd
++func on_died(c: Critter, killer) -> void:
++	var p := play.player
++	if c == p and killer is Critter and is_instance_valid(killer) and (killer as Critter).sp != c.sp:
++		var k: Critter = killer
++		var n := reg.by_critter(k.id)
++		if n.is_empty(): n = promote(k, "killed")
++		if not n.is_empty():
++			reg.on_beat_player(n, c.display_name(), c.sp_name, play.generation, play.sim.tick, int(n["nid"]) + int(n["wins"]))
++			var b := body(int(n["nid"]))
++			bodies.erase(int(n["nid"]))     # it leaves the kill: its next body comes for the heir
++			n["hunt_t"] = 45.0
++			if b and b != p: b.remove_meta("nemesis"); b.think_t = 0.0
++			play.set_meta("nem_killer", int(n["nid"]))
++			_flush()
++		return
++	if c.has_meta("nemesis"):
++		var n2 := reg.get_n(int(c.get_meta("nemesis")))
++		bodies.erase(int(c.get_meta("nemesis")))
++		if n2.is_empty() or not (str(n2["state"]) in ["lurking", "hunting", "engaged", "fled", "maimed", "recruited"]): return
++		if killer is Critter and (killer as Critter).has_meta("nemesis"):
++			var w := reg.get_n(int((killer as Critter).get_meta("nemesis")))
++			if not w.is_empty() and w != n2: reg.on_rival_kills_rival(w, n2, play.sim.tick); _flush(); return
++		if killer == null: n2["hunt_t"] = 40.0     # old age or starvation of this body: the name lives on in its kin
++		_flush()
++
++## A hit would kill a rival. The player's blow leaves it broken at their feet and asks what to do; returns true when the death is held back.
++func on_lethal(c: Critter, from) -> bool:
++	var nid := int(c.get_meta("nemesis", -1))
++	var n := reg.get_n(nid)
++	if n.is_empty() or not (from is Critter and (from as Critter).is_player): return false
++	if str(n["state"]) == "recruited": return false
++	c.hp = maxf(1.0, c.hp_max * 0.05); c.stun = 99.0; c.state = "wander"; c.move_dir = Vector2.ZERO; c.aggro_to = null
++	pending = nid; pending_t = 12.0
++	n["state"] = "engaged"
++	return true
++
++## The player chose what to do with a beaten rival (HUD buttons, or a bot).
++func choose(choice: String) -> void:
++	var n := reg.get_n(pending)
++	pending = -1
++	if n.is_empty(): return
++	if choice == "recruit" and not Nemesis.recruitable(n): choice = "spare"
++	var c := body(int(n["nid"]))
++	reg.on_player_beats(n, choice, play.generation, play.sim.tick, int(n["nid"]) + int(n["losses"]))
++	if c:
++		c.stun = 0.0
++		match choice:
++			"slay": c.remove_meta("nemesis"); c.die(play.player)
++			"recruit": c.think_t = 1.0e9; c.stun = 0.0
++			_:
++				c.remove_meta("nemesis"); c.think_t = 0.0; c.state = "flee"; c.target = play.player; bodies.erase(int(n["nid"]))
++	if choice == "slay" and int(n["rank"]) >= 2 and int(n["sp"]) >= 0:
++		# its kin avenge it: a new rival of the same kind remembers who did this
++		var kin := {"critter_id": -1, "sp": n["sp"], "sp_name": n["sp_name"], "arch": n["arch"], "civ_id": n["civ_id"], "civ_name": n["civ_name"], "seed": int(n["nid"]) * 97 + play.sim.tick}
++		if reg.can_promote(-1, "avenge"):
++			var a := reg.promote(kin, "wounded", play.sim.tick, play.bloodline_id)
++			a["grudge"] = 0.7; a["hunt_t"] = 60.0; a["title"] = "Avenger of %s" % n["name"]
++			reg.say(play.sim.tick, "%s's kin will not let it lie. %s comes to avenge it." % [n["name"], a["name"]])
++	if play.sfx: play.sfx.play_stinger("era", 0.5)
++	_flush()
++
++func on_player_died(killer) -> void:
++	if not play.has_meta("nem_killer"): return
++	var n := reg.get_n(int(play.get_meta("nem_killer"))); play.remove_meta("nem_killer")
++	if n.is_empty() or play.death_card.is_empty(): return
++	play.death_card["epitaph"] = NemesisProse.death_card(n)
++	play.death_card["nemesis"] = int(n["nid"])
++
++func on_heir(new_line: bool) -> void:
++	var p := _player()
++	if p: nest = p.position
++	wound.clear(); _prev_hp = -1.0
++	var hunters := reg.on_heir(play.bloodline_id, play.generation, play.sim.tick, new_line)
++	for n in hunters: bodies.erase(int(n["nid"]))
++	_flush()
++
++# ------------------------------------------------------------------ per frame
++func step(dt: float) -> void:
++	clock += dt
++	var p := _player()
++	for t in ticker: t["t"] = float(t["t"]) - dt
++	ticker = ticker.filter(func(t): return float(t["t"]) > 0.0)
++	if pending >= 0:
++		pending_t -= dt
++		if pending_t <= 0.0: choose("spare")
++	if p == null: queue_redraw(); return
++	_track_wounds(p)
++	_poll_t -= dt
++	if _poll_t <= 0.0: _poll_t = 2.0; _poll_peoples()
++	for n in reg.active():
++		var nid := int(n["nid"])
++		var c := body(nid)
++		if c == null:
++			n["hunt_t"] = float(n["hunt_t"]) - dt
++			if float(n["hunt_t"]) <= 0.0 and play.critters.size() < 110: c = _spawn_body(n, p)
++			if c == null: continue
++		_steer(n, c, p, dt)
++	for n in reg.rivals:
++		if str(n["state"]) == "recruited":
++			var c2 := body(int(n["nid"]))
++			if c2:
++				c2.state = "wander"; c2.wander_to = p.position + Vector2(60, 40); c2.target = null
++				if c2.position.distance_to(p.position) > 1400.0: c2.position = p.position + Vector2(90, 0)
++	_flush()
++	queue_redraw()
++
++func _track_wounds(p: Critter) -> void:
++	if _prev_hp < 0.0: _prev_hp = p.hp
++	if p.hp < _prev_hp and p.aggro_to and is_instance_valid(p.aggro_to) and p.aggro_to.sp != p.sp:
++		var k: Critter = p.aggro_to
++		wound[k.id] = float(wound.get(k.id, 0.0)) + (_prev_hp - p.hp)
++	_prev_hp = p.hp
++	for kid in wound.keys():
++		if float(wound[kid]) < p.hp_max * Nemesis.WOUND_PROMOTE: continue
++		var k2: Critter = null
++		for c in play.critters: if is_instance_valid(c) and c.id == kid: k2 = c; break
++		if k2 == null: wound.erase(kid); continue
++		if k2.position.distance_to(p.position) > 420.0 and p.hp > 0.0:      # you got away: it remembers
++			wound.erase(kid)
++			if k2.carniv >= 0.35 or k2.civ_id >= 0: promote(k2, "wounded")
++
++## A people the line wronged (standing -2) or that won a battle against the player's people sends a champion.
++func _poll_peoples() -> void:
++	var p := _player()
++	for cid in play.rep.keys():
++		if float(play.rep[cid]) > -2.0: continue
++		var has := false
++		for n in reg.rivals: if int(n["civ_id"]) == int(cid) and str(n["state"]) != "dead": has = true
++		if has: continue
++		var best: Critter = null; var bd := 1.0e9
++		for c in play.critters:
++			if is_instance_valid(c) and c.civ_id == int(cid) and c != p and not c.has_meta("nemesis"):
++				var d: float = c.position.distance_to(p.position)
++				if d < bd: bd = d; best = c
++		if best: promote(best, "provoked")
++	while _war_seen < play.sim.events.size():
++		var e: Dictionary = play.sim.events[_war_seen]; _war_seen += 1
++		if str(e.get("type", "")) != "war": continue
++		var mc := Doctrine.players_civ(play.sim, play.player_sp) if play.player_sp >= 0 else {}
++		if mc.is_empty() or not (str(mc["name"]) in str(e["text"])) or int(e.get("sp", -1)) == play.player_sp: continue
++		for c in play.critters:
++			if is_instance_valid(c) and int(c.sp) == int(e.get("sp", -2)) and c.civ_id >= 0 and not c.has_meta("nemesis"):
++				var n := promote(c, "war")
++				if not n.is_empty(): n["state"] = "hunting"; n["hunt_t"] = 30.0; bodies.erase(int(n["nid"])); c.remove_meta("nemesis"); c.think_t = 0.0
++				break
++
++func _spawn_body(n: Dictionary, p: Critter) -> Critter:
++	var sp := int(n["sp"])
++	if sp < 0 or sp >= play.sim.species.size(): n["state"] = "forgotten"; return null
++	var best: Dictionary = {}; var bn := 0.0; var pr := play.world.region_of(p.position)
++	for r in EcoSim.RW * EcoSim.RH:
++		for d in play.sim.pops[r]:
++			if int(d["sp"]) == sp and float(d["n"]) > 0.5:
++				var score: float = float(d["n"]) / (1.0 + absf(float(r % EcoSim.RW - pr % EcoSim.RW)) + absf(float(r / EcoSim.RW - pr / EcoSim.RW)))
++				if score > bn: bn = score; best = d
++	if best.is_empty():
++		n["state"] = "dead"; reg.say(play.sim.tick, "%s's kind is gone from the world, and the feud dies with it." % Nemesis.full_name(n)); return null
++	var bp: int = play.sim.species[sp]["bp"]
++	var ambush: bool = "ambush" in (n["behaviours"] as Array) and nest != Vector2.ZERO and str(n["state"]) != "hunting"
++	var at: Vector2 = nest if ambush else p.position + Vector2.RIGHT.rotated(play.rng.randf() * TAU) * 560.0
++	var c := play._make_critter((best["g"] as PackedFloat32Array).duplicate(), bp, sp, at, 0.35)
++	if not ambush: c.position = play.world.random_land_near(at, 60.0, play.rng, Genome.aquatic_bp(bp))
++	c.civ_id = int(n["civ_id"])
++	_bind(n, c)
++	if str(n["state"]) in ["fled", "maimed"]: n["state"] = "lurking"
++	n["hunt_t"] = 0.0
++	reg.say(play.sim.tick, ("%s is waiting at your nest." if ambush else "%s has your scent. It is coming.") % Nemesis.full_name(n))
++	return c
++
++func _steer(n: Dictionary, c: Critter, p: Critter, dt: float) -> void:
++	var nid := int(n["nid"])
++	c.think_t = 1.0e9
++	if pending == nid: c.stun = maxf(c.stun, 1.0); c.move_dir = Vector2.ZERO; return
++	var d := c.position.distance_to(p.position)
++	var beh: Array = n["behaviours"]
++	# rivals that meet fight each other
++	for rid in n["rivals"]:
++		var o := body(int(rid))
++		if o and o.position.distance_to(c.position) < 220.0 and d > 300.0:
++			c.state = "hunt"; c.target = o; c.aggro_to = o; return
++	if "flees_returns" in beh and c.hp < c.hp_max * 0.35 and str(n["state"]) != "fled":
++		n["state"] = "fled"
++	if str(n["state"]) == "fled":
++		c.state = "flee"; c.target = p
++		if d > 700.0:
++			reg.on_player_beats(n, "fled", play.generation, play.sim.tick, nid)
++			bodies.erase(nid); c.remove_meta("nemesis"); c.queue_free()
++		return
++	if "ambush" in beh and nest != Vector2.ZERO and c.position.distance_to(nest) < 200.0 and d > 300.0 and str(n["state"]) != "hunting":
++		c.state = "wander"; c.wander_to = c.position; c.move_dir = Vector2.ZERO; return     # waits in the grass by the nest
++	if "bluff" in beh and d < 160.0 and float(bluffed.get(nid, 0.0)) >= 0.0:
++		var bt: float = float(bluffed.get(nid, 0.0)) + dt
++		bluffed[nid] = bt if bt < 1.4 else -1.0
++		if bt <= dt * 1.5: play.world.fx_text(c.position, "%s rears up!" % n["name"], Color(1.0, 0.4, 0.3))
++		c.state = "wander"; c.move_dir = (c.position - p.position).normalized() * 0.3; c.heading = (p.position - c.position).angle(); return
++	if "calls_kin" in beh and d < 320.0 and not engaged_kin.has(nid):
++		engaged_kin[nid] = true
++		for i in 2:
++			var k := play._make_critter(c.genome.duplicate(), c.bp, c.sp, c.position, 0.5)
++			k.aggro_to = p; k.state = "hunt"; k.target = p
++		play.world.fx_text(c.position, "%s calls its kin!" % n["name"], Color(1.0, 0.55, 0.3))
++		reg.say(play.sim.tick, "%s howls, and its kin answer." % Nemesis.full_name(n))
++	if d < 900.0 or str(n["state"]) == "hunting":
++		n["state"] = "hunting" if d >= 340.0 else "engaged"
++		c.state = "hunt"; c.target = p; c.aggro_to = p
++	else:
++		c.state = "wander"
++		if c.position.distance_to(c.wander_to) < 30.0: c.wander_to = play.world.random_land_near(p.position, 500.0, play.rng, Genome.aquatic_bp(c.bp))
++
++func _flush() -> void:
++	for l in reg.lines:
++		play.journal.append({"tick": int(l["tick"]), "text": str(l["text"]), "scope": "life"})
++		play.chronicle.append(str(l["text"]))
++		ticker.append({"text": str(l["text"]), "t": 7.0})
++	if ticker.size() > 3: ticker = ticker.slice(ticker.size() - 3)
++	reg.lines.clear()
++
++## The rival to show on the HUD: the tensest living one. {} when none.
++func focus_rival() -> Dictionary:
++	var p := _player(); var best: Dictionary = {}; var bt := -1.0
++	for n in reg.active():
++		var c := body(int(n["nid"]))
++		var t := Nemesis.tension(n, c.position.distance_to(p.position) if (c and p) else -1.0)
++		if t > bt: bt = t; best = n
++	return best
++
++func is_hunting_player() -> bool:
++	var p := _player()
++	if p == null: return false
++	for n in reg.active():
++		var c := body(int(n["nid"]))
++		if str(n["state"]) in ["hunting", "engaged"] and (c == null or c.position.distance_to(p.position) < 1100.0): return true
++	return false
++
++func _draw() -> void:
++	# a dark red ring and a name tag over every living rival body (world space)
++	var f := ThemeDB.fallback_font
++	for nid in bodies.keys():
++		var c := body(int(nid))
++		if c == null: continue
++		var n := reg.get_n(int(nid))
++		if n.is_empty(): continue
++		var col := Color(0.55, 0.95, 0.6) if str(n["state"]) == "recruited" else Color(0.9, 0.15, 0.2)
++		var r := c.radius() + 14.0
++		var pulse := 0.5 + 0.5 * sin(clock * 5.0)
++		draw_arc(c.position, r, 0.0, TAU, 40, Color(col, 0.55 + 0.35 * pulse), 3.0)
++		draw_arc(c.position, r + 6.0, 0.0, TAU, 40, Color(col, 0.25), 2.0)
++		var s := "%s  %s" % [n["name"], "★".repeat(int(n["rank"]))]
++		draw_string_outline(f, c.position + Vector2(-80, -r - 12.0), s, HORIZONTAL_ALIGNMENT_CENTER, 160, 15, 5, Color(0, 0, 0, 0.8))
++		draw_string(f, c.position + Vector2(-80, -r - 12.0), s, HORIZONTAL_ALIGNMENT_CENTER, 160, 15, col.lightened(0.3))
+diff --git a/ascendant/game/nemesis_layer.gd.uid b/ascendant/game/nemesis_layer.gd.uid
+new file mode 100644
+index 0000000..22cad6a
+--- /dev/null
++++ b/ascendant/game/nemesis_layer.gd.uid
+@@ -0,0 +1 @@
++uid://b8b8shwjrre2n
+diff --git a/ascendant/game/play.gd b/ascendant/game/play.gd
+index 3da88f6..af95e04 100644
+--- a/ascendant/game/play.gd
++++ b/ascendant/game/play.gd
+@@ -98,6 +98,7 @@ var diplo_msg := ""
+ var diplo_page := 0          # phones: 0 = the peoples you have met, 1 = what you can do about the chosen one (one contact: always page 1)
+ var diplo_arm := -1          # phones: the action tapped once (a second tap, or OK, does it); -1 = none
+ var show_people := false       # P: the people panel (doctrines, wonders and the wonder race)
++var nemesis: NemesisLayer = null   # named rivals that remember the line (game/nemesis_layer.gd)
+ var player_sp := -1            # species the player has been playing (survives the player's death between heirs)
+ 
+ func start_new(seed_: int, arch_id: String, history_ticks: int = 120) -> void:
+@@ -135,6 +136,7 @@ func start_from_sim(s: EcoSim, arch_id: String, backdrop_mode: bool = false) ->
+ 	_init_aaa(layer)
+ 	if Touch.active:
+ 		var tc := TouchControls.new(); tc.play = self; layer.add_child(tc); touch = tc
++	if not backdrop: nemesis = NemesisLayer.attach(self, layer)
+ 	if backdrop:
+ 		observer = true
+ 		focus = world.region_center(sim.idx(EcoSim.RW / 2, EcoSim.RH / 2))
+@@ -199,6 +201,7 @@ func _make_critter(g: PackedFloat32Array, bp: int, sp: int, pos: Vector2, age_fr
+ 	return c
+ 
+ func _on_died(c: Critter, killer) -> void:
++	if nemesis: nemesis.on_died(c, killer)
+ 	critters.erase(c)
+ 	deaths += 1
+ 	var r := world.region_of(c.position)
+@@ -235,6 +238,7 @@ func _player_died(killer) -> void:
+ 		rows.append({"critter": h, "name": h.display_name(), "mature": h.maturity(), "note": ("%s %s%d%%" % [best_d["name"], "+" if best_d["delta"] >= 0.0 else "−", int(absf(best_d["delta"]) * 100.0)]) if not best_d.is_empty() and absf(best_d["delta"]) >= 0.01 else "much like you"})
+ 	death_card = {"line": FlavorText.death_sentence(killer == null, (killer as Critter).sp_name if killer is Critter else "", generation) if (killer == null or killer is Critter) else "", "epitaph": Epitaphs.line(str(sim.species[player.sp]["arch"])), "how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "summary": stats.summary_lines() if feel != null else [], "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
+ 	_stinger("defeat", 0.7) if sfx else null
++	if nemesis: nemesis.on_player_died(killer)
+ 
+ func resolve_death(idx: int) -> void:
+ 	if death_card.is_empty(): return
+@@ -251,6 +255,7 @@ func resolve_death(idx: int) -> void:
+ 	_become(best)
+ 	chronicle.append("Your heir takes up the line (gen %d)." % generation)
+ 	journal.append({"tick": sim.tick, "text": Journal.life("heir", generation), "scope": "life"})
++	if nemesis: nemesis.on_heir(false)
+ 
+ func _begin_new_line(card: Dictionary) -> void:
+ 	# bloodline ended: a new one begins in the SAME species whenever possible, so the player stays one of their own people (and keeps its objectives)
+@@ -271,6 +276,7 @@ func _begin_new_line(card: Dictionary) -> void:
+ 	chronicle.append("Your line is extinct. A new bloodline begins%s..." % ("" if pick != null and pick.sp == psp else " as another animal"))
+ 	if pick: _become(pick, true)
+ 	else: observer = true
++	if nemesis and pick: nemesis.on_heir(true)
+ 
+ func _become(c: Critter, new_line: bool = false) -> void:
+ 	var old := player
+@@ -336,6 +342,7 @@ func _process(dt: float) -> void:
+ 		Critter.view_rect = Rect2(cam.position - vs * 0.5 - Vector2(260, 260), vs + Vector2(520, 520))
+ 	critters = critters.filter(func(c): return is_instance_valid(c))
+ 	world.set_meta("critters", critters)
++	if nemesis: nemesis.step(dt)
+ 	spawn_t -= dt
+ 	if spawn_t <= 0.0:
+ 		spawn_t = 0.6
+@@ -889,6 +896,8 @@ func load_game(d: Dictionary) -> void:
+ 	_init_aaa(layer)
+ 	if Touch.active:
+ 		var tc2 := TouchControls.new(); tc2.play = self; layer.add_child(tc2); touch = tc2
++	nemesis = NemesisLayer.attach(self, layer)
++	nemesis.adopt(d.get("nemesis", {}))
+ 	generation = d["generation"]; bloodline_id = d["bloodline"]; chronicle = d["chronicle"]; season_t = d["season_t"]; deaths = d["deaths"]; _ev_seen = d["ev_seen"]
+ 	rep = d.get("rep", {}); searched = d.get("searched", {}); known = d.get("known", {})
+ 	# everything the player has built up besides the world: the story, the bloodline's founder genome and breeding focus, tutorial progress, announced run events, speed
+diff --git a/ascendant/tests/test_nemesis.gd b/ascendant/tests/test_nemesis.gd
+new file mode 100644
+index 0000000..1d4502c
+--- /dev/null
++++ b/ascendant/tests/test_nemesis.gd
+@@ -0,0 +1,110 @@
++extends "res://tests/test_case.gd"
++## The Nemesis rules (core/nemesis.gd, core/nemesis_prose.gd): promotion, rank, memory, titles, choices, inheritance across heirs, save shape.
++
++func _info(id: int, civ: int = -1) -> Dictionary:
++	return {"critter_id": id, "sp": 3, "sp_name": "stoat", "arch": "stoat", "civ_id": civ, "civ_name": "Ket clans" if civ >= 0 else "", "seed": id * 31}
++
++func test_promotion_and_names() -> void:
++	var m := Nemesis.new()
++	check(m.can_promote(10, "killed"), "a killer can always be promoted")
++	var n := m.promote(_info(10), "killed", 5, 0)
++	check(str(n["name"]) != "" and str(n["title"]) != "", "it has a name and a title (%s)" % Nemesis.full_name(n))
++	check(int(n["rank"]) == 1 and str(n["kind"]) == "apex", "a new rival is rank 1 apex")
++	check(not m.can_promote(10, "wounded"), "the same animal is never promoted twice")
++	check(m.by_critter(10) == n, "found by its body's id")
++	check(m.lines.size() >= 1 and str(m.lines[0]["text"]).contains(str(n["name"])), "the chronicle tells its birth: " + str(m.lines[0]["text"]))
++	var ch := m.promote(_info(11, 2), "provoked", 6, 0)
++	check(str(ch["kind"]) == "champion" and str(ch["title"]).contains("Ket clans"), "a people's member becomes a champion: " + Nemesis.full_name(ch))
++	check((n["rivals"] as Array).has(int(ch["nid"])) and (ch["rivals"] as Array).has(int(n["nid"])), "rivals of the same line know each other")
++	check(Nemesis.make_name(7) == Nemesis.make_name(7), "names are deterministic")
++
++func test_cap_on_active_rivals() -> void:
++	var m := Nemesis.new()
++	for i in Nemesis.MAX_ACTIVE: m.promote(_info(100 + i), "wounded", 1, 0)
++	check(m.active().size() == Nemesis.MAX_ACTIVE, "filled to the cap")
++	check(not m.can_promote(200, "wounded"), "no more maulers once full")
++	check(m.can_promote(200, "killed"), "but a killer is always remembered")
++	m.promote(_info(200), "killed", 2, 0)
++	check(m.active().size() == Nemesis.MAX_ACTIVE, "the weakest is forgotten to make room (%d active)" % m.active().size())
++
++func test_beating_the_player_ranks_up_titles_and_learns() -> void:
++	var m := Nemesis.new()
++	var n := m.promote(_info(1), "killed", 1, 0)
++	m.on_beat_player(n, "Vira", "hare", 1, 10, 0)
++	check(int(n["rank"]) == 2 and int(n["wins"]) == 1, "rank 2 after the first kill")
++	check(str(n["title"]) == "the Hare-Breaker", "title from the victim's kind: " + str(n["title"]))
++	check((n["behaviours"] as Array).size() == 2, "it learned a new behaviour: %s" % str(n["behaviours"]))
++	check(float(n["grudge"]) > 0.35, "the grudge grows")
++	m.on_beat_player(n, "Tomo", "hare", 2, 20, 1)
++	check(str(n["title"]).begins_with("Bane of the Line of Vira"), "two kills: bane of the line (%s)" % n["title"])
++	m.on_beat_player(n, "Sel", "hare", 3, 30, 2)
++	check(str(n["title"]) == "Who Took 3 Generations", "three generations: " + str(n["title"]))
++	for i in 5: m.on_beat_player(n, "X", "hare", 4 + i, 40, i)
++	check(int(n["rank"]) == Nemesis.MAX_RANK, "rank is capped")
++	check((n["behaviours"] as Array).size() == Nemesis.BEHAVIOURS.size(), "all behaviours learned, none twice")
++	check((n["victims"] as Array).size() == 8, "it remembers every victim")
++
++func test_choices() -> void:
++	var m := Nemesis.new()
++	var a := m.promote(_info(1), "killed", 1, 0)
++	m.on_player_beats(a, "slay", 1, 5)
++	check(str(a["state"]) == "dead" and m.active().is_empty(), "slain rivals leave the feud")
++	var b := m.promote(_info(2), "killed", 1, 0)
++	m.on_player_beats(b, "maim", 1, 5, 0)
++	check(str(b["state"]) == "maimed" and (b["scars"] as Array).size() == 1 and str(b["title"]) == "the Scarred", "maimed: a scar and a title (%s)" % b["title"])
++	check(m.active().has(b), "a maimed rival is still in the feud")
++	var c := m.promote(_info(3), "killed", 1, 0)
++	m.on_player_beats(c, "fled", 1, 5, 1); m.on_player_beats(c, "fled", 1, 6, 2)
++	check(int(c["escapes"]) == 2 and str(c["title"]) == "the Unkillable" and int(c["rank"]) == 3, "fled twice: returns stronger (%s rank %d)" % [c["title"], c["rank"]])
++	var d := m.promote(_info(4, 1), "provoked", 1, 0)
++	check(Nemesis.recruitable(d) == false or float(d["grudge"]) <= 0.6, "champion recruitable only when the grudge is low")
++	m.on_player_beats(d, "spare", 1, 5)
++	check(float(d["grudge"]) < 0.35, "sparing cools the grudge")
++	check(Nemesis.recruitable(d), "a spared champion can be recruited")
++	m.on_player_beats(d, "recruit", 1, 6)
++	check(str(d["state"]) == "recruited" and not m.active().has(d), "recruited: no longer hostile")
++	check(not Nemesis.recruitable(a), "an apex beast is never recruited")
++
++func test_inheritance_across_heirs_and_lines() -> void:
++	var m := Nemesis.new()
++	var n := m.promote(_info(1), "killed", 1, 7)
++	m.on_beat_player(n, "Vira", "hare", 1, 10)
++	var hunters := m.on_heir(7, 2, 11)
++	check(hunters.has(n) and str(n["state"]) == "hunting", "the killer hunts the heir")
++	check(float(n["hunt_t"]) > 0.0 and float(n["hunt_t"]) < 45.0, "it arrives sooner the higher its rank (%.0f s)" % float(n["hunt_t"]))
++	var other := m.promote(_info(2), "wounded", 12, 99)
++	check(not m.on_heir(7, 3, 13).has(other), "a feud with another line does not follow this heir")
++	var g0 := float(n["grudge"])
++	m.on_heir(8, 1, 20, true)
++	check(int(n["feud_line"]) == 8 and absf(float(n["grudge"]) - g0 * 0.5) < 0.001, "a new line inherits the blood feud at half grudge")
++	var said := ""
++	for l in m.lines: said += str(l["text"]) + "\n"
++	check(said.contains("generation 2") or said.contains("Generation 2"), "the chronicle tells the inherited feud")
++
++func test_rival_kills_rival_and_tension() -> void:
++	var m := Nemesis.new()
++	var a := m.promote(_info(1), "killed", 1, 0); var b := m.promote(_info(2), "killed", 1, 0)
++	m.on_beat_player(b, "Vira", "hare", 1, 2)
++	m.on_rival_kills_rival(a, b, 3)
++	check(str(b["state"]) == "dead" and int(a["rank"]) == 2 and (a["victims"] as Array).size() == 1, "the winner takes the loser's fame and victims")
++	check(Nemesis.tension(a, 50.0) > Nemesis.tension(a, 2000.0), "closer is tenser")
++	a["state"] = "hunting"
++	check(Nemesis.tension(a, 2000.0) > 0.25, "a hunting rival keeps the meter up even far away")
++
++func test_save_round_trip() -> void:
++	var m := Nemesis.new()
++	var n := m.promote(_info(1), "killed", 1, 0); m.on_beat_player(n, "Vira", "hare", 1, 2)
++	var back := Nemesis.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
++	check(back.rivals.size() == 1 and str(back.rivals[0]["title"]) == str(n["title"]) and back.next_nid == m.next_nid, "rivals survive a save")
++
++func test_prose_never_leaves_placeholders() -> void:
++	var m := Nemesis.new()
++	for cause in ["killed", "wounded", "provoked", "war"]:
++		for i in 3:
++			var n := m.promote(_info(500 + i * 10 + cause.length(), 1 if cause in ["provoked", "war"] else -1), cause, 1, 0)
++			m.on_beat_player(n, "Vira", "hare", 1, 2, i)
++			for ch in ["maim", "spare", "fled", "slay"]: m.on_player_beats(n, ch, 2, 3, i)
++			m.on_heir(0, 2, 4)
++	var bad := 0
++	for l in m.lines: if "{" in str(l["text"]): bad += 1; print("  placeholder: ", l["text"])
++	check(bad == 0 and m.lines.size() > 40, "%d lines, none with a placeholder left" % m.lines.size())
+diff --git a/ascendant/tools/nemesis_bot.gd b/ascendant/tools/nemesis_bot.gd
+new file mode 100644
+index 0000000..be4ec76
+--- /dev/null
++++ b/ascendant/tools/nemesis_bot.gd
+@@ -0,0 +1,197 @@
++extends SceneTree
++## Nemesis prototype bot (game/nemesis_layer.gd). Two modes:
++##  story (default): the real game scene; a predator mauls and kills the player -> it becomes a named nemesis, ranks up, the death card names it, the heir is
++##    chosen, the nemesis comes for the heir and hunts it; the heir beats it, the choice appears, "maim"; the journal tells the feud. Asserts each step (prints PASS/FAIL).
++##    With a display it writes PREFIX_1_death.png, _2_hunted.png, _3_choice.png, _4_journal.png.
++##    xvfb-run -a -s "-screen 0 2560x1200x24" $GODOT --path . --rendering-driver opengl3 --resolution 2160x1080 -s tools/nemesis_bot.gd -- --touch /tmp/nemesis/shot
++##    $GODOT --headless --path . -s tools/nemesis_bot.gd -- story
++##  rate: headless playtest-style bot lives (no scripting of the nemesis), counts how many nemeses arise per 10 minutes, of which species and why.
++##    $GODOT --headless --path . -s tools/nemesis_bot.gd -- rate seeds=1,2,3,4,5 secs=600 species=vole
++var fails := 0
++var pre := "/tmp/nemesis/shot"
++
++func ok(c: bool, msg: String) -> void:
++	print(("PASS " if c else "FAIL ") + msg)
++	if not c: fails += 1
++
++func wait_s(s: float) -> void:
++	var t0 := Time.get_ticks_msec()
++	while Time.get_ticks_msec() - t0 < s * 1000.0: await process_frame
++
++func snap(name: String) -> void:
++	if DisplayServer.get_name() == "headless": return
++	var img := root.get_viewport().get_texture().get_image()
++	if img: img.save_png("%s_%s.png" % [pre, name]); print("wrote %s_%s.png" % [pre, name])
++
++func _initialize() -> void:
++	var args := {"mode": "story", "seeds": "1,2,3,4,5", "secs": "600", "species": "vole", "seed": "7"}
++	for a in OS.get_cmdline_user_args():
++		if a in ["story", "rate"]: args["mode"] = a
++		elif "=" in a: var kv := a.split("="); args[kv[0]] = kv[1]
++		elif not a.begins_with("--"): pre = a
++	if args["mode"] == "rate": _rate(args); quit(); return
++	await _story(int(args["seed"]), str(args["species"]))
++	print("nemesis_bot story: %s (%d failures)" % ["OK" if fails == 0 else "FAILED", fails])
++	quit(1 if fails > 0 else 0)
++
++func _predator_for(ps: PlayScene, p: Critter) -> Critter:
++	var best: Critter = null
++	for c in ps.critters:
++		if is_instance_valid(c) and c != p and c.sp != p.sp and c.carniv >= 0.5 and c.civ_id < 0 and not Genome.aquatic_bp(c.bp):
++			if best == null or c.mass > best.mass: best = c
++	if best: return best
++	# none near: bring one of the world's hunters here (any carnivorous land deme)
++	for r in EcoSim.RW * EcoSim.RH:
++		for d in ps.sim.pops[r]:
++			var bp: int = ps.sim.species[d["sp"]]["bp"]
++			if Genome.aquatic_bp(bp) or int(d["sp"]) == p.sp: continue
++			var c := ps._make_critter((d["g"] as PackedFloat32Array).duplicate(), bp, int(d["sp"]), p.position, 0.5)
++			if c.carniv >= 0.5: return c
++			c.died.disconnect(ps._on_died); ps.critters.erase(c); c.queue_free()
++	return null
++
++func _story(seed_: int, arch: String) -> void:
++	DirAccess.make_dir_recursive_absolute(pre.get_base_dir())
++	var main: Node = load("res://main.tscn").instantiate()
++	root.add_child(main)
++	await wait_s(4.0)
++	main._on_start_new(seed_, arch, 40, "origins")
++	var t0 := Time.get_ticks_msec()
++	while main.title != null and Time.get_ticks_msec() - t0 < 60000: await process_frame
++	await wait_s(1.5)
++	var ps: PlayScene = main.play
++	ok(ps != null and ps.nemesis != null, "the play scene has a nemesis layer")
++	var p := ps.player
++	print("player: %s (%s) touch=%s" % [p.display_name(), p.sp_name, str(Touch.active)])
++	# an heir in the den
++	var heir := ps._make_critter(p.genome.duplicate(), p.bp, p.sp, p.position + Vector2(-40, 30), 0.3)
++	heir.bloodline = ps.bloodline_id; heir.position = p.position + Vector2(-40, 30)
++	var pred := _predator_for(ps, p)
++	ok(pred != null, "found a predator (%s)" % (pred.sp_name if pred else "none"))
++	if pred == null: return
++	pred.position = p.position + Vector2(70, 0)
++	# 1) it mauls the player, the player gets away: it is remembered
++	p.take_hit(p.hp_max * 0.5 / maxf(1.0 - 0.6 * float(p.ph["armor"]), 0.1) / Difficulty.damage_taken(), pred, Vector2.ZERO)
++	pred.position = p.position + Vector2(800, 0); pred.think_t = 99.0; pred.state = "wander"
++	await wait_s(0.5)
++	var reg := ps.nemesis.reg
++	ok(reg.created == 1 and not reg.by_critter(pred.id).is_empty(), "a predator that mauled you and lost you is promoted (%d rivals)" % reg.created)
++	var n := reg.by_critter(pred.id)
++	if n.is_empty(): return
++	print("nemesis: ", Nemesis.full_name(n), " rank ", n["rank"])
++	# 2) it comes back and kills the player
++	pred.position = p.position + Vector2(60, 0)
++	var name_before := Nemesis.full_name(n)
++	p.hp = 0.5; p.take_hit(999.0, pred, Vector2.ZERO)
++	await wait_s(0.6)
++	ok(int(n["wins"]) == 1 and int(n["rank"]) == 2, "it beat the player: rank %d, wins %d" % [n["rank"], n["wins"]])
++	ok(Nemesis.full_name(n) != name_before, "it earned a title: %s -> %s" % [name_before, Nemesis.full_name(n)])
++	ok((n["behaviours"] as Array).size() == 2, "it learned a behaviour: %s" % str(n["behaviours"]))
++	ok(str(ps.death_card.get("epitaph", "")).contains(str(n["name"])), "the death card names it: " + str(ps.death_card.get("epitaph", "")))
++	await wait_s(1.0)
++	snap("1_death")
++	# 3) the heir takes up the line; the nemesis comes for it
++	var gen0 := ps.generation
++	ps.resolve_death(0)
++	await wait_s(0.3)
++	ok(ps.player == heir and ps.generation == gen0 + 1, "the heir is chosen (gen %d)" % ps.generation)
++	ok(str(n["state"]) == "hunting" and float(n["hunt_t"]) > 0.0, "the nemesis sets out to hunt the heir (arrives in %.0f s)" % float(n["hunt_t"]))
++	print("  (bot shortens the %.0f s wait to 1 s)" % float(n["hunt_t"]))
++	n["hunt_t"] = 1.0
++	await wait_s(2.0)
++	var body := ps.nemesis.body(int(n["nid"]))
++	ok(body != null, "a body of %s appears near the heir" % n["name"])
++	if body == null: return
++	ok(body.target == heir and body.state == "hunt", "it hunts the heir (state %s, target is heir: %s)" % [body.state, str(body.target == heir)])
++	ok(ps.nemesis.is_hunting_player(), "the HUD says it is hunting you")
++	var d0 := body.position.distance_to(heir.position)
++	ps.player.move_dir = Vector2.ZERO
++	# keep the heir alive and still while the camera frames the approach
++	var t1 := Time.get_ticks_msec()
++	while body.position.distance_to(heir.position) > 260.0 and Time.get_ticks_msec() - t1 < 8000:
++		heir.hp = heir.hp_max; await process_frame
++	var d1 := body.position.distance_to(heir.position)
++	ok(d1 < d0, "it closes in on the heir (%.0f -> %.0f px)" % [d0, d1])
++	snap("2_hunted")
++	# 4) the heir beats it: the choice appears
++	heir.hp = heir.hp_max
++	body.take_hit(body.hp + 999.0, heir, Vector2.ZERO)
++	await wait_s(0.8)
++	ok(ps.nemesis.pending == int(n["nid"]) and is_instance_valid(body), "a lethal blow leaves it beaten at your feet, the choice is offered")
++	snap("3_choice")
++	# tap Maim through the HUD's own button rectangle (synthetic touch)
++	var tapped := false
++	for b in ps.nemesis.hud._btns:
++		if str(b["choice"]) == "maim":
++			var ev := InputEventScreenTouch.new(); ev.index = 3; ev.pressed = true; ev.position = (b["rect"] as Rect2).get_center()
++			ps.nemesis.hud._input(ev); tapped = true
++	if not tapped: ps.nemesis.choose("maim")
++	ok(tapped, "the Maim button was on screen and tapped")
++	ok(str(n["state"]) == "maimed" and (n["scars"] as Array).size() == 1, "maimed: %s carries %s and is now %s" % [n["name"], str(n["scars"]), n["title"]])
++	await wait_s(1.5)
++	var story := 0
++	for e in ps.journal: if str(e["text"]).contains(str(n["name"])): story += 1
++	ok(story >= 4, "the journal tells the feud (%d lines name it)" % story)
++	for e in ps.journal: if str(e["text"]).contains(str(n["name"])): print("  journal: ", e["text"])
++	ps.do_action("journal")
++	await wait_s(1.0)
++	snap("4_journal")
++
++# ------------------------------------------------------------------ rate
++func _rate(args: Dictionary) -> void:
++	var secs := float(args["secs"])
++	var all_sp := {}
++	for sp_arch in str(args["species"]).split(","):
++		for s in str(args["seeds"]).split(","):
++			var ps := PlayScene.new(); ps.autoplay_input = false
++			root.add_child(ps)
++			ps.start_new(int(s), sp_arch, 60)
++			var rng := RandomNumberGenerator.new(); rng.seed = int(s)
++			var t := 0.0; var dt := 0.05; var dir := Vector2.RIGHT; var dir_t := 0.0
++			var t0 := Time.get_ticks_msec()
++			while t < secs:
++				t += dt
++				var p := ps.player
++				if is_instance_valid(p) and not p.is_queued_for_deletion():
++					dir_t -= dt
++					if dir_t <= 0.0: dir_t = rng.randf_range(2.0, 5.0); dir = Vector2.RIGHT.rotated(rng.randf() * TAU)
++					_bot(ps, p, dt, dir)
++				if ps.nemesis and ps.nemesis.pending >= 0: ps.nemesis.choose(["slay", "maim", "spare"][rng.randi() % 3])
++				ps._process(dt)
++				for c in ps.critters:
++					if is_instance_valid(c): c.tick(dt)
++				if ps.observer and not is_instance_valid(ps.player): break
++			var reg := ps.nemesis.reg
++			var kinds := {}; var causes := {}; var sps := {}
++			for n in reg.rivals:
++				kinds[n["kind"]] = int(kinds.get(n["kind"], 0)) + 1; causes[n["cause"]] = int(causes.get(n["cause"], 0)) + 1; sps[n["sp_name"]] = int(sps.get(n["sp_name"], 0)) + 1
++				all_sp[n["sp_name"]] = int(all_sp.get(n["sp_name"], 0)) + 1
++			var top := ""
++			for n in reg.rivals: top += "%s(r%d %s) " % [Nemesis.full_name(n), n["rank"], n["state"]]
++			print("RATE species=%s seed=%s game_s=%.0f deaths=%d gens=%d nemeses=%d per10min=%.1f kinds=%s causes=%s species=%s wall=%.0fs" % [sp_arch, s, t, ps.chronicle.filter(func(l): return str(l).contains(" died (")).size(), ps.generation, reg.created, reg.created * 600.0 / maxf(t, 1.0), str(kinds), str(causes), str(sps), (Time.get_ticks_msec() - t0) / 1000.0])
++			print("   rivals: ", top)
++			ps.queue_free()
++	print("RATE all species: ", all_sp)
++
++func _bot(ps: PlayScene, p: Critter, dt: float, dir: Vector2) -> void:
++	p.use_aim = false
++	var threat: Critter = null; var prey: Critter = null; var td := 400.0; var pd := 500.0
++	for c in ps.critters:
++		var o: Critter = c
++		if o == p or not is_instance_valid(o) or o.sp == p.sp: continue
++		var d := p.position.distance_to(o.position)
++		if o.carniv > 0.55 and o.mass > p.mass * 0.6 and d < td: threat = o; td = d
++		if o.carniv < 0.8 and o.mass < p.mass * 2.0 and o.mass > p.mass * 0.02 and d < pd and o.civ_id < 0: prey = o; pd = d
++	p.move_dir = dir * 0.6
++	if threat and (p.hp < p.hp_max * 0.6 or threat.mass > p.mass * 1.5):
++		p.move_dir = (p.position - threat.position).normalized()
++		if td < 120.0: p.dodge()
++		return
++	var fight: Critter = threat if threat else (prey if (p.energy < 0.6 and p.carniv > 0.4) else null)
++	if fight:
++		var d2 := fight.position - p.position
++		p.move_dir = d2.normalized(); p.aim = d2.angle(); p.use_aim = true; p.heading = d2.angle()
++		if d2.length() < p.ph["L"] * 0.6 + fight.radius(): p.start_attack()
++		return
++	if p.energy < 0.55: p.move_dir = Vector2.ZERO; p._graze(dt)
++	if p.is_adult() and randf() < 0.004: ps.try_mate(p)

@@ -1,0 +1,502 @@
+diff --git a/ascendant/core/juice.gd b/ascendant/core/juice.gd
+new file mode 100644
+index 0000000..4fe3c49
+--- /dev/null
++++ b/ascendant/core/juice.gd
+@@ -0,0 +1,52 @@
++class_name Juice
++extends RefCounted
++## Feel numbers for the moment-to-moment game (docs/overhaul/proto_feel.md): body squash and stretch, camera lead and zoom, shake strength per mode, the safe-mode day / night grade,
++## distance fall-off of sounds. Pure functions so the feel can be tested and tuned; game/feel_fx.gd and a few hook lines apply them. All of it costs next to nothing per frame
++## (transforms and one CanvasModulate colour), so it runs in safe mode too. Reduce motion switches the moving parts off.
++static var enabled := true          # tools/feel_bench.gd measures the game with and without the whole pass
++
++## Scale of a creature's art (x along the body, y across it, since the art is rotated to the heading). windup 0..1 (crouch before a strike), lunge 0..1 (the strike), hurt 0..1, spd 0..1.5, phase = gait phase.
++static func squash(windup: float, lunge: float, hurt: float, spd: float, phase: float, reduce: bool = false) -> Vector2:
++	if reduce or not enabled: return Vector2.ONE
++	var s := Vector2.ONE
++	s += Vector2(-0.10, 0.08) * clampf(windup, 0.0, 1.0)          # anticipation: gathers itself up
++	s += Vector2(0.16, -0.10) * clampf(lunge, 0.0, 1.0)           # the strike stretches it toward the target
++	s += Vector2(-0.12, 0.12) * clampf(hurt, 0.0, 1.0)            # struck: flattened back
++	var bob := sin(phase * 2.0) * 0.03 * clampf(spd, 0.0, 1.0)    # stride: a small breathing of the width with every step
++	s += Vector2(-bob * 0.5, bob)
++	return s
++
++## Where the camera aims ahead of a moving player: up to `lead_px` world px in the direction of travel, by speed fraction.
++static func cam_lead(vel: Vector2, max_speed: float, lead_px: float = 70.0, reduce: bool = false) -> Vector2:
++	if reduce or not enabled or max_speed <= 0.0: return Vector2.ZERO
++	var f := clampf(vel.length() / max_speed, 0.0, 1.0)
++	return vel.normalized() * lead_px * f if f > 0.05 else Vector2.ZERO
++
++## Camera zoom multiplier: a running animal sees a little further (zoom out up to 8 %); danger pulls in a little (up to 5 %) so the threat reads bigger.
++static func cam_zoom_mul(spd_frac: float, danger: float, reduce: bool = false) -> float:
++	if reduce or not enabled: return 1.0
++	return (1.0 - 0.08 * clampf(spd_frac, 0.0, 1.0)) * (1.0 + 0.05 * clampf(danger, 0.0, 1.0))
++
++## Camera shake multiplier. Safe mode used to switch shake off entirely; shake is a camera offset (no drawing), so safe mode keeps 60 % of it. Reduce motion: none.
++static func shake_mult(safe: bool, reduce: bool) -> float:
++	if reduce: return 0.0
++	if not enabled: return 0.0 if safe else 1.0
++	return 0.6 if safe else 1.0
++
++## The colour of the world in safe mode (no screen shader there): Grading's tint, darkened and cooled at night, warmed at dusk. Applied as a CanvasModulate (a vertex-colour multiply, no extra pass).
++static func safe_grade(phase: float, season: int, strength: float = 1.0) -> Color:
++	if not enabled: return Color.WHITE
++	var p := Grading.params(phase, season, strength)
++	var t: Color = p["tint"]
++	var dark: float = p["dark"]
++	var c := Color(t.r * (1.0 - dark * 0.85), t.g * (1.0 - dark * 0.75), t.b * (1.0 - dark * 0.45))
++	return Color(clampf(c.r, 0.0, 1.0), clampf(c.g, 0.0, 1.0), clampf(c.b, 0.0, 1.0))
++
++## Volume of a sound `dist` world px from the middle of the screen: full within 250 px, fading to 15 % at 1150 px and beyond.
++static func dist_gain(dist: float) -> float:
++	if not enabled: return 1.0
++	return clampf(1.0 - (dist - 250.0) / 1060.0, 0.15, 1.0)
++
++## True when a stride lands between two gait phases (a foot touches down twice per cycle, at phase multiples of PI).
++static func stride_landed(phase_before: float, phase_now: float) -> bool:
++	return floor(phase_now / PI) > floor(phase_before / PI)
+diff --git a/ascendant/core/juice.gd.uid b/ascendant/core/juice.gd.uid
+new file mode 100644
+index 0000000..8c3361f
+--- /dev/null
++++ b/ascendant/core/juice.gd.uid
+@@ -0,0 +1 @@
++uid://bf3ntv56slj3e
+diff --git a/ascendant/core/synth.gd b/ascendant/core/synth.gd
+index c984a8b..e5f3550 100644
+--- a/ascendant/core/synth.gd
++++ b/ascendant/core/synth.gd
+@@ -44,6 +44,11 @@ static func make(kind: String) -> AudioStreamWAV:
+ 			for i in n:
+ 				var t := float(i) / SR; lp3 = lerpf(lp3, rng.randf_range(-1, 1), 0.2)
+ 				out[i] = lp3 * 0.35 * _env(t, 0.002, 0.02)
++		"splash":          # a foot in shallow water: a short wet hiss with a low plop (game/feel_fx.gd footsteps)
++			n = int(SR * 0.14); out.resize(n); var lp6 := 0.0
++			for i in n:
++				var t := float(i) / SR; lp6 = lerpf(lp6, rng.randf_range(-1, 1), 0.5)
++				out[i] = (lp6 * 0.3 * _env(t, 0.004, 0.04) + sin(TAU * (180.0 + 400.0 * t) * t) * 0.25 * _env(t, 0.002, 0.03))
+ 		"chirp":
+ 			n = int(SR * 0.25); out.resize(n)
+ 			for i in n:
+diff --git a/ascendant/game/critter.gd b/ascendant/game/critter.gd
+index bef3c81..bc8f7ae 100644
+--- a/ascendant/game/critter.gd
++++ b/ascendant/game/critter.gd
+@@ -150,7 +150,7 @@ func take_hit(dmg: float, from, knock: Vector2) -> void:
+ 		var fl := world.get_meta("feel") as Feel
+ 		if is_player: fl.on_player_hurt(d, hp_max, ((from as Critter).position - position).angle() if from is Critter else heading + PI)
+ 		elif from is Critter and (from as Critter).is_player: fl.on_player_hit_dealt(d)
+-	if world.has_meta("sfx"): (world.get_meta("sfx") as Synth.Bank).play("hit" if d > 2.0 else "bite", 0.7, 1.0 / (0.6 + mass))
++	if world.has_meta("sfx"): (world.get_meta("sfx") as Synth.Bank).play("hit" if d > 2.0 else "bite", 0.7 * Juice.dist_gain(position.distance_to(view_rect.get_center())) * (1.0 if is_player or (from is Critter and (from as Critter).is_player) else 0.7), 1.0 / (0.6 + mass) * clampf(1.15 - d * 0.03, 0.8, 1.15))
+ 	if world.get_meta("show_numbers", true) and (from is Critter and ((from as Critter).is_player or is_player)): world.fx_text(position, str(int(d)), Color(1, 0.9, 0.6) if not is_player else Color(1, 0.4, 0.4))
+ 	vel += knock / maxf(mass * 4.0 + 1.0, 1.0)
+ 	var inv: bool = is_player or (from is Critter and (from as Critter).is_player)
+@@ -348,7 +348,7 @@ func tick(dt: float) -> void:
+ 	art.pose["hurt"] = hurt
+ 	art.pose["atk"] = (1.0 - windup / 0.45) * 0.8 if windup > 0.0 else (lunge / 0.18 if lunge > 0.0 else 0.0)
+ 	art.rotation = heading
+-	art.scale = Vector2.ONE * body_scale()
++	art.scale = Juice.squash(clampf(1.0 - windup / 0.45, 0.0, 1.0) if windup > 0.0 else 0.0, lunge / 0.18, hurt, spd, float(art.pose["phase"]), Settings.reduce_motion) * body_scale()
+ 	art.modulate = Color(1, 1, 1, 0.35 if burrowed else (0.55 if dodge_t > 0.0 else 1.0))
+ 	var seen: bool = is_player or view_rect.has_point(position)
+ 	if art.visible != seen: art.visible = seen
+diff --git a/ascendant/game/feel_fx.gd b/ascendant/game/feel_fx.gd
+new file mode 100644
+index 0000000..ff1b091
+--- /dev/null
++++ b/ascendant/game/feel_fx.gd
+@@ -0,0 +1,174 @@
++class_name FeelFx
++extends Node2D
++## The feel pass (docs/overhaul/proto_feel.md). One node in the world, made when a run starts (never at boot):
++##  (A) safe mode too: the day / night / season grade as a CanvasModulate when the screen shader is off, camera lead and speed / danger zoom, footstep dust and water ripples
++##      under walking animals near the camera, dust rings on hits, the player's footsteps (by ground: dry step or splash).
++##  (B) full effects and the full drawing tier only: drifting sun dapples (soft additive light pools) on the ground by day.
++## Every piece is capped; tools/feel_bench.gd measures it (static us counters below).
++const MAX_PUFFS := 48
++const MOVERS := 8                    # animals near the camera that kick up dust (the player always does)
++const NEAR := 560.0                  # world px from the camera centre
++const DAPPLE_CELL := 380.0
++static var us_proc := 0
++static var us_draw := 0
++static var pools_on := true          # the bench switches the (B) light pools off to measure them alone
++var play
++var cam: Camera2D
++var puffs: Array = []                # {p, r, t, life, k}  k: 0 dust, 1 water ripple, 2 hit ring
++var _phase: Dictionary = {}          # critter instance id -> last gait phase
++var _lead := Vector2.ZERO
++var _zm := 1.0
++var _base_zoom := Vector2.ZERO
++var _set_zoom := Vector2.ZERO
++var _step_t := 0.0
++var _t := 0.0
++var grade: CanvasModulate
++var pools: Node2D
++var _pool_tex: Texture2D
++
++func _init() -> void:
++	z_index = 3
++
++func _ready() -> void:
++	grade = CanvasModulate.new(); grade.color = Color.WHITE
++	add_child(grade)
++
++## Whether the shader grade is not running, so the CanvasModulate grade has to stand in for it.
++func _needs_cpu_grade() -> bool:
++	if Settings.safe_mode: return true
++	return play != null and play.umwelt != null and play.umwelt.lite
++
++func _process(dt: float) -> void:
++	var t0 := Time.get_ticks_usec()
++	_t += dt
++	if play == null or play.sim == null: return
++	# grade
++	if Juice.enabled and _needs_cpu_grade() and play.grading != null:
++		var st := 0.45 if Settings.reduce_motion else (0.25 if Settings.high_contrast else 1.0)
++		grade.color = grade.color.lerp(Juice.safe_grade(play.grading.phase, int(play.sim.tick) % 4, st), clampf(dt * 2.0, 0.0, 1.0))
++	elif grade.color != Color.WHITE: grade.color = Color.WHITE
++	if Juice.enabled: _footfalls(dt)
++	for k in puffs: k["t"] = float(k["t"]) + dt
++	puffs = puffs.filter(func(k): return float(k["t"]) < float(k["life"]))
++	_pools_tick()
++	queue_redraw()
++	us_proc += Time.get_ticks_usec() - t0
++
++## Dust and ripples where feet land, for the player and the nearest walking animals; the player's footstep sound.
++func _footfalls(dt: float) -> void:
++	_step_t -= dt
++	if cam == null: return
++	var c0 := cam.get_screen_center_position()
++	var n := 0
++	var seen := {}
++	for o in play.critters:
++		var c: Critter = o
++		if not is_instance_valid(c) or c.art == null or c.flying or c.burrowed: continue
++		var is_p: bool = c == play.player
++		if not is_p and (n >= MOVERS or c.position.distance_squared_to(c0) > NEAR * NEAR): continue
++		var spd: float = float(c.art.pose.get("spd", 0.0))
++		if spd < 0.25: continue
++		if not is_p: n += 1
++		var key := c.get_instance_id(); seen[key] = true
++		var ph: float = float(c.art.pose.get("phase", 0.0))
++		var before: float = float(_phase.get(key, ph))
++		_phase[key] = ph
++		if not Juice.stride_landed(before, ph): continue
++		var back := Vector2.from_angle(c.heading)
++		var side := back.orthogonal() * c.radius() * 0.45 * (1.0 if int(floor(ph / PI)) % 2 == 0 else -1.0)
++		var foot := c.position - back * c.radius() * 0.5 + side
++		var wet: bool = c.world.is_water(foot)
++		_add({"p": foot, "r": clampf(c.radius() * 0.35, 4.0, 18.0), "t": 0.0, "life": 0.7 if wet else 0.55, "k": 1 if wet else 0})
++		if is_p and _step_t <= 0.0 and play.sfx != null:
++			_step_t = 0.16
++			play.sfx.play("splash" if wet else "step", clampf(0.18 + 0.22 * spd, 0.0, 0.45), clampf(1.25 / (0.75 + c.mass), 0.6, 1.5))
++	if _phase.size() > 64:
++		for k in _phase.keys(): if not seen.has(k): _phase.erase(k)
++
++func _add(d: Dictionary) -> void:
++	puffs.append(d)
++	if puffs.size() > MAX_PUFFS: puffs.pop_front()
++
++## A hit: a ring of dust thrown out from the struck body (world.fx_burst calls this).
++func impact(p: Vector2, power: float) -> void:
++	if not Juice.enabled: return
++	_add({"p": p, "r": clampf(power * 0.25, 14.0, 46.0), "t": 0.0, "life": 0.45, "k": 2})
++	for i in 3:
++		var a := randf() * TAU
++		_add({"p": p + Vector2.from_angle(a) * randf_range(6.0, 16.0), "r": randf_range(6.0, 11.0), "t": 0.0, "life": 0.6, "k": 0})
++
++## Camera: lead toward where the player is going and breathe the zoom with speed and danger. Called by the play scene after it puts the camera on the player.
++func camera(dt: float) -> void:
++	if cam == null or not is_instance_valid(play.player): return
++	var p: Critter = play.player
++	if cam.zoom != _set_zoom: _base_zoom = cam.zoom          # someone else set the zoom (a new body, a new life): that is the new base
++	var target := Juice.cam_lead(p.vel, p.max_speed(), 60.0, Settings.reduce_motion)
++	_lead = _lead.lerp(target, clampf(dt * 2.5, 0.0, 1.0))
++	cam.position += _lead
++	var spd := clampf(p.vel.length() / maxf(p.max_speed(), 1.0), 0.0, 1.0)
++	_zm = lerpf(_zm, Juice.cam_zoom_mul(spd, float(play.danger), Settings.reduce_motion), clampf(dt * 1.2, 0.0, 1.0))
++	cam.zoom = _base_zoom * _zm
++	_set_zoom = cam.zoom
++
++# ------------------------------------------------------------------ (B) sun dapples
++func _pools_wanted() -> bool:
++	return pools_on and Juice.enabled and not Settings.safe_mode and Quality.tier == 0 and not _needs_cpu_grade()
++
++func _pools_tick() -> void:
++	var want := _pools_wanted()
++	if want and pools == null:
++		pools = Node2D.new(); pools.z_index = 0
++		var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
++		pools.material = m
++		pools.draw.connect(_draw_pools)
++		add_child(pools)
++	if pools != null:
++		pools.visible = want
++		if want: pools.queue_redraw()
++
++func _pool_texture() -> Texture2D:
++	if _pool_tex == null:
++		var g := Gradient.new(); g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); g.offsets = PackedFloat32Array([0.0, 1.0])
++		var gt := GradientTexture2D.new(); gt.gradient = g; gt.width = 64; gt.height = 64
++		gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
++		_pool_tex = gt
++	return _pool_tex
++
++## Sun through leaves: a few soft warm pools per cell of the ground, fixed to the world (hashed by cell) and drifting a little, strongest by day.
++func _draw_pools() -> void:
++	var t0 := Time.get_ticks_usec()
++	if cam == null or play.grading == null: return
++	var day := Grading.daylight(play.grading.phase)
++	if day < 0.05: return
++	var vs := get_viewport_rect().size / cam.zoom
++	var c0 := cam.get_screen_center_position() - vs * 0.5
++	var tex := _pool_texture()
++	var x0 := int(floor(c0.x / DAPPLE_CELL)); var y0 := int(floor(c0.y / DAPPLE_CELL))
++	var x1 := int(floor((c0.x + vs.x) / DAPPLE_CELL)); var y1 := int(floor((c0.y + vs.y) / DAPPLE_CELL))
++	for cy in range(y0, y1 + 1):
++		for cx in range(x0, x1 + 1):
++			var h := hash(Vector2i(cx, cy))
++			for j in 2:
++				var hh := hash(h + j * 7919)
++				if hh % 3 == 0: continue
++				var u := float(hh & 1023) / 1023.0; var v := float((hh >> 10) & 1023) / 1023.0
++				var r := 70.0 + float((hh >> 20) & 127)
++				var drift := Vector2(sin(_t * 0.21 + u * 9.0), cos(_t * 0.17 + v * 7.0)) * 14.0
++				var p := Vector2((cx + u) * DAPPLE_CELL, (cy + v) * DAPPLE_CELL) + drift
++				var a := 0.10 * day * (0.75 + 0.25 * sin(_t * 0.6 + u * 20.0))
++				pools.draw_texture_rect(tex, Rect2(p - Vector2(r, r * 0.8), Vector2(r * 2.0, r * 1.6)), false, Color(1.0, 0.9, 0.62, a))
++	us_draw += Time.get_ticks_usec() - t0
++
++func _draw() -> void:
++	var t0 := Time.get_ticks_usec()
++	for k in puffs:
++		var f := float(k["t"]) / float(k["life"])
++		var p: Vector2 = k["p"]; var r: float = k["r"]
++		match int(k["k"]):
++			0:
++				draw_circle(p + Vector2(0, -6.0 * f), r * (0.6 + 0.9 * f), Color(0.86, 0.79, 0.62, 0.42 * (1.0 - f)))
++			1:
++				draw_arc(p, r * (0.5 + 1.6 * f), 0.0, TAU, 16, Color(0.9, 0.96, 1.0, 0.55 * (1.0 - f)), 1.5)
++			2:
++				draw_arc(p, r * (0.4 + f), 0.0, TAU, 24, Color(0.92, 0.84, 0.66, 0.6 * (1.0 - f)), 3.0 * (1.0 - f) + 1.0)
++	us_draw += Time.get_ticks_usec() - t0
+diff --git a/ascendant/game/feel_fx.gd.uid b/ascendant/game/feel_fx.gd.uid
+new file mode 100644
+index 0000000..690c218
+--- /dev/null
++++ b/ascendant/game/feel_fx.gd.uid
+@@ -0,0 +1 @@
++uid://kg66gg8knfuy
+diff --git a/ascendant/game/fx_layer.gd b/ascendant/game/fx_layer.gd
+index e2204e6..98e9254 100644
+--- a/ascendant/game/fx_layer.gd
++++ b/ascendant/game/fx_layer.gd
+@@ -16,6 +16,9 @@ func text(p: Vector2, s: String, c: Color) -> void:
+ 	for t in texts:
+ 		if t["p"].distance_to(p) < 60.0: stack += 1
+ 	texts.append({"p": p + Vector2(0, -22 * stack), "s": s, "c": c, "t": 0.0})
++## Number pop: a floating number starts 60 % larger and settles to its size in a fifth of a second (UI motion that costs nothing).
++static func pop(age: float) -> float:
++	return 1.0 + 0.6 * clampf(1.0 - age / 0.2, 0.0, 1.0) if Juice.enabled else 1.0
+ func _process(dt: float) -> void:
+ 	for r in rings: r["t"] += dt * 2.2
+ 	for t in texts: t["t"] += dt
+@@ -35,4 +38,4 @@ func _draw() -> void:
+ 	var f := ThemeDB.fallback_font
+ 	for t in texts:
+ 		var c: Color = t["c"]; c.a = 1.0 - t["t"] / 1.2
+-		draw_string(f, t["p"] + Vector2(-20, -30 - 40 * t["t"]), t["s"], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, c)
++		draw_string(f, t["p"] + Vector2(-20, -30 - 40 * t["t"]), t["s"], HORIZONTAL_ALIGNMENT_LEFT, -1, int(22.0 * FxLayer.pop(t["t"])), c)
+diff --git a/ascendant/game/play.gd b/ascendant/game/play.gd
+index 3da88f6..c7753a6 100644
+--- a/ascendant/game/play.gd
++++ b/ascendant/game/play.gd
+@@ -83,6 +83,7 @@ var show_help := false          # F1
+ var umwelt: Umwelt
+ var grading: GradingLayer
+ var atmo: Atmosphere
++var feelfx: FeelFx               # the feel pass: grade in safe mode, camera lead / zoom, footstep dust, hit dust, sun dapples (game/feel_fx.gd)
+ var shake_amt := 0.0
+ var help_page := 0              # 0 controls, 1 glossary (Tab flips)
+ var captions: Array = []        # [{text, t}] on-screen captions for sound cues
+@@ -181,6 +182,8 @@ func _add_view_layers() -> void:
+ 	atmo = Atmosphere.new(); atmo.play = self; atmo.cam = cam; world.add_child(atmo)
+ 	world.shaken.connect(func(a: float): shake_amt = maxf(shake_amt, a))
+ 	umwelt = Umwelt.new(); umwelt.play = self; add_child(umwelt)
++	if not backdrop:
++		feelfx = FeelFx.new(); feelfx.play = self; feelfx.cam = cam; world.add_child(feelfx); world.set_meta("feelfx", feelfx)
+ 
+ func _set_player_cam() -> void:
+ 	var L: float = player.ph["L"]
+@@ -350,9 +353,10 @@ func _process(dt: float) -> void:
+ 		if sim.step_slice(sim_slice_usec()): _chronicle_new_events()
+ 	if feel != null and not backdrop: _aaa_process(dt)
+ 	shake_amt = Impact.decay(shake_amt, dt)
+-	cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amt * (0.0 if (Settings.reduce_motion or Settings.safe_mode) else 1.0)
++	cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake_amt * Juice.shake_mult(Settings.safe_mode, Settings.reduce_motion)
+ 	if is_instance_valid(player):
+ 		cam.position = player.position
++		if feelfx != null: feelfx.camera(dt)
+ 		if autoplay_input: _player_input(dt)
+ 	elif observer:
+ 		if backdrop or true:
+diff --git a/ascendant/game/world.gd b/ascendant/game/world.gd
+index ece340f..ca29494 100644
+--- a/ascendant/game/world.gd
++++ b/ascendant/game/world.gd
+@@ -135,6 +135,7 @@ signal civ_attacked(civ_id: int, victim)
+ signal shaken(amount: float)
+ func fx_burst(p: Vector2, c: Color, n: int, power: float) -> void:
+ 	if fx: fx.burst(p, c, n, power)
++	if has_meta("feelfx"): (get_meta("feelfx") as FeelFx).impact(p, power)
+ func shake(amount: float) -> void:
+ 	if amount > 0.0: shaken.emit(amount)
+ func civ_provoked(civ_id: int, victim) -> void:
+diff --git a/ascendant/tests/test_feel_juice.gd b/ascendant/tests/test_feel_juice.gd
+new file mode 100644
+index 0000000..a50fc85
+--- /dev/null
++++ b/ascendant/tests/test_feel_juice.gd
+@@ -0,0 +1,65 @@
++extends "res://tests/test_case.gd"
++## The feel pass (core/juice.gd, game/feel_fx.gd): squash / stretch, camera lead and zoom, shake per mode, the safe-mode grade, sound fall-off, footfalls.
++func test_squash_stretches_on_the_strike_and_flattens_when_hurt() -> void:
++	check(Juice.squash(0, 0, 0, 0, 0) == Vector2.ONE, "at rest the body keeps its shape")
++	var l := Juice.squash(0, 1, 0, 0, 0)
++	check(l.x > 1.1 and l.y < 0.95, "a lunge stretches along the body and thins it: %s" % l)
++	var w := Juice.squash(1, 0, 0, 0, 0)
++	check(w.x < 0.95 and w.y > 1.0, "the wind-up gathers it: %s" % w)
++	var h := Juice.squash(0, 0, 1, 0, 0)
++	check(h.x < 0.95 and h.y > 1.05, "a hit flattens it back: %s" % h)
++	check(Juice.squash(0, 1, 1, 1, 1.0, true) == Vector2.ONE, "reduce motion: no squash")
++	var big := Juice.squash(1, 1, 1, 1.5, 0.8)
++	check(big.x > 0.8 and big.x < 1.2 and big.y > 0.8 and big.y < 1.25, "never more than about 20 %%: %s" % big)
++func test_camera_leads_and_breathes() -> void:
++	check(Juice.cam_lead(Vector2.ZERO, 100.0) == Vector2.ZERO, "standing still: no lead")
++	var lead := Juice.cam_lead(Vector2(100, 0), 100.0, 60.0)
++	check(is_equal_approx(lead.x, 60.0) and is_equal_approx(lead.y, 0.0), "full speed: the full lead ahead: %s" % lead)
++	check(Juice.cam_lead(Vector2(300, 0), 100.0, 60.0).length() <= 60.001, "a dash does not throw the camera further")
++	check(Juice.cam_lead(Vector2(100, 0), 100.0, 60.0, true) == Vector2.ZERO, "reduce motion: no lead")
++	check(Juice.cam_zoom_mul(1.0, 0.0) < 1.0 and Juice.cam_zoom_mul(1.0, 0.0) >= 0.9, "running zooms out a little")
++	check(Juice.cam_zoom_mul(0.0, 1.0) > 1.0 and Juice.cam_zoom_mul(0.0, 1.0) <= 1.06, "danger pulls in a little")
++func test_shake_by_mode() -> void:
++	check(Juice.shake_mult(false, false) == 1.0, "full effects: full shake")
++	check(Juice.shake_mult(true, false) > 0.0 and Juice.shake_mult(true, false) < 1.0, "safe mode: gentler shake")
++	check(Juice.shake_mult(true, true) == 0.0 and Juice.shake_mult(false, true) == 0.0, "reduce motion: none")
++func test_safe_grade_has_mood() -> void:
++	var noon := Juice.safe_grade(0.25, 1)
++	var night := Juice.safe_grade(0.75, 1)
++	var dusk := Juice.safe_grade(0.5, 1)
++	check(noon.v > 0.9, "noon is bright: %s" % noon)
++	check(night.v < noon.v - 0.25 and night.b > night.r, "night is darker and cooler: %s" % night)
++	check(dusk.r > dusk.b, "dusk is warm: %s" % dusk)
++	check(Juice.safe_grade(0.75, 1, 0.0) == Color.WHITE, "strength 0: no grade")
++	check(Juice.safe_grade(0.25, 3).b >= Juice.safe_grade(0.25, 3).r, "frost reads cool")
++func test_sounds_fade_with_distance_and_strides_land_twice_a_cycle() -> void:
++	check(Juice.dist_gain(0.0) == 1.0 and Juice.dist_gain(250.0) == 1.0, "near: full volume")
++	check(Juice.dist_gain(700.0) < 0.7 and Juice.dist_gain(5000.0) == 0.15, "far: quieter, never silent")
++	var landed := 0; var ph := 0.0
++	for i in 100:
++		var nph := ph + TAU / 100.0
++		if Juice.stride_landed(ph, nph): landed += 1
++		ph = nph
++	check(landed == 2, "two footfalls per gait cycle: %d" % landed)
++	check(FxLayer.pop(0.0) > 1.5 and FxLayer.pop(0.3) == 1.0, "numbers pop in and settle")
++func test_feel_fx_runs_in_safe_mode_and_stays_capped() -> void:
++	var was := Settings.safe_mode
++	Settings.safe_mode = true
++	var ps := PlayScene.new(); ps.autoplay_input = false
++	tree_root.add_child(ps); ps.start_new(3, "rook", 40)
++	check(ps.feelfx != null, "the feel pass is made with the run")
++	ps.grading.phase = 0.75
++	for i in 30: ps.feelfx._process(0.1)
++	check(ps.feelfx.grade.color.v < 0.8, "safe mode: night darkens the world without a shader: %s" % ps.feelfx.grade.color)
++	for i in 100: ps.feelfx.impact(Vector2(100, 100), 200.0)
++	check(ps.feelfx.puffs.size() <= FeelFx.MAX_PUFFS, "dust is capped: %d" % ps.feelfx.puffs.size())
++	check(ps.feelfx.pools == null, "no light pools in safe mode")
++	var z0: Vector2 = ps.cam.zoom
++	ps.player.vel = Vector2(ps.player.max_speed(), 0)
++	for i in 60: ps.feelfx.camera(0.05)
++	check(ps.cam.zoom.x < z0.x and ps.cam.zoom.x > z0.x * 0.9, "running zooms the camera out a little: %s -> %s" % [z0, ps.cam.zoom])
++	Settings.safe_mode = false
++	ps.feelfx._process(0.05)
++	check(ps.feelfx.grade.color == Color.WHITE or ps.umwelt.lite, "full effects: the shader grades, the CanvasModulate stands down")
++	ps.queue_free()
++	Settings.safe_mode = was
+diff --git a/ascendant/tests/test_feel_juice.gd.uid b/ascendant/tests/test_feel_juice.gd.uid
+new file mode 100644
+index 0000000..47296ad
+--- /dev/null
++++ b/ascendant/tests/test_feel_juice.gd.uid
+@@ -0,0 +1 @@
++uid://bputqotf1dxh1
+diff --git a/ascendant/tests/test_safe_mode.gd b/ascendant/tests/test_safe_mode.gd
+index 34274f6..417a8a4 100644
+--- a/ascendant/tests/test_safe_mode.gd
++++ b/ascendant/tests/test_safe_mode.gd
+@@ -26,7 +26,10 @@ func test_safe_mode_switches_the_effects_off() -> void:
+ 	check(not ps.umwelt.rect.visible, "no screen shader in safe mode")
+ 	check(not ps.atmo.visible, "no particles in safe mode")
+ 	ps.shake_amt = 5.0; ps._process(0.05)
+-	check(ps.cam.offset == Vector2.ZERO, "no camera shake in safe mode")
++	check(ps.cam.offset.length() <= 5.0 * 0.6 * 1.5 and ps.cam.offset.length() > 0.0, "safe mode keeps a gentler camera shake (60 %%; it is an offset, no drawing; feel pass, docs/overhaul/proto_feel.md): %s" % ps.cam.offset)
++	var rm := Settings.reduce_motion; Settings.reduce_motion = true; ps.shake_amt = 5.0; ps._process(0.05)
++	check(ps.cam.offset == Vector2.ZERO, "reduce motion: no camera shake")
++	Settings.reduce_motion = rm
+ 	check(ps.umwelt.label.begins_with("Safe mode"), "the HUD says why: " + ps.umwelt.label)
+ 	Settings.safe_mode = false
+ 	ps.umwelt._process(0.05); ps.atmo._process(0.05)
+diff --git a/ascendant/tools/feel_shot.gd b/ascendant/tools/feel_shot.gd
+new file mode 100644
+index 0000000..56ef9a3
+--- /dev/null
++++ b/ascendant/tools/feel_shot.gd
+@@ -0,0 +1,40 @@
++extends SceneTree
++## Before / after pictures for the feel pass (docs/overhaul/proto_feel.md): the same scene, safe mode or full effects, a walk at day, a walk at dusk, and a hit.
++## Usage: xvfb-run -a -s "-screen 0 2560x1200x24" godot --path . --rendering-driver opengl3 --resolution 2160x1080 -s tools/feel_shot.gd -- --touch PREFIX [full]
++var pre := "/tmp/feel"
++func wait_s(ps: PlayScene, s: float) -> void:
++	var t0 := Time.get_ticks_msec()
++	while Time.get_ticks_msec() - t0 < s * 1000.0: await process_frame
++func snap(label: String) -> void:
++	root.get_viewport().get_texture().get_image().save_png("%s_%s.png" % [pre, label])
++	print("feel_shot ", label)
++func _initialize() -> void:
++	var full := false
++	for a in OS.get_cmdline_user_args():
++		if a == "full": full = true
++		elif not a.begins_with("--"): pre = a
++	Settings.safe_mode = not full
++	var ps := PlayScene.new(); ps.autoplay_input = false
++	root.add_child(ps)
++	ps.start_new(3, "rook", 60)
++	ps.perf.locked = true
++	for i in 20: await process_frame
++	for ph in [[0.12, "day"], [0.47, "dusk"]]:
++		ps.grading.phase = float(ph[0])
++		if is_instance_valid(ps.player): ps.player.move_dir = Vector2(1, 0.3).normalized()
++		await wait_s(ps, 1.2)
++		snap(str(ph[1]))
++	# a hit on the nearest animal: sparks, number, shake, squash
++	var p: Critter = ps.player
++	if is_instance_valid(p):
++		p.move_dir = Vector2.ZERO
++		var best: Critter = null
++		for c in ps.critters:
++			if is_instance_valid(c) and c != p and (best == null or c.position.distance_to(p.position) < best.position.distance_to(p.position)): best = c
++		if best != null:
++			best.position = p.position + Vector2(70, 0); p.heading = 0.0
++			p.lunge = 0.18
++			best.take_hit(4.0, p, Vector2(220, 0))
++			for i in 4: await process_frame
++			snap("hit")
++	quit()
+diff --git a/ascendant/tools/feel_shot.gd.uid b/ascendant/tools/feel_shot.gd.uid
+new file mode 100644
+index 0000000..90f70a0
+--- /dev/null
++++ b/ascendant/tools/feel_shot.gd.uid
+@@ -0,0 +1 @@
++uid://dkdhnsmx5o3cx

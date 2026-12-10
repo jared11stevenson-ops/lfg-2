@@ -18,6 +18,9 @@ var rebind_note := ""
 func _action_index(id: String) -> int:
 	for i in Keys.ACTIONS.size(): if Keys.ACTIONS[i][0] == id: return i
 	return 0
+## Ascent mode: the animals offered on the title (land animals that can fight; cycled by the second button).
+const ASCENT_SPECIES := ["stoat", "weaver", "porcupine", "toad", "hare", "mole", "ant", "coconutcrab"]
+static var asc_idx := 0
 var scroll_row := 0           # first visible row of the species grid (mouse wheel / PageUp/Down)
 ## name, ticks of pre-history, text, how long making it takes. Measured on a cloud VM (CPU only): 120 ticks 2 s, 320 ticks 16 s, 800 ticks 97 s; cost grows with the square of the length, and a phone is slower.
 const DEPTHS := [["Young world", 120, "30 years of history", "quick"], ["Mature world", 320, "80 years of history", "slower"], ["Ancient world", 800, "200 years of history", "very slow"]]
@@ -64,6 +67,8 @@ func _build_title() -> void:
 	_btn("new", "New World", Rect2(x, y + 66, 300, 52))
 	_btn("settings", "Settings", Rect2(x, y + 132, 300, 52))
 	_btn("quit", "Quit", Rect2(x, y + 198, 300, 52))
+	_btn("ascent", "ASCENT  -  10 min run", Rect2(x + 330, y, 330, 64))          # Ascent mode (game/ascent.gd): a survival run with mutation cards
+	_btn("ascent_sp", "as: %s  >" % ASCENT_SPECIES[asc_idx % ASCENT_SPECIES.size()].capitalize(), Rect2(x + 330, y + 78, 330, 52))
 
 func _build_new() -> void:
 	btns.clear(); mode = "new"
@@ -227,6 +232,10 @@ func _press(id: String) -> void:
 			for b in btns: if b.id == "copylog": b.label = "Copied"
 		"reset_keys": Keys.reset(); Settings.save_all()
 		"quit": quit_game.emit()
+		"ascent": start_new.emit(rng.randi() % 100000, ASCENT_SPECIES[asc_idx % ASCENT_SPECIES.size()], DEPTHS[0][1], "ascent")
+		"ascent_sp":
+			asc_idx = (asc_idx + 1) % ASCENT_SPECIES.size()
+			for b in btns: if b.id == "ascent_sp": b.label = "as: %s  >" % ASCENT_SPECIES[asc_idx].capitalize()
 		"continue":
 			var have := SaveGame.slots().filter(func(x): return x["exists"])
 			if have.size() == 1: start_continue.emit(have[0]["id"])

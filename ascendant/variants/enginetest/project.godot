@@ -1,0 +1,29 @@
+; ENGINE TEST - a tiny Godot 4.7 project with no game code. Variant F (gl_compatibility, arm64 only) is what is committed here;
+; build.sh rewrites [etest] and the renderer lines in a scratch copy to make variants B (mobile / Vulkan) and D (gl_compatibility, arm32 + arm64).
+config_version=5
+
+[application]
+config/name="ENGINE TEST"
+config/version="1.0"
+run/main_scene="res://main.tscn"
+config/icon="res://icon/diag_192.png"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1152
+window/size/viewport_height=576
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+
+[etest]
+variant="F"
+variant_name="F gl"
+
+[input_devices]
+pointing/emulate_mouse_from_touch=false
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
