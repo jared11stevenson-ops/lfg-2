@@ -46,6 +46,13 @@ func _initialize() -> void:
 	var auto := str(args.get("auto", "1")) == "1"
 	var shots := str(args.get("shots", ""))
 	var results: Array = []
+	if str(args.get("mode", "ascent")) == "life":
+		var sess: Array = []
+		for r in runs:
+			var res2: Dictionary = await life_session(sp_list[r % sp_list.size()], r, shots)
+			sess.append(res2); print("SESSION %d %s" % [r, JSON.stringify(res2)])
+		_life_summary(sess)
+		quit(); return
 	for r in runs:
 		var sp: String = sp_list[r % sp_list.size()]
 		var res: Dictionary = await one_run(sp, auto if str(args.get("auto", "1")) != "mix" else r % 2 == 0, shots, r)
@@ -204,3 +211,103 @@ func _mean(a: Array) -> float:
 	var s := 0.0
 	for x in a: s += float(x)
 	return s / maxf(float(a.size()), 1.0)
+
+# ------------------------------------------------------------------ the normal game (BLOODLINE life loop): New World -> Begin, then lives and heirs for `secs` of game time
+func life_session(sp: String, idx: int, shots: String) -> Dictionary:
+	await _wait_title()
+	await tap(title_btn("new")); await frames(5)
+	for i in Archetypes.LIST.size():
+		if str(Archetypes.LIST[i]["id"]) == sp: main.title.arch_idx = i          # the animal grid scrolls; choosing by index here (the grid tap is covered by tools/touch_bot_menus.gd)
+	await tap(title_btn("begin"))
+	var t0 := Time.get_ticks_msec()
+	while (main.play == null or not is_instance_valid(main.play) or main.play.get("ascent") == null) and Time.get_ticks_msec() - t0 < 180000: await process_frame
+	if main.play == null or not is_instance_valid(main.play) or main.play.ascent == null: return {"error": "life loop did not start"}
+	var play: PlayScene = main.play
+	var asc: Ascent = play.ascent
+	var lives: Array = []
+	asc.life_ended.connect(func(info): var d: Dictionary = info.duplicate(); d["first_card"] = snappedf(float(asc.levelups[0]), 0.1) if not asc.levelups.is_empty() else -1.0; d["cards"] = asc.levelups.size(); lives.append(d))
+	var rng := RandomNumberGenerator.new(); rng.seed = idx * 31 + 11
+	finger += 1; stick_f = finger
+	_ev(stick_o, true, stick_f)
+	var total := 0.0
+	var secs := float(args.get("secs", "600"))
+	var headless := DisplayServer.get_name() == "headless"
+	var shot_first := false; var shot_death := false; var shot_card := false
+	var dead_t := 0.0
+	_last_us = Time.get_ticks_usec()
+	var orbit := 1.0
+	while total < secs:
+		await process_frame
+		var now := Time.get_ticks_usec()
+		var fus := now - _last_us; _last_us = now
+		total += 0.05 if headless else fus / 1.0e6
+		if not paused:
+			all_us.append(fus)
+			if asc.alive_foes() >= 15: frame_us.append(fus)
+		if not play.death_card.is_empty():
+			dead_t += 0.05 if headless else fus / 1.0e6
+			if shots != "" and not shot_death and dead_t > 1.0: shot_death = true; await _shot(shots + "_death.png")
+			if dead_t > 1.5 and (play.death_card.get("heirs", []) as Array).size() > 0:
+				_ev(stick_o, false, stick_f)
+				await tap(play.touch.button_center("pick0")); dead_t = 0.0
+				finger += 1; stick_f = finger; _ev(stick_o, true, stick_f)
+			continue
+		dead_t = 0.0
+		if asc.hud.mode == "cards":
+			if asc.hud.open_t > 0.6:
+				if shots != "" and not shot_card: shot_card = true; await _shot(shots + "_cards.png")
+				await tap(asc.hud.target("card%d" % _choose(asc, rng)))
+			continue
+		if not is_instance_valid(play.player) or asc.over: continue
+		if shots != "" and not shot_first and (not asc.tele.is_empty() or asc.t > 70.0) and asc.t > 30.0: shot_first = true; _shot(shots + "_first.png")
+		var p: Critter = play.player
+		var away := Vector2.ZERO; var near := 0; var closest := 1e9
+		var threats: Array = asc.foes.duplicate()
+		if play.nemesis != null: for b in play.nemesis.bodies.values(): if is_instance_valid(b): threats.append({"c": b, "tier": "elite"})
+		for f in threats:
+			if not is_instance_valid(f["c"]): continue
+			var c: Critter = f["c"]
+			var d := c.position - p.position
+			if d.length() < 320.0: away -= d.normalized() * (320.0 - d.length()) * (3.0 if str(f["tier"]) != "fodder" else 1.0); near += 1
+			closest = minf(closest, d.length())
+		for th in asc.tele: away -= ((th["p"] as Vector2) - p.position).normalized() * 200.0          # a telegraphed stalker: move away from where it lands
+		var want := Vector2.ZERO
+		if near > 0 or not asc.tele.is_empty():
+			want = away.normalized().rotated(0.9 * orbit)
+			if near < 4 and asc.tele.is_empty() and p.hp / p.hp_max > 0.35: want = (_nearest(asc, p) - p.position).normalized()
+		elif not asc.orbs.is_empty():
+			var bo: Vector2 = asc.orbs[0]["p"]
+			for o in asc.orbs: if (o["p"] as Vector2).distance_to(p.position) < bo.distance_to(p.position): bo = o["p"]
+			want = (bo - p.position).normalized()
+		elif not asc.foes.is_empty():
+			want = (_nearest(asc, p) - p.position).normalized()
+		if rng.randf() < 0.02: orbit = -orbit
+		_drag(stick_o + want * 80.0, stick_f)
+		if near >= 3 and closest < 70.0 and p.stamina > 0.5 and rng.randf() < 0.25:
+			finger += 1; var df := finger
+			_ev(play.touch.button_center("dodge"), true, df); _ev(play.touch.button_center("dodge"), false, df)
+	_ev(stick_o, false, stick_f)
+	print("DEBUG end: asc.t=%.1f over=%s player=%s death_card=%s lives=%d" % [asc.t, asc.over, is_instance_valid(play.player), not play.death_card.is_empty(), lives.size()])
+	var nem := play.nemesis.reg.active().size() if play.nemesis != null else -1
+	var out := {"species": sp, "lives": lives.map(func(l): return {"t": snappedf(float(l["t"]), 1.0), "cause": l["cause"], "killer": str((l["killer"] as Dictionary).get("name", "")), "level": l["level"], "kills": l["kills"], "first_card": l["first_card"], "evolved": l["evolved"], "picks": (l["picks"] as Array).map(func(pk): return pk[1])}),
+		"gen": play.generation, "nemeses_active": nem, "nemeses_from_storyteller": asc.nemeses_made}
+	# back to the title for the next session
+	main._show_title()
+	return out
+
+func _life_summary(sess: Array) -> void:
+	var lens: Array = []; var causes := {}; var firsts: Array = []; var cards: Array = []; var evos := 0; var nems: Array = []
+	for s in sess:
+		if not s.has("lives"): continue
+		nems.append(s["nemeses_active"])
+		for l in s["lives"]:
+			if float(l["t"]) < 5.0: continue
+			lens.append(float(l["t"])); causes[l["cause"]] = int(causes.get(l["cause"], 0)) + 1
+			if float(l["first_card"]) > 0.0: firsts.append(float(l["first_card"]))
+			evos += (l["evolved"] as Array).size()
+	lens.sort()
+	print("LIFE lives=%d median life %.0f s (sorted %s)" % [lens.size(), lens[lens.size() / 2] if not lens.is_empty() else -1.0, str(lens.map(func(x): return int(x)))])
+	print("LIFE causes %s; first card mean %.1f s (n=%d); evolutions %d; nemeses active per 10-min session %s" % [str(causes), _mean(firsts), firsts.size(), evos, str(nems)])
+	all_us.sort(); frame_us.sort()
+	if not all_us.is_empty(): print("LIFE frame ms all: median %.2f p95 %.2f" % [all_us[all_us.size() / 2] / 1000.0, all_us[int(all_us.size() * 0.95)] / 1000.0])
+	if not frame_us.is_empty(): print("LIFE frame ms with 15+ foes: median %.2f p95 %.2f (n=%d)" % [frame_us[frame_us.size() / 2] / 1000.0, frame_us[int(frame_us.size() * 0.95)] / 1000.0, frame_us.size()])

@@ -21,12 +21,20 @@ func open_result() -> void: mode = "result"; open_t = 0.0; queue_redraw()
 func _process(dt: float) -> void:
 	t += dt; open_t += dt
 	if mode == "cards" and asc != null and asc.cards.is_empty(): mode = "run"
+	if asc != null and asc.life_mode and asc.play.hud != null:          # life mode: the normal HUD comes back only for the death card (heirs, nemesis line)
+		var dying: bool = not asc.play.death_card.is_empty()
+		if asc.play.hud.visible != dying: asc.play.hud.visible = dying
+		visible = not dying
 	queue_redraw()
 
 # ---------------------------------------------------------------- layout (shared by drawing, tapping and the bot)
 func auto_rect() -> Rect2:
 	var m := Touch.safe_insets(_vs())
 	return Rect2(16.0 + m.x, 64.0 + m.y, 112, 56)
+
+func pause_rect() -> Rect2:
+	var m := Touch.safe_insets(_vs())
+	return Rect2(_vs().x - m.z - 72.0, m.y + 64.0, 56, 56)
 
 func card_rect(i: int, n: int = 3) -> Rect2:
 	var s := _vs()
@@ -42,6 +50,7 @@ func result_btn(id: String) -> Rect2:
 func target(id: String) -> Vector2:
 	if id.begins_with("card"): return card_rect(int(id.substr(4)), maxi(asc.cards.size(), 1)).get_center()
 	if id == "auto": return auto_rect().get_center()
+	if id == "pause": return pause_rect().get_center()
 	return result_btn(id).get_center()
 
 func _input(ev: InputEvent) -> void:
@@ -62,6 +71,12 @@ func _input(ev: InputEvent) -> void:
 			if result_btn("again").grow(8).has_point(p): asc.again()
 			elif result_btn("title").grow(8).has_point(p): asc.to_title()
 		_:
+			if not visible: return
+			if pause_rect().grow(6).has_point(p):
+				get_viewport().set_input_as_handled()
+				var e := InputEventKey.new(); e.keycode = KEY_ESCAPE; e.pressed = true
+				Input.parse_input_event(e)          # the same path as the old on-screen pause button
+				return
 			if auto_rect().grow(6).has_point(p):
 				asc.auto_attack = not asc.auto_attack
 				get_viewport().set_input_as_handled()
@@ -97,8 +112,11 @@ func _draw() -> void:
 	draw_rect(hr, Color(1, 1, 1, 0.5), false, 1.5)
 	# clock and kills
 	var left := maxf(asc.run_len() - asc.t, 0.0)
-	_txt("%d:%02d" % [int(left) / 60, int(left) % 60], Vector2(0, m.y + 56.0), 34, Color(1, 0.95, 0.8), s.x, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt("Kills %d" % asc.kills, Vector2(s.x - m.z - 200.0, m.y + 48.0), 20, Color(1, 0.9, 0.7), 180, HORIZONTAL_ALIGNMENT_RIGHT)
+	_txt(("Gen %d  ·  " % asc.play.generation if asc.life_mode else "") + "%d:%02d" % [int(left) / 60, int(left) % 60], Vector2(0, m.y + 56.0), 30 if asc.life_mode else 34, Color(1, 0.95, 0.8), s.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var pz := pause_rect()
+	draw_rect(pz, Color(0.3, 0.3, 0.35, 0.55)); draw_rect(pz, Color(1, 1, 1, 0.7), false, 2.0)
+	draw_rect(Rect2(pz.position + Vector2(18, 14), Vector2(7, 28)), Color.WHITE); draw_rect(Rect2(pz.position + Vector2(31, 14), Vector2(7, 28)), Color.WHITE)
+	_txt("Kills %d" % asc.kills, Vector2(s.x - m.z - 290.0, m.y + 48.0), 20, Color(1, 0.9, 0.7), 200, HORIZONTAL_ALIGNMENT_RIGHT)
 	if asc.shock != "": _txt(str(AscentRules.SHOCKS[asc.shock]["name"]), Vector2(0, m.y + 82.0), 18, Color(0.85, 0.95, 1.0), s.x, HORIZONTAL_ALIGNMENT_CENTER)
 	# AUTO toggle
 	var ar := auto_rect()

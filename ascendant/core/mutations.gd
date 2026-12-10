@@ -60,6 +60,14 @@ static func weight(id: String, traits: Dictionary) -> float:
 	if tr == "": return 1.6
 	return 0.5 + 5.5 * float(traits.get(tr, 0.0))
 
+## The weight with evolution pacing: the missing half of a pair you have started is 3x as likely (so named evolutions actually happen).
+static func pair_weight(id: String, traits: Dictionary, owned: Dictionary) -> float:
+	var w := weight(id, traits)
+	for e in EVOLUTIONS:
+		var d: Dictionary = EVOLUTIONS[e]
+		if (d["a"] == id and owned.has(d["b"])) or (d["b"] == id and owned.has(d["a"])): return w * 3.0
+	return w
+
 ## Evolutions now available: both parents owned, enough stacks between them, not yet taken.
 static func ready_evolutions(owned: Dictionary, evolved: Dictionary) -> Array:
 	var out: Array = []
@@ -83,11 +91,11 @@ static func offer(traits: Dictionary, owned: Dictionary, evolved: Dictionary, rn
 		if int(owned.get(id, 0)) < MAX_STACK: pool.append(id)
 	while cards.size() < n and not pool.is_empty():
 		var tot := 0.0
-		for id in pool: tot += weight(id, traits)
+		for id in pool: tot += pair_weight(id, traits, owned)
 		var x := rng.randf() * tot
 		var pick: String = pool[pool.size() - 1]
 		for id in pool:
-			x -= weight(id, traits)
+			x -= pair_weight(id, traits, owned)
 			if x <= 0.0: pick = id; break
 		pool.erase(pick)
 		cards.append({"id": pick, "kind": "mut", "name": CATALOG[pick]["name"], "desc": CATALOG[pick]["desc"], "stack": int(owned.get(pick, 0)) + 1})

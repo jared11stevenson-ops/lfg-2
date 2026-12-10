@@ -104,8 +104,9 @@ var ascent: Ascent = null      # Ascent mode (game/ascent.gd): the 10-minute run
 
 ## Ascent mode: turn this play scene into a survival run (called by main.gd right after start_from_sim).
 func start_ascent(arch_id: String, life_mode := false) -> Ascent:
-	ascent = Ascent.new().setup(self, arch_id)
+	ascent = Ascent.new()
 	ascent.life_mode = life_mode
+	ascent.setup(self, arch_id)
 	world.add_child(ascent)
 	return ascent
 
@@ -231,7 +232,7 @@ func _on_died(c: Critter, killer) -> void:
 var death_card: Dictionary = {}
 
 func _player_died(killer) -> void:
-	if ascent != null: ascent.on_player_died(killer); return          # a run ends in its result card, not the heir card
+	if ascent != null and ascent.on_player_died(killer): return          # a stand-alone run ends in its result card; life mode goes on to the heir card
 	var how := FlavorText.death(true, "", generation) if killer == null else (FlavorText.death(false, (killer as Critter).sp_name, generation) if killer is Critter else "unknown")
 	if feel != null:
 		stats.add("deaths"); Profile.add_marks(5); Profile.flush()
@@ -250,6 +251,7 @@ func _player_died(killer) -> void:
 	death_card = {"line": FlavorText.death_sentence(killer == null, (killer as Critter).sp_name if killer is Critter else "", generation) if (killer == null or killer is Critter) else "", "epitaph": Epitaphs.line(str(sim.species[player.sp]["arch"])), "how": how, "gen": generation, "heirs": rows, "timer": 20.0 if not rows.is_empty() else 6.0, "summary": stats.summary_lines() if feel != null else [], "genome": player.genome.duplicate(), "inv": player.inv.duplicate(), "weapon": player.weapon.duplicate(), "pos": player.position, "sp": player.sp}
 	_stinger("defeat", 0.7) if sfx else null
 	if nemesis: nemesis.on_player_died(killer)
+	if ascent != null: ascent.decorate_death_card()
 
 func resolve_death(idx: int) -> void:
 	if death_card.is_empty(): return
@@ -298,6 +300,7 @@ func _become(c: Critter, new_line: bool = false) -> void:
 	c.age_s = maxf(c.age_s, c.life_s * 0.12 * 0.6)
 	_apply_perks(c)
 	if feel != null: feel.new_life()
+	if ascent != null: ascent.begin_life(c)          # a life = a run: the heir starts a new one (life mode)
 
 ## Perks that change the body (health) are applied once to whoever becomes the player.
 func _apply_perks(c: Critter) -> void:

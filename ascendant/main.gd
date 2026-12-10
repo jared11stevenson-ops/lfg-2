@@ -261,6 +261,7 @@ func _launch(s: EcoSim, arch: String, game_mode: String = "origins") -> void:
 	if game_mode == "ascent":          # Ascent: a run, not a world to keep; it never touches the sandbox autosave
 		play.start_ascent(arch).finished.connect(_on_ascent_done.bind(s.seed_, arch))
 		return
+	if is_instance_valid(play.player): play.start_ascent(arch, true)          # BLOODLINE: every life of the normal game is a run (game/ascent.gd life mode)
 	SaveGame.write("autosave", play)
 	_log("stage: first autosave written")
 
@@ -272,7 +273,7 @@ func _on_ascent_done(action: String, seed_: int, arch: String) -> void:
 
 ## False in Ascent mode: a run never overwrites the sandbox autosave.
 func _can_save() -> bool:
-	return play != null and is_instance_valid(play) and play.ascent == null
+	return play != null and is_instance_valid(play) and (play.ascent == null or play.ascent.life_mode)
 
 func _on_continue(slot: String) -> void:
 	var d := SaveGame.read(slot)
@@ -280,6 +281,7 @@ func _on_continue(slot: String) -> void:
 	_clear()
 	play = PlayScene.new(); add_child(play)
 	play.load_game(d)
+	if is_instance_valid(play.player): play.start_ascent("", true)          # a loaded world lives as runs too
 	play.run_event.connect(_on_run_event)
 	layer = CanvasLayer.new(); layer.layer = 60; add_child(layer)
 

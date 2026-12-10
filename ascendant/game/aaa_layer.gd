@@ -145,6 +145,7 @@ func _draw_status(f: Font) -> void:
 
 # ------------------------------------------------------------------ context prompt
 func _draw_prompt(f: Font) -> void:
+	if play.get("ascent") != null: return          # a run: no ACT prompts (mate, trade...) over the fight
 	if _ctx.is_empty() or play.open_panel_id() != "": return          # a panel is open: the prompt would be drawn over its text
 	var txt := ("ACT: %s" % _ctx["label"]) if Touch.active else ("[%s] %s" % [Keys.label(str(_ctx["id"])), _ctx["label"]])
 	var sp := _w2s(play.player.position) + Vector2(0, -56)
