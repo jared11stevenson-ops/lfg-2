@@ -162,10 +162,12 @@ func _process(dt: float) -> void:
 		den["t"] = float(den["t"]) - dt
 		var dp: Vector2 = den["p"]
 		if p.position.distance_to(dp) < 150.0: p.hp = minf(p.hp + p.hp_max * 0.02 * dt, p.hp_max)
-		for f in foes:
-			var fc: Critter = f["c"]
-			var dd := fc.position - dp
-			if dd.length() < 150.0: fc.position = dp + dd.normalized() * 150.0
+		var keep_out: Array = foes.map(func(f): return f["c"])
+		if play.nemesis != null: keep_out.append_array(play.nemesis.bodies.values())
+		for fc in keep_out:
+			if not is_instance_valid(fc): continue
+			var dd: Vector2 = (fc as Critter).position - dp
+			if dd.length() < 150.0: (fc as Critter).position = dp + dd.normalized() * 150.0
 		if float(den["t"]) <= 0.0: den = {}
 	queue_redraw()
 
@@ -382,9 +384,24 @@ func on_player_died(killer) -> bool:
 	if not life_mode:
 		_finish(false, killer); return true
 	var cause := "old age" if _old_age else ("killed" if killer is Critter else "died")
+	_ensure_heirs()
 	if play.nemesis != null and killer is Critter: play.nemesis.on_player_death("killed", killer, {"gen": play.generation})
 	_finish(false, killer, cause)
 	return false
+
+## A life is short (5 min): too short to court a mate. When the line has no young, two kin young (the parent's genome, lightly varied) wait nearby, so
+## the death card always offers an heir and the inheritance / nemesis feud carry on. (Mating, when it happens, still makes real heirs.)
+func _ensure_heirs() -> void:
+	var p := player()
+	if p == null: return
+	for c in play.critters:
+		if is_instance_valid(c) and c != p and c.bloodline == play.bloodline_id and not c.is_queued_for_deletion(): return
+	for i in 2:
+		var g: PackedFloat32Array = p.genome.duplicate()
+		for k in g.size(): g[k] = clampf(g[k] + rng.randfn(0.0, 0.03), 0.0, 1.0)
+		var at: Vector2 = p.position + Vector2.RIGHT.rotated(rng.randf() * TAU) * 320.0
+		var h: Critter = play._make_critter(g, p.bp, p.sp, at, 0.1)
+		h.bloodline = play.bloodline_id
 
 ## After play built the death card: each heir row says which mutations it inherits.
 func decorate_death_card() -> void:
@@ -452,7 +469,7 @@ func _apply_life_mods() -> void:
 	if p != null:
 		var v := float(life_mods.get("heir_vigor", 0.0))
 		if v != 0.0: p.hp_max *= clampf(1.0 + v, 0.5, 2.0); p.hp = p.hp_max
-		den = {"p": p.position, "t": 90.0} if int(life_mods.get("shelter", 0)) > 0 else {}
+		den = {"p": p.position, "t": 90.0 if int(life_mods.get("shelter", 0)) > 0 else (30.0 if lives > 0 else 0.0)} if int(life_mods.get("shelter", 0)) > 0 or lives > 0 else {}          # every heir wakes in a 30 s den (no spawn-kill by a waiting nemesis); a council shelter makes it 90 s
 	if not life_mods.is_empty():
 		var bits: Array = []
 		for k in life_mods: bits.append("%s %s" % [k.replace("_", " "), str(life_mods[k])])

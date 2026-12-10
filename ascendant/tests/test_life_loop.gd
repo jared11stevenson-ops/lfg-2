@@ -74,3 +74,17 @@ func test_council_modifiers_change_and_are_consumed() -> void:
 	check(Council.life_modifiers(ps.sim).is_empty(), "consumed: the next life will not feel them again")
 	ps.sim.civs.erase(civ)
 	ps.queue_free()
+
+func test_a_line_always_has_an_heir_in_life_mode() -> void:
+	if tree_root == null: check(true); return
+	var ps := _play()
+	for c in ps.critters: if is_instance_valid(c) and c != ps.player: c.bloodline = -5          # no young of the line
+	ps.ascent.owned = {"fangs": 2}
+	ps._player_died(null)
+	var rows: Array = ps.death_card.get("heirs", [])
+	check(rows.size() >= 1, "kin young are offered as heirs (%d)" % rows.size())
+	var gen0 := ps.generation
+	ps.resolve_death(0)
+	assert_eq(ps.generation, gen0 + 1, "the line continues (generation +1)")
+	assert_eq(int(ps.ascent.owned.get("fangs", 0)), 1, "and the heir inherits")
+	ps.queue_free()
