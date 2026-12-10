@@ -24,7 +24,7 @@ func _process(dt: float) -> void:
 	if asc != null and asc.life_mode and asc.play.hud != null:          # life mode: the normal HUD comes back only for the death card (heirs, nemesis line)
 		var dying: bool = not asc.play.death_card.is_empty() or asc.play.open_panel_id() != ""          # (and for a panel opened from the MENU drawer)
 		if asc.play.hud.visible != dying: asc.play.hud.visible = dying
-		visible = not dying
+		visible = not dying and not (asc.play.touch != null and asc.play.touch.menu_open)          # (the MENU drawer is drawn under this layer: get out of its way)
 	queue_redraw()
 
 # ---------------------------------------------------------------- layout (shared by drawing, tapping and the bot)

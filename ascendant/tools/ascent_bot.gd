@@ -235,6 +235,7 @@ func life_session(sp: String, idx: int, shots: String) -> Dictionary:
 	var headless := DisplayServer.get_name() == "headless"
 	var shot_first := false; var shot_death := false; var shot_card := false
 	var dead_t := 0.0
+	var shot_menu := false
 	var bl_tick0 := -1; var bl_t0 := 0; var bl_stages: Array = []; var shot_bl := {}; var bl_last_tap := -9.0; var bl_log: Array = []; var wake_shot_t := -1.0
 	_last_us = Time.get_ticks_usec()
 	var orbit := 1.0
@@ -287,6 +288,16 @@ func life_session(sp: String, idx: int, shots: String) -> Dictionary:
 				await tap(asc.hud.target("card%d" % _choose(asc, rng)))
 			continue
 		if not is_instance_valid(play.player) or asc.over: continue
+		if shots != "" and args.get("menu", "0") == "1" and not shot_menu and asc.t > 12.0:          # (menu=1: the MENU drawer and the left-handed layout in a life, by real taps)
+			shot_menu = true
+			await tap(play.touch.button_center("menu")); await frames(8); await _shot(shots + "_menu.png")
+			print("MENU open=%s rows=%d" % [play.touch.menu_open, play.touch.menu_rows().size() if play.touch.menu_open else 0])
+			await tap(play.touch.button_center("menu")); await frames(4)
+			Settings.lefty = true; await frames(8); await _shot(shots + "_lefty.png")
+			await tap(play.touch.button_center("menu")); await frames(8); await _shot(shots + "_lefty_menu.png")
+			print("MENU lefty open=%s" % play.touch.menu_open)
+			await tap(play.touch.button_center("menu")); Settings.lefty = false; await frames(4)
+			continue
 		if shots != "" and not shot_first and (not asc.tele.is_empty() or asc.t > 70.0) and asc.t > 30.0: shot_first = true; _shot(shots + "_first.png")
 		var p: Critter = play.player
 		if idle_after > 0.0 and asc.t > idle_after:          # (idle=N: stop playing after N s of a life, so a rendered walkthrough reaches a death by predators quickly)
