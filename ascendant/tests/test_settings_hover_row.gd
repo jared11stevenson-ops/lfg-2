@@ -1,10 +1,10 @@
 extends "res://tests/test_case.gd"
-## Run 46: the Settings row that was "Hover tooltips" did nothing on a phone (tooltips are never drawn without a hover). On a phone it is "Vibration on touch" now, on both Settings screens
+## Run 46: the Settings row that was "Hover tooltips" did nothing on a phone (tooltips are never drawn without a hover). On a phone it is "Vibrate on hits" now (run 47 renamed it: the buzz fires when the player hits or is hit, Critter.hurt -> Touch.buzz, not on every touch), on both Settings screens
 ## (title and pause); a computer keeps "Hover tooltips". The same row, the same place: nothing else moves.
 
 func test_the_row_is_vibration_on_a_phone_and_tooltips_on_a_computer() -> void:
 	var h := Settings.haptics; var t := Settings.tooltips
-	check(Settings.hover_row_label(true) == "Vibration on touch" and Settings.hover_row_label(false) == "Hover tooltips", "labels: phone %s / computer %s" % [Settings.hover_row_label(true), Settings.hover_row_label(false)])
+	check(Settings.hover_row_label(true) == "Vibrate on hits" and Settings.hover_row_label(false) == "Hover tooltips", "labels: phone %s / computer %s" % [Settings.hover_row_label(true), Settings.hover_row_label(false)])
 	Settings.haptics = 2; Settings.tooltips = true
 	check(Settings.hover_row_on(true) and Settings.hover_row_on(false), "both are on to begin with")
 	Settings.hover_row_toggle(true)

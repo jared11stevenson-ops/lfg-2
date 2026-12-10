@@ -22,9 +22,9 @@ static var touch_scale := 1.0          # size of the on-screen buttons
 static var touch_opacity := 1.0        # how visible they are
 static var haptics := 2                # 0 off, 1 light, 2 full
 
-## Run 46: one Settings row is "Hover tooltips" on a computer and "Vibration on touch" on a phone: tooltips are never drawn on a touch screen (no hover), so that checkbox did nothing there, while vibration
-## (the Hall's Options tab had it) had no place in Settings. On = any vibration; turning it on from off gives full strength.
-static func hover_row_label(phone: bool) -> String: return "Vibration on touch" if phone else "Hover tooltips"
+## Run 46: one Settings row is "Hover tooltips" on a computer and "Vibrate on hits" on a phone: tooltips are never drawn on a touch screen (no hover), so that checkbox did nothing there, while vibration
+## (the Hall's Options tab had it) had no place in Settings. On = any vibration; turning it on from off gives full strength. The buzz fires only when the player hits or is hit (Critter.hurt -> Touch.buzz), hence "on hits" (run 46 first called it "on touch", which promised more than it does).
+static func hover_row_label(phone: bool) -> String: return "Vibrate on hits" if phone else "Hover tooltips"
 static func hover_row_on(phone: bool) -> bool: return haptics > 0 if phone else tooltips
 static func hover_row_toggle(phone: bool) -> void:
 	if phone: haptics = 0 if haptics > 0 else 2

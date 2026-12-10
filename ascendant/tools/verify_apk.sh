@@ -8,6 +8,7 @@ BT=/root/Android/Sdk/build-tools/34.0.0
 echo "== $NEW  ($(stat -c %s "$NEW") bytes)"
 echo "-- signature"; "$BT/apksigner" verify --verbose --print-certs "$NEW" 2>&1 | grep -E "Verifies|v2|v3|SHA-256|DN:" | head -6
 echo "-- manifest"; "$BT/aapt2" dump badging "$NEW" 2>/dev/null | grep -E "^package:|^sdkVersion|^targetSdk|native-code|^application-label:" | head -6
+echo "-- permissions the manifest declares (the game needs VIBRATE for Touch.haptic; the diagnostics app declares none of its own)"; "$BT/aapt2" dump permissions "$NEW" 2>/dev/null | grep -E "^uses-permission" | head -8
 T=$(mktemp -d); unzip -q -o "$NEW" 'lib/*' -d "$T" 2>/dev/null
 echo "-- native libraries: LOAD segment alignment (16 KB = 0x4000)"
 for f in "$T"/lib/*/*.so; do [ -f "$f" ] && echo "$(basename "$f"): $(readelf -lW "$f" | awk '/LOAD/ {print $NF}' | sort -u | tr '\n' ' ')"; done

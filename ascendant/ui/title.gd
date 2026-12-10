@@ -273,7 +273,7 @@ func _settings_click(p: Vector2) -> void:
 				3: Settings.high_contrast = not Settings.high_contrast
 				4: Settings.captions = not Settings.captions
 				5: Settings.colorblind = not Settings.colorblind
-				6: Settings.hover_row_toggle(_phone())          # "Hover tooltips" on a computer, "Vibration on touch" on a phone
+				6: Settings.hover_row_toggle(_phone())          # "Hover tooltips" on a computer, "Vibrate on hits" on a phone
 				7: Settings.safe_mode = not Settings.safe_mode          # full effects: music, weather, the senses view; a crash puts safe mode back (main.gd)
 	Settings.apply(); Settings.save_all()
 
