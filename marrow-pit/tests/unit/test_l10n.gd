@@ -15,5 +15,6 @@ func test_csv_flags_bad_and_duplicate_keys() -> void:
 
 func test_shipped_strings_have_clean_keys() -> void:
 	var errs: Array[String] = []
-	L10n.parse_csv(FileAccess.get_file_as_string("res://data/localization/strings.csv"), errs)
+	for path: String in L10n.all_csv_paths():
+		L10n.parse_csv(FileAccess.get_file_as_string(path), errs)
 	assert_eq(errs.size(), 0, str(errs))

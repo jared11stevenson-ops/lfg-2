@@ -48,13 +48,36 @@ static func _split_row(line: String) -> PackedStringArray:
 	return out
 
 
-static func install(path: String = "res://data/localization/strings.csv") -> Array[String]:
+## Loads every strings*.csv in the localization dir (one per feature area avoids merge pain).
+static func all_csv_paths(dir_path: String = "res://data/localization") -> Array[String]:
+	var out: Array[String] = []
+	var d: DirAccess = DirAccess.open(dir_path)
+	if d != null:
+		for f: String in d.get_files():
+			if f.begins_with("strings") and f.ends_with(".csv"):
+				out.append(dir_path.path_join(f))
+	out.sort()
+	return out
+
+
+static func install(dir_path: String = "res://data/localization") -> Array[String]:
 	var errs: Array[String] = []
-	var tables: Dictionary = parse_csv(FileAccess.get_file_as_string(path), errs)
-	for locale: Variant in tables:
+	var merged: Dictionary = {}   # locale -> {key: text}
+	for path: String in all_csv_paths(dir_path):
+		var tables: Dictionary = parse_csv(FileAccess.get_file_as_string(path), errs)
+		for locale: Variant in tables:
+			if not merged.has(locale):
+				merged[locale] = {}
+			var dst: Dictionary = merged[locale]
+			var src: Dictionary = tables[locale]
+			for k: Variant in src:
+				if dst.has(k):
+					errs.append("duplicate_key:%s" % str(k))
+				dst[k] = src[k]
+	for locale: Variant in merged:
 		var tr_obj := Translation.new()
 		tr_obj.locale = str(locale)
-		var bucket: Dictionary = tables[locale]
+		var bucket: Dictionary = merged[locale]
 		for k: Variant in bucket:
 			tr_obj.add_message(StringName(str(k)), str(bucket[k]))
 		TranslationServer.add_translation(tr_obj)

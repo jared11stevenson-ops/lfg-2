@@ -34,8 +34,10 @@ func test_every_name_key_is_localized() -> void:
 	var reg := ContentRegistry.new()
 	reg.load_dir("res://data")
 	var errs: Array[String] = []
-	var tables: Dictionary = L10n.parse_csv(FileAccess.get_file_as_string("res://data/localization/strings.csv"), errs)
-	var en: Dictionary = tables["en"]
+	var en: Dictionary = {}
+	for path: String in L10n.all_csv_paths():
+		var tables: Dictionary = L10n.parse_csv(FileAccess.get_file_as_string(path), errs)
+		en.merge(tables["en"])
 	for t: String in ["creature", "mutation", "habitat", "habitat_mutation", "ration"]:
 		for id: String in reg.ids(t):
 			var key: String = str(reg.get_entry(t, id)["name_key"])
