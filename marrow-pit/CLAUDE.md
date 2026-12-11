@@ -30,7 +30,7 @@ Full design lives in `docs/GDD.md`. When this file and the GDD disagree, ask the
 
 ## 2. Technical standards
 
-- Godot **4.7**, **static typing everywhere** (every var, param, return, `for` iterator, and `@export` typed). Project setting: untyped declaration, unsafe property/method/call access, and inferred-declaration warnings set to Error.
+- Godot **4.8**, **static typing everywhere** (every var, param, return, `for` iterator, and `@export` typed). Project setting: untyped declaration, unsafe property/method/call access, and inferred-declaration warnings set to Error.
 - **Signals over polling.** No `_process` loops that check state; use signals, timers, tweens, or `await`.
 - **Thin scenes.** A scene script wires nodes and forwards signals. Rules and math live in plain `RefCounted` classes under `core/`, testable without the scene tree.
 - **Autoload singletons** only for: state, save, audio, events, settings, localization. Max ~8. Autoloads hold no game rules; they own lifecycles and signals.
@@ -40,7 +40,7 @@ Full design lives in `docs/GDD.md`. When this file and the GDD disagree, ask the
 - **Accessibility** is a feature, not a polish item: text scaling (80–200%), colorblind-safe palettes with non-color cues (icons, patterns, labels), reduce-motion (no screen shake, flashes, or parallax), haptics toggle, high-contrast mode, no information conveyed by color alone.
 - **Performance budgets** (mid-range phone, e.g. Snapdragon 6-series / A12-class): 60 fps; < 150 draw calls per frame; < 1.5 GB RAM peak; no GC-style hitches > 8 ms (avoid per-frame allocation, use pooling); texture atlases; ETC2/ASTC compression; battery profiled over a 30-minute session. Every milestone ends with a perf check against these.
 - **Unit tests** for all core systems (`core/`), run headless. A milestone is not done with failing tests.
-- **Verify Godot 4.8 APIs against current docs** (docs.godotengine.org/en/stable and the 4.7 release notes / class reference) before using an API that has changed between 4.x versions. Do not assume 4.2–4.4 behavior. Record verified facts and surprises in `docs/DECISIONS.md`. If docs cannot be reached, say so and mark the API use `# VERIFY-4.7`.
+- **Verify Godot 4.8 APIs against current docs** (docs.godotengine.org/en/stable and the 4.8 release notes / class reference) before using an API that has changed between 4.x versions. Do not assume 4.2–4.4 behavior. Record verified facts and surprises in `docs/DECISIONS.md`. If docs cannot be reached, say so and mark the API use `# VERIFY-4.7`.
 
 ## 3. Naming conventions
 
