@@ -1,0 +1,4 @@
+{"type": "habitat", "entries": [
+ {"id": "habitat.ossuary_pen", "name_key": "HABITAT_OSSUARY_PEN_NAME", "marrow_level": 2, "capacity": 3,
+  "mutation_bias": {"mutation.bone_spurs": 2.0, "mutation.thick_hide": 1.0}}
+]}

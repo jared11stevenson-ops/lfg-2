@@ -5,6 +5,7 @@ config_version=5
 [application]
 config/name="Marrow Pit"
 config/features=PackedStringArray("4.8", "Mobile")
+run/main_scene="res://scenes/boot/boot.tscn"
 config/icon="res://assets/art/placeholder/icon.svg"
 
 [display]
@@ -21,3 +22,23 @@ textures/vram_compression/import_etc2_astc=true
 
 [input_devices]
 pointing/emulate_touch_from_mouse=true
+
+[autoload]
+
+EventBus="*res://autoload/event_bus.gd"
+Settings="*res://autoload/settings.gd"
+ContentDB="*res://autoload/content_db.gd"
+GameState="*res://autoload/game_state.gd"
+RngService="*res://autoload/rng_service.gd"
+SaveService="*res://autoload/save_service.gd"
+AudioBus="*res://autoload/audio_bus.gd"
+SceneRouter="*res://autoload/scene_router.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/unsafe_property_access=2
+gdscript/warnings/unsafe_method_access=2
+gdscript/warnings/unsafe_cast=1
+gdscript/warnings/unsafe_call_argument=1
+gdscript/warnings/inference_on_variant=2

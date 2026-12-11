@@ -1,0 +1,5 @@
+{"type": "mutation", "entries": [
+ {"id": "mutation.bone_spurs", "name_key": "MUTATION_BONE_SPURS_NAME", "category": "offense", "effects": {"might": 2}},
+ {"id": "mutation.thick_hide", "name_key": "MUTATION_THICK_HIDE_NAME", "category": "defense", "effects": {"bulk": 2}},
+ {"id": "mutation.marrow_eyes", "name_key": "MUTATION_MARROW_EYES_NAME", "category": "sense", "effects": {"guile": 2}}
+]}

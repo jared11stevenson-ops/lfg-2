@@ -1,0 +1,5 @@
+{"type": "creature", "entries": [
+ {"id": "creature.ash_hound", "name_key": "CREATURE_ASH_HOUND_NAME", "art_id": "art.creature.ash_hound",
+  "base_stats": {"might": 6, "guile": 4, "vigor": 6, "nerve": 5, "swiftness": 7, "bulk": 4},
+  "lifespan_weeks": 60}
+]}
