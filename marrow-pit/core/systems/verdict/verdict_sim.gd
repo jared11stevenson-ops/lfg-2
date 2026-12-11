@@ -161,3 +161,38 @@ static func ceremony(reg: ContentRegistry, state: CampaignState, c: CreatureData
 ## Whether the player may spare/slay (player won) is always their call; this returns the lean for the UI.
 static func lean_text_key(lean: String) -> String:
 	return "UI_VERDICT_LEAN_SLAY" if lean == "slay" else "UI_VERDICT_LEAN_SPARE"
+
+
+## Queues a Bone Ceremony for a creature that died (verdict or age). Bones are banked only when resolved.
+static func queue_ceremony(state: CampaignState, c: CreatureData, bones: int, cause: String) -> void:
+	for pc: Dictionary in state.pending_ceremonies:
+		if str(pc["creature_id"]) == c.id:
+			return
+	state.pending_ceremonies.append({"creature_id": c.id, "name": c.given_name, "species_id": c.species_id, "bones": bones, "cause": cause})
+
+
+## Resolves the oldest pending ceremony. Returns the ceremony() result, or {} if none queued.
+static func resolve_next_ceremony(reg: ContentRegistry, state: CampaignState, fate: String, epitaph: String) -> Dictionary:
+	if state.pending_ceremonies.is_empty():
+		return {}
+	var pc: Dictionary = state.pending_ceremonies.pop_front()
+	var c: CreatureData = state.find_creature(str(pc["creature_id"]))
+	if c == null:
+		return {}
+	return ceremony(reg, state, c, int(pc["bones"]), fate, epitaph, str(pc["cause"]))
+
+
+## Generated epitaph options reflecting the creature's record (no hard-coded display text in UI).
+static func epitaph_keys(c: CreatureData) -> Array[String]:
+	var keys: Array[String] = ["EPITAPH_PLAIN"]
+	if c.wins >= 3:
+		keys.append("EPITAPH_VICTOR")
+	if c.kills > 0:
+		keys.append("EPITAPH_KILLER")
+	if c.keeper_bond >= 15:
+		keys.append("EPITAPH_BONDED")
+	if c.mutation_ids.size() >= 2:
+		keys.append("EPITAPH_MARKED")
+	if c.age_weeks * 4 >= c.lifespan_weeks * 3:
+		keys.append("EPITAPH_OLD")
+	return keys

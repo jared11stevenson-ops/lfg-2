@@ -2,6 +2,9 @@ extends Control
 ## Hub: week, debt, marks, entry to the kennel. Thin: reads GameState, routes via SceneRouter.
 
 const KENNEL_SCENE: String = "res://scenes/enclosure/enclosure_view.tscn"
+const CEREMONY_SCENE: String = "res://scenes/verdict/ceremony_view.tscn"
+const HALL_SCENE: String = "res://scenes/verdict/hall_view.tscn"
+const SETTINGS_SCENE: String = "res://scenes/ui/settings_view.tscn"
 const BOUT_SCENE: String = "res://scenes/arena/bout_view.tscn"
 const EXPEDITION_SCENE: String = "res://scenes/expedition/expedition_view.tscn"
 
@@ -19,9 +22,12 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 24)
 	margin.add_child(box)
 	var st: CampaignState = GameState.state
+	AudioBus.play_music("music.hub_dread")
 	box.add_child(UiKit.label("MARROW PIT", 64))
 	box.add_child(UiKit.label(tr("HUB_WEEK_FMT") % [st.week, _alive_count(st)], 36))
 	box.add_child(UiKit.label("Debt %d   Marks %d   Favor %d" % [st.debt, st.marks, st.favor], 32, UiKit.ASH))
+	if not st.pending_ceremonies.is_empty():
+		box.add_child(UiKit.button("! %s (%d waiting)" % [tr("UI_CEREMONY_TITLE"), st.pending_ceremonies.size()], func() -> void: SceneRouter.go_to(CEREMONY_SCENE, true)))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
@@ -31,6 +37,8 @@ func _ready() -> void:
 		box.add_child(UiKit.button("Bout Day", func() -> void: SceneRouter.go_to(BOUT_SCENE, true)))
 		box.add_child(UiKit.button("End Week (Tally)", _end_week))
 	box.add_child(UiKit.button("Expedition", func() -> void: SceneRouter.go_to(EXPEDITION_SCENE, true)))
+	box.add_child(UiKit.button(tr("UI_HALL_OF_BONES"), func() -> void: SceneRouter.go_to(HALL_SCENE, true)))
+	box.add_child(UiKit.button(tr("UI_SETTINGS"), func() -> void: SceneRouter.go_to(SETTINGS_SCENE, true)))
 	box.add_child(UiKit.button("Enter the Kennel", func() -> void: SceneRouter.go_to(KENNEL_SCENE, true)))
 
 
@@ -47,5 +55,6 @@ func _end_week() -> void:
 	for e: Dictionary in r["events"]:
 		if e["type"] == "creature_died":
 			EventBus.creature_died.emit(str(e["creature_id"]), str(e["cause"]))
+	AudioBus.play_sfx("sfx.week_advance")
 	SaveService.save_now("week")
 	SceneRouter.go_to(scene_file_path)

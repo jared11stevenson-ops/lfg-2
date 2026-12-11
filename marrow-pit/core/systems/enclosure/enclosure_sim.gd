@@ -261,6 +261,9 @@ func _kill(state: CampaignState, c: CreatureData, cause: String, log: Array[Dict
 	if pen != null:
 		pen.resident_ids.erase(c.id)
 		c.enclosure_id = ""
+	var sp: Dictionary = reg.get_entry("creature", c.species_id)
+	var bones: int = VerdictSim.bone_yield(int(sp.get("bone_value", 8)), c.mutation_ids.size(), c.wins, c.mutation_ids.has("mutation.marrow_echo"))
+	VerdictSim.queue_ceremony(state, c, bones, cause)
 	log.append({"type": "creature_died", "creature_id": c.id, "cause": cause})
 
 

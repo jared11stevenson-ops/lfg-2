@@ -152,7 +152,8 @@ func apply_verdict(fought: Dictionary, choice: String, disposition: String = "pr
 	if decision == "slay":
 		var bones: int = VerdictSim.slay(reg, state, player, "verdict")
 		out["died"] = player.id
-		out["bones"] = bones      # own bones always return to the player (via ceremony)
+		out["bones"] = bones      # own bones always return to the player (via the queued ceremony)
+		VerdictSim.queue_ceremony(state, player, bones, "verdict")
 	return out
 
 

@@ -80,6 +80,12 @@ func _begin_fight(order_id: String) -> void:
 	UiKit.clear(_root)
 	_bars.clear()
 	_root.add_child(UiKit.label("%s  vs  %s" % [_name_of(_player), _name_of(_opponent)], 36))
+	var faces := HBoxContainer.new()
+	faces.alignment = BoxContainer.ALIGNMENT_CENTER
+	faces.add_theme_constant_override("separation", 60)
+	for fc: CreatureData in [_player, _opponent]:
+		faces.add_child(UiKit.portrait(str(ContentDB.registry.get_entry("creature", fc.species_id)["art_id"]), 240))
+	_root.add_child(faces)
 	for c: CreatureData in [_player, _opponent]:
 		var bar := ProgressBar.new()
 		bar.custom_minimum_size = Vector2(0, 48)
@@ -111,6 +117,7 @@ func _on_step() -> void:
 func _apply_event(e: Dictionary) -> void:
 	match str(e["type"]):
 		"attack":
+			AudioBus.play_sfx("sfx.hit_heavy" if bool(e.get("crit", false)) else "sfx.hit_light")
 			var tid: String = str(e["target"])
 			if _bars.has(tid):
 				var bar: ProgressBar = _bars[tid]
@@ -118,8 +125,10 @@ func _apply_event(e: Dictionary) -> void:
 			var crit: String = " CRIT" if bool(e.get("crit", false)) else ""
 			_log.text = "%s hits %s for %d%s" % [str(e["actor"]), str(e["target"]), int(e.get("damage", 0)), crit]
 		"miss":
+			AudioBus.play_sfx("sfx.miss")
 			_log.text = "%s misses" % str(e["actor"])
 		"downed":
+			AudioBus.play_sfx("sfx.creature_die")
 			_log.text = "%s is down" % str(e["actor"])
 
 
@@ -127,6 +136,7 @@ func _show_verdict() -> void:
 	UiKit.clear(_root)
 	var won: bool = bool(_fought["winner_is_player"])
 	var vote: Dictionary = _fought["vote"]
+	AudioBus.play_sfx("sfx.crowd_cheer" if won else "sfx.crowd_jeer")
 	_root.add_child(UiKit.label("Victory" if won else "Defeat", 52))
 	_root.add_child(UiKit.label("The crowd leans: %s   (kill pressure %d)" % [str(vote["lean"]).to_upper(), int(vote["k"])], 32))
 	if won:
@@ -141,13 +151,13 @@ func _show_verdict() -> void:
 
 func _resolve(choice: String) -> void:
 	var r: Dictionary = _flow.apply_verdict(_fought, choice, "pragmatic")
+	AudioBus.play_sfx("sfx.verdict_slay" if str(r["decision"]) == "slay" else "sfx.verdict_spare")
 	SaveService.save_now("bout")
 	UiKit.clear(_root)
 	var lines: PackedStringArray = []
 	lines.append("Purse: %d marks   Favor %+d" % [int(r["marks"]), int(r["favor_delta"])])
 	if str(r["died"]) != "":
-		lines.append("%s was slain. %d bones return to you." % [_name_of(_player), int(r["bones"])])
-		GameState.state.bones += int(r["bones"])
+		lines.append("%s was slain. %d bones await the ceremony." % [_name_of(_player), int(r["bones"])])
 		EventBus.creature_died.emit(_player.id, "verdict")
 	elif int(r["bones"]) > 0:
 		lines.append("The rival's bones: +%d" % int(r["bones"]))

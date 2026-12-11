@@ -25,3 +25,20 @@ UI_AMBUSH_WARNING,"Ambush! Dread is high. Push on, or withdraw safely?"
 UI_PUSH_ON,Push on
 UI_HAND_HURT,%s was hurt
 UI_HAND_LOST,%s was lost
+EPITAPH_PLAIN,It fought.
+EPITAPH_VICTOR,Victor of the pit.
+EPITAPH_KILLER,Its teeth are remembered.
+EPITAPH_BONDED,It trusted the keeper's hand.
+EPITAPH_MARKED,Marked by the light.
+EPITAPH_OLD,It lived to be old.
+UI_CEREMONY_TITLE,Bone Ceremony
+UI_FATE_GRIND,Grind the bones
+UI_FATE_KEEP,Keep a trophy
+UI_FATE_SOW,Sow the remains
+UI_HALL_OF_BONES,Hall of Bones
+UI_SETTINGS,Settings
+UI_TEXT_SIZE,Text size
+UI_REDUCE_MOTION,Reduce motion
+UI_HIGH_CONTRAST,High contrast
+UI_HAPTICS,Haptics
+UI_GENTLE_MODE,Gentle mode

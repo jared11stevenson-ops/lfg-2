@@ -88,7 +88,13 @@ func _creature_card(st: CampaignState, c: CreatureData) -> Control:
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	var sp: Dictionary = ContentDB.registry.get_entry("creature", c.species_id)
-	v.add_child(UiKit.label("%s  (age %d)" % [tr(str(sp["name_key"])), c.age_weeks], 36))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	head.add_child(UiKit.portrait(str(sp["art_id"]), 200))
+	var title: Label = UiKit.label("%s  (age %d)" % [tr(str(sp["name_key"])), c.age_weeks], 36)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	v.add_child(head)
 	var stats: String = ""
 	for k: String in CreatureData.STAT_KEYS:
 		stats += "%s %d   " % [k.to_upper(), _sim.effective_stat(c, k)]

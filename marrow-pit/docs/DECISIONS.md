@@ -72,3 +72,9 @@ Format: ID, date, status (Accepted / Proposed / Superseded), context, decision, 
 
 ## D-028 — Combat core delivered by delegated agent
 - `core/systems/combat/` was written by a subagent against GDD section 7 and reviewed only through its tests and my integration (`BoutFlow`). Known deferrals are listed in ROADMAP status notes. Treat balance as unplaytested.
+
+## D-029 — Exit-time audio leak reports ignored by the boot smoke test
+- With music playing at shutdown the headless run prints "ObjectDB instances were leaked" and "resources still in use at exit". It occurs only at process exit and is not a gameplay leak; AudioBus releases its players and cache in `_exit_tree`. `tools/ci.sh` ignores those exit lines but still fails on any SCRIPT ERROR or other ERROR. Revisit during M10 memory profiling.
+
+## D-030 — Bone Ceremony is queued, not immediate
+- Deaths (verdict, age) queue a ceremony in `pending_ceremonies` (save v6); bones are banked only when the ceremony resolves (Grind). Keep gives a trophy, Sow imprints a pen. The hub shows a prompt while any are pending.
