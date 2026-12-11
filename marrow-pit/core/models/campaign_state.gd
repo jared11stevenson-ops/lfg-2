@@ -20,6 +20,8 @@ var marrow_vials: int = 0
 var trophies: Array[Dictionary] = []        # {creature_name, species_id, kind}
 var hall_of_bones: Array[Dictionary] = []   # {name, species_id, epitaph, week, cause}
 var pending_ceremonies: Array[Dictionary] = []   # {creature_id, name, species_id, bones, cause}
+var tournament_round: int = 0     # 0 not started, 1..3 in progress, 4 finished
+var tournament_wins: int = 0
 var season_over: bool = false
 var ending: String = ""
 var bouts_fought: int = 0
@@ -74,7 +76,7 @@ func to_dict() -> Dictionary:
 		"trophies": trophies.duplicate(true), "hall_of_bones": hall_of_bones.duplicate(true),
 		"shortfall": shortfall, "missed_tallies": missed_tallies, "claim_armed": claim_armed,
 		"paid_this_tally": paid_this_tally,
-		"pending_ceremonies": pending_ceremonies.duplicate(true), "season_over": season_over, "ending": ending, "bouts_fought": bouts_fought,
+		"pending_ceremonies": pending_ceremonies.duplicate(true), "tournament_round": tournament_round, "tournament_wins": tournament_wins, "season_over": season_over, "ending": ending, "bouts_fought": bouts_fought,
 	}
 
 
@@ -104,6 +106,8 @@ static func from_dict(data: Dictionary) -> CampaignState:
 	for pc: Variant in data.get("pending_ceremonies", []):
 		var pcd: Dictionary = pc
 		s.pending_ceremonies.append(JsonUtil.restore_ints(pcd))
+	s.tournament_round = int(data.get("tournament_round", 0))
+	s.tournament_wins = int(data.get("tournament_wins", 0))
 	s.season_over = bool(data.get("season_over", false))
 	s.ending = str(data.get("ending", ""))
 	s.bouts_fought = int(data.get("bouts_fought", 0))

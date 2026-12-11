@@ -20,14 +20,17 @@ Read `CLAUDE.md` first. This roadmap is the plan of record; tick boxes as work l
 | M10 | Performance and QA | Not started | L | Yes |
 | M11 | Store release prep | Not started | M | No |
 
-**Build status as of 2026-12-11 (autonomous build session).** 165 headless tests pass (`tools/ci.sh`). Honest scope:
-- M1: complete except `tools/validate_content.gd` and JSON schemas in `data/schemas/` (content is validated by `ContentRegistry` required-field checks and tests instead), perf-capture doc stub, and a CI workflow file. Save version is now v5 (migrations v1-v5, all tested).
-- M2: all rules implemented and tested (marrow, rations, neighbors, overcrowding, mutations, imprint, breach signs/response, keeper actions, aging with Final Weeks guarantee). UI is a functional text-and-button kennel screen; creature art is not shown in scenes yet. Not built: pen upgrades purchase flow, Treat/Inspect actions, breeding.
-- M3: zones, Dread, event cards (8 of 40), Tether capture simulation and touch view, Hands/injuries, loot, specimens. The Track stage is a two-button stand-in for the finger-drag. No Intake screen, no scouting.
-- M4: deterministic combat core with 11 orders and 5 interventions, memory (grudge/pack), never-kills guarantee. Playback is a text/HP-bar log, not an animated arena. Deferred: dose/bribe interventions, Pin contest, most mutation specials, Pride/Trust/Trauma memory, Poison, Heat as a crowd system, 2v2 UI.
-- M5: crowd vote, favor costs, Plead, bone yield, ceremony logic, debt/interest/notices/claims. Bone Ceremony and Hall of Bones have no screen yet; serums, trophies, breeding and patrons are not built.
-- M6: season reckoning with freedom/claimed/indenture endings only. Not built: patrons, career arcs, retirement, legacy, final tournament, the other endings, difficulty options.
-- M7-M11: not started (a placeholder UI theme and generated placeholder art/audio exist; neither is wired into scenes beyond the theme).
+**Build status as of 2026-12-11 (autonomous build session).** 209 headless tests pass (`tools/ci.sh`). Save version is v7 (migrations v1-v7 all tested). Honest scope:
+- M1: complete except `tools/validate_content.gd`, JSON schemas in `data/schemas/` (required-field checks in `ContentRegistry` plus tests stand in), the perf-capture doc stub, and a CI workflow file.
+- M2: all enclosure rules implemented and tested (marrow, rations, neighbors, overcrowding, mutations, imprint, breach signs/response, keeper actions, aging with the Final Weeks guarantee). Workshop: 7 pen upgrades and 8 serums with a screen. Not built: Treat/Inspect actions, breeding, per-pen art backgrounds.
+- M3: zones, Dread, event cards (8 of 40), Tether capture sim and touch view, Hands/injuries, loot, specimens. The Track stage is a two-button stand-in for the finger-drag. No Intake screen, no scouting.
+- M4: deterministic combat core with 11 orders and 5 interventions, memory (grudge/pack), never-kills guarantee. Playback is a log with HP bars and portraits, not an animated arena. Deferred: dose/bribe interventions, Pin contest, most mutation specials, Pride/Trust/Trauma memory, Poison, Heat as a crowd system, 2v2 UI, in-bout intervention UI.
+- M5: crowd vote, favor costs, Plead, bones, Bone Ceremony (queued, screen built), Hall of Bones, trophies, debt/interest/notices/claims, bone sale. Not built: patrons, breeding, trophy bonuses, claim-avoidance UI (logic exists in `LedgerSim.avoid_claim`).
+- M6: 12-week season, Week-12 three-round final tournament, five endings (glory, legend, freedom, indenture, claimed), new-campaign flow. Not built: patrons, career arcs/retirement, legacy between campaigns, the other two endings, difficulty options beyond a stored Gentle flag (not yet wired to rules).
+- M7 (partial): global theme, text scaling (80-200%), reduce-motion, high-contrast flag, portraits from the asset manifest. Not done: haptics wiring, colorblind modes, juice/animation, real art, safe-area verification on a device.
+- M8 (partial): AudioBus plays pooled SFX and looping music by manifest ID using generated placeholder sounds; no mixing, ducking, or real assets.
+- M9 (minimal): state-derived hint line on the hub. No guided tutorial.
+- M10/M11: not started (desktop timings only, see DECISIONS D-027).
 
 
 Status values: Not started, Plan approved, In progress, Needs playtest, Done.

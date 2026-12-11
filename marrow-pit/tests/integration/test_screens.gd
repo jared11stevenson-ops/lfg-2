@@ -85,3 +85,33 @@ func test_buttons_meet_minimum_tap_target() -> void:
 	var b: Button = UiKit.button("x", func() -> void: pass)
 	assert_true(b.custom_minimum_size.y >= 96.0)
 	b.free()
+
+func test_workshop_scene_buys_and_uses_serum() -> void:
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	root.get_node("GameState").call("new_run", 54)
+	var st: CampaignState = root.get_node("GameState").get("state")
+	st.marks = 1000
+	st.bones = 50
+	var scene: Control = _mount("res://scenes/ui/workshop_view.tscn")
+	scene.call("_upgrade", "pen_a", "upgrade.watch_slit")
+	assert_true(st.pens[0].upgrades.has("watch_slit"))
+	scene.set("_creature_id", st.creatures[0].id)
+	st.creatures[0].stress = 50.0
+	scene.call("_serum", "serum.stillness")
+	assert_eq(st.creatures[0].stress, 20.0)
+	_unmount(scene)
+	(root.get_node("SaveService").get("store") as SaveStore).delete_all()
+
+func test_new_campaign_after_season_over() -> void:
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	root.get_node("GameState").call("new_run", 55)
+	var st: CampaignState = root.get_node("GameState").get("state")
+	st.season_over = true
+	st.ending = "freedom"
+	var scene: Control = _mount("res://scenes/hub/hub.tscn")
+	scene.call("_new_campaign")
+	var fresh: CampaignState = root.get_node("GameState").get("state")
+	assert_true(not fresh.season_over and fresh.week == 1, "fresh campaign")
+	assert_eq(fresh.creatures.size(), 3)
+	_unmount(scene)
+	(root.get_node("SaveService").get("store") as SaveStore).delete_all()

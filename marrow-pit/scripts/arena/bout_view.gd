@@ -48,7 +48,10 @@ func _show_pick() -> void:
 	UiKit.clear(_root)
 	_root.add_child(UiKit.label("Bout Day", 44))
 	var st: CampaignState = GameState.state
-	_opponent = _flow.generate_opponent()
+	var tournament: bool = Tournament.is_open(st)
+	_opponent = _flow.generate_opponent(Tournament.tier_offset(st) if tournament else 0)
+	if tournament:
+		_root.add_child(UiKit.label("FINAL TOURNAMENT - round %d of %d" % [Tournament.current_round(st), Tournament.ROUNDS], 34, UiKit.BLOOD))
 	_root.add_child(UiKit.label("Opponent: %s  (VIG %d MIG %d SPD %d REF %d)" % [_name_of(_opponent), _opponent.stat("vig"), _opponent.stat("mig"), _opponent.stat("spd"), _opponent.stat("ref")], 30, UiKit.ASH))
 	var fighters: Array[CreatureData] = _flow.eligible_fighters()
 	if fighters.is_empty():
@@ -151,6 +154,9 @@ func _show_verdict() -> void:
 
 func _resolve(choice: String) -> void:
 	var r: Dictionary = _flow.apply_verdict(_fought, choice, "pragmatic")
+	var t_note: String = ""
+	if Tournament.is_open(GameState.state):
+		t_note = Tournament.record_result(GameState.state, bool(_fought["winner_is_player"]))
 	AudioBus.play_sfx("sfx.verdict_slay" if str(r["decision"]) == "slay" else "sfx.verdict_spare")
 	SaveService.save_now("bout")
 	UiKit.clear(_root)
@@ -164,5 +170,11 @@ func _resolve(choice: String) -> void:
 	if not (r["plead"] as Dictionary).is_empty():
 		var p: Dictionary = r["plead"]
 		lines.append("You pleaded. Paid %d favor, %d marks, %d debt." % [int(p["favor_paid"]), int(p["marks_paid"]), int(p["debt_added"])])
+	if t_note == "champion":
+		lines.append("CHAMPION OF THE PIT.")
+	elif t_note == "eliminated":
+		lines.append("Eliminated from the tournament.")
+	elif t_note == "next":
+		lines.append("On to the next round.")
 	_root.add_child(UiKit.label("\n".join(lines), 32))
 	_root.add_child(UiKit.button(tr("UI_BACK"), func() -> void: SceneRouter.go_back()))

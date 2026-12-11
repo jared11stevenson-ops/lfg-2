@@ -1,0 +1,29 @@
+key,en
+UPGRADE_REINFORCED_WALLS_NAME,Reinforced Walls
+UPGRADE_WARDING_BELLS_NAME,Warding Bells
+UPGRADE_WATCH_SLIT_NAME,Watch-Slit
+UPGRADE_FEEDING_CHUTE_NAME,Feeding Chute
+UPGRADE_TRAINING_RING_NAME,Training Ring
+UPGRADE_MARROW_VALVE_NAME,Marrow Valve
+UPGRADE_PEN_EXPANSION_NAME,Pen Expansion
+SERUM_GROWTH_MIG_NAME,Growth: Might
+SERUM_GROWTH_VIG_NAME,Growth: Vigor
+SERUM_GROWTH_SPD_NAME,Growth: Speed
+SERUM_GROWTH_REF_NAME,Growth: Reflex
+SERUM_MENDING_NAME,Mending
+SERUM_STILLNESS_NAME,Stillness
+SERUM_CALM_NAME,Calm
+SERUM_LETHE_NAME,Lethe Draught
+UI_WORKSHOP,Workshop
+UI_BONES,Bones
+ENDING_GLORY,Glory: champion and free
+ENDING_LEGEND,Legend: champion in chains
+ENDING_FREEDOM,Freedom: debt cleared
+ENDING_INDENTURE,Indenture: the House keeps you
+ENDING_CLAIMED,Claimed: nothing left to claim
+UI_NEW_CAMPAIGN,Begin a New Campaign
+HINT_FIRST_WEEK,"Your creatures eat marks every week and the House wants its installment. Fight a bout to earn a purse, or hunt for new beasts on an Expedition."
+HINT_NO_BOUT_YET,Bout Day: send a creature to the pit. The crowd votes on the loser's fate. Mercy costs favor.
+HINT_DEBT_WARNING,The House has issued a Notice. Pay the shortfall or a creature will be claimed.
+HINT_TOURNAMENT,The final tournament is open. Three bouts. Win them all to be champion.
+HINT_CEREMONY,Someone has died. Hold the Bone Ceremony before the bones are lost to memory.

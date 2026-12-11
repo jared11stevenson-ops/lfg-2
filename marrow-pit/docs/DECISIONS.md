@@ -78,3 +78,9 @@ Format: ID, date, status (Accepted / Proposed / Superseded), context, decision, 
 
 ## D-030 — Bone Ceremony is queued, not immediate
 - Deaths (verdict, age) queue a ceremony in `pending_ceremonies` (save v6); bones are banked only when the ceremony resolves (Grind). Keep gives a trophy, Sow imprints a pen. The hub shows a prompt while any are pending.
+
+## D-031 — Final tournament and endings
+- Week 12 opens a three-round tournament (escalating opponents); a loss eliminates. Endings: glory (champion and debt-free), legend (champion, indebted), freedom (debt-free), indenture, claimed (no creatures). The GDD's remaining endings need patrons/legacy systems and are deferred.
+
+## D-032 — Additive creature fields need no migration
+- New optional creature fields (e.g. `last_growth`) default in `CreatureData.from_dict`, so they do not bump the save version. CampaignState-level additions do bump it.

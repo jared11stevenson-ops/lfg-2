@@ -1,0 +1,10 @@
+{"type": "serum", "entries": [
+ {"id": "serum.growth_mig", "name_key": "SERUM_GROWTH_MIG_NAME", "bones": 16, "effect": "growth", "stat": "mig"},
+ {"id": "serum.growth_vig", "name_key": "SERUM_GROWTH_VIG_NAME", "bones": 16, "effect": "growth", "stat": "vig"},
+ {"id": "serum.growth_spd", "name_key": "SERUM_GROWTH_SPD_NAME", "bones": 16, "effect": "growth", "stat": "spd"},
+ {"id": "serum.growth_ref", "name_key": "SERUM_GROWTH_REF_NAME", "bones": 16, "effect": "growth", "stat": "ref"},
+ {"id": "serum.mending", "name_key": "SERUM_MENDING_NAME", "bones": 8, "effect": "mend"},
+ {"id": "serum.stillness", "name_key": "SERUM_STILLNESS_NAME", "bones": 8, "effect": "stress", "amount": -30},
+ {"id": "serum.calm", "name_key": "SERUM_CALM_NAME", "bones": 6, "effect": "temper", "amount": -30},
+ {"id": "serum.lethe", "name_key": "SERUM_LETHE_NAME", "bones": 12, "effect": "clear_grudges"}
+]}

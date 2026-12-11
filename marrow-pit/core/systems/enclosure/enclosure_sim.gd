@@ -51,7 +51,11 @@ func weekly_feed_cost(state: CampaignState) -> int:
 			continue
 		var r: Dictionary = reg.get_entry("ration", c.ration_id)
 		var mult: float = float(r.get("cost_mult", 1.0))
-		total += float(per_size.get(c.size_su, 20.0)) * mult
+		var chute: float = 1.0
+		var pen: PenData = state.pen_of(c.id)
+		if pen != null and pen.upgrades.has("feeding_chute"):
+			chute = 0.9
+		total += float(per_size.get(c.size_su, 20.0)) * mult * chute
 	return int(round(total))
 
 
@@ -313,7 +317,8 @@ func train(state: CampaignState, creature_id: String, stat_key: String) -> Dicti
 		return _res(false, "ration_too_lean")
 	if not _spend(state):
 		return _res(false, "no_actions")
-	c.fatigue = minf(100.0, c.fatigue + 10.0)
+	var ring_pen: PenData = state.pen_of(c.id)
+	c.fatigue = minf(100.0, c.fatigue + (7.0 if ring_pen != null and ring_pen.upgrades.has("training_ring") else 10.0))
 	var base: Dictionary = reg.get_entry("creature", c.species_id).get("base_stats", {})
 	var cap: int = int(round(float(int(base.get(stat_key, 0)) + 8) * c.quality))
 	var roll_ok: bool = state.rng.stream("events").chance(0.6)

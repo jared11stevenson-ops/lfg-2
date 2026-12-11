@@ -1,0 +1,9 @@
+{"type": "upgrade", "entries": [
+ {"id": "upgrade.reinforced_walls", "key": "reinforced_walls", "name_key": "UPGRADE_REINFORCED_WALLS_NAME", "marks": 120, "bones": 4},
+ {"id": "upgrade.warding_bells", "key": "warding_bells", "name_key": "UPGRADE_WARDING_BELLS_NAME", "marks": 100, "bones": 3},
+ {"id": "upgrade.watch_slit", "key": "watch_slit", "name_key": "UPGRADE_WATCH_SLIT_NAME", "marks": 90, "bones": 2},
+ {"id": "upgrade.feeding_chute", "key": "feeding_chute", "name_key": "UPGRADE_FEEDING_CHUTE_NAME", "marks": 140, "bones": 0},
+ {"id": "upgrade.training_ring", "key": "training_ring", "name_key": "UPGRADE_TRAINING_RING_NAME", "marks": 220, "bones": 8},
+ {"id": "upgrade.marrow_valve", "key": "marrow_valve", "name_key": "UPGRADE_MARROW_VALVE_NAME", "marks": 200, "bones": 10},
+ {"id": "upgrade.pen_expansion", "key": "pen_expansion", "name_key": "UPGRADE_PEN_EXPANSION_NAME", "marks": 400, "bones": 12}
+]}

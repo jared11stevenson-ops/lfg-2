@@ -30,6 +30,7 @@ var keeper_bond: int = 0
 var lifespan_drain: float = 0.0     # weeks of lifespan lost to marrow exposure
 var final_warned: bool = false
 var wounds: int = 0
+var last_growth: Dictionary[String, int] = {}   # stat -> week of last Growth serum
 var wins: int = 0
 var renown: int = 0      # "Final Weeks" banner has been shown
 
@@ -58,7 +59,7 @@ func to_dict() -> Dictionary:
 		"enclosure_id": enclosure_id, "size_su": size_su, "diet": diet, "quality": quality,
 		"ration_id": ration_id, "hunger": hunger, "temper": temper, "stress": stress,
 		"fatigue": fatigue, "keeper_bond": keeper_bond, "lifespan_drain": lifespan_drain,
-		"final_warned": final_warned, "wounds": wounds, "wins": wins, "renown": renown,
+		"final_warned": final_warned, "wounds": wounds, "last_growth": last_growth.duplicate(), "wins": wins, "renown": renown,
 	}
 
 
@@ -100,6 +101,9 @@ static func from_dict(data: Dictionary) -> CreatureData:
 	c.lifespan_drain = float(data.get("lifespan_drain", 0.0))
 	c.final_warned = bool(data.get("final_warned", false))
 	c.wounds = int(data.get("wounds", 0))
+	var lg: Dictionary = data.get("last_growth", {})
+	for k: String in lg:
+		c.last_growth[k] = int(lg[k])
 	c.wins = int(data.get("wins", 0))
 	c.renown = int(data.get("renown", 0))
 	return c
