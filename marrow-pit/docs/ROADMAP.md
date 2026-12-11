@@ -552,3 +552,5 @@ Hard floor (never cut): deterministic saves with migrations, accessibility setti
 
 
 **Update 2026-12-11:** save v8 (Gentle wired); content validator in CI; patrons (stipend + crowd pressure), titles and retirement built. 223 tests pass. Still missing: breeding, trophy bonuses, legacy, 2 of 7 endings, tutorial, juice, device perf.
+
+**Update 2026-12-11 (b):** colorblind palette cycle in Settings, applied to bout bars with YOU/FOE labels. 229 tests pass.

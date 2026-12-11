@@ -87,3 +87,6 @@ Format: ID, date, status (Accepted / Proposed / Superseded), context, decision, 
 
 ## D-033 Patrons, titles, retirement (2026-12-11)
 Patrons are derived from Favor thresholds (10/25/50), so they add no saved state. Each pays a weekly stipend and adds crowd pressure (net clamped to +/-10, GDD 8.1). Titles come from win counts (3/6/10). Retirement needs 60% of lifespan, never kills the last creature, pays half appraisal, gives a Hall entry, and queues no ceremony. Gentle mode (save v8) softens only debt interest and claim timing; permadeath is unchanged. Content validator `tools/validate_content.gd` is part of `tools/ci.sh`.
+
+## D-034 Colorblind palettes (2026-12-11)
+`Palette` (Okabe-Ito based) maps player/enemy/good/bad roles per mode (off/deutan/protan/tritan). A test caught that hue-only pairs had ~1.0 luminance contrast, so each pair now also differs in brightness (>=2:1) and reads >=3:1 on the background. Bout bars add YOU/FOE text labels, so color is never the only cue. Applied only to bout HP bars so far; other screens still use the base palette. Not checked with a real colorblind simulator or on device.

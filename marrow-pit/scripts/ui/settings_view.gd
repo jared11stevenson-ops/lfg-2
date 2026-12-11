@@ -17,6 +17,10 @@ func _show() -> void:
 	root_box.add_child(row)
 	root_box.add_child(_toggle(tr("UI_REDUCE_MOTION"), m.reduce_motion, func(on: bool) -> void: m.reduce_motion = on))
 	root_box.add_child(_toggle(tr("UI_HIGH_CONTRAST"), m.high_contrast, func(on: bool) -> void: m.high_contrast = on))
+	root_box.add_child(UiKit.button("%s: %s" % [tr("UI_COLORBLIND"), tr("UI_CB_" + m.colorblind_mode.to_upper())], func() -> void:
+		m.colorblind_mode = Palette.next_mode(m.colorblind_mode)
+		Settings.apply_change()
+		_show()))
 	root_box.add_child(_toggle(tr("UI_HAPTICS"), m.haptics, func(on: bool) -> void: m.haptics = on))
 	root_box.add_child(_toggle(tr("UI_GENTLE_MODE"), m.gentle_mode, func(on: bool) -> void: m.gentle_mode = on))
 	root_box.add_child(UiKit.button(tr("UI_BACK"), func() -> void: SceneRouter.go_back()))

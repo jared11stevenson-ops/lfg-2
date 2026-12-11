@@ -94,7 +94,11 @@ func _begin_fight(order_id: String) -> void:
 		bar.custom_minimum_size = Vector2(0, 48)
 		bar.max_value = CombatSim.max_hp_for(c.stat("vig"))
 		bar.value = bar.max_value
-		_root.add_child(UiKit.label(_name_of(c), 26, UiKit.ASH))
+		var is_you: bool = c == _player
+		var tag: String = tr("UI_YOU") if is_you else tr("UI_FOE")
+		var role: String = "player" if is_you else "enemy"
+		bar.add_theme_stylebox_override("fill", _fill_style(Palette.color(Settings.model.colorblind_mode, role)))
+		_root.add_child(UiKit.label("%s: %s" % [tag, _name_of(c)], 26, UiKit.ASH))
 		_root.add_child(bar)
 		_bars[c.id] = bar
 	_log = UiKit.label("", 26)
@@ -106,6 +110,12 @@ func _begin_fight(order_id: String) -> void:
 		_show_verdict()
 	else:
 		_timer.start()
+
+
+func _fill_style(color: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	return sb
 
 
 func _on_step() -> void:
