@@ -1,1 +1,1 @@
-{"type":"habitat","entries":[{"id":"habitat.x","name_key":"A_B","marrow_level":1,"capacity":1,"mutation_bias":{"mutation.nope":1.0}}]}
+{"type":"habitat_mutation","entries":[{"id":"habmut.x","name_key":"A_B","category":"c","mutation_bias":{"mutation.nope":1.0}}]}

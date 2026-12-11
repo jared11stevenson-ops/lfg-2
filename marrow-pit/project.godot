@@ -16,6 +16,8 @@ window/stretch/aspect="expand"
 window/handheld/orientation=1
 
 [rendering]
+
+environment/defaults/default_clear_color=Color(0.078, 0.067, 0.059, 1)
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true

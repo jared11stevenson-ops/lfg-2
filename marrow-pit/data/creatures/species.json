@@ -1,5 +1,173 @@
-{"type": "creature", "entries": [
- {"id": "creature.ash_hound", "name_key": "CREATURE_ASH_HOUND_NAME", "art_id": "art.creature.ash_hound",
-  "base_stats": {"might": 6, "guile": 4, "vigor": 6, "nerve": 5, "swiftness": 7, "bulk": 4},
-  "lifespan_weeks": 60}
-]}
+{
+ "type": "creature",
+ "entries": [
+  {
+   "id": "creature.ash_hound",
+   "name_key": "CREATURE_ASH_HOUND_NAME",
+   "art_id": "art.creature.ash_hound",
+   "size": "medium",
+   "size_su": 2,
+   "diet": "carnivore",
+   "aquatic": false,
+   "lifespan_weeks": 36,
+   "base_stats": {
+    "vig": 9,
+    "mig": 9,
+    "spd": 14,
+    "ref": 12,
+    "hide": 1,
+    "nerve": 10,
+    "dis": 45
+   },
+   "base_attack": 6,
+   "bone_value": 8
+  },
+  {
+   "id": "creature.gutter_boar",
+   "name_key": "CREATURE_GUTTER_BOAR_NAME",
+   "art_id": "art.creature.gutter_boar",
+   "size": "medium",
+   "size_su": 2,
+   "diet": "omnivore",
+   "aquatic": false,
+   "lifespan_weeks": 44,
+   "base_stats": {
+    "vig": 13,
+    "mig": 12,
+    "spd": 8,
+    "ref": 7,
+    "hide": 3,
+    "nerve": 14,
+    "dis": 35
+   },
+   "base_attack": 7,
+   "bone_value": 9
+  },
+  {
+   "id": "creature.carrion_strix",
+   "name_key": "CREATURE_CARRION_STRIX_NAME",
+   "art_id": "art.creature.carrion_strix",
+   "size": "small",
+   "size_su": 1,
+   "diet": "scavenger",
+   "aquatic": false,
+   "lifespan_weeks": 28,
+   "base_stats": {
+    "vig": 5,
+    "mig": 6,
+    "spd": 16,
+    "ref": 15,
+    "hide": 0,
+    "nerve": 7,
+    "dis": 30
+   },
+   "base_attack": 5,
+   "bone_value": 4
+  },
+  {
+   "id": "creature.marrow_crawler",
+   "name_key": "CREATURE_MARROW_CRAWLER_NAME",
+   "art_id": "art.creature.marrow_crawler",
+   "size": "large",
+   "size_su": 4,
+   "diet": "marrow_eater",
+   "aquatic": false,
+   "lifespan_weeks": 70,
+   "base_stats": {
+    "vig": 16,
+    "mig": 11,
+    "spd": 4,
+    "ref": 5,
+    "hide": 9,
+    "nerve": 18,
+    "dis": 40
+   },
+   "base_attack": 8,
+   "bone_value": 14
+  },
+  {
+   "id": "creature.pale_stag",
+   "name_key": "CREATURE_PALE_STAG_NAME",
+   "art_id": "art.creature.pale_stag",
+   "size": "large",
+   "size_su": 4,
+   "diet": "herbivore",
+   "aquatic": false,
+   "lifespan_weeks": 52,
+   "base_stats": {
+    "vig": 14,
+    "mig": 14,
+    "spd": 11,
+    "ref": 8,
+    "hide": 2,
+    "nerve": 9,
+    "dis": 25
+   },
+   "base_attack": 8,
+   "bone_value": 12
+  },
+  {
+   "id": "creature.gloam_lurker",
+   "name_key": "CREATURE_GLOAM_LURKER_NAME",
+   "art_id": "art.creature.gloam_lurker",
+   "size": "medium",
+   "size_su": 2,
+   "diet": "carnivore",
+   "aquatic": true,
+   "lifespan_weeks": 32,
+   "base_stats": {
+    "vig": 8,
+    "mig": 8,
+    "spd": 9,
+    "ref": 11,
+    "hide": 2,
+    "nerve": 12,
+    "dis": 35
+   },
+   "base_attack": 6,
+   "bone_value": 8
+  },
+  {
+   "id": "creature.bile_sloth",
+   "name_key": "CREATURE_BILE_SLOTH_NAME",
+   "art_id": "art.creature.bile_sloth",
+   "size": "large",
+   "size_su": 4,
+   "diet": "rot_eater",
+   "aquatic": false,
+   "lifespan_weeks": 60,
+   "base_stats": {
+    "vig": 17,
+    "mig": 8,
+    "spd": 3,
+    "ref": 4,
+    "hide": 5,
+    "nerve": 16,
+    "dis": 50
+   },
+   "base_attack": 5,
+   "bone_value": 14
+  },
+  {
+   "id": "creature.grave_wyrm",
+   "name_key": "CREATURE_GRAVE_WYRM_NAME",
+   "art_id": "art.creature.grave_wyrm",
+   "size": "huge",
+   "size_su": 8,
+   "diet": "carnivore",
+   "aquatic": false,
+   "lifespan_weeks": 80,
+   "base_stats": {
+    "vig": 22,
+    "mig": 20,
+    "spd": 8,
+    "ref": 8,
+    "hide": 7,
+    "nerve": 20,
+    "dis": 20
+   },
+   "base_attack": 12,
+   "bone_value": 40
+  }
+ ]
+}

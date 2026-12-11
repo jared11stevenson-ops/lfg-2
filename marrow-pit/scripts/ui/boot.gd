@@ -5,7 +5,6 @@ const HUB_SCENE: String = "res://scenes/hub/hub.tscn"
 
 
 func _ready() -> void:
-	L10n.install()
 	if SaveService.has_run() and SaveService.load_run():
 		pass
 	else:

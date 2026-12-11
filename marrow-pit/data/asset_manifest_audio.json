@@ -1,0 +1,228 @@
+{
+ "entries": [
+  {
+   "id": "sfx.ui_tap",
+   "path": "res://assets/audio/placeholder/sfx/ui_tap.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.ui_confirm",
+   "path": "res://assets/audio/placeholder/sfx/ui_confirm.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.ui_back",
+   "path": "res://assets/audio/placeholder/sfx/ui_back.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.ui_error",
+   "path": "res://assets/audio/placeholder/sfx/ui_error.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.feed",
+   "path": "res://assets/audio/placeholder/sfx/feed.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.calm",
+   "path": "res://assets/audio/placeholder/sfx/calm.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.bone_drop",
+   "path": "res://assets/audio/placeholder/sfx/bone_drop.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.coin",
+   "path": "res://assets/audio/placeholder/sfx/coin.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.hit_light",
+   "path": "res://assets/audio/placeholder/sfx/hit_light.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.hit_heavy",
+   "path": "res://assets/audio/placeholder/sfx/hit_heavy.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.miss",
+   "path": "res://assets/audio/placeholder/sfx/miss.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.creature_growl",
+   "path": "res://assets/audio/placeholder/sfx/creature_growl.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.creature_howl",
+   "path": "res://assets/audio/placeholder/sfx/creature_howl.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.creature_hurt",
+   "path": "res://assets/audio/placeholder/sfx/creature_hurt.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.creature_die",
+   "path": "res://assets/audio/placeholder/sfx/creature_die.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.crowd_cheer",
+   "path": "res://assets/audio/placeholder/sfx/crowd_cheer.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.crowd_jeer",
+   "path": "res://assets/audio/placeholder/sfx/crowd_jeer.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.crowd_hush",
+   "path": "res://assets/audio/placeholder/sfx/crowd_hush.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.verdict_spare",
+   "path": "res://assets/audio/placeholder/sfx/verdict_spare.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.verdict_slay",
+   "path": "res://assets/audio/placeholder/sfx/verdict_slay.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.gate_open",
+   "path": "res://assets/audio/placeholder/sfx/gate_open.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.gate_slam",
+   "path": "res://assets/audio/placeholder/sfx/gate_slam.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.breach_alarm",
+   "path": "res://assets/audio/placeholder/sfx/breach_alarm.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.week_advance",
+   "path": "res://assets/audio/placeholder/sfx/week_advance.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "sfx.ceremony_bell",
+   "path": "res://assets/audio/placeholder/sfx/ceremony_bell.wav",
+   "placeholder": true,
+   "loop": false,
+   "bus": "sfx"
+  },
+  {
+   "id": "amb.enclosure_drip",
+   "path": "res://assets/audio/placeholder/amb/enclosure_drip.wav",
+   "placeholder": true,
+   "loop": true,
+   "bus": "ambience"
+  },
+  {
+   "id": "amb.arena_murmur",
+   "path": "res://assets/audio/placeholder/amb/arena_murmur.wav",
+   "placeholder": true,
+   "loop": true,
+   "bus": "ambience"
+  },
+  {
+   "id": "amb.city_wind",
+   "path": "res://assets/audio/placeholder/amb/city_wind.wav",
+   "placeholder": true,
+   "loop": true,
+   "bus": "ambience"
+  },
+  {
+   "id": "music.hub_dread",
+   "path": "res://assets/audio/placeholder/music/hub_dread.wav",
+   "placeholder": true,
+   "loop": true,
+   "bus": "music"
+  },
+  {
+   "id": "music.expedition_tension",
+   "path": "res://assets/audio/placeholder/music/expedition_tension.wav",
+   "placeholder": true,
+   "loop": true,
+   "bus": "music"
+  },
+  {
+   "id": "music.arena_drums",
+   "path": "res://assets/audio/placeholder/music/arena_drums.wav",
+   "placeholder": true,
+   "loop": true,
+   "bus": "music"
+  },
+  {
+   "id": "music.verdict_dirge",
+   "path": "res://assets/audio/placeholder/music/verdict_dirge.wav",
+   "placeholder": true,
+   "loop": true,
+   "bus": "music"
+  }
+ ]
+}

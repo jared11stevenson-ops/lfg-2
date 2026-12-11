@@ -7,6 +7,7 @@ var state: CampaignState = CampaignState.new()
 func new_run(seed_value: int) -> void:
 	state = CampaignState.new()
 	state.rng.reseed(seed_value)
+	NewRunSetup.apply(state, ContentDB.registry)
 	EventBus.run_started.emit(seed_value)
 
 

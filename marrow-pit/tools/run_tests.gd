@@ -4,6 +4,10 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var filter: String = ""
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() > 0:

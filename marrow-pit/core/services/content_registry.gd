@@ -6,7 +6,9 @@ extends RefCounted
 const REQUIRED_BY_TYPE: Dictionary = {
 	"creature": ["id", "name_key", "base_stats", "lifespan_weeks", "art_id"],
 	"mutation": ["id", "name_key", "category", "effects"],
-	"habitat": ["id", "name_key", "marrow_level", "capacity", "mutation_bias"],
+	"habitat": ["id", "name_key", "size_su", "wet"],
+	"habitat_mutation": ["id", "name_key", "category", "mutation_bias"],
+	"ration": ["id", "name_key", "cost_mult", "hunger_delta"],
 	"item": ["id", "name_key", "kind"],
 }
 
@@ -96,11 +98,11 @@ func ids(type_name: String) -> Array[String]:
 ## Reference integrity: mutation_bias ids must exist, etc. Appends to errors; returns true if clean.
 func check_references() -> bool:
 	var clean: bool = true
-	for hid: String in ids("habitat"):
-		var h: Dictionary = get_entry("habitat", hid)
+	for hid: String in ids("habitat_mutation"):
+		var h: Dictionary = get_entry("habitat_mutation", hid)
 		var bias: Dictionary = h.get("mutation_bias", {})
 		for mid: Variant in bias:
 			if not has_entry("mutation", str(mid)):
-				errors.append("dangling_ref:habitat:%s->mutation:%s" % [hid, str(mid)])
+				errors.append("dangling_ref:habitat_mutation:%s->mutation:%s" % [hid, str(mid)])
 				clean = false
 	return clean

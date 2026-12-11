@@ -2,12 +2,40 @@ class_name SaveCodec
 extends RefCounted
 ## Pure save envelope: versioning, checksum, migrations. No file I/O here.
 
-const CURRENT_VERSION: int = 1
+const CURRENT_VERSION: int = 2
 const MAGIC: String = "marrowpit"
 
 ## Migration chain: key N is a Callable(Dictionary) -> Dictionary taking v N to v N+1.
 ## Add one entry per schema bump, never edit old ones.
 static var _migrations: Dictionary[int, Callable] = {}
+
+
+## Built-in migrations (never edit old ones; add one per version bump).
+static func _builtin(from_version: int) -> Callable:
+	match from_version:
+		1:
+			return _migrate_1_to_2
+	return Callable()
+
+
+## v1 -> v2 (M2): kennel pens, vein pressure, keeper actions, creature meters.
+static func _migrate_1_to_2(p: Dictionary) -> Dictionary:
+	if not p.has("pens"):
+		var pens: Array[Dictionary] = []
+		var defs: Array[Array] = [["pen_a", 4, false], ["pen_b", 4, false], ["pen_c", 2, true]]
+		for i: int in defs.size():
+			var pen := PenData.new()
+			pen.id = str(defs[i][0])
+			pen.index = i
+			pen.size_su = int(defs[i][1])
+			pen.wet = bool(defs[i][2])
+			pen.habitat_id = "habitat.pen_wet_2" if pen.wet else "habitat.pen_dry_4"
+			pens.append(pen.to_dict())
+		p["pens"] = pens
+	p["vein_pressure"] = float(p.get("vein_pressure", 30.0))
+	p["actions_left"] = int(p.get("actions_left", 5))
+	p["pending_breaches"] = p.get("pending_breaches", [])
+	return p
 
 
 static func register_migration(from_version: int, fn: Callable) -> void:
@@ -54,9 +82,9 @@ static func decode(text: String) -> Dictionary:
 		return _fail("from_future_version")
 	var migrated: bool = false
 	while version < CURRENT_VERSION:
-		if not _migrations.has(version):
+		var fn: Callable = _migrations.get(version, _builtin(version))
+		if not fn.is_valid():
 			return _fail("no_migration_from_%d" % version)
-		var fn: Callable = _migrations[version]
 		var step: Variant = fn.call(payload)
 		if typeof(step) != TYPE_DICTIONARY:
 			return _fail("migration_failed_%d" % version)

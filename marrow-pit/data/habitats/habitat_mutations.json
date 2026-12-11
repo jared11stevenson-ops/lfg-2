@@ -1,0 +1,9 @@
+{"type": "habitat_mutation", "entries": [
+ {"id": "habmut.fang_stained_floor", "name_key": "HABMUT_FANG_STAINED_FLOOR_NAME", "category": "weapon", "mutation_bias": {"mutation.hooked_maw": 1.0, "mutation.splitjaw": 1.0}, "stress_delta": 0},
+ {"id": "habmut.ash_choked_air", "name_key": "HABMUT_ASH_CHOKED_AIR_NAME", "category": "carapace", "mutation_bias": {"mutation.mantle_of_ash": 1.0, "mutation.lacquered_hide": 1.0}, "stress_delta": 3},
+ {"id": "habmut.wet_dark", "name_key": "HABMUT_WET_DARK_NAME", "category": "sinew", "mutation_bias": {"mutation.webbed_digits": 2.0}, "stress_delta": 0},
+ {"id": "habmut.echoing_hollow", "name_key": "HABMUT_ECHOING_HOLLOW_NAME", "category": "mind", "mutation_bias": {"mutation.hollow_song": 1.0, "mutation.pack_born": 1.0, "mutation.placid": 1.0}, "stress_delta": 0},
+ {"id": "habmut.glass_soil", "name_key": "HABMUT_GLASS_SOIL_NAME", "category": "carapace", "mutation_bias": {"mutation.glass_bones": 1.5, "mutation.slate_plating": 1.0}, "stress_delta": 0},
+ {"id": "habmut.hush", "name_key": "HABMUT_HUSH_NAME", "category": "mind", "mutation_bias": {"mutation.placid": 1.5}, "stress_delta": -4},
+ {"id": "habmut.bone_garden", "name_key": "HABMUT_BONE_GARDEN_NAME", "category": "hunger", "mutation_bias": {"mutation.marrow_drinker": 1.0, "mutation.carrion_tongue": 1.0}, "stress_delta": 0}
+]}

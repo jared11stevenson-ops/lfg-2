@@ -8,6 +8,9 @@ var load_ok: bool = false
 
 
 func _ready() -> void:
+	var l10n_errors: Array[String] = L10n.install()
+	for e: String in l10n_errors:
+		push_error("L10n: %s" % e)
 	reload()
 
 

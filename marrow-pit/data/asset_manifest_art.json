@@ -1,0 +1,189 @@
+{
+ "entries": [
+  {
+   "id": "art.creature.ash_hound",
+   "path": "res://assets/art/placeholder/creatures/ash_hound.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.creature.gutter_boar",
+   "path": "res://assets/art/placeholder/creatures/gutter_boar.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.creature.carrion_strix",
+   "path": "res://assets/art/placeholder/creatures/carrion_strix.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.creature.marrow_crawler",
+   "path": "res://assets/art/placeholder/creatures/marrow_crawler.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.creature.pale_stag",
+   "path": "res://assets/art/placeholder/creatures/pale_stag.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.creature.gloam_lurker",
+   "path": "res://assets/art/placeholder/creatures/gloam_lurker.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.creature.bile_sloth",
+   "path": "res://assets/art/placeholder/creatures/bile_sloth.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.creature.grave_wyrm",
+   "path": "res://assets/art/placeholder/creatures/grave_wyrm.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.habitat.gutter_weirs",
+   "path": "res://assets/art/placeholder/habitats/gutter_weirs.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.habitat.ashfall_barrens",
+   "path": "res://assets/art/placeholder/habitats/ashfall_barrens.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.habitat.ribcage_wood",
+   "path": "res://assets/art/placeholder/habitats/ribcage_wood.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.habitat.seeping_deep",
+   "path": "res://assets/art/placeholder/habitats/seeping_deep.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.habitat.the_throat",
+   "path": "res://assets/art/placeholder/habitats/the_throat.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.arena.main",
+   "path": "res://assets/art/placeholder/arena/arena_main.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.crowd.strip",
+   "path": "res://assets/art/placeholder/crowd/crowd_strip.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.scar.1",
+   "path": "res://assets/art/placeholder/scars/scar_1.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.scar.2",
+   "path": "res://assets/art/placeholder/scars/scar_2.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.scar.3",
+   "path": "res://assets/art/placeholder/scars/scar_3.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.scar.4",
+   "path": "res://assets/art/placeholder/scars/scar_4.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.scar.5",
+   "path": "res://assets/art/placeholder/scars/scar_5.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.scar.6",
+   "path": "res://assets/art/placeholder/scars/scar_6.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.mutation.1",
+   "path": "res://assets/art/placeholder/mutations/mutation_1.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.mutation.2",
+   "path": "res://assets/art/placeholder/mutations/mutation_2.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.mutation.3",
+   "path": "res://assets/art/placeholder/mutations/mutation_3.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.mutation.4",
+   "path": "res://assets/art/placeholder/mutations/mutation_4.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.mutation.5",
+   "path": "res://assets/art/placeholder/mutations/mutation_5.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.mutation.6",
+   "path": "res://assets/art/placeholder/mutations/mutation_6.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.marrow",
+   "path": "res://assets/art/placeholder/icons/marrow.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.bone",
+   "path": "res://assets/art/placeholder/icons/bone.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.favor",
+   "path": "res://assets/art/placeholder/icons/favor.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.debt",
+   "path": "res://assets/art/placeholder/icons/debt.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.mercy",
+   "path": "res://assets/art/placeholder/icons/mercy.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.slay",
+   "path": "res://assets/art/placeholder/icons/slay.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.week",
+   "path": "res://assets/art/placeholder/icons/week.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.feed",
+   "path": "res://assets/art/placeholder/icons/feed.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.icon.calm",
+   "path": "res://assets/art/placeholder/icons/calm.png",
+   "placeholder": true
+  },
+  {
+   "id": "art.ui.panel",
+   "path": "res://assets/art/placeholder/ui/panel.png",
+   "placeholder": true
+  }
+ ]
+}

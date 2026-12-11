@@ -1,0 +1,7 @@
+{"type": "ration", "entries": [
+ {"id": "ration.fasting", "name_key": "RATION_FASTING_NAME", "cost_mult": 0.0, "hunger_delta": 25, "temper_delta": 10, "mutation_bonus": 0.0, "allows_training": false},
+ {"id": "ration.lean", "name_key": "RATION_LEAN_NAME", "cost_mult": 0.6, "hunger_delta": 8, "temper_delta": 0, "mutation_bonus": 0.0, "allows_training": false},
+ {"id": "ration.standard", "name_key": "RATION_STANDARD_NAME", "cost_mult": 1.0, "hunger_delta": -10, "temper_delta": 0, "mutation_bonus": 0.0, "allows_training": true},
+ {"id": "ration.rich", "name_key": "RATION_RICH_NAME", "cost_mult": 1.6, "hunger_delta": -20, "temper_delta": 0, "mutation_bonus": 0.0, "allows_training": true},
+ {"id": "ration.marrow_broth", "name_key": "RATION_MARROW_BROTH_NAME", "cost_mult": 1.8, "hunger_delta": -10, "temper_delta": 10, "mutation_bonus": 0.05, "allows_training": true}
+]}

@@ -2,7 +2,7 @@ class_name CreatureData
 extends RefCounted
 ## One creature. Plain data plus (de)serialization; rules live in core/systems.
 
-const STAT_KEYS: PackedStringArray = ["might", "guile", "vigor", "nerve", "swiftness", "bulk"]
+const STAT_KEYS: PackedStringArray = ["vig", "mig", "spd", "ref", "hide", "nerve", "dis"]
 
 var id: String = ""
 var species_id: String = ""
@@ -18,10 +18,27 @@ var titles: Array[String] = []
 var bonds: Dictionary[String, int] = {}    # creature_id -> strength
 var grudges: Dictionary[String, int] = {}  # creature_id -> intensity
 var enclosure_id: String = ""
+var size_su: int = 2
+var diet: String = "carnivore"
+var quality: float = 1.0            # Potential multiplier 0.8..1.2
+var ration_id: String = "ration.standard"
+var hunger: float = 0.0
+var temper: float = 0.0
+var stress: float = 0.0
+var fatigue: float = 0.0
+var keeper_bond: int = 0
+var lifespan_drain: float = 0.0     # weeks of lifespan lost to marrow exposure
+var final_warned: bool = false      # "Final Weeks" banner has been shown
 
 
 func stat(key: String) -> int:
 	return stats.get(key, 0)
+
+
+## Weeks left before death by age, after marrow drain and mutation lifespan modifiers.
+func weeks_remaining(mutation_lifespan_pct: float = 0.0) -> float:
+	var total: float = float(lifespan_weeks) * (1.0 + mutation_lifespan_pct / 100.0) - lifespan_drain
+	return total - float(age_weeks)
 
 
 func is_elder() -> bool:
@@ -35,7 +52,10 @@ func to_dict() -> Dictionary:
 		"stats": stats.duplicate(), "mutation_ids": mutation_ids.duplicate(),
 		"scars": scars.duplicate(true), "kills": kills, "titles": titles.duplicate(),
 		"bonds": bonds.duplicate(), "grudges": grudges.duplicate(),
-		"enclosure_id": enclosure_id,
+		"enclosure_id": enclosure_id, "size_su": size_su, "diet": diet, "quality": quality,
+		"ration_id": ration_id, "hunger": hunger, "temper": temper, "stress": stress,
+		"fatigue": fatigue, "keeper_bond": keeper_bond, "lifespan_drain": lifespan_drain,
+		"final_warned": final_warned,
 	}
 
 
@@ -65,4 +85,15 @@ static func from_dict(data: Dictionary) -> CreatureData:
 	for k: String in g:
 		c.grudges[k] = int(g[k])
 	c.enclosure_id = str(data.get("enclosure_id", ""))
+	c.size_su = int(data.get("size_su", 2))
+	c.diet = str(data.get("diet", "carnivore"))
+	c.quality = float(data.get("quality", 1.0))
+	c.ration_id = str(data.get("ration_id", "ration.standard"))
+	c.hunger = float(data.get("hunger", 0.0))
+	c.temper = float(data.get("temper", 0.0))
+	c.stress = float(data.get("stress", 0.0))
+	c.fatigue = float(data.get("fatigue", 0.0))
+	c.keeper_bond = int(data.get("keeper_bond", 0))
+	c.lifespan_drain = float(data.get("lifespan_drain", 0.0))
+	c.final_warned = bool(data.get("final_warned", false))
 	return c

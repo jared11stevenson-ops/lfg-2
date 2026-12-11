@@ -6,7 +6,8 @@ func test_content_db_loads_all_seed_content() -> void:
 	assert_true(n >= 5, "loaded %d" % n)
 	assert_eq(reg.errors.size(), 0, str(reg.errors))
 	assert_true(reg.has_entry("creature", "creature.ash_hound"))
-	assert_eq(reg.ids("mutation").size(), 3)
+	assert_eq(reg.ids("mutation").size(), 35)
+	assert_eq(reg.ids("creature").size(), 8)
 
 func test_content_db_rejects_duplicate_id() -> void:
 	var reg := ContentRegistry.new()
@@ -35,7 +36,7 @@ func test_every_name_key_is_localized() -> void:
 	var errs: Array[String] = []
 	var tables: Dictionary = L10n.parse_csv(FileAccess.get_file_as_string("res://data/localization/strings.csv"), errs)
 	var en: Dictionary = tables["en"]
-	for t: String in ["creature", "mutation", "habitat"]:
+	for t: String in ["creature", "mutation", "habitat", "habitat_mutation", "ration"]:
 		for id: String in reg.ids(t):
 			var key: String = str(reg.get_entry(t, id)["name_key"])
 			assert_true(en.has(key), "missing translation %s" % key)

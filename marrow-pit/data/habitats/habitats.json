@@ -1,4 +1,4 @@
 {"type": "habitat", "entries": [
- {"id": "habitat.ossuary_pen", "name_key": "HABITAT_OSSUARY_PEN_NAME", "marrow_level": 2, "capacity": 3,
-  "mutation_bias": {"mutation.bone_spurs": 2.0, "mutation.thick_hide": 1.0}}
+ {"id": "habitat.pen_dry_4", "name_key": "HABITAT_PEN_DRY_4_NAME", "art_id": "art.habitat.ossuary", "size_su": 4, "wet": false},
+ {"id": "habitat.pen_wet_2", "name_key": "HABITAT_PEN_WET_2_NAME", "art_id": "art.habitat.flooded", "size_su": 2, "wet": true}
 ]}

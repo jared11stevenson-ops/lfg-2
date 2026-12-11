@@ -1,5 +1,395 @@
-{"type": "mutation", "entries": [
- {"id": "mutation.bone_spurs", "name_key": "MUTATION_BONE_SPURS_NAME", "category": "offense", "effects": {"might": 2}},
- {"id": "mutation.thick_hide", "name_key": "MUTATION_THICK_HIDE_NAME", "category": "defense", "effects": {"bulk": 2}},
- {"id": "mutation.marrow_eyes", "name_key": "MUTATION_MARROW_EYES_NAME", "category": "sense", "effects": {"guile": 2}}
-]}
+{
+ "type": "mutation",
+ "entries": [
+  {
+   "id": "mutation.bone_spurs",
+   "name_key": "MUTATION_BONE_SPURS_NAME",
+   "category": "carapace",
+   "rarity": "common",
+   "effects": {
+    "hide": 2,
+    "spd": -1
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_BONE_SPURS_BENEFIT",
+   "drawback_key": "MUTATION_BONE_SPURS_DRAWBACK"
+  },
+  {
+   "id": "mutation.slate_plating",
+   "name_key": "MUTATION_SLATE_PLATING_NAME",
+   "category": "carapace",
+   "rarity": "uncommon",
+   "effects": {
+    "hide": 4,
+    "spd": -3
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_SLATE_PLATING_BENEFIT",
+   "drawback_key": "MUTATION_SLATE_PLATING_DRAWBACK"
+  },
+  {
+   "id": "mutation.lacquered_hide",
+   "name_key": "MUTATION_LACQUERED_HIDE_NAME",
+   "category": "carapace",
+   "rarity": "common",
+   "effects": {
+    "ref": -1
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_LACQUERED_HIDE_BENEFIT",
+   "drawback_key": "MUTATION_LACQUERED_HIDE_DRAWBACK"
+  },
+  {
+   "id": "mutation.scab_mat",
+   "name_key": "MUTATION_SCAB_MAT_NAME",
+   "category": "carapace",
+   "rarity": "uncommon",
+   "effects": {
+    "hide": -1
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_SCAB_MAT_BENEFIT",
+   "drawback_key": "MUTATION_SCAB_MAT_DRAWBACK"
+  },
+  {
+   "id": "mutation.ribcage_gate",
+   "name_key": "MUTATION_RIBCAGE_GATE_NAME",
+   "category": "carapace",
+   "rarity": "rare",
+   "effects": {
+    "vig": -3
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_RIBCAGE_GATE_BENEFIT",
+   "drawback_key": "MUTATION_RIBCAGE_GATE_DRAWBACK"
+  },
+  {
+   "id": "mutation.hooked_maw",
+   "name_key": "MUTATION_HOOKED_MAW_NAME",
+   "category": "weapon",
+   "rarity": "common",
+   "effects": {
+    "mig": -1
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_HOOKED_MAW_BENEFIT",
+   "drawback_key": "MUTATION_HOOKED_MAW_DRAWBACK"
+  },
+  {
+   "id": "mutation.splitjaw",
+   "name_key": "MUTATION_SPLITJAW_NAME",
+   "category": "weapon",
+   "rarity": "uncommon",
+   "effects": {
+    "mig": 3,
+    "ref": -2
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_SPLITJAW_BENEFIT",
+   "drawback_key": "MUTATION_SPLITJAW_DRAWBACK"
+  },
+  {
+   "id": "mutation.antler_crown",
+   "name_key": "MUTATION_ANTLER_CROWN_NAME",
+   "category": "weapon",
+   "rarity": "uncommon",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_ANTLER_CROWN_BENEFIT",
+   "drawback_key": "MUTATION_ANTLER_CROWN_DRAWBACK"
+  },
+  {
+   "id": "mutation.venom_gland",
+   "name_key": "MUTATION_VENOM_GLAND_NAME",
+   "category": "weapon",
+   "rarity": "rare",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_VENOM_GLAND_BENEFIT",
+   "drawback_key": "MUTATION_VENOM_GLAND_DRAWBACK"
+  },
+  {
+   "id": "mutation.rend_talons",
+   "name_key": "MUTATION_REND_TALONS_NAME",
+   "category": "weapon",
+   "rarity": "uncommon",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_REND_TALONS_BENEFIT",
+   "drawback_key": "MUTATION_REND_TALONS_DRAWBACK"
+  },
+  {
+   "id": "mutation.long_tendons",
+   "name_key": "MUTATION_LONG_TENDONS_NAME",
+   "category": "sinew",
+   "rarity": "common",
+   "effects": {
+    "spd": 3,
+    "vig": -2
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_LONG_TENDONS_BENEFIT",
+   "drawback_key": "MUTATION_LONG_TENDONS_DRAWBACK"
+  },
+  {
+   "id": "mutation.spring_hocks",
+   "name_key": "MUTATION_SPRING_HOCKS_NAME",
+   "category": "sinew",
+   "rarity": "uncommon",
+   "effects": {
+    "nerve": -1
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_SPRING_HOCKS_BENEFIT",
+   "drawback_key": "MUTATION_SPRING_HOCKS_DRAWBACK"
+  },
+  {
+   "id": "mutation.ropy_sinew",
+   "name_key": "MUTATION_ROPY_SINEW_NAME",
+   "category": "sinew",
+   "rarity": "uncommon",
+   "effects": {
+    "mig": 2,
+    "vig": 2
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_ROPY_SINEW_BENEFIT",
+   "drawback_key": "MUTATION_ROPY_SINEW_DRAWBACK"
+  },
+  {
+   "id": "mutation.vestigial_arm",
+   "name_key": "MUTATION_VESTIGIAL_ARM_NAME",
+   "category": "sinew",
+   "rarity": "rare",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_VESTIGIAL_ARM_BENEFIT",
+   "drawback_key": "MUTATION_VESTIGIAL_ARM_DRAWBACK"
+  },
+  {
+   "id": "mutation.webbed_digits",
+   "name_key": "MUTATION_WEBBED_DIGITS_NAME",
+   "category": "sinew",
+   "rarity": "common",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_WEBBED_DIGITS_BENEFIT",
+   "drawback_key": "MUTATION_WEBBED_DIGITS_DRAWBACK"
+  },
+  {
+   "id": "mutation.marrow_vein",
+   "name_key": "MUTATION_MARROW_VEIN_NAME",
+   "category": "marrow",
+   "rarity": "uncommon",
+   "effects": {},
+   "lifespan_pct": -4,
+   "benefit_key": "MUTATION_MARROW_VEIN_BENEFIT",
+   "drawback_key": "MUTATION_MARROW_VEIN_DRAWBACK"
+  },
+  {
+   "id": "mutation.lantern_eye",
+   "name_key": "MUTATION_LANTERN_EYE_NAME",
+   "category": "marrow",
+   "rarity": "rare",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_LANTERN_EYE_BENEFIT",
+   "drawback_key": "MUTATION_LANTERN_EYE_DRAWBACK"
+  },
+  {
+   "id": "mutation.hollow_song",
+   "name_key": "MUTATION_HOLLOW_SONG_NAME",
+   "category": "marrow",
+   "rarity": "rare",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_HOLLOW_SONG_BENEFIT",
+   "drawback_key": "MUTATION_HOLLOW_SONG_DRAWBACK"
+  },
+  {
+   "id": "mutation.marrow_echo",
+   "name_key": "MUTATION_MARROW_ECHO_NAME",
+   "category": "marrow",
+   "rarity": "abhorrent",
+   "effects": {},
+   "lifespan_pct": -10,
+   "benefit_key": "MUTATION_MARROW_ECHO_BENEFIT",
+   "drawback_key": "MUTATION_MARROW_ECHO_DRAWBACK"
+  },
+  {
+   "id": "mutation.mantle_of_ash",
+   "name_key": "MUTATION_MANTLE_OF_ASH_NAME",
+   "category": "marrow",
+   "rarity": "uncommon",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_MANTLE_OF_ASH_BENEFIT",
+   "drawback_key": "MUTATION_MANTLE_OF_ASH_DRAWBACK"
+  },
+  {
+   "id": "mutation.pack_born",
+   "name_key": "MUTATION_PACK_BORN_NAME",
+   "category": "mind",
+   "rarity": "common",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_PACK_BORN_BENEFIT",
+   "drawback_key": "MUTATION_PACK_BORN_DRAWBACK"
+  },
+  {
+   "id": "mutation.grudgebearer",
+   "name_key": "MUTATION_GRUDGEBEARER_NAME",
+   "category": "mind",
+   "rarity": "uncommon",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_GRUDGEBEARER_BENEFIT",
+   "drawback_key": "MUTATION_GRUDGEBEARER_DRAWBACK"
+  },
+  {
+   "id": "mutation.craven",
+   "name_key": "MUTATION_CRAVEN_NAME",
+   "category": "mind",
+   "rarity": "common",
+   "effects": {
+    "nerve": -4
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_CRAVEN_BENEFIT",
+   "drawback_key": "MUTATION_CRAVEN_DRAWBACK"
+  },
+  {
+   "id": "mutation.rage_kin",
+   "name_key": "MUTATION_RAGE_KIN_NAME",
+   "category": "mind",
+   "rarity": "uncommon",
+   "effects": {
+    "dis": -10
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_RAGE_KIN_BENEFIT",
+   "drawback_key": "MUTATION_RAGE_KIN_DRAWBACK"
+  },
+  {
+   "id": "mutation.placid",
+   "name_key": "MUTATION_PLACID_NAME",
+   "category": "mind",
+   "rarity": "common",
+   "effects": {
+    "dis": 15,
+    "mig": -1
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_PLACID_BENEFIT",
+   "drawback_key": "MUTATION_PLACID_DRAWBACK"
+  },
+  {
+   "id": "mutation.carrion_tongue",
+   "name_key": "MUTATION_CARRION_TONGUE_NAME",
+   "category": "hunger",
+   "rarity": "common",
+   "effects": {
+    "hide": -1
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_CARRION_TONGUE_BENEFIT",
+   "drawback_key": "MUTATION_CARRION_TONGUE_DRAWBACK"
+  },
+  {
+   "id": "mutation.marrow_drinker",
+   "name_key": "MUTATION_MARROW_DRINKER_NAME",
+   "category": "hunger",
+   "rarity": "rare",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_MARROW_DRINKER_BENEFIT",
+   "drawback_key": "MUTATION_MARROW_DRINKER_DRAWBACK"
+  },
+  {
+   "id": "mutation.ravenous",
+   "name_key": "MUTATION_RAVENOUS_NAME",
+   "category": "hunger",
+   "rarity": "uncommon",
+   "effects": {
+    "mig": 2
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_RAVENOUS_BENEFIT",
+   "drawback_key": "MUTATION_RAVENOUS_DRAWBACK"
+  },
+  {
+   "id": "mutation.winter_sleeper",
+   "name_key": "MUTATION_WINTER_SLEEPER_NAME",
+   "category": "hunger",
+   "rarity": "common",
+   "effects": {
+    "spd": -2
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_WINTER_SLEEPER_BENEFIT",
+   "drawback_key": "MUTATION_WINTER_SLEEPER_DRAWBACK"
+  },
+  {
+   "id": "mutation.glass_bones",
+   "name_key": "MUTATION_GLASS_BONES_NAME",
+   "category": "carapace",
+   "rarity": "uncommon",
+   "effects": {
+    "mig": 3
+   },
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_GLASS_BONES_BENEFIT",
+   "drawback_key": "MUTATION_GLASS_BONES_DRAWBACK"
+  },
+  {
+   "id": "mutation.second_heart",
+   "name_key": "MUTATION_SECOND_HEART_NAME",
+   "category": "sinew",
+   "rarity": "rare",
+   "effects": {},
+   "lifespan_pct": -8,
+   "benefit_key": "MUTATION_SECOND_HEART_BENEFIT",
+   "drawback_key": "MUTATION_SECOND_HEART_DRAWBACK"
+  },
+  {
+   "id": "mutation.blind_hollow",
+   "name_key": "MUTATION_BLIND_HOLLOW_NAME",
+   "category": "mind",
+   "rarity": "uncommon",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_BLIND_HOLLOW_BENEFIT",
+   "drawback_key": "MUTATION_BLIND_HOLLOW_DRAWBACK"
+  },
+  {
+   "id": "mutation.gilded_hide",
+   "name_key": "MUTATION_GILDED_HIDE_NAME",
+   "category": "marrow",
+   "rarity": "rare",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_GILDED_HIDE_BENEFIT",
+   "drawback_key": "MUTATION_GILDED_HIDE_DRAWBACK"
+  },
+  {
+   "id": "mutation.tallow_blood",
+   "name_key": "MUTATION_TALLOW_BLOOD_NAME",
+   "category": "hunger",
+   "rarity": "uncommon",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_TALLOW_BLOOD_BENEFIT",
+   "drawback_key": "MUTATION_TALLOW_BLOOD_DRAWBACK"
+  },
+  {
+   "id": "mutation.keeper_marked",
+   "name_key": "MUTATION_KEEPER_MARKED_NAME",
+   "category": "mind",
+   "rarity": "rare",
+   "effects": {},
+   "lifespan_pct": 0,
+   "benefit_key": "MUTATION_KEEPER_MARKED_BENEFIT",
+   "drawback_key": "MUTATION_KEEPER_MARKED_DRAWBACK"
+  }
+ ]
+}

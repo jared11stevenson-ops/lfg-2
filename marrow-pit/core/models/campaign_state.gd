@@ -11,12 +11,31 @@ var favor: int = 0
 var creatures: Array[CreatureData] = []
 var rng: RngSet = RngSet.new(1)
 var next_id: int = 1
+var pens: Array[PenData] = []
+var vein_pressure: float = 30.0
+var actions_left: int = 5
+var pending_breaches: Array[String] = []   # pen ids awaiting a player response
+const ACTIONS_PER_WEEK: int = 5
 
 
 func new_id(prefix: String) -> String:
 	var out: String = "%s_%d" % [prefix, next_id]
 	next_id += 1
 	return out
+
+
+func find_pen(pen_id: String) -> PenData:
+	for p: PenData in pens:
+		if p.id == pen_id:
+			return p
+	return null
+
+
+func pen_of(creature_id: String) -> PenData:
+	for p: PenData in pens:
+		if p.resident_ids.has(creature_id):
+			return p
+	return null
 
 
 func find_creature(creature_id: String) -> CreatureData:
@@ -30,9 +49,14 @@ func to_dict() -> Dictionary:
 	var list: Array[Dictionary] = []
 	for c: CreatureData in creatures:
 		list.append(c.to_dict())
+	var pen_list: Array[Dictionary] = []
+	for p: PenData in pens:
+		pen_list.append(p.to_dict())
 	return {
 		"week": week, "debt": debt, "marks": marks, "favor": favor,
 		"next_id": next_id, "creatures": list, "rng": rng.to_dict(),
+		"pens": pen_list, "vein_pressure": vein_pressure, "actions_left": actions_left,
+		"pending_breaches": pending_breaches.duplicate(),
 	}
 
 
@@ -46,6 +70,13 @@ static func from_dict(data: Dictionary) -> CampaignState:
 	for entry: Variant in data.get("creatures", []):
 		var d: Dictionary = entry
 		s.creatures.append(CreatureData.from_dict(d))
+	for entry: Variant in data.get("pens", []):
+		var pd: Dictionary = entry
+		s.pens.append(PenData.from_dict(pd))
+	s.vein_pressure = float(data.get("vein_pressure", 30.0))
+	s.actions_left = int(data.get("actions_left", 5))
+	for b: Variant in data.get("pending_breaches", []):
+		s.pending_breaches.append(str(b))
 	var r: Dictionary = data.get("rng", {})
 	if not r.is_empty():
 		s.rng.from_dict(r)
