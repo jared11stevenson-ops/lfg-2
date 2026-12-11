@@ -21,3 +21,10 @@ Format: ID, date, status (Accepted / Proposed / Superseded), context, decision, 
 
 ## D-004 — Test framework: pending
 - Status: Proposed. See `docs/ARCHITECTURE.md` section on testing and `docs/OPEN_QUESTIONS.md`. Default until the user decides: a tiny in-house headless runner (no dependency).
+
+## D-005 — Atomic saves use flush, not fsync
+- Date: 2026-12-11. Status: Accepted. Source: docs/GODOT_47_NOTES.md (FileAccess has flush() only).
+- Decision: write temp file, flush, re-read and verify checksum, then rename over the target, keeping a backup slot. CLAUDE.md wording corrected.
+
+## D-006 — Godot version pin pending
+- Status: Proposed. 4.7.2 is stable; a 4.8-stable listing dated 2026-12-10 exists (confirmed only by godotengine.org). Recommend pinning 4.7.x. See OPEN_QUESTIONS Q20.

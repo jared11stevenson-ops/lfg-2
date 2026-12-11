@@ -34,7 +34,7 @@ A milestone is Done only when all of the following hold:
 6. No hard-coded stats, costs, or text; all player-facing strings use `tr()` keys; placeholders referenced via `art_id` / `sfx_id` through the asset manifest.
 7. Save compatibility: any change to saved state bumps the save version, ships a migration, and a migration round-trip test (old fixture to current, load, save, reload, equal) passes. Fixtures for every shipped version are kept in `tests/fixtures/saves/`.
 8. Determinism: any new randomness uses a named `RngService` stream; a same-seed replay-equality test exists for each new simulation.
-9. Perf check run against the budgets in CLAUDE.md section 2 (60 fps, <150 draw calls, <1.5 GB RAM, no hitch >8 ms, 30-minute battery spot check where UI/art changed); results recorded in `docs/DECISIONS.md` or the milestone report. If no device is available, say so plainly and record desktop/headless numbers only.
+9. Perf check run against the budgets in CLAUDE.md section 2 (60 fps, <150 draw calls, <1.5 GB RAM, no hitch >8 ms, 30-minute battery spot check where UI/art changed); results recorded in `docs/perf/M<n>.md` (ARCHITECTURE 11.7) and summarized in the milestone report. If no device is available, say so plainly and record desktop/headless numbers only.
 10. Accessibility: new UI honors text scale 80-200%, reduce-motion, high-contrast, colorblind non-color cues, 48 dp tap targets, and safe areas.
 11. Docs updated (ARCHITECTURE, DECISIONS, OPEN_QUESTIONS as needed), this roadmap ticked, CLAUDE.md commands section current.
 12. Small vertical commits with clear messages; the game runs after each commit.
@@ -61,9 +61,9 @@ Strict chain, each milestone depends only on earlier ones:
 
 `M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7 -> M10 -> M11`
 
-M8 (Audio) depends on M4 and M5 events and can run any time after M5; M9 (Tutorial) depends on M6 (needs the full loop) and M7 (final UI). Both must finish before M10 starts its full QA pass.
+M8 (Audio) depends on M4, M5 and M6 (tournament/ending) events and can run any time after M6; M9 (Tutorial) depends on M6 (needs the full loop) and M7 (final UI). Both must finish before M10 starts its full QA pass.
 
-Critical path: M1 -> M2 -> M4 -> M5 -> M6 -> M7 -> M9 -> M10 -> M11. M3 is short and feeds M4 (captured creatures need to exist to fight). Each milestone from M2 on is a playable vertical slice: the player can do everything built so far in a running game, with placeholder art. Slip in M4 (combat feel and balance) is the highest schedule threat; slip in M10 (device performance) the highest quality threat.
+Critical path: M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7 -> M9 -> M10 -> M11. M3 is short and feeds M4 (captured creatures need to exist to fight). Each milestone from M2 on is a playable vertical slice: the player can do everything built so far in a running game, with placeholder art. Slip in M4 (combat feel and balance) is the highest schedule threat; slip in M10 (device performance) the highest quality threat.
 
 Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquire creatures (M3) -> fight (M4) -> consequences and money (M5) -> weeks, debt, ending (M6) -> final look and feel (M7-M9) -> hardened (M10) -> shipped (M11).
 
@@ -82,14 +82,14 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 - [ ] Test runner `tools/run_tests.gd` (discovers `tests/unit` and `tests/integration`, `test_*.gd`, `test_*` methods, assert helpers, nonzero exit on failure, JUnit-style summary).
 - [ ] Content validator `tools/validate_content.gd` plus JSON schemas in `data/schemas/` (creature, mutation, habitat, item, crowd, event, campaign, localization).
 - [ ] `ContentDB` (autoload `ContentDB` in `autoload/content_db.gd`, registry in `core/services/`): load by ID, typed accessors, duplicate/missing-ID errors, reference integrity checks.
-- [ ] Core models: `CreatureData` (stats, mutations, scars, kills, titles, bonds, grudges, age/lifespan), `GameStateData`, `WorldClock`/week model; seed content: 1 species, 3 mutations, 1 habitat as proof.
-- [ ] `RngService` (`core/services/rng_service.gd`): named streams (expedition, combat, mutation, crowd, enclosure), seed derivation, serialization of stream state, lint rule forbidding global `randi/randf` in `core/`.
-- [ ] `SaveService`: versioned envelope, atomic write (temp, fsync, rename), backup slot, checksum, autosave on state boundaries and on app pause/focus loss, explicit migration chain `v0 -> vN`, corrupted-file fallback to backup.
+- [ ] Core models: `CreatureData` (stats, mutations, scars, kills, titles, bonds, grudges, age/lifespan), `CampaignState` (root of the save; week/season fields), week model; seed content: 1 species, 3 mutations, 1 habitat as proof.
+- [ ] `RngService` (autoload `autoload/rng_service.gd` over `RngStream`/PCG32 in `core/services/`): named streams (expedition, combat, mutation, crowd, economy, events, ids, cosmetic), seed derivation, serialization of stream state, lint rule forbidding global `randi/randf` in `core/`.
+- [ ] `SaveService`: versioned envelope, atomic write (temp, fsync, rename), backup slot, checksum, autosave on state boundaries and on app pause/focus loss, explicit migration chain `v1 -> vN`, corrupted-file fallback to backup.
 - [ ] `EventBus` autoload with typed, past-tense signals; no game rules inside.
 - [ ] `SceneRouter` (scene transitions with fade, back stack, loading guard, reduce-motion aware) and `scenes/boot/boot.tscn` as main scene: loads ContentDB, loads or creates save, routes to a stub hub.
-- [ ] Autoloads (max ~8): `GameState`, `SaveService`, `EventBus`, `ContentDB`, `Settings`, `SceneRouter`, `AudioBus` stub, `Localization` stub.
+- [ ] Autoloads (exactly 8, per ARCHITECTURE section 2): `EventBus`, `Settings`, `ContentDB`, `RngService`, `GameState`, `SaveService`, `AudioBus` stub, `SceneRouter`. Localization is the static `L10n` helper in `core/services/`, not an autoload.
 - [ ] Localization scaffolding: CSV or `.po` source, key naming lint (`DOMAIN_SUBJECT_FIELD`), missing-key test.
-- [ ] Asset manifest (`data/assets_manifest.json`) resolving `art_id`/`sfx_id`, placeholder flag per entry.
+- [ ] Asset manifest (`data/asset_manifest.json`) resolving `art_id`/`sfx_id`, placeholder flag per entry.
 - [ ] Settings model: text scale, reduce-motion, high contrast, haptics toggle, persisted.
 - [ ] `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/OPEN_QUESTIONS.md`; CLAUDE.md commands section filled in.
 
@@ -100,7 +100,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 4. `tools/run_tests.gd` runs at least 40 tests, all pass, and returns nonzero when a test fails (`test_runner_reports_failure`).
 5. `test_content_db_loads_all_seed_content`, `test_content_db_rejects_duplicate_id`, `test_content_db_reference_integrity` pass; `validate_content.gd` rejects a fixture with a missing required field.
 6. `test_rng_same_seed_same_sequence`, `test_rng_streams_independent` (drawing from combat does not alter mutation), `test_rng_state_roundtrip` pass.
-7. `test_save_roundtrip_equality`, `test_save_atomic_write_survives_interrupted_write`, `test_save_checksum_detects_corruption`, `test_save_falls_back_to_backup`, `test_migration_v0_to_current_roundtrip` pass; a fuzz test with 200 random truncations/bit flips never crashes and always yields either valid state or a recoverable error.
+7. `test_save_roundtrip_equality`, `test_save_atomic_write_survives_interrupted_write`, `test_save_checksum_detects_corruption`, `test_save_falls_back_to_backup`, `test_migration_v1_to_current_roundtrip` pass; a fuzz test with 200 random truncations/bit flips never crashes and always yields either valid state or a recoverable error.
 8. `test_event_bus_signal_contract` (all declared signals exist, are past tense, typed).
 9. `test_scene_router_transitions` and a boot integration test: boot scene to stub hub in under 2.0 s on desktop headless-equivalent, no errors.
 10. Killing the app mid-session (simulated pause notification) writes a valid autosave; reload restores identical state.
@@ -185,7 +185,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 
 **Test plan.** Unit tests for planner, resolver, probabilities; integration test running a scripted expedition then enclosure tick; content validator on zone tables.
 
-**Performance/mobile checks.** Map scene under 80 draw calls; zero hitches above 8 ms when resolving an encounter (log frame times); single-thumb reachability: all primary choices in the lower 60 percent of screen (layout audit).
+**Performance/mobile checks.** Map scene under 80 draw calls; zero hitches above 8 ms when resolving an encounter (log frame times); single-thumb reachability: all primary choices in the bottom 40 percent of screen (ARCHITECTURE 9.4) (layout audit).
 
 **Risks and mitigations.** Expeditions feel like menus (give each zone a distinct mechanic modifier via data). Too much randomness (show odds before committing). Content volume (reuse encounter templates).
 
@@ -209,7 +209,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 - [ ] Scenes: `scenes/arena/arena.tscn` plays back event log with pooled hit FX, floating text, camera shake (disabled by reduce-motion), speed control (1x, 2x, skip), result summary.
 - [ ] Bout setup screen: matchups, orders, intervention budget.
 - [ ] Scars accumulate and persist onto `CreatureData` and show visibly (placeholder overlays by `art_id`).
-- [ ] Batch balance harness `tools/balance_sim.gd` (N thousand bouts, win-rate matrix by species).
+- [ ] Batch balance harness `tools/sim_balance.gd` (N thousand bouts, win-rate matrix by species).
 - [ ] Save schema v4 plus migration v3 -> v4.
 
 **Acceptance criteria**
@@ -218,7 +218,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 3. `test_combat_terminates` (every bout ends within max ticks across 5,000 random matchups).
 4. `test_grudge_bond_scar_modify_outcome_per_data`.
 5. `test_interventions_limited_and_logged`.
-6. Balance: in `balance_sim` over 20,000 bouts, no species has an overall win rate above 58 percent or below 42 percent against the field at equal tier (recorded in DECISIONS.md; waiver allowed with note).
+6. Balance: in `sim_balance` over 20,000 bouts, no species has an overall win rate above 58 percent or below 42 percent against the field at equal tier (recorded in DECISIONS.md; waiver allowed with note).
 7. A single bout simulation completes in under 10 ms for 1v1 (headless measurement), never on the main thread frame budget during playback.
 8. `test_save_migration_v3_to_v4_roundtrip`.
 9. Playable: expedition -> care -> bout -> return to hub, 3 consecutive loops without error.
@@ -248,7 +248,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 - [ ] `core/systems/verdict/`: `CrowdModel` (favor, mood, per-faction preferences, `crowd` stream), `VerdictResolver`, `FavorLedger`.
 - [ ] `core/systems/economy/`: `BoneLedger`, `SerumCrafting`, `TrophyModel`, `BreedingModel` (basic, inherited traits and habitat mutations), `UpkeepModel`, `DebtClock`, `CreditorClaim`.
 - [ ] Data: crowd archetypes, serums, trophies, shop/market tables, prize purses, debt schedule, patron stubs.
-- [ ] Scenes: `scenes/verdict/verdict.tscn` (crowd thumbs, decision input with hold-to-confirm for slay), result with bones, market/workshop screen, ledger screen, debt warning.
+- [ ] Scenes: `scenes/verdict/verdict_view.tscn` (crowd thumbs, decision input with hold-to-confirm for slay), result with bones, market/workshop screen, ledger screen, debt warning.
 - [ ] Permadeath handling: death record (memorial list), kills and titles update, grudges propagate to other creatures.
 - [ ] Save schema v5 plus migration v4 -> v5.
 
@@ -284,7 +284,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 **Goal.** Turn the loop into a complete 12-week campaign culminating in a final tournament, with career arcs, titles, retirement, patrons, and difficulty settings. Content reaches 1.0 volume: 8 species, 25+ mutations, 5 habitats.
 
 **Deliverables**
-- [ ] `core/systems/campaign/`: `CampaignClock` (12 weeks), `WeeklyScheduler`, `EventDirector` (story and random events, `crowd`/`expedition` streams), `TournamentBracket`, `EndingResolver`, `CareerArc` (rise, prime, decline, retirement), `PatronModel`, `TitleModel`.
+- [ ] `core/systems/campaign/`: `CampaignClock` (12 weeks), `WeeklyScheduler`, `EventDirector` (story and random events, `events` stream), `TournamentBracket`, `EndingResolver`, `CareerArc` (rise, prime, decline, retirement), `PatronModel`, `TitleModel`.
 - [ ] Data: full 12-week campaign script, 5 habitats (adds 3), all 25+ mutations balanced, patron definitions (3), 20+ narrative events, tournament rules, endings (at least 3 outcomes), difficulty presets.
 - [ ] Scenes: campaign calendar, weekly summary, patron screen, retirement and hall-of-fame screen, tournament bracket, ending sequence (text and stills, placeholder).
 - [ ] New Game+ flag or "carry one creature" meta-progression (data-flagged, may remain disabled if on cut list).
@@ -340,12 +340,12 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 5. `test_high_contrast_contrast_ratio_ge_7` for text on background (computed from theme), and normal mode >= 4.5.
 6. `test_colorblind_palette_distinct_with_icons` (every status/favor indicator has an icon or pattern; static check against theme data).
 7. Atlas and draw call budgets: no screen above 150 draw calls (`tools/perf_capture` reports), arena under 120.
-8. 60 fps on target-class device, no frame above 16.7 ms for 99th percentile in a 5-minute arena session; no hitch above 8 ms during juice bursts.
+8. 60 fps on target-class device, p99 frame time under 20 ms (1 percent low >= 50 fps, ARCHITECTURE 11.1) in a 5-minute arena session; no hitch above 8 ms during juice bursts.
 9. Every previous milestone's tests still pass; a full campaign playthrough bot test shows no regressions.
 
 **Test plan.** Automated UI audits (tap size, overflow, contrast, tr-lint); screenshot regression set for key screens at 3 aspect ratios and 3 text scales (reviewed by user); perf capture on every major screen.
 
-**Performance/mobile checks.** Texture memory budget (under 300 MB), atlas usage, shader cost (no heavy fullscreen shaders on Mobile renderer without a quality toggle), overdraw check, particle pooling and count caps, battery trend over 30 minutes.
+**Performance/mobile checks.** Texture memory budget (under 400 MB resident, 120 MB per scene), atlas usage, shader cost (no heavy fullscreen shaders on Mobile renderer without a quality toggle), overdraw check, particle pooling and count caps, battery trend over 30 minutes.
 
 **Risks and mitigations.** Art volume (R6): prioritize hero screens (arena, enclosure, verdict), others at lower fidelity; style test first. Shader cost on mid-range phones: quality tiers. Layout fragility: pseudo-locale tests. Large plan, so wait for OK.
 
@@ -378,7 +378,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 3. `test_audio_voice_limit_enforced` (spam 200 events, concurrent voices <= configured cap).
 4. `test_audio_settings_persist`.
 5. `test_audio_pauses_on_app_background` (simulated notification).
-6. Audio memory: total decoded audio resident under 120 MB (measured); music streamed, not preloaded.
+6. Audio memory: total decoded audio resident under 40 MB (measured); music streamed, not preloaded.
 7. No audible clipping: peak at or below -1 dBFS on mastered files (checked by a tool script, `tools/audio_lint`).
 8. Playable: arena bout with distinct sounds for hit, crit, death, crowd; accessible cue equivalents (visual indicator or haptic) for critical sounds (`test_critical_cues_have_nonaudio_equivalent`).
 
@@ -388,7 +388,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 
 **Risks and mitigations.** Audio licensing or production gaps (placeholders flagged, license log); mobile interruption bugs (test matrix); memory (streaming, Ogg).
 
-**Dependencies.** M1, M4, M5 (events). Can run any time after M5; scheduled before M9 and M10.
+**Dependencies.** M1, M4, M5, M6 (tournament/ending events). Can run any time after M6; scheduled before M9 and M10.
 
 **What the user should playtest.** Headphones and phone speaker: do music layers shift believably, is the crowd chilling, is anything fatiguing, do mute and sliders work, incoming-call behavior.
 
@@ -454,7 +454,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 1. On the reference mid-range device: median 60 fps, 1 percent low >= 50 fps, across hub, enclosure, expedition, arena, verdict for 10 minutes each (logged).
 2. Draw calls < 150 on every screen (`perf_capture` report); peak RAM < 1.5 GB over a full-campaign soak.
 3. No hitch > 8 ms attributable to GC/allocation in steady state (frame-time log analysis, count of >8 ms spikes under 0.5 percent of frames).
-4. 30-minute battery run: drain at or below 12 percent on reference device at default brightness (record; adjust target with user if hardware differs), no thermal throttling below 45 fps.
+4. 30-minute battery run: drain at or below 12 percent on reference device at 50 percent brightness (record; adjust target with user if hardware differs), no thermal throttling below 45 fps.
 5. Cold start to hub under 4 s on reference device; warm resume under 1.5 s.
 6. `test_save_fuzz_never_crashes` (2,000 mutated saves), `test_all_historic_save_fixtures_migrate_to_current`.
 7. 12-hour bot soak: zero crashes, zero errors in log, memory growth under 5 percent after warm-up.
@@ -464,7 +464,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 
 **Test plan.** Automated regression plus soak; scripted device playthroughs; manual QA checklist (interruptions, rotation lock, notch, low memory, airplane mode, time/clock change exploits); accessibility checklist; exploratory sessions logged.
 
-**Performance/mobile checks.** This milestone is the performance check: profile with Godot's profiler and platform tools; thermal and battery logs; startup trace; storage footprint (install size target under 500 MB; log).
+**Performance/mobile checks.** This milestone is the performance check: profile with Godot's profiler and platform tools; thermal and battery logs; startup trace; storage footprint (install size target under 400 MB; log).
 
 **Risks and mitigations.** No device or no macOS (R8): ask user for a device, document gaps, never claim unverified results. Late perf surprises (R5): spot checks since M1 keep the delta small. Fixing bugs introduces regressions: full suite per fix.
 
@@ -497,7 +497,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 1. `test_release_build_has_no_placeholder_assets` and `test_release_build_has_no_debug_flags`.
 2. `test_third_party_licenses_cover_all_assets` (every asset has a license/credit row).
 3. Release AAB passes Google Play pre-launch checks (user-run) with no blocking issues; metadata complete per `docs/STORE_LISTING.md` checklist.
-4. Install size under 500 MB (target) and recorded; cold start under 4 s on the reference device with the release build.
+4. Install size under 400 MB (target) and recorded; cold start under 4 s on the reference device with the release build.
 5. Upgrading from the previous internal build keeps saves (`test_all_historic_save_fixtures_migrate_to_current` re-run on the release build).
 6. Release checklist 100 percent ticked or each unticked item has a logged waiver from the user.
 7. Privacy and rating answers reviewed and signed off by the user.

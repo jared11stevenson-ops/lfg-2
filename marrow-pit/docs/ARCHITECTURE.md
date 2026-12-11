@@ -189,7 +189,7 @@ Write, read, migrate, backup, autosave. Section 5.
 
 ### 2.7 AudioBus
 
-Wraps `AudioServer` buses (`Master`, `Music`, `Sfx`, `Ui`, `Ambience`). API takes IDs only.
+Wraps `AudioServer` buses (`Master`, `Music`, `Sfx`, `Ui`, `Ambience`, `Voice` reserved). API takes IDs only.
 
 ```gdscript
 extends Node
@@ -675,7 +675,7 @@ func status_of(id: StringName) -> Status: ...
 func ids_with_status(s: Status) -> Array[StringName]: ...
 ```
 
-Code and content only ever reference `art_id` / `sfx_id`. Swapping a placeholder is editing one manifest entry and dropping a file; no code or scene change. A tool (`tools/report_assets.gd`) lists every `PLACEHOLDER` and `MISSING` id, feeding `docs/ASSETS.md`. Release builds fail CI if any `MISSING` id is referenced; `PLACEHOLDER` is allowed until the art-complete milestone, where a flag flips it to an error.
+Code and content only ever reference `art_id` / `sfx_id`. Swapping a placeholder is editing one manifest entry and dropping a file; no code or scene change. A tool (`tools/report_assets.gd`) lists every `PLACEHOLDER` and `MISSING` id, feeding `docs/ASSETS.md`. Release builds fail CI if any `MISSING` id is referenced; `PLACEHOLDER` is allowed until M11 (store release prep), where a flag flips it to an error.
 
 Textures load through `ContentDB.art(id)` with a cache. Atlas membership (section 11.3) is declared in the manifest, not in scenes, so re-atlasing is a data change.
 
@@ -736,7 +736,7 @@ static func encode(state: CampaignState, slot: int) -> String: ...
 static func decode(text: String) -> LoadResult: ...
 ```
 
-Migrations are pure functions `Dictionary -> Dictionary`, one per version step, registered in order and applied sequentially. Never skip a step; never edit an old migration after release.
+Migrations are pure functions `Dictionary -> Dictionary`, one per version step (the v1->v2 and v2->v3 steps and `CURRENT_VERSION = 3` below are illustrative only; the real schedule is v1 at M1, then one bump per milestone M2-M6 and M9, see ROADMAP), registered in order and applied sequentially. Never skip a step; never edit an old migration after release.
 
 ```gdscript
 # core/services/migrations.gd
@@ -1134,7 +1134,7 @@ signal tutorial_hint_triggered(hint_id: StringName)
 signal error_reported(domain: StringName, message: String, fatal: bool)
 ```
 
-Conventions: a signal fires after the state change is committed, never before. `*_changed` carries old and new values so views can animate deltas. Signals with Variant payloads are limited to `setting_applied`. When the catalogue grows, new signals are added here and nowhere else; a unit test (`test_event_bus_catalogue`) asserts the docs table and the node's `get_signal_list()` agree. # VERIFY-4.7: typed-array signal parameter support (`Array[StringName]`) in signal declarations.
+Conventions: a signal fires after the state change is committed, never before. `*_changed` carries old and new values so views can animate deltas. Signals with Variant payloads are limited to `setting_applied`. When the catalogue grows, new signals are added here and nowhere else; a unit test (`test_event_bus_catalogue`, run alongside ROADMAP's `test_event_bus_signal_contract`) asserts the docs table and the node's `get_signal_list()` agree. # VERIFY-4.7: typed-array signal parameter support (`Array[StringName]`) in signal declarations.
 
 ---
 
@@ -1290,7 +1290,7 @@ Rules: prewarm during scene setup, not mid-fight; pools have hard caps (drop the
 | RAM peak | < 1.5 GB total; target < 1.0 GB (iOS jetsam kills earlier than Android) |
 | Texture memory | < 400 MB resident; < 120 MB per scene |
 | Install size | < 400 MB (stay under OTA download limits where possible) |
-| Cold start to interactive | < 6 s on the target device |
+| Cold start to interactive | < 4 s on the target device (ROADMAP M10/M11) |
 | Scene transition | < 500 ms perceived (fade covers load) |
 | Battery | < 12% per 30 min of play at 50% brightness, 60 fps; no thermal throttle (sustained frame time stable over 30 min) |
 | Save | < 50 ms on main thread |
