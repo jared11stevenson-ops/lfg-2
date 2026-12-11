@@ -84,3 +84,6 @@ Format: ID, date, status (Accepted / Proposed / Superseded), context, decision, 
 
 ## D-032 — Additive creature fields need no migration
 - New optional creature fields (e.g. `last_growth`) default in `CreatureData.from_dict`, so they do not bump the save version. CampaignState-level additions do bump it.
+
+## D-033 Patrons, titles, retirement (2026-12-11)
+Patrons are derived from Favor thresholds (10/25/50), so they add no saved state. Each pays a weekly stipend and adds crowd pressure (net clamped to +/-10, GDD 8.1). Titles come from win counts (3/6/10). Retirement needs 60% of lifespan, never kills the last creature, pays half appraisal, gives a Hall entry, and queues no ceremony. Gentle mode (save v8) softens only debt interest and claim timing; permadeath is unchanged. Content validator `tools/validate_content.gd` is part of `tools/ci.sh`.

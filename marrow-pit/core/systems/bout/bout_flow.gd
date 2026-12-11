@@ -71,6 +71,7 @@ func fight(player: CreatureData, opponent: CreatureData, opening_order: String, 
 		"winner_culled": opening_order == "order.cull" and player_won,
 		"loser_valiant": _loser_valiant(res, player_won, player if player_won else opponent, opponent if player_won else player),
 		"crit_blow": _last_blow_crit(res),
+		"patron_pressure": PatronSim.crowd_pressure(reg, state),
 	}
 	var vote: Dictionary = VerdictSim.crowd_vote(ctx, state.rng.stream("crowd"))
 	player.fatigue = minf(100.0, player.fatigue + BOUT_FATIGUE)
@@ -130,6 +131,7 @@ func apply_verdict(fought: Dictionary, choice: String, disposition: String = "pr
 		out["marks"] = purse(true)
 		state.marks += int(out["marks"])
 		player.wins += 1
+		out["titles"] = CareerSim.update_titles(player)
 		player.renown += 2 + int(heat / 25.0)
 		out["decision"] = choice
 		if choice == "slay":

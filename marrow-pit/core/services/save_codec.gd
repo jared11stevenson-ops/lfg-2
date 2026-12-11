@@ -2,7 +2,7 @@ class_name SaveCodec
 extends RefCounted
 ## Pure save envelope: versioning, checksum, migrations. No file I/O here.
 
-const CURRENT_VERSION: int = 7
+const CURRENT_VERSION: int = 8
 const MAGIC: String = "marrowpit"
 
 ## Migration chain: key N is a Callable(Dictionary) -> Dictionary taking v N to v N+1.
@@ -25,6 +25,8 @@ static func _builtin(from_version: int) -> Callable:
 			return _migrate_5_to_6
 		6:
 			return _migrate_6_to_7
+		7:
+			return _migrate_7_to_8
 	return Callable()
 
 
@@ -86,6 +88,12 @@ static func _migrate_5_to_6(p: Dictionary) -> Dictionary:
 static func _migrate_6_to_7(p: Dictionary) -> Dictionary:
 	p["tournament_round"] = int(p.get("tournament_round", 0))
 	p["tournament_wins"] = int(p.get("tournament_wins", 0))
+	return p
+
+
+## v7 -> v8: Gentle mode flag (chosen at campaign start).
+static func _migrate_7_to_8(p: Dictionary) -> Dictionary:
+	p["gentle"] = bool(p.get("gentle", false))
 	return p
 
 

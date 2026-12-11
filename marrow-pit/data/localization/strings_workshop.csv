@@ -27,3 +27,14 @@ HINT_NO_BOUT_YET,Bout Day: send a creature to the pit. The crowd votes on the lo
 HINT_DEBT_WARNING,The House has issued a Notice. Pay the shortfall or a creature will be claimed.
 HINT_TOURNAMENT,The final tournament is open. Three bouts. Win them all to be champion.
 HINT_CEREMONY,Someone has died. Hold the Bone Ceremony before the bones are lost to memory.
+PATRON_WIDOW_HALE_NAME,Widow Hale
+PATRON_WIDOW_HALE_LIKES,Prefers mercy; her purse softens the crowd.
+PATRON_MASTER_GORROW_NAME,Master Gorrow
+PATRON_MASTER_GORROW_LIKES,Wants blood; his men stir the crowd.
+PATRON_THE_GILT_SYNDIC_NAME,The Gilt Syndic
+PATRON_THE_GILT_SYNDIC_LIKES,Pays well for spectacle.
+UI_RETIRE,Retire
+UI_PATRONS,Patrons
+TITLE_PIT_FIGHTER,Pit-Fighter
+TITLE_VICTOR,Victor
+TITLE_CHAMPION,Champion of Vael

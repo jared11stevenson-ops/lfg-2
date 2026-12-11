@@ -129,3 +129,33 @@ func test_hints_are_localized() -> void:
 		en.merge(L10n.parse_csv(FileAccess.get_file_as_string(path), errs)["en"])
 	for k: String in ["HINT_FIRST_WEEK", "HINT_NO_BOUT_YET", "HINT_DEBT_WARNING", "HINT_TOURNAMENT", "HINT_CEREMONY", "UI_NEW_CAMPAIGN"]:
 		assert_true(en.has(k), k)
+
+func test_gentle_mode_lowers_interest() -> void:
+	assert_eq(LedgerSim.interest_for(1000, false), 30)
+	assert_eq(LedgerSim.interest_for(1000, true), 20)
+
+func test_gentle_mode_delays_claims_but_not_death_rules() -> void:
+	var s: Array = _setup()
+	var st: CampaignState = s[1]
+	st.gentle = true
+	st.marks = 0
+	LedgerSim.tally(s[0], st)
+	LedgerSim.tally(s[0], st)
+	assert_true(not st.claim_armed, "two misses do not arm a claim in Gentle")
+	LedgerSim.tally(s[0], st)
+	assert_true(st.claim_armed, "third miss arms it")
+	# Permadeath is untouched: age and verdict deaths are unaffected by the flag.
+	var sim := EnclosureSim.new(s[0])
+	var c: CreatureData = st.creatures[0]
+	c.age_weeks = c.lifespan_weeks + 2
+	c.final_warned = true
+	sim.advance_week(st)
+	assert_true(not c.alive)
+
+func test_gentle_flag_roundtrips_and_migrates() -> void:
+	var res: Dictionary = SaveCodec.decode(SaveCodec.encode({"week": 2, "creatures": [], "pens": [], "hands": []}, 7))
+	assert_true(bool(res["ok"]))
+	assert_true(not CampaignState.from_dict(res["payload"]).gentle)
+	var st := CampaignState.new()
+	st.gentle = true
+	assert_true(CampaignState.from_dict(SaveCodec.decode(SaveCodec.encode(st.to_dict()))["payload"]).gentle)

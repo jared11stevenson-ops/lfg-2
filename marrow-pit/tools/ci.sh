@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 godot --headless --path . --import >/dev/null 2>&1 || true
 godot --headless --path . -s tools/run_tests.gd
+godot --headless --path . -s tools/validate_content.gd
 out=$(godot --headless --path . --quit-after 120 2>&1)
 echo "$out" | tail -5
 # Exit-time leak reports from the audio server (music playing at shutdown) are known and benign; see DECISIONS D-029.

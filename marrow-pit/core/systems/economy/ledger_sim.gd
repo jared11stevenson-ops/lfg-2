@@ -3,6 +3,8 @@ extends RefCounted
 ## Debt clock and creditor claims (GDD 9.1, 9.8). Pure rules; the week turn calls tally().
 
 const INTEREST_RATE: float = 0.03
+const GENTLE_INTEREST_RATE: float = 0.02
+const GENTLE_NOTICE_MISSES: int = 3   # Gentle: a Claim needs three consecutive misses
 const FIXED_WEEKLY: int = 30 + 45        # lodging + pen rent for 3 starting pens
 const LATE_FEE_RATE: float = 0.10
 const NOTICE2_SHORTFALL: int = 600
@@ -16,8 +18,8 @@ static func minimum_due(week: int) -> int:
 	return 400
 
 
-static func interest_for(debt: int) -> int:
-	return int(floor(float(debt) * INTEREST_RATE))
+static func interest_for(debt: int, gentle: bool = false) -> int:
+	return int(floor(float(debt) * (GENTLE_INTEREST_RATE if gentle else INTEREST_RATE)))
 
 
 ## Extra voluntary payment is always allowed and reduces the balance. Returns amount actually paid.
@@ -32,7 +34,7 @@ static func pay(state: CampaignState, amount: int) -> int:
 ## Runs the weekly Tally for the current week: interest, then required installment check.
 ## Returns {interest, due, paid, shortfall, notice: 0|1|2, claim: Dictionary}.
 static func tally(reg: ContentRegistry, state: CampaignState) -> Dictionary:
-	var interest: int = interest_for(state.debt)
+	var interest: int = interest_for(state.debt, state.gentle)
 	state.debt += interest
 	var due: int = minimum_due(state.week) + state.shortfall
 	var late_fee: int = int(floor(float(state.shortfall) * LATE_FEE_RATE))
@@ -53,7 +55,8 @@ static func tally(reg: ContentRegistry, state: CampaignState) -> Dictionary:
 		state.missed_tallies += 1
 		state.shortfall = short
 		notice = 1
-		if state.missed_tallies >= 2 or short > NOTICE2_SHORTFALL:
+		var misses_needed: int = GENTLE_NOTICE_MISSES if state.gentle else 2
+		if state.missed_tallies >= misses_needed or (short > NOTICE2_SHORTFALL and not state.gentle):
 			notice = 2
 			if claim.is_empty():
 				state.claim_armed = true   # triggers on the NEXT tally only

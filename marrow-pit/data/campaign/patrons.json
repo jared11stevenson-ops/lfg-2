@@ -1,0 +1,5 @@
+{"type": "patron", "entries": [
+ {"id": "patron.widow_hale", "name_key": "PATRON_WIDOW_HALE_NAME", "min_favor": 10, "stipend": 25, "pressure": -6, "likes_key": "PATRON_WIDOW_HALE_LIKES"},
+ {"id": "patron.master_gorrow", "name_key": "PATRON_MASTER_GORROW_NAME", "min_favor": 25, "stipend": 40, "pressure": 8, "likes_key": "PATRON_MASTER_GORROW_LIKES"},
+ {"id": "patron.the_gilt_syndic", "name_key": "PATRON_THE_GILT_SYNDIC_NAME", "min_favor": 50, "stipend": 70, "pressure": 4, "likes_key": "PATRON_THE_GILT_SYNDIC_LIKES"}
+]}

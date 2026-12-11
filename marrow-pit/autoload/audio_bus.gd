@@ -30,6 +30,12 @@ func _stream_for(asset_id: String) -> AudioStream:
 	return stream
 
 
+## Short vibration if the player has haptics on (mobile only; a no-op elsewhere).
+func buzz(duration_ms: int = 30) -> void:
+	if Settings.model.haptics:
+		Input.vibrate_handheld(duration_ms)
+
+
 func play_sfx(sfx_id: String) -> void:
 	var stream: AudioStream = _stream_for(sfx_id)
 	if stream == null or _pool.is_empty():

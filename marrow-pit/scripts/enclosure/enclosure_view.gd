@@ -106,6 +106,14 @@ func _creature_card(st: CampaignState, c: CreatureData) -> Control:
 	var ration: String = tr(str(ContentDB.registry.get_entry("ration", c.ration_id)["name_key"]))
 	var row := HFlowContainer.new()
 	row.add_child(UiKit.button("%s: %s" % [tr("UI_FEED"), ration], func() -> void: _cycle_ration(c)))
+	if CareerSim.can_retire(c):
+		row.add_child(UiKit.button(tr("UI_RETIRE"), func() -> void:
+			var r: Dictionary = CareerSim.retire(ContentDB.registry, st, c)
+			_selected_id = ""
+			SaveService.save_now("retire")
+			refresh()
+			if _log_label != null:
+				_log_label.text = "Retired. Payout %d marks." % int(r.get("payout", 0)) if bool(r["ok"]) else "Cannot retire: %s" % str(r["error"])))
 	row.add_child(UiKit.button(tr("UI_HANDLE"), func() -> void: _act(_sim.handle(st, c.id)), 200))
 	row.add_child(UiKit.button(tr("UI_TRAIN") + " MIG", func() -> void: _act(_sim.train(st, c.id, "mig")), 240))
 	for pen: PenData in st.pens:

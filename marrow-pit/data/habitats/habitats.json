@@ -1,4 +1,4 @@
 {"type": "habitat", "entries": [
- {"id": "habitat.pen_dry_4", "name_key": "HABITAT_PEN_DRY_4_NAME", "art_id": "art.habitat.ossuary", "size_su": 4, "wet": false},
- {"id": "habitat.pen_wet_2", "name_key": "HABITAT_PEN_WET_2_NAME", "art_id": "art.habitat.flooded", "size_su": 2, "wet": true}
+ {"id": "habitat.pen_dry_4", "name_key": "HABITAT_PEN_DRY_4_NAME", "art_id": "art.habitat.ashfall_barrens", "size_su": 4, "wet": false},
+ {"id": "habitat.pen_wet_2", "name_key": "HABITAT_PEN_WET_2_NAME", "art_id": "art.habitat.gutter_weirs", "size_su": 2, "wet": true}
 ]}

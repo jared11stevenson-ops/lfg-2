@@ -121,6 +121,8 @@ func _apply_event(e: Dictionary) -> void:
 	match str(e["type"]):
 		"attack":
 			AudioBus.play_sfx("sfx.hit_heavy" if bool(e.get("crit", false)) else "sfx.hit_light")
+			if bool(e.get("crit", false)):
+				AudioBus.buzz(40)
 			var tid: String = str(e["target"])
 			if _bars.has(tid):
 				var bar: ProgressBar = _bars[tid]
@@ -158,6 +160,7 @@ func _resolve(choice: String) -> void:
 	if Tournament.is_open(GameState.state):
 		t_note = Tournament.record_result(GameState.state, bool(_fought["winner_is_player"]))
 	AudioBus.play_sfx("sfx.verdict_slay" if str(r["decision"]) == "slay" else "sfx.verdict_spare")
+	AudioBus.buzz(80)
 	SaveService.save_now("bout")
 	UiKit.clear(_root)
 	var lines: PackedStringArray = []

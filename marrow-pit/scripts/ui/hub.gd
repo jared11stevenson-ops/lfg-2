@@ -29,6 +29,8 @@ func _ready() -> void:
 	box.add_child(UiKit.label("Debt %d   Marks %d   Favor %d   Bones %d" % [st.debt, st.marks, st.favor, st.bones], 32, UiKit.ASH))
 	if not st.pending_ceremonies.is_empty():
 		box.add_child(UiKit.button("! %s (%d waiting)" % [tr("UI_CEREMONY_TITLE"), st.pending_ceremonies.size()], func() -> void: SceneRouter.go_to(CEREMONY_SCENE, true)))
+	for patron: Dictionary in PatronSim.active(ContentDB.registry, st):
+		box.add_child(UiKit.label("%s: %s (+%d/wk)" % [tr(str(patron["name_key"])), tr(str(patron["likes_key"])), int(patron["stipend"])], 24, UiKit.ASH))
 	var hint: String = WeekFlow.hint_key(st)
 	if hint != "":
 		box.add_child(UiKit.label(tr(hint), 28, UiKit.ASH))

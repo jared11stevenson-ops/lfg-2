@@ -8,6 +8,7 @@ func new_run(seed_value: int) -> void:
 	state = CampaignState.new()
 	state.rng.reseed(seed_value)
 	NewRunSetup.apply(state, ContentDB.registry)
+	state.gentle = Settings.model.gentle_mode
 	EventBus.run_started.emit(seed_value)
 
 

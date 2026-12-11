@@ -9,6 +9,8 @@ const RECKONING_WEEK: int = CampaignState.CAMPAIGN_WEEKS
 static func end_week(reg: ContentRegistry, state: CampaignState) -> Dictionary:
 	if state.season_over:
 		return {"events": [], "tally": {}, "season_over": true, "ending": state.ending}
+	var stipend: int = PatronSim.weekly_stipend(reg, state)
+	state.marks += stipend
 	var sim := EnclosureSim.new(reg)
 	var tally_week: int = state.week
 	var events: Array[Dictionary] = sim.advance_week(state)
@@ -19,7 +21,7 @@ static func end_week(reg: ContentRegistry, state: CampaignState) -> Dictionary:
 	state.week = saved_week
 	if tally_week >= RECKONING_WEEK:
 		_reckoning(state)
-	return {"events": events, "tally": tally, "season_over": state.season_over, "ending": state.ending}
+	return {"events": events, "tally": tally, "stipend": stipend, "season_over": state.season_over, "ending": state.ending}
 
 
 static func _reckoning(state: CampaignState) -> void:

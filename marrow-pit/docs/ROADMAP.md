@@ -549,3 +549,6 @@ Drop in this order if the schedule slips (earlier entries are cut first). None o
 13. Species 7-8 (last resort; drops the 8-species target to 6 and needs user sign-off).
 
 Hard floor (never cut): deterministic saves with migrations, accessibility settings, permadeath and verdict loop, 12-week campaign with ending, 60 fps budget.
+
+
+**Update 2026-12-11:** save v8 (Gentle wired); content validator in CI; patrons (stipend + crowd pressure), titles and retirement built. 223 tests pass. Still missing: breeding, trophy bonuses, legacy, 2 of 7 endings, tutorial, juice, device perf.
