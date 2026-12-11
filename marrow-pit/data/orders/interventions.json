@@ -1,0 +1,10 @@
+{
+ "type": "intervention",
+ "entries": [
+  {"id": "intervention.whistle", "name_key": "COMBAT_INTERVENTION_WHISTLE_NAME", "resolve": 1, "kin_free_bond": 80, "no_flinch_actions": 3},
+  {"id": "intervention.goad", "name_key": "COMBAT_INTERVENTION_GOAD_NAME", "resolve": 1, "bond_delta": -2, "temper": 25, "dmg": 0.15, "actions": 4},
+  {"id": "intervention.steady", "name_key": "COMBAT_INTERVENTION_STEADY_NAME", "resolve": 1, "temper": -25, "stress": -10, "nerve": 3, "actions": 6},
+  {"id": "intervention.haul_back", "name_key": "COMBAT_INTERVENTION_HAUL_BACK_NAME", "resolve": 1, "ticks": 3},
+  {"id": "intervention.throw_the_cloth", "name_key": "COMBAT_INTERVENTION_THROW_THE_CLOTH_NAME", "resolve": 0, "favor": -6}
+ ]
+}

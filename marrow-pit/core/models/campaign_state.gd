@@ -17,6 +17,12 @@ var actions_left: int = 5
 var pending_breaches: Array[String] = []   # pen ids awaiting a player response
 var bones: int = 0
 var marrow_vials: int = 0
+var trophies: Array[Dictionary] = []        # {creature_name, species_id, kind}
+var hall_of_bones: Array[Dictionary] = []   # {name, species_id, epitaph, week, cause}
+var shortfall: int = 0                      # carried unpaid installment
+var missed_tallies: int = 0
+var claim_armed: bool = false               # Notice 2 issued: claim triggers next Tally
+var paid_this_tally: int = 0
 var hands: Array[Dictionary] = []   # {id, name, nerve, status: ready|hurt|lost, hurt_until_week}
 const ACTIONS_PER_WEEK: int = 5
 
@@ -61,6 +67,9 @@ func to_dict() -> Dictionary:
 		"pens": pen_list, "vein_pressure": vein_pressure, "actions_left": actions_left,
 		"pending_breaches": pending_breaches.duplicate(),
 		"bones": bones, "marrow_vials": marrow_vials, "hands": hands.duplicate(true),
+		"trophies": trophies.duplicate(true), "hall_of_bones": hall_of_bones.duplicate(true),
+		"shortfall": shortfall, "missed_tallies": missed_tallies, "claim_armed": claim_armed,
+		"paid_this_tally": paid_this_tally,
 	}
 
 
@@ -81,6 +90,16 @@ static func from_dict(data: Dictionary) -> CampaignState:
 	s.actions_left = int(data.get("actions_left", 5))
 	for b: Variant in data.get("pending_breaches", []):
 		s.pending_breaches.append(str(b))
+	for t: Variant in data.get("trophies", []):
+		var td: Dictionary = t
+		s.trophies.append(JsonUtil.restore_ints(td))
+	for hb: Variant in data.get("hall_of_bones", []):
+		var hd2: Dictionary = hb
+		s.hall_of_bones.append(JsonUtil.restore_ints(hd2))
+	s.shortfall = int(data.get("shortfall", 0))
+	s.missed_tallies = int(data.get("missed_tallies", 0))
+	s.claim_armed = bool(data.get("claim_armed", false))
+	s.paid_this_tally = int(data.get("paid_this_tally", 0))
 	s.bones = int(data.get("bones", 0))
 	s.marrow_vials = int(data.get("marrow_vials", 0))
 	for h: Variant in data.get("hands", []):

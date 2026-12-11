@@ -1,0 +1,16 @@
+{
+ "type": "order",
+ "entries": [
+  {"id": "order.press", "name_key": "COMBAT_ORDER_PRESS_NAME", "kind": "stance", "dmg_dealt": 0.20, "dmg_taken": 0.15, "gain": 0.10, "stress_on_activate": 0},
+  {"id": "order.hold", "name_key": "COMBAT_ORDER_HOLD_NAME", "kind": "stance", "dmg_dealt": -0.15, "dmg_taken": -0.20, "stress_on_activate": -5},
+  {"id": "order.circle", "name_key": "COMBAT_ORDER_CIRCLE_NAME", "kind": "stance", "dmg_dealt": -0.10, "enemy_hit_mod": -8, "gain": 0.10, "slow_spd_threshold": 6, "slow_factor": 0.5},
+  {"id": "order.bait", "name_key": "COMBAT_ORDER_BAIT_NAME", "kind": "stance", "bait_bonus": 0.25},
+  {"id": "order.hunt_the_weak", "name_key": "COMBAT_ORDER_HUNT_THE_WEAK_NAME", "kind": "target", "target": "weakest"},
+  {"id": "order.break_the_biggest", "name_key": "COMBAT_ORDER_BREAK_THE_BIGGEST_NAME", "kind": "target", "target": "biggest"},
+  {"id": "order.maim", "name_key": "COMBAT_ORDER_MAIM_NAME", "kind": "target", "dmg_dealt": -0.10, "cripple_per_hit": 1, "cripple_stacks": 3, "cripple_spd": 3},
+  {"id": "order.pin", "name_key": "COMBAT_ORDER_PIN_NAME", "kind": "control", "hit_mod": -10, "pin_ticks": 4, "pin_gain_loss": 2},
+  {"id": "order.spare", "name_key": "COMBAT_ORDER_SPARE_NAME", "kind": "finisher", "finisher_hp": 0.25, "finisher_dmg": -0.50, "no_crit": 1, "yield_hp": 0.10, "kill_pressure": -10},
+  {"id": "order.cull", "name_key": "COMBAT_ORDER_CULL_NAME", "kind": "finisher", "finisher_hp": 0.25, "finisher_dmg": 0.25, "crit_mod": 10, "kill_pressure": 8},
+  {"id": "order.fury_release", "name_key": "COMBAT_ORDER_FURY_RELEASE_NAME", "kind": "special", "min_temper": 60, "temper_spent": 30, "fury_dmg": 0.30, "fury_actions": 5, "fury_ignore": 2}
+ ]
+}

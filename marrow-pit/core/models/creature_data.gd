@@ -29,7 +29,9 @@ var fatigue: float = 0.0
 var keeper_bond: int = 0
 var lifespan_drain: float = 0.0     # weeks of lifespan lost to marrow exposure
 var final_warned: bool = false
-var wounds: int = 0      # "Final Weeks" banner has been shown
+var wounds: int = 0
+var wins: int = 0
+var renown: int = 0      # "Final Weeks" banner has been shown
 
 
 func stat(key: String) -> int:
@@ -56,7 +58,7 @@ func to_dict() -> Dictionary:
 		"enclosure_id": enclosure_id, "size_su": size_su, "diet": diet, "quality": quality,
 		"ration_id": ration_id, "hunger": hunger, "temper": temper, "stress": stress,
 		"fatigue": fatigue, "keeper_bond": keeper_bond, "lifespan_drain": lifespan_drain,
-		"final_warned": final_warned, "wounds": wounds,
+		"final_warned": final_warned, "wounds": wounds, "wins": wins, "renown": renown,
 	}
 
 
@@ -98,4 +100,6 @@ static func from_dict(data: Dictionary) -> CreatureData:
 	c.lifespan_drain = float(data.get("lifespan_drain", 0.0))
 	c.final_warned = bool(data.get("final_warned", false))
 	c.wounds = int(data.get("wounds", 0))
+	c.wins = int(data.get("wins", 0))
+	c.renown = int(data.get("renown", 0))
 	return c
