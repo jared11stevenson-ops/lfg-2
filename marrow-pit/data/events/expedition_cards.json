@@ -1,0 +1,27 @@
+{"type": "expedition_card", "entries": [
+ {"id": "card.fresh_spoor", "text_key": "CARD_FRESH_SPOOR_TEXT", "min_danger": 1, "choices": [
+   {"id": "quiet", "label_key": "CHOICE_QUIET", "lead": 1, "dread": 0, "loot": 0},
+   {"id": "bold", "label_key": "CHOICE_BOLD", "lead": 1, "dread": 10, "loot": 1}]},
+ {"id": "card.carrion_heap", "text_key": "CARD_CARRION_HEAP_TEXT", "min_danger": 1, "choices": [
+   {"id": "bait", "label_key": "CHOICE_BAIT", "lead": 1, "dread": 5, "loot": 0},
+   {"id": "quiet", "label_key": "CHOICE_QUIET", "lead": 0, "dread": -5, "loot": 0},
+   {"id": "bold", "label_key": "CHOICE_BOLD", "lead": 0, "dread": 10, "loot": 2}]},
+ {"id": "card.collapsed_tunnel", "text_key": "CARD_COLLAPSED_TUNNEL_TEXT", "min_danger": 1, "choices": [
+   {"id": "quiet", "label_key": "CHOICE_QUIET", "lead": 0, "dread": 0, "loot": 0},
+   {"id": "bold", "label_key": "CHOICE_BOLD", "lead": 1, "dread": 15, "loot": 1}]},
+ {"id": "card.marrow_seep", "text_key": "CARD_MARROW_SEEP_TEXT", "min_danger": 2, "choices": [
+   {"id": "bold", "label_key": "CHOICE_BOLD", "lead": 0, "dread": 15, "loot": 3},
+   {"id": "quiet", "label_key": "CHOICE_QUIET", "lead": 0, "dread": 0, "loot": 0}]},
+ {"id": "card.old_snare", "text_key": "CARD_OLD_SNARE_TEXT", "min_danger": 2, "choices": [
+   {"id": "bait", "label_key": "CHOICE_BAIT", "lead": 2, "dread": 10, "loot": 0},
+   {"id": "quiet", "label_key": "CHOICE_QUIET", "lead": 0, "dread": -5, "loot": 0}]},
+ {"id": "card.hollow_chorus", "text_key": "CARD_HOLLOW_CHORUS_TEXT", "min_danger": 3, "choices": [
+   {"id": "quiet", "label_key": "CHOICE_QUIET", "lead": 0, "dread": 10, "loot": 0},
+   {"id": "bold", "label_key": "CHOICE_BOLD", "lead": 1, "dread": 25, "loot": 2}]},
+ {"id": "card.rival_traps", "text_key": "CARD_RIVAL_TRAPS_TEXT", "min_danger": 2, "choices": [
+   {"id": "bold", "label_key": "CHOICE_BOLD", "lead": 1, "dread": 10, "loot": 2},
+   {"id": "quiet", "label_key": "CHOICE_QUIET", "lead": 0, "dread": 0, "loot": 1}]},
+ {"id": "card.bone_field", "text_key": "CARD_BONE_FIELD_TEXT", "min_danger": 1, "choices": [
+   {"id": "bold", "label_key": "CHOICE_BOLD", "lead": 0, "dread": 5, "loot": 3},
+   {"id": "quiet", "label_key": "CHOICE_QUIET", "lead": 0, "dread": 0, "loot": 1}]}
+]}

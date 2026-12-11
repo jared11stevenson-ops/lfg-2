@@ -2,7 +2,7 @@ class_name SaveCodec
 extends RefCounted
 ## Pure save envelope: versioning, checksum, migrations. No file I/O here.
 
-const CURRENT_VERSION: int = 2
+const CURRENT_VERSION: int = 3
 const MAGIC: String = "marrowpit"
 
 ## Migration chain: key N is a Callable(Dictionary) -> Dictionary taking v N to v N+1.
@@ -15,6 +15,8 @@ static func _builtin(from_version: int) -> Callable:
 	match from_version:
 		1:
 			return _migrate_1_to_2
+		2:
+			return _migrate_2_to_3
 	return Callable()
 
 
@@ -36,6 +38,23 @@ static func _migrate_1_to_2(p: Dictionary) -> Dictionary:
 	p["actions_left"] = int(p.get("actions_left", 5))
 	p["pending_breaches"] = p.get("pending_breaches", [])
 	return p
+
+
+## v2 -> v3 (M3): Hands crew, bones, marrow vials.
+static func _migrate_2_to_3(p: Dictionary) -> Dictionary:
+	p["bones"] = int(p.get("bones", 0))
+	p["marrow_vials"] = int(p.get("marrow_vials", 0))
+	if not p.has("hands"):
+		p["hands"] = default_hands()
+	return p
+
+
+static func default_hands() -> Array[Dictionary]:
+	return [
+		{"id": "hand_1", "name": "Orrin", "nerve": 12, "status": "ready", "hurt_until_week": 0},
+		{"id": "hand_2", "name": "Sabe", "nerve": 10, "status": "ready", "hurt_until_week": 0},
+		{"id": "hand_3", "name": "Teague", "nerve": 8, "status": "ready", "hurt_until_week": 0},
+	]
 
 
 static func register_migration(from_version: int, fn: Callable) -> void:

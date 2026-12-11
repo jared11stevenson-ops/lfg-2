@@ -6,6 +6,7 @@ static func apply(state: CampaignState, reg: ContentRegistry) -> void:
 	var pens: Array[Dictionary] = SaveCodec._migrate_1_to_2({})["pens"]
 	for d: Dictionary in pens:
 		state.pens.append(PenData.from_dict(d))
+	state.hands = SaveCodec.default_hands()
 	state.debt = 4500
 	state.marks = 300
 	var rng: RngStream = state.rng.stream("expedition")

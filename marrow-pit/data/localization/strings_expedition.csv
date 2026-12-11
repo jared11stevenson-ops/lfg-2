@@ -1,0 +1,27 @@
+key,en
+ZONE_GUTTER_WEIRS_NAME,Gutter Weirs
+ZONE_ASHFALL_BARRENS_NAME,Ashfall Barrens
+ZONE_RIBCAGE_WOOD_NAME,Ribcage Wood
+ZONE_SEEPING_DEEP_NAME,Seeping Deep
+ZONE_THE_THROAT_NAME,The Throat
+CARD_FRESH_SPOOR_TEXT,"Fresh spoor in the silt, still wet. Something heavy passed an hour ago."
+CARD_CARRION_HEAP_TEXT,A heap of carrion crawling with scavengers. Whatever left it will return.
+CARD_COLLAPSED_TUNNEL_TEXT,"The tunnel mouth has fallen in. Scratch marks run up the rubble."
+CARD_MARROW_SEEP_TEXT,Marrow-light seeps from the wall. It hums against your teeth.
+CARD_OLD_SNARE_TEXT,An old snare line. Someone else was hunting here and did not come back.
+CARD_HOLLOW_CHORUS_TEXT,"Something sings in the dark, a chorus with too few voices."
+CARD_RIVAL_TRAPS_TEXT,A rival lanista's traps. Their marks are carved in the post.
+CARD_BONE_FIELD_TEXT,"A field of bones, picked clean and arranged in rows."
+CHOICE_QUIET,Quiet
+CHOICE_BOLD,Bold
+CHOICE_BAIT,Bait
+CHOICE_WITHDRAW,Withdraw
+UI_EXPEDITION,Expedition
+UI_ZONE_LOCKED,Locked
+UI_CAPTURE_CLEAN,Clean capture
+UI_CAPTURE_ROUGH,Rough capture
+UI_CAPTURE_ESCAPE,It escaped
+UI_AMBUSH_WARNING,"Ambush! Dread is high. Push on, or withdraw safely?"
+UI_PUSH_ON,Push on
+UI_HAND_HURT,%s was hurt
+UI_HAND_LOST,%s was lost

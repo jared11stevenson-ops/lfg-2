@@ -1,0 +1,12 @@
+{"type": "zone", "entries": [
+ {"id": "zone.gutter_weirs", "name_key": "ZONE_GUTTER_WEIRS_NAME", "danger": 1, "cost": 40, "unlock_week": 1, "unlock_favor": 0, "art_id": "art.habitat.gutter_weirs",
+  "species": {"creature.gutter_boar": 3, "creature.carrion_strix": 3, "creature.gloam_lurker": 2}, "mutation_range": [0, 1]},
+ {"id": "zone.ashfall_barrens", "name_key": "ZONE_ASHFALL_BARRENS_NAME", "danger": 2, "cost": 60, "unlock_week": 1, "unlock_favor": 0, "art_id": "art.habitat.ashfall_barrens",
+  "species": {"creature.ash_hound": 4, "creature.carrion_strix": 2}, "mutation_range": [0, 1]},
+ {"id": "zone.ribcage_wood", "name_key": "ZONE_RIBCAGE_WOOD_NAME", "danger": 3, "cost": 90, "unlock_week": 3, "unlock_favor": 20, "art_id": "art.habitat.ribcage_wood",
+  "species": {"creature.pale_stag": 4, "creature.ash_hound": 2}, "mutation_range": [0, 2]},
+ {"id": "zone.seeping_deep", "name_key": "ZONE_SEEPING_DEEP_NAME", "danger": 4, "cost": 130, "unlock_week": 5, "unlock_favor": 45, "art_id": "art.habitat.seeping_deep",
+  "species": {"creature.marrow_crawler": 3, "creature.bile_sloth": 3}, "mutation_range": [1, 2]},
+ {"id": "zone.the_throat", "name_key": "ZONE_THE_THROAT_NAME", "danger": 5, "cost": 220, "unlock_week": 8, "unlock_favor": 70, "art_id": "art.habitat.the_throat",
+  "species": {"creature.grave_wyrm": 1}, "mutation_range": [1, 2]}
+]}

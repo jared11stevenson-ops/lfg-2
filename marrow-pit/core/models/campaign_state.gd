@@ -15,6 +15,9 @@ var pens: Array[PenData] = []
 var vein_pressure: float = 30.0
 var actions_left: int = 5
 var pending_breaches: Array[String] = []   # pen ids awaiting a player response
+var bones: int = 0
+var marrow_vials: int = 0
+var hands: Array[Dictionary] = []   # {id, name, nerve, status: ready|hurt|lost, hurt_until_week}
 const ACTIONS_PER_WEEK: int = 5
 
 
@@ -57,6 +60,7 @@ func to_dict() -> Dictionary:
 		"next_id": next_id, "creatures": list, "rng": rng.to_dict(),
 		"pens": pen_list, "vein_pressure": vein_pressure, "actions_left": actions_left,
 		"pending_breaches": pending_breaches.duplicate(),
+		"bones": bones, "marrow_vials": marrow_vials, "hands": hands.duplicate(true),
 	}
 
 
@@ -77,6 +81,11 @@ static func from_dict(data: Dictionary) -> CampaignState:
 	s.actions_left = int(data.get("actions_left", 5))
 	for b: Variant in data.get("pending_breaches", []):
 		s.pending_breaches.append(str(b))
+	s.bones = int(data.get("bones", 0))
+	s.marrow_vials = int(data.get("marrow_vials", 0))
+	for h: Variant in data.get("hands", []):
+		var hd: Dictionary = h
+		s.hands.append(JsonUtil.restore_ints(hd))
 	var r: Dictionary = data.get("rng", {})
 	if not r.is_empty():
 		s.rng.from_dict(r)

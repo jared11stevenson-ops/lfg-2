@@ -2,6 +2,7 @@ extends Control
 ## Hub: week, debt, marks, entry to the kennel. Thin: reads GameState, routes via SceneRouter.
 
 const KENNEL_SCENE: String = "res://scenes/enclosure/enclosure_view.tscn"
+const EXPEDITION_SCENE: String = "res://scenes/expedition/expedition_view.tscn"
 
 
 func _ready() -> void:
@@ -23,6 +24,7 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
+	box.add_child(UiKit.button("Expedition", func() -> void: SceneRouter.go_to(EXPEDITION_SCENE, true)))
 	box.add_child(UiKit.button("Enter the Kennel", func() -> void: SceneRouter.go_to(KENNEL_SCENE, true)))
 
 
