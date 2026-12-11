@@ -4,7 +4,7 @@ Read this file first in every session. Then read `docs/ROADMAP.md`. Project root
 
 ## 1. Game brief
 
-**Marrow Pit** is a premium dark-fantasy creature-gladiator management game for iOS and Android. Godot 4.7, typed GDScript, Mobile renderer. Target: AAA mobile quality, a complete shippable game, 60 fps on mid-range phones.
+**Marrow Pit** is a premium dark-fantasy creature-gladiator management game for iOS and Android. Godot 4.8, typed GDScript, Mobile renderer. Target: AAA mobile quality, a complete shippable game, 60 fps on mid-range phones.
 
 The player is a debt-slave lanista in **Vael**, a city built on a dead god's corpse whose **marrow-light** mutates creatures. They capture beasts, raise them in living enclosures, and fight them in an arena where the crowd votes on the loser's fate. **Death is permanent.** Tone: grim and oppressive, with rare tenderness between keeper and beast.
 
@@ -40,7 +40,7 @@ Full design lives in `docs/GDD.md`. When this file and the GDD disagree, ask the
 - **Accessibility** is a feature, not a polish item: text scaling (80–200%), colorblind-safe palettes with non-color cues (icons, patterns, labels), reduce-motion (no screen shake, flashes, or parallax), haptics toggle, high-contrast mode, no information conveyed by color alone.
 - **Performance budgets** (mid-range phone, e.g. Snapdragon 6-series / A12-class): 60 fps; < 150 draw calls per frame; < 1.5 GB RAM peak; no GC-style hitches > 8 ms (avoid per-frame allocation, use pooling); texture atlases; ETC2/ASTC compression; battery profiled over a 30-minute session. Every milestone ends with a perf check against these.
 - **Unit tests** for all core systems (`core/`), run headless. A milestone is not done with failing tests.
-- **Verify Godot 4.7 APIs against current docs** (docs.godotengine.org/en/stable and the 4.7 release notes / class reference) before using an API that has changed between 4.x versions. Do not assume 4.2–4.4 behavior. Record verified facts and surprises in `docs/DECISIONS.md`. If docs cannot be reached, say so and mark the API use `# VERIFY-4.7`.
+- **Verify Godot 4.8 APIs against current docs** (docs.godotengine.org/en/stable and the 4.7 release notes / class reference) before using an API that has changed between 4.x versions. Do not assume 4.2–4.4 behavior. Record verified facts and surprises in `docs/DECISIONS.md`. If docs cannot be reached, say so and mark the API use `# VERIFY-4.7`.
 
 ## 3. Naming conventions
 
@@ -123,5 +123,9 @@ Filled in as tooling lands (M1). Planned:
 
 ## 9. Environment notes
 
-- The Claude Code cloud container used in Phase 0 had **no Godot binary installed**. Phase 0 files are docs and scaffolding only and are unverified in an editor. The first task of M1 is to obtain Godot 4.7 (headless, Linux) and confirm the project opens and `config/features` is correct.
+- The Claude Code cloud container used in Phase 0 had **no Godot binary installed**. Phase 0 files are docs and scaffolding only and are unverified in an editor. The first task of M1 is to obtain Godot 4.8 (headless, Linux) and confirm the project opens and `config/features` is correct.
 - iOS builds require macOS and Xcode; they cannot be produced in this container. See `docs/OPEN_QUESTIONS.md`.
+
+## 10. Owner decisions (2026-12-11)
+
+The owner delegated all open decisions to the lead engineer and chose Godot 4.8. Authoritative record: `docs/DECISIONS.md` D-007 to D-020. `# VERIFY-4.7` markers in older docs mean "verify against current 4.8 docs". `docs/GODOT_47_NOTES.md` is the research baseline; re-check each item against 4.8 at M1. If a 4.8 stable binary cannot be obtained, fall back to 4.7.2 and tell the owner.

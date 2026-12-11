@@ -1,6 +1,6 @@
 # Marrow Pit: Architecture
 
-Status: Phase 0 design. Nothing here has been run in an editor; the container that produced it had no Godot binary. Godot 4.7 API facts that could not be checked against current docs are marked `# VERIFY-4.7`. Verified facts get logged in `docs/DECISIONS.md` during M1. This document elaborates `CLAUDE.md` (sections 2, 4, 5) and must not contradict it. If they disagree, `CLAUDE.md` wins and this file gets fixed.
+Status: Phase 0 design. Nothing here has been run in an editor; the container that produced it had no Godot binary. Godot 4.8 API facts that could not be checked against current docs are marked `# VERIFY-4.7`. Verified facts get logged in `docs/DECISIONS.md` during M1. This document elaborates `CLAUDE.md` (sections 2, 4, 5) and must not contradict it. If they disagree, `CLAUDE.md` wins and this file gets fixed.
 
 Items that need a user decision are marked **DECISION NEEDED**.
 
@@ -1370,7 +1370,7 @@ A `PerfOverlay` (debug builds only, toggled by a 3-finger tap) reads `Performanc
 | | In-house tiny runner | GUT | gdUnit4 |
 |---|---|---|---|
 | Dependency | None (about 150 lines in `tools/`) | Addon (third-party, MIT) | Addon (third-party, MIT) |
-| Godot 4.7 support | Ours to keep working | Depends on maintainers' release timing | Depends on maintainers' release timing |
+| Godot 4.8 support | Ours to keep working | Depends on maintainers' release timing | Depends on maintainers' release timing |
 | Features | Assertions, discovery, JUnit XML output, filtering | Mature: doubles/stubs/spies, parameterized tests, orphan detection | Rich: scene runner, mocks, fuzzers, parameterized, good CI reports |
 | Headless CI | Trivial (own entry script) | Supported via CLI | Supported via CLI |
 | Learning/maintenance | We maintain; no surprise breakage | Update churn per Godot version | Update churn per Godot version |

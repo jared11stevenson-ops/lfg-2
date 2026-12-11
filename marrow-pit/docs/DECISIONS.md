@@ -28,3 +28,22 @@ Format: ID, date, status (Accepted / Proposed / Superseded), context, decision, 
 
 ## D-006 — Godot version pin pending
 - Status: Proposed. 4.7.2 is stable; a 4.8-stable listing dated 2026-12-10 exists (confirmed only by godotengine.org). Recommend pinning 4.7.x. See OPEN_QUESTIONS Q20.
+
+## D-007 — Godot 4.8 (owner decision, supersedes D-006)
+- Status: Accepted. Docs updated from 4.7 to 4.8. 4.8 stable was confirmed only by godotengine.org's archive page; M1 task zero is to download it, check its SHA512, and re-verify every `# VERIFY-4.7` item. Fallback: 4.7.2, with notice to the owner.
+
+## Delegated decisions (owner: "you make the other decisions")
+- D-008 Tests: in-house headless runner, no addon dependency.
+- D-009 Orientation: portrait only. Arena is a portrait stage.
+- D-010 Creatures: 2D cutout with ink/ash shaders and scar/mutation overlay layers. No 3D at runtime. Blender, if installable headless, is for offline baking only.
+- D-011 Assets: Claude builds them. Procedural/scripted vector art rendered to atlases, synthesized audio, OFL fonts. All behind asset-manifest IDs so better art drops in later. Third-party files only if license is CC0/OFL and logged in ASSETS.md.
+- D-012 Campaign: 12 weeks, legacy carried between campaigns, final tournament, multiple endings (per GDD).
+- D-013 Monetization: premium paid (about USD 9.99), no ads, no IAP, no pay-to-win. Price is the owner's final call at M11.
+- D-014 Languages: English at launch; every string via tr() keys so more can be added.
+- D-015 Online: none in 1.0. Local saves only; cloud save and leaderboards are post-1.0.
+- D-016 Analytics: none. Crash and error logs stay on-device.
+- D-017 Difficulty: permadeath is always on. A "Gentle" option softens debt pressure and creditor claims only.
+- D-018 Save-scum: autosave at state boundaries, one active run plus rotating backup, no manual save slots.
+- D-019 Narrative: text only, no voice. Session target 5-15 minutes per phase.
+- D-020 Fonts: Cinzel (display) and Source Sans 3 (body) as first candidates; license must be confirmed against upstream OFL at download.
+- Not decidable by me: trademark clearance of "Marrow Pit", Apple and Google developer accounts, age-rating questionnaires, and final price. Needed at M11.

@@ -44,7 +44,7 @@ A milestone is Done only when all of the following hold:
 
 | # | Risk | Likelihood | Impact | Mitigation | Owner milestone |
 |---|---|---|---|---|---|
-| R1 | Godot 4.7 binary or docs unobtainable in the container; API drift from 4.4 assumptions | Medium | High | M1 first task is obtaining the binary and recording version; mark unverified APIs `# VERIFY-4.7`; verified facts in DECISIONS.md; keep a pinned version file | M1 |
+| R1 | Godot 4.8 binary or docs unobtainable in the container; API drift from 4.4 assumptions | Medium | High | M1 first task is obtaining the binary and recording version; mark unverified APIs `# VERIFY-4.7`; verified facts in DECISIONS.md; keep a pinned version file | M1 |
 | R2 | Save corruption or irreversible migration breaks player progress | Medium | Critical | Atomic writes, checksum, backup slot, fixture for every version, round-trip tests, fuzz test with truncated and corrupted files | M1, every milestone |
 | R3 | Combat balance is unfun, opaque, or unreadable on a phone screen | High | High | Pure deterministic sim plus headless batch balance harness; playtest at M4 with placeholder art; keep rules data-driven for fast tuning | M4, M6 |
 | R4 | Scope creep from deep systems (memory, bonds, grudges, breeding, patrons) | High | High | Vertical slices, cut list in section 7, content volume fixed, "out of scope" per milestone enforced | all |
@@ -73,10 +73,10 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 
 **Size:** L. **Large: wait for user OK on plan.**
 
-**Goal.** Establish a verified, testable Godot 4.7 project with strict typing, the test and content-validation toolchain, and the core services every later milestone needs. End state is a bootable app that loads content, saves and loads versioned state, and shows a minimal boot-to-stub-hub flow.
+**Goal.** Establish a verified, testable Godot 4.8 project with strict typing, the test and content-validation toolchain, and the core services every later milestone needs. End state is a bootable app that loads content, saves and loads versioned state, and shows a minimal boot-to-stub-hub flow.
 
 **Deliverables**
-- [ ] Obtain Godot 4.7 headless (Linux) in the container; record exact version/build, download source, and checksum in `docs/DECISIONS.md`; add `tools/GODOT_VERSION`. If unobtainable, say so and stop for user guidance.
+- [ ] Obtain Godot 4.8 headless (Linux) in the container; record exact version/build, download source, and checksum in `docs/DECISIONS.md`; add `tools/GODOT_VERSION`. If unobtainable, say so and stop for user guidance.
 - [ ] Confirm project opens; fix `project.godot` (`config/features` for 4.7, Mobile renderer, portrait orientation, stretch mode, touch emulation for desktop testing).
 - [ ] Project settings: untyped declaration, unsafe property/method/call access, inferred declaration set to Error; verified on a deliberately bad script in a test.
 - [ ] Test runner `tools/run_tests.gd` (discovers `tests/unit` and `tests/integration`, `test_*.gd`, `test_*` methods, assert helpers, nonzero exit on failure, JUnit-style summary).
@@ -330,7 +330,7 @@ Order of play-slice growth: boot and save (M1) -> keep a creature (M2) -> acquir
 - [ ] Settings screen: text scale 80-200%, reduce-motion, high contrast, colorblind palette, haptics, language, credits.
 - [ ] Safe-area and aspect-ratio support: 16:9 to 21:9 phones, tablets, notches; landscape optional decision logged.
 - [ ] Localization pass: all strings in `tr()`, one extra test language (pseudo-locale with expansion) to prove layout.
-- [ ] Screen-reader/accessibility labels where Godot 4.7 supports them (VERIFY-4.7).
+- [ ] Screen-reader/accessibility labels where Godot 4.8 supports them (VERIFY-4.7).
 
 **Acceptance criteria**
 1. `test_all_strings_use_tr_keys` (lint: no raw player-facing literals in scripts/scenes).

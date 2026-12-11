@@ -1,6 +1,6 @@
 # Marrow Pit: Game Design Document
 
-Version 0.1 (Phase 0 draft). Platform: iOS and Android, portrait. Engine: Godot 4.7, typed GDScript, Mobile renderer. Model: premium paid, single player, offline.
+Version 0.1 (Phase 0 draft). Platform: iOS and Android, portrait. Engine: Godot 4.8, typed GDScript, Mobile renderer. Model: premium paid, single player, offline.
 
 Conventions used in this document:
 
@@ -938,7 +938,7 @@ Top: two banners (name, title, HP bar with numeric value, status icons). Center:
 - **Haptics toggle** with intensity.
 - **Captions** for audio cues (e.g., "Crowd roars", "Bone-bell tolls").
 - **Timing-free alternative** for Tether (assist mode, skip).
-- **Screen reader labels** for core screens via the platform accessibility APIs. Verify support in Godot 4.7 (`# VERIFY-4.7`).
+- **Screen reader labels** for core screens via the platform accessibility APIs. Verify support in Godot 4.8 (`# VERIFY-4.7`).
 - Dyslexia-friendly font option.
 - Left-handed layout mirror option.
 
