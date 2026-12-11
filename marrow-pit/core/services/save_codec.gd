@@ -2,7 +2,7 @@ class_name SaveCodec
 extends RefCounted
 ## Pure save envelope: versioning, checksum, migrations. No file I/O here.
 
-const CURRENT_VERSION: int = 4
+const CURRENT_VERSION: int = 5
 const MAGIC: String = "marrowpit"
 
 ## Migration chain: key N is a Callable(Dictionary) -> Dictionary taking v N to v N+1.
@@ -19,6 +19,8 @@ static func _builtin(from_version: int) -> Callable:
 			return _migrate_2_to_3
 		3:
 			return _migrate_3_to_4
+		4:
+			return _migrate_4_to_5
 	return Callable()
 
 
@@ -59,6 +61,14 @@ static func _migrate_3_to_4(p: Dictionary) -> Dictionary:
 	p["missed_tallies"] = int(p.get("missed_tallies", 0))
 	p["claim_armed"] = bool(p.get("claim_armed", false))
 	p["paid_this_tally"] = int(p.get("paid_this_tally", 0))
+	return p
+
+
+## v4 -> v5 (M5/M6): season end state and bout counter.
+static func _migrate_4_to_5(p: Dictionary) -> Dictionary:
+	p["season_over"] = bool(p.get("season_over", false))
+	p["ending"] = str(p.get("ending", ""))
+	p["bouts_fought"] = int(p.get("bouts_fought", 0))
 	return p
 
 

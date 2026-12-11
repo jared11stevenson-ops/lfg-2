@@ -116,14 +116,16 @@ marrow-pit/
 
 ## 8. Commands
 
-Filled in as tooling lands (M1). Planned:
-- Run tests headless: `godot --headless --path marrow-pit -s tools/run_tests.gd`
-- Validate content: `godot --headless --path marrow-pit -s tools/validate_content.gd`
-- Perf capture: `tools/perf_capture.md` (procedure) once M10 starts, with earlier spot checks each milestone.
+Available now:
+- Full check (import, all tests, boot smoke): `tools/ci.sh` (from `marrow-pit/`). Godot 4.8-stable is at `/usr/local/bin/godot` in the cloud container; fetch it from github.com/godotengine/godot-builds releases (verify SHA512-SUMS.txt) in a fresh container.
+- Tests only: `godot --headless --path . -s tools/run_tests.gd`. Run `godot --headless --path . --import` first whenever a new `class_name` is added.
+- Screenshot a scene: `xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 540x960 -s tools/capture.gd -- res://scenes/hub/hub.tscn out.png`
+- Regenerate species/mutation data from the GDD tables: `python3 tools/gen_content.py`. Placeholder art/audio: `tools/gen_art.py`, `tools/gen_audio.py`.
+- Not yet built: `tools/validate_content.gd`, perf capture procedure.
 
 ## 9. Environment notes
 
-- The Claude Code cloud container used in Phase 0 had **no Godot binary installed**. Phase 0 files are docs and scaffolding only and are unverified in an editor. The first task of M1 is to obtain Godot 4.8 (headless, Linux) and confirm the project opens and `config/features` is correct.
+- Godot 4.8-stable was downloaded and checksum-verified during M1 and runs here (project opens, 165 tests pass). The Mobile renderer cannot be exercised in the container (screenshots use the GL Compatibility renderer under Xvfb), and there is no real device, so frame rate, battery and thermals are unmeasured.
 - iOS builds require macOS and Xcode; they cannot be produced in this container. See `docs/OPEN_QUESTIONS.md`.
 
 ## 10. Owner decisions (2026-12-11)

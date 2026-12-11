@@ -8,17 +8,27 @@ Read `CLAUDE.md` first. This roadmap is the plan of record; tick boxes as work l
 
 | Milestone | Name | Status | Size | Wait for user OK on plan? |
 |---|---|---|---|---|
-| M1 | Foundation and data model | Not started | L | Yes |
-| M2 | Enclosure sim | Not started | L | Yes |
-| M3 | Capture (expedition) | Not started | M | No |
-| M4 | Arena combat | Not started | L | Yes |
-| M5 | Verdict and economy | Not started | M | No |
-| M6 | Progression and campaign | Not started | L | Yes |
+| M1 | Foundation and data model | Done (see notes) | L | Yes |
+| M2 | Enclosure sim | Core done, UI basic | L | Yes |
+| M3 | Capture (expedition) | Core done, UI basic | M | No |
+| M4 | Arena combat | Core done, UI basic | L | Yes |
+| M5 | Verdict and economy | Core done, UI basic | M | No |
+| M6 | Progression and campaign | Partial (12-week season + reckoning only) | L | Yes |
 | M7 | UI/UX and juice | Not started | L | Yes |
 | M8 | Audio | Not started | M | No |
 | M9 | Tutorial and onboarding | Not started | M | No |
 | M10 | Performance and QA | Not started | L | Yes |
 | M11 | Store release prep | Not started | M | No |
+
+**Build status as of 2026-12-11 (autonomous build session).** 165 headless tests pass (`tools/ci.sh`). Honest scope:
+- M1: complete except `tools/validate_content.gd` and JSON schemas in `data/schemas/` (content is validated by `ContentRegistry` required-field checks and tests instead), perf-capture doc stub, and a CI workflow file. Save version is now v5 (migrations v1-v5, all tested).
+- M2: all rules implemented and tested (marrow, rations, neighbors, overcrowding, mutations, imprint, breach signs/response, keeper actions, aging with Final Weeks guarantee). UI is a functional text-and-button kennel screen; creature art is not shown in scenes yet. Not built: pen upgrades purchase flow, Treat/Inspect actions, breeding.
+- M3: zones, Dread, event cards (8 of 40), Tether capture simulation and touch view, Hands/injuries, loot, specimens. The Track stage is a two-button stand-in for the finger-drag. No Intake screen, no scouting.
+- M4: deterministic combat core with 11 orders and 5 interventions, memory (grudge/pack), never-kills guarantee. Playback is a text/HP-bar log, not an animated arena. Deferred: dose/bribe interventions, Pin contest, most mutation specials, Pride/Trust/Trauma memory, Poison, Heat as a crowd system, 2v2 UI.
+- M5: crowd vote, favor costs, Plead, bone yield, ceremony logic, debt/interest/notices/claims. Bone Ceremony and Hall of Bones have no screen yet; serums, trophies, breeding and patrons are not built.
+- M6: season reckoning with freedom/claimed/indenture endings only. Not built: patrons, career arcs, retirement, legacy, final tournament, the other endings, difficulty options.
+- M7-M11: not started (a placeholder UI theme and generated placeholder art/audio exist; neither is wired into scenes beyond the theme).
+
 
 Status values: Not started, Plan approved, In progress, Needs playtest, Done.
 

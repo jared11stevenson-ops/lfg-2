@@ -47,3 +47,28 @@ Format: ID, date, status (Accepted / Proposed / Superseded), context, decision, 
 - D-019 Narrative: text only, no voice. Session target 5-15 minutes per phase.
 - D-020 Fonts: Cinzel (display) and Source Sans 3 (body) as first candidates; license must be confirmed against upstream OFL at download.
 - Not decidable by me: trademark clearance of "Marrow Pit", Apple and Google developer accounts, age-rating questionnaires, and final price. Needed at M11.
+
+## D-021 — Godot 4.8 verified, project opens
+- Date: 2026-12-11. Status: Accepted (supersedes D-003).
+- Downloaded `Godot_v4.8-stable_linux.x86_64.zip` from github.com/godotengine/godot-builds, SHA512 matched `SHA512-SUMS.txt` (3b56f9fe...2193b). `godot --version` = `4.8.stable.official.6b1d9928d`. `config/features` is `("4.8", "Mobile")`; Godot did not rewrite it on import.
+
+## D-022 — Strictness settings actually enforced
+- Warnings set to Error: untyped_declaration, unsafe_property_access, unsafe_method_access, inference_on_variant. `INFERRED_DECLARATION` is deliberately left off (it flags `:=`, which we use). unsafe_cast and unsafe_call_argument are warnings. Test `test_strict_typing_rejects_untyped_script` proves an untyped script fails to compile.
+
+## D-023 — Test runner defers to first frame
+- `tools/run_tests.gd` runs tests via `call_deferred` so autoloads and scene `_ready` execute. A test file that fails to compile now fails the run (previously it was silently skipped).
+
+## D-024 — JSON ints and 64-bit values
+- JSON round-trips ints as floats; models restore ints explicitly (`JsonUtil.restore_ints`). RNG 64-bit state is stored as strings. `JsonUtil.parse` is used instead of `JSON.parse_string` to avoid engine error spam on corrupt saves.
+
+## D-025 — Save versions
+- v1 base; v2 pens; v3 hands/bones/vials; v4 trophies/hall/notices/wins; v5 season end. Every bump has a migration and a test. No manual save slots (D-018).
+
+## D-026 — Content generated from the GDD
+- `tools/gen_content.py` builds species (8) and mutations (35) from GDD tables so numbers stay faithful. Only stat deltas and lifespan % are machine-parsed; conditional mutation effects are deferred to combat work.
+
+## D-027 — Measured (desktop, not device)
+- 43 creatures: save 26.9 KB, encode 1.5 ms, decode 1.2 ms. 12 enclosure weeks: 3.4 ms. 50 combat bouts: 31 ms. Device numbers are unmeasured.
+
+## D-028 — Combat core delivered by delegated agent
+- `core/systems/combat/` was written by a subagent against GDD section 7 and reviewed only through its tests and my integration (`BoutFlow`). Known deferrals are listed in ROADMAP status notes. Treat balance as unplaytested.

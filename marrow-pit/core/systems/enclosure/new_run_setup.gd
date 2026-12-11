@@ -14,6 +14,7 @@ static func apply(state: CampaignState, reg: ContentRegistry) -> void:
 		var c: CreatureData = CreatureFactory.create(reg, state, species_id, rng)
 		if c == null:
 			continue
+		c.age_weeks = int(float(c.lifespan_weeks) * 0.3)   # starters begin in their prime
 		state.creatures.append(c)
 		for pen: PenData in state.pens:
 			var su: int = 0

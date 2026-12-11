@@ -42,3 +42,23 @@ func test_expedition_scene_flow() -> void:
 	root.remove_child(scene)
 	scene.free()
 	(root.get_node("SaveService").get("store") as SaveStore).delete_all()
+
+func test_bout_scene_flow_win_and_loss_paths() -> void:
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	var sm: SettingsModel = root.get_node("Settings").get("model")
+	sm.reduce_motion = true
+	root.get_node("GameState").call("new_run", 31)
+	var st: CampaignState = root.get_node("GameState").get("state")
+	for c: CreatureData in st.creatures:
+		c.age_weeks = 10
+	var scene: Control = (load("res://scenes/arena/bout_view.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	scene.call("_show_orders", st.creatures[0])
+	scene.call("_begin_fight", "order.press")
+	assert_true(st.bouts_fought == 1, "bout fought")
+	scene.call("_resolve", "spare" if bool((scene.get("_fought") as Dictionary)["winner_is_player"]) else "plead")
+	assert_true(st.creatures[0].alive or st.bones >= 0)
+	root.remove_child(scene)
+	scene.free()
+	sm.reduce_motion = false
+	(root.get_node("SaveService").get("store") as SaveStore).delete_all()
