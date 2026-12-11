@@ -1,0 +1,23 @@
+; Marrow Pit - Godot 4.7 project (Phase 0 skeleton: no code yet, scene added in M1)
+; NOTE: config/features must be verified against a real 4.7 editor before M1 (see docs/DECISIONS.md D-003).
+config_version=5
+
+[application]
+config/name="Marrow Pit"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://assets/art/placeholder/icon.svg"
+
+[display]
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+
+[input_devices]
+pointing/emulate_touch_from_mouse=true

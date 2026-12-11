@@ -1,0 +1,17 @@
+.godot/
+*.import
+.import/
+export_presets.cfg.local
+build/
+dist/
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+user://
+.DS_Store
+*.tmp
