@@ -93,3 +93,6 @@ Patrons are derived from Favor thresholds (10/25/50), so they add no saved state
 
 ## D-035 Localization files are .txt, not .csv (2026-12-12)
 Godot imports `.csv` into Translation resources and leaves the raw file out of exported builds, so the first web export showed raw keys (`HUB_WEEK_FMT`) while the editor and tests looked fine. Same CSV format, `.txt` extension, loaded by `L10n` at runtime. Lesson: boot-test the exported build, not just the editor.
+
+## D-036 Playable builds (2026-12-12)
+Presets: Web (single-threaded, forced gl_compatibility via `rendering_method.web`), Linux, Android (APK, arm64-v8a only, no Gradle, debug-signed, package `com.marrowpit.game` is a placeholder). Verified: the web build boots and plays through Bout Day in headless Chromium; the APK passes `apksigner verify` and its manifest is correct. NOT verified: the APK has never run on a phone or emulator (none here), so launch, touch input, safe areas, the Mobile renderer on device, frame rate and audio on Android are all unconfirmed. Release signing, AAB, iOS and the real package id are M11. Export needs `include_filter` for `data/*.txt/json` or content is missing from the pack.

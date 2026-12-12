@@ -121,7 +121,7 @@ Available now:
 - Tests only: `godot --headless --path . -s tools/run_tests.gd`. Run `godot --headless --path . --import` first whenever a new `class_name` is added.
 - Screenshot a scene: `xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 540x960 -s tools/capture.gd -- res://scenes/hub/hub.tscn out.png`
 - Regenerate species/mutation data from the GDD tables: `python3 tools/gen_content.py`. Placeholder art/audio: `tools/gen_art.py`, `tools/gen_audio.py`.
-- Not yet built: `tools/validate_content.gd`, perf capture procedure.
+- Playable debug builds (web, android, linux): `tools/build.sh`. Content validator: `tools/validate_content.gd` (runs in ci.sh). Perf capture procedure: not yet written.
 
 ## 9. Environment notes
 
