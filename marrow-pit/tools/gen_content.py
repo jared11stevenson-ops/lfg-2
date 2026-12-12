@@ -43,10 +43,10 @@ for l in gdd.splitlines():
 json.dump({'type':'mutation','entries':muts}, open('data/mutations/mutations.json','w'), indent=1)
 # merge into strings.csv (keep hand-written rows)
 existing = {}
-for r in csv.reader(open('data/localization/strings.csv', encoding='utf-8')):
+for r in csv.reader(open('data/localization/strings.txt', encoding='utf-8')):
     if r and r[0] != 'key': existing[r[0]] = r[1]
 existing.update(loc)
 out = io.StringIO(); w = csv.writer(out, lineterminator='\n'); w.writerow(['key','en'])
 for k in sorted(existing): w.writerow([k, existing[k]])
-open('data/localization/strings.csv','w',encoding='utf-8').write(out.getvalue())
+open('data/localization/strings.txt','w',encoding='utf-8').write(out.getvalue())
 print(len(species),'species',len(muts),'mutations',len(existing),'strings')

@@ -90,3 +90,6 @@ Patrons are derived from Favor thresholds (10/25/50), so they add no saved state
 
 ## D-034 Colorblind palettes (2026-12-11)
 `Palette` (Okabe-Ito based) maps player/enemy/good/bad roles per mode (off/deutan/protan/tritan). A test caught that hue-only pairs had ~1.0 luminance contrast, so each pair now also differs in brightness (>=2:1) and reads >=3:1 on the background. Bout bars add YOU/FOE text labels, so color is never the only cue. Applied only to bout HP bars so far; other screens still use the base palette. Not checked with a real colorblind simulator or on device.
+
+## D-035 Localization files are .txt, not .csv (2026-12-12)
+Godot imports `.csv` into Translation resources and leaves the raw file out of exported builds, so the first web export showed raw keys (`HUB_WEEK_FMT`) while the editor and tests looked fine. Same CSV format, `.txt` extension, loaded by `L10n` at runtime. Lesson: boot-test the exported build, not just the editor.

@@ -48,13 +48,13 @@ static func _split_row(line: String) -> PackedStringArray:
 	return out
 
 
-## Loads every strings*.csv in the localization dir (one per feature area avoids merge pain).
+## Loads every strings*.txt in the localization dir (one per feature area avoids merge pain).
 static func all_csv_paths(dir_path: String = "res://data/localization") -> Array[String]:
 	var out: Array[String] = []
 	var d: DirAccess = DirAccess.open(dir_path)
 	if d != null:
 		for f: String in d.get_files():
-			if f.begins_with("strings") and f.ends_with(".csv"):
+			if f.begins_with("strings") and f.ends_with(".txt"):
 				out.append(dir_path.path_join(f))
 	out.sort()
 	return out
