@@ -31,14 +31,15 @@ var _dt := 0.0
 func _init() -> void:
 	flash_mat = StandardMaterial3D.new()
 	flash_mat.albedo_color = Color(1, 1, 1)
-	flash_mat.emission_enabled = true
-	flash_mat.emission = Color(1, 0.5, 0.4)
-	flash_mat.emission_energy_multiplier = 2.5
 	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# translucent overlay: the hit flash tints the body instead of turning it into a white cut-out
+	# (on big bosses that are hit several times a second the opaque flash read as a flickering white blob)
+	flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 
+var flash_alpha := 0.38
 func flash(c: Color = Color(1, 0.5, 0.4)) -> void:
-	flash_mat.emission = c
-	flash_mat.albedo_color = c
+	flash_mat.albedo_color = Color(c, flash_alpha)
 	flash_t = 0.09
 	for m in meshes:
 		if is_instance_valid(m): m.material_overlay = flash_mat

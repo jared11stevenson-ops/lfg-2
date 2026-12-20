@@ -27,6 +27,16 @@ var _prompt_a := 0.0
 var m := {"l": 60.0, "r": 60.0, "t": 34.0, "b": 34.0}
 var serif: Font
 var font: Font
+# story goal card (chapter / step), completion flash, chapter banner
+var story: Story = null
+var _goal_flash := 0.0
+var _goal_done_text := ""
+var _goal_done_head := ""
+var _goal_in := 1.0
+var _ch_t := 0.0
+var _ch_delay := 0.0
+var _ch_idx := 0
+var goal_rect := Rect2()
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
@@ -66,16 +76,32 @@ func _ready() -> void:
 	feel = FeelDirector.new(); add_child(feel)
 	banner_ctl = Control.new(); banner_ctl.set_anchors_preset(Control.PRESET_FULL_RECT); banner_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_ctl.draw.connect(func():
+		var vs = get_viewport_rect().size
 		if _banner_t > 0.0:
-			var vs = get_viewport_rect().size
-			_draw_banner_on(banner_ctl, vs.x, vs.y))
+			_draw_banner_on(banner_ctl, vs.x, vs.y)
+		if _ch_t > 0.0 and _ch_delay <= 0.0:
+			_draw_chapter_on(banner_ctl, vs.x, vs.y))
 	add_child(banner_ctl)
+	story = Story.find(get_tree())
+	if story:
+		story.step_done.connect(_on_step_done)
+		story.chapter_started.connect(_on_chapter)
 	if Game.world is Dungeon and not Game.autotest:
 		var dw = Game.world
 		_banner = str(dw.road.name).to_upper()
 		_banner_sub = "%s  ·  Tier %d" % [Data.biomes[dw.road.biome].name if Data.biomes.has(dw.road.biome) else "", dw.tier]
 		_banner_col = Color.html(Data.biomes[dw.road.biome].get("light", "#ffcc88")).lerp(UiTheme.BONE, 0.3) if Data.biomes.has(dw.road.biome) else UiTheme.BONE
 		_banner_t = 2.6
+
+func _on_step_done(ch: int, step: int, goal: String) -> void:
+	var n = 0
+	if story and ch < story.chapters().size(): n = story.chapters()[ch].steps.size()
+	_goal_done_head = "CHAPTER %d  ·  %d OF %d" % [ch + 1, step + 1, n]
+	_goal_done_text = goal; _goal_flash = 1.0; _goal_in = 0.0
+
+func _on_chapter(ch: int) -> void:
+	if story == null or story.silent(): return
+	_ch_idx = ch; _ch_delay = 1.4; _ch_t = 4.2
 
 func _on_level(lv: int) -> void:
 	_banner = "LEVEL %d" % lv; _banner_sub = "A point awaits on the Tree"; _banner_col = Color(1, 0.85, 0.5); _banner_t = 2.6
@@ -121,6 +147,10 @@ func _process(dt: float) -> void:
 	_vmat.set_shader_parameter("danger", clampf((0.45 - frac) / 0.3, 0.0, 1.0) if p.alive else 0.6)
 	_vmat.set_shader_parameter("hurt", _hurt)
 	_banner_t = maxf(0.0, _banner_t - dt)
+	if _goal_flash > 0.0: _goal_flash = maxf(0.0, _goal_flash - dt / 1.9)
+	elif _goal_in < 1.0: _goal_in = minf(1.0, _goal_in + dt * 3.0)
+	if _ch_delay > 0.0: _ch_delay = maxf(0.0, _ch_delay - dt)
+	elif _ch_t > 0.0: _ch_t = maxf(0.0, _ch_t - dt)
 	var w = Game.world
 	var np = ""
 	if w and w.has_method("nearest_interactable") and p.alive and not Game.paused_ui:
@@ -142,7 +172,7 @@ func _process(dt: float) -> void:
 		if w.boss != null and is_instance_valid(w.boss):
 			var bf = clampf(w.boss.hp / maxf(1.0, w.boss.max_hp), 0, 1)
 			_boss_lag = bf if bf > _boss_lag else move_toward(_boss_lag, bf, dt * 0.25)
-	toasts.modulate.a = move_toward(toasts.modulate.a, 0.3 if _banner_t > 0.0 else 1.0, dt * 4.0)
+	toasts.modulate.a = move_toward(toasts.modulate.a, 0.3 if (_banner_t > 0.0 or (_ch_t > 0.0 and _ch_delay <= 0.0)) else 1.0, dt * 4.0)
 	banner_ctl.size = size
 	banner_ctl.queue_redraw()
 	queue_redraw()
@@ -165,6 +195,7 @@ func _draw() -> void:
 		if w.extract_t >= 0.0: _draw_extract(W, H, w.extract_t / 3.5)
 	else:
 		_draw_refuge_card(W)
+	_draw_goal(W, w)
 	if not Game.touch:
 		_draw_skillbar(W, H, p)
 	if _prompt_a > 0.01: _draw_prompt(W, H)
@@ -480,3 +511,98 @@ func _draw_banner_on(ci: CanvasItem, W: float, H: float) -> void:
 	ci.draw_line(Vector2(c.x - hw, c.y + 62), Vector2(c.x + hw, c.y + 62), Color(_banner_col, 0.7 * a), 2)
 	Widgets.text(ci, Vector2(c.x - 800, c.y + 20), _banner, int(fsz), Color(_banner_col, a), HORIZONTAL_ALIGNMENT_CENTER, 1600, serif, 8)
 	Widgets.text(ci, Vector2(c.x - 600, c.y + 52), _banner_sub, 24, Color(UiTheme.BONE, a * 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1200, null, 4)
+
+# ------------------------------------------------------------------ story goal card
+const ROMAN := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+
+func _draw_goal(W: float, w) -> void:
+	if story == null or Game.profile.is_empty(): return
+	var cur: Dictionary = story.current()
+	if cur.is_empty(): return
+	var cw = 600.0
+	var rc: Rect2
+	if w is Dungeon:
+		if w.boss != null and is_instance_valid(w.boss) and w.boss.active and w.boss.alive: return
+		rc = Rect2(W - m.r - 300 - 18 - cw, m.t + (112 if Game.touch else 0), cw, 132)
+	else:
+		rc = Rect2(W - m.r - cw, m.t + 166, cw, 132)
+	goal_rect = rc
+	var fl = _goal_flash
+	var gold_k = clampf(fl * 1.6, 0.0, 1.0)
+	var bg = Color(0.04, 0.035, 0.04, 0.74).lerp(Color(0.26, 0.18, 0.06, 0.9), gold_k * 0.8)
+	var sb = UiTheme.panel_box(bg, Color(UiTheme.GOLD_DIM, 0.55).lerp(UiTheme.GOLD, gold_k), 18, 2, 0, 10)
+	sb.border_width_left = 6; sb.border_color = Color(UiTheme.GOLD, 0.95)
+	draw_style_box(sb, rc)
+	if gold_k > 0.0:
+		draw_style_box(UiTheme.pill_box(Color(0, 0, 0, 0), Color(1, 0.85, 0.45, 0.6 * gold_k), 22, 0, 0), rc.grow(6 + 10 * (1.0 - fl)))
+	var x = rc.position.x + 30
+	var head: String
+	if cur.get("epilogue", false): head = "EPILOGUE  ·  " + str(cur.title).to_upper()
+	else: head = "CHAPTER %d  ·  %d OF %d" % [int(cur.ch) + 1, int(cur.step) + 1, int(cur.steps)]
+	if fl > 0.0 and _goal_done_head != "": head = _goal_done_head
+	Widgets.text(self, Vector2(x, rc.position.y + 36), head, 22, Color(UiTheme.GOLD, 0.95), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+	if not cur.get("epilogue", false) and fl <= 0.0:
+		Widgets.text(self, Vector2(x, rc.position.y + 36), str(cur.title), 22, Color(UiTheme.BONE_DIM, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, rc.size.x - 56, null, 4)
+	if fl > 0.0:
+		# just-completed step: check mark + struck line in gold
+		var ga = clampf(fl * 3.0, 0.0, 1.0)
+		var gc = Vector2(x + 14, rc.position.y + 78)
+		draw_circle(gc, 15, Color(UiTheme.GOLD, ga), true, -1.0, true)
+		draw_polyline(PackedVector2Array([gc + Vector2(-7, 0), gc + Vector2(-2, 6), gc + Vector2(8, -6)]), Color(0.1, 0.06, 0.02, ga), 3.5, true)
+		var t = _fit(_goal_done_text, rc.size.x - 90, 30)
+		Widgets.text(self, Vector2(x + 40, rc.position.y + 88), t[0], t[1], Color(1, 0.9, 0.6, ga), HORIZONTAL_ALIGNMENT_LEFT, -1, serif, 5)
+		var lw = serif.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, t[1]).x
+		draw_line(Vector2(x + 40, rc.position.y + 78), Vector2(x + 40 + lw * clampf((1.0 - fl) * 4.0, 0, 1), rc.position.y + 78), Color(1, 0.9, 0.6, 0.6 * ga), 2.0)
+		Widgets.text(self, Vector2(x + 40, rc.position.y + 118), "COMPLETE", 20, Color(UiTheme.GOLD, ga), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 3)
+		return
+	var a = _goal_in
+	var dy = (1.0 - a) * 14.0
+	var dc = Vector2(x + 12, rc.position.y + 78 + dy)
+	var pulse = 0.5 + 0.5 * sin(_t * 3.0)
+	draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -10), dc + Vector2(10, 0), dc + Vector2(0, 10), dc + Vector2(-10, 0)]), Color(UiTheme.GOLD, a))
+	draw_arc(dc, 15, 0, TAU, 20, Color(UiTheme.GOLD, (0.25 + 0.35 * pulse) * a), 2.0, true)
+	var gt = _fit(str(cur.goal), rc.size.x - 80, 30)
+	Widgets.text(self, Vector2(x + 36, rc.position.y + 88 + dy), gt[0], gt[1], Color(UiTheme.BONE, a), HORIZONTAL_ALIGNMENT_LEFT, -1, serif, 5)
+	Widgets.text(self, Vector2(x + 36, rc.position.y + 118 + dy), str(cur.sub), 21, Color(UiTheme.BONE_DIM, 0.9 * a), HORIZONTAL_ALIGNMENT_LEFT, rc.size.x - 76, null, 3)
+	# step pips
+	var n: int = int(cur.get("steps", 0))
+	for i in n:
+		var pc = Vector2(rc.end.x - 26 - (n - 1 - i) * 20, rc.position.y + 118)
+		var on = i < int(cur.step)
+		var now = i == int(cur.step)
+		draw_circle(pc, 6 if now else 5, UiTheme.GOLD if (on or now) else Color(UiTheme.ASH, 0.7), true, -1.0, true)
+		if now: draw_arc(pc, 10, 0, TAU, 16, Color(UiTheme.GOLD, 0.5), 1.5, true)
+
+func _fit(t: String, maxw: float, size: int) -> Array:
+	var sz = size
+	while sz > 20 and serif.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > maxw: sz -= 1
+	return [t, sz]
+
+func _draw_chapter_on(ci: CanvasItem, W: float, H: float) -> void:
+	var chs: Array = story.chapters()
+	var epi = _ch_idx >= chs.size()
+	var title: String = str(story.data.get("epilogue", {}).get("title", "")) if epi else str(chs[_ch_idx].title)
+	var first: String = str(story.data.get("epilogue", {}).get("goal", "")) if epi else str(chs[_ch_idx].steps[0].goal)
+	var kicker: String = "EPILOGUE" if epi else "CHAPTER  " + ROMAN[clampi(_ch_idx, 0, ROMAN.size() - 1)]
+	var T = 4.2
+	var el = T - _ch_t
+	var a = clampf(minf(el * 2.2, _ch_t * 1.6), 0.0, 1.0)
+	var c = Vector2(W * 0.5, H * 0.36)
+	# soft band
+	for i in 16:
+		var k = float(i) / 15.0
+		var hh = 150.0 * (1.0 - k * 0.6)
+		ci.draw_rect(Rect2(0, c.y - hh, W, hh * 2), Color(0, 0, 0, 0.055 * a))
+	var spread = 340.0 + 180.0 * clampf(el * 1.5, 0, 1)
+	for s in [-1, 1]:
+		ci.draw_line(Vector2(c.x + s * 150, c.y - 70), Vector2(c.x + s * spread, c.y - 70), Color(UiTheme.GOLD, 0.7 * a), 2.0, true)
+		ci.draw_line(Vector2(c.x + s * 60, c.y + 76), Vector2(c.x + s * spread * 0.8, c.y + 76), Color(UiTheme.GOLD, 0.45 * a), 2.0, true)
+	Widgets.text(ci, Vector2(c.x - 400, c.y - 58), kicker, 30, Color(UiTheme.GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, 800, serif, 5)
+	var fsz = 84
+	var tw = serif.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+	if tw > 1500: fsz = int(fsz * 1500.0 / tw)
+	var sc = 1.0 + 0.06 * (1.0 - clampf(el * 1.2, 0, 1))
+	Widgets.text(ci, Vector2(c.x - 900, c.y + 34), title, int(fsz * sc), Color(0.97, 0.86, 0.6, a), HORIZONTAL_ALIGNMENT_CENTER, 1800, serif, 9)
+	var dc = Vector2(c.x, c.y + 76)
+	ci.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -9), dc + Vector2(9, 0), dc + Vector2(0, 9), dc + Vector2(-9, 0)]), Color(UiTheme.GOLD, a))
+	Widgets.text(ci, Vector2(c.x - 700, c.y + 124), first, 28, Color(UiTheme.BONE, 0.9 * a), HORIZONTAL_ALIGNMENT_CENTER, 1400, null, 5)

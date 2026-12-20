@@ -187,7 +187,22 @@ static func _random_base_id(ilvl: int, rng: RandomNumberGenerator, slot_hint: St
 		var b: Dictionary = Data.items.bases[k]
 		if b.slot == s and b.get("minlvl", 0) <= ilvl + 4:
 			pool.append(k)
+	# smart loot: weapons lean toward what the character can actually use (ranged kits need ranged
+	# weapons, of which there are only two early bases), so upgrades arrive in the first hour
+	if s == "weapon" and rng.randf() < 0.55:
+		var cur = _wielded_tags()
+		if not cur.is_empty():
+			var fit = pool.filter(func(k): return ("ranged" in Data.items.bases[k].get("tags", [])) == ("ranged" in cur))
+			if not fit.is_empty(): pool = fit
 	return pool[rng.randi() % pool.size()]
+
+static func _wielded_tags() -> Array:
+	if Game.profile.is_empty() or Game.profile.get("char", {}).is_empty(): return []
+	var w = Game.profile.char.get("equip", {}).get("weapon")
+	if w == null:
+		var cl = Data.classes.get(Game.profile.char.get("class", ""), {})
+		return Data.items.bases.get(cl.get("weapon", ""), {}).get("tags", [])
+	return w.get("tags", [])
 
 static func random_unique(ilvl: int, rng: RandomNumberGenerator, only_from: Array = []) -> Dictionary:
 	var pool: Array = []

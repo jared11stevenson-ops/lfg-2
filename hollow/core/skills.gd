@@ -228,6 +228,9 @@ static func best_target(p: Player, max_range: float, cone_deg: float = 25.0) -> 
 		var ang = rad_to_deg(p.aim_dir.angle_to(to.normalized())) if d > 0.5 else 0.0
 		if ang > cone_deg: continue
 		var score = ang * 0.25 + d * 0.15
+		# don't pull shots onto a target that is (nearly) immune right now - e.g. the Pale Count while his
+		# coffins stand, the Custodian in the dark; the player is aiming at the coffin/add for a reason
+		if f.dmg_taken_mult < 0.2: score += 12.0
 		if score < bs: bs = score; best = f
 	return best
 
@@ -291,9 +294,11 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 			var from = tg.global_position
 			var to = from + dir * 6.0
 			var space = p.get_world_3d().direct_space_state
-			var q = PhysicsRayQueryParameters3D.create(from + Vector3(0, 1, 0), to + Vector3(0, 1, 0), 1)
+			# walls and solid props (16): never throw a creature inside a crate/pillar collider
+			var q = PhysicsRayQueryParameters3D.create(from + Vector3(0, 1, 0), to + Vector3(0, 1, 0), 1 | 16)
 			var rr = space.intersect_ray(q)
 			if not rr.is_empty(): to = rr.position - dir * 0.8; to.y = 0
+			if Game.world and Game.world.has_method("clamp_to_floor"): to = Game.world.clamp_to_floor(to)
 			var tw = tg.create_tween()
 			tw.tween_property(tg, "global_position", to, 0.35)
 			tw.tween_callback(func():
@@ -309,7 +314,7 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 			p.add_buff(skill_id, def.dur * (1.0 + p.stats.i("dur") / 100.0), mods, def.get("flags", []), col)
 			p.rig.play("cast", 0.4)
 			Sfx.play("roar" if def.has("fury") else "holy", -4)
-			Fx.ring(p.global_position, 3.0, col, 0.5)
+			Fx.ring(p.global_position, 2.2, col.darkened(0.35), 0.3)   # was 3.0 m bright disc: read as a white plate under the hero
 			if def.has("fury"): p.fury = minf(100.0, p.fury + def.fury)
 			if def.has("taunt"):
 				for f in foes_in_radius(p, p.global_position, def.taunt):

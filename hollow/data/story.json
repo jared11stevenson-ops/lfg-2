@@ -1,0 +1,208 @@
+{
+"chapters": [
+ {"id": "road", "title": "The Road Out", "opener": "intro", "steps": [
+  {"goal": "Take a road from the milepost", "sub": "The milepost stands north of the fire", "check": {"type": "runs", "n": 1}},
+  {"goal": "Find the exit stone and come home alive", "sub": "Gold diamond on the map · hold still at the stone", "check": {"type": "extracts", "n": 1}}
+ ]},
+ {"id": "voices", "title": "Voices in the Trees", "opener": "ch2_open", "steps": [
+  {"goal": "Free a captive from the woods", "sub": "Follow the voices · look for cages", "check": {"type": "survivors", "n": 2}},
+  {"goal": "Bring the carpenter, Hob Tannery, home", "sub": "Last heard calling in the Drowned Pines", "check": {"type": "survivor", "id": "carpenter"}}
+ ]},
+ {"id": "refuge", "title": "Raise the Refuge", "opener": "ch3_open", "steps": [
+  {"goal": "Speak with Hob at his workshop", "sub": "He is waiting by the fire", "check": {"type": "talk", "id": "carpenter", "scene": "unlock_workshop", "skip_old": true}},
+  {"goal": "Raise any building to its second tier", "sub": "Hob's workshop · timber and iron", "check": {"type": "upgrades", "n": 1}},
+  {"goal": "Reach level 6", "sub": "Spend your points on the Tree", "check": {"type": "level", "n": 6}}
+ ]},
+ {"id": "lords", "title": "The Woods Have Lords", "opener": "ch4_open", "steps": [
+  {"goal": "Break a lord of the woods", "sub": "Every road ends in a clearing", "check": {"type": "bosses", "n": 1}},
+  {"goal": "Carry its seal home", "sub": "Walk the road home from the altar", "check": {"type": "tier", "n": 2}}
+ ]},
+ {"id": "wound", "title": "The Wound in the Map", "opener": "ch5_open", "steps": [
+  {"goal": "Walk the road to the Fleshworks", "sub": "A new road waits at the milepost", "check": {"type": "any", "of": [{"type": "walked", "id": "flesh"}, {"type": "survivor", "id": "occultist"}, {"type": "seal", "id": "seal_flesh"}]}},
+  {"goal": "Free Sister Evander", "sub": "She is somewhere in the Fleshworks", "check": {"type": "survivor", "id": "occultist"}},
+  {"goal": "Recover 12 pages of the record", "sub": "Notes, ledgers, things left behind", "check": {"type": "codex", "n": 12}}
+ ]},
+ {"id": "seals", "title": "Five Shut Doors", "opener": "ch6_open", "steps": [
+  {"goal": "Hold three of the five seals", "sub": "Pines · Crypt · Fleshworks · Site Nine · Barrow", "check": {"type": "seals", "n": 3}},
+  {"goal": "Hold all five seals", "sub": "Pines · Crypt · Fleshworks · Site Nine · Barrow", "check": {"type": "seals", "n": 5}}
+ ]},
+ {"id": "parish", "title": "The Parish", "opener": "ch7_open", "steps": [
+  {"goal": "Take the road to the Parish", "sub": "It is first on the milepost now", "check": {"type": "any", "of": [{"type": "walked", "id": "parish"}, {"type": "boss", "id": "tally_keeper"}]}},
+  {"goal": "Silence the Keeper of the Tally", "sub": "Every door in the Parish is open", "check": {"type": "boss", "id": "tally_keeper"}}
+ ]},
+ {"id": "candle", "title": "The Twelfth Candle", "opener": "", "steps": [
+  {"goal": "Come home", "sub": "The road home leads home", "check": {"type": "home_ended"}},
+  {"goal": "Speak with Marta Quill", "sub": "She is at the lodge counter", "check": {"type": "talk", "id": "quartermaster", "scene": "finale"}}
+ ]}
+],
+
+"epilogue": {"title": "The Count Goes On", "goal": "The roads return. Walk them again.", "sub": "Cycle %d · harder roads, older names"},
+
+"speakers": {
+ "voice": {"name": "A Voice", "color": "#8a96b8", "silhouette": true},
+ "keeper": {"name": "The Keeper", "color": "#c0483a", "silhouette": true},
+ "ledger": {"name": "", "color": "#c9a45a", "narration": true}
+},
+
+"scenes": {
+ "intro": [
+  {"who": "ledger", "text": "You do not remember arriving."},
+  {"who": "quartermaster", "text": "You're awake. Good. The last one didn't."},
+  {"who": "quartermaster", "text": "This is Ashwick. There's a road out of it. The road comes back in. They all do."},
+  {"who": "you", "text": "Then why walk it?"},
+  {"who": "quartermaster", "text": "Because the woods are different every time, and there are people out there. Some of them are still people. Bring them back."},
+  {"who": "quartermaster", "text": "Milepost's north of the fire. Pick a road. At the end there's an old stone. Stand by it and hold still. It'll bring you home."},
+  {"who": "voice", "text": "Eleven."}
+ ],
+ "ch2_open": [
+  {"who": "quartermaster", "text": "You came back. Somebody write that down."},
+  {"who": "quartermaster", "text": "While you were gone I heard voices out on the road. Not the woods. Ours. People in cages, calling names."},
+  {"who": "quartermaster", "text": "We need hands. A hammer. A roof. Find whoever's calling."}
+ ],
+ "ch3_open": [
+  {"who": "carpenter", "text": "Timber's timber, wherever it grows. Bring me some and I'll give you walls."},
+  {"who": "quartermaster", "text": "Don't let him put a second door on the lodge. He keeps trying."}
+ ],
+ "ch4_open": [
+  {"who": "quartermaster", "text": "Some roads end in a clearing that doesn't want you to leave it. Something lives there. Something old."},
+  {"who": "voice", "text": "And he that was dead came forth, bound hand and foot."},
+  {"who": "quartermaster", "text": "Kill what rules the woods and the roads go deeper. I won't pretend that's better."}
+ ],
+ "ch5_open": [
+  {"who": "quartermaster", "text": "The seal you brought back is warm. Hob won't touch it."},
+  {"who": "carpenter", "text": "There's a road on the milepost now that wasn't there this morning. Smells like a butcher's in July."},
+  {"who": "voice", "text": "Come in. We kept your room."}
+ ],
+ "ch6_open": [
+  {"who": "occultist", "text": "Five seals. Five doors shut on whatever keeps the count. Hold them all and the last road opens."},
+  {"who": "occultist", "text": "\"I have the keys of hell and of death.\" Somebody out there wanted those keys very badly."},
+  {"who": "quartermaster", "text": "Don't let her talk you into anything you can't walk back from."}
+ ],
+ "ch7_open": [
+  {"who": "quartermaster", "text": "There's a new road on the milepost. It's ours. Our street. Our lodge. Our window. Nobody standing in any of it."},
+  {"who": "voice", "text": "Every door is open. Come and be counted."},
+  {"who": "quartermaster", "text": "Whatever's waiting there, don't let it write your name."}
+ ],
+ "finale": [
+  {"who": "ledger", "text": "The road home was only a road home."},
+  {"who": "quartermaster", "text": "You're back. Before you sit down. How many candles are in the window?"},
+  {"who": "you", "text": "Twelve."},
+  {"who": "quartermaster", "text": "I lit eleven."},
+  {"who": "quartermaster", "text": "Eat something. In the morning the roads will be wrong again. They always are."},
+  {"who": "voice", "text": "Thou tellest my wanderings: put thou my tears into thy bottle: are they not in thy book?"},
+  {"who": "ledger", "text": "Somewhere, a new name is written in your hand."}
+ ],
+
+ "rescue_blacksmith": [
+  {"who": "blacksmith", "text": "Don't. ...Oh. You're real. The last three weren't."},
+  {"who": "blacksmith", "text": "I've been beating on these bars with my fists for a week. Or a year. The light doesn't change."},
+  {"who": "blacksmith", "text": "You have a town? Then you need a forge. Lead on."}
+ ],
+ "rescue_physician": [
+  {"who": "physician", "text": "Mind the floor. Some of the dead down here are only resting."},
+  {"who": "physician", "text": "I was filing them. Every body has a card. One card had my name on it, so I stopped filing."},
+  {"who": "physician", "text": "Take me wherever you call safe. I'll keep you breathing."}
+ ],
+ "rescue_carpenter": [
+  {"who": "carpenter", "text": "Careful with that latch. I built it."},
+  {"who": "carpenter", "text": "Strange thing. I don't remember building a cage."},
+  {"who": "carpenter", "text": "Get me out of these trees and I'll put a roof over everybody."}
+ ],
+ "rescue_occultist": [
+  {"who": "occultist", "text": "Hush. It listens through the walls."},
+  {"who": "occultist", "text": "I came here to bargain. It wanted something I had already given away."},
+  {"who": "occultist", "text": "Your refuge. Pour a ring of salt by the door. I'll do the rest."}
+ ],
+ "rescue_researcher": [
+  {"who": "researcher", "text": "Don't touch the yellow line. Don't cross it either."},
+  {"who": "researcher", "text": "My notes describe your arrival. In detail. They're dated nineteen years ago."},
+  {"who": "researcher", "text": "I'll come. Science is mostly following people who know the way out."}
+ ],
+ "rescue_cook": [
+  {"who": "cook", "text": "Are you hungry? Forgive me. It's the only question I still remember."},
+  {"who": "cook", "text": "They buried me with a ladle. I took it as a calling."},
+  {"who": "cook", "text": "Bring me home and nobody walks a road on an empty stomach again."}
+ ],
+ "rescue_scout": [
+  {"who": "scout", "text": "Took you long enough. I watched you walk past this mound twice."},
+  {"who": "scout", "text": "Every road I followed came back to this barrow. Then the barrow came back for me."},
+  {"who": "scout", "text": "I'll read the roads for you. Can't promise they'll tell the truth."}
+ ],
+
+ "unlock_lodge": [
+  {"who": "quartermaster", "text": "Stash is behind the counter. What you bring home stays home. What you carry on the road, the road can take."},
+  {"who": "quartermaster", "text": "The ledger has more names in it than we have people. I stopped asking whose."}
+ ],
+ "unlock_forge": [
+  {"who": "blacksmith", "text": "Anvil's cold, but it remembers. Bring me iron off the roads."},
+  {"who": "blacksmith", "text": "I can rework what you carry. Reforge it, temper it, or break it down for parts."},
+  {"who": "you", "text": "Where did the anvil come from?"},
+  {"who": "blacksmith", "text": "It was here when I got here. Same as you."}
+ ],
+ "unlock_infirmary": [
+  {"who": "physician", "text": "Infirmary's open. I refill your tonics whenever you come home."},
+  {"who": "physician", "text": "If you wake in one of my beds and don't remember why, don't ask the others. Ask me."}
+ ],
+ "unlock_workshop": [
+  {"who": "carpenter", "text": "Workshop's up. Every building in this refuge goes through me now."},
+  {"who": "carpenter", "text": "Walls. A watchtower. A lockbox that keeps your things when you don't come back."},
+  {"who": "carpenter", "text": "Bring timber. Bring iron. Don't bring doors. I have plenty of doors."}
+ ],
+ "unlock_circle": [
+  {"who": "occultist", "text": "The circle is drawn. Boons, if you can pay. Unbinding, if you regret."},
+  {"who": "occultist", "text": "Salt, silver or silence. Pay in two of the three. Silence costs the most."}
+ ],
+ "unlock_lab": [
+  {"who": "researcher", "text": "Laboratory. A generous word for a table and two candles."},
+  {"who": "researcher", "text": "Bring me residue from the strange places. I'll turn it into contracts. Occasionally into answers."}
+ ],
+ "unlock_kitchen": [
+  {"who": "cook", "text": "The kitchen fire never goes out. I don't feed it."},
+  {"who": "cook", "text": "Eat before you walk. A blessing lasts one road. The hunger lasts longer."},
+  {"who": "cook", "text": "\"Man shall not live by bread alone.\" Still. Bread helps."}
+ ],
+ "unlock_tower": [
+  {"who": "scout", "text": "Watchtower's mine now. From the top you can see every road."},
+  {"who": "scout", "text": "They all bend the same way, at the same place. Here."},
+  {"who": "scout", "text": "Build it higher and I'll tell you what each road is hiding before you take it."}
+ ],
+
+ "up_lodge": [{"who": "quartermaster", "text": "More shelves. More names in the ledger. Funny how that works."}],
+ "up_forge": [{"who": "blacksmith", "text": "Bigger fire. The iron sings now. I don't like the tune."}],
+ "up_infirmary": [{"who": "physician", "text": "More beds. I'd rather you didn't fill them."}],
+ "up_workshop": [{"who": "carpenter", "text": "Lockbox is bigger. Whatever's in it comes home, even if you don't."}],
+ "up_circle": [{"who": "occultist", "text": "The circle is wider. Stand inside it and you can hear the count."}],
+ "up_lab": [{"who": "researcher", "text": "New instruments. They all point the same direction. Down."}],
+ "up_kitchen": [{"who": "cook", "text": "A longer table. I set a place for everyone. There's always one more chair."}],
+ "up_tower": [{"who": "scout", "text": "Higher tower. I can see further now. I can see the edge. It's moving."}],
+ "up_wall": [{"who": "carpenter", "text": "The palisade's up. Keeps things out, I'm told. Never said anything about in."}]
+},
+
+"voices": [
+ "Seven miles. It was seven last time too.",
+ "Who lit the twelfth candle?",
+ "Struck from the count at dusk.",
+ "Don't look at the trees when they go quiet.",
+ "You walked this road yesterday. You'll walk it tomorrow.",
+ "There is a door in the lodge that opens onto the lodge.",
+ "We kept your boots by the fire.",
+ "Count the people at supper. Then count the chairs.",
+ "The milestones aren't getting any closer.",
+ "\"Watchman, what of the night?\"",
+ "\"The night is far spent, the day is at hand.\"",
+ "Give your name before the Keeper does.",
+ "Somebody is writing this down.",
+ "Go home. You are home. Go home."
+],
+
+"hints": {
+ "move": {"touch": "Drag your left thumb to walk", "pc": "WASD to walk · mouse to look", "target": "stick"},
+ "look": {"touch": "Drag your right thumb to turn the camera", "pc": "Move the mouse to turn the camera", "target": "look"},
+ "attack": {"touch": "Tap the big button to strike", "pc": "Left mouse to strike", "target": "skill1"},
+ "dodge": {"touch": "Red ground means a blow is coming. DODGE out of it", "pc": "Red ground means a blow is coming. SPACE to dodge", "target": "dodge"},
+ "flask": {"touch": "Bleeding. Tap the red flask to heal", "pc": "Bleeding. Press 1 to drink a tonic", "target": "flask1"},
+ "loot": {"touch": "Walk over loot to pick it up · USE opens chests", "pc": "Walk over loot to pick it up · F opens chests", "target": "interact"},
+ "exit": {"touch": "The gold diamond on the map is the exit stone", "pc": "The gold diamond on the map is the exit stone", "target": "minimap"},
+ "extract": {"touch": "Tap USE at the stone and hold still to go home", "pc": "Press F at the stone and hold still to go home", "target": "interact"}
+}
+}

@@ -196,7 +196,7 @@ func make_elite(mod_ids: Array) -> void:
 
 # ------------------------------------------------------------------ helpers
 func foes() -> Array:
-	return get_tree().get_nodes_in_group("team_" + ("player" if team == "enemy" else "enemy"))
+	return get_tree().get_nodes_in_group("team_" + ("player" if team == "enemy" else "enemy")).filter(func(f): return is_instance_valid(f))
 
 func eff_speed() -> float:
 	var s = speed_base * speed_mult * slow_mult() * (1.4 if enraged_t > 0.0 else 1.0)
@@ -245,6 +245,39 @@ func _on_hit_taken(total: float, hit: Dictionary) -> void:
 	if state == "idle": state = "chase"
 	if is_instance_valid(hp_bar): _update_hp_bar()
 	# interrupt windups on heavy stun handled via statuses
+	if alive and team == "enemy" and src is Actor and src.team == "player" and not hit.get("is_dot", false):
+		_heavy_hit_feel(total, hit, src)
+
+## Combat feel: big hits stagger (interrupt the windup, short recover) and shove; bosses break poise
+## every POISE_CHUNK of their life taken, which cancels the attack they are winding up.
+const POISE_CHUNK := 0.12
+var poise := 0.0
+var _told := false
+
+func _heavy_hit_feel(total: float, hit: Dictionary, src: Actor) -> void:
+	var frac = total / maxf(max_hp, 1.0)
+	if is_boss:
+		poise += frac
+		if poise >= POISE_CHUNK:
+			poise = 0.0
+			var is_enter: bool = call("phase_entering") if has_method("phase_entering") else false
+			if state == "windup" and ab_t > 0.2 and not is_enter:
+				_cancel_ability()
+				recover_t = 0.9
+				Fx.ring(global_position, radius + 0.6, Color(0.85, 0.55, 0.2), 0.25)
+				Fx.burst(global_position + Vector3(0, 1.5, 0), Color(1, 0.8, 0.4), 16, 5, 0.4)
+				Game.msg("Staggered!", Color(1, 0.85, 0.55))
+		return
+	var heavy = frac >= 0.22 or (hit.get("crit", false) and frac >= 0.12)
+	if not heavy: return
+	if def.get("move", "") == "static" or "construct" in tags: return
+	if state == "windup":
+		_cancel_ability()
+	if state != "drain" and state != "laser":
+		state = "recover"
+		recover_t = maxf(recover_t, 0.3 + minf(frac, 0.5) * 0.6)
+	var shove = clampf(3.0 + frac * 12.0, 3.0, 8.0) / maxf(0.7, def.get("model", {}).get("scale", 1.0))
+	knock += Actor.flat_dir(src.global_position, global_position) * shove
 
 func _on_status_added(id: String) -> void:
 	if id == "stun" or id == "petrify":
@@ -306,6 +339,7 @@ func _try_revive() -> void:
 	if last_dmg_type in ["fire", "holy"] or statuses.has("burn"):
 		revive_t = 0.0
 		Game.world.on_enemy_killed(self)
+		if Game.player and is_instance_valid(last_hit_by) and last_hit_by is Player: Game.player.on_kill(self)
 		return
 	alive = true
 	revived = true
@@ -385,12 +419,20 @@ func _post_move(dt: float) -> void:
 		if a.kind == "snuff" and team == "enemy" and Game.player and dist_to(Game.player) < a.radius:
 			Game.player._unlit = 4.0
 	if def.get("move", "") == "static" and false: pass
-	# anti-stuck jiggle
+	# anti-stuck: re-path at once, and if that keeps failing, sidestep along the obstacle for a moment
 	stuck_t += dt
+	unstick_t = maxf(0.0, unstick_t - dt)
 	if stuck_t > 1.0:
 		stuck_t = 0.0
-		if global_position.distance_to(last_pos) < 0.2 and state == "chase" and target and dist_to(target) > 3.0:
+		if global_position.distance_to(last_pos) < 0.2 and state == "chase" and target and dist_to(target) > _attack_range() + 0.8 and def.get("move", "") not in ["static", "statue", "averted", "mimic"]:
 			path_t = 0.0
+			stuck_n += 1
+			if stuck_n >= 2:
+				unstick_t = 0.7
+				unstick_dir = flat_dir(global_position, target.global_position).cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
+				stuck_n = 0
+		else:
+			stuck_n = 0
 		last_pos = global_position
 
 func _idle(dt: float) -> void:
@@ -461,12 +503,18 @@ func _steer_to(pos: Vector3, dt: float) -> Vector3:
 		if path_t <= 0.0:
 			path_t = 0.35 + randf() * 0.2
 			var space = get_world_3d().direct_space_state
-			var q = PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.6, 0), pos + Vector3(0, 0.6, 0), 1)
+			# walls (1) AND solid props (16): we collide with both, so "clear" must mean clear of both,
+			# otherwise we walk straight into a crate/boss-ring pillar that the wall-only ray can't see
+			var q = PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.6, 0), pos + Vector3(0, 0.6, 0), 1 | 16)
+			q.exclude = [get_rid()]
 			var clear = space.intersect_ray(q).is_empty()
 			if clear:
 				path = []
 			else:
 				path = Game.world.find_path(global_position, pos)
+				if path.is_empty() and Game.world.has_method("clamp_to_floor"):
+					# standing on (or chasing someone on) a wall-edge cell: snap both ends to the floor grid
+					path = Game.world.find_path(Game.world.clamp_to_floor(global_position), Game.world.clamp_to_floor(pos))
 		if not path.is_empty():
 			direct = false
 			var wp: Vector3 = path[0]
@@ -559,6 +607,7 @@ func _move_logic(dt: float, recovering: bool) -> void:
 	else:
 		sep = _sep_cache
 	dir += sep * 0.8
+	if unstick_t > 0.0: dir = (unstick_dir + dir * 0.3).normalized()
 	if recovering: spd *= 0.4
 	if dir.length() > 1.0: dir = dir.normalized()
 	if charge_t > 0.0:
@@ -573,6 +622,9 @@ func _move_logic(dt: float, recovering: bool) -> void:
 	_face(fd, dt, 8.0)
 
 var _sep_cache = Vector3.ZERO
+var unstick_t := 0.0
+var unstick_dir := Vector3.ZERO
+var stuck_n := 0
 
 func _attack_range() -> float:
 	var r = 1.5
@@ -629,6 +681,7 @@ func _start_ability(i: int) -> void:
 	ab_t = a.get("windup", 0.5)
 	ab_total = ab_t
 	state = "windup"
+	_told = false
 	lock_dir = flat_dir(global_position, target.global_position)
 	tele_pos = target.global_position
 	var speed_scale = 1.0
@@ -717,6 +770,10 @@ func _windup_tick(dt: float) -> void:
 	ab_t -= dt
 	rig.tick(dt, 0.0)
 	var a = cur_ab
+	# the "tell": a hot flash just before a body attack lands, so short windups read on a small screen
+	if not _told and team == "enemy" and a.kind in ["melee", "leap", "charge"] and ab_t <= maxf(ab_total * 0.5, 0.18):
+		_told = true
+		rig.flash(Color(1.0, 0.45, 0.12))
 	# keep facing target during windup for most
 	if a.kind in ["melee", "projectile", "ring", "drain", "gaze", "copy", "summon", "howl", "scream", "laser"] and target and is_instance_valid(target):
 		var fd = flat_dir(global_position, target.global_position)
@@ -963,6 +1020,9 @@ func _on_death(src: Actor) -> void:
 	if src is Player or (src is Enemy and src.team == "player") or team == "enemy":
 		if Game.world and Game.world.has_method("on_enemy_killed"):
 			Game.world.on_enemy_killed(self)
+	# src / owner / last_hit_by can be freed by now (an ally that expired, a corpse that sank): check first
+	if not is_instance_valid(src): src = null
+	if not is_instance_valid(last_hit_by): last_hit_by = null
 	if src is Player: src.on_kill(self)
-	elif src is Enemy and src.owner_actor is Player: src.owner_actor.on_kill(self)
+	elif src is Enemy and is_instance_valid(src.owner_actor) and src.owner_actor is Player: src.owner_actor.on_kill(self)
 	elif Game.player and last_hit_by is Player: Game.player.on_kill(self)

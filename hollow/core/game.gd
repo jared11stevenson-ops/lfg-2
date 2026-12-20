@@ -80,6 +80,7 @@ func new_profile() -> void:
 		"version": VERSION, "char": {}, "stash": [], "mats": {"timber": 10, "iron": 10, "ichor": 0, "salt": 2, "cloth": 4, "residue": 0}, "silver": 60,
 		"buildings": {"lodge": 1}, "survivors": ["quartermaster"], "codex": [], "seals": [], "bosses": {}, "tier_max": 1, "cycle": 0,
 		"road_seed": randi(), "deaths": 0, "runs": 0, "meals": [], "graveyard": [], "ended": false, "total_kills": 0, "intro_seen": false,
+		"story": {},
 	}
 
 func new_character(class_id: String, cname: String, hardcore: bool) -> void:
@@ -118,6 +119,7 @@ func load_game() -> bool:
 	var p = JSON.parse_string(f.get_as_text())
 	if typeof(p) != TYPE_DICTIONARY: return false
 	profile = p
+	if typeof(profile.get("story")) != TYPE_DICTIONARY: profile["story"] = {}   # chapters arrive on old saves via Story.ensure()
 	Passives.build()
 	if profile.char.has("alloc"):
 		var a = []

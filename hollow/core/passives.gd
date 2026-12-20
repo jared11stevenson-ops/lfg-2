@@ -84,8 +84,11 @@ static func build() -> void:
 		nodes[sid].type = "start"
 		nodes[sid].name = cl.name
 		nodes[sid].class_id = cid
-		nodes[sid].mods = [["life", "add", 20]]
-		nodes[sid].desc = "Starting position of %s." % cl.name
+		# QA r3: frail callings (low Might = low base life) get a bigger start-node life bonus, so the first
+		# road's boss doesn't two-shot a level-1 Prophet (151 life before, 196 now)
+		var life_bonus = 20.0 + maxf(0.0, 18.0 - float(cl.stats.might)) * 2.5
+		nodes[sid].mods = [["life", "add", life_bonus]]
+		nodes[sid].desc = "Starting position of %s.\n+%d life" % [cl.name, int(life_bonus)]
 		start_of[cid] = sid
 
 static func _link(a: int, b: int) -> void:

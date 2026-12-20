@@ -33,13 +33,28 @@ func setup_boss(boss_id: String, lvl: int, pos: Vector3) -> void:
 	d["xp"] = bdef.xp
 	is_boss = true
 	setup(boss_id, lvl, "enemy", pos, {"def": d})
+	_tier_scaling()
 	tags.append("boss")
 	tags.append("elite")
 	name_str = bdef.name
 	arena_center = pos
 	asleep = true
 	intro = bdef.get("intro", "")
-	if rig: rig.visible = true
+	if rig:
+		rig.visible = true
+		rig.flash_alpha = 0.22   # big bodies take many hits: keep the flash a tint
+
+## QA r3 balance: tier 1 (first hour) bosses are a little gentler; from tier 2 on, player gear outpaces
+## the level curve (bot runs killed tier-2/3 bosses in 10-17 s), so later bosses get more life.
+const TIER_HP := [0.82, 1.2, 1.35, 1.45, 1.45]
+const TIER_DMG := [0.86, 1.0, 1.0, 1.0, 1.0]
+func _tier_scaling() -> void:
+	var tier: int = int(Game.run.get("road", {}).get("tier", 1)) if not Game.run.is_empty() else 1
+	if Game.profile.get("cycle", 0) > 0: tier = maxi(tier, 5)
+	var i = clampi(tier - 1, 0, TIER_HP.size() - 1)
+	max_hp *= TIER_HP[i]
+	hp = max_hp
+	dmg_mult *= TIER_DMG[i]
 
 func activate() -> void:
 	if active: return
@@ -64,7 +79,10 @@ func _enter_phase(i: int) -> void:
 	if ph.has("msg"):
 		Game.msg(ph.msg, Color(1, 0.7, 0.5))
 	if ph.has("enter"):
-		var en: Dictionary = ph.enter
+		# the entrance move happens once: give the copy a huge cooldown, otherwise its JSON "cd": 0 keeps it
+		# in the rotation (wolves/bats/widows/statues were re-summoned all phase long)
+		var en: Dictionary = (ph.enter as Dictionary).duplicate(true)
+		en["cd"] = 99999.0
 		cur_ab = en
 		ab_t = en.get("windup", 1.0)
 		state = "windup"
@@ -76,6 +94,9 @@ func _enter_phase(i: int) -> void:
 	if ph.get("darkness", false): _begin_darkness()
 	if ph.get("vessels", 0) > 0: _spawn_vessels(ph.vessels)
 	if mechanic == "moon" and i == 1 and Game.world.has_method("boss_moon"): Game.world.boss_moon(true)
+
+func phase_entering() -> bool:
+	return phase_idx >= 0 and cur_ab.get("cd", 0.0) >= 99999.0
 
 func _start_ability_dict(a: Dictionary) -> void:
 	abilities.append(a)
@@ -147,7 +168,7 @@ func _mechanic_tick(dt: float) -> void:
 					Game.msg("The coffins are broken. The Count bleeds.", Color(1, 0.8, 0.6))
 					apply_status("stun", 2.5, 0.0, Game.player)
 				else:
-					hp = minf(max_hp, hp + max_hp * 0.004 * vessel_nodes.size() * dt)
+					hp = minf(max_hp, hp + max_hp * 0.0025 * vessel_nodes.size() * dt)
 		"maw":
 			if phase_idx >= 0:
 				var cycle = 14.0 if phase_idx == 0 else 11.0
@@ -199,6 +220,8 @@ func _on_death(src: Actor) -> void:
 	Fx.shake(0.8)
 	Fx.burst(global_position + Vector3(0, 2, 0), Color(1, 0.9, 0.6), 40, 8, 1.0, 0.2)
 	if Game.world.has_method("on_boss_killed"): Game.world.on_boss_killed(self)
+	if not is_instance_valid(src): src = null
+	if not is_instance_valid(last_hit_by): last_hit_by = null
 	if src is Player: src.on_kill(self)
 	elif Game.player and last_hit_by is Player: Game.player.on_kill(self)
 	# summoned minions fall with the boss

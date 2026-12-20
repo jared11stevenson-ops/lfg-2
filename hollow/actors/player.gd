@@ -200,7 +200,7 @@ func recalc() -> void:
 	stats.push(["dmg.spell", "inc", faith * 0.45])
 	stats.push(["crit.chance", "add", grace * 0.03])
 	stats.push(["move", "inc", grace * 0.05])
-	stats.push(["life", "add", 70.0 + level * 13.0 + might * 2.0])
+	stats.push(["life", "add", 92.0 + level * 14.0 + might * 2.0])   # QA r3: +22 base, +1/level (first-hour survivability)
 	stats.push(["spirit", "add", 40.0 + level * 3.0 + faith * 1.6])
 	stats.push(["regen.spirit", "add", 1.5 + faith * 0.03])
 	stats.push(["regen.life", "add", 0.5])
@@ -277,8 +277,29 @@ var bot_dodge := false
 
 func _pressed(slot: int) -> bool:
 	if bot: return bot_cast[slot]
-	if Game.paused_ui or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return false
+	if Game.paused_ui: return false
+	# touch: the on-screen buttons drive the actions; the mouse is never captured on a phone
+	if not Game.touch and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return false
 	return Input.is_action_pressed("skill%d" % (slot + 1))
+
+func _just_pressed(slot: int) -> bool:
+	if bot: return bot_cast[slot] and not _bot_prev[slot]
+	if Game.paused_ui: return false
+	if not Game.touch and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return false
+	return Input.is_action_just_pressed("skill%d" % (slot + 1))
+
+var _bot_prev := [false, false, false, false, false]
+## Input buffer: a skill tapped while a swing/dodge is still running fires as soon as it ends,
+## so short phone taps are never swallowed.
+var _fire_frac := 0.5
+var _wish_len := 0.0
+var buffer_slot := -1
+var buffer_t := 0.0
+const BUFFER_TIME := 0.35
+## Touch aim assist: casts snap to the best foe in a forgiving cone around the camera's facing.
+var assist_target: Actor = null
+const ASSIST_CONE := 60.0
+const ASSIST_HUG := 2.6
 
 # ------------------------------------------------------------------ main loop
 func _physics_process(dt: float) -> void:
@@ -292,12 +313,14 @@ func _physics_process(dt: float) -> void:
 	tick_status(dt)
 	_tick_timers(dt)
 	_update_aim()
+	if input_enabled and not Game.paused_ui: _scan_buffer(dt)
 	var mv = _get_move_input() if (input_enabled and not Game.paused_ui) else Vector2.ZERO
 	var fwd = Vector3(-sin(yaw), 0, -cos(yaw))
 	var right = Vector3(cos(yaw), 0, -sin(yaw))
 	var wish = (right * mv.x + fwd * -mv.y)
 	if wish.length() > 1.0: wish = wish.normalized()
 	if bot and bot_move.length() > 0: wish = Vector3(bot_move.x, 0, bot_move.y)
+	_wish_len = wish.length()
 	# dodge
 	if (bot_dodge if bot else Input.is_action_just_pressed("dodge")) and dodge_cd <= 0.0 and can_act() and dodge_t <= 0.0 and input_enabled and not Game.paused_ui:
 		_start_dodge(wish)
@@ -421,10 +444,13 @@ func _update_aim() -> void:
 		dirv = cam.project_ray_normal(c)
 	var to = from + dirv * 60.0
 	var space = get_world_3d().direct_space_state
+	if bot:
+		aim_dir = Vector3(-sin(yaw), 0, -cos(yaw))
+		aim_point = global_position + aim_dir * 8.0
+		if Game.touch: _aim_assist()
+		return
 	var q = PhysicsRayQueryParameters3D.create(from, to, 1)
 	var r = space.intersect_ray(q)
-	if bot:
-		return
 	if r.is_empty():
 		# intersect ground plane
 		if absf(dirv.y) > 0.001:
@@ -442,6 +468,36 @@ func _update_aim() -> void:
 		aim_dir = Vector3(-sin(yaw), 0, -cos(yaw))
 	else:
 		aim_dir = d.normalized()
+	if Game.touch: _aim_assist()
+
+func _assist_range() -> float:
+	var sid: String = Game.ch().slots[0] if Game.ch().slots.size() > 0 else ""
+	var def: Dictionary = Data.skills.get(sid, {})
+	if "melee" in def.get("tags", []): return 7.5
+	return minf(float(def.get("range", 20.0)), 20.0)
+
+func _aim_assist() -> void:
+	var fwd = Vector3(-sin(yaw), 0, -cos(yaw))
+	var rng_ = _assist_range()
+	var best: Actor = null
+	var bs = 1e9
+	for f in get_tree().get_nodes_in_group("team_enemy"):
+		if not (f is Actor) or not f.alive: continue
+		if f is Enemy and (f.disguised or f.asleep): continue
+		var to: Vector3 = f.global_position - global_position
+		to.y = 0
+		var dd = to.length()
+		if dd > rng_ + f.radius: continue
+		var ang = rad_to_deg(fwd.angle_to(to.normalized())) if dd > 0.3 else 0.0
+		if ang > ASSIST_CONE and dd > ASSIST_HUG + f.radius: continue
+		var score = dd + ang * 0.06 - (2.0 if f == assist_target else 0.0) + (10.0 if f.dmg_taken_mult < 0.2 else 0.0)
+		if score < bs: bs = score; best = f
+	assist_target = best
+	if best:
+		var td = best.global_position - global_position
+		td.y = 0
+		if td.length() > 0.2: aim_dir = td.normalized()
+		aim_point = Vector3(best.global_position.x, 0.0, best.global_position.z)
 
 func aim_distance() -> float:
 	return Vector2(aim_point.x - global_position.x, aim_point.z - global_position.z).length()
@@ -467,10 +523,19 @@ func _update_camera(dt: float) -> void:
 		if rig: lantern.position = Basis(Vector3.UP, rig.rotation.y) * Vector3(-0.55, 1.25, -0.3)
 
 # ------------------------------------------------------------------ casting
+func _scan_buffer(dt: float) -> void:
+	buffer_t = maxf(0.0, buffer_t - dt)
+	for i in 5:
+		if _just_pressed(i) and (cast_slot >= 0 or dodge_t > 0.0 or dash_t > 0.0 or not can_act()):
+			buffer_slot = i; buffer_t = BUFFER_TIME
+	if bot:
+		for i in 5: _bot_prev[i] = bot_cast[i]
+
 func _handle_casting(dt: float) -> void:
 	if cast_slot >= 0:
 		cast_t -= dt
-		if not cast_fired and cast_t <= cast_total * 0.5:
+		# melee swings connect a little before the midpoint (snappier on a phone); spells keep 50%
+		if not cast_fired and cast_t <= cast_total * (1.0 - _fire_frac):
 			cast_fired = true
 			var sid: String = Game.ch().slots[cast_slot]
 			var def: Dictionary = Data.skills[sid]
@@ -483,10 +548,17 @@ func _handle_casting(dt: float) -> void:
 					jericho_count = 0
 					_free_shockwave()
 			in_combat_t = 0.0
+		# recovery cancel: once the hit is out, moving away ends the last stretch of the swing
+		if cast_fired and _wish_len > 0.5 and cast_t < cast_total * 0.3 and not _any_pressed() and buffer_t <= 0.0:
+			cast_t = 0.0
 		if cast_t <= 0.0:
 			cast_slot = -1
 		return
 	if not input_enabled or Game.paused_ui: return
+	if buffer_t > 0.0 and buffer_slot >= 0:
+		var bs = buffer_slot
+		buffer_slot = -1; buffer_t = 0.0
+		if try_cast(bs): return
 	for i in 5:
 		if _pressed(i):
 			if try_cast(i): break
@@ -515,6 +587,7 @@ func try_cast(slot: int) -> bool:
 	cast_t = cast_total
 	cast_slot = slot
 	cast_fired = false
+	_fire_frac = 0.42 if "melee" in def.get("tags", []) else 0.5
 	var cdv: float = def.get("cd", 0.0)
 	cd[slot] = cdv * (1.0 + sup.cast_inc / 200.0) if cdv > 0.0 else 0.0
 	face(aim_dir, 1.0, 100.0)
@@ -544,7 +617,7 @@ func use_life_flask() -> bool:
 	if flask_charges <= 0 or hp >= max_hp or flask_cd > 0.0: return false
 	flask_charges -= 1
 	flask_cd = 0.6
-	var pct = 0.45 + 0.05 * float(maxi(Game.btier("infirmary") - 1, 0)) * 2.5
+	var pct = 0.5 + 0.05 * float(maxi(Game.btier("infirmary") - 1, 0)) * 2.5   # QA r3: 45% -> 50%
 	heal(max_hp * pct)
 	Sfx.play("pickup", 0.0, 0.7)
 	Fx.burst(global_position + Vector3(0, 1, 0), Color(0.3, 1, 0.5), 12, 3)

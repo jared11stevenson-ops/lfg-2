@@ -245,7 +245,8 @@ func heal(n: float) -> void:
 	if not alive: return
 	var before = hp
 	hp = minf(max_hp, hp + n)
-	if hp - before >= 1.0 and team == "player":
+	# tiny leech/regen ticks ("+1 +1 +1") were cluttering the hero; only show heals worth reading
+	if hp - before >= maxf(3.0, max_hp * 0.015) and team == "player":
 		Fx.number(global_position + Vector3(0, 2.0, 0), "+%d" % int(hp - before), Color(0.4, 1, 0.5), 0.008)
 
 func _die(src: Actor) -> void:

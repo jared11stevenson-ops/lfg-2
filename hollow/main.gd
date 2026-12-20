@@ -10,6 +10,7 @@ var sel_loc = ""
 var inv_refs := {}
 var title_root: Control
 var autoplay = false
+var story: Story = null
 
 func _ready() -> void:
 	add_to_group("main")
@@ -20,6 +21,7 @@ func _ready() -> void:
 	if TouchControls.wanted():
 		Game.touch = true
 		var tc = TouchControls.new(); tc.main = self; add_child(tc)
+	story = Story.new(); story.main = self; add_child(story)
 	var args = OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--tool="):
@@ -63,7 +65,13 @@ func show_title() -> void:
 	v.add_theme_constant_override("separation", 18)
 	title_root.add_child(v)
 	if Game.has_save():
-		v.add_child(_menu_btn("Continue", _continue, true))
+		var cb = _menu_btn("Continue", _continue, true)
+		v.add_child(cb)
+		var line = _saved_chapter_line()
+		if line != "":
+			var cl = UiTheme.label(line, 22, Color(UiTheme.GOLD, 0.8)); cl.position = Vector2(0, 66); cl.size = Vector2(590, 30)
+			cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cb.add_child(cl)
 	v.add_child(_menu_btn("New Game", func(): Game.new_profile(); show_class_select(false), not Game.has_save()))
 	v.add_child(_menu_btn("Settings", open_settings))
 	v.add_child(_menu_btn("Quit", func(): get_tree().quit()))
@@ -71,6 +79,13 @@ func show_title() -> void:
 	foot.position = Vector2(m.l + 134, get_viewport().get_visible_rect().size.y - m.b - 60)
 	title_root.add_child(foot)
 	_fade_in(title_root)
+
+func _saved_chapter_line() -> String:
+	if story == null: return ""
+	var f = FileAccess.open(Game.SAVE_PATH, FileAccess.READ)
+	if f == null: return ""
+	var p = JSON.parse_string(f.get_as_text())
+	return story.summary_for(p) if typeof(p) == TYPE_DICTIONARY and not p.get("char", {}).is_empty() else ""
 
 func _draw_logo(c: Control) -> void:
 	var f = UiTheme.serif()
@@ -280,9 +295,11 @@ func go_refuge(first: bool = false) -> void:
 	r.build()
 	hud = Hud.new(); ui.add_child(hud)
 	_fade_from_black()
+	if story: story.on_refuge()
 	Game.save_game()
 	if first and not Game.profile.intro_seen:
 		Game.profile.intro_seen = true
+		if story and story.play_intro(): return
 		show_text("Ashwick", "You do not remember arriving.\n\nThe road out of town ends where it began. The woods are never the same woods twice, and whatever lives in them is not content to stay there.\n\nEleven candles burn in the lodge window. Walk to the milepost, pick a road, and come back alive. Bring back whoever you can.\n\n" + ("[color=#c9a45a]Left thumb[/color] moves · [color=#c9a45a]right thumb[/color] drags the camera · tap skills, DODGE and USE · the top-right icons open your bag, skills, tree and codex." if Game.touch else "[color=#c9a45a]Controls[/color]  WASD move · Space dodge · LMB/RMB/Q/E/R skills · 1/2 flasks · F interact · I bag · K skills · P passive tree · J codex"))
 
 func go_run(road: Dictionary) -> void:
@@ -293,10 +310,12 @@ func go_run(road: Dictionary) -> void:
 	world = d
 	d.done_cb = _on_run_done
 	d.build(road)
+	if story: story.on_run_start(road)
 	hud = Hud.new(); ui.add_child(hud)
 	_fade_from_black()
 
 func _on_run_done(summary: Dictionary) -> void:
+	if story: story.on_run_done(summary)
 	_clear_world()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var ok: bool = summary.ok
@@ -414,6 +433,7 @@ func _close_panel() -> void:
 	cur_sel = null
 
 func show_text(t: String, body: String) -> void:
+	if story and story.intercept_text(t): return
 	var v = _open_panel(t, Vector2(760, 560))
 	var r = RichTextLabel.new(); r.bbcode_enabled = true; r.text = body; r.fit_content = false; r.custom_minimum_size = Vector2(1240, 500); r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	r.add_theme_font_size_override("normal_font_size", 32)
@@ -789,6 +809,7 @@ func open_roads() -> void:
 
 # ------------------------------------------------------------------ stations
 func open_station(sid: String) -> void:
+	if story and story.on_talk(sid, open_station.bind(sid)): return
 	var s = Data.survivors[sid]
 	var v = _open_panel("%s — %s" % [s.name, s.role], Vector2(980, 640))
 	var lines = s.lines + s.get("clues", [])
