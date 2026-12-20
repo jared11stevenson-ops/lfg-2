@@ -20,6 +20,9 @@ func _ready() -> void:
 		Game.touch = true
 		var tc = TouchControls.new(); tc.main = self; add_child(tc)
 	var args = OS.get_cmdline_user_args()
+	for a in args:
+		if a.begins_with("--tool="):
+			var tl = load(a.substr(7)).new(); tl.main = self; add_child(tl); return
 	if "--autotest" in args:
 		autoplay = true
 		Game.autotest = true
