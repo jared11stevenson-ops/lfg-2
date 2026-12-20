@@ -51,6 +51,7 @@ func build(r: Dictionary) -> void:
 	player.global_position = gen.cell_to_world(gen.rooms[gen.start_room].c) + Vector3(2, 0.1, 2)
 	player.yaw = 0.0
 	_apply_road_mods()
+	Kindred.begin_road(self)   # v0.9: the companion picked at the milepost walks out with you (before quests populate)
 	_populate()
 	woods = Woods.new(); woods.name = "Woods"; add_child(woods); woods.setup(self)   # v0.8 grasp / water / road mods
 	if WoodsVis.wants(str(r.biome)):   # v0.8 woodsart: orchard rows / mill wheels, flood sheet, landings
@@ -996,6 +997,7 @@ func on_enemy_killed(e: Enemy) -> void:
 	run.kills += 1
 	Quests.on_kill(e)   # v0.7 kill quests / bounty elites
 	if woods: woods.on_enemy_killed(e)   # v0.8 Echoes
+	Kindred.on_enemy_killed(e, self)   # v0.9 bond XP, kill streaks, Pryce's samples
 	run.dread = minf(120.0, run.dread + 0.25)
 	var elite = "elite" in e.tags
 	Game.grant_xp(e.xp_value * (1.0 + 0.04 * (e.level - player.level)) * 1.0)
@@ -1057,9 +1059,20 @@ func _finish(ok: bool) -> void:
 	Sfx.stop_drone()
 	Quests.on_run_finish(ok, Game.run)   # v0.7: carried quest items, bounties, bounty week
 	if woods: woods.on_finish(ok)   # v0.8: Short Night bonus, pilgrim reward
+	Kindred.on_finish(ok)   # v0.9: Marta's ledger, shaken companions, bond XP (before the take is booked)
 	var summary = Game.end_run_success() if ok else Game.end_run_death()
 	summary["ok"] = ok
 	if done_cb.is_valid(): done_cb.call(summary)
+
+## v0.9 Pryce's field notes: the whole road is drawn on the map.
+func reveal_all() -> void:
+	for y in gen.h:
+		for x in gen.w:
+			if gen.is_floor(x, y):
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						var xx = x + dx; var yy = y + dy
+						if xx >= 0 and yy >= 0 and xx < gen.w and yy < gen.h: explored[gen.idx(xx, yy)] = 1
 
 func minimap_image() -> Image:
 	var img = Image.create(gen.w, gen.h, false, Image.FORMAT_RGBA8)

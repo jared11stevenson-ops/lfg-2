@@ -465,7 +465,14 @@ static func model_scene(id: String) -> PackedScene:
 
 ## Which authored model a model-def belongs to. Call sites pass only the def, so creatures/bosses are matched by content.
 static func resolve_id(def: Dictionary) -> String:
-	if def.has("id"): return String(def.id)
+	if def.has("id"):
+		var did := String(def.id)
+		# v0.9 kindred: npc_<sid>_road / npc_<sid>_road5 fall back to the refuge model when the glb is missing
+		if did.begins_with("npc_") and (did.ends_with("_road") or did.ends_with("_road5")) and model_scene(did) == null:
+			var base := did.substr(0, did.rfind("_"))
+			if did.ends_with("_road5") and model_scene(base + "_road") != null: return base + "_road"
+			return base
+		return did
 	if _id_by_hash.is_empty():
 		for k in Data.creatures:
 			if Data.creatures[k].has("model"): _id_by_hash[Data.creatures[k].model.hash()] = k
@@ -475,7 +482,10 @@ static func resolve_id(def: Dictionary) -> String:
 	if _id_by_hash.has(h): return _id_by_hash[h]
 	if def.get("skin", "") == "#c8a888":
 		for sid in Data.survivors:
-			if Data.survivors[sid].get("color", "") == def.get("cloth", ""): return "npc_" + sid
+			if Data.survivors[sid].get("color", "") == def.get("cloth", ""):
+				# v0.9 kindred: at bond rank 5 the survivor wears their sash and keepsake at home too
+				if not Game.profile.is_empty() and Kindred.rank(sid) >= 5 and model_scene("npc_%s_home5" % sid) != null: return "npc_%s_home5" % sid
+				return "npc_" + sid
 	if def.get("stone", false) and def.get("skin", "") == "#8a8a86": return "shrine_statue"
 	return ""
 

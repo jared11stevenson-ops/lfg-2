@@ -85,6 +85,7 @@ func new_profile() -> void:
 		"story": {},
 		"siege": {"count": 0, "wins": 0, "marks": 0, "next_in": 3, "rank": 0, "shaken": "", "shaken_roads": 0},
 		"quests": {"active": [], "done": [], "tracked": "", "bounties": {"seed": 0, "list": [], "refresh_in": 7}, "town_visits": 0},
+		"kindred": {"bonds": {}, "away": "", "quests": {}, "pick": "", "seen": [], "lost": []},
 	}
 	Quests.ensure(profile)   # v0.7: first bounty week rolled from this profile's seed
 
@@ -129,6 +130,7 @@ func load_game() -> bool:
 	if typeof(profile.get("story")) != TYPE_DICTIONARY: profile["story"] = {}   # chapters arrive on old saves via Story.ensure()
 	ensure_siege()
 	Quests.ensure(profile)   # v0.7: quests, townsfolk and bounties (old saves: empty log, first bounty week)
+	Kindred.ensure(profile)   # v0.9: companions (old saves: no bonds, nobody away)
 	if typeof(profile.get("char")) == TYPE_DICTIONARY and not profile.char.is_empty():
 		Mastery.ensure(profile.char)   # v0.6: old characters get an empty mastery table
 	Passives.build()
@@ -160,13 +162,17 @@ func bag() -> Array:
 	return profile.char.bag
 
 func add_item(it: Dictionary, in_run: bool = true) -> bool:
-	if profile.char.bag.size() >= BAG_SIZE:
+	if profile.char.bag.size() >= bag_cap():
 		return false
 	if in_run and not run.is_empty():
 		it.run = true
 	profile.char.bag.append(it)
 	bag_changed.emit()
 	return true
+
+## v0.9: Marta carries six more on the road.
+func bag_cap() -> int:
+	return BAG_SIZE + Kindred.extra_slots()
 
 func remove_item(it: Dictionary) -> void:
 	profile.char.bag.erase(it)
@@ -287,7 +293,7 @@ func stash_cap() -> int:
 	return [40, 80, 120][clampi(btier("lodge") - 1, 0, 2)]
 
 func lockbox_cap() -> int:
-	return [2, 4, 8][clampi(btier("workshop") - 1, 0, 2)] if btier("workshop") > 0 else 2
+	return ([2, 4, 8][clampi(btier("workshop") - 1, 0, 2)] if btier("workshop") > 0 else 2) + Kindred.extra_secure()   # v0.9 Marta's strongbox
 
 func hearth_mods() -> Array:
 	var out = []

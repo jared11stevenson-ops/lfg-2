@@ -832,3 +832,729 @@ static func splash(pos: Vector3, size: float = 1.0) -> void:
 	if r == null: return
 	burst(pos + Vector3(0, 0.05, 0), Color(0.62, 0.7, 0.68), int([5, 8, 12][_q()] * size), 2.6 * size, 0.6, 0.06 * size, -9.0)
 	ring(pos, 1.2 * size, Color(0.7, 0.8, 0.78), 0.5, 0.05)
+
+# ------------------------------------------------------------------ v0.9 Kindred (kinart): companion kits
+## Every kit effect is a few draws (procedural glyph quads, ribbons, CPUParticles scaled by Props.quality) and at most
+## one budgeted light. Effects that return a node free themselves after `dur` (fading out); a caller may free them
+## earlier (check is_instance_valid first). kin_revive_beam and kin_downed live until the caller frees them.
+## None of them play sounds: the companion code plays the ability's sfx id.
+const KIN_HEAL := Color(0.75, 1.0, 0.8)
+const KIN_WARM := Color(1.0, 0.74, 0.4)
+const KIN_HEX := Color(0.66, 0.3, 1.0)
+const KIN_CYAN := Color(0.35, 0.95, 1.0)
+const KIN_GOLD := Color(1.0, 0.82, 0.35)
+static var _kin_tex := {}
+
+static func _kin_seg(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+## Procedural white glyphs (cached): hex sigil, hunter's mark, chalk triage cross, salt ring, page.
+static func _kin_glyph(kind: String) -> Texture2D:
+	if _kin_tex.has(kind): return _kin_tex[kind]
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var nz := FastNoiseLite.new(); nz.frequency = 0.18; nz.seed = kind.hash() & 0xffff
+	var tri: Array = []
+	for k in 3:
+		var a := -PI * 0.5 + k * TAU / 3.0 + PI   # point-down triangle
+		tri.append(Vector2(cos(a), sin(a)) * 0.66)
+	for y in n:
+		for x in n:
+			var p := Vector2((x + 0.5) / n * 2.0 - 1.0, (y + 0.5) / n * 2.0 - 1.0)
+			var r := p.length()
+			var a := 0.0
+			match kind:
+				"hex":
+					a = maxf(a, 1.0 - absf(r - 0.84) / 0.045)
+					for k in 3: a = maxf(a, 1.0 - _kin_seg(p, tri[k], tri[(k + 1) % 3]) / 0.04)
+					a = maxf(a, 1.0 - absf(r - 0.18) / 0.035)
+					var ang := atan2(p.y, p.x)
+					if r > 0.9 and r < 0.99 and absf(sin(ang * 6.0)) < 0.12: a = 1.0
+					a = maxf(a, 1.0 - absf(r - 0.7) / 0.014) * (1.0 if r < 0.95 else 0.0) if a < 0.3 else a
+				"mark":
+					a = maxf(a, 1.0 - absf(r - 0.56) / 0.05)
+					if r > 0.28 and r < 0.98 and (absf(p.x) < 0.045 or absf(p.y) < 0.045): a = 1.0
+					a = maxf(a, 1.0 - r / 0.09)
+					a = maxf(a, (1.0 - absf(r - 0.86) / 0.025) * (1.0 if absf(absf(p.x) - absf(p.y)) < 0.35 else 0.0))
+				"triage":
+					var k := nz.get_noise_2d(x * 2.0, y * 2.0) * 0.5 + 0.5
+					var c := 1.0 - absf(r - 0.9) / 0.04
+					if (absf(p.x) < 0.13 and absf(p.y) < 0.5) or (absf(p.y) < 0.13 and absf(p.x) < 0.5):
+						var edge := minf(0.5 - maxf(absf(p.x), absf(p.y)), 0.13 - minf(absf(p.x), absf(p.y)))
+						c = maxf(c, 1.0 if edge < 0.035 else 0.35)
+					a = clampf(c, 0, 1) * (0.45 + 0.55 * k) * (1.0 if k > 0.22 else 0.3)
+				"salt":
+					var k := nz.get_noise_2d(x * 5.0, y * 5.0) * 0.5 + 0.5
+					var band := clampf(1.0 - absf(r - 0.91) / 0.07, 0, 1)
+					a = band * (1.0 if k > 0.38 else 0.25)
+					if r < 0.84 and k > 0.83: a = maxf(a, 0.35)
+				"page":
+					if absf(p.x) < 0.7 and absf(p.y) < 0.9:
+						a = 1.0
+						if absf(p.x) < 0.55 and absf(p.y) < 0.75 and fmod(p.y + 1.0, 0.16) < 0.04: a = 0.55
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_kin_tex[kind] = t
+	return t
+
+static func _kin_glyph_mat(kind: String, color: Color, add := true, energy := 2.2) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if add: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_texture = _kin_glyph(kind)
+	m.albedo_color = Color(color.r * energy, color.g * energy, color.b * energy, 1.0) if add else color
+	m.disable_receive_shadows = true
+	return m
+
+## A flat glyph on the ground (radius r) under `parent` at local `pos`.
+static func _kin_ground(parent: Node, kind: String, pos: Vector3, r: float, color: Color, add := true) -> MeshInstance3D:
+	var pm := PlaneMesh.new(); pm.size = Vector2(2, 2)
+	var mi := _mi(pm, _kin_glyph_mat(kind, color, add, 1.6))
+	parent.add_child(mi)
+	mi.position = pos + Vector3(0, 0.04, 0)
+	mi.scale = Vector3(r, 1, r)
+	return mi
+
+## Head height of an actor/rig (rig scale aware).
+static func _kin_head(t: Node3D) -> float:
+	var s := 1.0
+	var rg = t.get("rig") if t else null
+	if rg is Node3D: s = (rg as Node3D).scale.y
+	elif t: s = t.scale.y
+	return 2.35 * maxf(s, 0.5)
+
+## Fade a material's alpha to 0 and free `node` after `dur` (the last `fade` seconds fade).
+static func _kin_expire(node: Node, mats: Array, dur: float, fade := 0.5) -> void:
+	if dur <= 0.0: return
+	var tw := node.create_tween()
+	tw.tween_interval(maxf(dur - fade, 0.0))
+	var first := true
+	for m in mats:
+		if not (m is StandardMaterial3D): continue
+		if first: tw.tween_property(m, "albedo_color:a", 0.0, fade)
+		else: tw.parallel().tween_property(m, "albedo_color:a", 0.0, fade)
+		first = false
+	tw.tween_callback(node.queue_free)
+
+## Point along a thrown arc (height h at the middle).
+static func _kin_arc(a: Vector3, b: Vector3, t: float, h: float) -> Vector3:
+	return a.lerp(b, t) + Vector3(0, 4.0 * h * t * (1.0 - t), 0)
+
+## Throw a mesh along an arc over `dur`, spinning; calls `done` on landing.
+static func _kin_throw(mesh_node: Node3D, a: Vector3, b: Vector3, h: float, dur: float, spin: Vector3, done: Callable) -> void:
+	var r = root()
+	r.add_child(mesh_node)
+	mesh_node.global_position = a
+	var tw := mesh_node.create_tween()
+	tw.tween_method(func(t: float):
+		if is_instance_valid(mesh_node):
+			mesh_node.global_position = _kin_arc(a, b, t, h)
+			mesh_node.rotation = spin * t, 0.0, 1.0, dur)
+	tw.tween_callback(func():
+		if done.is_valid(): done.call()
+		mesh_node.queue_free())
+
+## Healer: a bandage roll arcs to the target, trailing linen, and wraps it in a soft white glow.
+static func kin_bandage(from: Vector3, to: Vector3) -> void:
+	var r = root()
+	if r == null: return
+	var roll := MeshInstance3D.new()
+	var cm := CylinderMesh.new(); cm.top_radius = 0.07; cm.bottom_radius = 0.07; cm.height = 0.12; cm.radial_segments = 10; cm.rings = 1
+	cm.material = Models.mat(Color(0.92, 0.9, 0.82), 0.8, 0.6)
+	roll.mesh = cm; roll.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var holder := Node3D.new(); holder.add_child(roll)
+	# the linen streamer: a ribbon along the flight path that fades as the roll passes
+	var pts := PackedVector3Array(); var ws := PackedFloat32Array(); var cs := PackedColorArray()
+	var h := clampf(from.distance_to(to) * 0.22, 0.5, 2.0)
+	for i in 13:
+		var t := float(i) / 12.0
+		pts.append(_kin_arc(from, to, t, h)); ws.append(0.07); cs.append(Color(1, 1, 1, 0.2 + 0.6 * t))
+	var smat := _glow_mat(Color(0.95, 0.95, 0.88), 0.0, 1.0)
+	var streak := _mi(_ribbon(pts, ws, cs), smat)
+	r.add_child(streak)
+	var tw := streak.create_tween()
+	tw.tween_property(smat, "albedo_color:a", 0.75, 0.15)
+	tw.tween_property(smat, "albedo_color:a", 0.0, 0.6)
+	tw.tween_callback(streak.queue_free)
+	_kin_throw(holder, from, to, h, 0.5, Vector3(TAU * 3.0, TAU * 0.5, 0), func(): _kin_wrap(to, Color(0.95, 0.95, 0.88)))
+
+## A loose helix of light winding up the target (bandage wrap / healing).
+static func _kin_wrap(pos: Vector3, color: Color) -> void:
+	var r = root()
+	if r == null: return
+	var pts := PackedVector3Array(); var ws := PackedFloat32Array(); var cs := PackedColorArray()
+	var g := pos - Vector3(0, maxf(pos.y - 0.0, 0.0) * 0.0, 0)
+	for i in 41:
+		var t := float(i) / 40.0
+		var a := t * TAU * 2.6
+		pts.append(Vector3(cos(a) * 0.48, 0.15 + t * 1.7, sin(a) * 0.48)); ws.append(0.13 * sin(PI * t) + 0.02); cs.append(Color(1, 1, 1, sin(PI * t)))
+	var mat := _glow_mat(color, 0.9, 1.6)
+	var mi := _mi(_ribbon(pts, ws, cs, false), mat)
+	r.add_child(mi)
+	mi.global_position = Vector3(g.x, pos.y - 1.0 if pos.y > 0.8 else pos.y, g.z)
+	mi.scale = Vector3(1.4, 0.3, 1.4)
+	var tw := mi.create_tween(); tw.set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3(0.75, 1.0, 0.75), 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mi, "rotation:y", TAU * 0.6, 0.9)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.5).set_delay(0.4)
+	tw.chain().tween_callback(mi.queue_free)
+	_sparks(mi.global_position + Vector3(0, 0.6, 0), KIN_HEAL, [4, 7, 12][_q()], 2.2, 0.9, 0.035, Vector3(0.4, 0.4, 0.4))
+	light_flash(mi.global_position + Vector3(0, 1.0, 0), Color(0.9, 1.0, 0.9), 1.6, 4.0, 0.4)
+
+## Healer: smelling salts: a sharp white-green puff at the head and a quick speed shimmer.
+static func kin_salts(target: Node3D) -> void:
+	if target == null or not is_instance_valid(target): return
+	var hp := target.global_position + Vector3(0, _kin_head(target) - 0.6, 0)
+	burst(hp, Color(0.85, 1.0, 0.85), [6, 10, 14][_q()], 2.4, 0.4, 0.05, 1.5)
+	_sparks(hp, Color(0.7, 1.0, 0.75), [4, 6, 10][_q()], 3.0, 0.5, 0.03, Vector3(0.15, 0.1, 0.15))
+	ring(target.global_position, 1.1, Color(0.7, 1.0, 0.75), 0.35, 0.08)
+	var rg = target.get("rig")
+	afterimage(rg if rg is Node3D else target, Color(0.6, 1.0, 0.7))
+	# three speed streaks swept back from the shoulders
+	var r = root()
+	if r == null: return
+	for k in 3:
+		var y := 0.6 + k * 0.45
+		var o := target.global_position + Vector3(0, y, 0)
+		var back := -target.global_transform.basis.z * -1.0
+		beam(o + back * 0.2 + Vector3((k - 1) * 0.25, 0, 0), o + back * 1.3 + Vector3((k - 1) * 0.3, 0, 0), Color(0.7, 1.0, 0.8), 0.25, 0.035)
+
+## Healer: a chalked cross and ring on the ground with warm motes rising for dur seconds.
+static func kin_triage(pos: Vector3, radius: float, dur: float) -> Node3D:
+	var r = root()
+	if r == null: return null
+	var n := Node3D.new(); n.name = "KinTriage"
+	r.add_child(n); n.global_position = pos
+	var g := _kin_ground(n, "triage", Vector3.ZERO, radius, Color(0.75, 0.68, 0.55), true)
+	var gm: StandardMaterial3D = g.material_override
+	g.scale = Vector3(radius * 0.2, 1, radius * 0.2)
+	var tw := g.create_tween()
+	tw.tween_property(g, "scale", Vector3(radius, 1, radius), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var p := CPUParticles3D.new(); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.amount = [6, 12, 20][_q()]; p.lifetime = 1.8
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE; p.emission_sphere_radius = radius * 0.8
+	p.direction = Vector3.UP; p.spread = 10.0; p.gravity = Vector3(0, 0.6, 0)
+	p.initial_velocity_min = 0.2; p.initial_velocity_max = 0.6
+	var sc := Curve.new(); sc.add_point(Vector2(0, 0)); sc.add_point(Vector2(0.3, 1)); sc.add_point(Vector2(1, 0))
+	p.scale_amount_curve = sc
+	var qm := QuadMesh.new(); qm.size = Vector2(0.07, 0.07)
+	var pm := _glow_mat(KIN_WARM, 1.0, 2.0); pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.material = pm; p.mesh = qm
+	n.add_child(p); p.position = Vector3(0, 0.1, 0); p.scale = Vector3(1, 0.05, 1)
+	p.emitting = true
+	var l := fx_light(n, KIN_WARM, 1.2, radius * 1.8)
+	if l: l.position = Vector3(0, 1.0, 0)
+	ring(pos, radius, KIN_WARM, 0.45, 0.08)
+	_kin_expire(n, [gm, pm], dur, 0.6)
+	if l and dur > 0.0:
+		var lt := l.create_tween(); lt.tween_interval(maxf(dur - 0.6, 0.0)); lt.tween_property(l, "light_energy", 0.0, 0.5)
+	return n
+
+## Cook: a pie arcs from `from` to `to` and bursts into a warm splash of `radius`.
+static func kin_pie(from: Vector3, to: Vector3, radius: float) -> void:
+	var r = root()
+	if r == null: return
+	var holder := Node3D.new()
+	var pie := Props.add(holder, "kin_pie", Vector3.ZERO, 0.0, 1.3, false)
+	var h := clampf(from.distance_to(to) * 0.3, 0.8, 2.6)
+	_kin_throw(holder, from, to, h, 0.45, Vector3(0.6, TAU * 1.5, 0.3), func(): _kin_splash(to, radius))
+
+static func _kin_splash(pos: Vector3, radius: float) -> void:
+	var g := Vector3(pos.x, pos.y - 0.0, pos.z)
+	burst(g + Vector3(0, 0.15, 0), Color(0.55, 0.12, 0.16), [6, 10, 16][_q()], 4.0, 0.6, 0.07, -9.0)   # berry
+	burst(g + Vector3(0, 0.15, 0), Color(0.86, 0.6, 0.3), [5, 8, 12][_q()], 3.4, 0.65, 0.08, -9.0)    # crust
+	ring(g, radius, KIN_WARM, 0.45, 0.1)
+	ring(g, radius * 0.6, Color(1.0, 0.9, 0.6), 0.35, 0.06)
+	decal(g, Color(0.4, 0.1, 0.12), radius * 0.45)
+	_sparks(g + Vector3(0, 0.2, 0), Color(1.0, 0.86, 0.5), [6, 10, 16][_q()], 2.6, 1.0, 0.04, Vector3(radius * 0.6, 0.1, radius * 0.6))
+	light_flash(g + Vector3(0, 1.0, 0), KIN_WARM, 2.0, radius * 2.4, 0.45)
+
+## Cook: a small steaming pot with blue-white steam for dur seconds; a faint ring marks the zone.
+static func kin_broth(pos: Vector3, radius: float, dur: float) -> Node3D:
+	var r = root()
+	if r == null: return null
+	var n := Node3D.new(); n.name = "KinBroth"
+	r.add_child(n); n.global_position = pos
+	var pot := MeshInstance3D.new()
+	var cm := CylinderMesh.new(); cm.top_radius = 0.26; cm.bottom_radius = 0.2; cm.height = 0.3; cm.radial_segments = 12; cm.rings = 1
+	cm.material = Models.mat(Color(0.12, 0.12, 0.13), 0.5, 0.0, 1.0, 0.6)
+	pot.mesh = cm; n.add_child(pot); pot.position = Vector3(0, 0.15, 0)
+	var top := MeshInstance3D.new()
+	var tm := CylinderMesh.new(); tm.top_radius = 0.23; tm.bottom_radius = 0.23; tm.height = 0.01; tm.radial_segments = 12
+	tm.material = Models.mat(Color(0.72, 0.85, 0.9), 0.3, 1.2)
+	top.mesh = tm; n.add_child(top); top.position = Vector3(0, 0.29, 0)
+	var g := _kin_ground(n, "salt", Vector3.ZERO, radius, Color(0.7, 0.85, 1.0), true)
+	var gm: StandardMaterial3D = g.material_override
+	gm.albedo_color = Color(0.5, 0.65, 0.8, 0.55)
+	var p := CPUParticles3D.new(); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.amount = [5, 9, 14][_q()]; p.lifetime = 2.2
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.15
+	p.direction = Vector3.UP; p.spread = 14.0; p.gravity = Vector3(0, 0.35, 0)
+	p.initial_velocity_min = 0.35; p.initial_velocity_max = 0.8
+	p.damping_min = 0.2; p.damping_max = 0.4
+	var sc := Curve.new(); sc.add_point(Vector2(0, 0.3)); sc.add_point(Vector2(0.4, 1.0)); sc.add_point(Vector2(1, 1.6))
+	p.scale_amount_curve = sc
+	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 0.0)); gr.add_point(0.2, Color(1, 1, 1, 0.5)); gr.set_color(gr.get_point_count() - 1, Color(1, 1, 1, 0.0))
+	p.color_ramp = gr
+	var qm := QuadMesh.new(); qm.size = Vector2(0.45, 0.45)
+	var pm := StandardMaterial3D.new(); pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; pm.vertex_color_use_as_albedo = true
+	pm.albedo_texture = _splat(); pm.albedo_color = Color(0.85, 0.92, 1.0, 0.6)
+	pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.material = pm; p.mesh = qm
+	n.add_child(p); p.position = Vector3(0, 0.32, 0); p.emitting = true
+	n.scale = Vector3(0.2, 0.2, 0.2)
+	var tw := n.create_tween(); tw.tween_property(n, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	dust(pos, 4, 0.5)
+	_kin_expire(n, [gm, pm], dur, 0.6)
+	return n
+
+## Builder: dust and wood chips along the wall line as it drops (the wall itself is prop "kin_barricade").
+static func kin_barricade(pos: Vector3, yaw: float, width: float) -> void:
+	var side := Vector3(cos(yaw), 0, -sin(yaw))
+	var cnt: int = [3, 4, 6][_q()]
+	for k in cnt:
+		var t := (float(k) / maxf(cnt - 1, 1) - 0.5) * width
+		dust(pos + side * t, 5, 0.8)
+	burst(pos + Vector3(0, 0.5, 0), Color(0.55, 0.42, 0.26), [6, 10, 16][_q()], 4.0, 0.6, 0.05, -10.0)
+	_sparks(pos + Vector3(0, 0.2, 0), Color(0.75, 0.6, 0.4), [4, 6, 10][_q()], 3.0, 0.6, 0.035, Vector3(width * 0.45, 0.1, 0.15))
+	shake(0.18)
+
+## Builder: nails snapping up and splinters.
+static func kin_spike_trap(pos: Vector3) -> void:
+	_sparks(pos + Vector3(0, 0.1, 0), Color(0.9, 0.9, 1.0), [5, 8, 12][_q()], 5.0, 0.35, 0.025, Vector3(0.5, 0.02, 0.5))
+	burst(pos + Vector3(0, 0.2, 0), Color(0.5, 0.38, 0.24), [5, 8, 12][_q()], 3.0, 0.5, 0.04, -12.0)
+	ring(pos, 0.9, Color(0.85, 0.8, 0.7), 0.25, 0.05)
+	dust(pos, 4, 0.5)
+
+## Builder: the lookout's lamps flare as the post goes up; a wide warm ring shows the light reaching out.
+static func kin_lookout(pos: Vector3) -> void:
+	var lamp := pos + Vector3(0, 2.3, 0)
+	light_flash(lamp, KIN_WARM, 4.0, 12.0, 0.8)
+	_sparks(lamp, KIN_WARM, [5, 9, 14][_q()], 2.0, 0.9, 0.04, Vector3(0.5, 0.1, 0.1))
+	burst(lamp, Color(1.0, 0.85, 0.5), [4, 6, 10][_q()], 1.6, 0.5, 0.05, 1.0)
+	ring(pos, 6.0, KIN_WARM, 0.9, 0.05)
+	dust(pos, 5, 0.6)
+
+## Scout: the snare's noose snapping shut, a glint, a puff of leaves.
+static func kin_snare(pos: Vector3) -> void:
+	var r = root()
+	if r == null: return
+	var m := MeshInstance3D.new()
+	var c := TorusMesh.new(); c.inner_radius = 0.92; c.outer_radius = 1.0; c.rings = 24; c.ring_segments = 4
+	m.mesh = c
+	var mat := _glow_mat(Color(0.95, 0.85, 0.6), 1.0, 1.4)
+	m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	r.add_child(m)
+	m.global_position = pos + Vector3(0, 0.08, 0)
+	m.scale = Vector3(0.75, 0.6, 0.75)
+	var tw := m.create_tween()
+	tw.tween_property(m, "scale", Vector3(0.12, 1.4, 0.12), 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.25)
+	tw.tween_callback(m.queue_free)
+	_sparks(pos + Vector3(0, 0.3, 0), Color(1, 1, 0.9), [2, 3, 5][_q()], 1.5, 0.3, 0.06)
+	burst(pos + Vector3(0, 0.15, 0), Color(0.32, 0.3, 0.16), [4, 6, 10][_q()], 2.4, 0.5, 0.045, -8.0)
+	dust(pos, 3, 0.4)
+
+## A billboard glyph floating over a target's head (parented), rotating slowly; frees itself after dur.
+static func _kin_over_head(target: Node3D, kind: String, color: Color, size: float, dur: float) -> Node3D:
+	if target == null or not is_instance_valid(target): return null
+	var n := Node3D.new(); n.name = "KinGlyph"
+	target.add_child(n)
+	n.position = Vector3(0, _kin_head(target) / maxf(target.scale.y, 0.01), 0)
+	var qm := QuadMesh.new(); qm.size = Vector2(size, size)
+	var mat := _kin_glyph_mat(kind, color, true, 2.4)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.no_depth_test = true; mat.render_priority = 2
+	var q := _mi(qm, mat); n.add_child(q)
+	q.scale = Vector3(2.2, 2.2, 2.2)
+	var tw := q.create_tween()
+	tw.tween_property(q, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var bob := n.create_tween().set_loops()
+	bob.tween_property(n, "position:y", n.position.y + 0.12, 0.7).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(n, "position:y", n.position.y, 0.7).set_trans(Tween.TRANS_SINE)
+	_kin_expire(n, [mat], dur, 0.4)
+	return n
+
+## Curser: a violet brand sigil over the target's head for dur seconds; a hex mark burns at its feet on cast.
+static func kin_hex(target: Node3D, dur: float) -> Node3D:
+	if target == null or not is_instance_valid(target): return null
+	var n := _kin_over_head(target, "hex", KIN_HEX, 0.75, dur)
+	var r = root()
+	if r:
+		var g := _kin_ground(r, "hex", target.global_position, 1.1, KIN_HEX, true)
+		var gm: StandardMaterial3D = g.material_override
+		var tw := g.create_tween(); tw.set_parallel(true)
+		tw.tween_property(g, "rotation:y", 1.2, 0.8)
+		tw.tween_property(gm, "albedo_color:a", 0.0, 0.8).set_delay(0.2)
+		tw.chain().tween_callback(g.queue_free)
+	_sparks(target.global_position + Vector3(0, 1.0, 0), KIN_HEX, [4, 7, 12][_q()], 2.0, 0.7, 0.04, Vector3(0.35, 0.6, 0.35))
+	return n
+
+## Curser: a white salt ring on the ground with faint glitter for dur seconds.
+static func kin_salt_circle(pos: Vector3, radius: float, dur: float) -> Node3D:
+	var r = root()
+	if r == null: return null
+	var n := Node3D.new(); n.name = "KinSalt"
+	r.add_child(n); n.global_position = pos
+	var g := _kin_ground(n, "salt", Vector3.ZERO, radius, Color(0.92, 0.92, 0.88, 0.95), false)
+	var gm: StandardMaterial3D = g.material_override
+	gm.emission_enabled = true; gm.emission = Color(0.55, 0.55, 0.6); gm.emission_energy_multiplier = 0.6
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	g.rotation.y = randf() * TAU
+	# poured: the ring sweeps round from nothing
+	g.scale = Vector3(radius * 0.92, 1, radius * 0.92)
+	var p := CPUParticles3D.new(); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.amount = [6, 12, 20][_q()]; p.lifetime = 1.2
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING; p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = radius * 0.91; p.emission_ring_inner_radius = radius * 0.86; p.emission_ring_height = 0.02
+	p.direction = Vector3.UP; p.spread = 20.0; p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.05; p.initial_velocity_max = 0.25
+	var sc := Curve.new(); sc.add_point(Vector2(0, 0)); sc.add_point(Vector2(0.5, 1)); sc.add_point(Vector2(1, 0))
+	p.scale_amount_curve = sc
+	var qm := QuadMesh.new(); qm.size = Vector2(0.06, 0.06)
+	var pm := _glow_mat(Color(0.9, 0.95, 1.0), 1.0, 2.6); pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.material = pm; p.mesh = qm
+	n.add_child(p); p.position = Vector3(0, 0.08, 0); p.emitting = true
+	ring(pos, radius, Color(0.9, 0.92, 1.0), 0.4, 0.06)
+	_kin_expire(n, [gm, pm], dur, 0.8)
+	return n
+
+## Curser: a dark ribbon of whispered letters drifting from `from` to the target, then a shudder of shadow on it.
+static func kin_whisper(from: Vector3, target: Node3D) -> void:
+	var r = root()
+	if r == null or target == null or not is_instance_valid(target): return
+	var to := target.global_position + Vector3(0, _kin_head(target) - 0.7, 0)
+	var letters := "aeiounsrhtlmwvyqx"
+	var cnt: int = [5, 8, 12][_q()]
+	var side := (to - from).cross(Vector3.UP).normalized()
+	for i in cnt:
+		var l := Label3D.new()
+		l.text = letters[randi() % letters.length()]
+		l.font_size = 72; l.pixel_size = 0.0045; l.outline_size = 18
+		l.modulate = Color(0.1, 0.02, 0.14, 0.0); l.outline_modulate = Color(0.55, 0.25, 0.85, 0.0)
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true
+		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		r.add_child(l)
+		var wob := randf_range(-0.6, 0.6); var lift := randf_range(0.2, 0.7); var ph := randf() * TAU
+		var tw := l.create_tween()
+		tw.tween_interval(i * 0.06)
+		tw.tween_method(func(t: float):
+			if not is_instance_valid(l): return
+			var tt := t
+			var dst := to
+			if is_instance_valid(target): dst = target.global_position + Vector3(0, _kin_head(target) - 0.7, 0)
+			l.global_position = from.lerp(dst, tt) + side * sin(tt * PI * 2.0 + ph) * wob * (1.0 - tt) + Vector3(0, sin(tt * PI) * lift, 0)
+			var a := clampf(minf(tt * 5.0, (1.0 - tt) * 4.0), 0.0, 1.0)
+			l.modulate.a = a; l.outline_modulate.a = a * 0.9, 0.0, 1.0, 0.8)
+		tw.tween_callback(l.queue_free)
+	var t2 := r.create_tween()
+	t2.tween_interval(0.8 + cnt * 0.06)
+	t2.tween_callback(func():
+		if is_instance_valid(target):
+			burst(target.global_position + Vector3(0, 1.3, 0), Color(0.12, 0.04, 0.18), [5, 8, 12][_q()], 2.5, 0.6, 0.09, 1.0)
+			ring(target.global_position, 1.4, KIN_HEX, 0.4, 0.08))
+
+## Anomaly specialist: an expanding cyan stun ring with a ripple.
+static func kin_tuning_ring(pos: Vector3, radius: float) -> void:
+	var r = root()
+	if r == null: return
+	for k in 3:
+		var t := r.create_tween()
+		t.tween_interval(k * 0.11)
+		t.tween_callback(func(): ring(pos, radius * (1.0 - k * 0.18), KIN_CYAN, 0.5 + k * 0.08, 0.35 - k * 0.1))
+	# a short shimmer column at the fork
+	var cm := CylinderMesh.new(); cm.top_radius = 0.4; cm.bottom_radius = 0.6; cm.height = 2.0; cm.radial_segments = 14; cm.rings = 1; cm.cap_top = false; cm.cap_bottom = false
+	var mat := _glow_mat(KIN_CYAN, 0.16, 1.0)
+	var col := _mi(cm, mat); r.add_child(col); col.global_position = pos + Vector3(0, 1.0, 0)
+	var tw := col.create_tween(); tw.set_parallel(true)
+	tw.tween_property(col, "scale", Vector3(2.2, 0.4, 2.2), 0.35)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
+	tw.chain().tween_callback(col.queue_free)
+	_sparks(pos + Vector3(0, 0.3, 0), KIN_CYAN, [4, 8, 12][_q()], 3.0, 0.5, 0.03, Vector3(radius * 0.4, 0.1, radius * 0.4))
+	light_flash(pos + Vector3(0, 1.0, 0), KIN_CYAN, 2.5, radius * 2.0, 0.4)
+
+## Anomaly specialist: a flutter of pages and a soft blue glow; a wide pulse marks the map being read.
+static func kin_field_notes(pos: Vector3) -> void:
+	var r = root()
+	if r == null: return
+	var qm := QuadMesh.new(); qm.size = Vector2(0.16, 0.2)
+	var cnt: int = [4, 7, 10][_q()]
+	for i in cnt:
+		var mat := _kin_glyph_mat("page", Color(0.95, 0.93, 0.85), false)
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var pg := _mi(qm, mat); r.add_child(pg)
+		var o := pos + Vector3(0, 1.3, 0)
+		pg.global_position = o
+		var a := randf() * TAU; var d := randf_range(0.5, 1.4)
+		var dst := o + Vector3(cos(a) * d, randf_range(0.4, 1.3), sin(a) * d)
+		var tw := pg.create_tween(); tw.set_parallel(true)
+		tw.tween_property(pg, "global_position", dst, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(pg, "rotation", Vector3(randf_range(-3, 3), randf_range(-6, 6), randf_range(-3, 3)), 1.2)
+		tw.tween_property(pg, "global_position:y", dst.y - 1.0, 0.7).set_delay(0.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.4).set_delay(0.8)
+		tw.chain().tween_callback(pg.queue_free)
+	ring(pos, 14.0, Color(0.5, 0.7, 1.0), 1.1, 0.06)
+	ring(pos, 2.0, Color(0.6, 0.8, 1.0), 0.5, 0.1)
+	light_flash(pos + Vector3(0, 1.4, 0), Color(0.55, 0.7, 1.0), 2.0, 7.0, 0.7)
+
+## Anomaly specialist: the creature at target_pos is drawn in a stream of light into a glass jar at `from`.
+static func kin_jar(from: Vector3, target_pos: Vector3) -> void:
+	var r = root()
+	if r == null: return
+	var n := Node3D.new(); n.name = "KinJar"
+	r.add_child(n); n.global_position = from
+	var jar := Props.add(n, "kin_jar", Vector3.ZERO, randf() * TAU, 1.6, false)
+	n.scale = Vector3(0.05, 0.05, 0.05)
+	var tw := n.create_tween()
+	tw.tween_property(n, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.95)
+	tw.tween_property(n, "scale", Vector3(0.05, 0.05, 0.05), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.queue_free)
+	# a stream of motes spiralling from the creature into the jar mouth
+	var mouth := from + Vector3(0, 0.55, 0)
+	var src := target_pos + Vector3(0, 0.9, 0)
+	var qm := QuadMesh.new(); qm.size = Vector2(0.12, 0.12)
+	var mm := _glow_mat(Color(0.6, 1.0, 0.75), 1.0, 2.6); mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var cnt: int = [6, 10, 16][_q()]
+	for i in cnt:
+		var q := _mi(qm, mm); r.add_child(q); q.global_position = src
+		var ph := randf() * TAU; var rr := randf_range(0.2, 0.55)
+		var t := q.create_tween()
+		t.tween_interval(0.12 + i * 0.035)
+		t.tween_method(func(k: float):
+			if not is_instance_valid(q): return
+			var e := k * k
+			q.global_position = src.lerp(mouth, e) + Vector3(cos(ph + k * 9.0), 0.0, sin(ph + k * 9.0)) * rr * (1.0 - e)
+			q.scale = Vector3.ONE * (1.0 - 0.7 * e), 0.0, 1.0, 0.45)
+		t.tween_callback(q.queue_free)
+	burst(src, Color(0.6, 1.0, 0.75), [4, 6, 10][_q()], 2.0, 0.35, 0.06, 0.0)
+	var t2 := n.create_tween()
+	t2.tween_interval(0.12 + cnt * 0.035 + 0.45)
+	t2.tween_callback(func():
+		light_flash(mouth, Color(0.75, 1.0, 0.85), 3.0, 5.0, 0.35)
+		burst(mouth, Color(0.85, 1.0, 0.9), [5, 8, 12][_q()], 2.4, 0.3, 0.05, 0.0)
+		ring(from, 0.9, Color(0.7, 1.0, 0.8), 0.3, 0.1))
+
+## Scout: arrows arc up from `from` and rain onto a circle of `radius` around `to`.
+static func kin_volley(from: Vector3, to: Vector3, radius: float, count: int) -> void:
+	var r = root()
+	if r == null: return
+	count = clampi(count, 1, [5, 8, 12][_q()])
+	var shaft := BoxMesh.new(); shaft.size = Vector3(0.025, 0.025, 0.75)
+	shaft.material = Models.mat(Color(0.5, 0.36, 0.2), 0.8)
+	var fl := BoxMesh.new(); fl.size = Vector3(0.09, 0.005, 0.14)
+	fl.material = Models.mat(Color(0.9, 0.88, 0.82), 0.9, 0.3)
+	var trail_mat := _glow_mat(Color(0.95, 0.9, 0.75), 0.5, 1.2)
+	for i in count:
+		var a := randf() * TAU; var d := sqrt(randf()) * radius
+		var dst := to + Vector3(cos(a) * d, 0, sin(a) * d)
+		var ar := Node3D.new(); r.add_child(ar)
+		var s := MeshInstance3D.new(); s.mesh = shaft; ar.add_child(s); s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var f := MeshInstance3D.new(); f.mesh = fl; ar.add_child(f); f.position = Vector3(0, 0, 0.32)
+		var f2 := MeshInstance3D.new(); f2.mesh = fl; ar.add_child(f2); f2.position = Vector3(0, 0, 0.32); f2.rotation.z = PI * 0.5
+		var gl := _mi(BoxMesh.new(), trail_mat); (gl.mesh as BoxMesh).size = Vector3(0.03, 0.03, 1.4); ar.add_child(gl); gl.position = Vector3(0, 0, 0.9)
+		var st := from + Vector3(randf_range(-0.2, 0.2), 1.4, randf_range(-0.2, 0.2))
+		var h := 3.2 + randf() * 1.2
+		ar.global_position = st; ar.visible = false
+		var dur := 0.7 + randf() * 0.15
+		var tw := ar.create_tween()
+		tw.tween_interval(i * 0.06)
+		tw.tween_callback(func(): ar.visible = true)
+		tw.tween_method(func(t: float):
+			if not is_instance_valid(ar): return
+			var p := _kin_arc(st, dst, t, h)
+			var p2 := _kin_arc(st, dst, minf(t + 0.02, 1.0), h)
+			ar.global_position = p
+			if p2.distance_to(p) > 0.001: ar.look_at(p2 + (p2 - p) * 0.0, Vector3.UP if absf((p2 - p).normalized().y) < 0.98 else Vector3.RIGHT)
+			ar.rotate_object_local(Vector3.UP, PI), 0.0, 1.0, dur)
+		tw.tween_callback(func():
+			gl.queue_free()
+			dust(dst, 2, 0.35))
+		tw.tween_interval(0.7)
+		tw.tween_property(ar, "scale", Vector3(0.01, 0.01, 0.01), 0.15)
+		tw.tween_callback(ar.queue_free)
+	var t2 := r.create_tween(); t2.tween_interval(0.75); t2.tween_callback(func(): ring(to, radius, Color(0.95, 0.9, 0.75), 0.35, 0.05))
+
+## Scout: a gold hunter's mark over the target for dur seconds.
+static func kin_mark(target: Node3D, dur: float) -> Node3D:
+	if target == null or not is_instance_valid(target): return null
+	var n := _kin_over_head(target, "mark", KIN_GOLD, 0.8, dur)
+	if n:
+		var spin := n.get_child(0).create_tween().set_loops()
+		spin.tween_property(n.get_child(0), "rotation:z", TAU, 4.0).from(0.0)
+	ring(target.global_position, 1.3, KIN_GOLD, 0.4, 0.08)
+	return n
+
+## Bruiser: a translucent bronze shield arc in front of the bruiser for dur seconds (parented, follows him).
+static func kin_shield_wall(node: Node3D, dur: float) -> Node3D:
+	if node == null or not is_instance_valid(node): return null
+	var n := Node3D.new(); n.name = "KinShieldWall"
+	node.add_child(n)
+	var col := Color(1.0, 0.68, 0.3)
+	var v := PackedVector3Array(); var cc := PackedColorArray(); var idx := PackedInt32Array()
+	var seg := 16; var rows := 5; var R := 1.25; var H := 2.1; var arc := deg_to_rad(150.0)
+	for j in rows + 1:
+		for k in seg + 1:
+			var a := -arc * 0.5 + arc * float(k) / seg
+			var y := H * float(j) / rows
+			var bulge := 1.0 + 0.08 * sin(PI * float(j) / rows)
+			v.append(Vector3(sin(a) * R * bulge, y, -cos(a) * R * bulge))
+			var edge := 1.0 - absf(float(k) / seg - 0.5) * 2.0
+			var band := 0.55 if (j % 2 == 0) else 0.3
+			var rib := 0.6 if (k % 4 == 0) else 0.0
+			cc.append(Color(1, 1, 1, (0.15 + band * 0.6 + rib) * clampf(edge * 3.0, 0, 1) * (1.0 - float(j) / rows) ** 1.3))
+	for j in rows:
+		for k in seg:
+			var q := j * (seg + 1) + k
+			idx.append_array([q, q + 1, q + seg + 1, q + 1, q + seg + 2, q + seg + 1])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = cc; arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat := _glow_mat(col, 0.45, 1.5)
+	var mi := _mi(am, mat); n.add_child(mi)
+	var g := _kin_ground(n, "salt", Vector3.ZERO, 1.3, col, true)
+	var gm: StandardMaterial3D = g.material_override
+	n.scale = Vector3(0.3, 0.05, 0.3)
+	var tw := n.create_tween()
+	tw.tween_property(n, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var pulse := mi.create_tween().set_loops()
+	pulse.tween_property(mat, "albedo_color:a", 0.3, 0.5).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(mat, "albedo_color:a", 0.5, 0.5).set_trans(Tween.TRANS_SINE)
+	ring(node.global_position, 2.6, col, 0.4, 0.15)
+	dust(node.global_position, 6, 0.9)
+	if dur > 0.0:
+		var e := n.create_tween()
+		e.tween_interval(maxf(dur - 0.4, 0.0))
+		e.tween_callback(pulse.kill)
+		e.tween_property(mat, "albedo_color:a", 0.0, 0.4)
+		e.parallel().tween_property(gm, "albedo_color:a", 0.0, 0.4)
+		e.tween_callback(n.queue_free)
+	return n
+
+## Bruiser: sparks fly off the player's weapon with an orange flash (Temper).
+static func kin_temper(target: Node3D) -> void:
+	if target == null or not is_instance_valid(target): return
+	var fwd := -target.global_transform.basis.z
+	var p := target.global_position + Vector3(0, 1.15, 0) + fwd * 0.35 + target.global_transform.basis.x * 0.3
+	var r = root()
+	if r == null: return
+	var qm := QuadMesh.new(); qm.size = Vector2(0.9, 0.9)
+	var mat := _kin_glyph_mat("mark", Color(1.0, 0.6, 0.25), true, 3.0)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var star := _mi(qm, mat); r.add_child(star); star.global_position = p
+	star.scale = Vector3(0.3, 0.3, 0.3)
+	var tw := star.create_tween(); tw.set_parallel(true)
+	tw.tween_property(star, "scale", Vector3(1.3, 1.3, 1.3), 0.25).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(star, "rotation:z", 0.8, 0.3)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3).set_delay(0.08)
+	tw.chain().tween_callback(star.queue_free)
+	_sparks(p, Color(1.0, 0.6, 0.2), [8, 14, 22][_q()], 4.5, 0.6, 0.03, Vector3(0.1, 0.1, 0.1))
+	burst(p, Color(1.0, 0.7, 0.3), [4, 6, 10][_q()], 3.5, 0.3, 0.035, -8.0)
+	light_flash(p, Color(1.0, 0.6, 0.25), 3.5, 5.0, 0.3)
+
+## Bruiser: the ground cracks in a fan in front of him and dust is thrown up.
+static func kin_hammer_crack(pos: Vector3, dir: Vector3, radius: float) -> void:
+	dir.y = 0
+	if dir.length() < 0.01: dir = Vector3.FORWARD
+	dir = dir.normalized()
+	var col := Color(0.55, 0.3, 0.14)
+	var n: int = [2, 3, 4][_q()]
+	for k in n:
+		var a := deg_to_rad(-40.0 + 80.0 * float(k) / maxf(n - 1, 1)) + randf_range(-0.1, 0.1)
+		var d := dir.rotated(Vector3.UP, a)
+		fissure(pos + d * 0.3, pos + d * radius * randf_range(0.75, 1.0), col, 0.9)
+	for k in 3:
+		dust(pos + dir * radius * (0.3 + k * 0.3), 5, 0.9)
+	burst(pos + dir * 0.6 + Vector3(0, 0.2, 0), Color(0.35, 0.3, 0.26), [5, 8, 12][_q()], 4.5, 0.6, 0.07, -12.0)
+	ring(pos + dir * 0.5, radius * 0.7, Color(0.85, 0.7, 0.5), 0.3, 0.06)
+	decal(pos + dir * 0.6, Color(0.1, 0.08, 0.06), radius * 0.45)
+	shake(0.3)
+
+## Revive: a warm beam between the reviver and the downed companion with motes travelling along it (caller frees it).
+static func kin_revive_beam(from: Node3D, to: Node3D) -> Node3D:
+	var r = root()
+	if r == null or from == null or to == null: return null
+	var n := Node3D.new(); n.name = "KinReviveBeam"
+	r.add_child(n)
+	var bm := BoxMesh.new(); bm.size = Vector3(0.12, 0.12, 1.0)
+	var mat := _glow_mat(KIN_WARM, 0.7, 1.8)
+	var core := _mi(bm, mat); n.add_child(core)
+	var bm2 := BoxMesh.new(); bm2.size = Vector3(0.36, 0.36, 1.0)
+	var mat2 := _glow_mat(KIN_WARM, 0.18, 1.2)
+	var halo := _mi(bm2, mat2); n.add_child(halo)
+	var qm := QuadMesh.new(); qm.size = Vector2(0.1, 0.1)
+	var mm := _glow_mat(Color(1.0, 0.9, 0.6), 1.0, 2.6); mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var motes: Array = []
+	for i in [2, 4, 6][_q()]:
+		var q := _mi(qm, mm); n.add_child(q); motes.append(q)
+	var l := fx_light(n, KIN_WARM, 1.4, 4.0)
+	var clock := [0.0]
+	var upd := func(_t: float):
+		if not is_instance_valid(from) or not is_instance_valid(to) or not is_instance_valid(n): return
+		clock[0] += 1.0 / 60.0
+		var a := from.global_position + Vector3(0, 1.1, 0)
+		var b := to.global_position + Vector3(0, 0.45, 0)
+		var mid := (a + b) * 0.5
+		var L := maxf(a.distance_to(b), 0.05)
+		n.global_position = mid
+		if L > 0.06:
+			var up := Vector3.UP if absf((b - a).normalized().y) < 0.98 else Vector3.RIGHT
+			core.look_at(b, up); halo.look_at(b, up)
+		var w := 1.0 + 0.25 * sin(clock[0] * 9.0)
+		core.scale = Vector3(w, w, L); halo.scale = Vector3(w, w, L)
+		for i in motes.size():
+			var k := fmod(clock[0] * 0.7 + float(i) / motes.size(), 1.0)
+			motes[i].global_position = a.lerp(b, k) + Vector3(0, sin(k * PI) * 0.25, 0)
+		if l: l.global_position = mid
+	var tw := n.create_tween().set_loops()
+	tw.tween_method(upd, 0.0, 1.0, 1.0 / 60.0)
+	upd.call(0.0)
+	return n
+
+## Downed: a faint pulsing red ring under the companion (parented; caller frees it).
+static func kin_downed(node: Node3D) -> Node3D:
+	if node == null or not is_instance_valid(node): return null
+	var n := Node3D.new(); n.name = "KinDowned"
+	node.add_child(n)
+	var g := _kin_ground(n, "salt", Vector3.ZERO, 1.1, Color(1.0, 0.18, 0.12), true)
+	var gm: StandardMaterial3D = g.material_override
+	var m := MeshInstance3D.new()
+	var c := TorusMesh.new(); c.inner_radius = 0.9; c.outer_radius = 1.0; c.rings = 28; c.ring_segments = 4
+	m.mesh = c
+	var mat := _glow_mat(Color(1.0, 0.2, 0.15), 0.6, 1.4)
+	m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(m); m.position = Vector3(0, 0.06, 0); m.scale = Vector3(0.9, 0.2, 0.9)
+	var tw := n.create_tween().set_loops()
+	tw.set_parallel(true)
+	tw.tween_property(m, "scale", Vector3(1.35, 0.2, 1.35), 1.0).from(Vector3(0.5, 0.2, 0.5))
+	tw.tween_property(mat, "albedo_color:a", 0.0, 1.0).from(0.8)
+	tw.tween_property(gm, "albedo_color:a", 0.25, 0.5).from(0.7)
+	return n
+
+## Bond rank-up: the mastery column plus two motes spiralling up and meeting (two people, one road).
+static func kin_rank_up(pos: Vector3, color: Color = KIN_GOLD) -> void:
+	rank_up(pos, color)
+	var r = root()
+	if r == null: return
+	for s in [0.0, PI]:
+		var pts := PackedVector3Array(); var ws := PackedFloat32Array(); var cs := PackedColorArray()
+		for i in 31:
+			var t := float(i) / 30.0
+			var a: float = s + t * TAU * 1.5
+			var rr := 1.0 - t * 0.9
+			pts.append(Vector3(cos(a) * rr, t * 2.8, sin(a) * rr)); ws.append(0.09 * (1.0 - t) + 0.02); cs.append(Color(1, 1, 1, sin(PI * minf(t * 1.2, 1.0))))
+		var mat := _glow_mat(color, 0.0, 1.8)
+		var mi := _mi(_ribbon(pts, ws, cs), mat); r.add_child(mi); mi.global_position = pos
+		var tw := mi.create_tween(); tw.set_parallel(true)
+		tw.tween_property(mat, "albedo_color:a", 0.9, 0.25)
+		tw.tween_property(mi, "rotation:y", TAU * 0.5, 1.2)
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.5).set_delay(0.7)
+		tw.chain().tween_callback(mi.queue_free)
+	var star := r.create_tween(); star.tween_interval(0.7)
+	star.tween_callback(func(): burst(pos + Vector3(0, 2.8, 0), color, [6, 10, 16][_q()], 3.0, 0.6, 0.05, -2.0))

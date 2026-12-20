@@ -205,6 +205,7 @@ func recalc() -> void:
 	var pm = Passives.mods_for(ch.alloc)
 	stats.push_all(pm)
 	stats.push_all(Game.hearth_mods())
+	stats.push_all(Kindred.player_mods())   # v0.9: a companion's passive (Osric's field repairs)
 	for b in buffs:
 		stats.push_all(b.mods)
 		for f in b.flags: stats.flags[f] = stats.flags.get(f, 0) + 1
@@ -730,6 +731,7 @@ func _tick_fx(dt: float) -> void:
 func on_dealt(target: Actor, hit: Dictionary, dealt: float, tmpl: Dictionary) -> void:
 	dmg_dealt_total += dealt
 	in_combat_t = 0.0
+	if has_meta("temper_hits"): Kindred.temper_hit(self, hit)   # v0.9 Osric's Temper: counts the crits it granted
 	Sfx.play_at("crit" if hit.get("crit", false) else "hit", target.global_position, -4)
 	var leech: float = stats.a("leech") + tmpl.get("leech", 0.0)
 	if stats.flag("death_rides"): leech *= 2.0
@@ -925,6 +927,8 @@ func _modify_incoming(total: float, hit: Dictionary) -> float:
 			if th > 0: src.take_hit({"dmg": {"holy" if stats.flag("thorns_holy") else "phys": th}, "src": self})
 	Sfx.play("hurt", -6)
 	add_shake(clampf(total / max_hp * 1.6, 0.05, 0.5))
+	# v0.9 Kindred: Dr. Brandt pulls you back once per road
+	if total >= hp and Kindred.save_player(self): return 0.0
 	# last breath
 	if total >= hp and stats.flag("last_breath") and last_breath_cd <= 0.0:
 		last_breath_cd = 60.0

@@ -133,7 +133,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	position = Vector2.ZERO; size = get_viewport_rect().size
 	m = UiTheme.safe_margins(get_viewport(), 56.0)
-	toasts.position = Vector2(m.l, m.t + 268)
+	toasts.position = Vector2(m.l, m.t + (384 if _comp() != null else 268))   # v0.9: below the companion plate
 	toasts.size = Vector2(800, 400)
 	var p: Player = Game.player
 	if p == null or not is_instance_valid(p):
@@ -192,6 +192,8 @@ func _draw() -> void:
 		_draw_boss(W, w)
 		_draw_target(W, w)
 		_draw_minimap(W, w, p)
+		var cp = _comp()
+		if cp != null: _draw_companion(cp)
 		if w.extract_t >= 0.0: _draw_extract(W, H, w.extract_t / 3.5)
 	else:
 		_draw_refuge_card(W)
@@ -254,6 +256,58 @@ func _draw_status(p: Player, c: Dictionary) -> void:
 		Widgets.text(self, Vector2(pc.x - 130, pc.y + 8), "Tree [P]", 20, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 100, null, 3)
 	if p.fury > 0.5:
 		Widgets.text(self, Vector2(tx + 230, oc.y + 64), "Fury %d" % int(p.fury), 24, UiTheme.EMBER, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+
+# ------------------------------------------------------------------ v0.9 companion plate
+func _comp():
+	var c = Kindred.current
+	if c == null or not is_instance_valid(c) or not (Game.world is Dungeon): return null
+	return c
+
+## Under the player plate: portrait ring (life), name and bond rank, ability readiness pips; when downed, a revive
+## ring and the seconds left before they are out of the road.
+func _draw_companion(cp) -> void:
+	var col: Color = Kindred.color(cp.sid)
+	var y0 = m.t + 270.0
+	var oc = Vector2(m.l + 70, y0 + 52)
+	var r = 42.0
+	var plate = Rect2(m.l + 20, y0, 520, 104)
+	draw_style_box(UiTheme.panel_box(Color(0.04, 0.035, 0.04, 0.62), Color(col.lerp(UiTheme.GOLD_DIM, 0.5), 0.45), 20, 2, 0, 8), plate)
+	var frac = clampf(cp.hp / maxf(1.0, cp.max_hp), 0.0, 1.0)
+	var out: bool = cp.gone
+	draw_circle(oc, r + 4, Color(0, 0, 0, 0.7), true, -1.0, true)
+	draw_circle(oc, r - 6, Color(col.darkened(0.6), 0.95), true, -1.0, true)
+	var nm: String = str(Data.survivors[cp.sid].name).replace("Dr. ", "").replace("Sister ", "").replace("Brother ", "")
+	Widgets.text_c(self, oc, nm.substr(0, 1), 34, UiTheme.BONE if not out else UiTheme.ASH, serif, 5)
+	draw_arc(oc, r, 0, TAU, 48, Color(0.12, 0.02, 0.03, 0.95), 7.0, true)
+	if frac > 0.003: draw_arc(oc, r, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, Color(0.78, 0.12, 0.12) if frac > 0.3 else Color(1, 0.3, 0.2), 7.0, true)
+	var tx = oc.x + r + 22
+	Widgets.text(self, Vector2(tx, y0 + 40), Kindred.short_name(cp.sid), 28, col.lerp(UiTheme.BONE, 0.55) if not out else UiTheme.ASH, HORIZONTAL_ALIGNMENT_LEFT, 250, serif, 5)
+	var rk = Kindred.rank(cp.sid)
+	for i in 5:
+		var pc = Vector2(tx + 268 + i * 22, y0 + 32)
+		var d = 7.0
+		draw_colored_polygon(PackedVector2Array([pc + Vector2(0, -d), pc + Vector2(d, 0), pc + Vector2(0, d), pc + Vector2(-d, 0)]), UiTheme.GOLD if i < rk else Color(0, 0, 0, 0.7))
+	if out:
+		Widgets.text(self, Vector2(tx, y0 + 80), "Out of this road", 22, UiTheme.ASH, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 3)
+		return
+	if cp.downed:
+		var rf: float = cp.revive_frac()
+		draw_arc(oc, r + 9, -PI * 0.5, -PI * 0.5 + TAU * rf, 48, UiTheme.GOLD, 6.0, true)
+		var pulse = 0.6 + 0.4 * sin(_t * 6.0)
+		Widgets.text(self, Vector2(tx, y0 + 80), "DOWN  %ds · stand by them" % ceili(cp.bleed_left()), 24, Color(1, 0.4 * pulse + 0.2, 0.3), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+		return
+	var cds: Array = cp.cd_info()
+	for i in cds.size():
+		var pc = Vector2(tx + 18 + i * 54, y0 + 76)
+		var f: float = cds[i][1]
+		draw_circle(pc, 18, Color(0.05, 0.04, 0.05, 0.9), true, -1.0, true)
+		if f >= 1.0:
+			draw_circle(pc, 14, Color(col.lerp(UiTheme.GOLD, 0.5), 0.95), true, -1.0, true)
+		else:
+			Widgets.pie(self, pc, 14, f, Color(col.lerp(UiTheme.GOLD, 0.3), 0.55))
+		draw_arc(pc, 18, 0, TAU, 24, Color(UiTheme.GOLD_DIM, 0.8), 2.0, true)
+		Icons.draw(self, KindredUi.KIND_ICON.get(str(Kindred.ability(cp.sid, cds[i][2]).get("kind", "")), "rune"), pc, 8, UiTheme.INK if f >= 1.0 else UiTheme.BONE_DIM)
+	if cp.dr_t > 0.0: Widgets.text(self, Vector2(tx + 240, y0 + 84), "HOLDING", 20, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 3)
 
 func _liquid(c: Vector2, r: float, level: float, col: Color, t: float) -> void:
 	if level <= 0.004: return
@@ -419,7 +473,7 @@ func _draw_minimap(W: float, w, p: Player) -> void:
 			if not (n is Interactable) or n.prompt == "": continue
 			var ic = gen.world_to_cell(n.global_position)
 			var ii = gen.idx(ic.x, ic.y)
-			if ii < 0 or ii >= w.explored.size() or w.explored[ii] != 1: continue
+			if ii < 0 or ii >= w.explored.size() or (w.explored[ii] != 1 and not Kindred.shows_on_map(str(n.kind))): continue   # v0.9 Wren
 			var ip = inner.position + (Vector2(ic) + Vector2(0.5, 0.5) - src.position) * k
 			if not inner.grow(-6).has_point(ip): continue
 			match n.kind:
@@ -430,6 +484,11 @@ func _draw_minimap(W: float, w, p: Player) -> void:
 				"chest": draw_rect(Rect2(ip - Vector2(7, 5), Vector2(14, 10)), Color(0.95, 0.75, 0.35))
 				"shrine": draw_circle(ip, 7, Color(0.75, 0.6, 1.0), true, -1.0, true)
 				_: draw_circle(ip, 5, UiTheme.BONE_DIM, true, -1.0, true)
+		var cpn = _comp()   # v0.9: the companion as a dot in their colour
+		if cpn != null and cpn.visible:
+			var cc = gen.world_to_cell(cpn.global_position)
+			var cpp = inner.position + (Vector2(cc) + Vector2(0.5, 0.5) - src.position) * k
+			if inner.grow(-6).has_point(cpp): draw_circle(cpp, 7, Kindred.color(cpn.sid).lerp(UiTheme.BONE, 0.3) if not cpn.downed else Color(1, 0.3, 0.25), true, -1.0, true)
 		var fwd = Vector2(-sin(p.yaw), -cos(p.yaw))
 		var rt = Vector2(-fwd.y, fwd.x)
 		draw_circle(pp, 20, Color(UiTheme.GOLD, 0.16), true, -1.0, true)

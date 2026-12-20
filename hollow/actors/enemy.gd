@@ -112,6 +112,7 @@ func setup(c: String, lvl: int, team_: String, pos: Vector3, opts: Dictionary = 
 	abilities = (def.get("abilities", []) as Array).duplicate(true)
 	for a in abilities: ab_cd.append(randf() * 1.5)
 	_ready_actor()
+	if team == "enemy": collision_mask |= 32   # v0.9: Hob's barricades (layer 32) stop enemies only
 	add_to_group("enemies" if team == "enemy" else "allies")
 	rig = Models.build(def.get("model", {}))
 	add_child(rig)
@@ -248,7 +249,7 @@ func wake(by: Actor = null) -> void:
 			e.aware = true
 
 func _modify_incoming(total: float, hit: Dictionary) -> float:
-	if hit.get("src") is Player or (hit.get("src") is Enemy and hit.src.team == "player"):
+	if hit.get("src") is Player or hit.get("src") is Companion or (hit.get("src") is Enemy and hit.src.team == "player"):
 		if not aware: wake(hit.src)
 		if siege != null and hit.get("src") is Player: siege_aggro = 4.0
 	var ty = "phys"

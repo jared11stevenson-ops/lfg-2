@@ -1,0 +1,2601 @@
+{
+ "version": 1,
+ "lore": {
+  "kin_lore_blacksmith_1": {
+   "title": "The Shed Antler",
+   "text": "Chalked on the forge wall in Osric's square capitals: ANTLER. NOT BONE. NOT HORN. HARDER THAN WHAT'S UNDER IT. Beneath, smaller: it was warm when we found it and cold by the time we got home. Like it had been somewhere."
+  },
+  "kin_lore_blacksmith_2": {
+   "title": "Black Water",
+   "text": "A bucket by the quench trough, lid nailed down. Osric's note on the lid: Don't drink. Don't look in it long. The miller says the wheel turned backward the day I came. I believe him. I have stopped asking which day that was."
+  },
+  "kin_lore_blacksmith_3": {
+   "title": "Quenched",
+   "text": "Osric, in the forge ledger, the only entry that isn't a price: Finished the blade at the Cold Spring. Steam came off it in the shape of a man. It went into the trees. I've never made anything that left before."
+  },
+  "kin_lore_physician_1": {
+   "title": "Index Card, B",
+   "text": "BRANDT, I. Physician. Admitted: (blank). Cause: (blank). Date of death: the ink is still wet. On the back, in the same careful hand as every other card in the crypt: Not yet. File later."
+  },
+  "kin_lore_physician_2": {
+   "title": "Plot Forty-One",
+   "text": "From the gravedigger's book, in Tamsin Grue's round letters: Forty-one. Dug spring. Not filled. Master says leave it. Master says some graves are patient. Next to it someone has written, in a doctor's scrawl: So am I."
+  },
+  "kin_lore_physician_3": {
+   "title": "The Unfilled Grave",
+   "text": "Ilse's infirmary notes, under the day's tonics: Stood at the grave with a friend. Did not lie down in it. Walked away. Pulse normal. Hands steady. I have filed the card under living, where it belongs."
+  },
+  "kin_lore_carpenter_1": {
+   "title": "The Marked Plank",
+   "text": "A plank leaning in the workshop corner, older than the lodge. Hob's H is cut into the end grain, grey with years. Pinned to it: I cut this. I didn't cut this yet. Both are true. I'm going to stop sanding the corner off and leave it be."
+  },
+  "kin_lore_carpenter_2": {
+   "title": "Forty-One Short",
+   "text": "Ezra Pell's count, copied by Hob onto the workshop door: Forty-one trees short, every morning. Not cut. Not fallen. Moved. Under it, in carpenter's pencil: Forty-one boards in the lodge. I counted twice too."
+  },
+  "kin_lore_carpenter_3": {
+   "title": "Thank You",
+   "text": "Scratched into the workshop lintel: I stood among the stumps and said thank you. The wind went through them like a breath let out. I made a door from the last of the wood. It opens wherever it's needed. It never opens onto a lumber yard."
+  },
+  "kin_lore_occultist_1": {
+   "title": "What Remembers Badly",
+   "text": "From Evander's book of names, a page with one word written forty times down the margin, each a little smaller: TALLY. Above it: they said it as they ended. Not a curse. A name. Something counts us and calls the counting by a name."
+  },
+  "kin_lore_occultist_2": {
+   "title": "The Bell's Name",
+   "text": "On a scrap tucked behind the ritual circle's salt jar: Silas named her. Tally. She rings one more than he pulls. Every bell is baptised. Every baptism is a door. I know which side this one opens on."
+  },
+  "kin_lore_occultist_3": {
+   "title": "The Root of the Circle",
+   "text": "Evander, on the inside cover of her book, ink still glossy: I said a word into the root and it stopped counting for one breath. One. It was the longest silence I have ever heard. I will spend the rest of my life trying to buy another."
+  },
+  "kin_lore_researcher_1": {
+   "title": "Log Zero",
+   "text": "SITE NINE — LOG 0. In Pryce's hand, dated nineteen years before his arrival: Subject arrives from the north road. Subject asks if the logs predate the site. I tell them yes. I tell them the handwriting is mine. I tell them not to be alarmed. They are alarmed."
+  },
+  "kin_lore_researcher_2": {
+   "title": "A Lesson in Letters",
+   "text": "A child's copybook in the lab, found among Miss Vail's old papers: rows of careful g's with the same looping tail. Name on the cover: A. PRYCE, AGE 8. Pryce's note clipped to it: I have no memory of this. I have every memory of the tail on that g."
+  },
+  "kin_lore_researcher_3": {
+   "title": "Close Observation",
+   "text": "Pryce's field notes, last page: Six anomalies. Each turned its head to me before it ended. Not to my companion. To me. Recognition is a measurable phenomenon. I wish it were not. Conclusion: I have been here before. Recommend I stop recommending things."
+  },
+  "kin_lore_cook_1": {
+   "title": "The First Ladle",
+   "text": "Hung over the kitchen fire on a nail of its own: a wooden ladle worn hollow at the lip. Ambrose's note under it: Dug it up. Still sticky. Somebody kept stirring while I was gone. I'd like to thank them. I'd like to know what was in the pot."
+  },
+  "kin_lore_cook_2": {
+   "title": "An Extra Place",
+   "text": "Mercy Ashdown's table, as Ambrose wrote it on the back of a recipe: six bowls, one woman, every night. Empty by morning. She thanked me for the stew. I have never sent her stew. The pot never runs out. I think I know where it goes now."
+  },
+  "kin_lore_cook_3": {
+   "title": "The Long Table",
+   "text": "On the kitchen slate, under the day's menu: Set the long table out on the road. Bread at every place. Nobody came that I could see. Every crust was gone by the time we packed up. Grace was said, and answered."
+  },
+  "kin_lore_scout_1": {
+   "title": "Three Lines and a Hook",
+   "text": "Chalked on the inside of the watchtower door, copied stroke for stroke: three lines and a hook. Wren's note: Corin's mark. This way home. Fresh on the barrow road. Four years gone and the chalk was still wet."
+  },
+  "kin_lore_scout_2": {
+   "title": "Who He Passed",
+   "text": "Amos Kettering, as Wren wrote him down: a man with chalk on his hands, marking stones. Asked if the town was still here. Laughed. Walked the other way. Wren, underneath: The other way is the only way none of us have tried."
+  },
+  "kin_lore_scout_3": {
+   "title": "Where He Stopped",
+   "text": "Carved on the watchtower rail with a knife that has a chalk-white grip: a circle. I stopped here. Wren's last line on the subject: He left me his knife. He meant me to keep walking. I'll walk. I'll look at every stone."
+  }
+ },
+ "doc": "v0.9 Kindred. Companion kits (ids = survivor ids), bond ranks, banter, refuge fire scenes and personal quests. Fx/sound/prop ids under 'contract' are implemented by kinart; companion code guards every call.",
+ "bond": {
+  "thresholds": [
+   0,
+   100,
+   260,
+   500,
+   850
+  ],
+  "xp": {
+   "road": 30,
+   "extract": 20,
+   "kill": 1,
+   "kill_cap": 40,
+   "elite": 3,
+   "boss": 25,
+   "revive": 10,
+   "quest": 60
+  },
+  "power_per_rank": 0.1,
+  "cd_per_rank": 0.05
+ },
+ "rules": {
+  "min_building": 1,
+  "revive_time": 3.0,
+  "revive_range": 2.2,
+  "bleed_out": 60.0,
+  "shaken_roads": 1,
+  "banter_gap": 22.0,
+  "streak": 8,
+  "streak_window": 6.0
+ },
+ "companions": {
+  "blacksmith": {
+   "dmg_k": 1.0,
+   "role": "bruiser",
+   "role_name": "Bruiser",
+   "title": "Iron on the road",
+   "blurb": "Holds the line beside you. Draws the dead off your back and makes your next blows count.",
+   "hp": 1.35,
+   "armor": 1.6,
+   "speed": 4.6,
+   "follow": [
+    2.0,
+    3.2
+   ],
+   "dmg_type": "phys",
+   "attack": {
+    "kind": "melee",
+    "range": 2.3,
+    "rate": 1.35,
+    "mult": 1.0,
+    "anim": "swing",
+    "sfx": "kin_hammer"
+   },
+   "abilities": [
+    {
+     "id": "hammer",
+     "name": "Hammerfall",
+     "desc": "An overhead swing that cracks the ground in front of him and staggers what stands there.",
+     "kind": "cleave",
+     "cd": 6.0,
+     "radius": 2.8,
+     "arc": 140,
+     "mult": 2.2,
+     "stun": 0.6,
+     "fx": "kin_hammer_crack",
+     "sfx": "kin_hammer"
+    },
+    {
+     "id": "shield_wall",
+     "name": "Shield Wall",
+     "desc": "Plants his shield and bellows. Nearby foes turn on him for a few seconds; he takes half damage meanwhile.",
+     "kind": "taunt",
+     "cd": 16.0,
+     "radius": 7.0,
+     "dur": 5.0,
+     "dr": 0.5,
+     "fx": "kin_shield_wall",
+     "sfx": "kin_shieldwall"
+    },
+    {
+     "id": "temper",
+     "name": "Temper",
+     "desc": "Strikes your weapon with his hammer as you pass. Your next 3 hits are critical.",
+     "kind": "temper",
+     "cd": 22.0,
+     "hits": 3,
+     "dur": 10.0,
+     "fx": "kin_temper",
+     "sfx": "kin_temper"
+    }
+   ],
+   "passive": {
+    "id": "mend_armour",
+    "name": "Field Repairs",
+    "desc": "Keeps your straps tight and your plates hammered flat: you take 6% less damage (+1% per bond rank).",
+    "dr": 6.0,
+    "dr_rank": 1.0
+   },
+   "ultimate": {
+    "id": "anvil",
+    "name": "The Anvil Falls",
+    "desc": "Rank 5. A two-handed blow that flattens everything around him and stuns it.",
+    "kind": "slam",
+    "cd": 40.0,
+    "radius": 4.5,
+    "mult": 4.5,
+    "stun": 1.4,
+    "fx": "kin_hammer_crack",
+    "sfx": "kin_hammer"
+   },
+   "perks": {
+    "2": "Hammerfall staggers longer",
+    "3": "Personal quest: The Antler Blade",
+    "4": "Shield Wall lasts 7 seconds",
+    "5": "The Anvil Falls, and a new apron at the forge"
+   },
+   "perk_mods": [
+    {
+     "rank": 2,
+     "ability": "hammer",
+     "key": "stun",
+     "mul": 1.5
+    },
+    {
+     "rank": 4,
+     "ability": "shield_wall",
+     "key": "dur",
+     "mul": 1.4
+    }
+   ],
+   "cosmetic": "A leather apron studded with nails he pulled out of the woods."
+  },
+  "physician": {
+   "dmg_k": 1.6,
+   "role": "healer",
+   "role_name": "Healer",
+   "title": "Keeps you breathing",
+   "blurb": "Throws bandages when you bleed, salts when you falter, and once per road refuses to let you die.",
+   "hp": 0.95,
+   "armor": 0.8,
+   "speed": 4.8,
+   "follow": [
+    3.0,
+    4.2
+   ],
+   "dmg_type": "phys",
+   "attack": {
+    "kind": "ranged",
+    "range": 9.0,
+    "rate": 1.8,
+    "mult": 0.45,
+    "anim": "shoot",
+    "sfx": "kin_scalpel",
+    "proj_color": "#d8e0e8"
+   },
+   "abilities": [
+    {
+     "id": "bandage",
+     "name": "Bandage Throw",
+     "desc": "A rolled bandage, thrown true. Heals 24% of your life over 5 seconds.",
+     "kind": "heal_hot",
+     "cd": 9.0,
+     "heal": 0.24,
+     "dur": 5.0,
+     "below": 0.6,
+     "fx": "kin_bandage",
+     "sfx": "kin_bandage"
+    },
+    {
+     "id": "salts",
+     "name": "Smelling Salts",
+     "desc": "Cleanses bleeding, burning, poison, chill, binding and terror, and quickens you for 4 seconds.",
+     "kind": "cleanse",
+     "cd": 18.0,
+     "dur": 4.0,
+     "move": 25.0,
+     "aspd": 15.0,
+     "fx": "kin_salts",
+     "sfx": "kin_salts"
+    },
+    {
+     "id": "triage",
+     "name": "Triage",
+     "desc": "Chalks a circle on the ground. Anyone of yours inside it mends 4% of their life every second.",
+     "kind": "heal_zone",
+     "cd": 24.0,
+     "radius": 3.6,
+     "dur": 6.0,
+     "heal": 0.04,
+     "below": 0.45,
+     "fx": "kin_triage",
+     "sfx": "kin_triage"
+    }
+   ],
+   "passive": {
+    "id": "second_breath",
+    "name": "Not on My Table",
+    "desc": "Once per road, when a blow would kill you, she pulls you back with 30% life.",
+    "revive": 0.3
+   },
+   "ultimate": {
+    "id": "sutures",
+    "name": "Sutures",
+    "desc": "Rank 5. When you are close to death she closes the wound at once: half your life back and 30% less damage taken for 5 seconds.",
+    "kind": "big_heal",
+    "cd": 60.0,
+    "heal": 0.5,
+    "dr": 0.3,
+    "dur": 5.0,
+    "below": 0.25,
+    "fx": "kin_bandage",
+    "sfx": "kin_bandage"
+   },
+   "perks": {
+    "2": "Bandages heal 25% more",
+    "3": "Personal quest: The Card With My Name",
+    "4": "Triage circle is wider",
+    "5": "Sutures, and her own lamp in the infirmary window"
+   },
+   "perk_mods": [
+    {
+     "rank": 2,
+     "ability": "bandage",
+     "key": "heal",
+     "mul": 1.25
+    },
+    {
+     "rank": 4,
+     "ability": "triage",
+     "key": "radius",
+     "mul": 1.3
+    }
+   ],
+   "cosmetic": "A brass lamp in the infirmary window that she keeps lit for whoever is still out."
+  },
+  "carpenter": {
+   "dmg_k": 1.4,
+   "role": "builder",
+   "role_name": "Builder",
+   "title": "Raises walls in the woods",
+   "blurb": "Drops a barricade between you and the worst of it, sets spike traps on their path and builds a lookout that pushes your light further.",
+   "hp": 1.15,
+   "armor": 1.2,
+   "speed": 4.6,
+   "follow": [
+    2.6,
+    3.8
+   ],
+   "dmg_type": "phys",
+   "attack": {
+    "kind": "melee",
+    "range": 2.1,
+    "rate": 1.4,
+    "mult": 0.8,
+    "anim": "swing",
+    "sfx": "kin_mallet"
+   },
+   "abilities": [
+    {
+     "id": "barricade",
+     "name": "Barricade",
+     "desc": "Throws down a stake wall across the path of whatever is coming. It stands for 9 seconds.",
+     "kind": "wall",
+     "cd": 18.0,
+     "width": 4.4,
+     "dur": 9.0,
+     "fx": "kin_barricade",
+     "sfx": "kin_barricade",
+     "prop": "kin_barricade"
+    },
+    {
+     "id": "spike_trap",
+     "name": "Spike Trap",
+     "desc": "A board of nails under the leaves. Bursts three times, bleeding and pinning what steps on it.",
+     "kind": "trap",
+     "cd": 12.0,
+     "radius": 2.2,
+     "mult": 2.0,
+     "bind": 1.0,
+     "triggers": 3,
+     "fx": "kin_spike_trap",
+     "sfx": "kin_trap",
+     "prop": "kin_spike_trap"
+    },
+    {
+     "id": "lookout",
+     "name": "Lookout Post",
+     "desc": "Knocks together a post with a lamp on it. Near it your light reaches 40% further and you move a little faster. Stands for 25 seconds.",
+     "kind": "post",
+     "cd": 30.0,
+     "radius": 9.0,
+     "dur": 25.0,
+     "light": 10.0,
+     "move": 8.0,
+     "fx": "kin_lookout",
+     "sfx": "kin_lookout",
+     "prop": "kin_lookout"
+    }
+   ],
+   "passive": {
+    "id": "salvage",
+    "name": "Salvager",
+    "desc": "Finds one more chest on every road you walk together.",
+    "chests": 1
+   },
+   "ultimate": {
+    "id": "palisade",
+    "name": "Palisade",
+    "desc": "Rank 5. Hammers a ring of stakes into the ground around you: everything close is thrown back and pinned for 2 seconds.",
+    "kind": "ring",
+    "cd": 45.0,
+    "radius": 5.0,
+    "mult": 1.5,
+    "bind": 2.0,
+    "fx": "kin_barricade",
+    "sfx": "kin_barricade"
+   },
+   "perks": {
+    "2": "Spike traps trigger four times",
+    "3": "Personal quest: The Lumber Yard",
+    "4": "Barricades stand 3 seconds longer",
+    "5": "Palisade, and a carved sign over the workshop door"
+   },
+   "perk_mods": [
+    {
+     "rank": 2,
+     "ability": "spike_trap",
+     "key": "triggers",
+     "add": 1
+    },
+    {
+     "rank": 4,
+     "ability": "barricade",
+     "key": "dur",
+     "add": 3.0
+    }
+   ],
+   "cosmetic": "A carved sign over the workshop door. It reads OPEN on both sides."
+  },
+  "occultist": {
+   "dmg_k": 2.1,
+   "role": "curser",
+   "role_name": "Curser",
+   "title": "Speaks to the dark",
+   "blurb": "Brands the strong with a hex so everything hits them harder, slows the dead in salt and sends elites running.",
+   "hp": 0.95,
+   "armor": 0.8,
+   "speed": 4.7,
+   "follow": [
+    3.0,
+    4.2
+   ],
+   "dmg_type": "void",
+   "attack": {
+    "kind": "ranged",
+    "range": 10.0,
+    "rate": 1.6,
+    "mult": 0.55,
+    "anim": "cast",
+    "sfx": "kin_salt",
+    "proj_color": "#b080e0"
+   },
+   "abilities": [
+    {
+     "id": "hex",
+     "name": "Hex",
+     "desc": "Brands the strongest foe nearby. It takes 25% more damage from everyone for 8 seconds.",
+     "kind": "hex",
+     "cd": 10.0,
+     "dur": 8.0,
+     "range": 14.0,
+     "fx": "kin_hex",
+     "sfx": "kin_hex"
+    },
+    {
+     "id": "salt_circle",
+     "name": "Salt Circle",
+     "desc": "Pours a ring of salt. Everything inside is slowed; the dead are slowed and scalded.",
+     "kind": "salt",
+     "cd": 18.0,
+     "radius": 4.2,
+     "dur": 7.0,
+     "mult": 0.35,
+     "fx": "kin_salt_circle",
+     "sfx": "kin_salt"
+    },
+    {
+     "id": "whisper",
+     "name": "Whispered Name",
+     "desc": "Says an elite's true name. It flees in terror for 3 seconds (a boss only flinches).",
+     "kind": "fear",
+     "cd": 20.0,
+     "dur": 3.0,
+     "range": 12.0,
+     "fx": "kin_whisper",
+     "sfx": "kin_whisper"
+    }
+   ],
+   "passive": {
+    "id": "hush",
+    "name": "Hush",
+    "desc": "Dread rises 25% slower on the road while she walks with you.",
+    "dread": 0.25
+   },
+   "ultimate": {
+    "id": "unname",
+    "name": "Unnaming",
+    "desc": "Rank 5. Takes an elite's name away. It loses a quarter of its life at once and everything near it is terrified.",
+    "kind": "unname",
+    "cd": 50.0,
+    "pct": 0.25,
+    "radius": 6.0,
+    "fear": 2.0,
+    "fx": "kin_whisper",
+    "sfx": "kin_whisper"
+   },
+   "perks": {
+    "2": "Hex lasts 11 seconds",
+    "3": "Personal quest: What Remembers Badly",
+    "4": "Salt circle is wider",
+    "5": "Unnaming, and a ring of black candles at the circle"
+   },
+   "perk_mods": [
+    {
+     "rank": 2,
+     "ability": "hex",
+     "key": "dur",
+     "add": 3.0
+    },
+    {
+     "rank": 4,
+     "ability": "salt_circle",
+     "key": "radius",
+     "mul": 1.25
+    }
+   ],
+   "cosmetic": "A ring of black candles around the ritual circle that light themselves at dusk."
+  },
+  "researcher": {
+   "dmg_k": 3.0,
+   "role": "anomaly",
+   "role_name": "Anomaly specialist",
+   "title": "Measures what shouldn't be",
+   "blurb": "Stuns anomalies with a tuning fork, reveals the road from his field notes and bottles small horrors for parts.",
+   "hp": 0.9,
+   "armor": 0.8,
+   "speed": 4.7,
+   "follow": [
+    3.0,
+    4.4
+   ],
+   "dmg_type": "light",
+   "attack": {
+    "kind": "ranged",
+    "range": 10.0,
+    "rate": 1.7,
+    "mult": 0.5,
+    "anim": "shoot",
+    "sfx": "kin_lamp",
+    "proj_color": "#a0e0f0"
+   },
+   "abilities": [
+    {
+     "id": "tuning_fork",
+     "name": "Tuning Fork",
+     "desc": "Strikes a fork tuned to a wrong note. Anomalies nearby are stunned for 3 seconds, everything else for a moment.",
+     "kind": "stun_ring",
+     "cd": 12.0,
+     "radius": 5.5,
+     "mult": 0.6,
+     "stun": 0.8,
+     "stun_anom": 3.0,
+     "fx": "kin_tuning_ring",
+     "sfx": "kin_tuning"
+    },
+    {
+     "id": "field_notes",
+     "name": "Field Notes",
+     "desc": "Reads the road from his notes. The whole map is revealed; later readings mark the nearest cache and cage.",
+     "kind": "reveal",
+     "cd": 90.0,
+     "fx": "kin_field_notes",
+     "sfx": "kin_notes"
+    },
+    {
+     "id": "jar",
+     "name": "Containment Jar",
+     "desc": "Bottles a weakened small anomaly (or any small creature at a quarter of its life) and keeps it as residue.",
+     "kind": "capture",
+     "cd": 25.0,
+     "range": 7.0,
+     "below": 0.4,
+     "mats": 2,
+     "fx": "kin_jar",
+     "sfx": "kin_jar",
+     "prop": "kin_jar"
+    }
+   ],
+   "passive": {
+    "id": "samples",
+    "name": "Sampling",
+    "desc": "Residue and ichor drop half again as often on roads you walk together.",
+    "mat": 0.5
+   },
+   "ultimate": {
+    "id": "observation",
+    "name": "Observation",
+    "desc": "Rank 5. Looks at every anomaly in sight at once. They freeze for 4 seconds and are marked.",
+    "kind": "observe",
+    "cd": 60.0,
+    "radius": 15.0,
+    "dur": 4.0,
+    "fx": "kin_tuning_ring",
+    "sfx": "kin_tuning"
+   },
+   "perks": {
+    "2": "Tuning fork rings wider",
+    "3": "Personal quest: In My Own Hand",
+    "4": "Jars hold more residue",
+    "5": "Observation, and a brass orrery in the lab"
+   },
+   "perk_mods": [
+    {
+     "rank": 2,
+     "ability": "tuning_fork",
+     "key": "radius",
+     "mul": 1.25
+    },
+    {
+     "rank": 4,
+     "ability": "jar",
+     "key": "mats",
+     "add": 2
+    }
+   ],
+   "cosmetic": "A brass orrery in the lab with one planet too many."
+  },
+  "cook": {
+   "dmg_k": 1.7,
+   "role": "support",
+   "role_name": "Support",
+   "title": "Nobody walks hungry",
+   "blurb": "Throws pies that heal in a splash, sets down broth that brings your spirit back, and refills a flask whenever a fight is done.",
+   "hp": 1.1,
+   "armor": 1.0,
+   "speed": 4.5,
+   "follow": [
+    2.6,
+    3.8
+   ],
+   "dmg_type": "phys",
+   "attack": {
+    "kind": "melee",
+    "range": 2.1,
+    "rate": 1.5,
+    "mult": 0.75,
+    "anim": "swing",
+    "sfx": "kin_ladle"
+   },
+   "abilities": [
+    {
+     "id": "ladle",
+     "name": "Ladle Smack",
+     "desc": "A ringing blow with the ladle. Stuns the target for a moment.",
+     "kind": "smack",
+     "cd": 6.0,
+     "mult": 1.5,
+     "stun": 0.9,
+     "fx": "",
+     "sfx": "kin_ladle"
+    },
+    {
+     "id": "pie",
+     "name": "Pie",
+     "desc": "A pie, thrown. Where it bursts your people mend 12% of their life and foes are scalded.",
+     "kind": "pie",
+     "cd": 12.0,
+     "radius": 3.0,
+     "heal": 0.12,
+     "mult": 0.8,
+     "below": 0.75,
+     "fx": "kin_pie",
+     "sfx": "kin_pie"
+    },
+    {
+     "id": "broth",
+     "name": "Broth",
+     "desc": "Sets down a steaming pot. Standing near it restores 5% of your spirit every second.",
+     "kind": "broth",
+     "cd": 20.0,
+     "radius": 3.6,
+     "dur": 8.0,
+     "spirit": 0.05,
+     "below": 0.55,
+     "fx": "kin_broth",
+     "sfx": "kin_broth"
+    }
+   ],
+   "passive": {
+    "id": "seconds",
+    "name": "Seconds",
+    "desc": "Whenever a fight is done he tops up one charge of your flasks.",
+    "flask": 1
+   },
+   "ultimate": {
+    "id": "feast",
+    "name": "Feast",
+    "desc": "Rank 5. A whole meal on the road: 30% of your life back and a charge in each flask.",
+    "kind": "feast",
+    "cd": 75.0,
+    "heal": 0.3,
+    "below": 0.4,
+    "fx": "kin_pie",
+    "sfx": "kin_pie"
+   },
+   "perks": {
+    "2": "Pies splash wider",
+    "3": "Personal quest: The Bottomless Pot",
+    "4": "Broth restores more spirit",
+    "5": "Feast, and an extra place set at the kitchen table"
+   },
+   "perk_mods": [
+    {
+     "rank": 2,
+     "ability": "pie",
+     "key": "radius",
+     "mul": 1.3
+    },
+    {
+     "rank": 4,
+     "ability": "broth",
+     "key": "spirit",
+     "mul": 1.4
+    }
+   ],
+   "cosmetic": "An extra place set at the long table, with a bowl that is always warm."
+  },
+  "scout": {
+   "dmg_k": 1.15,
+   "role": "ranged",
+   "role_name": "Ranged",
+   "title": "Reads the road",
+   "blurb": "Keeps her distance and looses arrows: volleys into packs, snares on the fast ones, and a mark on the elite or boss that makes you hit it harder.",
+   "hp": 0.95,
+   "armor": 0.9,
+   "speed": 5.2,
+   "follow": [
+    3.4,
+    5.0
+   ],
+   "dmg_type": "phys",
+   "attack": {
+    "kind": "ranged",
+    "range": 14.0,
+    "rate": 1.15,
+    "mult": 0.8,
+    "anim": "shoot",
+    "sfx": "kin_bow",
+    "proj_color": "#e8d8b0"
+   },
+   "abilities": [
+    {
+     "id": "volley",
+     "name": "Volley",
+     "desc": "Five arrows into the thick of a pack.",
+     "kind": "volley",
+     "cd": 9.0,
+     "radius": 3.0,
+     "count": 5,
+     "mult": 0.7,
+     "range": 15.0,
+     "fx": "kin_volley",
+     "sfx": "kin_volley"
+    },
+    {
+     "id": "snare",
+     "name": "Snare",
+     "desc": "A wire snare thrown at the feet of whatever is closest to you. Pins it for 2.5 seconds.",
+     "kind": "snare",
+     "cd": 11.0,
+     "dur": 2.5,
+     "mult": 0.5,
+     "range": 14.0,
+     "fx": "kin_snare",
+     "sfx": "kin_snare"
+    },
+    {
+     "id": "mark",
+     "name": "Hunter's Mark",
+     "desc": "Marks an elite or boss. You deal 25% more to it for 12 seconds.",
+     "kind": "mark",
+     "cd": 18.0,
+     "dur": 12.0,
+     "range": 18.0,
+     "fx": "kin_mark",
+     "sfx": "kin_mark"
+    }
+   ],
+   "passive": {
+    "id": "pathfinder",
+    "name": "Pathfinder",
+    "desc": "The exit stone and any cages on the road show on your map from the start."
+   },
+   "ultimate": {
+    "id": "arrow_rain",
+    "name": "Arrow Rain",
+    "desc": "Rank 5. Empties her quiver into the sky over a pack. Arrows fall there for 4 seconds.",
+    "kind": "rain",
+    "cd": 45.0,
+    "radius": 5.0,
+    "dur": 4.0,
+    "mult": 0.55,
+    "fx": "kin_volley",
+    "sfx": "kin_volley"
+   },
+   "perks": {
+    "2": "Snares hold a second longer",
+    "3": "Personal quest: Trail Markers",
+    "4": "Volleys loose seven arrows",
+    "5": "Arrow Rain, and a pennant on the watchtower"
+   },
+   "perk_mods": [
+    {
+     "rank": 2,
+     "ability": "snare",
+     "key": "dur",
+     "add": 1.0
+    },
+    {
+     "rank": 4,
+     "ability": "volley",
+     "key": "count",
+     "add": 2
+    }
+   ],
+   "cosmetic": "A green pennant on top of the watchtower that always points the way home."
+  },
+  "quartermaster": {
+   "dmg_k": 1.0,
+   "role": "logistics",
+   "role_name": "Logistics",
+   "title": "Carries what you can't",
+   "blurb": "Won't fight. Carries six extra bag slots, keeps two of your finds as safe as the lockbox, and haggles silver out of everything.",
+   "hp": 1.0,
+   "armor": 1.0,
+   "speed": 4.9,
+   "follow": [
+    3.2,
+    4.6
+   ],
+   "dmg_type": "phys",
+   "attack": {
+    "kind": "none"
+   },
+   "abilities": [
+    {
+     "id": "pack",
+     "name": "Pack Mule",
+     "desc": "Six more bag slots on the road (eight from rank 3, ten at rank 5).",
+     "kind": "passive",
+     "slots": 6
+    },
+    {
+     "id": "strongbox",
+     "name": "Strongbox",
+     "desc": "Two more of your road finds are secured, as if in the lockbox (three from rank 4).",
+     "kind": "passive",
+     "secure": 2
+    },
+    {
+     "id": "ledger",
+     "name": "Ledger",
+     "desc": "Counts the take. 20% more silver when you come home (30% from rank 2).",
+     "kind": "passive",
+     "silver": 0.2
+    }
+   ],
+   "passive": {
+    "id": "duck",
+    "name": "Keeps Her Head Down",
+    "desc": "Stays out of fights and out of reach. Enemies rarely bother with her."
+   },
+   "ultimate": {
+    "id": "under_counter",
+    "name": "Under the Counter",
+    "desc": "Rank 5. Once per road, when you drop below 20% life, she produces the shotgun. Everything in front of her is thrown back.",
+    "kind": "shotgun",
+    "cd": 9999.0,
+    "below": 0.2,
+    "range": 7.0,
+    "arc": 70,
+    "mult": 5.0,
+    "fx": "",
+    "sfx": "kin_shotgun"
+   },
+   "perks": {
+    "2": "Ledger: 30% more silver",
+    "3": "Pack Mule: eight slots",
+    "4": "Strongbox: three items",
+    "5": "Under the Counter, ten slots, and a new ledger on the lodge counter"
+   },
+   "perk_mods": [
+    {
+     "rank": 2,
+     "ability": "ledger",
+     "key": "silver",
+     "add": 0.1
+    },
+    {
+     "rank": 3,
+     "ability": "pack",
+     "key": "slots",
+     "add": 2
+    },
+    {
+     "rank": 4,
+     "ability": "strongbox",
+     "key": "secure",
+     "add": 1
+    },
+    {
+     "rank": 5,
+     "ability": "pack",
+     "key": "slots",
+     "add": 2
+    }
+   ],
+   "cosmetic": "A fresh ledger on the lodge counter. Your name is already on the first page."
+  }
+ },
+ "banter": {
+  "blacksmith": {
+   "start": [
+    "Keep your edge up. I'll keep mine.",
+    "Road's a road. Walk it.",
+    "2:Stay in front of me. Not too far.",
+    "4:I brought a spare strap. You'll need it by noon.",
+    "5:Same as always. You swing, I hold."
+   ],
+   "low": [
+    "You're bleeding through the plate. Back to me.",
+    "Don't you dare. I just fixed that.",
+    "3:Behind me. Now."
+   ],
+   "boss": [
+    "Big one. Good. More to hit.",
+    "That's not iron. Doesn't matter. Everything breaks.",
+    "4:I'll hold its eyes. You find the seam."
+   ],
+   "streak": [
+    "That's the tune.",
+    "Clean work.",
+    "3:Like hammering a horseshoe. Again."
+   ],
+   "extract": [
+    "Home. The forge'll be cold. I'll fix that.",
+    "Good road. Mostly.",
+    "5:Bring me back out tomorrow."
+   ],
+   "downed": [
+    "Knee's gone... get the... thing...",
+    "Just a scratch. A deep one."
+   ],
+   "revived": [
+    "Owe you an edge for that.",
+    "Up. I'm up."
+   ]
+  },
+  "physician": {
+   "start": [
+    "Try not to need me.",
+    "I counted your fingers. Ten. Let's keep it that way.",
+    "2:I packed more gauze than usual. Don't take that as permission.",
+    "4:Pulse is steady. Mine, I mean. Yours is your business.",
+    "5:Lead. I'll be three steps behind with a needle."
+   ],
+   "low": [
+    "Stop. Breathe. Drink.",
+    "That one went deep. Hold still.",
+    "3:You're grey. I don't like grey."
+   ],
+   "boss": [
+    "Whatever that is, it has organs. Aim for them.",
+    "I'll keep you standing. You keep it falling.",
+    "4:I've seen what's left after one of these. Not you. Not today."
+   ],
+   "streak": [
+    "Efficient.",
+    "You're making work for someone. Not me.",
+    "3:Neat. I could almost suture that."
+   ],
+   "extract": [
+    "Home. Wash your hands before you eat.",
+    "No new names on the cards today.",
+    "5:You came back whole. Write that down somewhere."
+   ],
+   "downed": [
+    "I'm... fine. Don't look at it.",
+    "Pressure... on the... there."
+   ],
+   "revived": [
+    "Thank you. I'll pretend I did that myself.",
+    "Hm. Good hands."
+   ],
+   "save": [
+    "Not on my table.",
+    "No. Not yet. Breathe."
+   ]
+  },
+  "carpenter": {
+   "start": [
+    "Mind the stakes. I'll put some up.",
+    "Good timber out here. Shame what grows on it.",
+    "2:I'll build us a wall. You stay on the right side of it.",
+    "4:Brought nails. Brought more nails.",
+    "5:Point me at a door. I'll make sure it shuts."
+   ],
+   "low": [
+    "Get behind the wall, you fool.",
+    "You're falling apart faster than my first chair.",
+    "3:Back up. I've got something for this."
+   ],
+   "boss": [
+    "That one'll go through a wall. Let's see how many.",
+    "Ugly. Load-bearing, though.",
+    "4:I'll pin its feet. You do the rest."
+   ],
+   "streak": [
+    "Plumb and level.",
+    "Measure twice. Hit once.",
+    "3:Now that's joinery."
+   ],
+   "extract": [
+    "Home. That door better still be where I hung it.",
+    "Done. My back's done too.",
+    "5:Same time tomorrow. I'll bring the good saw."
+   ],
+   "downed": [
+    "Not the hands... anything but...",
+    "I'll just... lie here... level."
+   ],
+   "revived": [
+    "Good lift. Ever think of carpentry?",
+    "Back on my feet. Mostly."
+   ]
+  },
+  "occultist": {
+   "start": [
+    "Say nothing to the trees.",
+    "It knows we're coming. It always does.",
+    "2:I salted your boots. Don't ask.",
+    "4:Walk soft. Some of what we pass is only sleeping.",
+    "5:I'll name what needs naming. You end the rest."
+   ],
+   "low": [
+    "Your light is thinning. Pull back.",
+    "It's tasting you. Don't let it.",
+    "3:Hold. I'm drawing the line here."
+   ],
+   "boss": [
+    "That one has a name. I can hear it.",
+    "Do not look at its hands.",
+    "4:It remembers being something else. I'll remind it."
+   ],
+   "streak": [
+    "They go quiet when you do that.",
+    "Salt and steel.",
+    "3:The ledger grows shorter."
+   ],
+   "extract": [
+    "Home. Burn your boots.",
+    "We were counted. We weren't kept.",
+    "5:Again tomorrow. It will be expecting us."
+   ],
+   "downed": [
+    "It... has my name...",
+    "Leave me. No. Don't."
+   ],
+   "revived": [
+    "You pulled me back from somewhere. Don't ask where.",
+    "Thank you. Speak of it to no one."
+   ]
+  },
+  "researcher": {
+   "start": [
+    "Fascinating. Terrifying. Mostly fascinating.",
+    "I'll take notes. You take the hits.",
+    "2:Readings are off. That's the baseline here.",
+    "4:I've written down what happens next. I'd rather not check.",
+    "5:After you. Data shows it's safer."
+   ],
+   "low": [
+    "Your vitals are, technically speaking, bad.",
+    "Fall back. I need you for the control group.",
+    "3:That's a statistically significant amount of blood."
+   ],
+   "boss": [
+    "Remarkable. Don't let it touch you.",
+    "Its geometry is wrong. Hit the parts that are right.",
+    "4:I've seen this before. In my notes. Before."
+   ],
+   "streak": [
+    "Repeatable result.",
+    "Note it down. Seven. Eight.",
+    "3:Your efficiency curve is improving."
+   ],
+   "extract": [
+    "Home. I need a candle and four hours.",
+    "We came back. Every time we do, it's a data point.",
+    "5:Tomorrow, then. I've drafted the questions."
+   ],
+   "downed": [
+    "Interesting... angle...",
+    "Note... my... position..."
+   ],
+   "revived": [
+    "Peer-reviewed. Thank you.",
+    "My hypothesis about dying has been postponed."
+   ]
+  },
+  "cook": {
+   "start": [
+    "Did you eat? You didn't eat.",
+    "Bread in the pack. Don't tell the others.",
+    "2:Walk. I'll keep up. Slowly.",
+    "4:I made extra. There's always one more.",
+    "5:Lead on. Supper's waiting when we're back."
+   ],
+   "low": [
+    "Here. Eat. Eat.",
+    "You look like Lent. Come here.",
+    "3:Pie. Now. Don't argue."
+   ],
+   "boss": [
+    "Big appetite on that one.",
+    "Lord, bless this ladle.",
+    "4:Feed it steel. Plenty of it."
+   ],
+   "streak": [
+    "Grace before meat.",
+    "One more course.",
+    "3:They're queuing up for it."
+   ],
+   "extract": [
+    "Home. I'll put the pot on.",
+    "Supper. Then sleep. Then supper.",
+    "5:Every road ends at the table. That's the only rule I trust."
+   ],
+   "downed": [
+    "Just... resting my eyes...",
+    "Tell them... the salt's... on the left..."
+   ],
+   "revived": [
+    "Bless you. Twice.",
+    "Up. The pot won't stir itself."
+   ]
+  },
+  "scout": {
+   "start": [
+    "I'll take the high ground. There isn't any. I'll find some.",
+    "Watch the tree line. Then watch it again.",
+    "2:This road bends wrong. Stay close.",
+    "4:I've walked this one. It's different now. They all are.",
+    "5:You lead. I'll make sure nothing does."
+   ],
+   "low": [
+    "Off the open ground. Now.",
+    "You're slowing. They notice.",
+    "3:Run. I'll cover you."
+   ],
+   "boss": [
+    "There it is. I'll mark it.",
+    "Big tracks. Bigger than these.",
+    "4:I'll put an arrow where you need one."
+   ],
+   "streak": [
+    "Clean shots. Yours too.",
+    "Keep moving.",
+    "3:They don't learn. Good."
+   ],
+   "extract": [
+    "Home. Same door. Always the same door.",
+    "Road's done with us. For now.",
+    "5:I'll scout the next one tonight. You sleep."
+   ],
+   "downed": [
+    "Leg... caught...",
+    "Go on. I'll... catch up..."
+   ],
+   "revived": [
+    "Thanks. Don't make a habit of it.",
+    "Owe you one. I'll pay in arrows."
+   ]
+  },
+  "quartermaster": {
+   "start": [
+    "I'll carry. You fight. Don't argue the split.",
+    "Keep your hands free. I've got the rest.",
+    "2:Ledger's open. Fill it.",
+    "4:I brought the good lockbox. Don't make me use it on your body.",
+    "5:Same arrangement. You find it, I keep it."
+   ],
+   "low": [
+    "Drink something. I'm not carrying you too.",
+    "You're worth more alive. I've done the sums.",
+    "3:Back off. Now. That's not advice."
+   ],
+   "boss": [
+    "That one's worth something. Dead.",
+    "I'll be over here. Counting.",
+    "4:If it drops anything, I want it noted."
+   ],
+   "streak": [
+    "That's coin.",
+    "Another line in the ledger.",
+    "3:Good margins today."
+   ],
+   "extract": [
+    "Home. I'll tally it.",
+    "Every road comes back here. You did too.",
+    "5:Write it down. Another one home."
+   ],
+   "downed": [
+    "Ledger... in my coat... don't lose it...",
+    "Ow. That's coming out of your share."
+   ],
+   "revived": [
+    "Noted. In your favour.",
+    "Fine. I'm fine. Where's my pack?"
+   ],
+   "save": [
+    "Get down.",
+    "Not in my shop."
+   ]
+  }
+ },
+ "fire": [
+  {
+   "about": "blacksmith",
+   "a": "carpenter",
+   "b": "quartermaster",
+   "lines": [
+    [
+     "carpenter",
+     "Osric came back with his knuckles split again."
+    ],
+    [
+     "quartermaster",
+     "He says it's from the hammer. It isn't from the hammer."
+    ],
+    [
+     "carpenter",
+     "He walks in front of them, you know. On purpose."
+    ],
+    [
+     "quartermaster",
+     "Somebody has to. Better him than the ledger."
+    ]
+   ]
+  },
+  {
+   "about": "blacksmith",
+   "a": "cook",
+   "b": "physician",
+   "lines": [
+    [
+     "cook",
+     "He ate two bowls. He never eats two bowls."
+    ],
+    [
+     "physician",
+     "Fighting beside someone does that. Makes you remember you're hungry."
+    ],
+    [
+     "cook",
+     "Then send him out more often."
+    ]
+   ]
+  },
+  {
+   "about": "physician",
+   "a": "occultist",
+   "b": "blacksmith",
+   "lines": [
+    [
+     "occultist",
+     "The doctor washed her hands for an hour after that road."
+    ],
+    [
+     "blacksmith",
+     "She does that."
+    ],
+    [
+     "occultist",
+     "The water stayed red. There was no wound on her."
+    ],
+    [
+     "blacksmith",
+     "...Pass the salt, Sister."
+    ]
+   ]
+  },
+  {
+   "about": "physician",
+   "a": "quartermaster",
+   "b": "scout",
+   "lines": [
+    [
+     "quartermaster",
+     "Brandt pulled our friend back from the dark today. Again."
+    ],
+    [
+     "scout",
+     "She won't say how."
+    ],
+    [
+     "quartermaster",
+     "She won't say a lot of things. I've stopped writing them down."
+    ]
+   ]
+  },
+  {
+   "about": "carpenter",
+   "a": "scout",
+   "b": "researcher",
+   "lines": [
+    [
+     "scout",
+     "Hob built a wall in the middle of the woods today. Out of nothing."
+    ],
+    [
+     "researcher",
+     "Out of nothing is my department."
+    ],
+    [
+     "scout",
+     "Out of trees, then. Trees that weren't there before he needed them."
+    ],
+    [
+     "researcher",
+     "...I'll add it to the list."
+    ]
+   ]
+  },
+  {
+   "about": "carpenter",
+   "a": "cook",
+   "b": "quartermaster",
+   "lines": [
+    [
+     "cook",
+     "Hob's whistling. Did something go right?"
+    ],
+    [
+     "quartermaster",
+     "He says the stakes held."
+    ],
+    [
+     "cook",
+     "Then I'll make him the pie with the lattice. He likes the joinery."
+    ]
+   ]
+  },
+  {
+   "about": "occultist",
+   "a": "physician",
+   "b": "researcher",
+   "lines": [
+    [
+     "physician",
+     "Evander won't sit near the fire tonight."
+    ],
+    [
+     "researcher",
+     "She says something followed her back. Something with a name."
+    ],
+    [
+     "physician",
+     "Did it?"
+    ],
+    [
+     "researcher",
+     "My instruments say no. My instruments have been wrong before."
+    ]
+   ]
+  },
+  {
+   "about": "occultist",
+   "a": "carpenter",
+   "b": "blacksmith",
+   "lines": [
+    [
+     "carpenter",
+     "She salted the doorframe again. I just painted that."
+    ],
+    [
+     "blacksmith",
+     "Leave it. Things stay out."
+    ],
+    [
+     "carpenter",
+     "Things like what?"
+    ],
+    [
+     "blacksmith",
+     "Things that read paint."
+    ]
+   ]
+  },
+  {
+   "about": "researcher",
+   "a": "occultist",
+   "b": "quartermaster",
+   "lines": [
+    [
+     "occultist",
+     "Pryce brought something back in a jar."
+    ],
+    [
+     "quartermaster",
+     "It's on my shelf. Labelled. Do not open."
+    ],
+    [
+     "occultist",
+     "It's labelled in his hand. From before he caught it."
+    ]
+   ]
+  },
+  {
+   "about": "researcher",
+   "a": "scout",
+   "b": "physician",
+   "lines": [
+    [
+     "scout",
+     "He read me the road before we walked it. Every turn."
+    ],
+    [
+     "physician",
+     "Was he right?"
+    ],
+    [
+     "scout",
+     "Every turn. That's what frightens me."
+    ]
+   ]
+  },
+  {
+   "about": "cook",
+   "a": "blacksmith",
+   "b": "occultist",
+   "lines": [
+    [
+     "blacksmith",
+     "Ambrose fed a ghoul today."
+    ],
+    [
+     "occultist",
+     "Fed it?"
+    ],
+    [
+     "blacksmith",
+     "Hit it with the ladle first. Then left bread on its chest."
+    ],
+    [
+     "occultist",
+     "...That's the most holy thing I've heard in a year."
+    ]
+   ]
+  },
+  {
+   "about": "cook",
+   "a": "physician",
+   "b": "carpenter",
+   "lines": [
+    [
+     "physician",
+     "Ambrose came back with flour on his sleeves and blood on his apron."
+    ],
+    [
+     "carpenter",
+     "Whose blood?"
+    ],
+    [
+     "physician",
+     "He said 'nobody's anymore'. Then he made soup."
+    ]
+   ]
+  },
+  {
+   "about": "scout",
+   "a": "researcher",
+   "b": "occultist",
+   "lines": [
+    [
+     "researcher",
+     "Wren marked the trees on the way back. Chalk."
+    ],
+    [
+     "occultist",
+     "For the road?"
+    ],
+    [
+     "researcher",
+     "For someone else. Same marks as the ones on the milestones."
+    ]
+   ]
+  },
+  {
+   "about": "scout",
+   "a": "quartermaster",
+   "b": "cook",
+   "lines": [
+    [
+     "quartermaster",
+     "Wren's up the tower again. Hasn't slept."
+    ],
+    [
+     "cook",
+     "I'll take her a bowl."
+    ],
+    [
+     "quartermaster",
+     "Take two. She'll pretend the second one is for someone."
+    ]
+   ]
+  },
+  {
+   "about": "quartermaster",
+   "a": "blacksmith",
+   "b": "carpenter",
+   "lines": [
+    [
+     "blacksmith",
+     "Marta went out on the road."
+    ],
+    [
+     "carpenter",
+     "Marta? Our Marta? With the ledger?"
+    ],
+    [
+     "blacksmith",
+     "Came back with more silver than any of us. Didn't swing once."
+    ],
+    [
+     "carpenter",
+     "That's the most Marta thing I've ever heard."
+    ]
+   ]
+  },
+  {
+   "about": "quartermaster",
+   "a": "physician",
+   "b": "scout",
+   "lines": [
+    [
+     "physician",
+     "She kept a tally of everything out there. Even the dead."
+    ],
+    [
+     "scout",
+     "Especially the dead. Somebody should."
+    ]
+   ]
+  }
+ ],
+ "quests": [
+  {
+   "id": "kin_blacksmith_1",
+   "npc": "blacksmith",
+   "step": 1,
+   "title": "The Antler Blade",
+   "kind": "fetch",
+   "brief": "Bring back the Antlered One's shed antler from the Drowned Pines",
+   "sub": "In its clearing, with Osric along",
+   "offer": [
+    {
+     "who": "blacksmith",
+     "text": "You've seen the stag. The big one, in the pines."
+    },
+    {
+     "who": "blacksmith",
+     "text": "It sheds. Antler like that's harder than any iron I've worked. I want to make you something out of it."
+    },
+    {
+     "who": "blacksmith",
+     "text": "Take me with you. I want to see where it fell."
+    }
+   ],
+   "done": [
+    {
+     "who": "blacksmith",
+     "text": "Look at the grain on that. Like it grew around something."
+    },
+    {
+     "who": "blacksmith",
+     "text": "It won't take a fire like iron does. I need different water."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "iron": 6
+    },
+    "lore": "kin_lore_blacksmith_1"
+   },
+   "bond": 3,
+   "personal": true,
+   "item": "Shed Antler",
+   "item_desc": "A tine of antler as long as your arm. It is cold and does not warm in the hand.",
+   "room": "boss",
+   "biome": "pines",
+   "with": "blacksmith"
+  },
+  {
+   "id": "kin_blacksmith_2",
+   "npc": "blacksmith",
+   "step": 2,
+   "title": "Black Water",
+   "kind": "talk",
+   "brief": "Ask the miller for water from the black stream",
+   "sub": "Jonas Wick, at the mill",
+   "offer": [
+    {
+     "who": "blacksmith",
+     "text": "Quenching. Most water won't do for this. The miller's stream runs black."
+    },
+    {
+     "who": "blacksmith",
+     "text": "Ask Jonas for a bucket. He won't like it. Ask anyway."
+    }
+   ],
+   "done": [
+    {
+     "who": "blacksmith",
+     "text": "He gave it to you? Just like that?"
+    },
+    {
+     "who": "blacksmith",
+     "text": "...It's warm. Water shouldn't be warm. Right. Last thing."
+    }
+   ],
+   "reward": {
+    "silver": 40,
+    "mats": {
+     "salt": 3
+    },
+    "lore": "kin_lore_blacksmith_2"
+   },
+   "bond": 3,
+   "personal": true,
+   "to": "miller",
+   "talk": [
+    {
+     "who": "miller",
+     "text": "The smith wants the black water. Course he does."
+    },
+    {
+     "who": "miller",
+     "text": "Take it. Don't drink it. And tell him the wheel turned backward the day he came to town."
+    }
+   ]
+  },
+  {
+   "id": "kin_blacksmith_3",
+   "npc": "blacksmith",
+   "step": 3,
+   "title": "Quenched",
+   "kind": "reach",
+   "brief": "Quench the blade at the Cold Spring on a road",
+   "sub": "Near a shrine, with Osric along",
+   "offer": [
+    {
+     "who": "blacksmith",
+     "text": "There's a spring out there colder than it has any right to be. I've seen it once."
+    },
+    {
+     "who": "blacksmith",
+     "text": "We take the blade, the black water, and we finish it there. Together."
+    }
+   ],
+   "done": [
+    {
+     "who": "blacksmith",
+     "text": "There. Feel the weight of it."
+    },
+    {
+     "who": "blacksmith",
+     "text": "It's yours. Don't name it. Things out there listen for names."
+    },
+    {
+     "who": "ledger",
+     "text": "\"Beat your plowshares into swords.\""
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_gideon_sword",
+    "lore": "kin_lore_blacksmith_3"
+   },
+   "bond": 3,
+   "personal": true,
+   "room": "shrine",
+   "mark": "the Cold Spring",
+   "with": "blacksmith"
+  },
+  {
+   "id": "kin_physician_1",
+   "npc": "physician",
+   "step": 1,
+   "title": "The Card With My Name",
+   "kind": "fetch",
+   "brief": "Recover the index card marked B from the Unburied Crypt",
+   "sub": "Among the crypt's records, with Ilse along",
+   "offer": [
+    {
+     "who": "physician",
+     "text": "In the crypt I filed the dead. One card had my name on it."
+    },
+    {
+     "who": "physician",
+     "text": "I left it there. I need to see the date on it again. I need to be sure I read it wrong."
+    },
+    {
+     "who": "physician",
+     "text": "Come with me. Don't let me read it alone."
+    }
+   ],
+   "done": [
+    {
+     "who": "physician",
+     "text": "The date's smudged. Wet ink. As if it's still being written."
+    },
+    {
+     "who": "physician",
+     "text": "There's a plot number. Somebody in town digs graves."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "cloth": 5
+    },
+    "lore": "kin_lore_physician_1"
+   },
+   "bond": 3,
+   "personal": true,
+   "item": "Index Card, B",
+   "item_desc": "A yellowed card in a careful hand: BRANDT, I. The date of death is wet.",
+   "room": "lore",
+   "biome": "crypt",
+   "with": "physician"
+  },
+  {
+   "id": "kin_physician_2",
+   "npc": "physician",
+   "step": 2,
+   "title": "Plot Forty-One",
+   "kind": "talk",
+   "brief": "Ask the gravedigger's apprentice about plot forty-one",
+   "sub": "Tamsin Grue, in the graveyard",
+   "offer": [
+    {
+     "who": "physician",
+     "text": "Plot forty-one. Ask the apprentice whether it's dug."
+    },
+    {
+     "who": "physician",
+     "text": "Don't tell her why."
+    }
+   ],
+   "done": [
+    {
+     "who": "physician",
+     "text": "Dug and empty. Waiting."
+    },
+    {
+     "who": "physician",
+     "text": "Then there's still time to make it wait longer."
+    }
+   ],
+   "reward": {
+    "silver": 40,
+    "mats": {
+     "salt": 3
+    },
+    "lore": "kin_lore_physician_2"
+   },
+   "bond": 3,
+   "personal": true,
+   "to": "apprentice",
+   "talk": [
+    {
+     "who": "apprentice",
+     "text": "Forty-one? Dug that one myself. Last spring. Or next."
+    },
+    {
+     "who": "apprentice",
+     "text": "Nobody in it yet. Master says not to fill a grave before its guest arrives. Says they get offended."
+    }
+   ]
+  },
+  {
+   "id": "kin_physician_3",
+   "npc": "physician",
+   "step": 3,
+   "title": "The Unfilled Grave",
+   "kind": "reach",
+   "brief": "Stand with Ilse at the unfilled grave on a crypt road",
+   "sub": "Near a shrine in the Unburied Crypt",
+   "offer": [
+    {
+     "who": "physician",
+     "text": "There's a grave on the crypt road with no stone. I've always walked past it."
+    },
+    {
+     "who": "physician",
+     "text": "I want to stand at it. With someone. And then walk away from it."
+    }
+   ],
+   "done": [
+    {
+     "who": "physician",
+     "text": "I stood there. It didn't take me."
+    },
+    {
+     "who": "physician",
+     "text": "Take this. It used to bless the dying. Use it to keep the living."
+    },
+    {
+     "who": "ledger",
+     "text": "\"Purge me with hyssop, and I shall be clean.\""
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_hyssop",
+    "lore": "kin_lore_physician_3"
+   },
+   "bond": 3,
+   "personal": true,
+   "room": "shrine",
+   "mark": "the Unfilled Grave",
+   "biome": "crypt",
+   "with": "physician"
+  },
+  {
+   "id": "kin_carpenter_1",
+   "npc": "carpenter",
+   "step": 1,
+   "title": "The Lumber Yard",
+   "kind": "fetch",
+   "brief": "Find a plank with Hob's own mark on it in the Drowned Pines",
+   "sub": "With the treasure, Hob along",
+   "offer": [
+    {
+     "who": "carpenter",
+     "text": "I built this lodge. Every board. I've never seen where the boards came from."
+    },
+    {
+     "who": "carpenter",
+     "text": "Every plank I cut, I mark. A little H in the end grain."
+    },
+    {
+     "who": "carpenter",
+     "text": "I found one in the pines last week. Before I'd cut it. Come and help me find another."
+    }
+   ],
+   "done": [
+    {
+     "who": "carpenter",
+     "text": "That's my mark. That's my hand."
+    },
+    {
+     "who": "carpenter",
+     "text": "And this board is older than me. Somebody counts trees in this town. Ask him which ones are missing."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "timber": 8
+    },
+    "lore": "kin_lore_carpenter_1"
+   },
+   "bond": 3,
+   "personal": true,
+   "item": "Marked Plank",
+   "item_desc": "A pine board with a small H cut into the end grain. The cut is old and grey.",
+   "room": "treasure",
+   "biome": "pines",
+   "with": "carpenter"
+  },
+  {
+   "id": "kin_carpenter_2",
+   "npc": "carpenter",
+   "step": 2,
+   "title": "The Count of Trees",
+   "kind": "talk",
+   "brief": "Ask the boy who counts the trees which ones are missing",
+   "sub": "Ezra Pell, in Ashwick",
+   "offer": [
+    {
+     "who": "carpenter",
+     "text": "The boy. Ezra. He counts the trees every morning."
+    },
+    {
+     "who": "carpenter",
+     "text": "Ask him how many he's short."
+    }
+   ],
+   "done": [
+    {
+     "who": "carpenter",
+     "text": "Forty-one trees. Exactly what this lodge took."
+    },
+    {
+     "who": "carpenter",
+     "text": "He says they stand in a row, out on the roads. Stumps. Let's go and see."
+    }
+   ],
+   "reward": {
+    "silver": 40,
+    "mats": {
+     "iron": 3
+    },
+    "lore": "kin_lore_carpenter_2"
+   },
+   "bond": 3,
+   "personal": true,
+   "to": "treecounter",
+   "talk": [
+    {
+     "who": "treecounter",
+     "text": "Forty-one. Always forty-one short. I count them twice."
+    },
+    {
+     "who": "treecounter",
+     "text": "They're not gone. They're just over there. On a road. In a row. Like they're waiting to be put back."
+    }
+   ]
+  },
+  {
+   "id": "kin_carpenter_3",
+   "npc": "carpenter",
+   "step": 3,
+   "title": "Forty-One Stumps",
+   "kind": "reach",
+   "brief": "Stand with Hob among the forty-one stumps on a road",
+   "sub": "Near a shrine, with Hob along",
+   "offer": [
+    {
+     "who": "carpenter",
+     "text": "A row of stumps. My timber."
+    },
+    {
+     "who": "carpenter",
+     "text": "I want to stand there and say sorry. Or thank you. I'll know which when I see them."
+    }
+   ],
+   "done": [
+    {
+     "who": "carpenter",
+     "text": "Thank you. It was thank you."
+    },
+    {
+     "who": "carpenter",
+     "text": "I made this for you. Out of the last of it. It's a door. It goes wherever you need one."
+    },
+    {
+     "who": "ledger",
+     "text": "\"Except the Lord build the house, they labour in vain that build it.\""
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_gaza_doors",
+    "lore": "kin_lore_carpenter_3"
+   },
+   "bond": 3,
+   "personal": true,
+   "room": "shrine",
+   "mark": "the Forty-One Stumps",
+   "with": "carpenter"
+  },
+  {
+   "id": "kin_occultist_1",
+   "npc": "occultist",
+   "step": 1,
+   "title": "What Remembers Badly",
+   "kind": "kill",
+   "brief": "Put down 15 demons with Evander at your side",
+   "sub": "Imps, hexfiends, brutes and tendrils",
+   "offer": [
+    {
+     "who": "occultist",
+     "text": "The woods are remembered. Something is remembering badly."
+    },
+    {
+     "who": "occultist",
+     "text": "Demons are its worst memories. Each one we end, it forgets a little."
+    },
+    {
+     "who": "occultist",
+     "text": "Fifteen. And I must be there for each. I need to hear what it says as they go."
+    }
+   ],
+   "done": [
+    {
+     "who": "occultist",
+     "text": "It said a name as they went. Over and over. A bell's name."
+    },
+    {
+     "who": "occultist",
+     "text": "The bell-ringer. Ask him what his bell is called."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "ichor": 5
+    },
+    "lore": "kin_lore_occultist_1"
+   },
+   "bond": 3,
+   "personal": true,
+   "family": "demon",
+   "n": 15,
+   "with": "occultist"
+  },
+  {
+   "id": "kin_occultist_2",
+   "npc": "occultist",
+   "step": 2,
+   "title": "The Bell's Name",
+   "kind": "talk",
+   "brief": "Ask the bell-ringer what his bell is called",
+   "sub": "Silas Rook, at St. Aldric's",
+   "offer": [
+    {
+     "who": "occultist",
+     "text": "Every bell has a name. They're baptised like children."
+    },
+    {
+     "who": "occultist",
+     "text": "Ask Silas. Listen to how he says it."
+    }
+   ],
+   "done": [
+    {
+     "who": "occultist",
+     "text": "Tally. The bell is called Tally."
+    },
+    {
+     "who": "occultist",
+     "text": "Then I know where its root is. There's a circle out there where the remembering begins."
+    }
+   ],
+   "reward": {
+    "silver": 40,
+    "mats": {
+     "salt": 4
+    },
+    "lore": "kin_lore_occultist_2"
+   },
+   "bond": 3,
+   "personal": true,
+   "to": "bellringer",
+   "talk": [
+    {
+     "who": "bellringer",
+     "text": "Her name? Nobody's asked in years."
+    },
+    {
+     "who": "bellringer",
+     "text": "Tally. They called her Tally. She rings one more than I pull. Every time."
+    }
+   ]
+  },
+  {
+   "id": "kin_occultist_3",
+   "npc": "occultist",
+   "step": 3,
+   "title": "The Root of the Circle",
+   "kind": "reach",
+   "brief": "Stand with Evander at the root of the circle in the Fleshworks",
+   "sub": "Near a shrine in the Fleshworks",
+   "offer": [
+    {
+     "who": "occultist",
+     "text": "In the Fleshworks there's a circle nobody drew. It's where the woods start being remembered."
+    },
+    {
+     "who": "occultist",
+     "text": "Walk me there. I'll say a word into it. You stand guard."
+    }
+   ],
+   "done": [
+    {
+     "who": "occultist",
+     "text": "It heard me. For one breath, it stopped counting."
+    },
+    {
+     "who": "occultist",
+     "text": "Wear these. Seven seals, seven doors. Keep them shut."
+    },
+    {
+     "who": "ledger",
+     "text": "\"Who is worthy to open the book, and to loose the seals thereof?\""
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_seven_seals",
+    "lore": "kin_lore_occultist_3"
+   },
+   "bond": 3,
+   "personal": true,
+   "room": "shrine",
+   "mark": "the Root of the Circle",
+   "biome": "flesh",
+   "with": "occultist"
+  },
+  {
+   "id": "kin_researcher_1",
+   "npc": "researcher",
+   "step": 1,
+   "title": "In My Own Hand",
+   "kind": "fetch",
+   "brief": "Recover Log Zero from Site Nine",
+   "sub": "Among the site's records, with Pryce along",
+   "offer": [
+    {
+     "who": "researcher",
+     "text": "Site Nine's logs predate the site. The handwriting is mine."
+    },
+    {
+     "who": "researcher",
+     "text": "There's a first log. Log Zero. I never wrote it. I want to read what I said."
+    },
+    {
+     "who": "researcher",
+     "text": "Come with me. If I start agreeing with it, stop me."
+    }
+   ],
+   "done": [
+    {
+     "who": "researcher",
+     "text": "It describes this conversation. Word for word."
+    },
+    {
+     "who": "researcher",
+     "text": "I need someone who knows handwriting better than I know my own. The schoolmistress."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "residue": 5
+    },
+    "lore": "kin_lore_researcher_1"
+   },
+   "bond": 3,
+   "personal": true,
+   "item": "Log Zero",
+   "item_desc": "A ledger page in your companion's hand. Dated nineteen years before he arrived.",
+   "room": "lore",
+   "biome": "site",
+   "with": "researcher"
+  },
+  {
+   "id": "kin_researcher_2",
+   "npc": "researcher",
+   "step": 2,
+   "title": "A Lesson in Letters",
+   "kind": "talk",
+   "brief": "Show Log Zero to the schoolmistress",
+   "sub": "Prudence Vail, at the schoolhouse",
+   "offer": [
+    {
+     "who": "researcher",
+     "text": "Ask Miss Vail if the hand is mine. She's taught everyone in Ashwick to write."
+    },
+    {
+     "who": "researcher",
+     "text": "Ask her if she taught me."
+    }
+   ],
+   "done": [
+    {
+     "who": "researcher",
+     "text": "She taught me. Nineteen years ago. I was eight."
+    },
+    {
+     "who": "researcher",
+     "text": "I wasn't in Ashwick when I was eight. ...Was I? I need more data. Anomalies. Close up."
+    }
+   ],
+   "reward": {
+    "silver": 40,
+    "mats": {
+     "iron": 3
+    },
+    "lore": "kin_lore_researcher_2"
+   },
+   "bond": 3,
+   "personal": true,
+   "to": "schoolmistress",
+   "talk": [
+    {
+     "who": "schoolmistress",
+     "text": "That loop on the g. I beat that loop into a boy with a ruler. Patient child. Asked about the stars."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "Anselm. Little Anselm Pryce. He sat by the window. I'd know that hand anywhere."
+    }
+   ]
+  },
+  {
+   "id": "kin_researcher_3",
+   "npc": "researcher",
+   "step": 3,
+   "title": "Close Observation",
+   "kind": "kill",
+   "brief": "End 6 anomalies with Pryce watching",
+   "sub": "Statues, faces, doubles, the unlit",
+   "offer": [
+    {
+     "who": "researcher",
+     "text": "If I've been here before, the anomalies will know me."
+    },
+    {
+     "who": "researcher",
+     "text": "Six. I want to be close when they end. I want to see if they look at me."
+    }
+   ],
+   "done": [
+    {
+     "who": "researcher",
+     "text": "Every one of them looked at me. Every one."
+    },
+    {
+     "who": "researcher",
+     "text": "Take this. A mirror that shows what you were. I don't want it anymore."
+    },
+    {
+     "who": "ledger",
+     "text": "\"For now we see through a glass, darkly.\""
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_mirror_job",
+    "lore": "kin_lore_researcher_3"
+   },
+   "bond": 3,
+   "personal": true,
+   "family": "anomaly",
+   "n": 6,
+   "with": "researcher"
+  },
+  {
+   "id": "kin_cook_1",
+   "npc": "cook",
+   "step": 1,
+   "title": "The First Ladle",
+   "kind": "fetch",
+   "brief": "Dig up the ladle Ambrose was buried with in the Old Barrow",
+   "sub": "With the barrow's treasure, Ambrose along",
+   "offer": [
+    {
+     "who": "cook",
+     "text": "They buried me with a ladle. I took it as a calling. Then I took a different ladle."
+    },
+    {
+     "who": "cook",
+     "text": "The first one is still in the barrow. I'd like it back. It stirred better."
+    },
+    {
+     "who": "cook",
+     "text": "Come. I'll bring sandwiches."
+    }
+   ],
+   "done": [
+    {
+     "who": "cook",
+     "text": "Still sticky. Someone's been using it."
+    },
+    {
+     "who": "cook",
+     "text": "The widow sets places for people who don't come. She'd know who's been eating from my pot."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "salt": 4
+    },
+    "lore": "kin_lore_cook_1"
+   },
+   "bond": 3,
+   "personal": true,
+   "item": "The First Ladle",
+   "item_desc": "A wooden ladle worn hollow at the lip. It smells of barley and earth.",
+   "room": "treasure",
+   "biome": "barrow",
+   "with": "cook"
+  },
+  {
+   "id": "kin_cook_2",
+   "npc": "cook",
+   "step": 2,
+   "title": "An Extra Place",
+   "kind": "talk",
+   "brief": "Ask the widow on Lantern Row who she sets her table for",
+   "sub": "Mercy Ashdown, on Lantern Row",
+   "offer": [
+    {
+     "who": "cook",
+     "text": "Mercy sets a table for six every night. She lives alone."
+    },
+    {
+     "who": "cook",
+     "text": "Ask her who comes. Bring her a loaf. Not mine. She'll know."
+    }
+   ],
+   "done": [
+    {
+     "who": "cook",
+     "text": "The people the pot feeds. Of course."
+    },
+    {
+     "who": "cook",
+     "text": "There's a long table out there on the roads. I've seen it in dreams. Let's go and set it."
+    }
+   ],
+   "reward": {
+    "silver": 40,
+    "mats": {
+     "cloth": 3
+    },
+    "lore": "kin_lore_cook_2"
+   },
+   "bond": 3,
+   "personal": true,
+   "to": "widow",
+   "talk": [
+    {
+     "who": "widow",
+     "text": "Who comes? Everyone who didn't come home."
+    },
+    {
+     "who": "widow",
+     "text": "They don't eat much. But the bowls are always empty by morning. Tell Brother Ambrose thank you for the stew."
+    }
+   ]
+  },
+  {
+   "id": "kin_cook_3",
+   "npc": "cook",
+   "step": 3,
+   "title": "The Long Table",
+   "kind": "reach",
+   "brief": "Set the long table with Ambrose on a road",
+   "sub": "Near a shrine, with Ambrose along",
+   "offer": [
+    {
+     "who": "cook",
+     "text": "A table out on the road with places for everyone. I'll set it."
+    },
+    {
+     "who": "cook",
+     "text": "Keep the wolves off while I lay the bread."
+    }
+   ],
+   "done": [
+    {
+     "who": "cook",
+     "text": "There. Everyone's fed. Even the ones we couldn't bring home."
+    },
+    {
+     "who": "cook",
+     "text": "A fleece for you. Lay it out at night and ask. It answers."
+    },
+    {
+     "who": "ledger",
+     "text": "\"Thou preparest a table before me in the presence of mine enemies.\""
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_gideon_fleece",
+    "lore": "kin_lore_cook_3"
+   },
+   "bond": 3,
+   "personal": true,
+   "room": "shrine",
+   "mark": "the Long Table",
+   "with": "cook"
+  },
+  {
+   "id": "kin_scout_1",
+   "npc": "scout",
+   "step": 1,
+   "title": "Trail Markers",
+   "kind": "reach",
+   "brief": "Find the first of Corin's chalk markers on a barrow road",
+   "sub": "In a fighting ground on the Old Barrow, with Wren along",
+   "offer": [
+    {
+     "who": "scout",
+     "text": "My brother marked trails. Chalk. Three lines and a hook. It meant 'this way home'."
+    },
+    {
+     "who": "scout",
+     "text": "I've seen the mark out on the barrow roads. Fresh."
+    },
+    {
+     "who": "scout",
+     "text": "Corin's been gone four years. Come with me. Please."
+    }
+   ],
+   "done": [
+    {
+     "who": "scout",
+     "text": "That's his hand. That's his hook."
+    },
+    {
+     "who": "scout",
+     "text": "The new man in town. The traveller. He came in by the barrow road. Ask him who he passed."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "timber": 5
+    },
+    "lore": "kin_lore_scout_1"
+   },
+   "bond": 3,
+   "personal": true,
+   "room": "fight",
+   "mark": "a chalk marker",
+   "biome": "barrow",
+   "with": "scout"
+  },
+  {
+   "id": "kin_scout_2",
+   "npc": "scout",
+   "step": 2,
+   "title": "Who He Passed",
+   "kind": "talk",
+   "brief": "Ask the traveller who he passed on the barrow road",
+   "sub": "Amos Kettering, at the inn",
+   "offer": [
+    {
+     "who": "scout",
+     "text": "Kettering. He walked in yesterday. Nobody walks in."
+    },
+    {
+     "who": "scout",
+     "text": "Ask him if he saw a man with chalk on his hands."
+    }
+   ],
+   "done": [
+    {
+     "who": "scout",
+     "text": "Then Corin's still walking. Still marking."
+    },
+    {
+     "who": "scout",
+     "text": "There's one more mark. Where he stopped. I know it. Help me get there."
+    }
+   ],
+   "reward": {
+    "silver": 40,
+    "mats": {
+     "iron": 3
+    },
+    "lore": "kin_lore_scout_2"
+   },
+   "bond": 3,
+   "personal": true,
+   "to": "traveller",
+   "talk": [
+    {
+     "who": "traveller",
+     "text": "A man with chalk? Aye. Marking stones, every hundred paces."
+    },
+    {
+     "who": "traveller",
+     "text": "He asked if the town was still here. I said it was. He laughed and walked the other way."
+    }
+   ]
+  },
+  {
+   "id": "kin_scout_3",
+   "npc": "scout",
+   "step": 3,
+   "title": "Where He Stopped",
+   "kind": "fetch",
+   "brief": "Recover Corin's knife from the last marker on the Old Barrow",
+   "sub": "Where an elite keeps watch, with Wren along",
+   "offer": [
+    {
+     "who": "scout",
+     "text": "The last mark is a circle. It means 'I stopped here'."
+    },
+    {
+     "who": "scout",
+     "text": "Something guards it now. I want to see it. I want to bring back whatever he left."
+    }
+   ],
+   "done": [
+    {
+     "who": "scout",
+     "text": "His knife. He'd never leave his knife."
+    },
+    {
+     "who": "scout",
+     "text": "...Unless he meant me to find it. Take these. His. He'd want them used."
+    },
+    {
+     "who": "ledger",
+     "text": "\"Thou tellest my wanderings.\""
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_hunters_gloves",
+    "lore": "kin_lore_scout_3"
+   },
+   "bond": 3,
+   "personal": true,
+   "item": "Corin's Knife",
+   "item_desc": "A short knife with a chalk-white grip. Three lines and a hook are cut into the pommel.",
+   "room": "elite",
+   "biome": "barrow",
+   "with": "scout"
+  }
+ ],
+ "contract": {
+  "fx": {
+   "kin_bandage": "Fx.kin_bandage(from: Vector3, to: Vector3) — thrown bandage roll arcs from the healer to the target and wraps with a soft white glow (0.5 s flight)",
+   "kin_salts": "Fx.kin_salts(target: Node3D) — sharp white-green puff at the head and a quick speed shimmer",
+   "kin_triage": "Fx.kin_triage(pos: Vector3, radius: float, dur: float) -> Node3D — chalked cross and ring on the ground, faint warm motes for dur seconds (caller frees it)",
+   "kin_pie": "Fx.kin_pie(from: Vector3, to: Vector3, radius: float) — arcing pie that bursts into a warm splash of radius at `to`",
+   "kin_broth": "Fx.kin_broth(pos: Vector3, radius: float, dur: float) -> Node3D — small steaming pot with rising blue-white steam for dur seconds",
+   "kin_barricade": "Fx.kin_barricade(pos: Vector3, yaw: float, width: float) — dust and wood-chip burst along the wall line as it drops",
+   "kin_spike_trap": "Fx.kin_spike_trap(pos: Vector3) — nails snapping up, splinters",
+   "kin_lookout": "Fx.kin_lookout(pos: Vector3) — lamp flares as the post goes up",
+   "kin_snare": "Fx.kin_snare(pos: Vector3) — wire snare snapping shut, glint",
+   "kin_hex": "Fx.kin_hex(target: Node3D, dur: float) -> Node3D — violet brand sigil floating over the target's head for dur seconds (parented to the target)",
+   "kin_salt_circle": "Fx.kin_salt_circle(pos: Vector3, radius: float, dur: float) -> Node3D — white salt ring on the ground with faint glitter for dur seconds",
+   "kin_whisper": "Fx.kin_whisper(from: Vector3, target: Node3D) — dark ribbon of whispered letters drifting to the target",
+   "kin_tuning_ring": "Fx.kin_tuning_ring(pos: Vector3, radius: float) — expanding cyan stun ring with a ripple",
+   "kin_field_notes": "Fx.kin_field_notes(pos: Vector3) — flutter of pages and a soft blue glow",
+   "kin_jar": "Fx.kin_jar(from: Vector3, target_pos: Vector3) — the creature is pulled into a glass jar with a green-white flash",
+   "kin_volley": "Fx.kin_volley(from: Vector3, to: Vector3, radius: float, count: int) — arrows arc up and rain onto the area",
+   "kin_mark": "Fx.kin_mark(target: Node3D, dur: float) -> Node3D — gold hunter's mark (crosshair glyph) over the target for dur seconds",
+   "kin_shield_wall": "Fx.kin_shield_wall(node: Node3D, dur: float) -> Node3D — translucent bronze shield arc in front of the bruiser for dur seconds",
+   "kin_temper": "Fx.kin_temper(target: Node3D) — sparks fly off the player's weapon, orange flash",
+   "kin_hammer_crack": "Fx.kin_hammer_crack(pos: Vector3, dir: Vector3, radius: float) — ground crack and dust fan in front of the bruiser",
+   "kin_revive_beam": "Fx.kin_revive_beam(from: Node3D, to: Node3D) -> Node3D — warm beam between the player and the downed companion while reviving (caller frees it)",
+   "kin_downed": "Fx.kin_downed(node: Node3D) -> Node3D — faint pulsing red ring under a downed companion (parented, caller frees it)",
+   "kin_rank_up": "Fx.kin_rank_up(pos: Vector3, color: Color) — bond rank-up flourish around the companion"
+  },
+  "sfx": {
+   "barks": "kin_<sid>_bark (short non-verbal vocal: hm, huh, a breath), kin_<sid>_grunt (effort grunt on ability use), kin_<sid>_hurt (pain when downed) for every survivor id",
+   "abilities": [
+    "kin_hammer",
+    "kin_shieldwall",
+    "kin_temper",
+    "kin_scalpel",
+    "kin_bandage",
+    "kin_salts",
+    "kin_triage",
+    "kin_mallet",
+    "kin_barricade",
+    "kin_trap",
+    "kin_lookout",
+    "kin_salt",
+    "kin_hex",
+    "kin_whisper",
+    "kin_lamp",
+    "kin_tuning",
+    "kin_notes",
+    "kin_jar",
+    "kin_ladle",
+    "kin_pie",
+    "kin_broth",
+    "kin_bow",
+    "kin_volley",
+    "kin_snare",
+    "kin_mark",
+    "kin_shotgun",
+    "kin_revive",
+    "kin_rankup",
+    "kin_downed"
+   ]
+  },
+  "props": {
+   "kin_barricade": "stake wall segment 4.4 m wide, 1.4 m tall, origin at ground centre, facing +Z",
+   "kin_spike_trap": "nail board 1.2 m square, flat on the ground",
+   "kin_lookout": "post 3 m tall with a hanging lamp (lamp at the top, emissive)",
+   "kin_jar": "glass specimen jar 0.35 m with a lid (kept on the lab shelf at home)"
+  },
+  "models": "npc_<sid>_road (road gear) and npc_<sid>_road5 (rank-5 cosmetic variant) for all 8 survivors; companion code falls back to npc_<sid>"
+ }
+}

@@ -2232,6 +2232,9 @@ def build_id(cid):
         bk = {}
         if rig == 'blob' and d.get('scale', 1) > 2: bk = dict(grime=0.07, cav_k=0.7)   # no per-vertex speckle at boss scale
         export(m, cid, height=h, ao_dist=0.2 if rig != 'swarm' else 0.03, floor_ao=rig not in ('swarm', 'floater'), **bk)
+    elif cid.startswith('npc_') and (cid.endswith('_road') or cid.endswith('_road5') or cid.endswith('_home5')) and cid.rsplit('_', 1)[0][4:] in SUR:
+        sid = cid.rsplit('_', 1)[0][4:]
+        export(road_npc(sid, SUR[sid], cid.endswith('_road5'), cid.endswith('_home5')), cid)
     elif cid.startswith('npc_town_'):
         tid = cid[9:]
         if tid in TOWN: export(town_npc(tid, TOWN[tid]), cid)
@@ -2417,12 +2420,374 @@ def town_npc(tid, t):
 def m_piv_arm(w, side):
     return (side * (w / 2 + .04), 1.53, 0)
 
+
+# ================================================================== v0.9 Kindred (kinart): survivors in road gear + rank-5 home looks
+# npc_<sid>_road: the refuge survivor (same face, colours, hat, beard) equipped for the woods: weapon/tool in hand, pack, armour bits.
+# npc_<sid>_home5: rank 5 at the refuge: the refuge look with the sash and keepsake (Models swaps it in by bond rank).
+# npc_<sid>_road5: rank 5: the road gear plus a bond sash and a keepsake (Osric's nail-studded apron and antler blade, Ilse's lamp, ...).
+SASH = hexc('#8a3a22'); SASH_GOLD = hexc('#c8a050'); GLASS = hexc('#9ab8b0')
+
+def _strap(m, a, b, col=None, r=.022, part='torso', tris=60):
+    m.add(part, tube([V(a), (V(a) + V(b)) * .5 + V(0, 0, 0), V(b)], r, r, col or dark(LEATHER, .1), n=1, tris=tris))
+
+def _bandolier(m, col, front_z=-.16, back_z=.15, flip=False):
+    """a strap from one shoulder across chest and back to the other hip (reads as 'equipped')."""
+    s_ = -1 if flip else 1
+    pts = [V(s_ * .16, 1.56, -.06), V(s_ * .07, 1.38, front_z - .02), V(-s_ * .07, 1.18, front_z), V(-s_ * .19, 1.02, -.04),
+           V(-s_ * .2, 1.0, .06), V(-s_ * .08, 1.18, back_z), V(s_ * .08, 1.4, back_z), V(s_ * .16, 1.56, .07)]
+    m.add('torso', tube(pts, .024, .024, col, n=2, tris=220))
+    return pts
+
+def _pack(m, c, sx=.34, sy=.4, sz=.18, col=None, flap=None, straps=True):
+    """a canvas/leather pack on the back; c is its centre (back is +z)."""
+    col = col or hexc('#5a4a34')
+    v, f = box(sx, sy, sz, (0, 0, 0))
+    m.add('torso', hard(*xform((v, f), t=V(c)), col=col, bevel=.03, subsurf=1, disp=[('CLOUDS', .06, .008)], gloss=.05,
+                        painter=lambda p, n, cc: dark(cc, .3) if abs(p.y - (c[1] + sy * .2)) < .01 else cc))
+    v, f = box(sx * 1.04, sy * .36, sz * 1.08, (0, 0, 0))   # flap
+    m.add('torso', hard(*xform((v, f), m=rot(rx=.08), t=V(c) + V(0, sy * .34, .005)), col=flap or dark(col, .2), bevel=.02, subsurf=1, disp=[('CLOUDS', .05, .006)]))
+    if straps:
+        for s_ in (-1, 1):
+            m.add('torso', tube([V(s_ * .1, 1.57, .02), V(s_ * .12, 1.6, -.1), V(s_ * .12, 1.4, -.15), V(s_ * .1, 1.18, -.1), V(s_ * .1, 1.1, c[2] - sz * .5)],
+                                .018, .018, dark(LEATHER, .2), n=2, tris=90))
+
+def _bedroll(m, c, L=.42, r=.08, col=None, ax='x'):
+    col = col or hexc('#6a5a44')
+    v, f = lathe([(0, -L / 2), (r * .9, -L / 2), (r, -L / 2 + .02), (r, L / 2 - .02), (r * .9, L / 2), (0, L / 2)], 12)
+    m.add('torso', hard(*xform((v, f), m=rot(rz=math.pi / 2) if ax == 'x' else None, t=V(c)), col=col, smooth_angle=None, disp=[('CLOUDS', .07, .008)],
+                        painter=lambda p, n, cc: dark(cc, .35) if (abs(abs(p.x - c[0]) - L * .3) < .015) else cc))
+
+def _pauldron(m, side, col, rim=None, layers=2):
+    ap = V(side * .29, 1.53, 0)
+    for k in range(layers):
+        v, f = uvsphere(.12 - k * .012, (0, 0, 0), seg=12, rings=6, sc=(1.0, .55, 1.05))
+        v = [p for p in v]; v, f = (v, f)
+        m.add('armR' if side > 0 else 'armL', hard(*xform((v, f), m=rot(rz=-side * (.35 + k * .2)), t=ap + V(side * (.025 + k * .03), .03 - k * .07, 0)), col=col,
+                                                   smooth_angle=None, solid=.006, gloss=.35, mat='metal' if col in (IRON, STEEL) else 'body',
+                                                   painter=(lambda p, n, cc, rim=rim: (rim if rim and n.y < -.3 else cc))))
+
+def _sash(m, col=SASH, trim=SASH_GOLD):
+    """the bond sash: a woven band over the left shoulder to the right hip, a knot and two tails."""
+    pts = [V(-.17, 1.58, -.02), V(-.1, 1.44, -.165), V(.02, 1.26, -.17), V(.14, 1.08, -.15), V(.2, 1.0, -.06), V(.18, 1.02, .08),
+           V(.06, 1.24, .15), V(-.08, 1.44, .14), V(-.17, 1.58, .05)]
+    def sp(p, n, c):
+        if math.sin((p.x + p.y) * 90) > .82: return trim
+        return c
+    m.add('torso', tube(pts, .032, .032, col, n=2, tris=260, painter=sp))
+    m.add('torso', organic([ell((.17, 1.03, -.13), (.05, .045, .035), col)], res=.01, tris=90))
+    for k, dx in enumerate((-.015, .03)):
+        m.add('torso', tube([V(.17 + dx, 1.0, -.14), V(.18 + dx * 1.5, .9, -.15), V(.17 + dx * 2, .78, -.13)], .022, .016, col, n=1, tris=50, painter=sp))
+
+def _blade(m, part, base, tip, w, col=STEEL, thick=.012):
+    _tri_blade(m, part, base, tip, w, col, thick=thick)
+
+def road_extras(m, sid, w, r5=False, home=False):
+    hr = V(w / 2 + .04, .88, 0); hl = V(-(w / 2 + .04), .88, 0)
+    hy = HY
+    if sid == 'blacksmith':
+        if r5:   # the antler blade from his quest, worn across his back; the sash
+            bz = .19 if home else .31
+            _tri_blade(m, 'torso', V(-.12, 1.25, bz), V(.3, 1.95, bz), .08, STEEL, thick=.012)   # the antler blade, over his back
+            m.add('torso', tube([V(-.3, 1.0, bz), V(-.12, 1.25, bz)], .018, .018, BONE, n=1, tris=40))
+            for k in range(3):   # antler tines on the hilt
+                b = V(-.27 + k * .05, 1.04 + k * .07, bz)
+                m.add('torso', tube([b, b + V(-.07, .05, .0), b + V(-.1, .11, .02)], .014, .006, BONE, n=1, tris=30))
+            rnd_ = random.Random(5)
+            for k in range(26):   # the apron studded with nails pulled out of the woods
+                x = rnd_.uniform(-.16, .16); y = rnd_.uniform(.7, 1.3)
+                z = -.135 if y > .95 else -.135 - (.95 - y) * .45
+                m.add('torso', hard(*uvsphere(.011, (x, y, z), seg=5, rings=3), col=light(IRON, .3), mat='metal', smooth_angle=None, gloss=.8))
+            _sash(m); return
+        # forge maul, head down at his side
+        m.add('hand_r', tube([hr + V(0, .14, -.01), hr + V(0, -.2, -.03), hr + V(0, -.5, -.06)], .019, .022, WOOD, n=1, tris=60))
+        v, f = box(.12, .14, .26, (0, 0, 0))
+        m.add('hand_r', hard(*xform((v, f), t=hr + V(0, -.56, -.07)), col=IRON, mat='metal', bevel=.012, gloss=.55,
+                             painter=lambda p, n, c: light(c, .35) if abs(n.z) > .8 else c))
+        for dz in (-.1, .1):
+            v, f = box(.13, .15, .02, (0, 0, 0))
+            m.add('hand_r', hard(*xform((v, f), t=hr + V(0, -.56, -.07 + dz)), col=dark(IRON, .3), mat='metal', smooth_angle=None))
+        # iron-rimmed round shield on the left forearm, facing out
+        sc_ = hl + V(-.07, .2, -.02)
+        v, f = lathe([(0, -.03), (.29, -.02), (.3, 0), (.29, .02), (.1, .04), (0, .045)], 20)
+        def sp(p, n, c):
+            r_ = math.hypot(p.y - sc_.y, p.z - sc_.z)
+            if r_ > .27: return IRON
+            if abs(math.sin((p.z - sc_.z) * 30)) < .08: return dark(c, .4)
+            return c
+        m.add('hand_l', hard(*xform((v, f), m=rot(rz=math.pi / 2), t=sc_), col=hexc('#5a3e26'), smooth_angle=.5, painter=sp, disp=[('CLOUDS', .05, .004)]))
+        v, f = uvsphere(.07, (0, 0, 0), seg=10, rings=5, sc=(.6, 1, 1))
+        m.add('hand_l', hard(*xform((v, f), t=sc_ + V(-.045, 0, 0)), col=IRON, mat='metal', smooth_angle=None, gloss=.6))
+        _pauldron(m, -1, dark(LEATHER, .05), rim=IRON, layers=2)
+        _pauldron(m, 1, IRON, layers=1)
+        m.add('torso', organic([ell((0, 1.6, .0), (.15, .045, .13), IRON)], res=.012, tris=160, gloss=.5, mat='metal'))   # iron gorget
+        _pack(m, (0, 1.3, .22), sx=.3, sy=.32, sz=.14, col=dark(LEATHER, .05))
+        _bedroll(m, (0, 1.53, .23), L=.38, r=.07)
+        m.add('torso', tube([V(.12, 1.18, .3), V(.14, .98, .3), V(.12, .82, .3)], .012, .012, IRON, n=1, tris=30, mat='metal'))   # tongs on the pack
+        m.add('torso', tube([V(.16, 1.18, .3), V(.17, .98, .3), V(.18, .82, .3)], .012, .012, IRON, n=1, tris=30, mat='metal'))
+    elif sid == 'physician':
+        if r5:   # a white stole and a silver watch chain (the hours she bought back)
+            lb = V(.27, .86, -.14)   # the brass lamp she keeps lit for whoever is still out
+            m.add('torso', tube([V(.2, 1.02, -.12), lb + V(0, .11, 0)], .004, .004, BRASS, n=1, tris=10, mat='metal'))
+            v, f = lathe([(.0, -.05), (.04, -.05), (.04, -.035), (.034, .055), (.044, .07), (.018, .095), (.0, .1)], 8)
+            m.add('torso', hard(*xform((v, f), t=lb), col=BRASS, mat='metal', smooth_angle=.6, gloss=.7))
+            v, f = lathe([(.0, -.03), (.029, -.03), (.032, .015), (.027, .05), (0, .053)], 10)
+            m.add('torso', hard(*xform((v, f), t=lb), col=hexc('#ffc060'), mat='glow', smooth_angle=None))
+            _sash(m, col=hexc('#6a2228'), trim=LINEN); return
+        # doctor's bag in the left hand
+        base = hl + V(-.02, -.22, -.02)
+        v, f = lathe([(0, -.13), (.1, -.13), (.13, -.08), (.12, .06), (.04, .1), (0, .1)], 14)
+        m.add('hand_l', hard(*xform((v, f), m=rot(rx=math.pi / 2), s=(1, 1.7, 1), t=base), col=hexc('#2a1a14'), smooth_angle=.6, gloss=.35, disp=[('CLOUDS', .05, .004)],
+                             painter=lambda p, n, c: BRASS if abs(p.y - (base.y + .09)) < .012 else c))
+        m.add('hand_l', tube([base + V(0, .08, -.1), base + V(0, .2, 0), base + V(0, .08, .1)], .012, .012, dark(LEATHER, .3), n=2, tris=40))
+        # bandage roll in the right hand, a tail of linen hanging
+        v, f = lathe([(0, -.05), (.04, -.05), (.045, -.04), (.045, .04), (.04, .05), (0, .05)], 12)
+        m.add('hand_r', hard(*xform((v, f), m=rot(rz=math.pi / 2), t=hr + V(-.01, -.05, -.06)), col=LINEN, smooth_angle=None, disp=[('CLOUDS', .05, .004)]))
+        m.add('hand_r', tube([hr + V(-.01, -.09, -.08), hr + V(.02, -.25, -.07), hr + V(.0, -.38, -.05)], .022, .02, LINEN, n=1, tris=40))
+        # bandolier of tonic vials, white armband
+        pts = _bandolier(m, dark(LEATHER, .1))
+        for k in range(5):
+            t_ = .2 + k * .12; i0 = int(t_ * 3); p = pts[1].lerp(pts[3], (t_ - .1) / .7)
+            v, f = lathe([(0, 0), (.016, 0), (.018, .05), (.009, .065), (.009, .08), (0, .08)], 8)
+            m.add('torso', hard(*xform((v, f), t=p + V(0, -.04, -.025)), col=(hexc('#7aa08a') if k % 2 else hexc('#a87a4a')), smooth_angle=None, gloss=.9))
+        m.add('armL', organic([ell(V(-.31, 1.34, 0), (.07, .04, .07), LINEN)], res=.01, tris=80))
+        # short shoulder cape against the rain
+        m.add('torso', organic([ell((0, 1.5, .03), (.25, .14, .19), dark(hexc('#2a2a30'), 0)), ell((0, 1.42, .05), (.27, .1, .2), dark(hexc('#2a2a30'), .1))], res=.016, tris=300,
+                               disp=[('CLOUDS', .06, .008)]))
+        _pack(m, (.0, 1.15, .2), sx=.24, sy=.22, sz=.1, col=hexc('#3a3028'), straps=False)
+    elif sid == 'carpenter':
+        if r5:   # the carved bird he made for the road, on a thong; a new leather cap
+            m.add('torso', tube([V(-.08, 1.58, -.08), V(0, 1.36, -.17), V(.08, 1.58, -.08)], .005, .005, dark(LEATHER, .2), n=2, tris=40))
+            m.add('torso', organic([ell((0, 1.33, -.18), (.03, .022, .045), hexc('#c8a060')), ell((0, 1.345, -.21), (.014, .014, .016), hexc('#c8a060'))], res=.006, tris=90))
+            v, f = lathe([(0, 0), (.15, 0), (.155, .03), (.12, .08), (0, .1)], 14)
+            m.add('head', hard(*xform((v, f), t=V(0, hy + .07, .01)), col=hexc('#5a3a22'), smooth_angle=None, disp=[('CLOUDS', .05, .005)]))
+            _sash(m); return
+        # hatchet in the right hand
+        m.add('hand_r', tube([hr + V(0, .1, -.02), hr + V(0, -.15, -.04), hr + V(0, -.4, -.06)], .016, .018, WOOD, n=1, tris=50))
+        _tri_blade(m, 'hand_r', hr + V(0, -.36, -.06), hr + V(0, -.36, -.22), .1, STEEL, thick=.014)
+        # plank bundle on a pack frame
+        for k, (dx, h) in enumerate(((-.09, 1.25), (-.03, 1.3), (.03, 1.2), (.09, 1.28))):
+            v, f = box(.055, h, .025, (0, 0, 0))
+            m.add('torso', hard(*xform((v, f), m=rot(rz=.06 * (k - 1.5)), t=V(dx, .7 + h * .5, .22 + (k % 2) * .03)), col=light(WOOD, .2 + .06 * k), bevel=.004,
+                                painter=lambda p, n, c: dark(c, .2) if math.sin(p.y * 70 + p.x * 9) > .85 else c))
+        for y_ in (.95, 1.5):
+            m.add('torso', tube([V(-.16, y_, .2), V(0, y_, .27), V(.16, y_, .2)], .015, .015, ROPE, n=1, tris=40))
+        # saw slung on the planks
+        v, f = box(.5, .12, .006, (0, 0, 0))
+        m.add('torso', hard(*xform((v, f), m=rot(rz=.9), t=V(0, 1.25, .27)), col=STEEL, mat='metal', smooth_angle=None, gloss=.6,
+                            painter=lambda p, n, c: dark(c, .4) if p.y < 1.25 - .04 + (p.x * .9) * 0 else c))
+        # tool apron + rope coil at the hip
+        v, f = box(.34, .2, .035, (0, 0, 0))   # tool apron hung from the belt
+        m.add('torso', hard(*xform((v, f), m=rot(rx=-.12), t=V(0, .93, -.165)), col=hexc('#5a4028'), bevel=.01, subsurf=1, disp=[('CLOUDS', .05, .006)],
+                            painter=lambda p, n, c: dark(c, .45) if abs(p.y - .96) < .008 or abs(abs(p.x) - .06) < .006 else c))
+        for k in range(3):
+            m.add('torso', tube([V(-.1 + k * .08, .97, -.19), V(-.1 + k * .08, 1.07, -.195)], .009 + k * .002, .007, IRON if k else WOOD, n=1, tris=20, mat='metal' if k else 'body'))
+        pts = [V(-.24 + math.cos(k / 10 * math.tau) * .09, .98 + math.sin(k / 10 * math.tau) * .1, -.02) for k in range(11)]
+        m.add('torso', tube(pts, .018, .018, ROPE, n=1, tris=120))
+        _pauldron(m, 1, LEATHER, layers=1)
+    elif sid == 'occultist':
+        if r5:   # a bone rosary and a salt-crystal circlet over the hood
+            pts = [V(math.cos(a) * .13, 1.5 - math.sin(a) * .2 * (a > 0), -.15 + abs(math.cos(a)) * .05) for a in [k / 12 * math.pi for k in range(13)]]
+            for k, p in enumerate(pts):
+                m.add('torso', hard(*uvsphere(.016, p, seg=6, rings=4), col=BONE, smooth_angle=None, gloss=.4))
+            for k in range(9):
+                a = -math.pi / 2 + (k - 4) * .28
+                m.add('head', hard(*uvsphere(.018, (math.cos(a) * .17, hy + .1, math.sin(a) * .17), seg=6, rings=4), col=hexc('#e8f0ee'), mat='glow', smooth_angle=None))
+            _sash(m, col=hexc('#3a2a44')); return
+        # a blackthorn staff hung with keys and finger bones
+        top = hr + V(0, .85, -.05)
+        m.add('hand_r', tube([hr + V(0, -.85, .02), hr + V(0, 0, -.02), top, top + V(.06, .08, 0), top + V(.1, .02, 0)], .02, .014, DWOOD, n=2, tris=120))
+        for k in range(4):
+            a = top + V(.1, 0, 0) + V(0, -.02, 0)
+            L = .08 + k * .03
+            m.add('hand_r', tube([a, a + V(-.01 * k, -L, -.01 * k)], .003, .003, IRON, n=1, tris=10))
+            if k % 2: m.add('hand_r', hard(*xform(box(.012, .04, .006), t=a + V(-.01 * k, -L - .02, -.01 * k)), col=BRASS, mat='metal', smooth_angle=None))
+            else: m.add('hand_r', tube([a + V(-.01 * k, -L, -.01 * k), a + V(-.01 * k, -L - .045, -.01 * k)], .007, .005, BONE, n=1, tris=16))
+        # censer on a chain from the left hand, coals glowing
+        cb = hl + V(-.02, -.34, -.04)
+        m.add('hand_l', tube([hl + V(0, -.04, -.02), cb + V(0, .07, 0)], .004, .004, IRON, n=1, tris=16))
+        v, f = lathe([(0, -.06), (.05, -.05), (.065, 0), (.05, .04), (.035, .06), (0, .07)], 12)
+        m.add('hand_l', hard(*xform((v, f), t=cb), col=dark(BRASS, .35), mat='metal', smooth_angle=None, gloss=.5,
+                             painter=lambda p, n, c: hexc('#ff8a3a') if (abs(p.y - cb.y - .015) < .01 and math.sin(math.atan2(p.z - cb.z, p.x - cb.x) * 6) > .2) else c))
+        m.add('hand_l', hard(*uvsphere(.03, cb + V(0, .01, 0), seg=8, rings=5), col=hexc('#ff7a2a'), mat='glow', smooth_angle=None))
+        # salt pouches and a chained book at the belt, a sigil-stitched sash
+        for k, x in enumerate((-.17, -.08, .12)):
+            m.add('torso', organic([ell((x, .96, -.13 + abs(x) * .3), (.045, .055, .035), LINEN if k != 1 else hexc('#3a2e26'))], res=.008, tris=70))
+        v, f = box(.12, .16, .04, (0, 0, 0))
+        m.add('torso', hard(*xform((v, f), m=rot(ry=.6), t=V(.2, .92, -.04)), col=hexc('#2a1a1a'), bevel=.008, painter=lambda p, n, c: BRASS if abs(n.y) < .3 and abs(p.y - .92) > .06 else c))
+        m.add('torso', tube([V(.15, 1.05, -.12), V(.2, .99, -.08)], .004, .004, IRON, n=1, tris=10))
+        pts = _bandolier(m, hexc('#4a3450'), flip=True)
+    elif sid == 'researcher':
+        if r5:   # the first thing he ever caught, glowing in a jar at his hip; brass spectacles
+            v, f = lathe([(0, 0), (.05, 0), (.055, .02), (.055, .12), (.04, .14), (0, .14)], 12)
+            m.add('torso', hard(*xform((v, f), t=V(-.21, .86, -.06)), col=hexc('#7ad0d0'), mat='glow', smooth_angle=None))
+            v, f = lathe([(.04, .14), (.045, .16), (0, .17)], 12)
+            m.add('torso', hard(*xform((v, f), t=V(-.21, .86, -.06)), col=BRASS, mat='metal', smooth_angle=None))
+            for s_ in (-1, 1):
+                pts = [V(s_ * .045 + math.cos(k / 8 * math.tau) * .024, hy + .005 + math.sin(k / 8 * math.tau) * .022, -.152) for k in range(9)]
+                m.add('head', tube(pts, .003, .003, BRASS, n=1, mat='metal', tris=48))
+            _sash(m, col=hexc('#2a4a54')); return
+        # the great tuning fork, held like a sceptre
+        fb = hr + V(0, -.02, -.06)
+        m.add('hand_r', tube([fb + V(0, -.25, 0), fb + V(0, .12, 0)], .016, .016, STEEL, n=1, tris=30, mat='metal'))
+        m.add('hand_r', tube([fb + V(0, .12, 0), fb + V(-.05, .18, 0), fb + V(-.05, .7, 0)], .019, .017, STEEL, n=2, tris=60, mat='metal'))
+        m.add('hand_r', tube([fb + V(0, .12, 0), fb + V(.05, .18, 0), fb + V(.05, .7, 0)], .019, .017, STEEL, n=2, tris=60, mat='metal'))
+        v, f = lathe([(0, 0), (.03, 0), (.03, .03), (0, .03)], 8)
+        m.add('hand_r', hard(*xform((v, f), t=fb + V(0, -.28, 0)), col=BRASS, mat='metal', smooth_angle=None))
+        # goggles pushed up on the forehead
+        for s_ in (-1, 1):
+            v, f = lathe([(.0, 0), (.032, 0), (.034, .025), (.026, .03), (0, .03)], 10)
+            m.add('head', hard(*xform((v, f), m=rot(rx=-math.pi / 2 + .5), t=V(s_ * .05, hy + .075, -.13)), col=BRASS, mat='metal', smooth_angle=None, gloss=.7,
+                                painter=lambda p, n, c: hexc('#1a2a2a') if n.z < -.5 and abs(p.x) % .1 < .05 else c))
+        m.add('head', tube([V(-.08, hy + .07, -.12), V(-.15, hy + .06, -.02), V(-.12, hy + .07, .1), V(0, hy + .08, .15), V(.12, hy + .07, .1), V(.15, hy + .06, -.02), V(.08, hy + .07, -.12)],
+                           .009, .009, dark(LEATHER, .2), n=2, tris=100))
+        # brass apparatus backpack with a dial and an aerial
+        v, f = box(.3, .34, .15, (0, 0, 0))
+        m.add('torso', hard(*xform((v, f), t=V(0, 1.3, .22)), col=dark(BRASS, .25), mat='metal', bevel=.02, gloss=.5,
+                            painter=lambda p, n, c: dark(c, .45) if (abs(p.y - 1.3) < .01 or math.sin(p.x * 60) > .95) else c))
+        v, f = lathe([(0, 0), (.06, 0), (.065, .02), (0, .025)], 14)
+        m.add('torso', hard(*xform((v, f), m=rot(rx=math.pi / 2), t=V(0, 1.34, .3)), col=hexc('#d8d0b0'), smooth_angle=None, gloss=.8))
+        m.add('torso', tube([V(.1, 1.45, .24), V(.12, 1.75, .26), V(.13, 1.95, .27)], .006, .003, STEEL, n=1, tris=20, mat='metal'))
+        m.add('torso', hard(*uvsphere(.018, (.13, 1.96, .27), seg=6, rings=4), col=hexc('#7ad0d0'), mat='glow', smooth_angle=None))
+        for s_ in (-1, 1):
+            m.add('torso', tube([V(s_ * .1, 1.57, .02), V(s_ * .12, 1.6, -.1), V(s_ * .12, 1.4, -.15), V(s_ * .1, 1.18, -.1), V(s_ * .1, 1.15, .14)], .018, .018, dark(LEATHER, .2), n=2, tris=90))
+        # an empty containment jar at the belt
+        v, f = lathe([(0, 0), (.045, 0), (.05, .02), (.05, .1), (.035, .12), (0, .12)], 12)
+        m.add('torso', hard(*xform((v, f), t=V(.2, .86, -.06)), col=GLASS, smooth_angle=None, gloss=.95))
+        v, f = lathe([(.036, .12), (.04, .14), (0, .15)], 12)
+        m.add('torso', hard(*xform((v, f), t=V(.2, .86, -.06)), col=BRASS, mat='metal', smooth_angle=None))
+        # notebook in the left hand
+        v, f = box(.13, .18, .03, (0, 0, 0))
+        m.add('hand_l', hard(*xform((v, f), m=rot(ry=math.pi / 2), t=hl + V(-.02, -.08, -.05)), col=hexc('#3a2a1a'), bevel=.006,
+                             painter=lambda p, n, c: LINEN if abs(n.x) < .5 and abs(n.y) < .5 and p.z > hl.z - .1 else c))
+    elif sid == 'cook':
+        if r5:   # a clean apron with a copper spoon pinned like a medal, a sprig of rosemary
+            def apr(u, v_):   # a clean bib apron over the old one, following his belly
+                x = (u - .5) * .36; y = 1.36 - v_ * .58
+                bel = max(0.0, 1 - ((y - 1.15) / .34) ** 2) ** .5
+                return (x, y, -(.1 + .15 * math.cos((u - .5) * math.pi * .9) * bel) - .015)
+            v_, f_ = sheet(1, 1, 8, 10, apr)
+            m.add('torso', hard(v_, f_, hexc('#e8e2d0'), solid=.006, smooth_angle=None, disp=[('CLOUDS', .05, .004)],
+                                painter=lambda p, n, c: SASH if abs(p.y - .86) < .015 else c))
+            m.add('torso', tube([V(-.08, 1.3, -.23), V(-.02, 1.24, -.235)], .006, .004, hexc('#c87a4a'), n=1, tris=16, mat='metal'))
+            m.add('torso', hard(*uvsphere(.016, (-.1, 1.315, -.225), sc=(1, 1.3, .6)), col=hexc('#c87a4a'), mat='metal', smooth_angle=None, gloss=.8))
+            _sash(m); return
+        # the ladle
+        m.add('hand_r', tube([hr + V(0, -.12, .0), hr + V(0, .2, -.04), hr + V(0, .5, -.08)], .013, .012, WOOD, n=1, tris=40))
+        v, f = lathe([(0, -.06), (.05, -.055), (.07, -.025), (.075, .01), (.068, .016), (.056, -.014), (0, -.034)], 12)
+        m.add('hand_r', hard(*xform((v, f), m=rot(rx=-.5), t=hr + V(0, .56, -.12)), col=hexc('#8a5a34'), smooth_angle=None, solid=.004, gloss=.3))
+        # a pie in the left hand
+        pc = hl + V(-.04, -.1, -.08)
+        v, f = lathe([(0, 0), (.1, 0), (.12, .035), (.11, .045), (0, .05)], 16)
+        m.add('hand_l', hard(*xform((v, f), m=rot(rz=-math.pi / 2 + .25), t=pc), col=hexc('#b8823a'), smooth_angle=None, disp=[('CLOUDS', .04, .005)],
+                             painter=lambda p, n, c: (dark(c, .45) if math.sin((p.y - pc.y) * 90) * math.sin((p.z - pc.z) * 90) > .7 else light(c, .15))))
+        # a pot on his back with pans hung off it
+        v, f = lathe([(0, 0), (.16, 0), (.18, .03), (.19, .22), (.2, .24), (.16, .25), (0, .2)], 16)
+        m.add('torso', hard(*xform((v, f), m=rot(rx=math.pi / 2), t=V(0, 1.32, .14)), col=hexc('#2a2a2c'), mat='metal', smooth_angle=None, gloss=.5, solid=.006))
+        for s_ in (-1, 1):
+            v, f = lathe([(0, 0), (.09, 0), (.1, .03), (0, .02)], 12)
+            m.add('torso', hard(*xform((v, f), m=rot(rx=math.pi / 2, rz=s_ * .4), t=V(s_ * .2, 1.05, .25)), col=hexc('#4a4446'), mat='metal', smooth_angle=None, gloss=.6))
+            m.add('torso', tube([V(s_ * .2, 1.13, .26), V(s_ * .21, 1.3, .27)], .01, .01, DWOOD, n=1, tris=16))
+        for s_ in (-1, 1):
+            m.add('torso', tube([V(s_ * .1, 1.57, .02), V(s_ * .14, 1.6, -.12), V(s_ * .15, 1.4, -.2), V(s_ * .12, 1.15, -.2), V(s_ * .1, 1.1, .1)], .018, .018, ROPE, n=2, tris=90))
+        _bedroll(m, (0, 1.6, .18), L=.4, r=.075, col=hexc('#7a6a50'))
+        for k, x in enumerate((-.24, .24)):   # herb bundles hung at the hips
+            m.add('torso', organic([ell((x, .93, -.04), (.03, .08, .03), hexc('#3e4a2a'))], res=.008, tris=60, disp=[('VORONOI', .02, .01)]))
+    elif sid == 'scout':
+        if r5:   # her brother's trail markers on a cord, and a pale feather in the hood
+            for k in range(4):
+                a = -.5 + k * .33
+                p = V(math.sin(a) * .14, 1.4 - abs(a) * .06, -.17)
+                v, f = box(.03, .04, .01, (0, 0, 0))
+                m.add('torso', hard(*xform((v, f), m=rot(rz=a), t=p), col=light(WOOD, .3), smooth_angle=None,
+                                    painter=lambda p_, n, c: dark(c, .6) if abs(p_.x - p.x) < .004 else c))
+            m.add('torso', tube([V(-.1, 1.56, -.1), V(-.07, 1.41, -.17), V(.07, 1.41, -.17), V(.1, 1.56, -.1)], .004, .004, ROPE, n=2, tris=40))
+            m.add('head', tube([V(.13, hy + .05, .06), V(.18, hy + .15, .12), V(.2, hy + .26, .2)], .012, .003, hexc('#e8e4dc'), n=2, tris=40))
+            bt = hl + V(-.02, .6, .01)   # a green pennant tied to the bow tip, the one that points the way home
+            def pen(u, v_):
+                return (bt.x + .004 * math.sin(u * 9), bt.y - .02 - v_ * .07, bt.z + u * .3 + .03 * math.sin(u * 5 + v_))
+            v_, f_ = sheet(1, 1, 8, 2, pen)
+            if home: _sash(m, col=hexc('#3a5a34'))
+            else: m.add('hand_l', hard(v_, f_, hexc('#3a7a3a'), solid=.004, smooth_angle=None, gloss=.1))
+            return
+        # a recurve bow in the left hand
+        bc = hl + V(-.02, -.02, -.04)
+        pts = [bc + V(0, .62, .05), bc + V(0, .5, -.05), bc + V(0, .25, -.02), bc, bc + V(0, -.25, -.02), bc + V(0, -.5, -.05), bc + V(0, -.62, .05)]
+        m.add('hand_l', tube(pts, .016, .016, DWOOD, n=3, tris=120, painter=lambda p, n, c: LEATHER if abs(p.y - bc.y) < .06 else c))
+        m.add('hand_l', tube([pts[0], pts[-1]], .0025, .0025, LINEN, n=1, tris=12))
+        # quiver on the back, fletchings showing over the right shoulder
+        qb = V(.06, 1.05, .18); qt = V(.14, 1.62, .2)
+        m.add('torso', tube([qb, (qb + qt) * .5, qt], .06, .065, LEATHER, n=1, tris=100, painter=lambda p, n, c: dark(c, .4) if abs(p.y - 1.5) < .015 or abs(p.y - 1.12) < .015 else c))
+        for k in range(6):
+            a = k / 6 * math.tau
+            o = V(math.cos(a) * .03, 0, math.sin(a) * .03)
+            top = qt + o + V(.03, .17 + (k % 3) * .02, .01)
+            m.add('torso', tube([qt + o + V(0, -.05, 0), top], .004, .004, light(WOOD, .2), n=1, tris=12))
+            m.add('torso', hard(*xform(box(.004, .07, .03), m=rot(ry=a), t=top + V(0, -.03, 0)), col=(hexc('#e0dcd0') if k % 2 else hexc('#7a2a1a')), smooth_angle=None))
+        m.add('torso', tube([V(-.17, 1.52, -.08), V(-.05, 1.3, -.17), V(.1, 1.08, -.16), V(.18, 1.02, -.02)], .016, .016, dark(LEATHER, .2), n=2, tris=80))
+        # leather bracer on the bow arm, a knife on the belt
+        m.add('armL', organic([seg(V(-.31, 1.06, -.005), V(-.31, .94, -.012), .05, LEATHER)], res=.01, tris=110,
+                              painter=lambda p, n, c: dark(c, .4) if math.sin(p.y * 120) > .8 else c))
+        m.add('torso', tube([V(-.19, 1.02, -.08), V(-.2, .86, -.1)], .012, .008, DWOOD, n=1, tris=20))
+        _tri_blade(m, 'torso', V(-.2, .86, -.1), V(-.205, .72, -.11), .025, STEEL, thick=.006)
+    elif sid == 'quartermaster':
+        if r5:   # a brass key ring for every room in the refuge, half-moon spectacles
+            for k in range(5):
+                a = k / 5 * math.tau
+                m.add('torso', hard(*xform(box(.008, .05, .004), m=rot(rz=a * .3), t=V(-.2 + math.cos(a) * .02, .9 + math.sin(a) * .02, -.1)), col=BRASS, mat='metal', smooth_angle=None))
+            m.add('torso', tube([V(-.2 + math.cos(k / 8 * math.tau) * .03, .96 + math.sin(k / 8 * math.tau) * .03, -.1) for k in range(9)], .004, .004, BRASS, n=1, tris=30, mat='metal'))
+            for s_ in (-1, 1):
+                pts = [V(s_ * .045 + math.cos(k / 8 * math.pi) * .024, hy - .005 - math.sin(k / 8 * math.pi) * .018, -.152) for k in range(9)]
+                m.add('head', tube(pts, .003, .003, BRASS, n=1, mat='metal', tris=40))
+            _sash(m); return
+        # the big frame pack: canvas body, bedroll, a pot, a hanging lantern
+        _pack(m, (0, 1.2, .26), sx=.42, sy=.56, sz=.26, col=hexc('#6a5a40'), flap=hexc('#5a4a34'))
+        for s_ in (-1, 1):
+            m.add('torso', tube([V(s_ * .23, .8, .32), V(s_ * .23, 1.6, .32), V(s_ * .21, 1.72, .3)], .014, .014, DWOOD, n=1, tris=40))
+        _bedroll(m, (0, 1.58, .3), L=.5, r=.09, col=hexc('#7a3a2a'))
+        v, f = lathe([(0, 0), (.1, 0), (.11, .02), (.11, .14), (.1, .15), (0, .15)], 12)
+        m.add('torso', hard(*xform((v, f), t=V(0, 1.66, .3)), col=hexc('#3a3436'), mat='metal', smooth_angle=None, gloss=.5))
+        lb = V(.27, .98, .38)
+        m.add('torso', tube([V(.23, 1.25, .34), lb + V(0, .12, 0)], .004, .004, IRON, n=1, tris=10))
+        v, f = lathe([(.0, -.05), (.045, -.05), (.045, -.035), (.038, .06), (.048, .075), (.02, .1), (.0, .105)], 8)
+        m.add('torso', hard(*xform((v, f), t=lb), col=hexc('#2a2420'), mat='metal', smooth_angle=.6, gloss=.5))
+        v, f = lathe([(.0, -.03), (.032, -.03), (.035, .015), (.03, .055), (0, .058)], 10)
+        m.add('torso', hard(*xform((v, f), t=lb), col=hexc('#ffb040'), mat='glow', smooth_angle=None))
+        for s_ in (-1, 1):
+            m.add('torso', tube([V(s_ * .1, 1.57, .02), V(s_ * .13, 1.6, -.12), V(s_ * .14, 1.4, -.17), V(s_ * .11, 1.15, -.12), V(s_ * .14, 1.0, .14)], .022, .022, dark(LEATHER, .2), n=2, tris=90))
+        m.add('torso', tube([V(-.18, 1.05, -.12), V(0, 1.03, -.19), V(.18, 1.05, -.12)], .03, .03, dark(LEATHER, .25), n=2, tris=80))   # hip belt
+        # the ledger, and a walking staff
+        v, f = box(.16, .22, .045, (0, 0, 0))
+        m.add('hand_l', hard(*xform((v, f), m=rot(ry=math.pi / 2), t=hl + V(-.02, -.1, -.06)), col=hexc('#4a2418'), bevel=.008,
+                             painter=lambda p, n, c: LINEN if (abs(n.x) < .5 and abs(n.y) < .5) else (BRASS if abs(p.y - hl.y + .1) < .012 else c)))
+        m.add('hand_r', tube([hr + V(0, -.88, .02), hr + V(0, 0, -.02), hr + V(.0, .55, -.05)], .016, .014, WOOD, n=1, tris=60))
+        _pauldron(m, -1, hexc('#5a4a34'), layers=1)
+
+def road_npc(sid, s, r5=False, home=False):
+    cl_ = npc_cloth(sid, s)
+    d = {"rig": "humanoid", "skin": "#a8846a", "cloth": '#%02x%02x%02x' % tuple(int(x * 255) for x in cl_), "hair": "#3a2a1a"}
+    st = npc_style(sid, s); st.setdefault('stubble', sid in ('blacksmith', 'carpenter', 'scout'))
+    if not home:   # road wear: dirtier boots, taller boots, mud at the hems
+        st['boot_h'] = max(st.get('boot_h', .34), .44)
+        st['grime'] = .7
+        if sid in ('physician', 'researcher', 'quartermaster', 'occultist', 'cook'):
+            sk = dict(st.get('skirt') or {})
+            if sk: sk['bottom'] = max(sk.get('bottom', .3), .45); st['skirt'] = sk
+        if sid == 'scout': st['cape_hem'] = .75
+        if sid == 'occultist': st['hood_open'] = True
+    m = humanoid(d, st, 'npc_%s_%s' % (sid, 'home5' if home else ('road5' if r5 else 'road')))
+    zreg(SASH, Z_CLOTH); zreg(SASH_GOLD, Z_METAL); zreg(GLASS, Z_SMOOTH)
+    if not home: road_extras(m, sid, .5, False)
+    if r5 or home: road_extras(m, sid, .5, True, home)
+    return m
+
 GROUPS = {
     'classes': [c['id'] for c in CLS],
     'biome1': ['shambler', 'runner', 'carrion_rat', 'dire_wolf', 'thrall', 'bat_swarm'],
     'creatures': list(CRE.keys()), 'bosses': list(BOS.keys()),
     'npcs': ['npc_' + k for k in SUR.keys()] + ['shrine_statue'],
     'townsfolk': ['npc_town_' + k for k in TOWN.keys()],
+    'kindred': ['npc_%s_road' % k for k in SUR.keys()] + ['npc_%s_road5' % k for k in SUR.keys()] + ['npc_%s_home5' % k for k in SUR.keys()],
+    'kindred_road': ['npc_%s_road' % k for k in SUR.keys()],
     'weapons': ['wp_' + v for v in ['club', 'maul', 'gate', 'sling', 'sword', 'greatsword', 'staff', 'rod', 'cross', 'mace', 'crossbow', 'pistol', 'musket', 'scythe', 'sickle', 'bow', 'shovel', 'axe']] +
                ['oh_' + v for v in ['shield_round', 'shield_tower', 'lantern', 'torch', 'book', 'spyglass', 'rosary', 'scales']],
     'eq': ['eq_%s_%s' % (s, f) for s in ('chest', 'head', 'hands', 'feet') for f in ('cloth', 'hide', 'mail', 'plate')],

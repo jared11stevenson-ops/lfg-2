@@ -35,6 +35,8 @@ var siege_nights := 0
 var quests_on := true      # v0.7: visit Ashwick proper between roads (take / hand in quests, claim bounties); --noquests turns it off
 var s_wall := 1
 var s_from := 0
+var kin_mode := "auto"     # v0.9 --kin=auto|none|<sid>[,<sid>]: who walks with the bot (auto rotates through the available)
+var kin_n := 0
 var report := {"sieges": [], "runs": [], "stuck": [], "enemy_stuck": [], "ttk": {}, "dmg_src": {}, "events": [], "biomes": {}, "bosses": {}, "saveload": []}
 var rng := RandomNumberGenerator.new()
 var shot_n := 0
@@ -71,6 +73,7 @@ func _ready() -> void:
 		elif a.begins_with("--mastery="): mastery_preset = int(a.substr(10))   # v0.6: start every known skill at this rank
 		elif a.begins_with("--wall="): s_wall = int(a.substr(7))
 		elif a.begins_with("--siege_from="): s_from = int(a.substr(13))
+		elif a.begins_with("--kin="): kin_mode = a.substr(6)
 	if classes.is_empty(): classes = Data.class_order.duplicate()
 	Skills.dmg_log_on = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -178,6 +181,7 @@ func _campaign(cls: String) -> void:
 		await _town_phase(cls)
 		var road = Game.gen_roads()[0] if int(Game.profile.get("runs", 0)) == 0 else _pick_road()
 		await _walk_to_milepost()
+		_kin_pick()
 		main.go_run(road)
 		await _play_run(cls, i, road)
 		await _after_run(cls)
@@ -352,9 +356,31 @@ func _play_run(cls: String, idx: int, road: Dictionary) -> void:
 	rd.dashes = dashes
 	rd.hits_taken = hits_taken
 	rd.woods = woods_stats.duplicate()   # v0.8: grasp escapes, sluices thrown, seconds in deep water
+	# v0.9 companion: damage share of the party, downs, revives
+	var ks: Dictionary = Kindred.run
+	if not ks.is_empty():
+		var kd = float(ks.get("dmg", 0.0)); var pd = float(ks.get("pdmg", p.dmg_dealt_total if is_instance_valid(p) else 0.0))
+		rd.kin = ks.sid
+		rd.kin_share = snappedf(kd / maxf(1.0, kd + pd), 0.001)
+		rd.kin_dmg = int(kd); rd.player_dmg = int(pd)
+		rd.kin_downed = int(_kin_used.get("downed", 0)); rd.kin_revives = int(ks.get("revives", 0)); rd.kin_left = ks.get("downed_end", false)
+		rd.kin_used = _kin_used.duplicate()
+		log_q("KIN %s %s t%d share=%.3f kin=%d player=%d downed=%d revived=%d left=%s used=%s" % [cls, ks.sid, road.tier, rd.kin_share, rd.kin_dmg, rd.player_dmg, rd.kin_downed, rd.kin_revives, str(rd.kin_left), str(_kin_used)])
+	_kin_used = {}
 	woods_stats = {"grasp_escapes": 0, "sluices": 0, "deep_t": 0.0}
 	report.runs.append(rd)
 	log_q("RUN END %s" % JSON.stringify(_digest(rd)))
+
+var _kin_used := {}
+## v0.9: the milepost pick for the bot.
+func _kin_pick() -> void:
+	if kin_mode == "none": Kindred.choose(""); return
+	var pool: Array = []
+	if kin_mode == "auto": pool = Kindred.candidates().filter(func(s): return Kindred.unavailable(s) == "")
+	else: pool = Array(kin_mode.split(",")).filter(func(s): return Kindred.unavailable(s) == "")
+	if pool.is_empty(): Kindred.choose(""); return
+	Kindred.choose(pool[kin_n % pool.size()])
+	kin_n += 1
 
 func _after_run(cls: String) -> void:
 	await frames(4)
@@ -430,6 +456,14 @@ func _bot_tick(p: Player, dt: float) -> void:
 		var tz = _pick_target(p)
 		if tz: _use_skills(p, tz, p.global_position.distance_to(tz.global_position))
 		return
+	# --- v0.9 a downed companion: go and stand by them when nothing is in your face
+	var kc = Kindred.current
+	if kc != null and is_instance_valid(kc):
+		_kin_used = kc.used
+		if kc.downed and _closest_foe(p, 5.0) == null:
+			var kd = Actor.flat_dir(p.global_position, kc.global_position)
+			p.bot_move = Vector2(kd.x, kd.z) if p.global_position.distance_to(kc.global_position) > 1.4 else Vector2.ZERO
+			return
 	# --- boss mechanics
 	var b: Boss = dun.boss
 	if b and b.alive and b.active and verbose and Engine.get_physics_frames() % 600 == 0:
@@ -848,7 +882,7 @@ func _near_loot(p: Player, r: float) -> Loot:
 	for n in dun.get_children():
 		if n is Loot and n.landed and n.kind == "item":
 			var d = p.global_position.distance_to(n.global_position)
-			if d < bd and Game.bag().size() < Game.BAG_SIZE: bd = d; best = n
+			if d < bd and Game.bag().size() < Game.bag_cap(): bd = d; best = n
 	return best
 
 func _next_interactable(p: Player) -> Interactable:
@@ -1081,6 +1115,7 @@ func _gauntlet(cls: String, bid: String, road_k: int = 0) -> void:
 	if full_road:
 		road.seed = (hash(bid + cls) + road_k * 7919) & 0xffffff
 		road.mods = road_mods.filter(func(m): return Data.mods.road.has(m))
+		_kin_pick()
 		main.go_run(road)
 		await frames(2)
 		dun = Game.world

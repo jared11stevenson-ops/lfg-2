@@ -38,6 +38,16 @@ const SFX_FILES := {
 	"town_bell": 1, "mill_creak": 3, "door_knock_none": 2, "clock_tick": 1,   # v0.7 Ashwick proper
 	"grasp": 2, "splash": 3, "wade_step": 4, "sluice": 1, "wheel_groan": 2, "shears": 3,   # v0.8 Deeper Woods
 	"harvest_rasp": 3, "drowned_gurgle": 3,
+	# v0.9 Kindred (kinart): companion kits, then each survivor's bark / effort grunt / pain
+	"kin_bandage": 1, "kin_barricade": 1, "kin_bow": 2, "kin_broth": 1, "kin_downed": 1, "kin_hammer": 2, "kin_hex": 1, "kin_jar": 1,
+	"kin_ladle": 2, "kin_lamp": 2, "kin_lookout": 1, "kin_mallet": 2, "kin_mark": 1, "kin_notes": 1, "kin_pie": 1, "kin_rankup": 1,
+	"kin_revive": 1, "kin_salt": 2, "kin_salts": 1, "kin_scalpel": 2, "kin_shieldwall": 1, "kin_shotgun": 1, "kin_snare": 1, "kin_temper": 1,
+	"kin_trap": 1, "kin_triage": 1, "kin_tuning": 1, "kin_volley": 1, "kin_whisper": 1,
+	"kin_blacksmith_bark": 3, "kin_blacksmith_grunt": 3, "kin_blacksmith_hurt": 2, "kin_carpenter_bark": 3, "kin_carpenter_grunt": 3,
+	"kin_carpenter_hurt": 2, "kin_cook_bark": 3, "kin_cook_grunt": 3, "kin_cook_hurt": 2, "kin_occultist_bark": 3, "kin_occultist_grunt": 3,
+	"kin_occultist_hurt": 2, "kin_physician_bark": 3, "kin_physician_grunt": 3, "kin_physician_hurt": 2, "kin_quartermaster_bark": 3,
+	"kin_quartermaster_grunt": 3, "kin_quartermaster_hurt": 2, "kin_researcher_bark": 3, "kin_researcher_grunt": 3, "kin_researcher_hurt": 2,
+	"kin_scout_bark": 3, "kin_scout_grunt": 3, "kin_scout_hurt": 2,
 }
 ## per-biome: [music, [ambience layers], footstep surface]
 const BIOME := {

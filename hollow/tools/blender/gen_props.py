@@ -3132,5 +3132,249 @@ def gen_landing(name="landing"):
 
 EXTRA += [gen_landing]
 
+# ------------------------------------------------------------------ v0.9 Kindred (kinart): companion kit props
+# kin_barricade (Hob's wall, 4.4 m), kin_spike_trap, kin_lookout (lantern pole), kin_jar (Pryce's specimen jar, 0.35 m),
+# kin_pie (Ambrose's thrown pie), kin_snare (Wren's noose and stake). Origin on the ground, +y forward in Godot (-y here).
+NEWWOOD = (0.46, 0.34, 0.2); NEWWOOD_D = (0.22, 0.15, 0.09)
+
+def fresh_wood(seed=0, grain=14.0):
+    def f(co, n, o):
+        g = 0.5 + 0.5 * math.sin((co.z * 0.3 + co.x + co.y) * grain + fbm(co, 2.5, seed) * 5.0)
+        c = mix(NEWWOOD_D, NEWWOOD, 0.35 + 0.5 * g * (0.6 + 0.4 * nz(co, 3.0, seed)))
+        c = mix(c, (0.08, 0.07, 0.05), max(0.0, 0.25 - co.z) * 2.0)   # mud at the foot
+        return lin(c)
+    return f
+
+def stake(x, y, z0, h, r=0.07, lean=(0, 0), seed=0, name="stake"):
+    """a split post with an axe-cut point"""
+    st = cyl(r, r * 0.9, h, 6, name=name); pt = cyl(r * 0.9, 0.005, r * 3.2, 6, loc=(0, 0, h), name=name)
+    for o in (st, pt):
+        displace(o, 0.008, 9, seed)
+        place(o, rot=(lean[0], lean[1], seed * 0.7))
+        o.location = Vector((x, y, z0)); xform(o)
+        paint(o, fresh_wood(seed))
+    def tip(co, n, o_, h_=h + z0):
+        return lin((0.62, 0.5, 0.34)) if co.z > h_ - 0.02 else lin(mix(NEWWOOD_D, NEWWOOD, 0.5))
+    paint(pt, tip)
+    return [st, pt]
+
+def gen_kin_barricade(name="kin_barricade"):
+    """Hob's hasty wall: five pointed posts, nailed planks, braces behind (4.4 m wide, 1.4 m high, faces -y = Godot +Z)"""
+    objs = []
+    XS = (-2.1, -1.05, 0.0, 1.05, 2.1)
+    for i, x in enumerate(XS):
+        objs += stake(x, 0.06, 0.0, 1.25 + (i % 2) * 0.15, 0.08, seed=i)
+    rnd = random.Random(4)
+    for k in range(4):
+        z = 0.25 + k * 0.29
+        for half in (-1, 1):
+            pl = box(2.3, 0.05, 0.24, loc=(half * 1.08 + rnd.uniform(-0.06, 0.06), -0.04 - (0.012 if half > 0 else 0), z), name="plank", bevel=0.01)
+            pl.rotation_euler = (0, rnd.uniform(-0.07, 0.07), 0); xform(pl); displace(pl, 0.006, 7, k)
+            paint(pl, fresh_wood(10 + k + half, 22.0)); objs.append(pl)
+        for x in XS:   # nail heads
+            nh = cyl(0.016, 0.016, 0.02, 6, name="nail"); place(nh, loc=(x, -0.075, z), rot=(math.pi / 2, 0, 0)); paint(nh, iron_paint); set_mat(nh, "metal"); objs.append(nh)
+    for sx in (-1.55, 0, 1.55):   # braces behind
+        br = box(0.09, 0.09, 1.5, name="brace"); place(br, loc=(sx, 0.45, 0.62), rot=(-0.62, 0, 0)); paint(br, fresh_wood(20 + int(sx))); objs.append(br)
+    rp = cyl(0.03, 0.03, 0.4, 6, name="lash"); place(rp, loc=(0, -0.08, 1.2), rot=(0, math.pi / 2, 0)); paint(rp, lambda co, n, o: lin((0.55, 0.47, 0.32))); objs.append(rp)
+    finish(objs, name, 1600)
+
+def gen_kin_spike_trap(name="kin_spike_trap"):
+    """a board studded with sharpened stakes and iron nails, half sunk in the leaf litter (1.2 m square)"""
+    objs = []
+    bd = box(1.2, 1.2, 0.07, loc=(0, 0, 0.035), name="board", bevel=0.015); displace(bd, 0.01, 5, 2); paint(bd, fresh_wood(31, 18.0)); objs.append(bd)
+    rnd = random.Random(9)
+    for ix in range(3):
+        for iy in range(3):
+            x = (ix - 1) * 0.38 + rnd.uniform(-0.05, 0.05); y = (iy - 1) * 0.38 + rnd.uniform(-0.05, 0.05)
+            objs += stake(x, y, 0.04, rnd.uniform(0.14, 0.26), 0.035, lean=(rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3)), seed=ix * 3 + iy)
+    for k in range(10):
+        a = k / 10 * math.tau
+        nl = cyl(0.008, 0.002, 0.12, 4, name="nail"); place(nl, loc=(math.cos(a) * 0.52, math.sin(a) * 0.52, 0.06), rot=(rnd.uniform(-.2, .2), rnd.uniform(-.2, .2), 0))
+        paint(nl, iron_paint); set_mat(nl, "metal"); objs.append(nl)
+    finish(objs, name, 1400)
+
+def gen_kin_lookout(name="kin_lookout"):
+    """a tall lantern pole on a tripod with a crossbar and a hooded lantern at 2.7 m (glow)"""
+    objs = []
+    po = cyl(0.07, 0.055, 3.0, 7, name="pole"); displace(po, 0.008, 6, 1); paint(po, fresh_wood(41)); objs.append(po)
+    for k in range(3):
+        a = k / 3 * math.tau
+        lg = cyl(0.045, 0.04, 1.6, 6, name="leg"); place(lg, rot=(0, -0.42, a)); lg.location = Vector((math.cos(a) * 0.66, math.sin(a) * 0.66, 0.0)); xform(lg)
+        paint(lg, fresh_wood(42 + k)); objs.append(lg)
+    cb = box(1.0, 0.07, 0.07, loc=(0, 0, 2.62), name="bar"); paint(cb, fresh_wood(46)); objs.append(cb)
+    for sx in (-1, 1):
+        ch = cyl(0.008, 0.008, 0.25, 4, loc=(sx * 0.42, 0, 2.38), name="chain"); paint(ch, iron_paint); set_mat(ch, "metal"); objs.append(ch)
+        lf = cyl(0.11, 0.09, 0.05, 8, loc=(sx * 0.42, 0, 2.43), name="hood"); paint(lf, iron_paint); set_mat(lf, "metal"); objs.append(lf)
+        gl = cyl(0.08, 0.07, 0.18, 8, loc=(sx * 0.42, 0, 2.24), name="flame"); paint(gl, lambda co, n, o: lin((1.0, 0.72, 0.36))); set_mat(gl, "emit"); objs.append(gl)
+        bs = cyl(0.1, 0.1, 0.04, 8, loc=(sx * 0.42, 0, 2.2), name="base"); paint(bs, iron_paint); set_mat(bs, "metal"); objs.append(bs)
+    rag = box(0.08, 0.01, 0.4, loc=(0, -0.08, 2.88), name="rag"); paint(rag, lambda co, n, o: lin((0.55, 0.2, 0.12))); set_mat(rag, "cloth"); objs.append(rag)
+    finish(objs, name, 1400)
+
+def gen_kin_jar(name="kin_jar"):
+    """a bell jar caged in brass with a screw lid and a dial: tinted glass (glass), faint cyan core (glow)"""
+    objs = []
+    gl = cyl(0.17, 0.17, 0.42, 14, loc=(0, 0, 0.05), name="glass", cap=True)
+    paint(gl, lambda co, n, o: lin((0.55, 0.72, 0.7))); set_mat(gl, "glass"); objs.append(gl)
+    core = uvsphere(0.08, 10, 6, loc=(0, 0, 0.25), name="core"); paint(core, lambda co, n, o: lin((0.45, 0.95, 0.95))); set_mat(core, "emit"); objs.append(core)
+    for z in (0.0, 0.47):
+        rg = cyl(0.2, 0.2, 0.07, 14, loc=(0, 0, z), name="ring"); paint(rg, lambda co, n, o: lin(mix((0.45, 0.32, 0.12), (0.7, 0.55, 0.25), 0.5 + 0.5 * nz(co, 8)))); set_mat(rg, "metal"); objs.append(rg)
+    for k in range(4):
+        a = k / 4 * math.tau + 0.4
+        bar = cyl(0.012, 0.012, 0.42, 4, loc=(math.cos(a) * 0.185, math.sin(a) * 0.185, 0.06), name="bar"); paint(bar, lambda co, n, o: lin((0.6, 0.46, 0.2))); set_mat(bar, "metal"); objs.append(bar)
+    kn = cyl(0.05, 0.04, 0.08, 8, loc=(0, 0, 0.54), name="knob"); paint(kn, lambda co, n, o: lin((0.6, 0.46, 0.2))); set_mat(kn, "metal"); objs.append(kn)
+    dl = cyl(0.045, 0.045, 0.02, 10, name="dial"); place(dl, loc=(0, -0.205, 0.035), rot=(math.pi / 2, 0, 0)); paint(dl, lambda co, n, o: lin((0.9, 0.86, 0.72))); objs.append(dl)
+    for o in objs: place(o, scale=0.6)   # 0.35 m tall
+    finish(objs, name, 900)
+
+def gen_kin_pie(name="kin_pie"):
+    """Brother Ambrose's pie: a fat crust in a tin, lattice top (0.3 m)"""
+    objs = []
+    tn = cyl(0.15, 0.13, 0.05, 14, name="tin"); paint(tn, iron_paint); set_mat(tn, "metal"); objs.append(tn)
+    cr = uvsphere(0.15, 14, 7, loc=(0, 0, 0.05), name="crust"); cr.scale = (1, 1, 0.38); xform(cr); displace(cr, 0.008, 12, 3)
+    def cp(co, n, o):
+        c = mix((0.55, 0.32, 0.12), (0.85, 0.6, 0.3), 0.5 + 0.5 * nz(co, 20))
+        if math.sin(co.x * 60) > 0.7 or math.sin(co.y * 60) > 0.7: c = mix(c, (0.95, 0.75, 0.42), 0.5)
+        if abs(math.sin((co.x + co.y) * 40)) < 0.08: c = mix(c, (0.35, 0.1, 0.12), 0.6)   # berry showing at the cuts
+        return lin(c)
+    paint(cr, cp); objs.append(cr)
+    finish(objs, name, 500)
+
+def gen_kin_snare(name="kin_snare"):
+    """a rope noose laid in a ring, tied off to a driven stake (radius 0.5)"""
+    objs = []
+    rope = lambda co, n, o: lin(mix((0.36, 0.3, 0.2), (0.62, 0.54, 0.36), 0.5 + 0.5 * math.sin(math.atan2(co.y, co.x) * 60 + co.z * 80)))
+    ring = bpy.data.objects.new("ring", bpy.data.meshes.new("ring"))
+    bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=False, segments=24, radius=0.48); bm.to_mesh(ring.data); bm.free()
+    bpy.context.scene.collection.objects.link(ring)
+    sk = ring.modifiers.new("sk", "SKIN")
+    for sv in ring.data.skin_vertices[0].data: sv.radius = (0.022, 0.022)
+    apply_mods(ring)
+    ring.data.materials.append(material("solid"))
+    ring.location = (0, 0, 0.03); xform(ring); paint(ring, rope); objs.append(ring)
+    tail = cyl(0.02, 0.02, 0.5, 5, name="tail"); place(tail, loc=(0.48, 0, 0.04), rot=(0, math.pi / 2 - 0.1, 0)); paint(tail, rope); objs.append(tail)
+    objs += stake(0.98, 0.0, 0.0, 0.35, 0.04, lean=(0, -0.25), seed=7)
+    finish(objs, name, 700)
+
+EXTRA += [gen_kin_barricade, gen_kin_spike_trap, gen_kin_lookout, gen_kin_jar, gen_kin_pie, gen_kin_snare]
+
+# ------------------------------------------------------------------ v0.9 Kindred rank-5 keepsakes at the refuge (kinart)
+# kin_cos_<sid>: what each survivor adds to their building at bond rank 5 (data/companions.json 'cosmetic').
+BRASSC = (0.62, 0.46, 0.2)
+brass_paint = lambda co, n, o: lin(mix((0.42, 0.3, 0.12), (0.78, 0.6, 0.3), 0.5 + 0.5 * nz(co, 9)))
+
+def gen_kin_cos_physician(name="kin_cos_physician"):
+    """a brass window lamp, always lit (0.45 m)"""
+    objs = []
+    b = cyl(0.12, 0.1, 0.04, 12, name="base"); paint(b, brass_paint); set_mat(b, "metal"); objs.append(b)
+    g = cyl(0.07, 0.08, 0.2, 12, loc=(0, 0, 0.04), name="glass"); paint(g, lambda co, n, o: lin((1.0, 0.76, 0.4))); set_mat(g, "emit"); objs.append(g)
+    for k in range(4):
+        a = k / 4 * math.tau
+        r_ = cyl(0.008, 0.008, 0.22, 4, loc=(math.cos(a) * 0.09, math.sin(a) * 0.09, 0.04), name="rib"); paint(r_, brass_paint); set_mat(r_, "metal"); objs.append(r_)
+    t = cyl(0.1, 0.03, 0.1, 12, loc=(0, 0, 0.25), name="cap"); paint(t, brass_paint); set_mat(t, "metal"); objs.append(t)
+    h = cyl(0.01, 0.01, 0.12, 4, loc=(0, 0, 0.34), name="ring"); paint(h, brass_paint); set_mat(h, "metal"); objs.append(h)
+    finish(objs, name, 500)
+
+FONT5 = {"O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+         "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+         "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+         "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"]}
+
+def gen_kin_cos_carpenter(name="kin_cos_carpenter"):
+    """a carved board over the workshop door: OPEN on both faces (1.4 m wide, hangs from its top edge at z 0)"""
+    objs = []
+    bd = box(1.4, 0.06, 0.42, loc=(0, 0, -0.3), name="board", bevel=0.02); displace(bd, 0.006, 6, 3); paint(bd, fresh_wood(51, 16.0)); objs.append(bd)
+    for sx in (-0.55, 0.55):
+        ch = cyl(0.012, 0.012, 0.1, 4, loc=(sx, 0, -0.1), name="chain"); paint(ch, iron_paint); set_mat(ch, "metal"); objs.append(ch)
+    px = 0.045
+    for face in (-1, 1):
+        for li, ch_ in enumerate("OPEN"):
+            for r_, row in enumerate(FONT5[ch_]):
+                for c_, bit in enumerate(row):
+                    if bit != "1": continue
+                    x = ((li - 1.5) * 0.3 + (c_ - 2) * px) * -face   # reads left to right from both sides
+                    z = -0.3 + (3 - r_) * px
+                    pb = box(px * 0.92, 0.012, px * 0.92, loc=(x, face * 0.034, z), name="px"); paint(pb, lambda co, n, o: lin((0.86, 0.74, 0.5))); objs.append(pb)
+    finish(objs, name, 2000)
+
+def gen_kin_cos_occultist(name="kin_cos_occultist"):
+    """a ring of black candles (radius 1.6) whose flames light at dusk"""
+    objs = []
+    rnd = random.Random(13)
+    for k in range(9):
+        a = k / 9 * math.tau
+        h = rnd.uniform(0.18, 0.4)
+        x, y = math.cos(a) * 1.6, math.sin(a) * 1.6
+        c = cyl(0.045, 0.04, h, 8, loc=(x, y, 0), name="candle"); displace(c, 0.004, 20, k)
+        paint(c, lambda co, n, o: lin(mix((0.03, 0.03, 0.035), (0.12, 0.1, 0.1), max(0.0, nz(co, 30)))))
+        set_mat(c, "wax"); objs.append(c)
+        d = cyl(0.06, 0.02, 0.05, 8, loc=(x, y, 0), name="drip"); paint(d, lambda co, n, o: lin((0.05, 0.05, 0.06))); set_mat(d, "wax"); objs.append(d)
+        f = cyl(0.018, 0.002, 0.07, 6, loc=(x, y, h), name="flame"); paint(f, lambda co, n, o: lin((1.0, 0.7, 0.32))); set_mat(f, "emit"); objs.append(f)
+    finish(objs, name, 900)
+
+def gen_kin_cos_researcher(name="kin_cos_researcher"):
+    """a brass orrery on a stand (0.7 m): a sun and five planets on arms, one more than there should be"""
+    objs = []
+    b = cyl(0.16, 0.2, 0.06, 14, name="foot"); paint(b, lambda co, n, o: lin((0.18, 0.12, 0.08))); objs.append(b)
+    p_ = cyl(0.015, 0.015, 0.5, 6, loc=(0, 0, 0.06), name="post"); paint(p_, brass_paint); set_mat(p_, "metal"); objs.append(p_)
+    sun = uvsphere(0.07, 12, 8, loc=(0, 0, 0.6), name="sun"); paint(sun, lambda co, n, o: lin((1.0, 0.8, 0.45))); set_mat(sun, "emit"); objs.append(sun)
+    rnd = random.Random(21)
+    for k in range(5):
+        a = rnd.uniform(0, math.tau); r_ = 0.14 + k * 0.07; z = 0.6 + (k - 2) * 0.012
+        arm = box(r_, 0.008, 0.008, loc=(math.cos(a) * r_ / 2, math.sin(a) * r_ / 2, z), name="arm"); arm.rotation_euler = (0, 0, a); xform(arm)
+        paint(arm, brass_paint); set_mat(arm, "metal"); objs.append(arm)
+        col = [(0.55, 0.5, 0.45), (0.7, 0.45, 0.3), (0.35, 0.5, 0.65), (0.75, 0.62, 0.42), (0.35, 0.9, 0.85)][k]
+        pl = uvsphere(0.025 + 0.006 * (k % 3), 8, 6, loc=(math.cos(a) * r_, math.sin(a) * r_, z), name="pl")
+        paint(pl, lambda co, n, o, c=col: lin(c)); set_mat(pl, "emit" if k == 4 else "metal"); objs.append(pl)
+    rg = cyl(0.42, 0.42, 0.012, 24, loc=(0, 0, 0.594), name="ring", cap=False); m = rg.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.01; apply_mods(rg)
+    paint(rg, brass_paint); set_mat(rg, "metal"); objs.append(rg)
+    finish(objs, name, 1100)
+
+def gen_kin_cos_cook(name="kin_cos_cook"):
+    """one more place set at the long table: plate, a steaming bowl, spoon and cup (0.5 m across)"""
+    objs = []
+    pl = cyl(0.17, 0.15, 0.02, 16, name="plate"); paint(pl, lambda co, n, o: lin((0.82, 0.78, 0.68))); objs.append(pl)
+    bw = cyl(0.07, 0.11, 0.07, 14, loc=(0, 0, 0.02), name="bowl", cap=False); m = bw.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.008; apply_mods(bw)
+    paint(bw, lambda co, n, o: lin((0.55, 0.36, 0.22))); objs.append(bw)
+    st = cyl(0.1, 0.1, 0.005, 14, loc=(0, 0, 0.075), name="stew"); paint(st, lambda co, n, o: lin((0.62, 0.38, 0.18))); set_mat(st, "glow"); objs.append(st)
+    sp = box(0.02, 0.18, 0.008, loc=(0.22, 0, 0.005), name="spoon"); paint(sp, iron_paint); set_mat(sp, "metal"); objs.append(sp)
+    cu = cyl(0.04, 0.035, 0.09, 10, loc=(-0.22, 0.1, 0), name="cup"); paint(cu, lambda co, n, o: lin((0.5, 0.48, 0.45))); set_mat(cu, "metal"); objs.append(cu)
+    finish(objs, name, 600)
+
+def gen_kin_cos_scout(name="kin_cos_scout"):
+    """a green pennant on a short pole (for the watchtower top; pole base at origin, 1.6 m)"""
+    objs = []
+    po = cyl(0.03, 0.025, 1.6, 6, name="pole"); paint(po, fresh_wood(61)); objs.append(po)
+    bm = bmesh.new()
+    pts = []
+    for i in range(9):
+        for j in range(3):
+            u = i / 8; v = j / 2
+            pts.append(bm.verts.new((u * 0.9, 0.04 * math.sin(u * 7.0), 1.55 - v * 0.34 * (1 - u * 0.92) - u * 0.15)))
+    for i in range(8):
+        for j in range(2):
+            a = i * 3 + j
+            bm.faces.new((pts[a], pts[a + 3], pts[a + 4], pts[a + 1]))
+    fl = obj_from_bm(bm, "flag", "cloth"); m = fl.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.01; apply_mods(fl)
+    paint(fl, lambda co, n, o: lin(mix((0.14, 0.32, 0.14), (0.3, 0.52, 0.26), 0.5 + 0.5 * nz(co, 6))))
+    objs.append(fl)
+    finish(objs, name, 400)
+
+def gen_kin_cos_quartermaster(name="kin_cos_quartermaster"):
+    """a fresh ledger lying open on the counter (0.45 m)"""
+    objs = []
+    for sx in (-1, 1):
+        cv = box(0.22, 0.32, 0.015, loc=(sx * 0.115, 0, 0.008), name="cover"); cv.rotation_euler = (0, sx * -0.06, 0); xform(cv)
+        paint(cv, lambda co, n, o: lin((0.3, 0.12, 0.08))); objs.append(cv)
+        pg = box(0.2, 0.3, 0.025, loc=(sx * 0.11, 0, 0.026), name="pages"); pg.rotation_euler = (0, sx * -0.08, 0); xform(pg)
+        def pp(co, n, o, sx=sx):
+            c = (0.88, 0.84, 0.72)
+            if n.z > 0.5 and abs(co.x - sx * 0.11) < 0.08 and math.sin(co.y * 110) > 0.75: c = (0.35, 0.3, 0.26)
+            return lin(c)
+        paint(pg, pp); objs.append(pg)
+    rb = box(0.008, 0.008, 0.25, loc=(0.02, -0.12, 0.04), name="ribbon"); rb.rotation_euler = (1.4, 0, 0); xform(rb); paint(rb, lambda co, n, o: lin((0.6, 0.15, 0.1))); objs.append(rb)
+    finish(objs, name, 300)
+
+EXTRA += [gen_kin_cos_physician, gen_kin_cos_carpenter, gen_kin_cos_occultist, gen_kin_cos_researcher, gen_kin_cos_cook, gen_kin_cos_scout, gen_kin_cos_quartermaster]
+
 if __name__ == "__main__":
     main()

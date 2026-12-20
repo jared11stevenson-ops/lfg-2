@@ -312,6 +312,12 @@ func go_refuge(first: bool = false, from_town: bool = false) -> void:
 			sg.phase_changed.connect(func(_ph): Quests.on_siege_phase(sg))
 			sg.ended.connect(func(won): Quests.on_siege_end(won, sg))
 		return
+	# v0.9: two survivors talk at the fire about whoever walked the last road with you
+	if not first and not from_town and not Kindred.run.is_empty() and not Kindred.run.get("fire_done", false):
+		Kindred.run["fire_done"] = true
+		var fl: Array = Kindred.fire_scene(Kindred.companion_id())
+		if not fl.is_empty():
+			get_tree().create_timer(1.2).timeout.connect(func(): if is_instance_valid(world) and world is Refuge and panel == null: _say(fl))
 	# v0.7: day follows the roads (visual only): morning after a short road, evening after a long one
 	var last_s = float(Quests.st().get("last_road_s", 0.0))
 	if last_s > 0.0 and "atmos" in r and r.atmos: r.atmos.set_tod(0.26, last_s < 540.0)
@@ -464,6 +470,10 @@ func _on_run_done(summary: Dictionary) -> void:
 			var vl = UiTheme.title_label(st[2], 48, UiTheme.BONE); vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cv.add_child(vl)
 			var nl = UiTheme.label(st[1], UiTheme.FS_SMALL, UiTheme.BONE_DIM); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cv.add_child(nl)
 			row.add_child(card)
+		var kl = KindredUi.summary_line(Kindred.run)   # v0.9 companion bond line
+		if kl != "":
+			var kll = UiTheme.label(kl, UiTheme.FS_BODY, Kindred.color(Kindred.companion_id()).lerp(UiTheme.BONE, 0.45)); kll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			kll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; kll.custom_minimum_size = Vector2(1500, 0); v.add_child(kll)
 		var ms = ", ".join(summary.mats.keys().map(func(k): return "%d %s" % [summary.mats[k], Data.items.materials[k].name]))
 		var ml = UiTheme.label("Materials: " + (ms if ms != "" else "none"), UiTheme.FS_BODY, UiTheme.BONE_DIM); ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; ml.custom_minimum_size = Vector2(1500, 0); v.add_child(ml)
@@ -474,6 +484,10 @@ func _on_run_done(summary: Dictionary) -> void:
 		var txt = "Your character is lost. The refuge remembers." if hc else "Something carried you back to the lodge.\nYou lost %d unsecured items and %d silver." % [summary.lost_items, summary.lost_silver]
 		var dl = UiTheme.label(txt, UiTheme.FS_H2, UiTheme.BONE); dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; dl.custom_minimum_size = Vector2(1500, 0); v.add_child(dl)
+		var kl2 = KindredUi.summary_line(Kindred.run)   # v0.9
+		if kl2 != "":
+			var kl2l = UiTheme.label(kl2, UiTheme.FS_BODY, UiTheme.BONE_DIM); kl2l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			kl2l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; kl2l.custom_minimum_size = Vector2(1500, 0); v.add_child(kl2l)
 	var sp = Control.new(); sp.custom_minimum_size = Vector2(0, 30); v.add_child(sp)
 	var bt = _menu_btn("Return to the Refuge" if not hc else "Choose a new calling", func():
 		title_root.queue_free(); title_root = null
@@ -703,14 +717,14 @@ func _inv_refresh() -> void:
 	var mid: VBoxContainer = inv_refs.mid
 	var mh = HBoxContainer.new(); mid.add_child(mh)
 	mh.add_child(UiTheme.title_label("Bag", 36, UiTheme.BONE))
-	var cnt = UiTheme.label("%d / %d" % [c.bag.size(), Game.BAG_SIZE], UiTheme.FS_BODY, UiTheme.BONE_DIM); cnt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mh.add_child(cnt)
+	var cnt = UiTheme.label("%d / %d" % [c.bag.size(), Game.bag_cap()], UiTheme.FS_BODY, UiTheme.BONE_DIM); cnt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mh.add_child(cnt)
 	mh.add_child(UiTheme.label("★ secured: survives death", 22, Color(UiTheme.GOLD, 0.8)))
 	var sc = _scroll(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.custom_minimum_size = Vector2(800, 560)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	mid.add_child(sc)
 	var gr = GridContainer.new(); gr.columns = 5; sc.add_child(gr)
 	var shown = maxi(c.bag.size() + (5 - c.bag.size() % 5) % 5, 15)
-	for i in mini(shown, Game.BAG_SIZE):
+	for i in mini(shown, Game.bag_cap()):
 		if i < c.bag.size():
 			var it = c.bag[i]
 			var b2 = _item_tile(it, Vector2(148, 168), it == cur_sel, "", it.uid in c.secured)
@@ -817,7 +831,7 @@ func _skills_refresh(v: VBoxContainer) -> void:
 			for vi in socks.size():
 				var vv = socks[vi]
 				var vb = _btn("✕  " + vv.name, func():
-					if c.bag.size() >= Game.BAG_SIZE: Game.msg("Bag full.", Color.ORANGE); return
+					if c.bag.size() >= Game.bag_cap(): Game.msg("Bag full.", Color.ORANGE); return
 					c.sup[sid].remove_at(vi); c.bag.append(vv); _skills_refresh(v))
 				vb.add_theme_color_override("font_color", Color(0.6, 0.78, 1.0))
 				srow.add_child(vb)
@@ -939,6 +953,7 @@ func open_roads() -> void:
 		go.custom_minimum_size = Vector2(0, 96)
 		inner.add_child(go)
 		row.add_child(pc)
+	KindredUi.picker(self, v)   # v0.9: who walks the next road with you
 	var h = HBoxContainer.new(); v.add_child(h)
 	if Game.has_survivor("scout"): h.add_child(_btn("Wren: reroll roads (40 silver)", func(): if Game.spend({"silver": 40}): Game.reroll_roads(); open_roads()))
 	var note = UiTheme.label("Death costs unsecured loot gathered on the road. Extract at the stone where you began, or after the boss.", 24, UiTheme.BONE_DIM)
@@ -952,12 +967,20 @@ func open_station(sid: String) -> void:
 	if Siege.is_shaken(sid):
 		show_text("%s is shaken" % s.name, "%s sits with their back to the wall and does not look up.\n\n[color=#c9a45a]Shaken by the night.[/color] Their service is closed until you come back from the next road." % str(s.name).split(" ")[0])
 		return
+	match Kindred.station_closed(sid):   # v0.9: away on the road, or shaken after being left behind on one
+		"away":
+			show_text("%s is away" % s.name, "A note on the door, in %s's hand:\n\n[i]Out on the road. Back when we're back.[/i]" % Kindred.short_name(sid))
+			return
+		"shaken":
+			show_text("%s is shaken" % s.name, "%s was left on the road last time and found the way home alone. They are not ready to talk.\n\n[color=#c9a45a]Shaken by the road.[/color] Their service is closed until you come back from the next road." % Kindred.short_name(sid))
+			return
 	var v = _open_panel("%s — %s" % [s.name, s.role], Vector2(980, 640))
 	var lines = s.lines + s.get("clues", [])
 	var qc = PanelContainer.new()
 	var qsb = UiTheme.card_box(UiTheme.GOLD_DIM, false); qsb.border_width_left = 6; qsb.border_color = UiTheme.GOLD
 	qc.add_theme_stylebox_override("panel", qsb); v.add_child(qc)
 	var q = UiTheme.label("\"%s\"" % lines[Game.profile.runs % lines.size()], 28, Color(0.9, 0.82, 0.62)); q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; q.custom_minimum_size = Vector2(1550, 0); qc.add_child(q)
+	KindredUi.station_strip(self, sid, v)   # v0.9 bond rank, kit, personal quest, take on the next road
 	var body = VBoxContainer.new(); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(body)
 	match s.service:
 		"stash": _qm_tabs(body, "stash")

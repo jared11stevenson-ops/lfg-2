@@ -25,6 +25,14 @@ static func load_data() -> void:
 	folk_data = _json(FOLK_PATH)
 	by_id = {}
 	for q in data.get("quests", []): by_id[q.id] = q
+	# v0.9 Kindred: each companion's personal quest line runs on this machinery (npc = survivor id); kept out of
+	# all() (the townsfolk lines) and reached through by_id / line_of(); their codex pages come along
+	for kq in Kindred.quest_defs(): by_id[kq.id] = kq
+	var kl: Dictionary = Kindred.data().get("lore", {})
+	for id in kl:
+		if not Data.codex.has(id):
+			Data.codex[id] = {"id": id, "title": kl[id].title, "text": kl[id].text, "biome": "Ashwick", "kind": "lore"}
+			Data.codex_order.append(id)
 	# lore pages live in the codex (read in the Codex panel); quest notes only spawn while their quest is active
 	for id in data.get("lore", {}):
 		if Data.codex.has(id): continue
@@ -43,6 +51,7 @@ static func folk() -> Dictionary:
 	return folk_data
 
 static func folk_name(npc: String) -> String:
+	if Data.survivors.has(npc) and not folk().has(npc): return str(Data.survivors[npc].name)   # v0.9 personal quests
 	return str(folk().get(npc, {}).get("name", npc.capitalize()))
 
 static func first_name(npc: String) -> String:
@@ -57,6 +66,7 @@ static func all() -> Array:
 	return data.get("quests", [])
 
 static func line_of(npc: String) -> Array:
+	if Data.survivors.has(npc): return Kindred.personal_quests(npc)   # v0.9 personal quests
 	return all().filter(func(x): return x.npc == npc)
 
 # ------------------------------------------------------------------ state
@@ -140,6 +150,7 @@ static func blocked(d: Dictionary) -> String:
 	for o in line_of(d.npc):
 		if int(o.step) < int(d.step) and not is_done(o.id): return "order"
 	if int(Game.profile.get("tier_max", 1)) < int(d.get("min_tier", 1)): return "tier"
+	if Kindred.quest_blocked(d) != "": return "bond"   # v0.9: personal quests open at bond rank 3
 	if int(d.get("min_ch", 0)) > 0:
 		var s = Game.profile.get("story", {})
 		if typeof(s) == TYPE_DICTIONARY and int(s.get("ch", 0)) < int(d.min_ch): return "chapter"
@@ -215,7 +226,7 @@ static func _carrying(id: String) -> bool:
 
 ## Quests whose objective lives on the roads (for dungeon spawning and the HUD).
 static func road_quests() -> Array:
-	return active_defs().filter(func(d): return d.kind in ["kill", "fetch", "reach", "read"] and not is_ready(d.id))
+	return active_defs().filter(func(d): return d.kind in ["kill", "fetch", "reach", "read"] and not is_ready(d.id) and Kindred.quest_ok(d))
 
 # ------------------------------------------------------------------ turn-in and rewards
 ## Hands the quest in and grants its reward exactly once. Returns the granted reward summary ({} if nothing).
@@ -231,6 +242,7 @@ static func turn_in(id: String) -> Dictionary:
 	var got = grant(d.get("reward", {}), "quest_" + id)
 	got["title"] = d.title
 	got["npc"] = d.npc
+	Kindred.on_quest_turned_in(d)   # v0.9 bond XP for a personal quest step
 	Sfx.play("levelup", -6)
 	Game.save_game()
 	return got
@@ -461,6 +473,7 @@ static func on_kill(e) -> void:
 	for en in st().active:
 		var d = q(en.id)
 		if d.kind != "kill" or int(en.prog) >= int(d.n): continue
+		if not Kindred.quest_ok(d): continue   # v0.9: a personal quest's kills count with that companion along
 		var hit = (str(d.get("creature", "")) == cid) or (str(d.get("family", "")) != "" and str(d.family) == fam)
 		if not hit: continue
 		en.prog = int(en.prog) + 1
