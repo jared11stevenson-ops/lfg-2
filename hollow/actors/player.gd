@@ -81,7 +81,7 @@ func _ready() -> void:
 	add_child(cam_pivot)
 	cam_arm = SpringArm3D.new()
 	cam_arm.spring_length = 5.2
-	cam_arm.collision_mask = 1
+	cam_arm.collision_mask = 1 | 16   # also pull in in front of solid props so they never hide the hero
 	cam_arm.margin = 0.3
 	var sh = SphereShape3D.new(); sh.radius = 0.25
 	cam_arm.shape = sh
@@ -97,7 +97,8 @@ func _ready() -> void:
 	lantern.light_color = Color(1.0, 0.82, 0.55)
 	lantern.light_energy = 3.4
 	lantern.omni_range = light_radius
-	lantern.shadow_enabled = true
+	lantern.shadow_enabled = Game.settings.get("quality", 1) > 0
+	lantern.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 	lantern.shadow_caster_mask = 0xFFFFFFFF & ~Models.HERO_LAYER   # the hero never shadows their own lantern
 	lantern.position = Vector3(-0.55, 1.25, -0.3)   # off-hand side, hip-high, a little ahead: lights face/torso, not the scalp
 	lantern.omni_attenuation = 1.1

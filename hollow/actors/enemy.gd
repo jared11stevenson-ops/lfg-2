@@ -622,6 +622,7 @@ func _ab_valid(a: Dictionary, d: float) -> bool:
 	return false
 
 func _start_ability(i: int) -> void:
+	if target == null or not is_instance_valid(target): return
 	var a: Dictionary = abilities[i]
 	cur_ab = a
 	ab_cd[i] = a.get("cd", 3.0) * (0.85 + randf() * 0.3)

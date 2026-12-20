@@ -63,7 +63,7 @@ static func number(pos: Vector3, text: String, color: Color, size: float = 0.012
 static func spray(pos: Vector3, dir: Vector3, color: Color, count: int = 10, glow: bool = false) -> void:
 	var r = root()
 	if r == null: return
-	var p = CPUParticles3D.new()
+	var p = CPUParticles3D.new(); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.emitting = false; p.one_shot = true
 	p.amount = count; p.lifetime = 0.55; p.explosiveness = 0.95
 	p.direction = (dir + Vector3(0, 0.6, 0)).normalized()
@@ -161,7 +161,7 @@ static func ember(pos: Vector3, color: Color) -> void:
 static func dust(pos: Vector3, count: int = 5, spread: float = 0.6) -> void:
 	var r = root()
 	if r == null: return
-	var p = CPUParticles3D.new()
+	var p = CPUParticles3D.new(); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.emitting = false; p.one_shot = true
 	p.amount = count; p.lifetime = 0.7; p.explosiveness = 0.9
 	p.direction = Vector3.UP; p.spread = 80.0
@@ -223,7 +223,7 @@ static func hitstop(dur: float) -> void:
 static func burst(pos: Vector3, color: Color, count: int = 12, speed: float = 4.0, life: float = 0.5, size: float = 0.12, grav: float = -6.0) -> void:
 	var r = root()
 	if r == null: return
-	var p = CPUParticles3D.new()
+	var p = CPUParticles3D.new(); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.emitting = false
 	p.one_shot = true
 	p.amount = count

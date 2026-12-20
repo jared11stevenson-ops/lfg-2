@@ -20,9 +20,35 @@ var autotest := false
 var touch := false
 var paused_ui := false          # a UI panel is open
 
+var settings := {"quality": 1}   # 0 low, 1 medium, 2 high (graphics)
+const SETTINGS_PATH := "user://settings.cfg"
+
 func _ready() -> void:
 	rng.randomize()
 	_setup_input()
+	load_settings()
+
+func load_settings() -> void:
+	var cf = ConfigFile.new()
+	if cf.load(SETTINGS_PATH) == OK:
+		settings.quality = clampi(int(cf.get_value("graphics", "quality", 1)), 0, 2)
+	apply_settings()
+
+func save_settings() -> void:
+	var cf = ConfigFile.new()
+	cf.set_value("graphics", "quality", settings.quality)
+	cf.save(SETTINGS_PATH)
+
+## Render scale and upscaler per quality level; world detail follows Props.quality on the next world build.
+func apply_settings() -> void:
+	var vp = get_viewport()
+	if vp == null: return
+	var q: int = settings.quality
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q < 2 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = [0.67, 0.8, 1.0][q]
+	vp.fsr_sharpness = 0.3
+	if player and is_instance_valid(player) and player.get("lantern"):
+		player.lantern.shadow_enabled = q > 0
 
 func _setup_input() -> void:
 	var map = {

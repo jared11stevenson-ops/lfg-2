@@ -65,6 +65,7 @@ func show_title() -> void:
 	if Game.has_save():
 		v.add_child(_menu_btn("Continue", _continue, true))
 	v.add_child(_menu_btn("New Game", func(): Game.new_profile(); show_class_select(false), not Game.has_save()))
+	v.add_child(_menu_btn("Settings", open_settings))
 	v.add_child(_menu_btn("Quit", func(): get_tree().quit()))
 	var foot = UiTheme.label("A cursed town. Every road returns.", UiTheme.FS_SMALL, Color(UiTheme.BONE_DIM, 0.7))
 	foot.position = Vector2(m.l + 134, get_viewport().get_visible_rect().size.y - m.b - 60)
@@ -445,11 +446,43 @@ func _pause_menu() -> void:
 	var v = _open_panel("Paused", Vector2(480, 300))
 	v.add_child(_menu_btn("Resume", _close_panel, true))
 	v.add_child(_menu_btn("Save", func(): Game.save_game(); Game.msg("Saved.")))
+	v.add_child(_menu_btn("Settings", open_settings))
 	if Game.world is Dungeon:
 		var ab = _menu_btn("Abandon the road", func(): _close_panel(); Game.player.hp = 0; Game.player._die(null))
 		ab.add_theme_color_override("font_color", Color(1, 0.55, 0.5)); ab.tooltip_text = "You lose unsecured run loot."
 		v.add_child(ab)
 	v.add_child(_menu_btn("Save and quit to title", func(): Game.save_game(); show_title()))
+
+# ------------------------------------------------------------------ settings
+func open_settings() -> void:
+	var on_title = Game.world == null
+	var v = _open_panel("Settings", Vector2(900, 640))
+	v.add_child(UiTheme.title_label("Graphics", 38, UiTheme.BONE))
+	var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 18); v.add_child(row)
+	var names = ["Low", "Medium", "High"]
+	var btns: Array = []
+	for q in 3:
+		var b = Button.new(); b.text = names[q]; b.toggle_mode = true
+		b.custom_minimum_size = Vector2(250, 96); b.add_theme_font_size_override("font_size", 38)
+		b.button_pressed = Game.settings.quality == q
+		btns.append(b); row.add_child(b)
+		b.pressed.connect(func():
+			Sfx.play("click")
+			Game.settings.quality = q; Game.save_settings(); Game.apply_settings()
+			for i in btns.size(): btns[i].button_pressed = i == q)
+	var note = Label.new(); note.text = "Low saves battery and runs smoothest. Scenery detail changes the next time you enter an area."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.add_theme_font_size_override("font_size", 26)
+	note.modulate = Color(1, 1, 1, 0.7); v.add_child(note)
+	v.add_child(_sep())
+	v.add_child(UiTheme.title_label("Sound", 38, UiTheme.BONE))
+	for pr in [["Master", "Master"], ["Music", "Music"], ["Effects", "SFX"], ["Ambience", "Ambience"]]:
+		var h = HBoxContainer.new(); h.add_theme_constant_override("separation", 24); v.add_child(h)
+		var l = Label.new(); l.text = pr[0]; l.custom_minimum_size = Vector2(230, 0); l.add_theme_font_size_override("font_size", 34); h.add_child(l)
+		var sl = HSlider.new(); sl.min_value = 0.0; sl.max_value = 1.0; sl.step = 0.05
+		sl.value = Sfx.get_volume(pr[1]); sl.custom_minimum_size = Vector2(560, 70); sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bus: String = pr[1]
+		sl.value_changed.connect(func(x): Sfx.set_volume(bus, x))
+		h.add_child(sl)
 
 # ------------------------------------------------------------------ inventory
 func open_inventory() -> void:

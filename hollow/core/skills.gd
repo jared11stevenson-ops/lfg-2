@@ -378,7 +378,7 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 			p.rig.play("cast", 0.4)
 			Fx.ring(p.global_position, r2, col, 0.5)
 			Fx.burst(p.global_position + Vector3(0, 1, 0), col, 20, 7, 0.6)
-			Sfx.play("holy" if tmpl.dmg.has("holy") or def.has("status") else "void")
+			Sfx.play(cast_sfx(tmpl, def))
 			Fx.light_flash(p.global_position + Vector3(0, 1.5, 0), col, 4.0, r2 * 1.5, 0.4)
 			for f in foes_in_radius(p, p.global_position, r2):
 				deliver(p, tmpl, f, 5.0)
@@ -442,7 +442,7 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 			z2.slow = def.get("slow", 0.0)
 			z2.bind_on_enter = def.status.has("bind") if def.has("status") else false
 			z2.deliver = func(t): deliver(p, tmpl, t, 0.0, def.tick)
-			Sfx.play("holy" if tmpl.dmg.has("holy") else "fire")
+			Sfx.play(cast_sfx(tmpl, def))
 			z2.start(tpz)
 		"cone":
 			var rng3: float = def.range * area
@@ -524,3 +524,13 @@ static func _slash_vfx(p: Player, dir: Vector3, rng_: float, arc: float, col: Co
 	var tw = m.create_tween()
 	tw.tween_property(m, "transparency", 1.0, 0.18)
 	tw.tween_callback(m.queue_free)
+
+
+## Cast sound by the skill's element (chill/poison statuses first, then damage types).
+static func cast_sfx(tmpl: Dictionary, def: Dictionary) -> String:
+	var st: Dictionary = def.get("status", {})
+	if st.has("chill") or st.has("freeze") or tmpl.dmg.has("cold") or tmpl.dmg.has("frost"): return "cast_frost"
+	if st.has("poison") or st.has("plague") or tmpl.dmg.has("poison"): return "cast_poison"
+	for k in ["fire", "lightning", "holy", "void"]:
+		if tmpl.dmg.has(k): return "cast_" + k
+	return "cast_holy"

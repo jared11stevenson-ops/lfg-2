@@ -334,7 +334,7 @@ static func tooltip(it: Dictionary) -> String:
 			lines.append("[color=#3ddc84](%s) %s[/color]" % [n, S.bonus[n].desc])
 	if it.has("flavor") and it.flavor != "":
 		lines.append("[i][color=#777]\"%s\"[/color][/i]" % it.flavor)
-	lines.append("[color=#665]Worth %d silver[/color]" % it.value)
+	lines.append("[color=#665]Worth %d silver[/color]" % it.get("value", 0))
 	return "\n".join(lines)
 
 static func dps(it: Dictionary) -> float:

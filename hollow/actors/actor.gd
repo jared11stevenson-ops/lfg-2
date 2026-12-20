@@ -46,7 +46,7 @@ func _ready_actor() -> void:
 	add_to_group("actors")
 	add_to_group("team_" + team)
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | 16   # 16: solid world props
 
 func status_active(id: String) -> bool:
 	return statuses.has(id)
