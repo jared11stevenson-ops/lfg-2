@@ -49,7 +49,8 @@ func apply_settings() -> void:
 	vp.scaling_3d_scale = [0.67, 0.8, 1.0][q]
 	vp.fsr_sharpness = 0.3
 	if player and is_instance_valid(player) and player.get("lantern"):
-		player.lantern.shadow_enabled = q > 0
+		player.lantern.shadow_enabled = q == 2 or (q == 1 and not (world is Refuge))
+	Models.set_detail([0.0, 0.6, 1.0][q])
 
 func _setup_input() -> void:
 	var map = {

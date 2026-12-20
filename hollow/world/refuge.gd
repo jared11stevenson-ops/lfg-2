@@ -184,7 +184,7 @@ func _campfire() -> void:
 	var f = Node3D.new(); add_child(f); f.position = Vector3(0, 0, 3)
 	Props.add(f, "campfire", Vector3.ZERO)
 	fire_flame = Props.add(f, "flame", Vector3(0, 0.05, 0), 0.0, 1.0, false)
-	var l = OmniLight3D.new(); l.light_color = Color(1, 0.62, 0.28); l.light_energy = 5.0; l.omni_range = 17.0; l.position.y = 1.4
+	var l = OmniLight3D.new(); l.light_color = Color(1, 0.62, 0.28); l.light_energy = 5.0; l.omni_range = Props.qv(17.0, 13.0, 17.0); l.position.y = 1.4
 	# the fire's moving shadows are the hub's signature, but a cube shadow is 6 passes: 2 on medium, none on low
 	l.shadow_enabled = Props.quality > 0
 	l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE if Props.quality == 2 else OmniLight3D.SHADOW_DUAL_PARABOLOID
@@ -221,9 +221,10 @@ func _palisade(tier: int) -> void:
 		if tier >= 3 and i % 4 == 0:
 			var q = Vector3(cos(a), 0, sin(a)) * 21.3
 			Props.add(self, "lamp_post", q, -a + PI, 1.0, true)
-			var l = OmniLight3D.new(); l.light_color = Color(1, 0.7, 0.3); l.light_energy = 1.2; l.omni_range = 8.0
-			add_child(l); l.position = q + Vector3(-cos(a) * 0.6, 2.6, -sin(a) * 0.6)
-			flicker.append([l, 1.2, float(i)])
+			if Props.quality > 0:
+				var l = OmniLight3D.new(); l.light_color = Color(1, 0.7, 0.3); l.light_energy = 1.2; l.omni_range = 8.0
+				add_child(l); l.position = q + Vector3(-cos(a) * 0.6, 2.6, -sin(a) * 0.6)
+				flicker.append([l, 1.2, float(i)])
 
 ## Lived-in clutter: lamps along the road, the well, stores by the lodge, a woodpile, fencing at the edge.
 func _dressing() -> void:

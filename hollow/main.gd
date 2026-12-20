@@ -307,6 +307,11 @@ func go_refuge(first: bool = false) -> void:
 func go_run(road: Dictionary) -> void:
 	_close_panel(); _clear_world(); _free_backdrop()
 	if title_root: title_root.queue_free(); title_root = null
+	# build each creature type once now (merge + LOD) so the first spawn doesn't hitch
+	var b: Dictionary = Data.biomes.get(road.get("biome", ""), {})
+	var ids: Array = b.get("creatures", {}).keys()
+	ids.append_array(b.get("bosses", []))
+	Models.prewarm(ids)
 	var d = Dungeon.new()
 	add_child(d)
 	world = d

@@ -178,8 +178,8 @@ func _ensure_stage() -> void:
 	rim = OmniLight3D.new(); rim.light_energy = 5.0; rim.omni_range = 4.5; rim.position = Vector3(-0.9, 2.2, -1.3)
 	stage.add_child(rim)
 	cam = Camera3D.new(); cam.fov = 19.0
-	cam.position = Vector3(0.1, 1.74, 2.6); stage.add_child(cam)
-	cam.look_at(Vector3(0.0, 1.56, 0))
+	cam.position = Vector3(0.1, 1.86, 2.6); stage.add_child(cam)
+	cam.look_at(Vector3(0.0, 1.68, 0))
 	port_tex.texture = svp.get_texture()
 
 func _rig_for(sp: Dictionary) -> Rig:

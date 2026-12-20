@@ -84,10 +84,8 @@ func _build() -> void:
 		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(beam)
 		if rare:
-			var l := OmniLight3D.new()
-			l.light_color = color; l.light_energy = 1.2; l.omni_range = 5.0
-			l.position.y = 0.6
-			add_child(l)
+			var l := Fx.fx_light(self, color, 1.2, 5.0)
+			if l: l.position.y = 0.6
 		_label = Label3D.new()
 		_label.text = item.name
 		_label.font_size = 40
@@ -101,10 +99,8 @@ func _build() -> void:
 		_labeled.append(self)
 		if item.rarity == "unique" or item.rarity == "set":
 			Sfx.play("loot_rare")
-	elif kind == "orb" or kind == "silver" or kind == "mat":
-		var l2 := OmniLight3D.new()
-		l2.light_color = color; l2.light_energy = 0.5; l2.omni_range = 2.5
-		add_child(l2)
+	elif kind == "orb":
+		var l2 := Fx.fx_light(self, color, 0.5, 2.5)
 
 func _exit_tree() -> void:
 	_labeled.erase(self)
