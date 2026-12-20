@@ -21,6 +21,7 @@ from common import REGISTRY, render  # noqa: E402
 import sfx_defs  # noqa: E402,F401
 import amb_defs  # noqa: E402,F401
 import music_defs  # noqa: E402,F401
+import siege_defs  # noqa: E402,F401  (v0.5 Night Siege)
 
 
 def main(argv):

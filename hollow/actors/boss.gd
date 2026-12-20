@@ -195,8 +195,23 @@ func _mechanic_tick(dt: float) -> void:
 			pass
 		"tally":
 			pass
+		"knock":
+			# v0.5 siege boss: The Knocker can only be harmed on lit ground (a brazier's light, the hearth)
+			var lit = siege != null and is_instance_valid(siege) and siege.is_lit(global_position)
+			dmg_taken_mult = 1.0 if lit else 0.12
+			if lit != _lit_was:
+				_lit_was = lit
+				if lit: Game.msg("The Knocker stands in the light. Strike!", Color(1, 0.85, 0.5))
+				if rig: rig.flash(Color(1, 0.8, 0.5) if lit else Color(0.4, 0.4, 0.5))
 
 var _maw_msg = false
+var _lit_was := false
+
+## A knock (a slam flagged "knock") breaks the nearest ward and cracks the palisade around it.
+func _resolve_ability(a: Dictionary) -> void:
+	if a.get("knock", false) and siege != null and is_instance_valid(siege):
+		siege.knock_at(global_position + lock_dir * 1.5, float(a.get("radius", 3.0)) + 2.5)
+	super._resolve_ability(a)
 
 func _start_ability(i: int) -> void:
 	attack_count += 1

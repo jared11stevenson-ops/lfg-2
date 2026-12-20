@@ -41,6 +41,9 @@ func _clear_world() -> void:
 	Sfx.stop_drone()
 	if world: world.queue_free(); world = null
 	if hud: hud.queue_free(); hud = null
+	for n in ui.get_children():
+		if n is SiegeHud: n.queue_free()
+	Siege.current = null
 	Game.player = null; Game.world = null
 	get_tree().paused = false
 	Game.paused_ui = false
@@ -299,6 +302,10 @@ func go_refuge(first: bool = false) -> void:
 	_fade_from_black()
 	if story: story.on_refuge()
 	Game.save_game()
+	# v0.5: every third road from chapter III the bell rings and the night comes to the refuge
+	if Siege.due():
+		Siege.begin(r, self)
+		return
 	if first and not Game.profile.intro_seen:
 		Game.profile.intro_seen = true
 		if story and story.play_intro(): return
@@ -322,6 +329,7 @@ func go_run(road: Dictionary) -> void:
 	_fade_from_black()
 
 func _on_run_done(summary: Dictionary) -> void:
+	Siege.on_road_done(summary)
 	if story: story.on_run_done(summary)
 	_clear_world()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -749,6 +757,8 @@ func open_codex() -> void:
 
 # ------------------------------------------------------------------ roads
 func open_roads() -> void:
+	if Siege.current != null and is_instance_valid(Siege.current) and Siege.current.busy():
+		Game.msg("The milepost is shut until dawn.", Color(1, 0.7, 0.5)); return
 	var v = _open_panel("The Milepost — Choose a Road", Vector2(1260, 720))
 	var roads = Game.gen_roads()
 	var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 24); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(row)
@@ -818,6 +828,9 @@ func open_roads() -> void:
 func open_station(sid: String) -> void:
 	if story and story.on_talk(sid, open_station.bind(sid)): return
 	var s = Data.survivors[sid]
+	if Siege.is_shaken(sid):
+		show_text("%s is shaken" % s.name, "%s sits with their back to the wall and does not look up.\n\n[color=#c9a45a]Shaken by the night.[/color] Their service is closed until you come back from the next road." % str(s.name).split(" ")[0])
+		return
 	var v = _open_panel("%s — %s" % [s.name, s.role], Vector2(980, 640))
 	var lines = s.lines + s.get("clues", [])
 	var qc = PanelContainer.new()

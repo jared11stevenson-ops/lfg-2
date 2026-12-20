@@ -12,6 +12,23 @@ const REFUGE := {
 	"moss": "#26321a", "moss_amt": 0.3, "wet": 0.25, "wind": 0.6
 }
 
+## v0.5 refuge time of day keyframes (Refuge.set_time_of_day): the refuge's usual look is t = 0; dusk (or dawn on the
+## way back down) peaks at t = 0.4; t = 1 is a siege night: darker sky and a brighter cold moon, but the ground stays
+## readable on a phone (more blue ambient, not less light).
+const DUSK := {"zenith": "#0e0c1e", "horizon": "#5a2a1e", "cloud": "#40242a", "moon": "#f0c8a0", "moon_energy": 5.0,
+	"fog": "#2a1c1e", "fog_density": 0.019, "ambient": "#4c3a46", "ambient_energy": 0.62, "moonlight": "#e09060", "moonlight_energy": 0.55,
+	"exposure": 1.12, "saturation": 0.98, "contrast": 1.12, "glow": 0.6, "mist": "#6a4e54", "clouds": 0.6}
+const NIGHT := {"zenith": "#020409", "horizon": "#101a30", "cloud": "#141c30", "moon": "#dce8ff", "moon_energy": 11.0,
+	"fog": "#1e2b48", "fog_density": 0.011, "ambient": "#4a5c92", "ambient_energy": 0.82, "moonlight": "#94b0ec", "moonlight_energy": 0.72,
+	"exposure": 1.32, "saturation": 0.84, "contrast": 1.16, "glow": 0.72, "mist": "#40527a", "clouds": 0.42}
+const DAWN := {"zenith": "#1c2644", "horizon": "#94685a", "cloud": "#5e4652", "moon": "#f6e6d6", "moon_energy": 4.0,
+	"fog": "#3c3642", "fog_density": 0.019, "ambient": "#5e5868", "ambient_energy": 0.74, "moonlight": "#f4bc8c", "moonlight_energy": 0.66,
+	"exposure": 1.16, "saturation": 0.96, "contrast": 1.1, "glow": 0.6, "mist": "#8e7c84", "clouds": 0.55}
+var _tod := -1.0
+var _tod_dawn := false
+var _sky_mat: ShaderMaterial
+var _mist_mats: Array = []
+
 var env: Environment
 var moon: DirectionalLight3D
 var parts: GPUParticles3D
@@ -43,6 +60,7 @@ func build(parent: Node3D, vis: Dictionary) -> Environment:
 	sm.set_shader_parameter("moon_col", Color.html(v.moon))
 	sm.set_shader_parameter("moon_energy", v.moon_energy)
 	sm.set_shader_parameter("cloud_amt", v.clouds)
+	_sky_mat = sm
 	var sky = Sky.new()
 	sky.sky_material = sm
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
@@ -140,6 +158,7 @@ func _build_mist() -> void:
 		mm.set_shader_parameter("density", v.mist_density * [1.0, 0.7, 0.45][i] * Props.qv(1.6, 1.15, 1.0))
 		mm.set_shader_parameter("speed", 0.012 + i * 0.01)
 		mi.material_override = mm
+		_mist_mats.append(mm)
 		mi.position.y = 0.25 + i * 0.55
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mist.add_child(mi)
@@ -209,6 +228,47 @@ func _build_particles(kind: String) -> void:
 	parts.preprocess = 6.0
 	parts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(parts)
+
+## Refuge time of day: t 0 (this place's own look) .. 0.4 (dusk, or dawn) .. 1 (siege night).
+func set_tod(t: float, is_dawn: bool = false) -> void:
+	t = clampf(t, 0.0, 1.0)
+	if absf(t - _tod) < 0.004 and is_dawn == _tod_dawn: return   # the sky's radiance only recomputes on a real change
+	_tod = t; _tod_dawn = is_dawn
+	var mid: Dictionary = DAWN if is_dawn else DUSK
+	var a: Dictionary; var b: Dictionary; var k: float
+	if t <= 0.4:
+		a = v; b = mid; k = smoothstep(0.0, 0.4, t)
+	else:
+		a = mid; b = NIGHT; k = smoothstep(0.4, 1.0, t)
+	var C = func(key): return Color.html(a.get(key, v.get(key))).lerp(Color.html(b.get(key, v.get(key))), k)
+	var F = func(key): return lerpf(float(a.get(key, v.get(key))), float(b.get(key, v.get(key))), k)
+	if _sky_mat:
+		_sky_mat.set_shader_parameter("zenith_col", C.call("zenith"))
+		_sky_mat.set_shader_parameter("horizon_col", C.call("horizon"))
+		_sky_mat.set_shader_parameter("cloud_col", C.call("cloud"))
+		_sky_mat.set_shader_parameter("moon_col", C.call("moon"))
+		_sky_mat.set_shader_parameter("moon_energy", F.call("moon_energy"))
+		_sky_mat.set_shader_parameter("cloud_amt", F.call("clouds"))
+		_sky_mat.set_shader_parameter("ground_col", (C.call("fog") as Color).darkened(0.5))
+	env.background_color = (C.call("fog") as Color).darkened(0.3)
+	env.ambient_light_color = C.call("ambient")
+	env.ambient_light_energy = F.call("ambient_energy")
+	env.fog_light_color = C.call("fog")
+	env.fog_density = F.call("fog_density")
+	env.tonemap_exposure = F.call("exposure")
+	env.adjustment_contrast = F.call("contrast")
+	env.adjustment_saturation = F.call("saturation")
+	env.glow_intensity = F.call("glow")
+	if moon:
+		moon.light_color = C.call("moonlight")
+		moon.light_energy = F.call("moonlight_energy")
+		# dusk and dawn light comes in low and long; night rides higher
+		var low = 1.0 - absf(t - 0.4) / 0.6 if t > 0.0 else 0.0
+		low = clampf(low, 0.0, 1.0)
+		var dir = Vector3(0.35, -0.42, 0.84).lerp(Vector3(-0.55 if not is_dawn else 0.62, -0.24, 0.8), low * 0.8).normalized()
+		moon.look_at_from_position(Vector3.ZERO, dir, Vector3.UP)
+		if _sky_mat: _sky_mat.set_shader_parameter("moon_dir", -dir)
+	for mm in _mist_mats: mm.set_shader_parameter("mist_col", C.call("mist"))
 
 ## A leaning shaft of light (moonlight through the canopy, or a beam from a ceiling crack).
 func godray(parent: Node3D, pos: Vector3, h: float = 14.0, w: float = 3.0, col: Color = Color(0.55, 0.62, 0.8), intensity: float = 0.12) -> void:

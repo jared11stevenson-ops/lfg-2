@@ -83,6 +83,7 @@ func new_profile() -> void:
 		"buildings": {"lodge": 1}, "survivors": ["quartermaster"], "codex": [], "seals": [], "bosses": {}, "tier_max": 1, "cycle": 0,
 		"road_seed": randi(), "deaths": 0, "runs": 0, "meals": [], "graveyard": [], "ended": false, "total_kills": 0, "intro_seen": false,
 		"story": {},
+		"siege": {"count": 0, "wins": 0, "marks": 0, "next_in": 3, "rank": 0, "shaken": "", "shaken_roads": 0},
 	}
 
 func new_character(class_id: String, cname: String, hardcore: bool) -> void:
@@ -123,12 +124,24 @@ func load_game() -> bool:
 	profile = p
 	_normalise_ints()
 	if typeof(profile.get("story")) != TYPE_DICTIONARY: profile["story"] = {}   # chapters arrive on old saves via Story.ensure()
+	ensure_siege()
 	Passives.build()
 	if profile.char.has("alloc"):
 		var a = []
 		for v in profile.char.alloc: a.append(int(v))
 		profile.char.alloc = a
 	return true
+
+## v0.5: night-siege state on every profile (old saves: first siege three roads after chapter III starts).
+func ensure_siege() -> void:
+	var s = profile.get("siege")
+	if typeof(s) != TYPE_DICTIONARY:
+		s = {}
+		profile["siege"] = s
+	for k in ["count", "wins", "marks", "rank", "shaken_roads", "knocker"]:
+		s[k] = int(s.get(k, 0))
+	s["next_in"] = int(s.get("next_in", 3))
+	if typeof(s.get("shaken")) != TYPE_STRING: s["shaken"] = ""
 
 func delete_save() -> void:
 	if has_save(): DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))

@@ -1,0 +1,61 @@
+{
+	"every": 3,
+	"from_chapter": 2,
+	"boss_every": 3,
+	"dusk_time": 5.0,
+	"prep_time": 60.0,
+	"lull_time": 9.0,
+	"waves": 4,
+	"boss_waves": 5,
+	"gate_fallback_r": 24.0,
+	"hp": {"palisade": 240, "hearth": 1100, "survivor": 200},
+	"wards": {
+		"salt": {"name": "Salt Line", "cost": {"salt": 2}, "radius": 2.8, "color": "#e9e2cf", "icon": "drop",
+			"desc": "The dead, vampires and demons are slowed by half and burn."},
+		"caltrops": {"name": "Caltrops", "cost": {"iron": 3}, "radius": 2.4, "color": "#9aa0a8", "icon": "spike",
+			"desc": "Anything that walks bleeds and slows. Flyers pass over."},
+		"brazier": {"name": "Brazier", "cost": {"iron": 2, "salt": 1}, "radius": 6.5, "color": "#ffae50", "icon": "flame",
+			"desc": "Lit ground. Shades flee it; The Knocker can only be hurt in its light."}
+	},
+	"pools": [
+		{"tier": 1, "c": {"shambler": 10, "runner": 6, "carrion_rat": 4, "dire_wolf": 6, "bloater": 2}},
+		{"tier": 2, "c": {"shambler": 8, "runner": 5, "thrall": 6, "dire_wolf": 5, "bloater": 3, "imp": 4, "bat_swarm": 3}},
+		{"tier": 3, "c": {"shambler": 5, "thrall": 6, "imp": 5, "dire_wolf": 4, "draugr": 3, "banshee": 3, "unlit": 2, "harpy": 3}},
+		{"tier": 4, "c": {"thrall": 5, "imp": 5, "draugr": 5, "banshee": 3, "unlit": 3, "harpy": 4, "werewolf": 2, "hexfiend": 2}},
+		{"tier": 6, "c": {"draugr": 6, "imp": 4, "banshee": 4, "unlit": 4, "harpy": 4, "werewolf": 3, "hexfiend": 3, "wendigo": 1}}
+	],
+	"elites": [
+		{"tier": 1, "c": ["gravedigger"]},
+		{"tier": 2, "c": ["gravedigger", "werewolf"]},
+		{"tier": 3, "c": ["werewolf", "draugr", "hexfiend"]},
+		{"tier": 4, "c": ["hellbrute", "werewolf", "vampire_noble"]},
+		{"tier": 6, "c": ["hellbrute", "wendigo", "vampire_noble"]}
+	],
+	"budget": {"base": 6.0, "per_wave": 3.0, "per_tier": 1.0, "per_rank": 1.0, "boss_night": 1.0},
+	"spawn_gap": [0.9, 1.7],
+	"tower": {"cd": 2.1, "dmg": 7.0, "per_level": 1.8, "range": 24.0},
+	"salt_dps": [3.0, 1.1],
+	"caltrop_dps": [2.0, 0.8],
+	"infirmary": {"hearth": 0.08, "survivor": 0.5, "player": 0.25},
+	"lull": {"player": 0.25, "flasks": 1},
+	"rewards": {"silver": [45, 9], "mats": 3, "marks": 1, "boss_marks": 2, "xp_mult": 0.75},
+	"loss": {"mat_share": 0.25},
+	"fortify": {"marks": 2, "hearth": 0.35},
+	"lines": {
+		"first": [
+			{"who": "ledger", "text": "The light goes out of the trees before it goes out of the sky."},
+			{"who": "quartermaster", "text": "Hear that? The bell on the lodge rings itself. It's done it before. Not since your time."},
+			{"who": "you", "text": "What does it mean?"},
+			{"who": "quartermaster", "text": "It means the woods are coming to us tonight. Every few roads they get curious about who keeps walking out and coming back."},
+			{"who": "quartermaster", "text": "Salt on the ground for the dead things. Iron where they'll step. And keep a fire lit. Whatever comes, it comes for the fire."},
+			{"who": "quartermaster", "text": "The milepost won't open till dawn. Nobody leaves. So nobody lets it go out."},
+			{"who": "voice", "text": "Count the doors."}
+		],
+		"boss": [
+			{"who": "ledger", "text": "Between the bells there is a sound like someone at a door who has been told to wait."},
+			{"who": "quartermaster", "text": "That knocking. Don't answer it. Don't fight it in the dark either. Bring it where the fire can see it."}
+		],
+		"dawn_win": ["Grey light. The trees step back to where they were.", "The bell is quiet. Somebody laughs, then stops, then laughs again.", "Dawn. The salt is wet with something that was not dew."],
+		"dawn_loss": ["Dawn came anyway. It always does. It is not the same as winning.", "The fire is ash. Marta relights it from the lantern without a word."]
+	}
+}

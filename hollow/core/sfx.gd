@@ -32,6 +32,7 @@ const SFX_FILES := {
 	"demon_roar": 2, "banshee_wail": 2, "harpy_screech": 2, "anomaly_glitch": 3, "static_burst": 2,
 	"bat_flutter": 2, "rat_squeak": 3, "boss_roar": 3,
 	"dread_rise": 1, "extract_hum": 1, "bell": 1, "bell_small": 1, "heartbeat": 1, "paper": 2,
+	"siege_bell": 1, "knock": 3, "wave_horn": 2, "dawn_bell": 1,   # v0.5 Night Siege
 }
 ## per-biome: [music, [ambience layers], footstep surface]
 const BIOME := {
@@ -45,8 +46,10 @@ const BIOME := {
 ## music/ambience base levels (dB, before bus volume)
 const MUSIC_DB := {"mus_title": 0.0, "mus_refuge": 0.0, "mus_combat": -3.5, "mus_combat_2": -3.5, "mus_boss": -3.5,
 	"mus_pines": 1.5, "mus_crypt": 1.5, "mus_flesh": 1.0, "mus_site": 1.5, "mus_barrow": 1.5, "mus_parish": 1.5,
-	"sting_death": 0.0, "sting_victory": 0.0, "sting_rescue": -1.0, "sting_boss_defeat": 0.0}
-const AMB_DB := {"amb_forest": -4.0, "amb_cave": -2.0, "amb_flesh": -4.0, "amb_campfire": -3.0, "amb_site": -5.0}
+	"sting_death": 0.0, "sting_victory": 0.0, "sting_rescue": -1.0, "sting_boss_defeat": 0.0,
+	"mus_siege": -2.0, "mus_knocker": -2.0}
+const AMB_DB := {"amb_forest": -4.0, "amb_cave": -2.0, "amb_flesh": -4.0, "amb_campfire": -3.0, "amb_site": -5.0,
+	"amb_night_refuge": -3.0}
 
 var bank := {}            # legacy synth streams (built lazily, fallback only)
 var pool: Array[AudioStreamPlayer] = []
@@ -705,8 +708,16 @@ func _update_state(force: bool) -> void:
 		return
 	if w is Refuge:
 		_room("refuge")
+		# v0.5 Night Siege: the night has its own music and ambience
+		var nk := _night_music(w)
+		var night_amb: bool = nk != "" or float(w.get("tod")) > 0.5
+		if nk != "":
+			if nk == "-": _set_music("", 2.0)   # dusk: the bell alone, the refuge's music falls silent
+			else: _set_music(nk, 2.5)
+			_set_amb(["amb_night_refuge", "amb_campfire"], 3.0)
+			return
 		_set_music("mus_refuge", 3.0)
-		_set_amb(["amb_campfire", "amb_forest"], 3.0)
+		_set_amb(["amb_night_refuge", "amb_campfire"] if night_amb else ["amb_campfire", "amb_forest"], 3.0)
 		# the refuge's music grows warmer with every rescued survivor
 		var ns := 0
 		if Game.profile is Dictionary and Game.profile.get("survivors") is Array:
@@ -777,6 +788,29 @@ func _update_state(force: bool) -> void:
 	elif ex < 0.0 and _last_extract >= 0.0 and not w.finished:
 		_stop_extract()
 	_last_extract = ex
+
+## v0.5: which bed the refuge's night wants. Refuge.night_music ("siege" / "knocker") wins when set; otherwise it
+## follows the live Siege: silence at dusk, the siege loop through prep and waves, The Knocker's theme while it
+## walks, and back to the refuge's own music at dawn. "" = no night music, "-" = silence.
+func _night_music(w) -> String:
+	var forced := str(w.get("night_music")) if w.get("night_music") != null else ""
+	if forced != "":
+		var fk := "mus_" + forced
+		return fk if ResourceLoader.exists(DIR + "music/" + fk + ".ogg") else "mus_combat"
+	var sc = Siege.current
+	if sc == null or not is_instance_valid(sc) or not sc.busy(): return ""
+	var ph := str(sc.get("phase"))
+	if ph == "dusk": return "-"
+	if ph in ["prep", "wave", "lull"]:
+		var b = sc.get("boss")
+		var key := "mus_knocker" if (b != null and is_instance_valid(b) and b.get("alive")) else "mus_siege"
+		return key if ResourceLoader.exists(DIR + "music/" + key + ".ogg") else "mus_combat"
+	return ""
+
+## v0.5: the siege helper's one-call way to force a night bed ("siege", "knocker" or "" to follow the siege).
+func set_night_music(key: String) -> void:
+	var w = Game.world
+	if w is Refuge: w.night_music = key
 
 func _stop_extract() -> void:
 	if _extract_p and _extract_p.playing:

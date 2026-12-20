@@ -1586,5 +1586,333 @@ def gen_note_stand(name="note_stand"):
 
 EXTRA += [gen_note_stand]
 
+
+# ------------------------------------------------------------------ v0.5 Night Siege: gates, broken palisade, wards, bell, posts
+BRONZE = (0.42, 0.30, 0.14)
+SALT = (0.86, 0.85, 0.80)
+
+def splinter_top(ob, z_cut, rnd, jag=0.18):
+    """chop a stake at z_cut with a jagged, splintered top (verts above the cut fold down to it)"""
+    for v in ob.data.vertices:
+        if v.co.z > z_cut:
+            v.co.z = z_cut + rnd.uniform(-0.02, 1.0) * jag * (0.5 + 0.5 * math.sin(v.co.x * 40 + v.co.y * 31))
+
+def gouge_paint(base, seed=0, amt=1.0):
+    """wood with claw gouges: pale torn wood in parallel diagonal strokes plus dark scorched/wet stains"""
+    def f(co, n, o):
+        c = base(co, n, o)
+        k = math.sin((co.x * 0.8 + co.z) * 14.0 + seed)
+        m = nz(co, 2.2, seed)
+        if amt > 0 and k > 0.93 and m > 0.05 and 0.6 < co.z < 2.6:
+            return lin(mix((0.62, 0.5, 0.36), (0.4, 0.3, 0.2), 0.5 + nz(co, 20, seed)))
+        if amt > 0 and nz(co, 1.3, seed + 4) > 0.45 - 0.15 * amt:
+            return tuple(x * 0.35 for x in c)
+        return c
+    return f
+
+def palisade_stakes(rnd, dmg, objs, broken_ix=(), lean_ix=()):
+    wp = wood_paint(LOG, LOG_D, 3.0, 5)
+    for i in range(12):
+        x = -2.0 + i * 0.34 + rnd.uniform(-0.03, 0.03)
+        h = rnd.uniform(2.8, 3.5)
+        yy = rnd.uniform(-0.05, 0.05)
+        if i in broken_ix:
+            hb = rnd.uniform(0.35, 1.3)
+            s_ = cyl(0.17, 0.16, hb, 7, loc=(x, yy, -0.2), name="stake")
+            m = s_.modifiers.new("s", "SUBSURF"); m.levels = 1; m.subdivision_type = "SIMPLE"; apply_mods(s_)
+            splinter_top(s_, hb - 0.25, rnd, 0.35)
+            paint(s_, gouge_paint(wp, i, dmg)); objs.append(s_)
+            if rnd.random() < 0.7:   # the snapped-off top lies in the grass
+                top = cyl(0.15, 0.0, 0.45, 6, loc=(0, 0, 0), name="tip")
+                lg = cyl(0.16, 0.15, rnd.uniform(0.8, 1.6), 6, name="piece")
+                ang = rnd.uniform(-0.7, 0.7)
+                place(lg, loc=(x + rnd.uniform(-0.3, 0.3), rnd.choice((-1, 1)) * rnd.uniform(0.6, 1.3), 0.1), rot=(math.pi / 2 + rnd.uniform(-0.1, 0.1), 0, ang))
+                paint(lg, gouge_paint(wp, i + 9, dmg)); objs.append(lg)
+                bpy.data.objects.remove(top, do_unlink=True)
+            continue
+        s_ = cyl(0.17, 0.15, h, 7, loc=(0, 0, 0), name="stake")
+        tip = cyl(0.15, 0.0, 0.45, 7, loc=(0, 0, h), name="tip")
+        tilt = rnd.uniform(0.18, 0.4) * rnd.choice((-1, 1)) if i in lean_ix else 0.0
+        for o in (s_, tip):
+            xform(o)
+            if tilt: o.data.transform(Matrix.Rotation(tilt, 4, 'X') @ Matrix.Rotation(rnd.uniform(-0.1, 0.1), 4, 'Y'))
+            o.data.transform(Matrix.Translation((x, yy, -0.2)))
+            paint(o, gouge_paint(wp, i, dmg))
+        objs += [s_, tip]
+
+def gen_palisade_dmg(name, level):
+    """palisade run (same stake layout as gen_palisade) after a night: 1 = clawed and leaning, 2 = smashed open"""
+    rnd = random.Random(31)
+    objs = []
+    if level == 1:
+        palisade_stakes(rnd, 0.7, objs, broken_ix=(5,), lean_ix=(4, 6, 9))
+        for z, cut in ((0.8, None), (2.1, 0.4)):
+            if cut is None:
+                b = box(4.2, 0.1, 0.16, loc=(0, 0.2, z), name="band"); paint(b, wood_paint(LOG, LOG_D, 3.0, 5)); objs.append(b)
+            else:   # the upper band snapped: two pieces, one sagging
+                b1 = box(2.0, 0.1, 0.16, loc=(-1.1, 0.2, z), name="band"); paint(b1, wood_paint(LOG, LOG_D, 3.0, 5)); objs.append(b1)
+                b2 = box(1.8, 0.1, 0.16, loc=(1.2, 0.22, z), name="band"); b2.rotation_euler = (0, 0.35, 0); xform(b2); paint(b2, wood_paint(LOG, LOG_D, 3.0, 5)); objs.append(b2)
+    else:
+        palisade_stakes(rnd, 1.0, objs, broken_ix=(2, 3, 4, 5, 6, 7, 8, 9), lean_ix=(1, 10))
+        b = box(1.3, 0.1, 0.16, loc=(-1.5, 0.2, 0.8), name="band"); paint(b, wood_paint(LOG, LOG_D, 3.0, 5)); objs.append(b)
+        b = box(1.2, 0.1, 0.16, loc=(1.6, 0.25, 0.55), name="band"); b.rotation_euler = (0, -0.5, 0.2); xform(b); paint(b, wood_paint(LOG, LOG_D, 3.0, 5)); objs.append(b)
+        for k in range(10):   # splinters and chips scattered through the breach
+            ch = box(rnd.uniform(0.05, 0.12), rnd.uniform(0.3, 0.7), 0.05, loc=(rnd.uniform(-1.4, 1.4), rnd.uniform(-1.4, 1.4), 0.03), name="chip")
+            ch.rotation_euler = (0, 0, rnd.uniform(0, math.pi)); xform(ch); paint(ch, lambda co, n, o: lin((0.5, 0.4, 0.28))); objs.append(ch)
+    finish(objs, name, 1400)
+
+def gate_leaf(x0, x1, h, rnd, objs, swing=0.0, hinge=None, broken=0):
+    """one door leaf of vertical planks with two iron straps and a Z brace (inside face at -y)"""
+    parts = []
+    w = x1 - x0
+    n = max(3, int(w / 0.3))
+    for k in range(n):
+        if broken and rnd.random() < 0.35 * broken: continue
+        px = x0 + (k + 0.5) * w / n
+        ph = h * (rnd.uniform(0.35, 0.8) if broken and rnd.random() < 0.6 else 1.0) + rnd.uniform(-0.05, 0.05)
+        pl = box(w / n - 0.02, 0.12, ph, loc=(px, 0, ph / 2 + 0.05), name="plank")
+        paint(pl, gouge_paint(wood_paint((0.26, 0.18, 0.11), (0.09, 0.06, 0.04), 14, k), k, 0.8 if broken else 0.0)); parts.append(pl)
+    for z in (0.7, h - 0.6):
+        st = box(w - 0.1, 0.04, 0.12, loc=((x0 + x1) / 2, -0.08, z), name="strap"); paint(st, iron_paint); set_mat(st, "metal"); parts.append(st)
+        for k in range(4):
+            bolt = uvsphere(0.03, 6, 4, loc=(x0 + 0.15 + k * (w - 0.3) / 3, -0.11, z), name="bolt"); paint(bolt, iron_paint); set_mat(bolt, "metal"); parts.append(bolt)
+    if not broken:
+        L = math.hypot(w - 0.2, h - 1.3)
+        br = box(L, 0.08, 0.14, loc=((x0 + x1) / 2, -0.1, h / 2), name="brace"); br.rotation_euler = (0, -math.atan2(h - 1.3, w - 0.2), 0); xform(br)
+        paint(br, wood_paint((0.26, 0.18, 0.11), (0.09, 0.06, 0.04), 10)); parts.append(br)
+    if swing and hinge is not None:
+        for o in parts:
+            o.data.transform(Matrix.Translation(Vector(o.location) - Vector((hinge, 0, 0))))
+            o.location = (hinge, 0, 0); o.rotation_euler = (0, 0, swing); xform(o)
+    objs += parts
+
+def gen_gate(name, level=0):
+    """palisade gate: two heavy posts, lintel with a warding sign, barred double door. 4 m like a palisade run.
+    level 1: battered (leaf sprung, bar cracked); 2: smashed in (leaves gone, posts scarred)."""
+    rnd = random.Random(77)
+    objs = []
+    gp = gouge_paint(wood_paint(LOG, LOG_D, 3.0, 8), 3, 0.5 * level)
+    for sx in (-1, 1):
+        p_ = cyl(0.27, 0.24, 4.4, 8, loc=(sx * 2.0, 0, -0.2), name="post"); displace(p_, 0.03, 2.0, sx + 3); paint(p_, gp); objs.append(p_)
+        tip = cyl(0.25, 0.0, 0.5, 8, loc=(sx * 2.0, 0, 4.2), name="ptip"); paint(tip, gp); objs.append(tip)
+        # torch cup on the inside face
+        cup = cyl(0.05, 0.1, 0.14, 8, loc=(sx * 1.95, -0.34, 3.1), name="cup"); paint(cup, iron_paint); set_mat(cup, "metal"); objs.append(cup)
+        arm = box(0.05, 0.3, 0.05, loc=(sx * 1.95, -0.2, 3.05), name="arm"); paint(arm, iron_paint); set_mat(arm, "metal"); objs.append(arm)
+        pitch = uvsphere(0.07, 6, 4, loc=(sx * 1.95, -0.34, 3.27), name="pitch"); paint(pitch, lambda co, n, o: lin((0.06, 0.04, 0.03))); objs.append(pitch)
+    lt = box(4.9, 0.36, 0.34, loc=(0, 0, 3.85), name="lintel"); displace(lt, 0.02, 3.0, 2); paint(lt, gp); objs.append(lt)
+    # a small gable over the lintel so the gate reads as a gate from far away
+    for sx in (-1, 1):
+        rf = box(2.7, 0.9, 0.07, loc=(sx * 1.2, 0, 4.25), name="roof"); rf.rotation_euler = (0, sx * 0.32, 0); xform(rf); paint(rf, lambda co, n, o: lin(mix((0.1, 0.09, 0.08), (0.2, 0.17, 0.14), 0.5 + nz(co, 6, 1)))); objs.append(rf)
+    # the warding sign: a pale board with eleven notches burned in, nailed under the lintel on the outside
+    sg = box(1.3, 0.05, 0.42, loc=(0, 0.21, 3.5), name="sign")
+    def signp(co, n, o):
+        if n.y > 0.5 and 3.38 < co.z < 3.62 and (math.floor((co.x + 0.6) / 0.1) % 2 == 0) and abs(co.x) < 0.55: return lin((0.08, 0.05, 0.04))
+        return lin(mix((0.55, 0.5, 0.42), (0.38, 0.33, 0.27), 0.5 + nz(co, 9, 3)))
+    paint(sg, signp); objs.append(sg)
+    if level == 0:
+        gate_leaf(-1.75, 0.0, 3.2, rnd, objs); gate_leaf(0.0, 1.75, 3.2, rnd, objs)
+        bar = box(3.9, 0.16, 0.2, loc=(0, -0.28, 1.6), name="bar"); paint(bar, wood_paint((0.3, 0.2, 0.12), (0.1, 0.07, 0.04), 8)); objs.append(bar)
+        for sx in (-1.6, 1.6):
+            hk = box(0.12, 0.22, 0.34, loc=(sx, -0.22, 1.6), name="hook"); paint(hk, iron_paint); set_mat(hk, "metal"); objs.append(hk)
+    elif level == 1:
+        gate_leaf(-1.75, 0.0, 3.2, rnd, objs, broken=1)
+        gate_leaf(0.0, 1.75, 3.2, rnd, objs, swing=-0.35, hinge=1.75)
+        bar = box(1.9, 0.16, 0.2, loc=(-1.0, -0.28, 1.6), name="bar"); paint(bar, wood_paint((0.3, 0.2, 0.12), (0.1, 0.07, 0.04), 8)); objs.append(bar)
+        bar2 = box(1.7, 0.16, 0.2, loc=(0.7, -0.6, 0.6), name="bar"); bar2.rotation_euler = (0.2, 0.6, 0.4); xform(bar2); paint(bar2, wood_paint((0.3, 0.2, 0.12), (0.1, 0.07, 0.04), 8)); objs.append(bar2)
+    else:
+        gate_leaf(-1.75, -0.9, 3.2, rnd, objs, broken=2)
+        lf = []
+        gate_leaf(-0.9, 0.9, 3.2, rnd, lf, broken=1)
+        for o in lf:   # a leaf torn off, lying flat inside the gate
+            o.data.transform(Matrix.Translation(Vector(o.location)))
+            o.location = (0, 0, 0); o.rotation_euler = (math.pi / 2 - 0.08, 0, 0.3); xform(o)
+            o.location = (0.2, -0.6, 0.12); xform(o)
+        objs += lf
+        for k in range(12):
+            ch = box(rnd.uniform(0.05, 0.12), rnd.uniform(0.3, 0.8), 0.05, loc=(rnd.uniform(-1.6, 1.6), rnd.uniform(-1.6, 1.4), 0.03), name="chip")
+            ch.rotation_euler = (0, 0, rnd.uniform(0, math.pi)); xform(ch); paint(ch, lambda co, n, o: lin((0.5, 0.4, 0.28))); objs.append(ch)
+    finish(objs, name, 2600)
+
+def gen_salt_line(name="salt_line"):
+    """a poured arc of salt, ~3.2 m along x, slightly curved toward -y (inside); material 'salt' (sparkle shader in code)"""
+    rnd = random.Random(5)
+    objs = []
+    bm = bmesh.new()
+    nx, ny = 40, 5
+    vs = []
+    for i in range(nx + 1):
+        u = i / nx
+        x = -1.6 + 3.2 * u
+        yc = -0.35 * math.sin(u * math.pi)   # gentle arc
+        w = 0.13 * (0.75 + 0.25 * math.sin(u * 23.0) + 0.15 * rnd.random()) * (0.5 + 0.5 * math.sin(u * math.pi) ** 0.3)
+        row = []
+        for j in range(ny + 1):
+            v = j / ny * 2 - 1
+            hgt = max(0.0, 1 - v * v) * (0.045 + 0.02 * rnd.random()) * (0.6 + 0.4 * math.sin(u * math.pi) ** 0.5)
+            row.append(bm.verts.new((x + rnd.uniform(-0.01, 0.01), yc + v * w, hgt + 0.005)))
+        vs.append(row)
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]))
+    ob = obj_from_bm(bm, "salt", "salt")
+    paint(ob, lambda co, n, o: lin(mix(SALT, (0.66, 0.64, 0.6), 0.5 + nz(co, 18, 2))))
+    objs.append(ob)
+    for k in range(26):   # stray grains and a few crystals that catch the light
+        u = rnd.random(); x = -1.6 + 3.2 * u; yc = -0.35 * math.sin(u * math.pi)
+        g = ico(rnd.uniform(0.012, 0.03), 1, loc=(x + rnd.uniform(-0.1, 0.1), yc + rnd.uniform(-0.22, 0.22), 0.01), name="grain", mat="salt")
+        paint(g, lambda co, n, o: lin(SALT)); objs.append(g)
+    finish(objs, name, 900)
+
+def gen_caltrops(name="caltrops"):
+    """forged four-point caltrops strewn over a ~1.8 x 1.2 m patch"""
+    rnd = random.Random(9)
+    objs = []
+    dirs = [Vector((0, 0, 1)), Vector((0.943, 0, -0.333)), Vector((-0.471, 0.816, -0.333)), Vector((-0.471, -0.816, -0.333))]
+    for k in range(26):
+        c = Vector((rnd.uniform(-0.9, 0.9), rnd.uniform(-0.6, 0.6), 0.04))
+        rotm = Euler((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), rnd.uniform(0, math.tau))).to_matrix()
+        s = rnd.uniform(0.85, 1.2)
+        for d in dirs:
+            dd = rotm @ d
+            sp = cyl(0.018 * s, 0.0, 0.11 * s, 4, name="spike")
+            q = Vector((0, 0, 1)).rotation_difference(dd).to_euler()
+            place(sp, loc=c, rot=q)
+            paint(sp, iron_paint); set_mat(sp, "metal"); objs.append(sp)
+    # a couple of nail-studded boards among them
+    for k in range(2):
+        bx, by, ang = rnd.uniform(-0.6, 0.6), rnd.uniform(-0.4, 0.4), rnd.uniform(0, math.pi)
+        b = box(0.7, 0.14, 0.04, loc=(bx, by, 0.02), name="board"); b.rotation_euler = (0, 0, ang); xform(b)
+        paint(b, wood_paint()); objs.append(b)
+        for j in range(5):
+            nl = cyl(0.008, 0.002, 0.09, 4, loc=(bx + (j - 2) * 0.13 * math.cos(ang), by + (j - 2) * 0.13 * math.sin(ang), 0.03), name="nail")
+            paint(nl, iron_paint); set_mat(nl, "metal"); objs.append(nl)
+    finish(objs, name, 1200)
+
+def gen_ward_brazier(name="ward_brazier"):
+    """a tall iron fire-basket on a staked tripod, banded with a salt-white ward cord; coals glow (flame added in code)"""
+    objs = []
+    for i in range(3):
+        a = i / 3 * math.tau + 0.3
+        leg = cyl(0.045, 0.035, 1.75, 6, name="leg")
+        place(leg, loc=(math.cos(a) * 0.45, math.sin(a) * 0.45, 0.0), rot=(0, -0.22, a))
+        paint(leg, iron_paint); set_mat(leg, "metal"); objs.append(leg)
+        ft = box(0.14, 0.14, 0.06, loc=(math.cos(a) * 0.46, math.sin(a) * 0.46, 0.03), name="foot"); paint(ft, iron_paint); set_mat(ft, "metal"); objs.append(ft)
+    ring = cyl(0.16, 0.16, 0.06, 10, loc=(0, 0, 1.05), name="ring", cap=False); paint(ring, iron_paint); set_mat(ring, "metal"); objs.append(ring)
+    # basket: vertical iron straps flaring out
+    for i in range(10):
+        a = i / 10 * math.tau
+        st = box(0.025, 0.025, 0.55, name="strap")
+        st.data.transform(Matrix.Rotation(0.32, 4, 'Y'))
+        st.data.transform(Matrix.Translation((0.27, 0, 1.33)))
+        st.data.transform(Matrix.Rotation(a, 4, 'Z'))
+        paint(st, iron_paint); set_mat(st, "metal"); objs.append(st)
+    for z, r in ((1.12, 0.2), (1.58, 0.36)):
+        rr = cyl(r, r, 0.04, 12, loc=(0, 0, z), name="hoop", cap=False); paint(rr, iron_paint); set_mat(rr, "metal"); objs.append(rr)
+    cord = cyl(0.375, 0.375, 0.035, 14, loc=(0, 0, 1.5), name="cord", cap=False); paint(cord, lambda co, n, o: lin(mix(SALT, (0.6, 0.55, 0.45), 0.5 + nz(co, 30, 1)))); set_mat(cord, "cloth"); objs.append(cord)
+    c = coals(0.3, 1.45, "wcoal"); objs.append(c)
+    # chalk ward ring on the ground under it
+    for i in range(9):
+        a = i / 9 * math.tau
+        stn = ico(0.07, 1, loc=(math.cos(a) * 0.75, math.sin(a) * 0.75, 0.03), name="stone"); stn.scale.z = 0.6; xform(stn)
+        paint(stn, lambda co, n, o: lin(mix((0.6, 0.58, 0.52), (0.35, 0.33, 0.3), 0.5 + nz(co, 8, 2)))); objs.append(stn)
+    finish(objs, name, 1200)
+
+def gen_bell_post(name="bell_post"):
+    """the refuge bell: an A-frame of rough timber with a small shingle roof, a bronze bell and a pull rope"""
+    rnd = random.Random(12)
+    objs = []
+    wp = wood_paint(LOG, LOG_D, 3.0, 12)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p_ = cyl(0.11, 0.09, 3.9, 6, name="leg"); place(p_, loc=(sx * 0.95, sy * 0.45, 0), rot=(sy * -0.1, sx * 0.17, 0)); paint(p_, wp); objs.append(p_)
+        br = box(0.08, 0.9, 0.1, loc=(sx * 0.85, 0, 1.3), name="brace"); paint(br, wp); objs.append(br)
+    beam = cyl(0.13, 0.13, 2.2, 7, name="beam"); place(beam, loc=(-1.1, 0, 3.55), rot=(0, math.pi / 2, 0)); paint(beam, wp); objs.append(beam)
+    for sy in (-1, 1):
+        rf = box(2.6, 0.75, 0.06, loc=(0, sy * 0.33, 4.05), name="roof"); rf.rotation_euler = (sy * -0.55, 0, 0); xform(rf)
+        paint(rf, lambda co, n, o: lin(mix((0.09, 0.08, 0.07), (0.2, 0.17, 0.14), 0.5 + 0.5 * math.sin(co.x * 18) * 0.5 + nz(co, 5, 2) * 0.5))); objs.append(rf)
+    # bell: lathed profile
+    prof = [(0.06, 3.45), (0.2, 3.4), (0.26, 3.2), (0.3, 2.95), (0.38, 2.78), (0.36, 2.74), (0.0, 2.8)]
+    bm = bmesh.new()
+    seg = 18
+    rings = []
+    for r, z in prof:
+        rings.append([bm.verts.new((math.cos(i / seg * math.tau) * r, math.sin(i / seg * math.tau) * r, z)) for i in range(seg)])
+    for a in range(len(rings) - 1):
+        for i in range(seg):
+            bm.faces.new((rings[a][i], rings[a][(i + 1) % seg], rings[a + 1][(i + 1) % seg], rings[a + 1][i]))
+    bell = obj_from_bm(bm, "bell", "metal")
+    def bellp(co, n, o):
+        c = mix(BRONZE, (0.2, 0.32, 0.26), max(0.0, nz(co, 6, 1)) * 1.2)   # verdigris
+        if abs(co.z - 3.05) < 0.02: c = mix(c, (0.6, 0.46, 0.22), 0.6)   # a bright worn band
+        return lin(c)
+    paint(bell, bellp); objs.append(bell)
+    yoke = box(0.34, 0.2, 0.16, loc=(0, 0, 3.47), name="yoke"); paint(yoke, wp); objs.append(yoke)
+    clap = uvsphere(0.07, 6, 4, loc=(0, 0, 2.72), name="clap"); paint(clap, iron_paint); set_mat(clap, "metal"); objs.append(clap)
+    rope = cyl(0.018, 0.018, 1.75, 5, loc=(0.0, 0.0, 0.95), name="rope"); paint(rope, lambda co, n, o: lin((0.48, 0.4, 0.27))); objs.append(rope)
+    knot = uvsphere(0.04, 6, 4, loc=(0.0, 0.0, 0.95), name="knot"); paint(knot, lambda co, n, o: lin((0.48, 0.4, 0.27))); objs.append(knot)
+    cleat = box(0.06, 0.05, 0.22, loc=(0.92, -0.38, 1.05), name="cleat"); paint(cleat, iron_paint); set_mat(cleat, "metal"); objs.append(cleat)
+    finish(objs, name, 1800)
+
+def gen_post_stand(name="post_stand"):
+    """a survivor's post on the wall line: raised plank firing step with a breastwork facing out (+y) and a lantern pole"""
+    rnd = random.Random(14)
+    objs = []
+    for sx in (-0.75, 0.75):
+        for sy in (-0.5, 0.5):
+            p_ = cyl(0.07, 0.07, 0.6, 6, loc=(sx, sy, 0), name="leg"); paint(p_, wood_paint()); objs.append(p_)
+    deck = box(1.8, 1.25, 0.1, loc=(0, 0, 0.62), name="deck"); paint(deck, wood_paint((0.32, 0.23, 0.14), (0.13, 0.09, 0.06), 20)); objs.append(deck)
+    for k in range(2):
+        stp = box(0.8, 0.32, 0.08, loc=(0, -0.78 - k * 0.3, 0.42 - k * 0.2), name="step"); paint(stp, wood_paint()); objs.append(stp)
+    for k in range(6):   # breastwork: thick planks with a gap to shoot through
+        x = -0.75 + k * 0.3
+        h = 1.15 + rnd.uniform(-0.06, 0.06)
+        pl = box(0.27, 0.08, h, loc=(x, 0.62, 0.62 + h / 2), name="plank"); paint(pl, gouge_paint(wood_paint((0.28, 0.2, 0.12), (0.1, 0.07, 0.04), 14, k), k, 0.0)); objs.append(pl)
+    rail = box(1.9, 0.12, 0.1, loc=(0, 0.6, 1.62), name="rail"); paint(rail, wood_paint()); objs.append(rail)
+    pole = cyl(0.05, 0.04, 2.3, 6, loc=(0.92, 0.5, 0.6), name="pole"); paint(pole, wood_paint()); objs.append(pole)
+    arm = box(0.4, 0.04, 0.04, loc=(0.75, 0.5, 2.8), name="arm"); paint(arm, wood_paint()); objs.append(arm)
+    lan = cyl(0.09, 0.07, 0.22, 6, loc=(0.6, 0.5, 2.52), name="lan"); paint(lan, lambda co, n, o: lin(WIN)); set_mat(lan, "emit"); objs.append(lan)
+    cap = cyl(0.12, 0.02, 0.1, 6, loc=(0.6, 0.5, 2.74), name="lcap"); paint(cap, iron_paint); set_mat(cap, "metal"); objs.append(cap)
+    # a bundle of spare stakes and a pail of salt by the step
+    for k in range(4):
+        sk = cyl(0.04, 0.0, 1.1, 5, name="spare"); place(sk, loc=(-0.95 + k * 0.06, -0.55, 0.2), rot=(0.1, 1.25, 0.1 * k)); paint(sk, wood_paint()); objs.append(sk)
+    pail = cyl(0.14, 0.12, 0.26, 8, loc=(0.6, -0.85, 0), name="pail"); paint(pail, wood_paint()); objs.append(pail)
+    sl = cyl(0.12, 0.08, 0.06, 8, loc=(0.6, -0.85, 0.24), name="salt"); paint(sl, lambda co, n, o: lin(SALT)); objs.append(sl)
+    finish(objs, name, 1400)
+
+def gen_ward_mark(name="ward_mark"):
+    """a ward spot: a ring of pale stones around a chalked cross, flat on the ground (~1.3 m)"""
+    rnd = random.Random(21)
+    objs = []
+    for i in range(10):
+        a = i / 10 * math.tau + rnd.uniform(-0.1, 0.1)
+        r = 0.62 + rnd.uniform(-0.04, 0.04)
+        stn = ico(rnd.uniform(0.06, 0.09), 1, loc=(math.cos(a) * r, math.sin(a) * r, 0.02), name="stone"); stn.scale.z = 0.55; xform(stn)
+        displace(stn, 0.01, 9, i)
+        paint(stn, lambda co, n, o: lin(mix((0.7, 0.68, 0.62), (0.42, 0.4, 0.36), 0.5 + nz(co, 7, 3)))); objs.append(stn)
+    for a in (0.25, 0.25 + math.pi / 2):
+        ch = box(0.85, 0.06, 0.006, loc=(0, 0, 0.012), name="chalk"); ch.rotation_euler = (0, 0, a); xform(ch)
+        paint(ch, lambda co, n, o: lin(mix((0.78, 0.76, 0.7), (0.5, 0.48, 0.44), 0.5 + nz(co, 25, 1)))); set_mat(ch, "chalk"); objs.append(ch)
+    finish(objs, name, 500)
+
+def gen_gate_marker(name="gate_marker"):
+    """where the night comes in: a crooked stake outside the gate hung with rags, a bone charm and an old lantern"""
+    rnd = random.Random(23)
+    objs = []
+    st = cyl(0.09, 0.06, 2.6, 6, name="stake"); place(st, rot=(0.08, -0.06, 0)); displace(st, 0.02, 3, 1); paint(st, bark_paint(moss=0.3)); objs.append(st)
+    cb = cyl(0.04, 0.035, 1.1, 5, name="cross"); place(cb, loc=(-0.55, 0.05, 2.15), rot=(0, math.pi / 2 + 0.12, 0)); paint(cb, bark_paint()); objs.append(cb)
+    for k in range(4):   # rags
+        rg = box(0.12, 0.02, rnd.uniform(0.35, 0.6), loc=(-0.45 + k * 0.28, 0.06, 1.85), name="rag"); rg.rotation_euler = (0.1, rnd.uniform(-0.2, 0.2), 0); xform(rg)
+        for v in rg.data.vertices: v.co.x += math.sin(v.co.z * 9 + k) * 0.03
+        paint(rg, lambda co, n, o: lin(mix((0.42, 0.36, 0.3), (0.18, 0.15, 0.13), 0.5 + nz(co, 11, 4)))); set_mat(rg, "cloth"); objs.append(rg)
+    for k in range(5):   # a string of finger bones
+        bn = cyl(0.012, 0.01, 0.07, 4, loc=(0.38, 0.06, 1.95 - k * 0.08), name="bone"); paint(bn, lambda co, n, o: lin(BONE)); objs.append(bn)
+    sk = skull_obj(0.11); sk.location = (0.0, 0.02, 2.72); xform(sk); paint(sk, bone_paint); objs.append(sk)
+    lan = cyl(0.08, 0.07, 0.18, 6, loc=(-0.45, 0.06, 1.85), name="lan"); paint(lan, lambda co, n, o: lin((0.4, 0.75, 0.5))); set_mat(lan, "glow"); objs.append(lan)
+    finish(objs, name, 900)
+
+EXTRA += [lambda: gen_palisade_dmg("palisade_dmg1", 1), lambda: gen_palisade_dmg("palisade_dmg2", 2),
+          lambda: gen_gate("palisade_gate", 0), lambda: gen_gate("palisade_gate_dmg1", 1), lambda: gen_gate("palisade_gate_dmg2", 2),
+          gen_salt_line, gen_caltrops, gen_ward_brazier, gen_bell_post, gen_post_stand, gen_ward_mark, gen_gate_marker]
+
 if __name__ == "__main__":
     main()

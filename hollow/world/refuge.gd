@@ -8,6 +8,8 @@ var env: Environment
 var layout = {"forge": Vector3(-12, 0, -6), "infirmary": Vector3(12, 0, -6), "workshop": Vector3(-13, 0, 8), "circle": Vector3(13, 0, 8), "lab": Vector3(0, 0, -15), "kitchen": Vector3(-6, 0, 12), "tower": Vector3(7, 0, 13), "lodge": Vector3(0, 0, -5)}
 
 var flicker: Array = []
+var windows: Array = []     # lodge window lights (brighten at night)
+var light_mul := 1.0        # torches and building glows flare up after dusk
 var fire_flame: Node3D
 var ground_mat: ShaderMaterial
 var mask_img: Image
@@ -16,6 +18,7 @@ const MASK_R := 64.0
 func build() -> void:
 	Game.world = self
 	var at = Atmos.new()
+	atmos = at
 	env = at.build(self, Atmos.REFUGE.duplicate())
 	_ground()
 	for gp in [Vector3(-9, 0, -14), Vector3(10, 0, -16), Vector3(-17, 0, 2), Vector3(18, 0, 5), Vector3(4, 0, -21)]:
@@ -24,12 +27,26 @@ func build() -> void:
 	var cs = CollisionShape3D.new(); var bs = BoxShape3D.new(); bs.size = Vector3(120, 1, 120); cs.shape = bs; cs.position.y = -0.5
 	sb.add_child(cs); add_child(sb)
 	# boundary: invisible ring wall
+	# (v0.5: the ring opens a corridor behind each siege gate, closed again a few metres further out)
 	var ring = StaticBody3D.new(); ring.collision_layer = 1
-	for i in 24:
-		var a = TAU * i / 24.0
-		var c2 = CollisionShape3D.new(); var b2 = BoxShape3D.new(); b2.size = Vector3(9, 6, 2); c2.shape = b2
+	for i in 48:
+		var a = TAU * i / 48.0
+		var near_gate = false
+		for ga in GATE_ANGLES:
+			if absf(angle_difference(a, ga)) < 0.1: near_gate = true
+		if near_gate: continue
+		var c2 = CollisionShape3D.new(); var b2 = BoxShape3D.new(); b2.size = Vector3(4.6, 6, 2); c2.shape = b2
 		c2.position = Vector3(cos(a), 3, sin(a)) * 26.0; c2.rotation.y = -a + PI / 2
 		ring.add_child(c2)
+	for ga in GATE_ANGLES:
+		var c3 = CollisionShape3D.new(); var b3 = BoxShape3D.new(); b3.size = Vector3(9, 6, 2); c3.shape = b3
+		c3.position = Vector3(cos(ga), 3, sin(ga)) * 31.5; c3.rotation.y = -ga + PI / 2
+		ring.add_child(c3)
+		for sd in [-1.0, 1.0]:   # corridor side walls
+			var c4 = CollisionShape3D.new(); var b4 = BoxShape3D.new(); b4.size = Vector3(1.2, 6, 6.0); c4.shape = b4
+			var g = Vector3(cos(ga), 0, sin(ga)); var tn = Vector3(-g.z, 0, g.x)
+			c4.position = g * 28.6 + tn * sd * 3.6 + Vector3(0, 3, 0); c4.rotation.y = -ga + PI / 2
+			ring.add_child(c4)
 	add_child(ring)
 	_build_trees()
 	_campfire()
@@ -37,6 +54,7 @@ func build() -> void:
 	var wt = Game.btier("wall")
 	if wt >= 1: _palisade(wt)
 	_dressing()
+	_siege_dressing(wt)
 	# interactables
 	Interactable.new().setup("milepost", Vector3(0, 0, 18), {})
 	Interactable.new().setup("board", Vector3(-4, 0, 3), {})
@@ -118,6 +136,10 @@ func _build_trees() -> void:
 		var a = r.randf() * TAU
 		var d = r.randf_range(27.0, 58.0)
 		if absf(a - PI / 2) < 0.12 and d < 40.0: continue   # the road south stays open
+		var in_gate = false
+		for ga in GATE_ANGLES:
+			if absf(angle_difference(a, ga)) < 0.13 and d < 36.0: in_gate = true
+		if in_gate: continue   # v0.5: a trodden lane out of the trees to each siege gate
 		var s = r.randf_range(0.9, 1.6)
 		var nm: String = names[r.randi() % names.size()]
 		var xf = _xf(Vector3(cos(a) * d, -0.1, sin(a) * d), r.randf() * TAU, Vector3(s, s * r.randf_range(0.95, 1.3), s))
@@ -148,12 +170,12 @@ func _build_trees() -> void:
 	for i in 40:
 		var a = r.randf() * TAU; var d = r.randf_range(15.0, 25.0)
 		var p = Vector3(cos(a) * d, 0, sin(a) * d)
-		if _on_path(p): continue
+		if _on_path(p) or _near_ward_spot(p, 1.8): continue
 		st.append(_xf(p, r.randf() * TAU, Vector3.ONE * r.randf_range(0.7, 1.2)))
 	for i in 50:
 		var a = r.randf() * TAU; var d = r.randf_range(10.0, 34.0)
 		var p = Vector3(cos(a) * d, 0, sin(a) * d)
-		if _on_path(p): continue
+		if _on_path(p) or _near_ward_spot(p, 1.4): continue
 		var s2 = r.randf_range(0.3, 0.9)
 		rocks.append(_xf(p, r.randf() * TAU, Vector3(s2, s2 * 0.8, s2)))
 	for i in int(1400 * Props.qv(0.45, 0.75, 1.0)):
@@ -173,6 +195,11 @@ func _build_trees() -> void:
 	Props.multi(self, "grass", grass, 16.0, 40.0, false)
 	Props.multi(self, "fern", fern, 16.0, 40.0, false)
 	Props.multi(self, "mushrooms", mush, 16.0, 30.0, false)
+
+func _near_ward_spot(p: Vector3, r: float) -> bool:
+	for w in WARD_SPOTS:
+		if Vector2(p.x - w.x, p.z - w.z).length() < r: return true
+	return false
 
 func _on_path(p: Vector3) -> bool:
 	var img: Image = mask_img
@@ -206,6 +233,7 @@ func _build_lodge() -> void:
 	# warm light spilling from the windows and door
 	for x in [-3.0, 3.0]:
 		var wl = OmniLight3D.new(); wl.light_color = Color(1, 0.68, 0.35); wl.light_energy = 1.0; wl.omni_range = 5.5; wl.position = Vector3(x, 2.3, 3.9); sb.add_child(wl)
+		windows.append(wl)
 	# the eleven-and-one candles
 	for i in 12:
 		Models.part(sb, "cyl", Vector3(0.08, 0.3, 0.08), Vector3(-4.4 + i * 0.8, 4.19, 3.2), Color(0.9, 0.85, 0.7), {})
@@ -213,12 +241,23 @@ func _build_lodge() -> void:
 
 func _palisade(tier: int) -> void:
 	var segs = 34
+	var gate_ix = {}
+	for gi in gate_count(): gate_ix[GATE_SEG[gi]] = gi
 	for i in segs:
 		var a = TAU * (i + 0.5) / segs
-		if absf(a - PI / 2) < 0.16: continue
+		var road = absf(a - PI / 2) < 0.16
 		var p = Vector3(cos(a), 0, sin(a)) * 22.5
-		Props.add(self, "palisade", p, -a + PI / 2 + PI, 1.0, true)
-		if tier >= 3 and i % 4 == 0:
+		var sg = Segment.new()
+		sg.angle = a
+		sg.is_gate = gate_ix.has(i)
+		sg.is_road = road
+		add_child(sg)
+		sg.position = p
+		sg.rotation.y = -a + PI / 2 + PI
+		sg.setup()
+		segments.append(sg)
+		if sg.is_gate: _gate_torches(sg)
+		if tier >= 3 and i % 4 == 0 and not sg.is_gate and not road:
 			var q = Vector3(cos(a), 0, sin(a)) * 21.3
 			Props.add(self, "lamp_post", q, -a + PI, 1.0, true)
 			if Props.quality > 0:
@@ -252,11 +291,13 @@ func _dressing() -> void:
 func _process(_dt: float) -> void:
 	var t = Time.get_ticks_msec() * 0.001
 	for f in flicker:
+		if not is_instance_valid(f[0]): continue   # (ward braziers come and go)
 		var l: OmniLight3D = f[0]
-		if is_instance_valid(l): l.light_energy = f[1] * (0.85 + 0.1 * sin(t * 8.0 + f[2]) + 0.05 * sin(t * 21.0 + f[2] * 2.0))
+		l.light_energy = f[1] * light_mul * (0.85 + 0.1 * sin(t * 8.0 + f[2]) + 0.05 * sin(t * 21.0 + f[2] * 2.0))
 	if fire_flame:
-		fire_flame.scale = Vector3(1.0 + 0.08 * sin(t * 11.0), 0.9 + 0.2 * sin(t * 7.3) + 0.08 * sin(t * 17.0), 1.0 + 0.08 * cos(t * 9.0)) * 1.7
+		fire_flame.scale = Vector3(1.0 + 0.08 * sin(t * 11.0), 0.9 + 0.2 * sin(t * 7.3) + 0.08 * sin(t * 17.0), 1.0 + 0.08 * cos(t * 9.0)) * 1.7 * (1.0 + 0.22 * tod)
 		fire_flame.rotation.y = t * 0.7
+	_siege_process(t)
 
 func _place_survivor(sid: String) -> void:
 	var s = Data.survivors[sid]
@@ -272,7 +313,7 @@ func _place_survivor(sid: String) -> void:
 		var to_fire = (Vector3(0, 0, 3) - pos).normalized()
 		rig.position = pos + to_fire * (4.2 if s.building == "infirmary" else 3.4) + to_fire.cross(Vector3.UP) * 1.2
 	rig.rotation.y = randf() * TAU
-	npcs.append({"rig": rig, "home": rig.position, "t": randf() * 5.0, "dir": Vector3.ZERO})
+	npcs.append({"rig": rig, "home": rig.position, "day_home": rig.position, "sid": sid, "t": randf() * 5.0, "dir": Vector3.ZERO})
 	var kind = "stash" if sid == "quartermaster" else "station"
 	Interactable.new().setup(kind, rig.position, {"sid": sid})
 
@@ -326,12 +367,26 @@ func _physics_process(dt: float) -> void:
 			n.dir = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() if randf() < 0.4 else Vector3.ZERO
 		var rig: Rig = n.rig
 		if (rig.position - n.home).length() > 2.5: n.dir = (n.home - rig.position).normalized()
-		rig.position += n.dir * 0.8 * dt
+		var spd = 2.6 if (rig.position - n.home).length() > 3.0 else 0.8   # hurrying to a post (or back)
+		rig.position += n.dir * spd * dt
 		if n.dir.length() > 0.1: rig.rotation.y = lerp_angle(rig.rotation.y, atan2(-n.dir.x, -n.dir.z), dt * 4.0)
-		rig.tick(dt, 0.8 if n.dir.length() > 0.1 else 0.0, 5.0)
+		rig.tick(dt, spd if n.dir.length() > 0.1 else 0.0, 5.0)
 
+## Summons during a night siege (boss coffins, creature summons, the player's own allies).
 func spawn_creature(cid: String, pos: Vector3, lvl: int, team: String = "enemy") -> Enemy:
-	return null
+	var sg = Siege.current
+	if sg == null or not Data.creatures.has(cid): return null
+	var e := Enemy.new()
+	add_child(e)
+	if team == "enemy":
+		e.siege = sg
+		e.siege_gate = 0
+	e.setup(cid, lvl, team, pos)
+	e.aware = true
+	if team == "enemy":
+		e.died.connect(sg._on_enemy_died)
+		sg.enemies.append(e)
+	return e
 
 func on_player_death() -> void:
 	pass
@@ -339,3 +394,350 @@ func on_enemy_killed(e) -> void:
 	pass
 func find_path(a: Vector3, b: Vector3) -> Array:
 	return []
+
+
+# ======================================================================== v0.5 Night Siege (world side)
+## Contract with core/siege.gd (docs/plans/v0.5.md): set_time_of_day, gate_points, palisade_segments, hearth_point,
+## ward_spots, place_ward, clear_wards, post_points. Extras: show_ward_spots, man_posts, night_music, set_dawn.
+
+## Palisade segment indices used as gates (east, west, north; the road south has its own barricade) and their angles.
+const GATE_SEG := [0, 17, 25]
+const GATE_ANGLES := [TAU * 0.5 / 34.0, TAU * 17.5 / 34.0, TAU * 25.5 / 34.0]
+const HEARTH := Vector3(0, 0, 3)
+## Marked ward places: three on each gate approach, a pair at the road barricade, two by the fire, two on the flanks.
+const WARD_SPOTS := [Vector3(18.4, 0, 3.0), Vector3(18.4, 0, -2.6), Vector3(14.6, 0, 0.3),
+	Vector3(-18.4, 0, 3.2), Vector3(-18.4, 0, -2.4), Vector3(-14.6, 0, 0.5),
+	Vector3(3.4, 0, -18.6), Vector3(-3.4, 0, -18.6), Vector3(7.2, 0, -11.6), Vector3(-7.2, 0, -11.6),
+	Vector3(3.6, 0, 17.6), Vector3(-3.8, 0, 17.4), Vector3(-3.4, 0, 7.0), Vector3(3.6, 0, 6.6),
+	Vector3(19.0, 0, -8.6), Vector3(-19.2, 0, -8.4)]
+
+var atmos: Atmos
+var tod := 0.0                 # 0 = the refuge's usual evening .. 1 = deep siege night
+var dawn := false              # palette for the way back down (set automatically when t falls from night)
+var night_music := ""          # "" | "siege" | "knocker": Sfx plays mus_<key> in the refuge while set
+var segments: Array[Node3D] = []
+var _gate_fx: Array = []       # [{light, flames: [...]}] per gate, lit after dusk
+var _night_nodes: Array = []   # dressing that only stands on siege nights (posts, ward marks, gate markers, road barricade)
+var _spot_marks: Array = []    # [mark node, glow mesh] per ward spot
+var _wards := {}               # spot index -> ward node
+var _posts := {}               # survivor id -> Vector3
+var _manned := false
+var _spots_lit := false
+var _spots_forced := false
+var _bell: Node3D
+var _salt_mat: ShaderMaterial
+var _glow_mat: ShaderMaterial
+
+## A run of palisade (or a gate) that creatures can break. set_damage(frac): frac is damage taken, 0 = whole,
+## 1 = broken (mesh swaps through two damage states; at 1 the collision goes and a gap opens). hp_frac = 1 - damage.
+class Segment extends StaticBody3D:
+	var hp_frac := 1.0
+	var angle := 0.0
+	var is_gate := false
+	var is_road := false     # the barricade across the road south: only stands on siege nights
+	var broken := false
+	var mesh: MeshInstance3D
+	var shape: CollisionShape3D
+	var _state := -1
+	func setup() -> void:
+		collision_layer = 1
+		add_to_group("palisade")
+		shape = CollisionShape3D.new()
+		var bs = BoxShape3D.new(); bs.size = Vector3(4.1, 3.4, 0.6)
+		shape.shape = bs; shape.position = Vector3(0, 1.7, 0)
+		add_child(shape)
+		mesh = MeshInstance3D.new()
+		add_child(mesh)
+		_apply()
+		if is_road: set_standing(false)
+	func base_name() -> String:
+		return "palisade_gate" if is_gate else "palisade"
+	func set_damage(frac: float) -> void:
+		var d = clampf(frac, 0.0, 1.0)
+		var was = 1.0 - hp_frac
+		hp_frac = 1.0 - d
+		if d > was + 0.001 and visible:
+			# struck: the timber shudders
+			var tw = create_tween()
+			mesh.position = Vector3.ZERO
+			tw.tween_property(mesh, "position", Vector3(randf_range(-0.06, 0.06), 0, randf_range(-0.08, 0.08)), 0.05)
+			tw.tween_property(mesh, "position", Vector3.ZERO, 0.12)
+		_apply()
+	func _apply() -> void:
+		var d = 1.0 - hp_frac
+		var st = 0 if d < 0.34 else (1 if d < 0.999 else 2)
+		broken = st == 2
+		shape.disabled = broken or not visible
+		if st == _state: return
+		_state = st
+		mesh.mesh = Props.mesh(base_name() + ("" if st == 0 else "_dmg%d" % st))
+	func set_standing(on: bool) -> void:
+		visible = on
+		shape.disabled = broken or not on
+
+func gate_count() -> int:
+	return 3 if Game.btier("wall") >= 2 else 2
+
+# ---------------------------------------------------------------- contract
+func set_time_of_day(t: float) -> void:
+	t = clampf(t, 0.0, 1.0)
+	if t < tod - 0.001 and tod > 0.6: dawn = true      # coming back down from deep night: dawn palette
+	elif t > tod + 0.001 and tod < 0.05: dawn = false  # going up from the evening: dusk palette
+	if t <= 0.001: dawn = false
+	tod = t
+	if atmos: atmos.set_tod(t, dawn)
+	light_mul = 1.0 + 0.75 * t
+	for wl in windows:
+		if is_instance_valid(wl): wl.light_energy = 1.0 + 1.6 * t
+	Props.night_glow(t)
+	var on = t > 0.02
+	for n in _night_nodes:
+		if is_instance_valid(n):
+			if n is Segment: n.set_standing(on)
+			else: n.visible = on
+	for g in _gate_fx:
+		var lit = t > 0.15
+		for f in g.flames: f.visible = lit
+		if g.light: g.light.visible = lit
+	if t > 0.55 and not _manned: man_posts(true)
+	elif t < 0.25 and _manned: man_posts(false)
+
+func set_dawn(on: bool) -> void:
+	dawn = on
+	if atmos: atmos.set_tod(tod, dawn)
+
+func gate_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for gi in gate_count():
+		var a: float = GATE_ANGLES[gi]
+		out.append(Vector3(cos(a), 0, sin(a)) * 29.0)
+	return out
+
+func palisade_segments() -> Array[Node3D]:
+	return segments
+
+func hearth_point() -> Vector3:
+	return HEARTH
+
+func ward_spots() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for v in WARD_SPOTS: out.append(v)
+	return out
+
+func post_points() -> Dictionary:
+	return _posts.duplicate()
+
+func place_ward(kind: String, idx: int) -> Node3D:
+	if idx < 0 or idx >= WARD_SPOTS.size(): return null
+	flicker = flicker.filter(func(f): return is_instance_valid(f[0]))
+	if _wards.has(idx) and is_instance_valid(_wards[idx]): _wards[idx].queue_free()
+	var pos: Vector3 = WARD_SPOTS[idx]
+	var a = atan2(pos.z, pos.x)
+	var n = Node3D.new()
+	n.name = "ward_%s_%d" % [kind, idx]
+	n.add_to_group("wards")
+	n.set_meta("kind", kind); n.set_meta("idx", idx)
+	add_child(n)
+	n.position = pos
+	n.rotation.y = -a + PI / 2 + PI   # long axis across the approach, like the palisade
+	match kind:
+		"salt":
+			var mi = Props.add(n, "salt_line", Vector3.ZERO, 0.0, 1.0, false)
+			mi.material_override = _salt_material()
+		"caltrops":
+			Props.add(n, "caltrops", Vector3.ZERO, 0.0, 1.0, false)
+		"brazier":
+			Props.add(n, "ward_brazier", Vector3.ZERO, 0.0, 1.0, true)
+			var fl = Props.add(n, "flame", Vector3(0, 1.48, 0), 0.0, 0.55, false)
+			fl.set_meta("flame", true)
+			var l = Fx.fx_light(n, Color(1.0, 0.66, 0.32), 2.6, 8.5)   # phone light budget: no light when over the cap
+			if l:
+				l.position = Vector3(0, 2.0, 0)
+				flicker.append([l, 2.6, float(idx) * 1.7])
+		_:
+			Props.add(n, "ward_mark", Vector3.ZERO)
+	# set down with a little weight
+	n.scale = Vector3(1.0, 0.2, 1.0)
+	var tw = n.create_tween()
+	tw.tween_property(n, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_wards[idx] = n
+	_update_spot(idx)
+	return n
+
+func clear_wards() -> void:
+	flicker = flicker.filter(func(f): return is_instance_valid(f[0]) and not f[0].get_parent().is_in_group("wards"))
+	for k in _wards.keys():
+		var n = _wards[k]
+		if is_instance_valid(n): n.queue_free()
+	_wards.clear()
+	for i in _spot_marks.size(): _update_spot(i)
+
+# ---------------------------------------------------------------- extras for the siege helper
+## Pulse the empty ward spots (prep / build mode).
+func show_ward_spots(on: bool) -> void:
+	_spots_forced = on
+	_set_spots_lit(on)
+
+func _set_spots_lit(on: bool) -> void:
+	if on == _spots_lit: return
+	_spots_lit = on
+	for i in _spot_marks.size(): _update_spot(i)
+
+func ward_at(idx: int) -> Node3D:
+	var n = _wards.get(idx)
+	return n if is_instance_valid(n) else null
+
+## Survivors walk to their posts on the wall (on) or back to their workplaces (off). Automatic with time of day.
+func man_posts(on: bool) -> void:
+	_manned = on
+	for n in npcs:
+		n.home = _posts.get(n.sid, n.day_home) if on else n.day_home
+		n.t = 0.0
+
+## Toll the refuge bell: the bell swings (the sound is the siege helper's Sfx call, "siege_bell").
+func ring_bell() -> void:
+	if not is_instance_valid(_bell): return
+	var tw = _bell.create_tween()
+	for k in 3:
+		tw.tween_property(_bell, "rotation:z", 0.22, 0.35).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(_bell, "rotation:z", -0.18, 0.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_bell, "rotation:z", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+
+func bell_point() -> Vector3:
+	return BELL_POS
+
+# ---------------------------------------------------------------- building it
+const BELL_POS := Vector3(8.6, 0, 2.2)
+
+func _siege_dressing(tier: int) -> void:
+	# the bell that calls the night (always there: it is how the refuge says "close the gates")
+	var bp = Node3D.new(); add_child(bp); bp.position = BELL_POS; bp.rotation.y = 0.5
+	Props.add(bp, "bell_post", Vector3.ZERO)
+	_bell = bp
+	var sb = StaticBody3D.new(); sb.collision_layer = 1; bp.add_child(sb)
+	for sx in [-0.95, 0.95]:
+		var cs = CollisionShape3D.new(); var bs = BoxShape3D.new(); bs.size = Vector3(0.3, 3.5, 1.2); cs.shape = bs; cs.position = Vector3(sx, 1.75, 0); sb.add_child(cs)
+	# gate markers out in the treeline: where the night comes from
+	for gi in gate_count():
+		var a: float = GATE_ANGLES[gi]
+		var g = Vector3(cos(a), 0, sin(a)); var tn = Vector3(-g.z, 0, g.x)
+		for sd in [-1.0, 1.0]:
+			var m = Props.add(self, "gate_marker", g * 27.6 + tn * sd * 2.6, -a + PI / 2 + (0.3 * sd), 1.0, true)
+			m.visible = false
+			_night_nodes.append(m)
+	# ward spots (chalk and stone rings) with a pulsing ring for build mode
+	for i in WARD_SPOTS.size():
+		var pos: Vector3 = WARD_SPOTS[i]
+		var mk = Props.add(self, "ward_mark", pos, randf() * TAU, 1.0, false)
+		mk.visible = false
+		_night_nodes.append(mk)
+		var gl = MeshInstance3D.new()
+		var cm = PlaneMesh.new(); cm.size = Vector2(1.9, 1.9)
+		gl.mesh = cm
+		gl.material_override = _spot_glow_material()
+		gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gl.position = pos + Vector3(0, 0.04, 0)
+		gl.visible = false
+		add_child(gl)
+		_spot_marks.append([mk, gl])
+	# survivors' posts on the wall line
+	_posts = {}
+	var used: Array = []
+	for sid in Game.profile.survivors:
+		var b: String = Data.survivors[sid].building
+		var bpos: Vector3 = layout.get(b, Vector3(3, 0, -1))
+		var pp: Vector3
+		var stand = true
+		if b == "tower":
+			var to_fire = (HEARTH - bpos).normalized()
+			pp = bpos + to_fire * 2.4; stand = false     # the scout climbs the watchtower's foot
+		elif b == "lodge":
+			pp = Vector3(2.4, 0, 0.4); stand = false     # the quartermaster keeps the hearth
+		else:
+			var a = atan2(bpos.z, bpos.x)
+			for u in used:
+				if absf(angle_difference(a, u)) < 0.3: a += 0.32
+			used.append(a)
+			pp = Vector3(cos(a), 0, sin(a)) * 17.6
+		_posts[sid] = pp
+		if stand:
+			var a2 = atan2(pp.z, pp.x)
+			var ps = Props.add(self, "post_stand", pp + Vector3(cos(a2), 0, sin(a2)) * 0.9, -a2 + PI / 2 + PI, 1.0, true)
+			ps.visible = false
+			_night_nodes.append(ps)
+	# the road barricade (a palisade run across the road: the milepost is shut until dawn)
+	if tier >= 1:
+		for sg in segments:
+			if sg.is_road: _night_nodes.append(sg)
+
+func _gate_torches(sg: Node3D) -> void:
+	var fl: Array = []
+	for sx in [-1.95, 1.95]:
+		# torch cups sit on the inside face of the gate posts (gate-local -z in Godot = Blender +y... inside is +z)
+		var f = Props.add(sg, "flame", Vector3(sx, 3.22, 0.34), 0.0, 0.45, false)
+		f.visible = false
+		fl.append(f)
+	var l: OmniLight3D = null
+	if Props.quality > 0:
+		l = OmniLight3D.new(); l.light_color = Color(1, 0.6, 0.28); l.light_energy = 3.0; l.omni_range = 9.5; l.omni_attenuation = 1.2
+		sg.add_child(l); l.position = Vector3(0, 3.2, 1.0); l.visible = false
+		flicker.append([l, 3.0, sg.angle * 5.0])
+	_gate_fx.append({"light": l, "flames": fl})
+
+func _update_spot(i: int) -> void:
+	if i < 0 or i >= _spot_marks.size(): return
+	var filled = _wards.has(i) and is_instance_valid(_wards[i])
+	_spot_marks[i][1].visible = _spots_lit and not filled
+
+func _siege_process(t: float) -> void:
+	var sc = Siege.current
+	_set_spots_lit(_spots_forced or (sc != null and is_instance_valid(sc) and sc.in_prep()))
+	if _spots_lit and _glow_mat:
+		_glow_mat.set_shader_parameter("pulse", 0.6 + 0.4 * sin(t * 4.0))
+	if tod > 0.15:
+		for g in _gate_fx:
+			for f in g.flames:
+				f.scale = Vector3(1.0 + 0.1 * sin(t * 13.0 + f.position.x), 1.0 + 0.25 * sin(t * 9.0 + f.position.x * 3.0), 1.0) * 0.45 * (0.9 + 0.3 * tod)
+
+func _salt_material() -> ShaderMaterial:
+	if _salt_mat: return _salt_mat
+	var sh = Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform float glint = 1.0;
+varying vec3 wpos;
+float h(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	ALBEDO = COLOR.rgb * 0.95;
+	ROUGHNESS = 0.35;
+	SPECULAR = 0.8;
+	// salt crystals: tiny facets that wink as the view moves over them
+	vec3 cell = wpos * 55.0;
+	float r = h(cell);
+	vec3 cdir = normalize(vec3(h(cell + 1.3) - 0.5, 1.0, h(cell + 2.7) - 0.5));
+	float facing = pow(max(dot(reflect(-VIEW, NORMAL), (VIEW_MATRIX * vec4(cdir, 0.0)).xyz), 0.0), 24.0);
+	float spark = step(0.86, r) * facing;
+	EMISSION = vec3(0.9, 0.95, 1.0) * (spark * 3.5 * glint + 0.06);
+}"""
+	_salt_mat = ShaderMaterial.new(); _salt_mat.shader = sh
+	return _salt_mat
+
+func _spot_glow_material() -> ShaderMaterial:
+	if _glow_mat: return _glow_mat
+	var sh = Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+uniform float pulse = 1.0;
+void fragment() {
+	float d = length(UV * 2.0 - 1.0);
+	float ring = smoothstep(0.62, 0.86, d) * smoothstep(1.0, 0.88, d);
+	float fill = (1.0 - smoothstep(0.0, 0.85, d)) * 0.12;
+	ALBEDO = vec3(0.95, 0.8, 0.45) * (ring * 1.6 + fill) * pulse;
+	ALPHA = 1.0;
+}"""
+	_glow_mat = ShaderMaterial.new(); _glow_mat.shader = sh
+	return _glow_mat
+
+func _exit_tree() -> void:
+	Props.night_glow(0.0)

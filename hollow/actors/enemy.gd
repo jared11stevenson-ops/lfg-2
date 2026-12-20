@@ -68,6 +68,12 @@ var stuck_t := 0.0
 var last_pos := Vector3.ZERO
 var name_str := ""
 var aura_dmg := 0.0
+# v0.5 Night Siege: set by Siege on wave creatures (targeting goes through it), ward slow, aggro on the player
+var siege = null
+var siege_gate := -1
+var siege_aggro := 0.0
+var ward_slow := 1.0
+var _siege_rt := 0.0
 
 func setup(c: String, lvl: int, team_: String, pos: Vector3, opts: Dictionary = {}) -> void:
 	cid = c
@@ -200,7 +206,7 @@ func foes() -> Array:
 	return get_tree().get_nodes_in_group("team_" + ("player" if team == "enemy" else "enemy")).filter(func(f): return is_instance_valid(f))
 
 func eff_speed() -> float:
-	var s = speed_base * speed_mult * slow_mult() * (1.4 if enraged_t > 0.0 else 1.0)
+	var s = speed_base * speed_mult * slow_mult() * ward_slow * (1.4 if enraged_t > 0.0 else 1.0)
 	if Game.run.get("espeed", 0.0) > 0.0 and team == "enemy": s *= 1.0 + Game.run.espeed
 	return s
 
@@ -230,6 +236,7 @@ func wake(by: Actor = null) -> void:
 func _modify_incoming(total: float, hit: Dictionary) -> float:
 	if hit.get("src") is Player or (hit.get("src") is Enemy and hit.src.team == "player"):
 		if not aware: wake(hit.src)
+		if siege != null and hit.get("src") is Player: siege_aggro = 4.0
 	var ty = "phys"
 	var best = 0.0
 	for t in hit.dmg:
@@ -355,6 +362,8 @@ func _try_revive() -> void:
 func _find_target() -> void:
 	if taunt_t > 0.0 and taunt_src and is_instance_valid(taunt_src) and taunt_src.alive:
 		target = taunt_src; return
+	if siege != null and team == "enemy" and is_instance_valid(siege):
+		target = siege.pick_target(self); return
 	var best: Actor = null
 	var bd = 1e9
 	for f in foes():
@@ -375,6 +384,9 @@ func _think(dt: float) -> void:
 		think_t = 0.15 + randf() * 0.1
 		if target == null or not is_instance_valid(target) or not target.alive:
 			_find_target()
+		elif siege != null and state == "chase":
+			_siege_rt -= 0.2
+			if _siege_rt <= 0.0: _siege_rt = 0.5; _find_target()
 		if team == "enemy" and not aware and target:
 			var d = dist_to(target)
 			var sight: float = def.get("sight", 20.0)
@@ -531,6 +543,9 @@ func _move_logic(dt: float, recovering: bool) -> void:
 	var t = target
 	var d = dist_to(t)
 	var move: String = def.get("move", "chase")
+	# siege: walls and fires don't dodge; skirmishers walk up to them like everyone else
+	var vs_struct = t is SiegeTarget
+	if vs_struct and move in ["keep_distance", "flit", "stalk", "pack", "statue", "averted"]: move = "chase"
 	var dir = Vector3.ZERO
 	var spd = eff_speed()
 	if is_rooted() or move == "static" or recovering and false:
@@ -545,6 +560,7 @@ func _move_logic(dt: float, recovering: bool) -> void:
 		_face(dir, dt, 8.0)
 		return
 	var want_range = _attack_range()
+	if vs_struct: want_range = minf(want_range, 1.5) + t.radius
 	match move:
 		"keep_distance":
 			var keep: float = def.get("keep", 8.0)

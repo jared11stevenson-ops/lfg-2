@@ -151,6 +151,7 @@ func check(c: Dictionary) -> bool:
 		"walked": return id in s.get("walked", [])
 		"talk": return str(c.get("scene", "")) in s.get("seen", []) or (_migrating and c.get("skip_old", false))
 		"home_ended": return bool(p.get("ended", false)) and Game.world is Refuge
+		"siege_wins": return typeof(p.get("siege")) == TYPE_DICTIONARY and int(p.siege.get("wins", 0)) >= n   # v0.5
 		"any":
 			for sub in c.get("of", []):
 				if check(sub): return true
@@ -292,6 +293,7 @@ func _safe(refuge_only: bool) -> bool:
 	if silent() or dialogue.active(): return false
 	if main and main.get("panel") != null: return false
 	if Game.paused_ui or get_tree().paused: return false
+	if Siege.current != null and is_instance_valid(Siege.current) and Siege.current.busy(): return false   # v0.5: no scenes mid-siege
 	var p = Game.player
 	if p == null or not is_instance_valid(p) or not p.alive: return false
 	if refuge_only and not (Game.world is Refuge): return false

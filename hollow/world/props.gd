@@ -80,6 +80,12 @@ static func mat(kind: String) -> Material:
 	_mats[kind] = m
 	return m
 
+## v0.5: lit windows and lanterns burn brighter after dusk (refuge time of day; 0 restores the defaults).
+## The materials are shared with every world, so Refuge resets this when it leaves the tree.
+static func night_glow(t: float) -> void:
+	if _mats.has("glow"): _mats["glow"].set_shader_parameter("emission_v", 2.2 * (1.0 + 0.9 * t))
+	if _mats.has("emit"): _mats["emit"].set_shader_parameter("emission_v", 4.0 * (1.0 + 0.35 * t))
+
 static func mesh(name: String) -> Mesh:
 	if _meshes.has(name): return _meshes[name]
 	var m: Mesh = null

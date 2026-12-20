@@ -461,6 +461,19 @@ def humanoid(d, st=None, name='x'):
         v, f = lathe(dyp(prof), 24)
         m.add(gp, hard(v, f, hc, smooth_angle=None, disp=[('CLOUDS', 0.1, 0.012)], gloss=0.05,
                            painter=lambda p, n, c: dark(c, .3) if abs(p.y - 2.0 - DY) < .02 else c))
+    if st.get('veil'):
+        # mourning crepe hung from the hat brim all the way round the face: you mostly cannot see what is under it
+        vc = st['veil']; top = 1.955 + DY; bot = hy - st.get('veil_drop', .2)
+        def veilfn(u, v):
+            a = -math.pi / 2 + (u - 0.5) * math.radians(356)        # a full drape: front, sides and back of the head
+            r = .158 + v * .045 + .012 * math.sin(u * 31.0) * v      # flares and folds toward the hem
+            y = top - v * (top - bot) + .01 * math.sin(u * 47.0) * v * v
+            return (math.cos(a) * r, y, math.sin(a) * r + .01)
+        v_, f_ = sheet(1, 1, 22, 9, veilfn)
+        m.add(gp, hard(v_, f_, vc, solid=0.006, smooth_angle=None, gloss=0.18, disp=[('CLOUDS', .04, .004)],
+                       painter=lambda p, n, c: dark(c, .45) if math.sin(math.atan2(p.z, p.x) * 40.0) > .55 else c))
+        for s_ in (-1, 1):   # two pale points where its eyes catch the light through the crepe
+            m.add(gp, hard(*uvsphere(.0075, (s_ * .043, hy + .004, -.175), seg=6, rings=4), col=hexc(d.get('eyes', '#e8e0c0')), mat='glow', smooth_angle=None, gloss=.9))
     if d.get('horns'):
         hcol = hexc('#d8ccb0') if not stone else dark(skin_c, .2)
         big = name in ('wendigo',)
@@ -761,7 +774,33 @@ CREATURE_STYLE = {
     'moon_alpha': dict(belt_on=False, sleeve=hexc('#2a2a30'), fore=hexc('#2a2a30'), legs=hexc('#22222a'), bare_feet=True, hair=None,
                      torso_extra=[ell((0, 1.5, .1), (.32, .2, .2), hexc('#24242a')), ell((0, 1.64, .02), (.22, .12, .19), hexc('#24242a'))]),
     'keeper_of_site': dict(skirt=dict(bottom=.3, flare=.32), bare_feet=True, belt=hexc('#3a3e44')),
+    'knocker': dict(skirt=dict(bottom=.06, flare=.3), sleeve=hexc('#141116'), fore=hexc('#141116'), legs=hexc('#0e0c0e'), boots=hexc('#0a0909'), boot_h=.42,
+                    collar=hexc('#0b0a0c'), cuff=hexc('#7a746a'), hands=hexc('#a8a092'), belt_on=False, mitts=True, hat_col=hexc('#0b0a0c'),
+                    veil=hexc('#0d0c0f'), veil_drop=.22, head_tris=700, hair_n=0, no_hair=True, torso_tris=1200,
+                    torso_paint=lambda p, n, c: (hexc('#6a645a') if (n.z < -.4 and abs(p.x) < .014 and math.sin(p.y * 95.0) > .82 and 1.05 < p.y < 1.55)
+                                                 else (dark(c, .35) if (n.z < -.3 and abs(abs(p.x) - .055) < .006 and p.y > 1.3) else c)),
+                    arm_shells=[lambda side, ap, m: knocker_hand(side, ap, m)]),
 }
+
+def knocker_hand(side, ap, m):
+    """The Knocker's hands: four long jointed fingers hanging well past the cuff, each knuckle a hard knot."""
+    pn = 'armL' if side < 0 else 'armR'
+    hc = hexc('#a8a092'); kc = dark(hc, .18)
+    for k in range(4):
+        x = side * .02 + (k - 1.5) * .019 * side
+        z = -.03 - abs(k - 1.5) * .006
+        L = 1.0 - abs(k - 1.2) * .1
+        p0 = ap + V(x, -.735, z)
+        p1 = p0 + V(side * .004, -.1 * L, -.006)
+        p2 = p1 + V(side * .002, -.095 * L, -.012)
+        p3 = p2 + V(0, -.08 * L, -.024)
+        p4 = p3 + V(0, -.05 * L, -.03)
+        m.add(pn, tube([p0, p1, p2, p3, p4], .0125, .006, hc, n=2, tris=90, gloss=.25))
+        for kp, kr in ((p1, .0165), (p2, .0145), (p3, .012)):
+            m.add(pn, hard(*uvsphere(kr, kp, seg=7, rings=5, sc=(1, .8, 1)), col=kc, smooth_angle=None, gloss=.3))
+    t0 = ap + V(-side * .02, -.7, -.05)
+    m.add(pn, tube([t0, t0 + V(-side * .012, -.07, -.03), t0 + V(-side * .01, -.13, -.05)], .012, .006, hc, n=2, tris=60, gloss=.25))
+
 
 # ================================================================== QUAD
 QPIV = dict(body=(0, .55, 0), head=(0, .77, -.6), legFL=(-.2, .4, -.35), legFR=(.2, .4, -.35), legBL=(-.2, .4, .35), legBR=(.2, .4, .35), tail=(0, .65, .5))

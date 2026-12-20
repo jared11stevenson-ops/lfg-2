@@ -9,6 +9,9 @@ extends Node
 ## Rendered with screenshots (slow): xvfb-run ... --resolution 2340x1080 --fixed-fps 30 -- --tool=... --shots
 ## Other args: --gauntlet=<boss_id>,<boss_id> (boss fights only, char levelled for that tier),
 ##   --level=N --tier=N (gauntlet), --maxrun=SECONDS (game time per road, default 600), --skill=0..1 (dodge chance)
+## Night sieges (v0.5): --siege=N plays N nights per class at the refuge (char levelled for --tier, default 2;
+##   --wall=0..3 palisade tier, default 1; --level=N; --siege_from=K starts at night K+1, e.g. 2 = a boss night). Every third night is a boss night (The Knocker).
+##   Campaign runs also play any siege that falls due between roads.
 ## Output: QA lines on stdout, JSON summary at /tmp/qa/<tag>.json, screenshots /tmp/qa/*.png.
 
 var main
@@ -25,7 +28,10 @@ var gauntlet_mode := false
 var verbose := false
 var g_level := 0
 var g_tier := 0
-var report := {"runs": [], "stuck": [], "enemy_stuck": [], "ttk": {}, "dmg_src": {}, "events": [], "biomes": {}, "bosses": {}, "saveload": []}
+var siege_nights := 0
+var s_wall := 1
+var s_from := 0
+var report := {"sieges": [], "runs": [], "stuck": [], "enemy_stuck": [], "ttk": {}, "dmg_src": {}, "events": [], "biomes": {}, "bosses": {}, "saveload": []}
 var rng := RandomNumberGenerator.new()
 var shot_n := 0
 var rd: Dictionary = {}          # current run record
@@ -54,6 +60,9 @@ func _ready() -> void:
 		elif a.begins_with("--level="): g_level = int(a.substr(8))
 		elif a.begins_with("--tier="): g_tier = int(a.substr(7))
 		elif a.begins_with("--seed="): rng.seed = int(a.substr(7))
+		elif a.begins_with("--siege="): siege_nights = int(a.substr(8))
+		elif a.begins_with("--wall="): s_wall = int(a.substr(7))
+		elif a.begins_with("--siege_from="): s_from = int(a.substr(13))
 	if classes.is_empty(): classes = Data.class_order.duplicate()
 	Skills.dmg_log_on = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -94,7 +103,9 @@ func shot(name: String) -> void:
 # ======================================================================= driver
 func _main_loop() -> void:
 	await frames(2)
-	if not gauntlet.is_empty():
+	if siege_nights > 0:
+		for c in classes: await _siege_campaign(c)
+	elif not gauntlet.is_empty():
 		for c in classes:
 			for bid in gauntlet: await _gauntlet(c, bid)
 	else:
@@ -109,6 +120,8 @@ func _write_report() -> void:
 	# compact digest
 	for r in report.runs:
 		log_q("RUN %s" % JSON.stringify(_digest(r)))
+	for sr in report.sieges:
+		log_q("SIEGE %s" % JSON.stringify(sr))
 	for k in report.ttk:
 		var a: Array = report.ttk[k]
 		var s = 0.0
@@ -284,6 +297,7 @@ func _after_run(cls: String) -> void:
 		ev("info", "hardcore char gone"); return
 	main.go_refuge()
 	await frames(3)
+	if Siege.current != null: await _play_siege(cls)
 
 # ======================================================================= bot brain
 func _room_of(pos: Vector3) -> int:
@@ -948,3 +962,229 @@ func _gauntlet(cls: String, bid: String) -> void:
 	await _play_run(cls, 0, road)
 	gauntlet_mode = false
 	await _after_run(cls)
+
+# ======================================================================= night siege (v0.5)
+func _siege_campaign(cls: String) -> void:
+	var tier = g_tier if g_tier > 0 else 2
+	var lvl = g_level if g_level > 0 else Data.area_level(tier) + 1
+	log_q("===== SIEGE %s (tier %d, lvl %d, wall %d, %d nights) =====" % [cls, tier, lvl, s_wall, siege_nights])
+	Game.new_profile()
+	Game.new_character(cls, "QA " + cls, false)
+	var c = Game.ch()
+	while c.level < lvl: Game.grant_xp(Data.xp_for_level(c.level + 1) + 1)
+	Game.profile.tier_max = tier
+	Game.profile.intro_seen = true
+	Game.profile.story = {"v": 1, "ch": 2 + mini(tier - 1, 3), "step": 0, "seen": ["intro", "ch2_open", "ch3_open", "ch4_open", "ch5_open", "siege_first", "siege_boss"], "hints": [], "walked": [], "tiers": {}, "extracts": 4, "known": []}
+	var svs = ["blacksmith", "physician", "carpenter", "scout", "cook"]
+	if tier >= 3: svs.append("occultist")
+	for sid in svs: Game.rescue(sid)
+	for b in ["forge", "infirmary", "workshop", "circle", "lab", "kitchen", "tower"]:
+		if Game.btier(b) > 0: Game.profile.buildings[b] = mini(1 + (tier - 1) / 2, 3)
+	Game.profile.buildings["wall"] = s_wall
+	var r = RandomNumberGenerator.new(); r.seed = hash(cls + "siege")
+	for k in 8:
+		Game.add_item(Items.generate(maxi(1, lvl - 1), r, "rare" if k % 4 == 0 else "magic"), false)
+	for n in siege_nights:
+		Game.profile.mats = {"timber": 20, "iron": 12, "ichor": 2, "salt": 6, "cloth": 6, "residue": 0}
+		Game.profile.siege.count = n + s_from
+		Game.profile.siege.next_in = 0
+		main.go_refuge()
+		await frames(3)
+		_close_panels()
+		var p: Player = Game.player
+		p.bot = true
+		_equip_upgrades(p)
+		while c.points > 0:
+			var id = _best_passive(p)
+			if id < 0: break
+			Game.allocate(id)
+		p.recalc()
+		if Siege.current == null:
+			ev("bug", "siege did not start"); return
+		await _play_siege(cls)
+
+var s_rec := {}
+func _play_siege(cls: String) -> void:
+	var sg: Siege = Siege.current
+	var p: Player = Game.player
+	p.bot = true
+	var t0 = t_game
+	s_rec = {"class": cls, "night": sg.night_no, "boss": sg.boss_night, "lvl": Game.ch().level, "mlvl": sg.level, "tier": sg.tier,
+		"wall": Game.btier("wall"), "result": "?", "wave": 0, "time": 0.0, "kills": 0, "hearth": 0.0, "dmg_taken": 0.0, "flasks": 0,
+		"wards": [], "breaches": 0, "survivors_down": 0, "knocker_ttk": -1.0, "death_by": ""}
+	flask_uses = 0
+	last_hp = p.hp
+	dodge_seen = {}
+	var boss_t = -1.0
+	await shot("%s_siege%d_dusk" % [cls, sg.night_no])
+	while is_instance_valid(sg) and sg.phase not in ["dawn", "done"]:
+		await get_tree().physics_frame
+		if main.panel and is_instance_valid(main.panel): _close_panels(); continue
+		if sg.phase == "dusk": continue
+		if sg.phase == "prep":
+			_siege_wards(sg)
+			await shot("%s_siege%d_prep" % [cls, sg.night_no])
+			sg.ready_up()
+			continue
+		if not is_instance_valid(p) or not p.alive: continue
+		if p.hp < last_hp - 0.01:
+			s_rec.dmg_taken += last_hp - p.hp
+			var src = p.last_hit_by
+			var sk = (src.cid if src is Enemy else "?") if is_instance_valid(src) else "?"
+			report.dmg_src[sk] = report.dmg_src.get(sk, 0.0) + (last_hp - p.hp)
+			if p.hp <= 0.0: s_rec.death_by = sk
+		last_hp = p.hp
+		if sg.boss and is_instance_valid(sg.boss) and sg.boss.alive and boss_t < 0.0: boss_t = t_game
+		if boss_t >= 0.0 and s_rec.knocker_ttk < 0.0 and sg.boss and (not is_instance_valid(sg.boss) or not sg.boss.alive): s_rec.knocker_ttk = t_game - boss_t
+		_siege_tick(p, sg, get_physics_process_delta_time())
+		if t_game - t0 > 900.0:
+			ev("timeout", "siege ran 15 min; ending as lost"); sg.lost_reason = "timeout"; sg._finish(false)
+	if not is_instance_valid(sg): return
+	s_rec.result = "won" if sg.won else "lost:" + sg.lost_reason
+	s_rec.wave = sg.wave
+	s_rec.time = t_game - t0
+	s_rec.kills = sg.tally.kills
+	s_rec.hearth = snappedf(sg.hearth.hp / maxf(1.0, sg.hearth.max_hp), 0.01) if is_instance_valid(sg.hearth) else 0.0
+	s_rec.flasks = flask_uses
+	s_rec.breaches = range(sg.gates.size()).filter(func(i): return sg.gate_breached(i)).size()
+	s_rec.survivors_down = sg.survivors.filter(func(t): return is_instance_valid(t) and not t.alive).size()
+	s_rec.dmg_taken = int(s_rec.dmg_taken)
+	report.sieges.append(s_rec)
+	log_q("SIEGE END %s" % JSON.stringify(s_rec))
+	await frames(3)
+	await shot("%s_siege%d_dawn" % [cls, sg.night_no])
+	sg.close()
+	await frames(4)
+
+## Prep like a player: salt and caltrops in front of each gate, braziers on boss nights (one by the busiest gate,
+## one near the fire), spend what the bag holds.
+func _siege_wards(sg: Siege) -> void:
+	var plan: Array = []
+	for gi in sg.gates.size():
+		var near = range(sg.spots.size())
+		near.sort_custom(func(a, b): return sg.spots[a].distance_to(sg.gates[gi]) < sg.spots[b].distance_to(sg.gates[gi]))
+		plan.append([near[0], "salt"]); plan.append([near[1], "caltrops"])
+		if sg.boss_night and gi < 2: plan.append([near[2], "brazier"])
+	if sg.boss_night:
+		plan.push_front([_nearest_spot(sg, sg.hearth.global_position + Vector3(0, 0, -6)), "brazier"])
+	for pr in plan:
+		if sg.ward_at(pr[0]).is_empty():
+			var kind = pr[1]
+			if not sg.can_place(kind): kind = "caltrops" if kind == "salt" else ("salt" if kind == "caltrops" else kind)
+			if sg.place_ward(pr[0], kind): s_rec.wards.append(kind)
+	if sg.can_place("brazier") and not sg.boss_night:
+		pass
+
+func _nearest_spot(sg: Siege, pos: Vector3) -> int:
+	var best = 0; var bd = 1e9
+	for i in sg.spots.size():
+		var d = sg.spots[i].distance_to(pos)
+		if d < bd and sg.ward_at(i).is_empty(): bd = d; best = i
+	return best
+
+var s_stuck_t := 0.0
+var s_last_pos := Vector3.ZERO
+func _siege_tick(p: Player, sg: Siege, dt: float) -> void:
+	if p.hp < p.max_hp * 0.42 and p.flask_charges > 0 and p.flask_cd <= 0.0:
+		if p.use_life_flask(): flask_uses += 1
+	if p.spirit < p.max_spirit * 0.18 and p.spirit_charges > 0 and p.flask_cd <= 0.0:
+		p.use_spirit_flask()
+	for i in 5: p.bot_cast[i] = false
+	p.bot_dodge = false
+	var dodge_dir = _threat_dodge(p)
+	if dodge_dir != Vector3.ZERO and p.dodge_cd <= 0.0:
+		p.bot_move = Vector2(dodge_dir.x, dodge_dir.z); p.bot_dodge = true; return
+	if dodge_dir != Vector3.ZERO and _defensive_dash(p, dodge_dir): return
+	var zd = _zone_escape(p)
+	if zd != Vector3.ZERO:
+		p.bot_move = Vector2(zd.x, zd.z); return
+	var prof: Dictionary = PROFILE.get(p.class_id, {"keep": 2.0, "ranged": false})
+	# The Knocker: drag it into the light (stand on lit ground near it so it follows, fight it there)
+	var b: Boss = sg.boss if is_instance_valid(sg.boss) and sg.boss.alive else null
+	if b and b.dist_to(p) < 16.0:
+		var lit_spot = _lit_spot(sg, p.global_position)
+		var in_light = sg.is_lit(b.global_position)
+		if not in_light and lit_spot != Vector3.INF and p.global_position.distance_to(lit_spot) > 1.5:
+			_s_move(p, lit_spot, dt)
+			var tz = b.global_position - p.global_position
+			_face_cam(p, tz, 0.2)
+			_use_skills(p, b, tz.length())
+			return
+	var tgt = _siege_target(p, sg)
+	if tgt == null:
+		# wait between the fire and the busiest gate
+		var g = sg.gates[0]
+		var best_n = -1
+		for gi in sg.gates.size():
+			var n = sg.enemies.filter(func(e): return is_instance_valid(e) and e.alive and e.siege_gate == gi).size()
+			if n > best_n: best_n = n; g = sg.gates[gi]
+		var wait = sg.hearth.global_position.lerp(g, 0.62)
+		if p.global_position.distance_to(wait) > 2.0: _s_move(p, wait, dt)
+		else: p.bot_move = Vector2.ZERO
+		return
+	var to = tgt.global_position - p.global_position; to.y = 0
+	var d = to.length()
+	_face_cam(p, to.rotated(Vector3.UP, sin(t_game * 1.7) * 0.2), 0.25)
+	var keep: float = prof.keep + tgt.radius
+	var mv = Vector3.ZERO
+	if d > keep + 0.6: mv = _s_dir(p, tgt.global_position)
+	elif prof.ranged and d < keep * 0.55:
+		mv = (-to.normalized() + to.normalized().cross(Vector3.UP) * 0.6 * signf(sin(t_game * 0.6))).normalized()
+	elif prof.ranged: mv = to.normalized().cross(Vector3.UP) * 0.5 * signf(sin(t_game * 0.5))
+	p.bot_move = Vector2(mv.x, mv.z)
+	_use_skills(p, tgt, d)
+	_s_unstick(p, dt)
+
+## What a person would hit: creatures inside the wall or at a gate within reach, closest to the fire weighted in.
+func _siege_target(p: Player, sg: Siege) -> Enemy:
+	var best: Enemy = null; var bs = 1e9
+	for e in sg.enemies:
+		if not is_instance_valid(e) or not e.alive: continue
+		var r = Vector2(e.global_position.x, e.global_position.z).length()
+		var d = p.global_position.distance_to(e.global_position)
+		if r > 22.0 and d > 3.5: continue   # outside the wall: wait for the gate (or let the tower work)
+		var sc = d + 0.35 * e.global_position.distance_to(sg.hearth.global_position)
+		if e is Boss and e.dmg_taken_mult < 0.5: sc += 10.0
+		if sc < bs: bs = sc; best = e
+	return best
+
+func _lit_spot(sg: Siege, from: Vector3) -> Vector3:
+	var best = Vector3.INF; var bd = 1e9
+	for w in sg.wards:
+		if w.kind == "brazier":
+			var d = from.distance_to(w.pos)
+			if d < bd: bd = d; best = w.pos
+	var h = sg.hearth.global_position + Vector3(0, 0, 3.0)
+	if from.distance_to(h) < bd: best = h
+	return best
+
+func _s_dir(p: Player, goal: Vector3) -> Vector3:
+	var dir = Actor.flat_dir(p.global_position, goal)
+	var space = p.get_world_3d().direct_space_state
+	var q = PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 0.6, 0), p.global_position + Vector3(0, 0.6, 0) + dir * 2.0, 1 | 16)
+	q.exclude = [p.get_rid()]
+	if not space.intersect_ray(q).is_empty():
+		for ang in [0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+			var d2 = dir.rotated(Vector3.UP, ang)
+			var q2 = PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 0.6, 0), p.global_position + Vector3(0, 0.6, 0) + d2 * 2.0, 1 | 16)
+			q2.exclude = [p.get_rid()]
+			if space.intersect_ray(q2).is_empty(): return d2
+	return dir
+
+func _s_move(p: Player, goal: Vector3, dt: float) -> void:
+	var dir = _s_dir(p, goal)
+	p.bot_move = Vector2(dir.x, dir.z)
+	_face_cam(p, dir, 0.08)
+	_s_unstick(p, dt)
+
+func _s_unstick(p: Player, dt: float) -> void:
+	if p.global_position.distance_to(s_last_pos) > 0.8:
+		s_last_pos = p.global_position; s_stuck_t = 0.0; return
+	if p.bot_move.length() < 0.1: return
+	s_stuck_t += dt
+	if s_stuck_t > 2.0:
+		var a = t_game * 2.3
+		p.bot_move = Vector2(cos(a), sin(a))
+	if s_stuck_t > 6.0:
+		p.global_position = p.global_position.lerp(Vector3(0, 0.1, 6), 0.3)
+		s_stuck_t = 0.0
