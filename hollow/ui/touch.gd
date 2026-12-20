@@ -140,6 +140,9 @@ func _draw() -> void:
 		var badge = 0
 		if mb[0] == "tree": badge = int(Game.ch().points)
 		elif mb[0] == "inventory": badge = Game.ch().bag.size() if Game.ch().bag.size() >= Game.BAG_SIZE - 3 else 0
+		elif mb[0] == "skills" and Mastery.any_pending(Game.ch()):
+			var gc = mb[1] + Vector2(mb[2] * 0.7, -mb[2] * 0.7)
+			draw.draw_circle(gc, 14 * (1.0 + 0.1 * sin(t * 5.0)), UiTheme.GOLD, true, -1.0, true)
 		if badge > 0:
 			var bc = mb[1] + Vector2(mb[2] * 0.7, -mb[2] * 0.7)
 			var pulse = 1.0 + 0.08 * sin(t * 5.0)

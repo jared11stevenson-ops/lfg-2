@@ -64,12 +64,20 @@ static func skill_button(ci: CanvasItem, c: Vector2, r: float, slot: int, presse
 	if p != null and is_instance_valid(p) and p.cd.size() > slot and p.cd[slot] > 0.0:
 		var total = maxf(0.1, float(s.get("cd", 0.1)))
 		var frac = clampf(p.cd[slot] / total, 0.0, 1.0)
-		pie(ci, c, r * sc - 4, frac, Color(0, 0, 0, 0.74))
+		var has_charge = p.get("charges") != null and p.charges.size() > slot and p.charges[slot] > 0 and p.charge_max[slot] > 1
+		pie(ci, c, r * sc - 4, frac, Color(0, 0, 0, 0.3 if has_charge else 0.74))
 		ci.draw_arc(c, r * sc - 2, -PI / 2, -PI / 2 + TAU * (1.0 - frac), 48, Color(col, 0.95), 4.0, true)
 		if p.cd[slot] >= 0.95:
 			text_c(ci, c, "%d" % ceili(p.cd[slot]), int(r * 0.52), Color(1, 0.95, 0.85))
 		else:
 			text_c(ci, c, "%.1f" % p.cd[slot], int(r * 0.42), Color(1, 0.95, 0.85))
+	# charge pips (mastery transforms with charges)
+	if p != null and is_instance_valid(p) and p.get("charge_max") != null and p.charge_max.size() > slot and p.charge_max[slot] > 1:
+		var pc = c + Vector2(r * 0.7, -r * 0.7)
+		var pr = maxf(15.0, r * 0.26)
+		ci.draw_circle(pc, pr, Color(0.06, 0.04, 0.02, 0.95), true, -1.0, true)
+		ci.draw_arc(pc, pr, 0, TAU, 24, UiTheme.GOLD, 2.0, true)
+		text_c(ci, pc, str(int(p.charges[slot])), int(pr * 1.05), UiTheme.GOLD if p.charges[slot] > 0 else UiTheme.ASH, null, 3)
 	# cost badge
 	if cost > 0:
 		var bc = c + Vector2(r * 0.68, r * 0.68)

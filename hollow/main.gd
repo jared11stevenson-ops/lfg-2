@@ -699,6 +699,7 @@ func _skills_refresh(v: VBoxContainer) -> void:
 			var meta = UiTheme.label("   %s%s" % ["%d spirit" % int(sk.get("cost", 0)) if sk.get("cost", 0) > 0 else "free", ("  ·  %ss cooldown" % str(sk.get("cd"))) if sk.get("cd", 0) > 0 else ""], 24, Color(0.62, 0.78, 1.0))
 			top.add_child(meta)
 			var d = UiTheme.label("%s   [%s]" % [sk.desc, ", ".join(sk.tags)], 25, UiTheme.BONE_DIM); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(1100, 0); mid.add_child(d)
+			mid.add_child(MasteryUi.strip(self, sid, func(): _skills_refresh(v)))
 			var srow = HFlowContainer.new(); mid.add_child(srow)
 			var sup = Skills.supports_of(p, sid)
 			var socks: Array = c.sup.get(sid, [])
@@ -712,9 +713,19 @@ func _skills_refresh(v: VBoxContainer) -> void:
 				srow.add_child(vb)
 			if socks.is_empty(): srow.add_child(UiTheme.label("none — socket verses from the Bag", 24, Color(UiTheme.ASH, 1.0)))
 			if sup.names.size() < socks.size(): srow.add_child(UiTheme.label("(some verses don't fit this skill)", 22, Color(1, 0.6, 0.4)))
-	var known = UiTheme.label("Known skills: " + ", ".join(c.known.map(func(s): return Data.skills[s].name)), 24, Color(0.7, 0.8, 0.9))
-	known.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; known.custom_minimum_size = Vector2(1500, 0)
-	v.add_child(known)
+	# v0.6: masteries of known skills that aren't slotted
+	var others: Array = c.known.filter(func(s): return not (s in c.slots))
+	if not others.is_empty():
+		list.add_child(UiTheme.label("Other known skills", 30, UiTheme.GOLD))
+		for sid2 in others:
+			var orow = HBoxContainer.new(); orow.add_theme_constant_override("separation", 20); list.add_child(orow)
+			var on = UiTheme.label(Data.skills[sid2].name, 28, Color.html(Data.skills[sid2].get("color", "#c9a45a")).lerp(UiTheme.BONE, 0.4))
+			on.custom_minimum_size = Vector2(420, 0); on.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			orow.add_child(on)
+			orow.add_child(MasteryUi.strip(self, sid2, func(): _skills_refresh(v), true))
+	if Mastery.any_pending(c):
+		var pl = UiTheme.label("A mastery path is waiting to be chosen.", 26, UiTheme.GOLD)
+		v.add_child(pl)
 
 # ------------------------------------------------------------------ tree
 func open_tree() -> void:
@@ -839,10 +850,10 @@ func open_station(sid: String) -> void:
 	var q = UiTheme.label("\"%s\"" % lines[Game.profile.runs % lines.size()], 28, Color(0.9, 0.82, 0.62)); q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; q.custom_minimum_size = Vector2(1550, 0); qc.add_child(q)
 	var body = VBoxContainer.new(); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(body)
 	match s.service:
-		"stash": _stash_ui(body)
+		"stash": _qm_tabs(body, "stash")
 		"forge": _forge_ui(body)
 		"infirmary": _infirmary_ui(body)
-		"workshop": _workshop_ui(body)
+		"workshop": _ws_tabs(body, "build")
 		"ritual": _ritual_ui(body)
 		"lab": _lab_ui(body)
 		"kitchen": _kitchen_ui(body)
@@ -855,7 +866,45 @@ func _scroll() -> ScrollContainer:
 	return sc
 
 func _clear(n: Control) -> void:
-	for ch in n.get_children(): ch.queue_free()
+	for ch in n.get_children():
+		n.remove_child(ch); ch.queue_free()   # v0.6: detach now so a tab switch never sums old + new sizes
+
+## v0.6: the Quartermaster keeps the stash and sells for Siege Marks; tabs above the body.
+var _tab_row: Control
+func _tabs(body: VBoxContainer, names: Array, cur: String, cb: Callable) -> void:
+	if _tab_row and is_instance_valid(_tab_row): _tab_row.queue_free()
+	var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 14)
+	for n in names:
+		var b = Button.new(); b.text = n[1]; b.custom_minimum_size = Vector2(320, 76)
+		var on: bool = n[0] == cur
+		var sb = UiTheme.pill_box(Color(UiTheme.GOLD, 0.22) if on else Color(0.1, 0.09, 0.09, 0.8), UiTheme.GOLD if on else UiTheme.GOLD_DIM, 30, 24, 8)
+		b.add_theme_stylebox_override("normal", sb); b.add_theme_stylebox_override("hover", sb); b.add_theme_stylebox_override("pressed", sb); b.add_theme_stylebox_override("focus", sb)
+		b.add_theme_color_override("font_color", UiTheme.GOLD if on else UiTheme.BONE_DIM)
+		var id: String = n[0]
+		b.pressed.connect(func(): Sfx.play("click"); cb.call(id))
+		row.add_child(b)
+	var par = body.get_parent()
+	par.add_child(row)
+	par.move_child(row, body.get_index())
+	_tab_row = row
+
+func _qm_tabs(body: VBoxContainer, which: String) -> void:
+	_tabs(body, [["stash", "Stash"], ["shop", "Siege Mark shop"]], which, func(id): _qm_tabs(body, id))
+	if which == "shop": MasteryUi.shop_ui(self, body)
+	else: _stash_ui(body)
+	_shrink_panel()
+
+func _ws_tabs(body: VBoxContainer, which: String) -> void:
+	_tabs(body, [["build", "Buildings"], ["looks", "Appearance"]], which, func(id): _ws_tabs(body, id))
+	if which == "looks": MasteryUi.looks_ui(self, body)
+	else: _workshop_ui(body)
+	_shrink_panel()
+
+## Panels only ever grow with their content; after swapping a tab, fit the panel to the new content again.
+func _shrink_panel() -> void:
+	if panel == null or not is_instance_valid(panel) or panel.get_child_count() == 0: return
+	var pc: Control = panel.get_child(0)
+	pc.set_deferred("size", Vector2.ZERO)
 
 func _stash_ui(body: VBoxContainer) -> void:
 	_clear(body)
@@ -968,6 +1017,7 @@ func _ritual_ui(body: VBoxContainer) -> void:
 				Game.profile.meals.append({"name": b[0], "mods": b[2], "roads": 1}); Game.player.recalc(); Game.msg("Bound: " + b[0], Color(0.8, 0.6, 1))
 			else: Game.msg("Cannot afford.", Color.ORANGE)))
 	body.add_child(_btn("Unbind the tree (respec) — %d silver" % (Game.respec_cost() * max(Game.ch().alloc.size() - 1, 0) / 3), func(): _respec()))
+	MasteryUi.respec_ui(self, body, func(): _ritual_ui(body))
 	if t >= 2:
 		body.add_child(_lbl("\nCursed Bargain: gamble the selected item for an extra affix (30% it shatters).", 13, Color(1, 0.6, 0.6)))
 		var c = Game.ch()

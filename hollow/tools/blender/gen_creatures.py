@@ -1271,6 +1271,605 @@ def eq_shells(slot, fam):
             m.add(pn, organic(E, res=0.012, tris=320, mat=mat, painter=tex, gloss=gl))
     return m
 
+# ================================================================== v0.6 relic weapons / off-hands (relicart): wp_<vis> / oh_<vis>
+STONE = hexc('#6e665a'); BRONZE = hexc('#b08a40'); REDSTEEL = hexc('#7a2a24'); BLKIRON = hexc('#2a2a2e')
+def relic_weapon_shells(vis):
+    S = []
+    def grip(y0=-.12, y1=.12, r=.022, col=LEATHER):
+        v, f = lathe([(r, y0), (r * 1.1, (y0 + y1) / 2), (r, y1)], 8)
+        S.append(hard(v, f, col, smooth_angle=None, disp=[('CLOUDS', .01, .002)], painter=lambda p, n, c: dark(c, .35) if math.sin(p.y * 160) > .5 else c))
+    def pole(y0, y1, r=.022, col=WOOD):
+        v, f = lathe([(r, y0), (r * 1.05, (y0 + y1) / 2), (r * .95, y1)], 8)
+        S.append(hard(v, f, col, smooth_angle=None, disp=[('CLOUDS', .02, .002)], painter=lambda p, n, c: dark(c, .25) if noise.noise(V(0, p.y * 30, 0) + p * 3) > .3 else c))
+    if vis == 'u_dagon_pillar':      # a broken drum of Dagon's temple column for a maul head
+        pole(-.25, .92, .03, DWOOD)
+        for y in (-.05, .3, .6):
+            v, f = lathe([(.034, y), (.036, y + .04)], 8, cap=False); S.append(hard(v, f, BRONZE, mat='metal', solid=.004, smooth_angle=None, gloss=.7))
+        prof = [(.0, -.27), (.17, -.27), (.17, -.23), (.145, -.21)] + [(.145, -.21 + k * .042) for k in range(1, 10)] + [(.145, .2), (.17, .22), (.17, .27), (0, .27)]
+        v, f = lathe(prof, 24)
+        vv = []
+        for x, y, z in v:   # fluting on the shaft, the drum lying across the haft
+            a = math.atan2(z, x); r = (x * x + z * z) ** .5
+            if abs(y) < .2 and r > .1: k = 1.0 - .07 * max(0, math.cos(a * 12)) ** 2
+            else: k = 1.0
+            vv.append((x * k, y, z * k))
+        vv = [(x, z + .88, y) for x, y, z in vv]
+        def crack(p, n, c):
+            k = noise.noise(p * 7)
+            if abs(k) < .015: return hexc('#c87a3a')    # a seam of heat in the stone (shake-again)
+            if abs(k - .3) < .02: return dark(c, .6)
+            return dark(c, .25 * max(0, noise.noise(p * 20)))
+        S.append(hard(vv, f, STONE, smooth_angle=.6, disp=[('VORONOI', .04, .008)], gloss=.0, painter=crack, zone=Z_WOOD))
+        S.append(organic([ell((.05, .74, -.12), (.04, .03, .05), STONE), ell((-.06, .72, .1), (.035, .025, .04), STONE)], res=.01, tris=80, disp=[('VORONOI', .02, .01)], zone=Z_WOOD))
+        S.append(hard(*xform(lathe([(.153, -.006), (.153, .006)], 20, cap=False), m=rot(rx=math.pi / 2), t=(0, .88, .06)), col=hexc('#ffa040'), mat='glow', solid=.004, smooth_angle=None))
+    elif vis == 'u_gaza_doors':      # the city gate of Gaza, torn off its posts
+        pole(-.3, 1.05, .04, DWOOD)
+        v, f = box(.86, 1.0, .1, (0, 1.12, 0))
+        S.append(hard(v, f, hexc('#5e4428'), bevel=.02, disp=[('CLOUDS', .05, .01)], smooth_angle=.6, gloss=.1,
+                      painter=lambda p, n, c: dark(c, .5) if (math.sin(p.x * 22) > .9 or abs(p.x) < .012) else dark(c, .2 * max(0, noise.noise(p * 8)))))
+        for y in (.75, 1.12, 1.5):
+            v, f = box(.9, .075, .13, (0, y, 0)); S.append(hard(v, f, BRONZE, mat='metal', bevel=.012, gloss=.7, painter=lambda p, n, c: dark(c, .35 * max(0, noise.noise(p * 12)))))
+            for x in (-.36, -.18, .18, .36):
+                for z in (-.068, .068):
+                    S.append(hard(*uvsphere(.018, (x, y, z), seg=6, rings=4), col=BRONZE, mat='metal', smooth_angle=None, gloss=.8))
+        v, f = box(.012, .96, .104, (0, 1.12, 0)); S.append(hard(v, f, hexc('#ffb040'), mat='glow'))   # charged seam between the leaves
+        for s_ in (-1, 1):   # torn hinge pins
+            S.append(tube([(s_ * .44, .8, 0), (s_ * .5, .82, .01), (s_ * .53, .79, -.01)], .02, .012, IRON, n=2, mat='metal', tris=60, gloss=.5))
+    elif vis == 'u_brook_sling':     # braided river reed, a pale stone from the brook
+        for k in range(2):
+            ph = k * math.pi
+            pts = [(.008 * math.cos(ph + t * 9), -.05 + t * .43, .008 * math.sin(ph + t * 9) + .02 * math.sin(t * 3)) for t in [i / 8 for i in range(9)]]
+            S.append(tube(pts, .008, .006, hexc('#8a9a5a') if k == 0 else hexc('#6a7a44'), n=2, tris=120, zone=Z_LEATHER))
+        S.append(organic([ell((0, .43, 0), (.05, .032, .055), hexc('#5a6a3a'))], res=.008, tris=160, disp=[('CLOUDS', .02, .003)], painter=lambda p, n, c: dark(c, .3) if math.sin(p.x * 200) > .6 else c, zone=Z_LEATHER))
+        S.append(hard(*uvsphere(.034, (0, .455, 0), seg=12, rings=8, sc=(1, .85, 1)), col=hexc('#e8f0ff'), mat='glow', smooth_angle=None))
+        S.append(organic([ball((0, -.06, 0), .022, hexc('#6a7a44'))], res=.006, tris=60, zone=Z_LEATHER))
+    elif vis == 'u_gideon_sword':    # inscribed fuller, a pitcher for a pommel with a flame in it
+        L = .98; wd = .047
+        prof = [(-wd, .16), (wd, .16), (wd * .92, .16 + L * .8), (0, .16 + L), (-wd * .92, .16 + L * .8)]
+        v, f = extrude_profile(prof, .012)
+        def rune(p, n, c):
+            if abs(p.x) < .011 and .22 < p.y < .9:
+                return hexc('#e0a040') if math.sin(p.y * 240) * math.sin(p.y * 37) > .35 else dark(STEEL, .55)
+            return c
+        S.append(hard(v, f, lambda p, n: STEEL if abs(p.x) > .008 else dark(STEEL, .3), mat='metal', bevel=.004, smooth_angle=.5, gloss=.9, painter=rune))
+        v, f = extrude_profile([(-.15, -.01), (-.1, .02), (0, .03), (.1, .02), (.15, -.01), (.1, .0), (0, .0), (-.1, .0)], .045)
+        S.append(hard(*xform((v, f), t=(0, .13, 0)), col=BRONZE, mat='metal', bevel=.006, gloss=.75))
+        grip(-.12, .12, .022)
+        v, f = lathe([(.0, -.26), (.03, -.25), (.045, -.21), (.04, -.17), (.024, -.145), (.03, -.13), (.0, -.13)], 12)
+        S.append(hard(v, f, hexc('#8a4a2a'), smooth_angle=.7, gloss=.15, disp=[('CLOUDS', .03, .002)], zone=Z_BONE))
+        S.append(cone_shell((0, -.27, 0), (0, -.33, 0), .018, hexc('#ff9030'), seg=6, mat='glow'))
+    elif vis == 'u_horeb_staff':     # gnarled staff, a split rock crown, a small flame that does not consume
+        pts = [(0, -.5, 0), (.02, -.1, .01), (-.015, .3, -.01), (.02, .75, .015), (-.01, 1.1, 0), (0, 1.22, 0)]
+        S.append(tube(pts, .028, .034, WOOD, n=3, gloss=.15, disp=[('VORONOI', .03, .006)], painter=lambda p, n, c: dark(c, .35) if noise.noise(p * 18) > .25 else c, tris=300, zone=Z_WOOD))
+        for y in (.45, .8):
+            S.append(organic([ell((.03, y, 0), (.02, .03, .018), WOOD)], res=.008, tris=50, zone=Z_WOOD))
+        for s_ in (-1, 1):
+            S.append(organic([ell((s_ * .055, 1.3, 0), (.05, .09, .055), STONE, rot=(0, 0, -s_ * .25)), ell((s_ * .04, 1.22, .02), (.045, .04, .045), STONE)], res=.01, tris=180, disp=[('VORONOI', .04, .012)], zone=Z_WOOD))
+        S.append(cone_shell((0, 1.28, 0), (0, 1.44, 0), .03, hexc('#ffb040'), seg=8, mat='glow'))
+        S.append(hard(*uvsphere(.03, (0, 1.29, 0), seg=8, rings=5), col=hexc('#fff0b0'), mat='glow', smooth_angle=None))
+        S.append(tube([(.028, .02, 0), (0, .06, -.03), (-.028, .1, 0)], .006, .006, LEATHER, n=2, tris=40, subsurf=0))
+    elif vis == 'u_hyssop':          # an aspergillum whose head is a sprig of hyssop dripping light
+        v, f = lathe([(.02, -.15), (.022, .4), (.03, .44), (.018, .5)], 10)
+        S.append(hard(v, f, hexc('#c0c4c8'), mat='metal', smooth_angle=None, gloss=.85, painter=lambda p, n, c: dark(c, .4) if math.sin(p.y * 90) > .85 else c))
+        rnd = random.Random(3)
+        for k in range(14):
+            a = rnd.uniform(0, math.tau); el = rnd.uniform(.2, 1.1)
+            b = V(math.cos(a) * .015, .5 + rnd.uniform(0, .05), math.sin(a) * .015)
+            d = V(math.cos(a) * math.sin(el), math.cos(el), math.sin(a) * math.sin(el)) * rnd.uniform(.09, .15)
+            S.append(tube([b, b + d * .5 + V(0, .01, 0), b + d], .006, .003, hexc('#5a7a3a'), n=1, tris=24, subsurf=0, zone=Z_HAIR))
+            S.append(organic([ell(b + d, (.012, .02, .012), hexc('#7a9a4a'))], res=.006, tris=24, zone=Z_HAIR))
+        for k in range(5):
+            a = k / 5 * math.tau
+            S.append(hard(*uvsphere(.011, (math.cos(a) * .06, .48 - k % 2 * .03, math.sin(a) * .06), seg=6, rings=4, sc=(1, 1.4, 1)), col=hexc('#d8ecff'), mat='glow', smooth_angle=None))
+        grip(-.15, .1, .026, hexc('#3a2a4a'))
+    elif vis == 'u_lantern_musket':  # a hooded lantern lashed under the barrel
+        v, f = lathe([(.018, 0), (.018, 1.05), (.022, 1.07)], 10); S.append(hard(v, f, IRON, mat='metal', smooth_angle=None, gloss=.7))
+        v, f = box(.06, .55, .08, (0, -.12, .03)); S.append(hard(v, f, WOOD, bevel=.02, subsurf=1, gloss=.25))
+        v, f = box(.075, .1, .07, (0, .62, .07)); S.append(hard(v, f, BRASS, mat='metal', bevel=.008, gloss=.8))
+        v, f = box(.05, .07, .03, (0, .62, .042)); S.append(hard(v, f, hexc('#ffb040'), mat='glow'))
+        v, f = lathe([(.05, 0), (.02, .04)], 8); S.append(hard(*xform((v, f), m=rot(rx=math.pi / 2), t=(0, .69, .07)), col=dark(BRASS, .3), mat='metal', smooth_angle=None, gloss=.6))
+        for y in (.54, .7):
+            v, f = lathe([(.032, -.006), (.034, .006)], 10, cap=False)
+            S.append(hard(*xform((v, f), s=(1, 1, 1.9), t=(0, y, .035)), col=ROPE, solid=.006, smooth_angle=None))
+    elif vis == 'u_red_sword':       # Edom's red steel: a huge greatsword that runs hot
+        L = 1.5; wd = .085
+        prof = [(-wd, .18), (wd, .18), (wd * 1.08, .18 + L * .35), (wd * .85, .18 + L * .82), (0, .18 + L), (-wd * .85, .18 + L * .82), (-wd * 1.08, .18 + L * .35)]
+        v, f = extrude_profile(prof, .02)
+        S.append(hard(v, f, lambda p, n: REDSTEEL if abs(p.x) > .01 else dark(REDSTEEL, .45), mat='metal', bevel=.005, smooth_angle=.5, gloss=.85,
+                      painter=lambda p, n, c: light(c, .25) if abs(p.x) > wd * .78 else dark(c, .3 * max(0, noise.noise(p * 10)))))
+        v, f = box(.016, L * .75, .022, (0, .2 + L * .375, 0)); S.append(hard(v, f, hexc('#ff4020'), mat='glow'))
+        v, f = extrude_profile([(-.22, .03), (-.12, -.01), (0, .0), (.12, -.01), (.22, .03), (.2, .07), (0, .05), (-.2, .07)], .05)
+        S.append(hard(*xform((v, f), t=(0, .12, 0)), col=BLKIRON, mat='metal', bevel=.008, gloss=.6))
+        grip(-.3, .12, .026, hexc('#3a1a14'))
+        S.append(hard(*uvsphere(.045, (0, -.34, 0), seg=10, rings=6), col=BLKIRON, mat='metal', smooth_angle=None, gloss=.6))
+        S.append(hard(*uvsphere(.02, (0, -.34, -.04), seg=6, rings=4), col=hexc('#ff3a20'), mat='glow', smooth_angle=None))
+    return S
+
+def relic_offhand_shells(vis):
+    S = []
+    if vis == 'u_harp_saul':         # a small kinnor: soundbox, two horn arms, glowing strings
+        v, f = box(.16, .1, .06, (0, .02, 0)); S.append(hard(v, f, hexc('#7a4a26'), bevel=.02, subsurf=1, gloss=.4, zone=Z_WOOD))
+        for s_ in (-1, 1):
+            S.append(tube([(s_ * .07, .06, 0), (s_ * .1, .2, 0), (s_ * .09, .32, 0), (s_ * .06, .38, 0)], .014, .01, hexc('#9a6a3a'), n=2, tris=120, gloss=.4, zone=Z_WOOD))
+        S.append(tube([(-.085, .36, 0), (0, .38, 0), (.085, .36, 0)], .012, .012, hexc('#5a3a1e'), n=2, tris=80, zone=Z_WOOD))
+        for k in range(6):
+            x = -.05 + k * .02
+            v, f = box(.0035, .3, .0035, (x, .2, -.01)); S.append(hard(v, f, hexc('#ffe8a0'), mat='glow'))
+        v, f = box(.04, .02, .03, (0, -.06, 0)); S.append(hard(v, f, LEATHER, bevel=.005))
+    elif vis == 'u_three_hundred':   # Gideon's three hundred: a tower shield studded with bronze, the rim glows
+        v, f = box(.62, 1.12, .07, (0, -.1, -.1)); S.append(hard(v, f, hexc('#4e3a26'), bevel=.03, subsurf=1, gloss=.2,
+                     painter=lambda p, n, c: BRONZE if (n.z < -.5 and math.sin(p.x * 140) > .7 and math.sin(p.y * 140) > .7) else dark(c, .25 * max(0, noise.noise(p * 9)))))
+        v, f = box(.66, 1.16, .05, (0, -.1, -.09)); vv, ff = v, f
+        for x in (-.31, .31):
+            v, f = box(.04, 1.16, .09, (x, -.1, -.1)); S.append(hard(v, f, BRONZE, mat='metal', bevel=.01, gloss=.75))
+        for y in (-.66, .46):
+            v, f = box(.66, .04, .09, (0, y, -.1)); S.append(hard(v, f, BRONZE, mat='metal', bevel=.01, gloss=.75))
+        for x in (-.15, 0, .15):
+            for y in (-.45, -.1, .25):
+                S.append(hard(*uvsphere(.032, (x, y, -.14), seg=8, rings=5, sc=(1, 1, .6)), col=BRONZE, mat='metal', smooth_angle=None, gloss=.85))
+        for x in (-.335, .335):
+            v, f = box(.012, 1.1, .012, (x, -.1, -.152)); S.append(hard(v, f, hexc('#ffc060'), mat='glow'))
+    elif vis == 'u_raven_book':      # black-bound, raven feathers in the spine, a crackling clasp
+        v, f = box(.25, .05, .33, (0, -.05, -.1)); S.append(hard(v, f, hexc('#141418'), bevel=.012, gloss=.35))
+        v, f = box(.23, .038, .31, (.012, -.05, -.1)); S.append(hard(v, f, LINEN, bevel=.003))
+        for k in range(5):
+            a = -.5 + k * .25
+            b = V(-.125, -.04, -.22 + k * .03)
+            d = V(-math.cos(a) * .16, .05 + k * .01, math.sin(a) * .08)
+            S.append(tube([b, b + d * .5 + V(0, .02, 0), b + d], .012, .003, hexc('#1a1c26'), n=2, tris=50, gloss=.6, zone=Z_HAIR))
+        v, f = box(.05, .06, .05, (.125, -.05, -.1)); S.append(hard(v, f, hexc('#bfe0ff'), mat='glow'))
+        v, f = box(.03, .07, .08, (.13, -.05, -.1)); S.append(hard(v, f, STEEL, mat='metal', bevel=.004, gloss=.9))
+    elif vis == 'u_seven_seals':     # rosary of seven red wax seals
+        for i in range(10):
+            S.append(hard(*uvsphere(.018, (.012 * math.sin(i), -.04 - i * .03, .015 * math.sin(i * 1.3)), seg=6, rings=4), col=hexc('#2a1c14'), smooth_angle=None, gloss=.6))
+        for k in range(7):
+            a = k / 7 * math.tau
+            c = V(math.cos(a) * .1, -.42 + math.sin(a) * .1, 0)
+            v, f = lathe([(0, -.008), (.032, -.008), (.036, 0), (.032, .008), (0, .008)], 12)
+            S.append(hard(*xform((v, f), m=rot(rx=math.pi / 2), t=c), col=hexc('#8a1814'), smooth_angle=.7, gloss=.5, disp=[('CLOUDS', .02, .003)], zone=Z_SMOOTH))
+            v, f = lathe([(0, .0), (.014, .0), (.014, .004)], 8)
+            S.append(hard(*xform((v, f), m=rot(rx=-math.pi / 2), t=c + V(0, 0, -.009)), col=hexc('#ff5030'), mat='glow', smooth_angle=None))
+        S.append(tube([(0, -.32, 0), (.1, -.38, 0), (.1, -.46, 0), (0, -.52, 0), (-.1, -.46, 0), (-.1, -.38, 0), (0, -.32, 0)], .004, .004, hexc('#2a1c14'), n=2, tris=80, subsurf=0))
+    elif vis == 'u_far_glass':       # brass spyglass, leather grip, a cracked lens that glints red
+        v, f = lathe([(.03, 0), (.03, .14), (.036, .15), (.036, .26), (.042, .27), (.042, .42), (.048, .43), (.048, .45)], 14)
+        S.append(hard(*xform((v, f), m=rot(rx=-math.pi / 2), t=(0, -.05, 0)), col=BRASS, mat='metal', smooth_angle=.5, gloss=.85,
+                      painter=lambda p, n, c: LEATHER if -.26 < p.z < -.16 else c))
+        v, f = lathe([(0, 0), (.04, 0), (.04, .004)], 14)
+        S.append(hard(*xform((v, f), m=rot(rx=-math.pi / 2), t=(0, -.05, -.452)), col=hexc('#ff3020'), mat='glow', smooth_angle=None))
+    elif vis == 'u_black_scales':    # black iron scales, one pan always weighed down by a lump of shadow
+        v, f = lathe([(.014, -.1), (.014, .32)], 6); S.append(hard(v, f, BLKIRON, mat='metal', smooth_angle=None, gloss=.7))
+        v, f = box(.44, .022, .022, (0, .3, 0)); S.append(hard(*xform((v, f), m=rot(rz=-.18), t=(0, 0, 0)), col=BLKIRON, mat='metal', gloss=.7))
+        S.append(hard(*uvsphere(.03, (0, .34, 0), seg=8, rings=5), col=hexc('#7a6a9a'), mat='glow', smooth_angle=None))
+        for x, y in ((-.2, .2), (.2, .04)):
+            yb = .3 - x * .18 * 1.0
+            S.append(tube([(x, yb, 0), (x - .05, y + .02, 0)], .003, .003, BLKIRON, n=1, tris=20, subsurf=0, mat='metal'))
+            S.append(tube([(x, yb, 0), (x + .05, y + .02, 0)], .003, .003, BLKIRON, n=1, tris=20, subsurf=0, mat='metal'))
+            v, f = lathe([(0, 0), (.075, .02), (.08, .035)], 14); S.append(hard(*xform((v, f), t=(x, y, 0)), col=BLKIRON, mat='metal', smooth_angle=None, gloss=.7))
+        S.append(organic([ball((.2, .08, 0), .045, hexc('#140c1c')), ball((.22, .11, .01), .03, hexc('#140c1c'))], res=.008, tris=120, mat='glow', disp=[('CLOUDS', .03, .01)]))
+    return S
+
+# ================================================================== v0.6 relic set looks (relicart): eq_<slot>_<set>.glb
+# Real colours (attached untinted in Models.dress). One recognisable silhouette + palette per calling.
+RELIC_WP = ['u_dagon_pillar', 'u_gaza_doors', 'u_brook_sling', 'u_gideon_sword', 'u_horeb_staff', 'u_hyssop', 'u_lantern_musket', 'u_red_sword']
+RELIC_OH = ['u_harp_saul', 'u_three_hundred', 'u_raven_book', 'u_seven_seals', 'u_far_glass', 'u_black_scales']
+RELIC_SETS = ['s_nazarite', 's_watch', 's_horse', 's_shepherd', 's_judge', 's_prophet', 's_exorcist']
+
+def _torso_base(w, col, plate=False, bulk=1.0):
+    k = bulk
+    if plate:
+        return [ell((0, 1.38, -.01), (w * .64 * k, .195, .185 * k), col), ell((0, 1.15, -.015), (w * .5 * k, .145, .165 * k), col),
+                ell((0, 1.27, .025), (w * .58 * k, .21, .155 * k), col), ell((0, 1.55, .02), (w * .5, .07, .12), col)]
+    return [ell((0, 1.37, -.005), (w * .615 * k, .188, .168 * k), col), ell((0, 1.15, -.012), (w * .475 * k, .148, .153 * k), col),
+            ell((0, 1.27, .025), (w * .555 * k, .208, .148 * k), col), ell((0, 1.0, 0), (w * .465 * k, .088, .163 * k), col),
+            ell((0, 1.545, .02), (w * .485, .072, .118), col)]
+
+def _flap(m, part, x0, x1, y0, y1, z, col, sag=0.0, front=True, tatter=0.0, seed=0, painter=None, gloss=.05, mat='body', nx=6, ny=8, curve=0.0):
+    """Hanging cloth panel (tabard/stole/coat tail) from y0 (top) down to y1; z<0 is the front."""
+    def fn(u, v):
+        x = x0 + (x1 - x0) * u
+        y = y0 - (y0 - y1) * v
+        if tatter > 0: y += tatter * v * (0.5 + 0.5 * math.sin(u * 23.0 + seed * 1.7) * math.sin(u * 9.0 + seed))
+        zz = z + (-1 if front else 1) * (sag * v + curve * (1 - 4 * (u - .5) ** 2))
+        return (x, y, zz)
+    v, f = sheet(1, 1, nx, ny, fn)
+    return m.add(part, hard(v, f, col, solid=.012, smooth_angle=None, disp=[('CLOUDS', .05, .008)], gloss=gloss, painter=painter, mat=mat, stretch=(.4, 2.5, .4)))
+
+def _ring_studs(m, part, pts, r, col, gloss=.85):
+    for p in pts: m.add(part, hard(*uvsphere(r, p, seg=8, rings=5), col=col, mat='metal', smooth_angle=None, gloss=gloss))
+
+def relic_shells(slot, sid):
+    w = 0.5
+    m = Model(hum_piv(w), Z_CLOTH)
+    m.piv['skirtF'] = V(0, 1.1, 0); m.piv['skirtB'] = V(0, 1.1, 0)
+    arms = ((-1, 'armL'), (1, 'armR')); legs_ = ((-1, 'legL'), (1, 'legR'))
+    hy = HY
+    def gauntlet(col, cuff_r=.06, cuff_col=None, mat='body', gloss=.2, painter=None, long_=False, fingers=True, disp=None):
+        for side, pn in arms:
+            ap = V(m.piv[pn])
+            E = [seg(ap + V(side * .02, -.48 if not long_ else -.4, -.01), ap + V(side * .02, -.62, -.01), .052, col, r2=.046),
+                 ell(ap + V(side * .02, -.63, -.012), (.04, .03, .05), col)]
+            m.add(pn, organic(E, res=.012, tris=240, mat=mat, gloss=gloss, painter=painter, disp=disp))
+            c2 = cuff_col or col
+            v, f = lathe([(.05, 0), (cuff_r, .1), (cuff_r * 1.04, .115)], 12, cap=False)
+            m.add(pn, hard(*xform((v, f), t=ap + V(side * .02, -.56 if not long_ else -.52, -.01)), col=c2, mat=mat, solid=.008, smooth_angle=None, gloss=gloss, painter=painter))
+            if fingers: hand_shells(m, pn, side, ap, col, grip=(pn == 'armR'), inflate=.0035, mat=mat, gloss=gloss)
+    def boots(col, top=.34, cuff=None, mat='body', gloss=.15, painter=None, toe=1.0):
+        for side, pn in legs_:
+            E = [ell((side * .12, .05, -.05 * toe), (.062, .057, .128 * toe), col), ball((side * .12, .07, .03), .057, col),
+                 seg((side * .12, .1, .02), (side * .122, top, .02), .058, col, r2=.062)]
+            m.add(pn, organic(E, res=.012, tris=320, mat=mat, gloss=gloss, painter=painter))
+            if cuff is not None:
+                v, f = lathe([(.064, 0), (.078, .06), (.08, .075)], 12, cap=False)
+                m.add(pn, hard(*xform((v, f), t=(side * .122, top - .04, .02)), col=cuff, solid=.01, smooth_angle=None, gloss=gloss, disp=[('CLOUDS', .03, .006)]))
+
+    # ------------------------------------------------------------------ NAZARITE: the lion's skin
+    if sid == 's_nazarite':
+        FUR = hexc('#a87a3a'); MANE = hexc('#5e3a1c'); BRZ = hexc('#b08a40'); LTH = hexc('#4a2e1a'); FANG = IVORY
+        zreg(FUR, Z_HAIR); zreg(MANE, Z_HAIR); zreg(BRZ, Z_METAL); zreg(LTH, Z_LEATHER)
+        furp = lambda p, n, c: tuple(clamp(x * (1.0 + 0.45 * noise.noise(Vector((p.x * 70, p.y * 9, p.z * 70))))) for x in c)
+        if slot == 'chest':
+            def harness(p, n, c):
+                if abs((p.y - 1.28) - p.x * .9) < .03 or abs((p.y - 1.28) + p.x * .9) < .03: return LTH
+                return c
+            m.add('torso', organic(_torso_base(w, dark(FUR, .25), bulk=1.02), res=.02, tris=800, disp=[('CLOUDS', .05, .006)], painter=harness, gloss=.15))
+            # great mane collar (the lion's head lies on the back, mane around the shoulders)
+            M = [ell((0, 1.56, .04), (.33, .12, .22), MANE), ell((-.2, 1.5, -.06), (.12, .13, .1), MANE), ell((.2, 1.5, -.06), (.12, .13, .1), MANE),
+                 ell((0, 1.5, .17), (.25, .15, .1), MANE)]
+            m.add('torso', organic(M, res=.02, tris=700, disp=[('CLOUDS', .02, .035), ('VORONOI', .05, .02)], stretch=(.3, 2.5, .3), painter=hair_paint(1.62)))
+            # pelt hanging down the back with paws over the hips
+            def pelt(u, v):
+                x = (u - .5) * (.48 + .1 * v); y = 1.5 - v * .72; z = .2 + .05 * v + .03 * math.cos((u - .5) * 3)
+                y += .06 * v * v * math.sin(u * 13)
+                return (x, y, z)
+            vv, ff = sheet(1, 1, 8, 9, pelt)
+            m.add('torso', hard(vv, ff, FUR, solid=.016, disp=[('CLOUDS', .03, .02)], stretch=(.3, 2.5, .3), smooth_angle=None, gloss=.05, painter=furp))
+            for s_ in (-1, 1):
+                m.add('torso', tube([(s_ * .2, 1.42, -.12), (s_ * .16, 1.25, -.17), (s_ * .12, 1.12, -.175)], .045, .035, FUR, n=2, painter=furp, tris=120))
+                for k in range(3):
+                    b = V(s_ * (.1 + k * .018), 1.1, -.19)
+                    m.add('torso', cone_shell(b, b + V(0, -.04, -.015), .008, FANG, seg=5, gloss=.5))
+            m.add('torso', hard(*xform(lathe([(0, .012), (.05, .01), (.055, -.005), (0, -.01)], 14), m=rot(rx=math.pi / 2), t=(0, 1.28, -.2)), col=BRZ, mat='metal', smooth_angle=None, gloss=.85,
+                                painter=lambda p, n, c: dark(c, .4) if (p.x * p.x + (p.y - 1.28) ** 2) ** .5 < .03 else c))
+            for side, pn in arms:   # shoulder pelts
+                ap = V(m.piv[pn])
+                m.add(pn, organic([ell(ap + V(side * .02, -.0, 0), (.1, .085, .1), FUR)], res=.016, tris=180, disp=[('CLOUDS', .02, .02)], painter=furp))
+                v, f = lathe([(.06, 0), (.062, .05)], 12, cap=False)
+                m.add(pn, hard(*xform((v, f), t=ap + V(side * .015, -.2, 0)), col=BRZ, mat='metal', solid=.008, smooth_angle=None, gloss=.8))
+        elif slot == 'head':
+            # lion's head worn as a crown: upper jaw over the brow, mane down the back, ears
+            H = [ell((0, hy + .07, .0), (.165, .11, .18), FUR), ell((0, hy + .04, -.13), (.1, .055, .09), FUR), ell((0, hy + .1, -.06), (.12, .07, .1), FUR)]
+            m.add('head', organic(H, res=.012, tris=600, disp=[('CLOUDS', .03, .01)], painter=furp))
+            m.add('head', organic([ell((0, hy + .0, .1), (.2, .2, .13), MANE), ell((0, hy - .14, .1), (.17, .12, .09), MANE), ell((-.15, hy - .02, .03), (.06, .15, .09), MANE),
+                                   ell((.15, hy - .02, .03), (.06, .15, .09), MANE)], res=.014, tris=500, disp=[('CLOUDS', .02, .03)], stretch=(.3, 2.5, .3), painter=hair_paint(hy + .1)))
+            m.add('head', organic([ell((0, hy + .045, -.205), (.045, .035, .03), dark(FUR, .55))], res=.01, tris=60))    # nose
+            for s_ in (-1, 1):
+                m.add('head', organic([ell((s_ * .12, hy + .17, .02), (.04, .05, .02), FUR)], res=.01, tris=70, painter=furp))
+                for k, (x, L) in enumerate(((.07, .07), (.035, .035))):
+                    b = V(s_ * x, hy + .01, -.19 + k * .02)
+                    m.add('head', cone_shell(b, b + V(0, -L, -.005), .012 if k == 0 else .008, FANG, seg=6, gloss=.5))
+                m.add('head', hard(*uvsphere(.014, (s_ * .07, hy + .1, -.175), seg=8, rings=5), col=hexc('#ffb040'), mat='glow', smooth_angle=None))
+            v, f = lathe([(.158, 0), (.162, .03)], 20, cap=False)
+            m.add('head', hard(*xform((v, f), t=(0, hy + .0, .0)), col=BRZ, mat='metal', solid=.008, smooth_angle=None, gloss=.85))
+        elif slot == 'hands':
+            def wrap(p, n, c): return dark(c, .3) if math.sin(p.y * 140 + p.x * 40) > .6 else c
+            gauntlet(LTH, cuff_r=.062, cuff_col=BRZ, painter=wrap)
+            for side, pn in arms:
+                ap = V(m.piv[pn])
+                for k in range(3):
+                    b = ap + V(side * .045, -.66 - k * .018, -.04)
+                    m.add(pn, cone_shell(b, b + V(side * .045, 0, -.01), .009, BRZ, seg=6, mat='metal', gloss=.8))
+        elif slot == 'feet':
+            def lace(p, n, c): return LTH if math.sin(p.y * 90) > .5 and p.y < .3 else c
+            boots(dark(FUR, .45), top=.32, painter=lace)
+            for side, pn in legs_:
+                v, f = lathe([(.066, .0), (.07, .14), (.072, .2)], 12, cap=False)
+                m.add(pn, hard(*xform((v, f), t=(side * .122, .16, .02)), col=BRZ, mat='metal', solid=.01, smooth_angle=None, gloss=.8,
+                               painter=lambda p, n, c: dark(c, .35) if math.sin(p.y * 120) > .8 else c))
+                m.add(pn, organic([ell((side * .122, .38, .02), (.085, .045, .085), MANE)], res=.012, tris=140, disp=[('CLOUDS', .02, .02)], painter=hair_paint(.4)))
+    # ------------------------------------------------------------------ WATCHMAN: the greatcoat on the wall
+    elif sid == 's_watch':
+        SLATE = hexc('#2e4648'); DS = hexc('#1e2e30'); LTH = hexc('#3a2618'); BR = BRASS; LIN = hexc('#b8b0a0')
+        zreg(SLATE, Z_CLOTH); zreg(DS, Z_CLOTH); zreg(LTH, Z_LEATHER); zreg(LIN, Z_CLOTH)
+        if slot == 'chest':
+            def coatp(p, n, c):
+                if n.z < -.3 and abs(abs(p.x) - .07) < .018 and 1.05 < p.y < 1.5 and math.sin(p.y * 62) > .55: return BR   # double row of buttons
+                if abs((p.y - 1.12) + p.x * 1.05) < .028 and n.z < .5: return LTH                                        # bandolier
+                if abs(p.y - 1.05) < .025: return LTH
+                return c
+            m.add('torso', organic(_torso_base(w, SLATE, bulk=1.03), res=.02, tris=900, disp=[('CLOUDS', .05, .006)], painter=coatp, gloss=.08))
+            # tall standing collar
+            v, f = lathe([(.12, 1.55), (.125, 1.66), (.14, 1.72)], 18, cap=False)
+            m.add('torso', hard(*xform((v, f), t=(0, 0, .02)), col=DS, solid=.012, smooth_angle=None, gloss=.05, disp=[('CLOUDS', .03, .004)]))
+            # shoulder capelet
+            v, f = lathe([(.33, 1.36), (.3, 1.45), (.2, 1.55), (.13, 1.58)], 20, cap=False)
+            m.add('torso', hard(*xform((v, f), t=(0, 0, .02), s=(1, 1, .72)), col=SLATE, solid=.014, smooth_angle=None, gloss=.06, disp=[('CLOUDS', .05, .008)],
+                                painter=lambda p, n, c: dark(c, .35) if p.y < 1.375 else c))
+            # bolts in the bandolier
+            for k in range(5):
+                x = -.18 + k * .07; y = 1.12 - x * 1.05
+                b = V(x, y, -.17 - .02 * (1 - abs(x) * 3))
+                m.add('torso', hard(*xform(lathe([(.008, 0), (.008, .08)], 6), m=rot(rz=.75), t=b), col=DWOOD, smooth_angle=None))
+                m.add('torso', cone_shell(b + V(-.055, .055, 0), b + V(-.075, .075, 0), .01, STEEL, seg=5, mat='metal', gloss=.8))
+            # long coat tails
+            for s_ in (-1, 1):   # open coat: two front panels, legs show between them
+                _flap(m, 'skirtF', min(s_ * .03, s_ * .21), max(s_ * .03, s_ * .21), 1.12, .32, -.185, SLATE, sag=.05, front=True, nx=4,
+                      painter=lambda p, n, c: dark(c, .35) if p.y < .36 else (dark(c, .2) if abs(p.x) < .045 else c))
+            _flap(m, 'skirtB', -.23, .23, 1.12, .3, .19, SLATE, sag=.1, front=False, painter=lambda p, n, c: dark(c, .3) if p.y < .34 or abs(p.x) < .008 else c)
+            for side, pn in arms:
+                ap = V(m.piv[pn])
+                m.add(pn, organic([ell(ap + V(side * .01, -.03, 0), (.095, .085, .095), SLATE), seg(ap + V(side * .015, -.05, 0), ap + V(side * .02, -.45, -.01), .062, SLATE, r2=.056)],
+                                  res=.014, tris=260, disp=[('CLOUDS', .04, .005)]))
+                v, f = lathe([(.058, 0), (.07, .08), (.072, .09)], 12, cap=False)
+                m.add(pn, hard(*xform((v, f), t=ap + V(side * .02, -.5, -.01)), col=DS, solid=.01, smooth_angle=None))
+        elif slot == 'head':
+            # wide brim with the front corner cocked up, a brass lantern badge and a grey feather
+            def brim(u, v):
+                a = u * math.tau; r = .17 + v * .16
+                up = .08 * v * max(0, math.cos(a + math.pi / 2)) ** 3 + .03 * v * max(0, -math.cos(a + math.pi / 2))
+                return (math.cos(a) * r, hy + .13 + up - .015 * v, math.sin(a) * r * .95 + .01)
+            vv, ff = sheet(1, 1, 28, 3, brim)
+            m.add('head', hard(vv, ff, LTH, solid=.012, smooth_angle=None, gloss=.12, disp=[('CLOUDS', .04, .004)], painter=lambda p, n, c: dark(c, .4) if (p.x * p.x + p.z * p.z) ** .5 > .3 else c))
+            v, f = lathe(dyp([(.16, 1.98), (.158, 2.06), (.14, 2.12), (.1, 2.15), (0, 2.155)]), 20)
+            m.add('head', hard(v, f, LTH, smooth_angle=.8, gloss=.12, disp=[('CLOUDS', .04, .004)]))
+            v, f = lathe(dyp([(.161, 1.99), (.163, 2.02)]), 20, cap=False)
+            m.add('head', hard(v, f, BR, mat='metal', solid=.006, smooth_angle=None, gloss=.8))
+            v, f = box(.05, .06, .03, (0, hy + .2, -.165)); m.add('head', hard(v, f, BR, mat='metal', bevel=.006, gloss=.85))
+            m.add('head', hard(*uvsphere(.016, (0, hy + .2, -.182), seg=8, rings=5), col=hexc('#ffc060'), mat='glow', smooth_angle=None))
+            strand(m, 'head', [(.12, hy + .17, .05), (.2, hy + .28, .12), (.22, hy + .36, .24)], .03, LIN, flat=.25, tris=90, zone=Z_HAIR)
+        elif slot == 'hands':
+            def stud(p, n, c): return BR if (math.sin(p.y * 160) > .85 and abs(n.x) > .6) else c
+            gauntlet(LTH, cuff_r=.085, cuff_col=dark(LTH, .2), painter=stud, long_=True)
+        elif slot == 'feet':
+            boots(dark(LTH, .2), top=.48, cuff=LTH, gloss=.3)
+            for side, pn in legs_:
+                v, f = box(.05, .03, .02, (side * .12, .26, -.08)); m.add(pn, hard(v, f, BR, mat='metal', bevel=.005, gloss=.85))
+                v, f = lathe([(.064, 0), (.066, .022)], 12, cap=False)
+                m.add(pn, hard(*xform((v, f), t=(side * .122, .25, .02)), col=dark(LTH, .5), solid=.006, smooth_angle=None))
+    # ------------------------------------------------------------------ PALE HORSE: shroud and bone
+    elif sid == 's_horse':
+        ASH = hexc('#7e8472'); DASH = hexc('#3e4238'); BN = hexc('#d0c8b0'); GG = hexc('#9ae060'); RAG = hexc('#5c6052')
+        zreg(ASH, Z_CLOTH); zreg(DASH, Z_CLOTH); zreg(RAG, Z_CLOTH); zreg(BN, Z_BONE)
+        grime = lambda p, n, c: dark(c, .35 * max(0, noise.noise(p * 9))) if p.y > .6 else dark(c, .45)
+        if slot == 'chest':
+            m.add('torso', organic(_torso_base(w, DASH), res=.02, tris=700, disp=[('CLOUDS', .06, .01)], painter=grime, gloss=.04))
+            # bone rib harness across the chest
+            for k in range(4):
+                y = 1.42 - k * .075; r = .2 - k * .01
+                pts = [(-r, y - .04, -.1), (-r * .6, y, -.175), (0, y + .02, -.19), (r * .6, y, -.175), (r, y - .04, -.1)]
+                m.add('torso', tube(pts, .013, .013, BN, n=2, tris=120, gloss=.3, zone=Z_BONE))
+            m.add('torso', tube([(0, 1.5, -.18), (0, 1.18, -.19)], .018, .014, BN, n=1, tris=80, zone=Z_BONE))
+            # ragged shroud mantle front + back
+            _flap(m, 'torso', -.3, .3, 1.58, 1.05, .2, ASH, sag=.04, front=False, tatter=.14, seed=2, painter=grime, nx=10, ny=7)
+            _flap(m, 'skirtB', -.25, .25, 1.12, .32, .19, RAG, sag=.08, front=False, tatter=.2, seed=5, painter=grime, nx=10)
+            _flap(m, 'skirtF', -.07, .07, 1.08, .5, -.19, ASH, sag=.05, front=True, tatter=.12, seed=9, painter=grime)
+            v, f = lathe([(.34, 1.32), (.3, 1.44), (.2, 1.55), (.12, 1.6)], 20, cap=False)
+            vv = []
+            for x, y, z in v:   # tattered cowl edge
+                a = math.atan2(z, x)
+                if y < 1.35: y += .05 * math.sin(a * 11) + .03 * math.sin(a * 23)
+                vv.append((x, y, z * .75 + .02))
+            m.add('torso', hard(vv, f, ASH, solid=.012, smooth_angle=None, disp=[('CLOUDS', .06, .01)], painter=grime))
+            for side, pn in arms:
+                ap = V(m.piv[pn])
+                v, f = lathe([(.075, -.4), (.078, -.25), (.085, -.1), (.1, .0)], 14, cap=False)
+                vv = [(x + ap.x + side * .01, y + ap.y + (.06 * math.sin(math.atan2(z, x) * 7 + side) + .03 * math.sin(math.atan2(z, x) * 13) if y < -.39 else 0), z + ap.z) for x, y, z in v]
+                m.add(pn, hard(vv, f, RAG, solid=.01, smooth_angle=None, disp=[('CLOUDS', .05, .01)], painter=grime))
+        elif slot == 'head':
+            m.add('head', organic([ell((0, hy + .03, .03), (.175, .185, .19), ASH), ell((0, hy + .2, .08), (.08, .12, .1), ASH, rot=(-.5, 0, 0)), ell((0, 1.72, .05), (.2, .09, .18), ASH),
+                                   ell((0, hy - .01, -.17), (.125, .15, .13), None, neg=True)], res=.013, tris=650, disp=[('CLOUDS', .05, .012)],
+                                  painter=lambda p, n, c: dark(c, .6) if (n.z > .2 and p.z < -.03) else grime(p, n, c)))
+            # skull mask
+            v, f = lathe([(.0, -.1), (.07, -.09), (.1, -.03), (.105, .04), (.09, .09), (.0, .11)], 14)
+            vv = [(x, y + hy, -.13 - abs(z) * .25 if z < 0 else -.13 - z * .1) for x, y, z in v]
+            m.add('head', hard(vv, f, BN, smooth_angle=.6, gloss=.35, zone=Z_BONE, painter=lambda p, n, c: dark(c, .5) if abs(p.x) < .012 and p.y < hy - .02 else c))
+            for s_ in (-1, 1):
+                m.add('head', hard(*uvsphere(.02, (s_ * .042, hy + .02, -.17), seg=8, rings=5, sc=(1.2, .8, .6)), col=GG, mat='glow', smooth_angle=None))
+            for k in range(5):
+                v, f = box(.012, .025, .01, (-.036 + k * .018, hy - .065, -.165)); m.add('head', hard(v, f, BN, zone=Z_BONE))
+        elif slot == 'hands':
+            def band(p, n, c): return dark(c, .35) if math.sin(p.y * 220 + p.z * 60) > .4 else c
+            gauntlet(RAG, cuff_r=.06, cuff_col=DASH, painter=band, disp=[('CLOUDS', .03, .004)])
+            for side, pn in arms:
+                ap = V(m.piv[pn])
+                for k in range(3):
+                    b = ap + V(side * .018, -.71, -.03 + k * .02)
+                    m.add(pn, cone_shell(b, b + V(-side * .01, -.035, -.005), .008, BN, seg=5, gloss=.4))
+        elif slot == 'feet':
+            def band(p, n, c): return dark(c, .4) if math.sin(p.y * 160 + p.x * 50) > .5 else c
+            boots(RAG, top=.42, painter=band)
+            for side, pn in legs_:
+                m.add(pn, tube([(side * .17, .09, .1), (side * .12, .1, .13), (side * .07, .09, .1)], .008, .008, IRON, n=2, mat='metal', tris=60, subsurf=0))
+                b = V(side * .12, .1, .14); m.add(pn, hard(*xform(lathe([(.025, -.004), (.025, .004)], 8), m=rot(rx=math.pi / 2), t=b + V(0, 0, .02)), col=IRON, mat='metal', smooth_angle=None, gloss=.6))
+    # ------------------------------------------------------------------ SHEPHERD: fleece and ram's horn
+    elif sid == 's_shepherd':
+        WOOL = hexc('#c8bc9c'); OCH = hexc('#86683a'); LTH = hexc('#5a3a22'); HORN = hexc('#9c8462')
+        zreg(WOOL, Z_HAIR); zreg(OCH, Z_CLOTH); zreg(LTH, Z_LEATHER); zreg(HORN, Z_BONE)
+        woolp = lambda p, n, c: dark(c, .18 * max(0, noise.noise(p * 28)))
+        if slot == 'chest':
+            def tunic(p, n, c):
+                if abs((p.y - 1.08) - (p.x + .22) * .95) < .022 and n.z < .5: return LTH
+                if abs(p.y - 1.05) < .025: return LTH
+                return c
+            m.add('torso', organic(_torso_base(w, OCH), res=.02, tris=700, disp=[('CLOUDS', .05, .008)], painter=tunic, gloss=.05))
+            F = []
+            rnd = random.Random(7)
+            for k in range(22):   # clumped fleece over shoulders and back
+                a = k / 22 * math.tau
+                F.append(ball((math.cos(a) * .25, 1.5 + .04 * math.sin(a * 3) + rnd.uniform(-.02, .03), math.sin(a) * .17 + .03), .07 + rnd.uniform(0, .025), WOOL))
+            F += [ell((0, 1.38, .17), (.24, .16, .08), WOOL), ell((0, 1.6, .03), (.2, .06, .14), WOOL)]
+            m.add('torso', organic(F, res=.016, tris=1000, disp=[('VORONOI', .045, .018)], painter=woolp))
+            # sling-stone pouch at the hip
+            m.add('torso', organic([ell((-.23, .98, -.06), (.06, .075, .045), LTH)], res=.012, tris=140, disp=[('CLOUDS', .04, .006)]))
+            m.add('torso', tube([(-.21, 1.06, -.1), (-.19, 1.08, -.11)], .012, .012, ROPE, n=1, tris=40))
+            for side, pn in arms:
+                ap = V(m.piv[pn])
+                m.add(pn, organic([ball(ap + V(side * .03, 0, .0), .085, WOOL), ball(ap + V(side * .04, -.07, .03), .06, WOOL)], res=.014, tris=200, disp=[('VORONOI', .04, .015)], painter=woolp))
+        elif slot == 'head':
+            m.add('head', organic([ell((0, hy + .07, .02), (.158, .125, .165), WOOL), ell((0, hy + .0, .09), (.15, .12, .09), WOOL)], res=.012, tris=500, disp=[('VORONOI', .03, .012)], painter=woolp))
+            v, f = lathe([(.155, 0), (.16, .028)], 20, cap=False)
+            m.add('head', hard(*xform((v, f), t=(0, hy + .0, .02)), col=LTH, solid=.008, smooth_angle=None, gloss=.2))
+            for s_ in (-1, 1):   # curled ram horns
+                pts = []
+                R = rot(ry=-s_ * .7)
+                for i in range(17):
+                    t = i / 16; a = t * 1.75 * math.tau
+                    r = .12 * (1 - .6 * t)
+                    q = R @ V(s_ * .05 * t, math.cos(a) * r, -math.sin(a) * r)
+                    pts.append(V(s_ * .13, hy + .03, .05) + q + V(0, 0, 0))
+                m.add('head', tube(pts, .045, .014, HORN, n=1, tris=420, gloss=.35, zone=Z_BONE, painter=lambda p, n, c: dark(c, .3) if math.sin((p.y + p.z) * 220) > .5 else c))
+        elif slot == 'hands':
+            def wrap(p, n, c): return dark(c, .25) if math.sin(p.y * 120 - p.z * 40) > .55 else c
+            gauntlet(LTH, cuff_r=.07, cuff_col=WOOL, painter=wrap)
+        elif slot == 'feet':
+            def lace(p, n, c): return LTH if math.sin(p.y * 70 + p.x * 30) > .6 else c
+            boots(dark(WOOL, .25), top=.4, cuff=WOOL, painter=lace)
+    # ------------------------------------------------------------------ JUDGE: blackened plate and crimson
+    elif sid == 's_judge':
+        BS = hexc('#454a52'); DBS = hexc('#2a2e34'); CRM = hexc('#8a1c1c'); GOLD = hexc('#c09a48')
+        zreg(BS, Z_METAL); zreg(DBS, Z_METAL); zreg(CRM, Z_CLOTH); zreg(GOLD, Z_METAL)
+        if slot == 'chest':
+            def plt(p, n, c):
+                if abs(p.y - 1.36) < .012 and n.z < 0: return GOLD
+                if abs(p.x) < .012 and n.z < -.5 and p.y > 1.12: return GOLD
+                return c
+            m.add('torso', organic(_torso_base(w, BS, plate=True, bulk=1.05), res=.02, tris=800, mat='metal', gloss=.75, painter=plt))
+            v, f = lathe([(.13, 1.55), (.12, 1.62), (.115, 1.66)], 18, cap=False)
+            m.add('torso', hard(*xform((v, f), t=(0, 0, .02)), col=DBS, mat='metal', solid=.012, smooth_angle=None, gloss=.7))
+            # crimson tabard with gold border and the balance emblem
+            def tab(p, n, c):
+                if abs(abs(p.x) - .145) < .014 or p.y < .52: return GOLD
+                return c
+            _flap(m, 'skirtF', -.16, .16, 1.12, .48, -.2, CRM, sag=.05, front=True, painter=tab)
+            _flap(m, 'skirtB', -.18, .18, 1.12, .46, .2, CRM, sag=.07, front=False, painter=tab)
+            _flap(m, 'torso', -.15, .15, 1.48, 1.08, -.215, CRM, sag=.0, front=True, painter=lambda p, n, c: GOLD if abs(abs(p.x) - .135) < .012 else c, nx=5, ny=4, curve=.03)
+            v, f = merge(box(.012, .14, .01, (0, 1.3, -.25)), box(.12, .012, .01, (0, 1.36, -.25)))
+            m.add('torso', hard(v, f, GOLD, mat='metal', bevel=.003, gloss=.9))
+            for x in (-.055, .055): m.add('torso', hard(*xform(lathe([(0, 0), (.025, .006), (.028, .01)], 10), t=(x, 1.29, -.25)), col=GOLD, mat='metal', smooth_angle=None, gloss=.9))
+            for side, pn in arms:   # great layered pauldrons with gilt edges
+                ap = V(m.piv[pn])
+                for k in range(3):
+                    r = .15 - k * .018
+                    v, f = lathe([(r, -.05), (r * .9, .035), (r * .45, .075), (0, .08)], 14, cap=False)
+                    v, f = xform((v, f), m=rot(rz=-side * (0.5 + k * .14)), t=ap + V(side * (.03 + k * .012), .03 - k * .06, .0))
+                    m.add(pn, hard(v, f, BS if k == 0 else DBS, mat='metal', solid=.009, smooth_angle=None, gloss=.8, painter=lambda p, n, c, ap=ap, r=r: GOLD if (p - ap).length > r * .93 + .03 else c))
+                v, f = lathe([(.058, 0), (.062, .2), (.06, .22)], 12, cap=False)
+                m.add(pn, hard(*xform((v, f), t=ap + V(side * .02, -.48, -.01)), col=BS, mat='metal', solid=.008, smooth_angle=None, gloss=.8))
+        elif slot == 'head':
+            v, f = lathe(dyp([(.0, 1.7), (.15, 1.71), (.162, 1.8), (.158, 1.93), (.146, 1.99), (.1, 2.05), (0, 2.07)]), 20, cap=False)
+            m.add('head', hard(v, f, BS, mat='metal', solid=.012, smooth_angle=.8, gloss=.8, painter=lambda p, n, c: dark(c, .9) if (abs(p.y - (hy + .01)) < .012 and p.z < -.08) else c))
+            v, f = merge(box(.016, .18, .012, (0, hy - .03, -.168)), box(.15, .016, .012, (0, hy + .04, -.168)))
+            m.add('head', hard(v, f, GOLD, mat='metal', bevel=.004, gloss=.9))
+            for i in range(11):   # crimson crest
+                t = i / 10; a = -1.1 + t * 2.2
+                b = V(0, hy + .2 + .02 * math.cos(a), math.sin(a) * .13)
+                m.add('head', tube([b, b + V(0, .1 + .07 * math.cos(a), math.sin(a) * .1), b + V(0, .14 + .06 * math.cos(a), math.sin(a) * .2)], .022, .008, CRM, n=1, tris=50, gloss=.1, zone=Z_HAIR))
+            v, f = box(.03, .03, .32, (0, hy + .21, 0)); m.add('head', hard(v, f, GOLD, mat='metal', bevel=.006, gloss=.9))
+        elif slot == 'hands':
+            gauntlet(BS, cuff_r=.09, cuff_col=DBS, mat='metal', gloss=.75, painter=lambda p, n, c: GOLD if math.sin(p.y * 90) > .93 else c)
+        elif slot == 'feet':
+            boots(BS, top=.46, mat='metal', gloss=.75, painter=lambda p, n, c: dark(c, .3) if math.sin(p.z * 120) > .8 and p.y < .12 else c)
+            for side, pn in legs_:
+                m.add(pn, hard(*uvsphere(.07, (side * .122, .5, -.025), seg=12, rings=6, sc=(1, .8, .7)), col=DBS, mat='metal', smooth_angle=None, gloss=.8))
+                m.add(pn, hard(*uvsphere(.022, (side * .122, .5, -.075), seg=8, rings=5), col=GOLD, mat='metal', smooth_angle=None, gloss=.9))
+    # ------------------------------------------------------------------ PROPHET: camel hair and the coal on the lips
+    elif sid == 's_prophet':
+        UMB = hexc('#6a3e26'); CAM = hexc('#8a6a42'); SAF = hexc('#c08a30'); EMB = hexc('#ff8a30'); DUMB = hexc('#7a4428')
+        zreg(UMB, Z_CLOTH); zreg(CAM, Z_HAIR); zreg(SAF, Z_CLOTH); zreg(DUMB, Z_CLOTH)
+        shag = lambda p, n, c: tuple(clamp(x * (1.0 + 0.4 * noise.noise(Vector((p.x * 60, p.y * 8, p.z * 60))))) for x in c)
+        if slot == 'chest':
+            def robe(p, n, c):
+                if abs((p.y - 1.15) + p.x * .8) < .045 and n.z < .5: return SAF
+                return c
+            m.add('torso', organic(_torso_base(w, UMB), res=.02, tris=700, disp=[('CLOUDS', .05, .008)], painter=robe, gloss=.05))
+            # glowing sigils on the sash
+            for k in range(4):
+                x = -.15 + k * .1; y = 1.15 - x * .8
+                m.add('torso', hard(*uvsphere(.014, (x, y, -.175 - .02 * (1 - abs(x) * 4)), seg=6, rings=4, sc=(1, 1, .4)), col=EMB, mat='glow', smooth_angle=None))
+            # shaggy camel-hair mantle
+            M = [ell((0, 1.52, .05), (.32, .1, .22), CAM), ell((0, 1.38, .16), (.27, .2, .09), CAM), ell((-.2, 1.42, -.08), (.09, .14, .07), CAM), ell((.2, 1.42, -.08), (.09, .14, .07), CAM)]
+            m.add('torso', organic(M, res=.018, tris=800, disp=[('CLOUDS', .02, .03)], stretch=(.3, 2.5, .3), painter=shag))
+            _flap(m, 'skirtB', -.22, .22, 1.12, .3, .2, CAM, sag=.08, front=False, tatter=.08, seed=4, painter=shag)
+            # scroll cases at the belt
+            for x in (.16, .22):
+                v, f = lathe([(.022, -.1), (.024, .1)], 10)
+                m.add('torso', hard(*xform((v, f), m=rot(rz=.2), t=(x, .9, -.1)), col=LEATHER, smooth_angle=None, gloss=.2))
+                v, f = lathe([(.026, 0), (.026, .02)], 10); m.add('torso', hard(*xform((v, f), m=rot(rz=.2), t=(x - .02, .99, -.1)), col=BRASS, mat='metal', smooth_angle=None, gloss=.8))
+        elif slot == 'head':
+            m.add('head', organic([ell((0, hy + .04, .04), (.19, .2, .2), DUMB), ell((0, hy + .22, .1), (.09, .13, .1), DUMB, rot=(-.6, 0, 0)), ell((0, 1.7, .06), (.24, .1, .2), DUMB),
+                                   ell((0, hy - .01, -.17), (.125, .15, .13), None, neg=True)],
+                                  res=.013, tris=700, disp=[('CLOUDS', .05, .012)], painter=lambda p, n, c: dark(c, .55) if (n.z > .2 and p.z < -.03) else (dark(c, .3) if math.sin(p.y * 60 + p.x * 20) > .85 else c)))
+            v, f = lathe([(.176, 0), (.18, .025)], 22, cap=False)
+            v, f = lathe([(.196, 0), (.2, .025)], 22, cap=False)
+            m.add('head', hard(*xform((v, f), t=(0, hy + .08, .03)), col=SAF, mat='metal', solid=.008, smooth_angle=None, gloss=.7))
+            for k in range(7):   # crown of small flames over the brow
+                a = math.pi / 2 + (k - 3) * .3
+                b = V(math.cos(a) * .19, hy + .11, -math.sin(a) * .19 + .03)
+                h = .07 if k == 3 else (.055 if k in (2, 4) else .04)
+                m.add('head', cone_shell(b, b + V(0, h, -.01), .018, EMB, seg=6, mat='glow'))
+        elif slot == 'hands':
+            def script(p, n, c): return dark(c, .3) if math.sin(p.y * 130 + p.x * 50) > .6 else c
+            gauntlet(DUMB, cuff_r=.06, cuff_col=CAM, painter=script)
+            for side, pn in arms:
+                ap = V(m.piv[pn])
+                v, f = lathe([(.054, 0), (.054, .012)], 12, cap=False)
+                for y in (-.5, -.54):
+                    m.add(pn, hard(*xform((v, f), t=ap + V(side * .02, y, -.01)), col=EMB, mat='glow', solid=.004, smooth_angle=None))
+        elif slot == 'feet':
+            def lace(p, n, c): return LEATHER if math.sin(p.y * 80 - p.x * 40) > .55 else c
+            boots(dark(UMB, .3), top=.3, painter=lace)
+    # ------------------------------------------------------------------ EXORCIST: cassock, stole and silver
+    elif sid == 's_exorcist':
+        BLK = hexc('#1e1c22'); VIO = hexc('#5c2468'); SIL = hexc('#c8ccd2'); WHT = hexc('#e4e0d6')
+        zreg(BLK, Z_CLOTH); zreg(VIO, Z_CLOTH); zreg(SIL, Z_METAL); zreg(WHT, Z_CLOTH)
+        if slot == 'chest':
+            def cas(p, n, c):
+                if n.z < -.3 and abs(p.x) < .012 and p.y < 1.5 and math.sin(p.y * 80) > .6: return SIL
+                return c
+            m.add('torso', organic(_torso_base(w, BLK), res=.02, tris=700, disp=[('CLOUDS', .04, .006)], painter=cas, gloss=.1))
+            # white surplice yoke with a scalloped hem
+            v, f = lathe([(.32, 1.3), (.3, 1.42), (.2, 1.54), (.12, 1.58)], 22, cap=False)
+            vv = [(x, y + (.02 * math.sin(math.atan2(z, x) * 18) if y < 1.31 else 0), z * .74 + .02) for x, y, z in v]
+            m.add('torso', hard(vv, f, WHT, solid=.01, smooth_angle=None, gloss=.05, disp=[('CLOUDS', .03, .004)], painter=lambda p, n, c: dark(c, .2) if p.y < 1.32 else c))
+            v, f = lathe([(.11, 1.56), (.105, 1.64)], 16, cap=False)
+            m.add('torso', hard(*xform((v, f), t=(0, 0, .02)), col=BLK, solid=.008, smooth_angle=None, painter=lambda p, n, c: WHT if p.z < -.09 and abs(p.x) < .03 else c))
+            # long violet stole: two bands down the front to the shins, gold-silver crosses at the ends
+            for s_ in (-1, 1):
+                _flap(m, 'torso', s_ * .06 - .035, s_ * .06 + .035, 1.58, 1.1, -.2, VIO, sag=.0, front=True, nx=2, ny=5, curve=.0)
+                _flap(m, 'skirtF', s_ * .065 - .035, s_ * .065 + .035, 1.12, .42, -.205, VIO, sag=.05, front=True, nx=2, ny=8, painter=lambda p, n, c: SIL if p.y < .46 else c)
+            v, f = merge(box(.03, .2, .014, (0, 1.32, -.215)), box(.12, .03, .014, (0, 1.37, -.215)))
+            m.add('torso', hard(v, f, SIL, mat='metal', bevel=.004, gloss=.95))
+            m.add('torso', tube([(-.2, 1.5, -.12), (-.12, 1.38, -.2), (0, 1.43, -.21)], .006, .006, SIL, n=2, mat='metal', subsurf=0, tris=60))
+            for side, pn in arms:
+                ap = V(m.piv[pn])
+                m.add(pn, organic([ell(ap + V(side * .01, -.03, 0), (.09, .08, .09), BLK), seg(ap + V(side * .015, -.05, 0), ap + V(side * .02, -.42, -.01), .06, BLK, r2=.064)], res=.014, tris=240))
+                v, f = lathe([(.062, 0), (.09, .07), (.094, .08)], 14, cap=False)
+                m.add(pn, hard(*xform((v, f), m=rot(rx=math.pi), t=ap + V(side * .02, -.38, -.01)), col=WHT, solid=.008, smooth_angle=None, painter=lambda p, n, c: dark(c, .15) if math.sin(math.atan2(p.z, p.x) * 20) > .5 else c))
+        elif slot == 'head':
+            # saturno: wide round brim and a round crown
+            v, f = lathe(dyp([(.32, 1.97), (.3, 1.985), (.18, 1.995), (.16, 2.0)]), 28, cap=False)
+            m.add('head', hard(v, f, BLK, solid=.014, smooth_angle=None, gloss=.25))
+            v, f = lathe(dyp([(.158, 1.99), (.16, 2.04), (.135, 2.1), (.07, 2.13), (0, 2.135)]), 22)
+            m.add('head', hard(v, f, BLK, smooth_angle=.8, gloss=.25, painter=lambda p, n, c: VIO if p.y < 2.04 + DY else c))
+            m.add('head', organic([ell((0, hy + .03, .03), (.155, .16, .165), BLK), ell((0, hy - .01, -.155), (.11, .13, .12), None, neg=True)], res=.013, tris=420, disp=[('CLOUDS', .04, .008)],
+                                  painter=lambda p, n, c: dark(c, .5) if (n.z > .2 and p.z < -.03) else c))
+            m.add('head', hard(*uvsphere(.022, (0, 2.15 + DY, 0), seg=8, rings=5), col=SIL, mat='metal', smooth_angle=None, gloss=.9))
+        elif slot == 'hands':
+            gauntlet(BLK, cuff_r=.065, cuff_col=WHT, gloss=.3)
+            for side, pn in arms:
+                if side > 0: continue
+                ap = V(m.piv[pn])
+                for i in range(14):   # rosary wound twice around the left wrist
+                    a = i / 14 * 2 * math.tau
+                    p = ap + V(side * .02 + math.cos(a) * .058, -.54 - i * .005, -.01 + math.sin(a) * .058)
+                    m.add(pn, hard(*uvsphere(.012, p, seg=6, rings=4), col=hexc('#2a1a14'), smooth_angle=None, gloss=.6))
+                v, f = merge(box(.012, .05, .008, (0, 0, 0)), box(.03, .012, .008, (0, .012, 0)))
+                m.add(pn, hard(*xform((v, f), t=ap + V(side * .02, -.65, -.075)), col=SIL, mat='metal', gloss=.9))
+        elif slot == 'feet':
+            boots(BLK, top=.36, gloss=.45)
+            for side, pn in legs_:
+                v, f = box(.05, .035, .015, (side * .12, .08, -.15)); m.add(pn, hard(v, f, SIL, mat='metal', bevel=.005, gloss=.95))
+    return m
+
 # ================================================================== driver
 def build_id(cid):
     t0 = time.time()
@@ -1304,12 +1903,15 @@ def build_id(cid):
     elif cid == 'shrine_statue':
         export(humanoid({"rig": "humanoid", "skin": "#8a8a86", "cloth": "#77777a", "stone": True}, {'skirt': dict(bottom=.25, flare=.34), 'bare_feet': True, 'hood': hexc('#77777a'), 'dark_eyes': True}, cid), cid)
     elif cid.startswith('wp_'):
-        export_simple(cid, 'wp', weapon_shells(cid[3:]))
+        export_simple(cid, 'wp', relic_weapon_shells(cid[3:]) if cid[3:] in RELIC_WP else weapon_shells(cid[3:]))
     elif cid.startswith('oh_'):
-        export_simple(cid, 'oh', offhand_shells(cid[3:]))
+        export_simple(cid, 'oh', relic_offhand_shells(cid[3:]) if cid[3:] in RELIC_OH else offhand_shells(cid[3:]))
     elif cid.startswith('eq_'):
-        _, slot, fam = cid.split('_')
-        export(eq_shells(slot, fam), cid, ao_dist=0.06, floor_ao=False, grime=0.1)
+        _, slot, fam = cid.split('_', 2)
+        if fam.startswith('s_'):   # v0.6 relic set look (real colours, attached untinted)
+            export(relic_shells(slot, fam), cid, ao_dist=0.06, floor_ao=False, grime=0.08)
+        else:
+            export(eq_shells(slot, fam), cid, ao_dist=0.06, floor_ao=False, grime=0.1)
     else:
         for i, cl in enumerate(CLS):
             key = cl.get('id', '')
@@ -1353,6 +1955,8 @@ GROUPS = {
     'weapons': ['wp_' + v for v in ['club', 'maul', 'gate', 'sling', 'sword', 'greatsword', 'staff', 'rod', 'cross', 'mace', 'crossbow', 'pistol', 'musket', 'scythe', 'sickle', 'bow', 'shovel', 'axe']] +
                ['oh_' + v for v in ['shield_round', 'shield_tower', 'lantern', 'torch', 'book', 'spyglass', 'rosary', 'scales']],
     'eq': ['eq_%s_%s' % (s, f) for s in ('chest', 'head', 'hands', 'feet') for f in ('cloth', 'hide', 'mail', 'plate')],
+    'relic_items': ['wp_' + v for v in RELIC_WP] + ['oh_' + v for v in RELIC_OH],
+    'relics': ['eq_%s_%s' % (s, f) for f in RELIC_SETS for s in ('chest', 'head', 'hands', 'feet')],
 }
 
 if __name__ == '__main__':
@@ -1360,7 +1964,7 @@ if __name__ == '__main__':
     ids = []
     for a in argv:
         if a == 'all':
-            for g in ('classes', 'weapons', 'biome1', 'creatures', 'bosses', 'npcs', 'eq'): ids += GROUPS[g]
+            for g in ('classes', 'weapons', 'biome1', 'creatures', 'bosses', 'npcs', 'eq', 'relics', 'relic_items'): ids += GROUPS[g]
         elif a in GROUPS: ids += GROUPS[a]
         else: ids.append(a)
     seen = set()

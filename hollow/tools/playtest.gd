@@ -61,6 +61,7 @@ func _ready() -> void:
 		elif a.begins_with("--tier="): g_tier = int(a.substr(7))
 		elif a.begins_with("--seed="): rng.seed = int(a.substr(7))
 		elif a.begins_with("--siege="): siege_nights = int(a.substr(8))
+		elif a.begins_with("--mastery="): mastery_preset = int(a.substr(10))   # v0.6: start every known skill at this rank
 		elif a.begins_with("--wall="): s_wall = int(a.substr(7))
 		elif a.begins_with("--siege_from="): s_from = int(a.substr(13))
 	if classes.is_empty(): classes = Data.class_order.duplicate()
@@ -766,6 +767,8 @@ func _next_room(p: Player) -> Vector3:
 	return best
 
 # ======================================================================= refuge management
+var mastery_preset := 0
+
 func _refuge_phase(cls: String, idx: int) -> void:
 	var p: Player = Game.player
 	if p == null: return
@@ -785,6 +788,25 @@ func _refuge_phase(cls: String, idx: int) -> void:
 	# 3) spend: building upgrades, a meal, forge augment on the weapon
 	var spent = _spend(p)
 	if spent != "": log_lines.append(spent)
+	if mastery_preset > 0:
+		for sid in c.known:
+			var me0 = Mastery.entry(c, sid)
+			if int(me0.rank) < mastery_preset:
+				me0.xp = float(Mastery.thresholds()[mini(mastery_preset, 5) - 1]); me0.rank = mini(mastery_preset, 5)
+		Mastery.invalidate()
+	# 3b) v0.6 masteries: take any open path (first option on even runs, second on odd), log ranks
+	var mlog: Array = []
+	for sid in c.known:
+		var pend = Mastery.pending(c, sid)
+		while pend > 0:
+			var opts = Mastery.options(sid, pend)
+			var o = opts[(idx + pend) % opts.size()]
+			Mastery.choose(c, sid, pend, o.id)
+			mlog.append("%s r%d -> %s" % [sid, pend, o.id])
+			pend = Mastery.pending(c, sid)
+		var me = Mastery.entry(c, sid)
+		if float(me.xp) > 0.0: mlog.append("%s M%d (%d xp)" % [sid, int(me.rank), int(me.xp)])
+	if not mlog.is_empty(): log_lines.append("mastery: " + ", ".join(mlog))
 	# 4) salvage junk to keep bag space
 	var junk = 0
 	for it in Game.bag().duplicate():

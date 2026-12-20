@@ -57,6 +57,22 @@ var dmg_dealt_total := 0.0
 var attuned_dread := 0.0
 var _unlit := 0.0
 var regen_acc := 0.0
+# v0.6 masteries & relics
+var mcount := {}            # per-skill counters for "every Nth" transforms
+var lantern_n := 0
+var gate_n := 0
+var spell_n := 0
+var heaven_n := 0
+var fourth_cast_on := false
+var frenzy := 0
+var seals := 0
+var seal_t := 0.0
+var harp_t := 0.0
+var shield_t := 0.0
+var pulse_t := 0.0
+var _orbit_until := {}
+var charges := [1, 1, 1, 1, 1]       # charge-skills: uses left (transforms with "charges")
+var charge_max := [1, 1, 1, 1, 1]
 
 func _ready() -> void:
 	team = "player"
@@ -73,7 +89,8 @@ func _ready() -> void:
 	var ch: Dictionary = Game.ch()
 	class_id = ch["class"]
 	level = ch.level
-	rig = Models.player_rig(class_id, ch.equip)
+	Mastery.ensure(ch)
+	rig = Models.player_rig(class_id, ch.equip, ch.get("looks", {}))
 	add_child(rig)
 	# camera
 	cam_pivot = Node3D.new()
@@ -229,8 +246,9 @@ func recalc() -> void:
 	flask_max = 3 + maxi(it - 1, 0)
 	spirit_max = 2 + (1 if it >= 3 else 0)
 	flask_charges = mini(flask_charges, flask_max)
+	_refresh_charges()
 	if rig and is_instance_valid(rig):
-		Models.dress(rig, class_id, ch.equip)
+		Models.dress(rig, class_id, ch.equip, ch.get("looks", {}))
 	if lantern: lantern.omni_range = light_radius * lantern_dim
 
 func refill_flasks() -> void:
@@ -408,7 +426,11 @@ func _tick_timers(dt: float) -> void:
 	flask_cd = maxf(0.0, flask_cd - dt)
 	last_breath_cd = maxf(0.0, last_breath_cd - dt)
 	for i in 5:
+		var was: float = cd[i]
 		cd[i] = maxf(0.0, cd[i] - dt * (1.0 + stats.i("cdr") / 100.0))
+		if charge_max[i] > 1 and was > 0.0 and cd[i] <= 0.0 and charges[i] < charge_max[i]:
+			charges[i] += 1
+			if charges[i] < charge_max[i]: cd[i] = _slot_cd(i)
 	var expired = false
 	for b in buffs:
 		b.t -= dt
@@ -545,8 +567,15 @@ func _handle_casting(dt: float) -> void:
 			cast_fired = true
 			var sid: String = Game.ch().slots[cast_slot]
 			var def: Dictionary = Data.skills[sid]
+			fourth_cast_on = _free4_pending
+			if fourth_cast_on: Mastery.mark("fourth_cast"); Fx.ring(global_position, 2.4, Color(1, 0.85, 0.5), 0.4)
 			Skills.execute(self, sid, cast_slot)
+			fourth_cast_on = false
+			_free4_pending = false
 			skill_cast.emit(cast_slot)
+			if stats.flag("heaven_fire") and "spell" in def.get("tags", []):
+				heaven_n += 1
+				if heaven_n % 3 == 0: _heaven_fire()
 			# jericho: every 7th skill free shockwave
 			if stats.flag("jericho"):
 				jericho_count += 1
@@ -573,10 +602,16 @@ func try_cast(slot: int) -> bool:
 	if cast_slot >= 0 or dodge_t > 0.0 or not can_act() or not alive: return false
 	var sid: String = Game.ch().slots[slot]
 	if sid == "" or not Data.skills.has(sid): return false
-	if cd[slot] > 0.0: return false
-	var def: Dictionary = Data.skills[sid]
+	if charge_max[slot] > 1:
+		if charges[slot] <= 0: return false
+	elif cd[slot] > 0.0: return false
+	var def: Dictionary = Mastery.eff(sid)
 	var sup = Skills.supports_of(self, sid)
 	var cost = Skills.cost_of(self, sid, sup)
+	# Staff of Horeb: every 4th spell is free and 50% stronger
+	var free4 := false
+	if stats.flag("fourth_cast") and "spell" in def.get("tags", []) and (cost > 0.0 or def.get("cd", 0) > 0):
+		if (spell_n + 1) % 4 == 0: free4 = true; cost = 0.0
 	var life_cost: bool = stats.flag("blood_magic") or stats.flag("blood_for_spirit") or "blood" in sup.flags
 	var lc: float = def.get("life_cost", 0.0) * max_hp
 	if cost > 0.0:
@@ -589,13 +624,21 @@ func try_cast(slot: int) -> bool:
 		if life_cost: hp -= cost
 		else: spirit -= cost
 	if lc > 0.0: hp -= lc
+	if stats.flag("fourth_cast") and "spell" in def.get("tags", []) and (def.get("cost", 0) > 0 or def.get("cd", 0) > 0):
+		spell_n += 1
+	_free4_pending = free4
 	cast_total = Skills.cast_time(self, sid, sup)
 	cast_t = cast_total
 	cast_slot = slot
 	cast_fired = false
 	_fire_frac = 0.42 if "melee" in def.get("tags", []) else 0.5
 	var cdv: float = def.get("cd", 0.0)
-	cd[slot] = cdv * (1.0 + sup.cast_inc / 200.0) if cdv > 0.0 else 0.0
+	if charge_max[slot] > 1:
+		charges[slot] -= 1
+		if cd[slot] <= 0.0: cd[slot] = cdv * (1.0 + sup.cast_inc / 200.0)
+		Mastery.mark("charges")
+	else:
+		cd[slot] = cdv * (1.0 + sup.cast_inc / 200.0) if cdv > 0.0 else 0.0
 	face(aim_dir, 1.0, 100.0)
 	return true
 
@@ -641,6 +684,7 @@ func use_spirit_flask() -> bool:
 # ------------------------------------------------------------------ passive effects / events
 func _tick_fx(dt: float) -> void:
 	fx_t += dt
+	_tick_relics(dt)
 	if stats.flag("hallowed_trail") or stats.flag("holy_ground"):
 		trail_t += dt
 		if trail_t >= 0.8 and velocity.length() > 1.0 or (stats.flag("holy_ground") and trail_t >= 1.0):
@@ -697,6 +741,17 @@ func on_dealt(target: Actor, hit: Dictionary, dealt: float, tmpl: Dictionary) ->
 
 func on_kill(e: Actor) -> void:
 	kill_count_total += 1
+	if e.has_meta("mark_burst"):
+		var mb: Array = e.get_meta("mark_burst")
+		e.remove_meta("mark_burst")
+		var tm0 = {"dmg": {"phys": 1.0}, "status": {}, "tags": ["attack", "aoe"], "skill": "lions_mark", "stun": 0.0, "cull": 0.0, "crit_bonus": 0.0, "src": self, "leech": 0.0, "mdef": {}, "mflags": []}
+		Skills._burst(self, tm0, e, [], float(mb[0]), float(mb[1]))
+		Mastery.mark("mark_burst")
+	if stats.flag("war_frenzy"):
+		frenzy = mini(frenzy + 1, 5)
+		buffs = buffs.filter(func(b): return b.id != "war_frenzy")
+		add_buff("war_frenzy", 6.0, [["aspd", "inc", 6.0 * frenzy], ["dmg", "more", 4.0 * frenzy]], [], Color(0.9, 0.25, 0.2))
+		Mastery.mark("war_frenzy")
 	Game.ch().kills += 1
 	var ol = stats.a("onkill.life")
 	var os = stats.a("onkill.spirit")
@@ -734,6 +789,90 @@ func on_kill(e: Actor) -> void:
 		Fx.shake(0.3)
 		for f in Skills.foes_in_radius(self, global_position, 6.0): Skills.deliver(self, tm2, f, 5.0)
 
+# ------------------------------------------------------------------ v0.6 relics & masteries
+var _free4_pending := false
+
+func _slot_cd(i: int) -> float:
+	var sid: String = Game.ch().slots[i]
+	if sid == "" or not Data.skills.has(sid): return 0.0
+	return float(Mastery.eff(sid).get("cd", 0.0))
+
+## Charge counts follow the slotted skills' transforms (called from recalc).
+func _refresh_charges() -> void:
+	var ch: Dictionary = Game.ch()
+	for i in 5:
+		var sid: String = ch.slots[i] if i < ch.slots.size() else ""
+		var mx := 1
+		if sid != "" and Data.skills.has(sid): mx = maxi(1, int(Mastery.eff(sid).get("charges", 1)))
+		if mx != charge_max[i]:
+			charges[i] = mx if cd[i] <= 0.0 else mx - 1
+			charge_max[i] = mx
+
+func add_shield(amount: float, dur: float) -> void:
+	shield = maxf(shield, amount)
+	shield_t = dur
+	Fx.ring(global_position, 1.8, Color(0.75, 0.85, 1.0), 0.4)
+	Fx.burst(global_position + Vector3(0, 1.2, 0), Color(0.75, 0.85, 1.0), 10, 3, 0.5)
+
+## Buff transforms that strike around you every second while the buff lasts.
+func set_buff_pulse(id: String, tmpl: Dictionary, r: float) -> void:
+	for b in buffs:
+		if b.id == id: b["pulse"] = {"tmpl": tmpl, "r": r}
+
+func orbit_ready(sid: String, dur: float) -> bool:
+	var now = Time.get_ticks_msec()
+	if now < int(_orbit_until.get(sid, 0)): return false
+	_orbit_until[sid] = now + int(dur * 1000.0)
+	return true
+
+func _heaven_fire() -> void:
+	var best: Actor = null
+	var bd = 16.0
+	for f in Skills.foes_in_radius(self, global_position, 16.0):
+		var d = global_position.distance_to(f.global_position)
+		if d < bd: bd = d; best = f
+	if best == null: return
+	var amt = 26.0 * Data.dmg_scale(level) * (1.0 + stats.tagged_inc("dmg", ["spell", "fire", "aoe"]) / 100.0) * stats.m("dmg") * stats.m("dmg.spell")
+	var tm = {"dmg": {"fire": amt}, "status": {"burn": [0.6, 4.0]}, "tags": ["spell", "fire", "aoe"], "skill": "", "stun": 0.0, "cull": 0.0, "crit_bonus": 0.0, "src": self, "leech": 0.0, "secondary": true}
+	var z = Zone.new()
+	z.mode = "delayed"; z.radius = 2.8; z.delay = 0.5; z.color = Color(1, 0.55, 0.2); z.team = "player"; z.src = self
+	z.vfx = "pillar"; z.sound = "fire"
+	z.deliver = func(t): Skills.deliver(self, tm, t, 3.0)
+	z.start(best.global_position)
+	Mastery.mark("heaven_fire")
+
+func _tick_relics(dt: float) -> void:
+	if shield_t > 0.0:
+		shield_t -= dt
+		if shield_t <= 0.0: shield = 0.0
+	if frenzy > 0 and not has_buff("war_frenzy"): frenzy = 0
+	if stats.flag("seal_ward"):
+		seal_t += dt
+		if seal_t >= 8.0:
+			seal_t = 0.0
+			if seals < 3:
+				seals += 1
+				Fx.ring(global_position, 1.2, Color(1, 0.85, 0.5), 0.3)
+	elif seals > 0: seals = 0
+	if stats.flag("harp_pulse"):
+		harp_t += dt
+		if harp_t >= 6.0:
+			harp_t = 0.0
+			heal(max_hp * 0.06)
+			Fx.ring(global_position, 6.0, Color(0.75, 0.95, 0.8), 0.6)
+			Sfx.play("holy", -8, 1.3)
+			for f in Skills.foes_in_radius(self, global_position, 6.0): f.apply_status("chill", 2.0, 0.0, self)
+			Mastery.mark("harp_pulse")
+	pulse_t += dt
+	if pulse_t >= 1.0:
+		pulse_t = 0.0
+		for b in buffs:
+			if b.has("pulse"):
+				var pu: Dictionary = b.pulse
+				Fx.ring(global_position, pu.r, Color(b.color, 0.8), 0.35)
+				for f in Skills.foes_in_radius(self, global_position, pu.r): Skills.deliver(self, pu.tmpl, f, 1.5)
+				Mastery.mark("pulse")
+
 func spawn_ally(cid: String, pos: Vector3, dur: float, tmpl: Dictionary) -> void:
 	if Game.world == null or not Game.world.has_method("spawn_creature"): return
 	var avg = 0.0
@@ -752,6 +891,15 @@ var ward_pct := 0.0
 var ward_until := 0
 func _modify_incoming(total: float, hit: Dictionary) -> float:
 	in_combat_t = 0.0
+	if stats.flag("stand_firm") and still_time >= 1.0:
+		total *= 0.65
+	if seals > 0 and not hit.get("is_dot", false) and total > 0.0:
+		seals -= 1
+		Fx.number(global_position + Vector3(0, 2.2, 0), "SEALED", Color(1, 0.9, 0.55), 0.012)
+		Fx.ring(global_position, 1.6, Color(1, 0.85, 0.5), 0.3)
+		Sfx.play("block", -4)
+		Mastery.mark("seal_ward")
+		return 0.0
 	if ward_pct > 0.0 and Time.get_ticks_msec() < ward_until: total *= 1.0 - ward_pct
 	if stats.flag("afflicted"):
 		var n = 0
@@ -765,6 +913,9 @@ func _modify_incoming(total: float, hit: Dictionary) -> float:
 		Sfx.play("block")
 		if stats.flag("block_nova") or stats.flag("block_counter") or has_buff("raise_shield"):
 			_counter(hit.get("src"))
+		if stats.flag("block_fury"):
+			add_buff("block_fury", 4.0, [["dmg.melee", "more", 25.0]], [], Color(0.75, 0.8, 0.95))
+			Mastery.mark("block_fury")
 		return 0.0
 	fury = minf(100.0, fury + 5.0)
 	if stats.flag("thorns_holy") or stats.a("thorns") > 0.0:

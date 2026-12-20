@@ -96,6 +96,7 @@ func new_character(class_id: String, cname: String, hardcore: bool) -> void:
 		"alloc": [Passives.start_of[class_id]], "equip": {}, "bag": [],
 		"known": cl.skills.duplicate(), "slots": [cl.skills[0], cl.skills[1], cl.skills[2], "", ""], "sup": {},
 		"flask": {"life": 3, "spirit": 0, "charges": 3, "spirit_charges": 0}, "secured": [], "kills": 0, "unspent_stats": 0,
+		"mastery": {}, "looks": {}, "mtomes": 0,
 	}
 	var w = Items.make_base(cl.weapon, 1, r)
 	ch.equip["weapon"] = w
@@ -125,6 +126,8 @@ func load_game() -> bool:
 	_normalise_ints()
 	if typeof(profile.get("story")) != TYPE_DICTIONARY: profile["story"] = {}   # chapters arrive on old saves via Story.ensure()
 	ensure_siege()
+	if typeof(profile.get("char")) == TYPE_DICTIONARY and not profile.char.is_empty():
+		Mastery.ensure(profile.char)   # v0.6: old characters get an empty mastery table
 	Passives.build()
 	if profile.char.has("alloc"):
 		var a = []

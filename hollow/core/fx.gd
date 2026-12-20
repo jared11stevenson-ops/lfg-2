@@ -391,3 +391,347 @@ static func light_flash(pos: Vector3, color: Color, energy: float = 3.0, range_:
 static func shake(amount: float) -> void:
 	if Game.player and Game.player.has_method("add_shake"):
 		Game.player.add_shake(amount)
+
+
+# ------------------------------------------------------------------ v0.6 mastery transforms (relicart)
+## Every effect below is one or two draws (an ArrayMesh built per call, one additive material) plus at most one
+## budgeted fx_light; particle counts scale with Props.quality (Low/Medium/High).
+
+static func _q() -> int:
+	return clampi(Props.quality, 0, 2)
+
+## Fresh additive unshaded material (per effect, so its alpha can fade without touching other effects).
+static func _glow_mat(color: Color, alpha: float = 1.0, energy: float = 1.6) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(color.r * energy, color.g * energy, color.b * energy, alpha)
+	m.disable_receive_shadows = true
+	return m
+
+static func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh; mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+## Ribbon quads (two crossed planes per segment) along a polyline; widths per point, colours per point.
+static func _ribbon(pts: PackedVector3Array, widths: PackedFloat32Array, cols: PackedColorArray, flat := false) -> ArrayMesh:
+	var v := PackedVector3Array(); var c := PackedColorArray(); var idx := PackedInt32Array()
+	var planes := [Vector3.UP] if flat else [Vector3.UP, Vector3.ZERO]
+	for pl in planes:
+		var base := v.size()
+		for i in pts.size():
+			var d: Vector3 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+			var side: Vector3
+			if pl == Vector3.UP: side = d.cross(Vector3.UP).normalized()
+			else: side = Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT
+			if side.length() < 0.01: side = Vector3.RIGHT
+			v.append(pts[i] + side * widths[i] * 0.5); v.append(pts[i] - side * widths[i] * 0.5)
+			c.append(cols[i]); c.append(cols[i])
+		for i in pts.size() - 1:
+			var a := base + i * 2
+			idx.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+## Vertical glow sheet standing on a polyline: bright at the foot, fading to nothing at `h` (scaled by local width).
+static func _curtain(pts: PackedVector3Array, widths: PackedFloat32Array, h: float) -> ArrayMesh:
+	var v := PackedVector3Array(); var c := PackedColorArray(); var idx := PackedInt32Array()
+	for i in pts.size():
+		var hh := h * clampf(widths[i] * 2.2, 0.2, 1.0)
+		v.append(pts[i]); v.append(pts[i] + Vector3(0, hh, 0))
+		c.append(Color(1, 1, 1, 0.9)); c.append(Color(1, 1, 1, 0))
+	for i in pts.size() - 1:
+		var a := i * 2
+		idx.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+static func _sparks(pos: Vector3, color: Color, count: int, up: float = 3.0, life: float = 0.7, size: float = 0.05, box := Vector3.ZERO) -> void:
+	var r = root()
+	if r == null or count <= 0: return
+	var p := CPUParticles3D.new(); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = false; p.one_shot = true; p.amount = count; p.lifetime = life; p.explosiveness = 0.85
+	p.direction = Vector3.UP; p.spread = 30.0
+	p.initial_velocity_min = up * 0.4; p.initial_velocity_max = up
+	p.gravity = Vector3(0, -2.0, 0); p.damping_min = 0.5; p.damping_max = 1.5
+	if box != Vector3.ZERO:
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = box
+	var sc := Curve.new(); sc.add_point(Vector2(0, 1)); sc.add_point(Vector2(1, 0))
+	p.scale_amount_curve = sc
+	var m := QuadMesh.new(); m.size = Vector2(size, size * 2.6)
+	var mat := _glow_mat(color, 1.0, 2.6)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.material = mat
+	p.mesh = m
+	r.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	var tw = p.create_tween()
+	tw.tween_interval(life + 0.3)
+	tw.tween_callback(p.queue_free)
+
+## Ground fissure from a to b: a jagged glowing crack tears open along the line (fast), glows, then cools over `dur`.
+## Readable from the chase camera: bright core, dark scorched rim, embers rising along it.
+static func fissure(a: Vector3, b: Vector3, color: Color, dur: float = 1.2) -> Node3D:
+	var r = root()
+	if r == null: return null
+	var L := Vector2(b.x - a.x, b.z - a.z).length()
+	if L < 0.05: return null
+	var n := int(clampf(L * 2.2, 5, 18))
+	var rng := RandomNumberGenerator.new(); rng.seed = int(a.x * 131.0 + a.z * 71.0 + L * 17.0)
+	var core := PackedVector3Array(); var w := PackedFloat32Array(); var cc := PackedColorArray()
+	var rim_w := PackedFloat32Array(); var rc := PackedColorArray()
+	for i in n + 1:
+		var t := float(i) / n
+		var jag := 0.0 if (i == 0 or i == n) else rng.randf_range(-0.22, 0.22)
+		core.append(Vector3(t * L, 0.035, jag))
+		var wid := 0.5 * sin(PI * clampf(t * 1.1 + 0.05, 0, 1)) + 0.08
+		w.append(wid); cc.append(Color(1, 1, 1, 1))
+		rim_w.append(wid * 3.2 + 0.25); rc.append(Color(0.25, 0.25, 0.25, 1))
+	var node := Node3D.new()
+	r.add_child(node)
+	node.global_position = a
+	node.rotation.y = atan2(-(b.z - a.z), b.x - a.x)
+	var rim_mat := StandardMaterial3D.new()   # scorched rim: dark, alpha-blended (not additive), reads on light ground
+	rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rim_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rim_mat.albedo_color = Color(0.04, 0.02, 0.01, 0.75)
+	rim_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var rim := _mi(_ribbon(core, rim_w, rc, true), rim_mat)
+	rim.position.y = -0.01
+	node.add_child(rim)
+	var mat := _glow_mat(color, 1.0, 2.4)
+	var crack := _mi(_ribbon(core, w, cc, true), mat)
+	node.add_child(crack)
+	var curtain_mat := _glow_mat(color, 0.7, 1.4)
+	node.add_child(_mi(_curtain(core, w, 0.55), curtain_mat))
+	node.scale = Vector3(0.05, 1, 1)
+	var l := fx_light(node, color, 2.5, maxf(3.0, L * 0.7))
+	if l: l.position = Vector3(L * 0.5, 0.5, 0)
+	_sparks((a + b) * 0.5 + Vector3(0, 0.1, 0), color, [5, 9, 16][_q()], 2.6, 0.8, 0.05, Vector3(L * 0.45, 0.05, 0.2))
+	var tw := node.create_tween()
+	tw.tween_property(node, "scale:x", 1.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(maxf(0.0, dur * 0.45))
+	tw.set_parallel(true)
+	tw.tween_property(mat, "albedo_color:a", 0.0, maxf(0.15, dur * 0.55))
+	tw.tween_property(rim_mat, "albedo_color:a", 0.0, maxf(0.15, dur * 0.55))
+	tw.tween_property(curtain_mat, "albedo_color:a", 0.0, maxf(0.12, dur * 0.35))
+	if l: tw.tween_property(l, "light_energy", 0.0, maxf(0.15, dur * 0.4))
+	tw.chain().tween_callback(node.queue_free)
+	return node
+
+## Stones (or motes) circling `node` at chest height. Returns the spinning holder; its children are the stones
+## (read their global_position for hits). dur <= 0 keeps it until the caller frees it.
+static func orbit(node: Node3D, count: int, radius: float, color: Color, dur: float = 4.0) -> Node3D:
+	if node == null or not is_instance_valid(node): return null
+	var holder := Node3D.new()
+	holder.name = "orbit"
+	node.add_child(holder)
+	holder.position = Vector3(0, 1.15, 0)
+	var stone_m := Models.mat(color.darkened(0.15), 0.6, 2.2)
+	var sm := SphereMesh.new(); sm.radius = 0.12; sm.height = 0.2; sm.radial_segments = 6; sm.rings = 3
+	var trail_mat := _glow_mat(color, 0.55, 1.4)
+	# one faint ring ribbon traces the path (cheap, makes the orbit readable when the stones are small on a phone)
+	var rp := PackedVector3Array(); var rw := PackedFloat32Array(); var rc := PackedColorArray()
+	for i in 33:
+		var a := float(i) / 32.0 * TAU
+		rp.append(Vector3(cos(a) * radius, 0, sin(a) * radius)); rw.append(0.04 + radius * 0.012); rc.append(Color(1, 1, 1, 0.5 + 0.5 * sin(a * float(maxi(count, 1)))))
+	holder.add_child(_mi(_ribbon(rp, rw, rc, true), trail_mat))
+	for i in maxi(count, 1):
+		var a := float(i) / maxi(count, 1) * TAU
+		var s := _mi(sm, stone_m)
+		s.position = Vector3(cos(a) * radius, 0.08 * sin(a * 2.0), sin(a) * radius)
+		s.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
+		holder.add_child(s)
+	holder.scale = Vector3.ONE * 0.2
+	var tw := holder.create_tween()
+	tw.tween_property(holder, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var spin := holder.create_tween().set_loops()
+	spin.tween_property(holder, "rotation:y", -TAU, 0.9).as_relative()
+	if dur > 0.0:
+		var end := holder.create_tween()
+		end.tween_interval(dur)
+		end.tween_property(holder, "scale", Vector3.ONE * 0.05, 0.18)
+		end.tween_callback(func():
+			spin.kill()
+			holder.queue_free())
+	return holder
+
+static var _echo_mat: StandardMaterial3D
+
+## A pale ghost of the caster in its current pose, appearing after `delay` s: it flares in, drifts a step forward
+## and fades (the "echo" that repeats a strike). Merged skinned rigs are snapshotted through their skeleton.
+static func echo(rig_or_node: Node3D, delay: float = 0.0, color: Color = Color(0.65, 0.85, 1.0)) -> void:
+	var r = root()
+	if r == null or rig_or_node == null or not is_instance_valid(rig_or_node): return
+	if delay > 0.0:
+		var tree = Engine.get_main_loop() as SceneTree
+		tree.create_timer(delay, false).timeout.connect(func(): echo(rig_or_node, 0.0, color))
+		return
+	var holder := Node3D.new()
+	r.add_child(holder)
+	var mat := _glow_mat(color, 0.62, 1.15)
+	mat.vertex_color_use_as_albedo = false
+	var done := {}
+	var n := 0
+	for mi in rig_or_node.find_children("*", "MeshInstance3D", true, false):
+		if not mi.visible or mi.mesh == null or not mi.is_visible_in_tree(): continue
+		if mi.get_parent() and mi.get_parent().name == "orbit": continue
+		var sk = mi.get_parent()
+		if mi.skin != null and sk is Skeleton3D:
+			if done.has(sk): continue
+			done[sk] = true
+			var dup: Node3D = sk.duplicate(0)
+			holder.add_child(dup)
+			dup.global_transform = sk.global_transform
+			for c in dup.find_children("*", "MeshInstance3D", true, false):
+				c.material_override = mat; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				c.lod_bias = 0.25
+		else:
+			var g := _mi(mi.mesh, mat)
+			holder.add_child(g)
+			g.global_transform = mi.global_transform
+		n += 1
+		if n > 28: break
+	var fwd: Vector3 = -rig_or_node.global_transform.basis.z.normalized()
+	var start := holder.global_position
+	var tw := holder.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(holder, "global_position", start + fwd * 0.6, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.5).set_delay(0.08)
+	tw.chain().tween_callback(holder.queue_free)
+	ring(rig_or_node.global_position, 1.4, color, 0.35)
+
+## Chain arc a -> b: a jagged bolt that re-forks twice in ~0.2 s, plus a spark pop at b.
+static func arc(a: Vector3, b: Vector3, color: Color = Color(0.6, 0.8, 1.0)) -> void:
+	var r = root()
+	if r == null: return
+	var node := Node3D.new()
+	r.add_child(node)
+	var mat := _glow_mat(color, 1.0, 2.6)
+	var mi := _mi(_arc_mesh(a, b), mat)
+	node.add_child(mi)
+	var l := fx_light(node, color, 2.0, 4.0)
+	if l: l.global_position = b + Vector3(0, 0.3, 0)
+	_sparks(b, color, [3, 5, 8][_q()], 2.5, 0.35, 0.04)
+	var tw := node.create_tween()
+	for k in 2:
+		tw.tween_interval(0.06)
+		tw.tween_callback(func():
+			if is_instance_valid(mi): mi.mesh = _arc_mesh(a, b))
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.12)
+	tw.tween_callback(node.queue_free)
+
+static func _arc_mesh(a: Vector3, b: Vector3) -> ArrayMesh:
+	var d := b - a
+	var n := clampi(int(d.length() * 2.0) + 3, 4, 12)
+	var side := d.cross(Vector3.UP).normalized()
+	if side.length() < 0.1: side = Vector3.RIGHT
+	var up := side.cross(d).normalized()
+	var pts := PackedVector3Array(); var w := PackedFloat32Array(); var c := PackedColorArray()
+	for i in n + 1:
+		var t := float(i) / n
+		var off := Vector3.ZERO if (i == 0 or i == n) else (side * randf_range(-0.35, 0.35) + up * randf_range(-0.3, 0.3)) * sin(PI * t)
+		pts.append(a + d * t + off); w.append(0.09 * (1.0 - 0.4 * t) + 0.03); c.append(Color(1, 1, 1, 1))
+	return _ribbon(pts, w, c)
+
+## A fan of `count` streaks from pos spread over spread_deg around dir (Five Stones, fanned shots): flicks out, fades.
+static func fan_trail(pos: Vector3, dir: Vector3, spread_deg: float, count: int, color: Color, length: float = 5.0) -> void:
+	var r = root()
+	if r == null: return
+	dir.y = 0
+	if dir.length() < 0.01: dir = Vector3.FORWARD
+	dir = dir.normalized()
+	var v := PackedVector3Array(); var cc := PackedColorArray(); var idx := PackedInt32Array()
+	count = maxi(count, 1)
+	for i in count:
+		var t := 0.5 if count == 1 else float(i) / (count - 1)
+		var ang := deg_to_rad(-spread_deg * 0.5 + spread_deg * t)
+		var d := dir.rotated(Vector3.UP, ang)
+		var side := d.cross(Vector3.UP).normalized()
+		var segs := 6
+		for k in segs + 1:
+			var s := float(k) / segs
+			var p := d * (0.3 + s * length) + Vector3(0, -0.15 * s * s, 0)
+			var wd := 0.16 * (1.0 - s) + 0.02
+			var a := Color(1, 1, 1, (1.0 - s) * (0.4 + 0.6 * sin(PI * minf(1.0, s * 3.0))))
+			for pl in [side, Vector3.UP]:
+				v.append(p + pl * wd); v.append(p - pl * wd)
+				cc.append(a); cc.append(a)
+		var base := i * (segs + 1) * 4
+		for k in segs:
+			var q0 := base + k * 4; var q1 := q0 + 4
+			idx.append_array([q0, q0 + 1, q1, q0 + 1, q1 + 1, q1])
+			idx.append_array([q0 + 2, q0 + 3, q1 + 2, q0 + 3, q1 + 3, q1 + 2])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = cc; arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat := _glow_mat(color, 1.0, 2.2)
+	var mi := _mi(am, mat)
+	r.add_child(mi)
+	mi.global_position = pos
+	mi.scale = Vector3.ONE * 0.15
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.28)
+	tw.tween_callback(mi.queue_free)
+
+## Mastery rank-up (and branch chosen): a short gilt column, a ground ring, sparks rising, a brief glow.
+static func rank_up(pos: Vector3, color: Color = Color(1.0, 0.8, 0.35)) -> void:
+	var r = root()
+	if r == null: return
+	var node := Node3D.new()
+	r.add_child(node)
+	node.global_position = pos
+	# column: an open cylinder whose alpha fades towards the top (vertex colour)
+	var v := PackedVector3Array(); var cc := PackedColorArray(); var idx := PackedInt32Array()
+	var seg := 18
+	for k in seg + 1:
+		var a := float(k) / seg * TAU
+		for j in 2:
+			v.append(Vector3(cos(a) * 0.8, j * 3.0, sin(a) * 0.8)); cc.append(Color(1, 1, 1, 0.9 - 0.9 * j))
+	for k in seg:
+		var q := k * 2
+		idx.append_array([q, q + 2, q + 1, q + 1, q + 2, q + 3])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_COLOR] = cc; arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat := _glow_mat(color, 0.32, 1.3)
+	var col := _mi(am, mat)
+	node.add_child(col)
+	col.scale = Vector3(0.4, 0.2, 0.4)
+	var tw := col.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(col, "scale", Vector3(1.0, 1.0, 1.0), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(col, "scale:x", 0.25, 0.5).set_delay(0.35)
+	tw.tween_property(col, "scale:z", 0.25, 0.5).set_delay(0.35)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.55).set_delay(0.3)
+	# halo of motes circling up the column
+	var halo := Node3D.new(); node.add_child(halo)
+	var hm := _glow_mat(color, 1.0, 3.0); hm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var qm := QuadMesh.new(); qm.size = Vector2(0.09, 0.09)
+	var nh: int = [3, 5, 7][_q()]
+	for i in nh:
+		var a := float(i) / nh * TAU
+		var m := _mi(qm, hm); m.position = Vector3(cos(a) * 0.65, 0.3, sin(a) * 0.65); halo.add_child(m)
+	var th := halo.create_tween(); th.set_parallel(true)
+	th.tween_property(halo, "position:y", 2.6, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	th.tween_property(halo, "rotation:y", TAU * 0.8, 0.85)
+	th.tween_property(halo, "scale", Vector3(0.4, 1, 0.4), 0.85)
+	th.tween_property(hm, "albedo_color:a", 0.0, 0.35).set_delay(0.5)
+	ring(pos, 1.7, color, 0.5)
+	_sparks(pos + Vector3(0, 0.2, 0), color, [6, 12, 20][_q()], 4.5, 0.9, 0.035, Vector3(0.45, 0.1, 0.45))
+	light_flash(pos + Vector3(0, 1.4, 0), color, 3.0, 6.0, 0.6)
+	var end := node.create_tween()
+	end.tween_interval(1.0)
+	end.tween_callback(node.queue_free)

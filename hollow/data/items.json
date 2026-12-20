@@ -1,1 +1,3740 @@
-{"rarity":{"normal":{"color":"#d0d0d0","affixes":[0,0]},"magic":{"color":"#7a9cff","affixes":[1,2]},"rare":{"color":"#f2d04a","affixes":[4,6]},"unique":{"color":"#e8702a","affixes":[0,0]},"set":{"color":"#3ddc84","affixes":[0,0]}},"bases":{"jawbone":{"name":"Jawbone Club","slot":"weapon","wtype":"club","dmg":[8,14],"aps":1.05,"range":2.8,"hands":1,"vis":"club","tags":["melee","heavy"],"implicit":[["dmg.melee","inc",8]]},"stone_maul":{"name":"Stone Maul","slot":"weapon","wtype":"maul","dmg":[14,22],"aps":0.8,"range":3.0,"hands":2,"vis":"maul","tags":["melee","heavy","twohand"],"implicit":[["stun","add",10]]},"gate_of_gaza":{"name":"Gate of Gaza","slot":"weapon","wtype":"maul","dmg":[20,32],"aps":0.65,"range":3.2,"hands":2,"vis":"gate","tags":["melee","heavy","twohand"],"implicit":[["dmg.slam","inc",25]],"minlvl":18},"hide_sling":{"name":"Hide Sling","slot":"weapon","wtype":"sling","dmg":[8,13],"aps":1.35,"range":28,"hands":1,"vis":"sling","tags":["ranged","projectile"],"implicit":[["crit.chance","add",2]]},"war_sling":{"name":"Braided War Sling","slot":"weapon","wtype":"sling","dmg":[10,17],"aps":1.3,"range":30,"hands":1,"vis":"sling","tags":["ranged","projectile"],"implicit":[["dmg.proj","inc",12]],"minlvl":14},"goliath_sword":{"name":"Giant's Sword","slot":"weapon","wtype":"sword","dmg":[9,15],"aps":1.2,"range":2.7,"hands":1,"vis":"sword","tags":["melee","sword"],"implicit":[["crit.mult","add",12]],"minlvl":4},"arming_sword":{"name":"Arming Sword","slot":"weapon","wtype":"sword","dmg":[9,14],"aps":1.25,"range":2.6,"hands":1,"vis":"sword","tags":["melee","sword"],"implicit":[["block","add",3]]},"great_blade":{"name":"Host-Breaker Blade","slot":"weapon","wtype":"sword","dmg":[16,26],"aps":1.0,"range":3.0,"hands":2,"vis":"greatsword","tags":["melee","sword","twohand"],"implicit":[["dmg.melee","inc",15]],"minlvl":16},"ash_staff":{"name":"Ash Staff","slot":"weapon","wtype":"staff","dmg":[5,9],"aps":1.1,"range":2.8,"hands":2,"vis":"staff","tags":["melee","staff","spellfocus"],"implicit":[["dmg.spell","inc",15],["spirit","add",10]]},"mantle_rod":{"name":"Whirlwind Rod","slot":"weapon","wtype":"staff","dmg":[8,14],"aps":1.1,"range":2.8,"hands":2,"vis":"rod","tags":["melee","staff","spellfocus"],"implicit":[["dmg.spell","inc",25],["dmg.light","inc",15]],"minlvl":15},"iron_cross":{"name":"Iron Crucifix","slot":"weapon","wtype":"cross","dmg":[6,10],"aps":1.2,"range":2.5,"hands":1,"vis":"cross","tags":["melee","cross","spellfocus"],"implicit":[["dmg.holy","inc",15]]},"aspergillum":{"name":"Aspergillum","slot":"weapon","wtype":"mace","dmg":[9,15],"aps":1.1,"range":2.6,"hands":1,"vis":"mace","tags":["melee","mace"],"implicit":[["chance.bind","add",10]],"minlvl":8},"hand_crossbow":{"name":"Hand Crossbow","slot":"weapon","wtype":"crossbow","dmg":[9,15],"aps":1.4,"range":34,"hands":1,"vis":"crossbow","tags":["ranged","projectile","crossbow"],"implicit":[["crit.chance","add",3]]},"flintlock":{"name":"Flintlock Pistol","slot":"weapon","wtype":"pistol","dmg":[12,22],"aps":0.85,"range":30,"hands":1,"vis":"pistol","tags":["ranged","projectile","firearm"],"implicit":[["dmg.firearm","inc",10]],"minlvl":6},"musket":{"name":"Old Musket","slot":"weapon","wtype":"musket","dmg":[26,44],"aps":0.5,"range":40,"hands":2,"vis":"musket","tags":["ranged","projectile","firearm","twohand"],"implicit":[["pierce","add",1]],"minlvl":14},"reaper_scythe":{"name":"Reaper's Scythe","slot":"weapon","wtype":"scythe","dmg":[11,19],"aps":0.95,"range":3.3,"hands":2,"vis":"scythe","tags":["melee","scythe","twohand"],"implicit":[["leech","add",2]]},"sickle":{"name":"Rusted Sickle","slot":"weapon","wtype":"sickle","dmg":[6,11],"aps":1.35,"range":2.4,"hands":1,"vis":"sickle","tags":["melee","scythe"],"implicit":[["chance.bleed","add",12]]},"black_bow":{"name":"Bow of the Black Horse","slot":"weapon","wtype":"bow","dmg":[9,17],"aps":1.1,"range":36,"hands":2,"vis":"bow","tags":["ranged","projectile","bow","twohand"],"implicit":[["dmg.void","inc",15]],"minlvl":10},"round_shield":{"name":"Round Shield","slot":"offhand","wtype":"shield","armor":30,"vis":"shield_round","tags":["shield"],"implicit":[["block","add",12]]},"tower_shield":{"name":"Tower Shield","slot":"offhand","wtype":"shield","armor":70,"vis":"shield_tower","tags":["shield"],"implicit":[["block","add",20],["move","inc",-5]],"minlvl":12},"rosary":{"name":"Rosary of Iron Beads","slot":"offhand","wtype":"charm","armor":5,"vis":"rosary","tags":["charm"],"implicit":[["dmg.holy","inc",12],["spirit","add",12]]},"spyglass":{"name":"Brass Spyglass","slot":"offhand","wtype":"charm","armor":5,"vis":"spyglass","tags":["charm"],"implicit":[["crit.chance","add",3],["dmg.proj","inc",8]]},"torch_pitcher":{"name":"Torch and Pitcher","slot":"offhand","wtype":"charm","armor":8,"vis":"torch","tags":["charm"],"implicit":[["dmg.fire","inc",12],["light","add",4]]},"pale_scales":{"name":"Pale Scales","slot":"offhand","wtype":"charm","armor":5,"vis":"scales","tags":["charm"],"implicit":[["dmg.void","inc",14],["leech","add",1]]},"prayer_book":{"name":"Prayer Book","slot":"offhand","wtype":"charm","armor":5,"vis":"book","tags":["charm"],"implicit":[["spirit","add",18],["regen.spirit","add",1]]},"iron_amulet":{"name":"Votive Amulet","slot":"amulet","vis":"amulet","tags":["jewel"],"implicit":[["life","add",14]]},"bone_amulet":{"name":"Bone Talisman","slot":"amulet","vis":"amulet","tags":["jewel"],"implicit":[["spirit","add",14]]},"candle_ring":{"name":"Tallow Ring","slot":"ring","vis":"ring","tags":["jewel"],"implicit":[["res.fire","add",8]]},"salt_ring":{"name":"Salted Band","slot":"ring","vis":"ring","tags":["jewel"],"implicit":[["res.void","add",8]]},"silver_ring":{"name":"Silver Signet","slot":"ring","vis":"ring","tags":["jewel"],"implicit":[["res.holy","add",8]]}},"armor":{"families":{"cloth":{"name":"Rag","armor":4,"implicit":[["spirit","add",8]],"names":{"head":"Cowl","chest":"Vestments","hands":"Wrappings","feet":"Sandals"},"color":"#6a5a48"},"hide":{"name":"Hide","armor":10,"implicit":[["move","inc",3]],"names":{"head":"Hood","chest":"Jerkin","hands":"Gloves","feet":"Boots"},"color":"#6a4a2a"},"mail":{"name":"Mail","armor":18,"implicit":[["life","add",10]],"names":{"head":"Coif","chest":"Hauberk","hands":"Gauntlets","feet":"Greaves"},"color":"#7a808a"},"plate":{"name":"Plate","armor":28,"implicit":[["stun.res","add",10]],"names":{"head":"Greathelm","chest":"Cuirass","hands":"Gauntlets","feet":"Sabatons"},"color":"#9a9aa4"}},"slotmult":{"head":0.7,"chest":1.5,"hands":0.6,"feet":0.6},"prefixes":["Frayed","Worn","Sturdy","Fine","Gilded","Hallowed","Ancestral","Sepulchral"]},"affixes":[{"id":"a_life","t":"p","n":"Hale","slots":["armor","jewel","offhand"],"mods":[["life","add",12,70]],"w":100},{"id":"a_spirit","t":"p","n":"Devout","slots":["armor","jewel","offhand","weapon"],"mods":[["spirit","add",8,45]],"w":80},{"id":"a_armor","t":"p","n":"Armored","slots":["armor","offhand"],"mods":[["armor","add",8,90]],"w":90},{"id":"a_armor_inc","t":"p","n":"Bulwarked","slots":["armor","offhand"],"mods":[["armor","inc",8,40]],"w":70},{"id":"a_phys_flat","t":"p","n":"Jagged","slots":["weapon"],"mods":[["flat.phys","add",3,22]],"w":100},{"id":"a_fire_flat","t":"p","n":"Smoldering","slots":["weapon"],"mods":[["flat.fire","add",3,24]],"w":70},{"id":"a_light_flat","t":"p","n":"Charged","slots":["weapon"],"mods":[["flat.light","add",2,28]],"w":70},{"id":"a_holy_flat","t":"p","n":"Blessed","slots":["weapon"],"mods":[["flat.holy","add",3,22]],"w":70},{"id":"a_void_flat","t":"p","n":"Tainted","slots":["weapon"],"mods":[["flat.void","add",3,22]],"w":70},{"id":"a_phys_inc","t":"p","n":"Brutal","slots":["weapon"],"mods":[["dmg.phys","inc",12,70]],"w":90},{"id":"a_fire_inc","t":"p","n":"Burning","slots":["weapon","jewel","offhand"],"mods":[["dmg.fire","inc",10,50]],"w":60},{"id":"a_light_inc","t":"p","n":"Crackling","slots":["weapon","jewel","offhand"],"mods":[["dmg.light","inc",10,50]],"w":60},{"id":"a_holy_inc","t":"p","n":"Radiant","slots":["weapon","jewel","offhand"],"mods":[["dmg.holy","inc",10,50]],"w":60},{"id":"a_void_inc","t":"p","n":"Blighted","slots":["weapon","jewel","offhand"],"mods":[["dmg.void","inc",10,50]],"w":60},{"id":"a_melee_inc","t":"p","n":"Savage","slots":["weapon","hands"],"mods":[["dmg.melee","inc",10,55]],"w":80},{"id":"a_proj_inc","t":"p","n":"Keen","slots":["weapon","hands"],"mods":[["dmg.proj","inc",10,55]],"w":80},{"id":"a_spell_inc","t":"p","n":"Arcane","slots":["weapon","jewel","offhand"],"mods":[["dmg.spell","inc",10,55]],"w":80},{"id":"a_aoe_inc","t":"p","n":"Sweeping","slots":["weapon","jewel","hands"],"mods":[["dmg.aoe","inc",10,45]],"w":50},{"id":"a_dot_inc","t":"p","n":"Festering","slots":["weapon","jewel"],"mods":[["dmg.dot","inc",12,60]],"w":50},{"id":"a_more_melee","t":"p","n":"Peerless","slots":["weapon"],"mods":[["dmg.melee","more",4,14]],"w":14,"minlvl":24},{"id":"a_more_spell","t":"p","n":"Transcendent","slots":["weapon","offhand"],"mods":[["dmg.spell","more",4,14]],"w":14,"minlvl":24},{"id":"a_more_proj","t":"p","n":"Unerring","slots":["weapon"],"mods":[["dmg.proj","more",4,14]],"w":14,"minlvl":24},{"id":"a_gain_life","t":"s","n":"of the Leech","slots":["weapon","jewel","hands"],"mods":[["leech","add",0.6,3]],"w":50},{"id":"a_res_fire","t":"s","n":"of Ash","slots":["armor","jewel","offhand"],"mods":[["res.fire","add",8,40]],"w":90},{"id":"a_res_light","t":"s","n":"of Grounding","slots":["armor","jewel","offhand"],"mods":[["res.light","add",8,40]],"w":90},{"id":"a_res_holy","t":"s","n":"of Warding","slots":["armor","jewel","offhand"],"mods":[["res.holy","add",8,40]],"w":90},{"id":"a_res_void","t":"s","n":"of the Salt","slots":["armor","jewel","offhand"],"mods":[["res.void","add",8,40]],"w":90},{"id":"a_res_all","t":"s","n":"of the Covenant","slots":["armor","jewel"],"mods":[["res.fire","add",5,16],["res.light","add",5,16],["res.holy","add",5,16],["res.void","add",5,16]],"w":20,"minlvl":20},{"id":"a_aspd","t":"s","n":"of Haste","slots":["weapon","hands","jewel"],"mods":[["aspd","inc",4,22]],"w":70},{"id":"a_crit","t":"s","n":"of Precision","slots":["weapon","jewel","hands"],"mods":[["crit.chance","add",1.5,7]],"w":70},{"id":"a_critm","t":"s","n":"of Ruin","slots":["weapon","jewel","hands"],"mods":[["crit.mult","add",10,45]],"w":60},{"id":"a_move","t":"s","n":"of the Hare","slots":["feet"],"mods":[["move","inc",5,24]],"w":100},{"id":"a_regen","t":"s","n":"of Renewal","slots":["armor","jewel"],"mods":[["regen.life","add",0.8,5]],"w":70},{"id":"a_sregen","t":"s","n":"of Meditation","slots":["armor","jewel","offhand"],"mods":[["regen.spirit","add",0.8,4]],"w":60},{"id":"a_block","t":"s","n":"of the Wall","slots":["offhand","chest"],"mods":[["block","add",3,12]],"w":60},{"id":"a_might","t":"s","n":"of the Bull","slots":["armor","jewel","weapon"],"mods":[["might","add",4,30]],"w":80},{"id":"a_grace","t":"s","n":"of the Hawk","slots":["armor","jewel","weapon"],"mods":[["grace","add",4,30]],"w":80},{"id":"a_faith","t":"s","n":"of the Dove","slots":["armor","jewel","weapon"],"mods":[["faith","add",4,30]],"w":80},{"id":"a_bleed","t":"s","n":"of Wounding","slots":["weapon","hands"],"mods":[["chance.bleed","add",8,30]],"w":50},{"id":"a_burn","t":"s","n":"of Cinders","slots":["weapon","hands","jewel"],"mods":[["chance.burn","add",8,30]],"w":50},{"id":"a_shock","t":"s","n":"of Thunder","slots":["weapon","hands","jewel"],"mods":[["chance.shock","add",8,30]],"w":50},{"id":"a_poison","t":"s","n":"of Venom","slots":["weapon","hands","jewel"],"mods":[["chance.poison","add",8,30]],"w":50},{"id":"a_wither","t":"s","n":"of Withering","slots":["weapon","jewel"],"mods":[["chance.wither","add",8,30]],"w":40},{"id":"a_bind","t":"s","n":"of Binding","slots":["weapon","jewel","hands"],"mods":[["chance.bind","add",8,30]],"w":40},{"id":"a_area","t":"s","n":"of Reach","slots":["jewel","hands","weapon"],"mods":[["area","inc",5,22]],"w":50},{"id":"a_cdr","t":"s","n":"of Alacrity","slots":["jewel","head","offhand"],"mods":[["cdr","inc",4,18]],"w":50},{"id":"a_onkill_life","t":"s","n":"of the Harvest","slots":["armor","jewel"],"mods":[["onkill.life","add",2,14]],"w":50},{"id":"a_onkill_spirit","t":"s","n":"of Communion","slots":["armor","jewel"],"mods":[["onkill.spirit","add",1,8]],"w":50},{"id":"a_mf","t":"s","n":"of Fortune","slots":["jewel","feet","head"],"mods":[["mf","inc",6,30]],"w":40},{"id":"a_proj_add","t":"s","n":"of Multiplicity","slots":["weapon"],"mods":[["proj","add",1,1]],"w":8,"minlvl":28},{"id":"a_pierce","t":"s","n":"of Piercing","slots":["weapon","jewel"],"mods":[["pierce","add",1,2]],"w":14,"minlvl":16},{"id":"a_thorns","t":"s","n":"of Thorns","slots":["armor","offhand"],"mods":[["thorns","add",3,24]],"w":40},{"id":"a_stun_res","t":"s","n":"of Resolve","slots":["armor"],"mods":[["stun.res","add",8,35]],"w":40},{"id":"a_light","t":"s","n":"of the Lantern","slots":["head","jewel"],"mods":[["light","add",2,8]],"w":30}],"uniques":{"u_ember_oath":{"name":"Ember Oath","base":"ash_staff","lvl":10,"mods":[["dmg.fire","inc",40],["chance.burn","add",30],["spirit","add",30]],"fx":["ignite_explode"],"flavor":"Everything that burns tells the same story.","desc":"Enemies that die while burning explode for 25% of their max life as fire."},"u_samson_locks":{"name":"Seven Locks","base":"jawbone","lvl":12,"mods":[["dmg.melee","inc",60],["life","add",50],["regen.life","add",3]],"fx":["fury_locks"],"flavor":"Cut them and see how strong you are.","desc":"Gain 1 Fury per hit taken. Fury grants 1% more melee damage each, up to 40. Lose Fury over time."},"u_first_stone":{"name":"The Fifth Stone","base":"hide_sling","lvl":14,"mods":[["dmg.proj","inc",50],["crit.chance","add",5],["pierce","add",1]],"fx":["ricochet"],"flavor":"One was enough. It was always one.","desc":"Projectiles ricochet off walls and bounce to a new target once."},"u_gideon_fleece":{"name":"Fleece of Gideon","base":"round_shield","lvl":12,"mods":[["block","add",18],["res.fire","add",20],["life","add",40]],"fx":["block_nova"],"flavor":"Wet the fleece. Dry the ground.","desc":"Blocking releases a holy nova that stuns nearby foes."},"u_carmel_mantle":{"name":"Mantle of Carmel","base":"mantle_rod","lvl":22,"mods":[["dmg.fire","inc",35],["dmg.light","inc",35],["spirit","add",40]],"fx":["fire_to_light"],"flavor":"The God who answers by fire, let him be God.","desc":"Your fire skills also shock; your lightning skills also ignite."},"u_legion":{"name":"Name of Legion","base":"iron_cross","lvl":16,"mods":[["dmg.holy","inc",55],["chance.bind","add",25],["res.void","add",20]],"fx":["bound_legion"],"flavor":"For we are many.","desc":"Enemies slain by holy damage rise as allied spirits for 12 seconds."},"u_ezekiel_wheel":{"name":"Wheel Within a Wheel","base":"hand_crossbow","lvl":18,"mods":[["dmg.proj","inc",45],["aspd","inc",15],["crit.chance","add",4]],"fx":["double_shot"],"flavor":"Eyes about them round about.","desc":"Projectile skills fire a second bolt in a mirrored arc."},"u_pale_scythe":{"name":"Fourth Seal","base":"reaper_scythe","lvl":20,"mods":[["dmg.void","inc",60],["leech","add",3],["chance.wither","add",25]],"fx":["death_tithe"],"flavor":"And Hell followed with him.","desc":"Kills heal 4% max life and enemies below 20% life are executed."},"u_still_waters":{"name":"Still Waters","base":"flintlock","lvl":15,"mods":[["dmg.firearm","inc",70],["crit.chance","add",6]],"fx":["still_bonus"],"flavor":"He leadeth me beside them.","desc":"50% more damage while standing still."},"u_hartshorn":{"name":"Hartshorn Boots","base":"feet:hide","lvl":8,"mods":[["move","inc",22],["life","add",30]],"fx":["dodge_blast"],"flavor":"He maketh my feet like hinds' feet.","desc":"Dodge rolls leave a burst of fire where you began."},"u_widow_veil":{"name":"Widow's Veil","base":"head:cloth","lvl":10,"mods":[["spirit","add",60],["regen.spirit","add",3],["dmg.spell","inc",25]],"fx":["blood_for_spirit"],"flavor":"A woman's grief is a house.","desc":"Spirit is replaced by Life: skills cost life, but you have 25% more damage."},"u_peters_rooster":{"name":"Crow of the Third Hour","base":"amulet","lvl":6,"mods":[["life","add",40],["mf","inc",25],["crit.chance","add",3]],"fx":["last_stand"],"flavor":"Before the cock crow, thou shalt deny me thrice.","desc":"Below 35% life: 40% more damage and 8% life leech."},"u_jezebel":{"name":"Jezebel's Paint","base":"ring","lvl":10,"mods":[["dmg.void","inc",30],["chance.wither","add",20],["life","add",25]],"fx":["curse_spread"],"flavor":"She painted her face and tired her head.","desc":"Withered enemies spread wither to nearby foes each second."},"u_lamp_tabernacle":{"name":"Lamp of the Tabernacle","base":"torch_pitcher","lvl":8,"mods":[["light","add",8],["res.fire","add",25],["dmg.holy","inc",25]],"fx":["holy_ground"],"flavor":"To cause the lamp to burn always.","desc":"A ring of consecrated light surrounds you, burning the unholy and mending you."},"u_jawbone_ass":{"name":"Jawbone of an Ass","base":"jawbone","lvl":2,"mods":[["dmg.melee","inc",45],["stun","add",15]],"fx":["thousand_men"],"flavor":"With the jawbone of an ass have I slain a thousand men.","desc":"Every 10th kill triggers a shockwave of 150% weapon damage."},"u_wolfs_head":{"name":"Skull of the First Wolf","base":"head:hide","lvl":14,"mods":[["move","inc",12],["dmg.melee","inc",25],["life","add",40]],"fx":["pack_leader"],"flavor":"The wolf shall dwell with the lamb. Not here.","desc":"Kills have a 20% chance to summon a spirit wolf for 10 seconds."},"u_trump_jericho":{"name":"Trumpet of Jericho","base":"torch_pitcher","lvl":18,"mods":[["area","inc",30],["dmg.aoe","inc",40],["life","add",30]],"fx":["jericho"],"flavor":"The wall fell down flat.","desc":"Every 7th skill used is cast as a free, enlarged shockwave."},"u_bronze_serpent":{"name":"Nehushtan","base":"ash_staff","lvl":20,"mods":[["dmg.void","inc",35],["chance.poison","add",40],["regen.life","add",4]],"fx":["serpent_heal"],"flavor":"Look upon it, and live.","desc":"Poisoned enemies near you heal you for 2% of your max life per second."},"u_hunters_gloves":{"name":"Nimrod's Grips","base":"hands:hide","lvl":12,"mods":[["dmg.proj","inc",40],["aspd","inc",15],["grace","add",18]],"fx":["bloodlust"],"flavor":"A mighty hunter before the LORD.","desc":"Kills grant stacking attack speed (up to 10 stacks of +4%)."},"u_ark_plate":{"name":"Ark-Bearer's Cuirass","base":"chest:plate","lvl":24,"mods":[["life","add",90],["armor","inc",50],["res.holy","add",25],["thorns","add",30]],"fx":["thorns_holy"],"flavor":"Touch it not, lest ye die.","desc":"Hits taken reflect holy damage equal to 150% of your Thorns."},"u_pharaoh_heart":{"name":"Hardened Heart","base":"amulet","lvl":14,"mods":[["armor","inc",35],["stun.res","add",50],["life","add",60]],"fx":["iron_will"],"flavor":"And he hardened his heart.","desc":"Cannot be stunned or knocked back; 15% less damage taken."},"u_mirror_job":{"name":"Job's Potsherd","base":"ring","lvl":16,"mods":[["life","add",70],["regen.life","add",6],["res.fire","add",20]],"fx":["afflicted"],"flavor":"Though he slay me, yet will I trust.","desc":"Each affliction (burn, bleed, poison) on you grants 12% less damage taken."}},"sets":{"s_nazarite":{"name":"Vows of the Nazarite","pieces":["s_nz_head","s_nz_chest","s_nz_hands","s_nz_feet"],"bonus":{"2":{"desc":"+30 Might, +15% melee damage","mods":[["might","add",30],["dmg.melee","inc",15]]},"3":{"desc":"+60 life, regenerate 4 life/s","mods":[["life","add",60],["regen.life","add",4]]},"4":{"desc":"Fury builds twice as fast; 25% more melee damage while at full Fury","mods":[["dmg.melee","more",25]],"fx":["fury_double"]}}},"s_watch":{"name":"Vigil of the Watchman","pieces":["s_wt_head","s_wt_chest","s_wt_hands","s_wt_feet"],"bonus":{"2":{"desc":"+30 Grace, +15% projectile damage","mods":[["grace","add",30],["dmg.proj","inc",15]]},"3":{"desc":"+10% crit chance, +15% movement","mods":[["crit.chance","add",10],["move","inc",15]]},"4":{"desc":"Traps trigger twice and projectiles pierce 1 more foe","mods":[["pierce","add",1],["dmg.proj","more",20]],"fx":["double_trap"]}}},"s_horse":{"name":"Panoply of the Pale Horse","pieces":["s_hs_head","s_hs_chest","s_hs_hands","s_hs_feet"],"bonus":{"2":{"desc":"+30 Faith, +15% void damage","mods":[["faith","add",30],["dmg.void","inc",15]]},"3":{"desc":"+4% life leech, +20% chance to wither","mods":[["leech","add",4],["chance.wither","add",20]]},"4":{"desc":"Enemies dying while poisoned or withered spread death: 30% more damage","mods":[["dmg","more",30]],"fx":["plague_spread"]}}}},"set_pieces":{"s_nz_head":{"set":"s_nazarite","slot":"head","fam":"hide","name":"Unshorn Crown","lvl":16,"mods":[["life","add",40],["dmg.melee","inc",20]]},"s_nz_chest":{"set":"s_nazarite","slot":"chest","fam":"hide","name":"Lion-Skin Mantle","lvl":16,"mods":[["life","add",80],["res.fire","add",20]]},"s_nz_hands":{"set":"s_nazarite","slot":"hands","fam":"mail","name":"Gazan Fists","lvl":16,"mods":[["might","add",20],["stun","add",10]]},"s_nz_feet":{"set":"s_nazarite","slot":"feet","fam":"hide","name":"Temple Walkers","lvl":16,"mods":[["move","inc",12],["life","add",40]]},"s_wt_head":{"set":"s_watch","slot":"head","fam":"hide","name":"Wall-Walker's Cap","lvl":16,"mods":[["crit.chance","add",3],["light","add",4]]},"s_wt_chest":{"set":"s_watch","slot":"chest","fam":"hide","name":"Sentinel's Coat","lvl":16,"mods":[["life","add",60],["res.light","add",20]]},"s_wt_hands":{"set":"s_watch","slot":"hands","fam":"hide","name":"Steady Hands","lvl":16,"mods":[["dmg.proj","inc",20],["aspd","inc",8]]},"s_wt_feet":{"set":"s_watch","slot":"feet","fam":"hide","name":"Silent Treads","lvl":16,"mods":[["move","inc",12],["grace","add",15]]},"s_hs_head":{"set":"s_horse","slot":"head","fam":"cloth","name":"Hood of the Fourth Seal","lvl":16,"mods":[["spirit","add",50],["dmg.void","inc",20]]},"s_hs_chest":{"set":"s_horse","slot":"chest","fam":"cloth","name":"Funeral Shroud","lvl":16,"mods":[["life","add",60],["res.void","add",25]]},"s_hs_hands":{"set":"s_horse","slot":"hands","fam":"cloth","name":"Gravedigger's Wraps","lvl":16,"mods":[["chance.poison","add",20],["leech","add",1.5]]},"s_hs_feet":{"set":"s_horse","slot":"feet","fam":"cloth","name":"Pale Stirrups","lvl":16,"mods":[["move","inc",14],["spirit","add",20]]}},"materials":{"timber":{"name":"Pine Timber","color":"#8a6a3a"},"iron":{"name":"Cold Iron","color":"#8a909a"},"ichor":{"name":"Black Ichor","color":"#6a3a7a"},"salt":{"name":"Consecrated Salt","color":"#e8e8e8"},"cloth":{"name":"Grave Linen","color":"#c8b890"},"residue":{"name":"Anomalous Residue","color":"#60e0c0"}}}
+{
+ "rarity": {
+  "normal": {
+   "color": "#d0d0d0",
+   "affixes": [
+    0,
+    0
+   ]
+  },
+  "magic": {
+   "color": "#7a9cff",
+   "affixes": [
+    1,
+    2
+   ]
+  },
+  "rare": {
+   "color": "#f2d04a",
+   "affixes": [
+    4,
+    6
+   ]
+  },
+  "unique": {
+   "color": "#e8702a",
+   "affixes": [
+    0,
+    0
+   ]
+  },
+  "set": {
+   "color": "#3ddc84",
+   "affixes": [
+    0,
+    0
+   ]
+  }
+ },
+ "bases": {
+  "jawbone": {
+   "name": "Jawbone Club",
+   "slot": "weapon",
+   "wtype": "club",
+   "dmg": [
+    8,
+    14
+   ],
+   "aps": 1.05,
+   "range": 2.8,
+   "hands": 1,
+   "vis": "club",
+   "tags": [
+    "melee",
+    "heavy"
+   ],
+   "implicit": [
+    [
+     "dmg.melee",
+     "inc",
+     8
+    ]
+   ]
+  },
+  "stone_maul": {
+   "name": "Stone Maul",
+   "slot": "weapon",
+   "wtype": "maul",
+   "dmg": [
+    14,
+    22
+   ],
+   "aps": 0.8,
+   "range": 3.0,
+   "hands": 2,
+   "vis": "maul",
+   "tags": [
+    "melee",
+    "heavy",
+    "twohand"
+   ],
+   "implicit": [
+    [
+     "stun",
+     "add",
+     10
+    ]
+   ]
+  },
+  "gate_of_gaza": {
+   "name": "Gate of Gaza",
+   "slot": "weapon",
+   "wtype": "maul",
+   "dmg": [
+    20,
+    32
+   ],
+   "aps": 0.65,
+   "range": 3.2,
+   "hands": 2,
+   "vis": "gate",
+   "tags": [
+    "melee",
+    "heavy",
+    "twohand"
+   ],
+   "implicit": [
+    [
+     "dmg.slam",
+     "inc",
+     25
+    ]
+   ],
+   "minlvl": 18
+  },
+  "hide_sling": {
+   "name": "Hide Sling",
+   "slot": "weapon",
+   "wtype": "sling",
+   "dmg": [
+    8,
+    13
+   ],
+   "aps": 1.35,
+   "range": 28,
+   "hands": 1,
+   "vis": "sling",
+   "tags": [
+    "ranged",
+    "projectile"
+   ],
+   "implicit": [
+    [
+     "crit.chance",
+     "add",
+     2
+    ]
+   ]
+  },
+  "war_sling": {
+   "name": "Braided War Sling",
+   "slot": "weapon",
+   "wtype": "sling",
+   "dmg": [
+    10,
+    17
+   ],
+   "aps": 1.3,
+   "range": 30,
+   "hands": 1,
+   "vis": "sling",
+   "tags": [
+    "ranged",
+    "projectile"
+   ],
+   "implicit": [
+    [
+     "dmg.proj",
+     "inc",
+     12
+    ]
+   ],
+   "minlvl": 14
+  },
+  "goliath_sword": {
+   "name": "Giant's Sword",
+   "slot": "weapon",
+   "wtype": "sword",
+   "dmg": [
+    9,
+    15
+   ],
+   "aps": 1.2,
+   "range": 2.7,
+   "hands": 1,
+   "vis": "sword",
+   "tags": [
+    "melee",
+    "sword"
+   ],
+   "implicit": [
+    [
+     "crit.mult",
+     "add",
+     12
+    ]
+   ],
+   "minlvl": 4
+  },
+  "arming_sword": {
+   "name": "Arming Sword",
+   "slot": "weapon",
+   "wtype": "sword",
+   "dmg": [
+    9,
+    14
+   ],
+   "aps": 1.25,
+   "range": 2.6,
+   "hands": 1,
+   "vis": "sword",
+   "tags": [
+    "melee",
+    "sword"
+   ],
+   "implicit": [
+    [
+     "block",
+     "add",
+     3
+    ]
+   ]
+  },
+  "great_blade": {
+   "name": "Host-Breaker Blade",
+   "slot": "weapon",
+   "wtype": "sword",
+   "dmg": [
+    16,
+    26
+   ],
+   "aps": 1.0,
+   "range": 3.0,
+   "hands": 2,
+   "vis": "greatsword",
+   "tags": [
+    "melee",
+    "sword",
+    "twohand"
+   ],
+   "implicit": [
+    [
+     "dmg.melee",
+     "inc",
+     15
+    ]
+   ],
+   "minlvl": 16
+  },
+  "ash_staff": {
+   "name": "Ash Staff",
+   "slot": "weapon",
+   "wtype": "staff",
+   "dmg": [
+    5,
+    9
+   ],
+   "aps": 1.1,
+   "range": 2.8,
+   "hands": 2,
+   "vis": "staff",
+   "tags": [
+    "melee",
+    "staff",
+    "spellfocus"
+   ],
+   "implicit": [
+    [
+     "dmg.spell",
+     "inc",
+     15
+    ],
+    [
+     "spirit",
+     "add",
+     10
+    ]
+   ]
+  },
+  "mantle_rod": {
+   "name": "Whirlwind Rod",
+   "slot": "weapon",
+   "wtype": "staff",
+   "dmg": [
+    8,
+    14
+   ],
+   "aps": 1.1,
+   "range": 2.8,
+   "hands": 2,
+   "vis": "rod",
+   "tags": [
+    "melee",
+    "staff",
+    "spellfocus"
+   ],
+   "implicit": [
+    [
+     "dmg.spell",
+     "inc",
+     25
+    ],
+    [
+     "dmg.light",
+     "inc",
+     15
+    ]
+   ],
+   "minlvl": 15
+  },
+  "iron_cross": {
+   "name": "Iron Crucifix",
+   "slot": "weapon",
+   "wtype": "cross",
+   "dmg": [
+    6,
+    10
+   ],
+   "aps": 1.2,
+   "range": 2.5,
+   "hands": 1,
+   "vis": "cross",
+   "tags": [
+    "melee",
+    "cross",
+    "spellfocus"
+   ],
+   "implicit": [
+    [
+     "dmg.holy",
+     "inc",
+     15
+    ]
+   ]
+  },
+  "aspergillum": {
+   "name": "Aspergillum",
+   "slot": "weapon",
+   "wtype": "mace",
+   "dmg": [
+    9,
+    15
+   ],
+   "aps": 1.1,
+   "range": 2.6,
+   "hands": 1,
+   "vis": "mace",
+   "tags": [
+    "melee",
+    "mace"
+   ],
+   "implicit": [
+    [
+     "chance.bind",
+     "add",
+     10
+    ]
+   ],
+   "minlvl": 8
+  },
+  "hand_crossbow": {
+   "name": "Hand Crossbow",
+   "slot": "weapon",
+   "wtype": "crossbow",
+   "dmg": [
+    9,
+    15
+   ],
+   "aps": 1.4,
+   "range": 34,
+   "hands": 1,
+   "vis": "crossbow",
+   "tags": [
+    "ranged",
+    "projectile",
+    "crossbow"
+   ],
+   "implicit": [
+    [
+     "crit.chance",
+     "add",
+     3
+    ]
+   ]
+  },
+  "flintlock": {
+   "name": "Flintlock Pistol",
+   "slot": "weapon",
+   "wtype": "pistol",
+   "dmg": [
+    12,
+    22
+   ],
+   "aps": 0.85,
+   "range": 30,
+   "hands": 1,
+   "vis": "pistol",
+   "tags": [
+    "ranged",
+    "projectile",
+    "firearm"
+   ],
+   "implicit": [
+    [
+     "dmg.firearm",
+     "inc",
+     10
+    ]
+   ],
+   "minlvl": 6
+  },
+  "musket": {
+   "name": "Old Musket",
+   "slot": "weapon",
+   "wtype": "musket",
+   "dmg": [
+    26,
+    44
+   ],
+   "aps": 0.5,
+   "range": 40,
+   "hands": 2,
+   "vis": "musket",
+   "tags": [
+    "ranged",
+    "projectile",
+    "firearm",
+    "twohand"
+   ],
+   "implicit": [
+    [
+     "pierce",
+     "add",
+     1
+    ]
+   ],
+   "minlvl": 14
+  },
+  "reaper_scythe": {
+   "name": "Reaper's Scythe",
+   "slot": "weapon",
+   "wtype": "scythe",
+   "dmg": [
+    11,
+    19
+   ],
+   "aps": 0.95,
+   "range": 3.3,
+   "hands": 2,
+   "vis": "scythe",
+   "tags": [
+    "melee",
+    "scythe",
+    "twohand"
+   ],
+   "implicit": [
+    [
+     "leech",
+     "add",
+     2
+    ]
+   ]
+  },
+  "sickle": {
+   "name": "Rusted Sickle",
+   "slot": "weapon",
+   "wtype": "sickle",
+   "dmg": [
+    6,
+    11
+   ],
+   "aps": 1.35,
+   "range": 2.4,
+   "hands": 1,
+   "vis": "sickle",
+   "tags": [
+    "melee",
+    "scythe"
+   ],
+   "implicit": [
+    [
+     "chance.bleed",
+     "add",
+     12
+    ]
+   ]
+  },
+  "black_bow": {
+   "name": "Bow of the Black Horse",
+   "slot": "weapon",
+   "wtype": "bow",
+   "dmg": [
+    9,
+    17
+   ],
+   "aps": 1.1,
+   "range": 36,
+   "hands": 2,
+   "vis": "bow",
+   "tags": [
+    "ranged",
+    "projectile",
+    "bow",
+    "twohand"
+   ],
+   "implicit": [
+    [
+     "dmg.void",
+     "inc",
+     15
+    ]
+   ],
+   "minlvl": 10
+  },
+  "round_shield": {
+   "name": "Round Shield",
+   "slot": "offhand",
+   "wtype": "shield",
+   "armor": 30,
+   "vis": "shield_round",
+   "tags": [
+    "shield"
+   ],
+   "implicit": [
+    [
+     "block",
+     "add",
+     12
+    ]
+   ]
+  },
+  "tower_shield": {
+   "name": "Tower Shield",
+   "slot": "offhand",
+   "wtype": "shield",
+   "armor": 70,
+   "vis": "shield_tower",
+   "tags": [
+    "shield"
+   ],
+   "implicit": [
+    [
+     "block",
+     "add",
+     20
+    ],
+    [
+     "move",
+     "inc",
+     -5
+    ]
+   ],
+   "minlvl": 12
+  },
+  "rosary": {
+   "name": "Rosary of Iron Beads",
+   "slot": "offhand",
+   "wtype": "charm",
+   "armor": 5,
+   "vis": "rosary",
+   "tags": [
+    "charm"
+   ],
+   "implicit": [
+    [
+     "dmg.holy",
+     "inc",
+     12
+    ],
+    [
+     "spirit",
+     "add",
+     12
+    ]
+   ]
+  },
+  "spyglass": {
+   "name": "Brass Spyglass",
+   "slot": "offhand",
+   "wtype": "charm",
+   "armor": 5,
+   "vis": "spyglass",
+   "tags": [
+    "charm"
+   ],
+   "implicit": [
+    [
+     "crit.chance",
+     "add",
+     3
+    ],
+    [
+     "dmg.proj",
+     "inc",
+     8
+    ]
+   ]
+  },
+  "torch_pitcher": {
+   "name": "Torch and Pitcher",
+   "slot": "offhand",
+   "wtype": "charm",
+   "armor": 8,
+   "vis": "torch",
+   "tags": [
+    "charm"
+   ],
+   "implicit": [
+    [
+     "dmg.fire",
+     "inc",
+     12
+    ],
+    [
+     "light",
+     "add",
+     4
+    ]
+   ]
+  },
+  "pale_scales": {
+   "name": "Pale Scales",
+   "slot": "offhand",
+   "wtype": "charm",
+   "armor": 5,
+   "vis": "scales",
+   "tags": [
+    "charm"
+   ],
+   "implicit": [
+    [
+     "dmg.void",
+     "inc",
+     14
+    ],
+    [
+     "leech",
+     "add",
+     1
+    ]
+   ]
+  },
+  "prayer_book": {
+   "name": "Prayer Book",
+   "slot": "offhand",
+   "wtype": "charm",
+   "armor": 5,
+   "vis": "book",
+   "tags": [
+    "charm"
+   ],
+   "implicit": [
+    [
+     "spirit",
+     "add",
+     18
+    ],
+    [
+     "regen.spirit",
+     "add",
+     1
+    ]
+   ]
+  },
+  "iron_amulet": {
+   "name": "Votive Amulet",
+   "slot": "amulet",
+   "vis": "amulet",
+   "tags": [
+    "jewel"
+   ],
+   "implicit": [
+    [
+     "life",
+     "add",
+     14
+    ]
+   ]
+  },
+  "bone_amulet": {
+   "name": "Bone Talisman",
+   "slot": "amulet",
+   "vis": "amulet",
+   "tags": [
+    "jewel"
+   ],
+   "implicit": [
+    [
+     "spirit",
+     "add",
+     14
+    ]
+   ]
+  },
+  "candle_ring": {
+   "name": "Tallow Ring",
+   "slot": "ring",
+   "vis": "ring",
+   "tags": [
+    "jewel"
+   ],
+   "implicit": [
+    [
+     "res.fire",
+     "add",
+     8
+    ]
+   ]
+  },
+  "salt_ring": {
+   "name": "Salted Band",
+   "slot": "ring",
+   "vis": "ring",
+   "tags": [
+    "jewel"
+   ],
+   "implicit": [
+    [
+     "res.void",
+     "add",
+     8
+    ]
+   ]
+  },
+  "silver_ring": {
+   "name": "Silver Signet",
+   "slot": "ring",
+   "vis": "ring",
+   "tags": [
+    "jewel"
+   ],
+   "implicit": [
+    [
+     "res.holy",
+     "add",
+     8
+    ]
+   ]
+  }
+ },
+ "armor": {
+  "families": {
+   "cloth": {
+    "name": "Rag",
+    "armor": 4,
+    "implicit": [
+     [
+      "spirit",
+      "add",
+      8
+     ]
+    ],
+    "names": {
+     "head": "Cowl",
+     "chest": "Vestments",
+     "hands": "Wrappings",
+     "feet": "Sandals"
+    },
+    "color": "#6a5a48"
+   },
+   "hide": {
+    "name": "Hide",
+    "armor": 10,
+    "implicit": [
+     [
+      "move",
+      "inc",
+      3
+     ]
+    ],
+    "names": {
+     "head": "Hood",
+     "chest": "Jerkin",
+     "hands": "Gloves",
+     "feet": "Boots"
+    },
+    "color": "#6a4a2a"
+   },
+   "mail": {
+    "name": "Mail",
+    "armor": 18,
+    "implicit": [
+     [
+      "life",
+      "add",
+      10
+     ]
+    ],
+    "names": {
+     "head": "Coif",
+     "chest": "Hauberk",
+     "hands": "Gauntlets",
+     "feet": "Greaves"
+    },
+    "color": "#7a808a"
+   },
+   "plate": {
+    "name": "Plate",
+    "armor": 28,
+    "implicit": [
+     [
+      "stun.res",
+      "add",
+      10
+     ]
+    ],
+    "names": {
+     "head": "Greathelm",
+     "chest": "Cuirass",
+     "hands": "Gauntlets",
+     "feet": "Sabatons"
+    },
+    "color": "#9a9aa4"
+   }
+  },
+  "slotmult": {
+   "head": 0.7,
+   "chest": 1.5,
+   "hands": 0.6,
+   "feet": 0.6
+  },
+  "prefixes": [
+   "Frayed",
+   "Worn",
+   "Sturdy",
+   "Fine",
+   "Gilded",
+   "Hallowed",
+   "Ancestral",
+   "Sepulchral"
+  ]
+ },
+ "affixes": [
+  {
+   "id": "a_life",
+   "t": "p",
+   "n": "Hale",
+   "slots": [
+    "armor",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "life",
+     "add",
+     12,
+     70
+    ]
+   ],
+   "w": 100
+  },
+  {
+   "id": "a_spirit",
+   "t": "p",
+   "n": "Devout",
+   "slots": [
+    "armor",
+    "jewel",
+    "offhand",
+    "weapon"
+   ],
+   "mods": [
+    [
+     "spirit",
+     "add",
+     8,
+     45
+    ]
+   ],
+   "w": 80
+  },
+  {
+   "id": "a_armor",
+   "t": "p",
+   "n": "Armored",
+   "slots": [
+    "armor",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "armor",
+     "add",
+     8,
+     90
+    ]
+   ],
+   "w": 90
+  },
+  {
+   "id": "a_armor_inc",
+   "t": "p",
+   "n": "Bulwarked",
+   "slots": [
+    "armor",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "armor",
+     "inc",
+     8,
+     40
+    ]
+   ],
+   "w": 70
+  },
+  {
+   "id": "a_phys_flat",
+   "t": "p",
+   "n": "Jagged",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "flat.phys",
+     "add",
+     3,
+     22
+    ]
+   ],
+   "w": 100
+  },
+  {
+   "id": "a_fire_flat",
+   "t": "p",
+   "n": "Smoldering",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "flat.fire",
+     "add",
+     3,
+     24
+    ]
+   ],
+   "w": 70
+  },
+  {
+   "id": "a_light_flat",
+   "t": "p",
+   "n": "Charged",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "flat.light",
+     "add",
+     2,
+     28
+    ]
+   ],
+   "w": 70
+  },
+  {
+   "id": "a_holy_flat",
+   "t": "p",
+   "n": "Blessed",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "flat.holy",
+     "add",
+     3,
+     22
+    ]
+   ],
+   "w": 70
+  },
+  {
+   "id": "a_void_flat",
+   "t": "p",
+   "n": "Tainted",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "flat.void",
+     "add",
+     3,
+     22
+    ]
+   ],
+   "w": 70
+  },
+  {
+   "id": "a_phys_inc",
+   "t": "p",
+   "n": "Brutal",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "dmg.phys",
+     "inc",
+     12,
+     70
+    ]
+   ],
+   "w": 90
+  },
+  {
+   "id": "a_fire_inc",
+   "t": "p",
+   "n": "Burning",
+   "slots": [
+    "weapon",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "dmg.fire",
+     "inc",
+     10,
+     50
+    ]
+   ],
+   "w": 60
+  },
+  {
+   "id": "a_light_inc",
+   "t": "p",
+   "n": "Crackling",
+   "slots": [
+    "weapon",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "dmg.light",
+     "inc",
+     10,
+     50
+    ]
+   ],
+   "w": 60
+  },
+  {
+   "id": "a_holy_inc",
+   "t": "p",
+   "n": "Radiant",
+   "slots": [
+    "weapon",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "dmg.holy",
+     "inc",
+     10,
+     50
+    ]
+   ],
+   "w": 60
+  },
+  {
+   "id": "a_void_inc",
+   "t": "p",
+   "n": "Blighted",
+   "slots": [
+    "weapon",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "dmg.void",
+     "inc",
+     10,
+     50
+    ]
+   ],
+   "w": 60
+  },
+  {
+   "id": "a_melee_inc",
+   "t": "p",
+   "n": "Savage",
+   "slots": [
+    "weapon",
+    "hands"
+   ],
+   "mods": [
+    [
+     "dmg.melee",
+     "inc",
+     10,
+     55
+    ]
+   ],
+   "w": 80
+  },
+  {
+   "id": "a_proj_inc",
+   "t": "p",
+   "n": "Keen",
+   "slots": [
+    "weapon",
+    "hands"
+   ],
+   "mods": [
+    [
+     "dmg.proj",
+     "inc",
+     10,
+     55
+    ]
+   ],
+   "w": 80
+  },
+  {
+   "id": "a_spell_inc",
+   "t": "p",
+   "n": "Arcane",
+   "slots": [
+    "weapon",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "dmg.spell",
+     "inc",
+     10,
+     55
+    ]
+   ],
+   "w": 80
+  },
+  {
+   "id": "a_aoe_inc",
+   "t": "p",
+   "n": "Sweeping",
+   "slots": [
+    "weapon",
+    "jewel",
+    "hands"
+   ],
+   "mods": [
+    [
+     "dmg.aoe",
+     "inc",
+     10,
+     45
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_dot_inc",
+   "t": "p",
+   "n": "Festering",
+   "slots": [
+    "weapon",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "dmg.dot",
+     "inc",
+     12,
+     60
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_more_melee",
+   "t": "p",
+   "n": "Peerless",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "dmg.melee",
+     "more",
+     4,
+     14
+    ]
+   ],
+   "w": 14,
+   "minlvl": 24
+  },
+  {
+   "id": "a_more_spell",
+   "t": "p",
+   "n": "Transcendent",
+   "slots": [
+    "weapon",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "dmg.spell",
+     "more",
+     4,
+     14
+    ]
+   ],
+   "w": 14,
+   "minlvl": 24
+  },
+  {
+   "id": "a_more_proj",
+   "t": "p",
+   "n": "Unerring",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "dmg.proj",
+     "more",
+     4,
+     14
+    ]
+   ],
+   "w": 14,
+   "minlvl": 24
+  },
+  {
+   "id": "a_gain_life",
+   "t": "s",
+   "n": "of the Leech",
+   "slots": [
+    "weapon",
+    "jewel",
+    "hands"
+   ],
+   "mods": [
+    [
+     "leech",
+     "add",
+     0.6,
+     3
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_res_fire",
+   "t": "s",
+   "n": "of Ash",
+   "slots": [
+    "armor",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "res.fire",
+     "add",
+     8,
+     40
+    ]
+   ],
+   "w": 90
+  },
+  {
+   "id": "a_res_light",
+   "t": "s",
+   "n": "of Grounding",
+   "slots": [
+    "armor",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "res.light",
+     "add",
+     8,
+     40
+    ]
+   ],
+   "w": 90
+  },
+  {
+   "id": "a_res_holy",
+   "t": "s",
+   "n": "of Warding",
+   "slots": [
+    "armor",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "res.holy",
+     "add",
+     8,
+     40
+    ]
+   ],
+   "w": 90
+  },
+  {
+   "id": "a_res_void",
+   "t": "s",
+   "n": "of the Salt",
+   "slots": [
+    "armor",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "res.void",
+     "add",
+     8,
+     40
+    ]
+   ],
+   "w": 90
+  },
+  {
+   "id": "a_res_all",
+   "t": "s",
+   "n": "of the Covenant",
+   "slots": [
+    "armor",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "res.fire",
+     "add",
+     5,
+     16
+    ],
+    [
+     "res.light",
+     "add",
+     5,
+     16
+    ],
+    [
+     "res.holy",
+     "add",
+     5,
+     16
+    ],
+    [
+     "res.void",
+     "add",
+     5,
+     16
+    ]
+   ],
+   "w": 20,
+   "minlvl": 20
+  },
+  {
+   "id": "a_aspd",
+   "t": "s",
+   "n": "of Haste",
+   "slots": [
+    "weapon",
+    "hands",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "aspd",
+     "inc",
+     4,
+     22
+    ]
+   ],
+   "w": 70
+  },
+  {
+   "id": "a_crit",
+   "t": "s",
+   "n": "of Precision",
+   "slots": [
+    "weapon",
+    "jewel",
+    "hands"
+   ],
+   "mods": [
+    [
+     "crit.chance",
+     "add",
+     1.5,
+     7
+    ]
+   ],
+   "w": 70
+  },
+  {
+   "id": "a_critm",
+   "t": "s",
+   "n": "of Ruin",
+   "slots": [
+    "weapon",
+    "jewel",
+    "hands"
+   ],
+   "mods": [
+    [
+     "crit.mult",
+     "add",
+     10,
+     45
+    ]
+   ],
+   "w": 60
+  },
+  {
+   "id": "a_move",
+   "t": "s",
+   "n": "of the Hare",
+   "slots": [
+    "feet"
+   ],
+   "mods": [
+    [
+     "move",
+     "inc",
+     5,
+     24
+    ]
+   ],
+   "w": 100
+  },
+  {
+   "id": "a_regen",
+   "t": "s",
+   "n": "of Renewal",
+   "slots": [
+    "armor",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "regen.life",
+     "add",
+     0.8,
+     5
+    ]
+   ],
+   "w": 70
+  },
+  {
+   "id": "a_sregen",
+   "t": "s",
+   "n": "of Meditation",
+   "slots": [
+    "armor",
+    "jewel",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "regen.spirit",
+     "add",
+     0.8,
+     4
+    ]
+   ],
+   "w": 60
+  },
+  {
+   "id": "a_block",
+   "t": "s",
+   "n": "of the Wall",
+   "slots": [
+    "offhand",
+    "chest"
+   ],
+   "mods": [
+    [
+     "block",
+     "add",
+     3,
+     12
+    ]
+   ],
+   "w": 60
+  },
+  {
+   "id": "a_might",
+   "t": "s",
+   "n": "of the Bull",
+   "slots": [
+    "armor",
+    "jewel",
+    "weapon"
+   ],
+   "mods": [
+    [
+     "might",
+     "add",
+     4,
+     30
+    ]
+   ],
+   "w": 80
+  },
+  {
+   "id": "a_grace",
+   "t": "s",
+   "n": "of the Hawk",
+   "slots": [
+    "armor",
+    "jewel",
+    "weapon"
+   ],
+   "mods": [
+    [
+     "grace",
+     "add",
+     4,
+     30
+    ]
+   ],
+   "w": 80
+  },
+  {
+   "id": "a_faith",
+   "t": "s",
+   "n": "of the Dove",
+   "slots": [
+    "armor",
+    "jewel",
+    "weapon"
+   ],
+   "mods": [
+    [
+     "faith",
+     "add",
+     4,
+     30
+    ]
+   ],
+   "w": 80
+  },
+  {
+   "id": "a_bleed",
+   "t": "s",
+   "n": "of Wounding",
+   "slots": [
+    "weapon",
+    "hands"
+   ],
+   "mods": [
+    [
+     "chance.bleed",
+     "add",
+     8,
+     30
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_burn",
+   "t": "s",
+   "n": "of Cinders",
+   "slots": [
+    "weapon",
+    "hands",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "chance.burn",
+     "add",
+     8,
+     30
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_shock",
+   "t": "s",
+   "n": "of Thunder",
+   "slots": [
+    "weapon",
+    "hands",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "chance.shock",
+     "add",
+     8,
+     30
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_poison",
+   "t": "s",
+   "n": "of Venom",
+   "slots": [
+    "weapon",
+    "hands",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "chance.poison",
+     "add",
+     8,
+     30
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_wither",
+   "t": "s",
+   "n": "of Withering",
+   "slots": [
+    "weapon",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "chance.wither",
+     "add",
+     8,
+     30
+    ]
+   ],
+   "w": 40
+  },
+  {
+   "id": "a_bind",
+   "t": "s",
+   "n": "of Binding",
+   "slots": [
+    "weapon",
+    "jewel",
+    "hands"
+   ],
+   "mods": [
+    [
+     "chance.bind",
+     "add",
+     8,
+     30
+    ]
+   ],
+   "w": 40
+  },
+  {
+   "id": "a_area",
+   "t": "s",
+   "n": "of Reach",
+   "slots": [
+    "jewel",
+    "hands",
+    "weapon"
+   ],
+   "mods": [
+    [
+     "area",
+     "inc",
+     5,
+     22
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_cdr",
+   "t": "s",
+   "n": "of Alacrity",
+   "slots": [
+    "jewel",
+    "head",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "cdr",
+     "inc",
+     4,
+     18
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_onkill_life",
+   "t": "s",
+   "n": "of the Harvest",
+   "slots": [
+    "armor",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "onkill.life",
+     "add",
+     2,
+     14
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_onkill_spirit",
+   "t": "s",
+   "n": "of Communion",
+   "slots": [
+    "armor",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "onkill.spirit",
+     "add",
+     1,
+     8
+    ]
+   ],
+   "w": 50
+  },
+  {
+   "id": "a_mf",
+   "t": "s",
+   "n": "of Fortune",
+   "slots": [
+    "jewel",
+    "feet",
+    "head"
+   ],
+   "mods": [
+    [
+     "mf",
+     "inc",
+     6,
+     30
+    ]
+   ],
+   "w": 40
+  },
+  {
+   "id": "a_proj_add",
+   "t": "s",
+   "n": "of Multiplicity",
+   "slots": [
+    "weapon"
+   ],
+   "mods": [
+    [
+     "proj",
+     "add",
+     1,
+     1
+    ]
+   ],
+   "w": 8,
+   "minlvl": 28
+  },
+  {
+   "id": "a_pierce",
+   "t": "s",
+   "n": "of Piercing",
+   "slots": [
+    "weapon",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "pierce",
+     "add",
+     1,
+     2
+    ]
+   ],
+   "w": 14,
+   "minlvl": 16
+  },
+  {
+   "id": "a_thorns",
+   "t": "s",
+   "n": "of Thorns",
+   "slots": [
+    "armor",
+    "offhand"
+   ],
+   "mods": [
+    [
+     "thorns",
+     "add",
+     3,
+     24
+    ]
+   ],
+   "w": 40
+  },
+  {
+   "id": "a_stun_res",
+   "t": "s",
+   "n": "of Resolve",
+   "slots": [
+    "armor"
+   ],
+   "mods": [
+    [
+     "stun.res",
+     "add",
+     8,
+     35
+    ]
+   ],
+   "w": 40
+  },
+  {
+   "id": "a_light",
+   "t": "s",
+   "n": "of the Lantern",
+   "slots": [
+    "head",
+    "jewel"
+   ],
+   "mods": [
+    [
+     "light",
+     "add",
+     2,
+     8
+    ]
+   ],
+   "w": 30
+  }
+ ],
+ "uniques": {
+  "u_ember_oath": {
+   "name": "Ember Oath",
+   "base": "ash_staff",
+   "lvl": 10,
+   "mods": [
+    [
+     "dmg.fire",
+     "inc",
+     40
+    ],
+    [
+     "chance.burn",
+     "add",
+     30
+    ],
+    [
+     "spirit",
+     "add",
+     30
+    ]
+   ],
+   "fx": [
+    "ignite_explode"
+   ],
+   "flavor": "Everything that burns tells the same story.",
+   "desc": "Enemies that die while burning explode for 25% of their max life as fire."
+  },
+  "u_samson_locks": {
+   "name": "Seven Locks",
+   "base": "jawbone",
+   "lvl": 12,
+   "mods": [
+    [
+     "dmg.melee",
+     "inc",
+     60
+    ],
+    [
+     "life",
+     "add",
+     50
+    ],
+    [
+     "regen.life",
+     "add",
+     3
+    ]
+   ],
+   "fx": [
+    "fury_locks"
+   ],
+   "flavor": "Cut them and see how strong you are.",
+   "desc": "Gain 1 Fury per hit taken. Fury grants 1% more melee damage each, up to 40. Lose Fury over time."
+  },
+  "u_first_stone": {
+   "name": "The Fifth Stone",
+   "base": "hide_sling",
+   "lvl": 14,
+   "mods": [
+    [
+     "dmg.proj",
+     "inc",
+     50
+    ],
+    [
+     "crit.chance",
+     "add",
+     5
+    ],
+    [
+     "pierce",
+     "add",
+     1
+    ]
+   ],
+   "fx": [
+    "ricochet"
+   ],
+   "flavor": "One was enough. It was always one.",
+   "desc": "Projectiles ricochet off walls and bounce to a new target once."
+  },
+  "u_gideon_fleece": {
+   "name": "Fleece of Gideon",
+   "base": "round_shield",
+   "lvl": 12,
+   "mods": [
+    [
+     "block",
+     "add",
+     18
+    ],
+    [
+     "res.fire",
+     "add",
+     20
+    ],
+    [
+     "life",
+     "add",
+     40
+    ]
+   ],
+   "fx": [
+    "block_nova"
+   ],
+   "flavor": "Wet the fleece. Dry the ground.",
+   "desc": "Blocking releases a holy nova that stuns nearby foes."
+  },
+  "u_carmel_mantle": {
+   "name": "Mantle of Carmel",
+   "base": "mantle_rod",
+   "lvl": 22,
+   "mods": [
+    [
+     "dmg.fire",
+     "inc",
+     35
+    ],
+    [
+     "dmg.light",
+     "inc",
+     35
+    ],
+    [
+     "spirit",
+     "add",
+     40
+    ]
+   ],
+   "fx": [
+    "fire_to_light"
+   ],
+   "flavor": "The God who answers by fire, let him be God.",
+   "desc": "Your fire skills also shock; your lightning skills also ignite."
+  },
+  "u_legion": {
+   "name": "Name of Legion",
+   "base": "iron_cross",
+   "lvl": 16,
+   "mods": [
+    [
+     "dmg.holy",
+     "inc",
+     55
+    ],
+    [
+     "chance.bind",
+     "add",
+     25
+    ],
+    [
+     "res.void",
+     "add",
+     20
+    ]
+   ],
+   "fx": [
+    "bound_legion"
+   ],
+   "flavor": "For we are many.",
+   "desc": "Enemies slain by holy damage rise as allied spirits for 12 seconds."
+  },
+  "u_ezekiel_wheel": {
+   "name": "Wheel Within a Wheel",
+   "base": "hand_crossbow",
+   "lvl": 18,
+   "mods": [
+    [
+     "dmg.proj",
+     "inc",
+     45
+    ],
+    [
+     "aspd",
+     "inc",
+     15
+    ],
+    [
+     "crit.chance",
+     "add",
+     4
+    ]
+   ],
+   "fx": [
+    "double_shot"
+   ],
+   "flavor": "Eyes about them round about.",
+   "desc": "Projectile skills fire a second bolt in a mirrored arc."
+  },
+  "u_pale_scythe": {
+   "name": "Fourth Seal",
+   "base": "reaper_scythe",
+   "lvl": 20,
+   "mods": [
+    [
+     "dmg.void",
+     "inc",
+     60
+    ],
+    [
+     "leech",
+     "add",
+     3
+    ],
+    [
+     "chance.wither",
+     "add",
+     25
+    ]
+   ],
+   "fx": [
+    "death_tithe"
+   ],
+   "flavor": "And Hell followed with him.",
+   "desc": "Kills heal 4% max life and enemies below 20% life are executed."
+  },
+  "u_still_waters": {
+   "name": "Still Waters",
+   "base": "flintlock",
+   "lvl": 15,
+   "mods": [
+    [
+     "dmg.firearm",
+     "inc",
+     70
+    ],
+    [
+     "crit.chance",
+     "add",
+     6
+    ]
+   ],
+   "fx": [
+    "still_bonus"
+   ],
+   "flavor": "He leadeth me beside them.",
+   "desc": "50% more damage while standing still."
+  },
+  "u_hartshorn": {
+   "name": "Hartshorn Boots",
+   "base": "feet:hide",
+   "lvl": 8,
+   "mods": [
+    [
+     "move",
+     "inc",
+     22
+    ],
+    [
+     "life",
+     "add",
+     30
+    ]
+   ],
+   "fx": [
+    "dodge_blast"
+   ],
+   "flavor": "He maketh my feet like hinds' feet.",
+   "desc": "Dodge rolls leave a burst of fire where you began."
+  },
+  "u_widow_veil": {
+   "name": "Widow's Veil",
+   "base": "head:cloth",
+   "lvl": 10,
+   "mods": [
+    [
+     "spirit",
+     "add",
+     60
+    ],
+    [
+     "regen.spirit",
+     "add",
+     3
+    ],
+    [
+     "dmg.spell",
+     "inc",
+     25
+    ]
+   ],
+   "fx": [
+    "blood_for_spirit"
+   ],
+   "flavor": "A woman's grief is a house.",
+   "desc": "Spirit is replaced by Life: skills cost life, but you have 25% more damage."
+  },
+  "u_peters_rooster": {
+   "name": "Crow of the Third Hour",
+   "base": "amulet",
+   "lvl": 6,
+   "mods": [
+    [
+     "life",
+     "add",
+     40
+    ],
+    [
+     "mf",
+     "inc",
+     25
+    ],
+    [
+     "crit.chance",
+     "add",
+     3
+    ]
+   ],
+   "fx": [
+    "last_stand"
+   ],
+   "flavor": "Before the cock crow, thou shalt deny me thrice.",
+   "desc": "Below 35% life: 40% more damage and 8% life leech."
+  },
+  "u_jezebel": {
+   "name": "Jezebel's Paint",
+   "base": "ring",
+   "lvl": 10,
+   "mods": [
+    [
+     "dmg.void",
+     "inc",
+     30
+    ],
+    [
+     "chance.wither",
+     "add",
+     20
+    ],
+    [
+     "life",
+     "add",
+     25
+    ]
+   ],
+   "fx": [
+    "curse_spread"
+   ],
+   "flavor": "She painted her face and tired her head.",
+   "desc": "Withered enemies spread wither to nearby foes each second."
+  },
+  "u_lamp_tabernacle": {
+   "name": "Lamp of the Tabernacle",
+   "base": "torch_pitcher",
+   "lvl": 8,
+   "mods": [
+    [
+     "light",
+     "add",
+     8
+    ],
+    [
+     "res.fire",
+     "add",
+     25
+    ],
+    [
+     "dmg.holy",
+     "inc",
+     25
+    ]
+   ],
+   "fx": [
+    "holy_ground"
+   ],
+   "flavor": "To cause the lamp to burn always.",
+   "desc": "A ring of consecrated light surrounds you, burning the unholy and mending you."
+  },
+  "u_jawbone_ass": {
+   "name": "Jawbone of an Ass",
+   "base": "jawbone",
+   "lvl": 2,
+   "mods": [
+    [
+     "dmg.melee",
+     "inc",
+     45
+    ],
+    [
+     "stun",
+     "add",
+     15
+    ]
+   ],
+   "fx": [
+    "thousand_men"
+   ],
+   "flavor": "With the jawbone of an ass have I slain a thousand men.",
+   "desc": "Every 10th kill triggers a shockwave of 150% weapon damage."
+  },
+  "u_wolfs_head": {
+   "name": "Skull of the First Wolf",
+   "base": "head:hide",
+   "lvl": 14,
+   "mods": [
+    [
+     "move",
+     "inc",
+     12
+    ],
+    [
+     "dmg.melee",
+     "inc",
+     25
+    ],
+    [
+     "life",
+     "add",
+     40
+    ]
+   ],
+   "fx": [
+    "pack_leader"
+   ],
+   "flavor": "The wolf shall dwell with the lamb. Not here.",
+   "desc": "Kills have a 20% chance to summon a spirit wolf for 10 seconds."
+  },
+  "u_trump_jericho": {
+   "name": "Trumpet of Jericho",
+   "base": "torch_pitcher",
+   "lvl": 18,
+   "mods": [
+    [
+     "area",
+     "inc",
+     30
+    ],
+    [
+     "dmg.aoe",
+     "inc",
+     40
+    ],
+    [
+     "life",
+     "add",
+     30
+    ]
+   ],
+   "fx": [
+    "jericho"
+   ],
+   "flavor": "The wall fell down flat.",
+   "desc": "Every 7th skill used is cast as a free, enlarged shockwave."
+  },
+  "u_bronze_serpent": {
+   "name": "Nehushtan",
+   "base": "ash_staff",
+   "lvl": 20,
+   "mods": [
+    [
+     "dmg.void",
+     "inc",
+     35
+    ],
+    [
+     "chance.poison",
+     "add",
+     40
+    ],
+    [
+     "regen.life",
+     "add",
+     4
+    ]
+   ],
+   "fx": [
+    "serpent_heal"
+   ],
+   "flavor": "Look upon it, and live.",
+   "desc": "Poisoned enemies near you heal you for 2% of your max life per second."
+  },
+  "u_hunters_gloves": {
+   "name": "Nimrod's Grips",
+   "base": "hands:hide",
+   "lvl": 12,
+   "mods": [
+    [
+     "dmg.proj",
+     "inc",
+     40
+    ],
+    [
+     "aspd",
+     "inc",
+     15
+    ],
+    [
+     "grace",
+     "add",
+     18
+    ]
+   ],
+   "fx": [
+    "bloodlust"
+   ],
+   "flavor": "A mighty hunter before the LORD.",
+   "desc": "Kills grant stacking attack speed (up to 10 stacks of +4%)."
+  },
+  "u_ark_plate": {
+   "name": "Ark-Bearer's Cuirass",
+   "base": "chest:plate",
+   "lvl": 24,
+   "mods": [
+    [
+     "life",
+     "add",
+     90
+    ],
+    [
+     "armor",
+     "inc",
+     50
+    ],
+    [
+     "res.holy",
+     "add",
+     25
+    ],
+    [
+     "thorns",
+     "add",
+     30
+    ]
+   ],
+   "fx": [
+    "thorns_holy"
+   ],
+   "flavor": "Touch it not, lest ye die.",
+   "desc": "Hits taken reflect holy damage equal to 150% of your Thorns."
+  },
+  "u_pharaoh_heart": {
+   "name": "Hardened Heart",
+   "base": "amulet",
+   "lvl": 14,
+   "mods": [
+    [
+     "armor",
+     "inc",
+     35
+    ],
+    [
+     "stun.res",
+     "add",
+     50
+    ],
+    [
+     "life",
+     "add",
+     60
+    ]
+   ],
+   "fx": [
+    "iron_will"
+   ],
+   "flavor": "And he hardened his heart.",
+   "desc": "Cannot be stunned or knocked back; 15% less damage taken."
+  },
+  "u_mirror_job": {
+   "name": "Job's Potsherd",
+   "base": "ring",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     70
+    ],
+    [
+     "regen.life",
+     "add",
+     6
+    ],
+    [
+     "res.fire",
+     "add",
+     20
+    ]
+   ],
+   "fx": [
+    "afflicted"
+   ],
+   "flavor": "Though he slay me, yet will I trust.",
+   "desc": "Each affliction (burn, bleed, poison) on you grants 12% less damage taken."
+  },
+  "u_dagon_pillar": {
+   "name": "Pillar of Dagon's House",
+   "base": "stone_maul",
+   "lvl": 14,
+   "calling": "nazarite",
+   "mods": [
+    [
+     "dmg.melee",
+     "inc",
+     50
+    ],
+    [
+     "dmg.slam",
+     "inc",
+     40
+    ],
+    [
+     "stun",
+     "add",
+     20
+    ]
+   ],
+   "fx": [
+    "aftershock"
+   ],
+   "desc": "Slams and area melee skills shake the ground again 0.5s later for 60% of the damage.",
+   "flavor": "He bowed himself with all his might; and the house fell.",
+   "look": "cracked temple pillar for a maul head, dust trickling",
+   "vis": "u_dagon_pillar"
+  },
+  "u_gaza_doors": {
+   "name": "Doors of Gaza",
+   "base": "gate_of_gaza",
+   "lvl": 20,
+   "calling": "nazarite",
+   "mods": [
+    [
+     "dmg.melee",
+     "inc",
+     55
+    ],
+    [
+     "armor",
+     "inc",
+     30
+    ],
+    [
+     "life",
+     "add",
+     60
+    ]
+   ],
+   "fx": [
+    "gate_wave"
+   ],
+   "desc": "Every 4th melee hit hurls a shockwave forward for 120% weapon damage.",
+   "flavor": "He took the doors of the gate, and the two posts, and carried them away.",
+   "look": "city gate door with bronze bar, glowing seam when charged",
+   "vis": "u_gaza_doors"
+  },
+  "u_brook_sling": {
+   "name": "Sling of the Brook",
+   "base": "war_sling",
+   "lvl": 12,
+   "calling": "shepherd",
+   "mods": [
+    [
+     "dmg.proj",
+     "inc",
+     50
+    ],
+    [
+     "crit.chance",
+     "add",
+     6
+    ],
+    [
+     "grace",
+     "add",
+     25
+    ]
+   ],
+   "fx": [
+    "giant_bane"
+   ],
+   "desc": "Up to 60% more damage against foes with more maximum life than you.",
+   "flavor": "The stone sunk into his forehead.",
+   "look": "sling cord of braided river reed, pouch holding a pale glowing stone",
+   "vis": "u_brook_sling"
+  },
+  "u_harp_saul": {
+   "name": "Harp Before Saul",
+   "base": "prayer_book",
+   "lvl": 16,
+   "calling": "shepherd",
+   "mods": [
+    [
+     "spirit",
+     "add",
+     40
+    ],
+    [
+     "regen.life",
+     "add",
+     3
+    ],
+    [
+     "move",
+     "inc",
+     8
+    ]
+   ],
+   "fx": [
+    "harp_pulse"
+   ],
+   "desc": "Every 6s a harp note heals 6% of your life and chills nearby foes for 2s.",
+   "flavor": "So Saul was refreshed, and the evil spirit departed from him.",
+   "look": "small lyre/kinnor offhand, strings faintly glowing",
+   "vis": "u_harp_saul"
+  },
+  "u_gideon_sword": {
+   "name": "Sword of the LORD and of Gideon",
+   "base": "arming_sword",
+   "lvl": 14,
+   "calling": "judge",
+   "mods": [
+    [
+     "dmg.melee",
+     "inc",
+     45
+    ],
+    [
+     "crit.chance",
+     "add",
+     5
+    ],
+    [
+     "onkill.life",
+     "add",
+     12
+    ]
+   ],
+   "fx": [
+    "echo_kill"
+   ],
+   "desc": "Killing blows echo, striking the nearest other foe for 80% of the hit.",
+   "flavor": "Every man's sword against his fellow.",
+   "look": "arming sword with a flame-lit pitcher pommel and inscribed fuller",
+   "vis": "u_gideon_sword"
+  },
+  "u_three_hundred": {
+   "name": "Shield of the Three Hundred",
+   "base": "tower_shield",
+   "lvl": 20,
+   "calling": "judge",
+   "mods": [
+    [
+     "block",
+     "add",
+     10
+    ],
+    [
+     "life",
+     "add",
+     70
+    ],
+    [
+     "res.holy",
+     "add",
+     20
+    ]
+   ],
+   "fx": [
+    "stand_firm"
+   ],
+   "desc": "Stand still for 1s: take 35% less damage and deal 20% more damage until you move.",
+   "flavor": "By the three hundred men that lapped will I save you.",
+   "look": "tower shield studded with 300 bronze rivets, rim glows while standing firm",
+   "vis": "u_three_hundred"
+  },
+  "u_horeb_staff": {
+   "name": "Staff of Horeb",
+   "base": "ash_staff",
+   "lvl": 14,
+   "calling": "prophet",
+   "mods": [
+    [
+     "dmg.spell",
+     "inc",
+     45
+    ],
+    [
+     "spirit",
+     "add",
+     40
+    ],
+    [
+     "regen.spirit",
+     "add",
+     2
+    ]
+   ],
+   "fx": [
+    "fourth_cast"
+   ],
+   "desc": "Every 4th spell costs nothing and deals 50% more damage.",
+   "flavor": "After the fire a still small voice.",
+   "look": "gnarled staff with a split rock crown and a small steady flame",
+   "vis": "u_horeb_staff"
+  },
+  "u_raven_book": {
+   "name": "Book of the Ravens",
+   "base": "prayer_book",
+   "lvl": 20,
+   "calling": "prophet",
+   "mods": [
+    [
+     "dmg.light",
+     "inc",
+     40
+    ],
+    [
+     "crit.chance",
+     "add",
+     6
+    ],
+    [
+     "faith",
+     "add",
+     25
+    ]
+   ],
+   "fx": [
+    "storm_ravens"
+   ],
+   "desc": "Spell critical strikes call lightning down on the target for 60% of the hit.",
+   "flavor": "And the ravens brought him bread and flesh.",
+   "look": "black-bound book with raven feathers, crackling clasp",
+   "vis": "u_raven_book"
+  },
+  "u_hyssop": {
+   "name": "Branch of Hyssop",
+   "base": "aspergillum",
+   "lvl": 12,
+   "calling": "exorcist",
+   "mods": [
+    [
+     "dmg.holy",
+     "inc",
+     45
+    ],
+    [
+     "flat.holy",
+     "add",
+     8
+    ],
+    [
+     "chance.bind",
+     "add",
+     10
+    ]
+   ],
+   "fx": [
+    "holy_water"
+   ],
+   "desc": "Melee hits have a 25% chance to splash holy water: a pool that burns foes with holy damage for 3s.",
+   "flavor": "Purge me with hyssop, and I shall be clean.",
+   "look": "aspergillum with a hyssop sprig head dripping light",
+   "vis": "u_hyssop"
+  },
+  "u_seven_seals": {
+   "name": "Rosary of Seven Seals",
+   "base": "rosary",
+   "lvl": 18,
+   "calling": "exorcist",
+   "mods": [
+    [
+     "spirit",
+     "add",
+     40
+    ],
+    [
+     "res.void",
+     "add",
+     20
+    ],
+    [
+     "dmg.holy",
+     "inc",
+     25
+    ]
+   ],
+   "fx": [
+    "seal_ward"
+   ],
+   "desc": "Every 8s gain a seal (up to 3). A seal breaks to absorb a hit entirely.",
+   "flavor": "Who is worthy to open the book, and to loose the seals?",
+   "look": "rosary with seven wax seal beads that glow and orbit",
+   "vis": "u_seven_seals"
+  },
+  "u_lantern_musket": {
+   "name": "Lantern of the Wall",
+   "base": "musket",
+   "lvl": 14,
+   "calling": "watchman",
+   "mods": [
+    [
+     "dmg.proj",
+     "inc",
+     45
+    ],
+    [
+     "dmg.firearm",
+     "inc",
+     30
+    ],
+    [
+     "light",
+     "add",
+     4
+    ]
+   ],
+   "fx": [
+    "lantern_shot"
+   ],
+   "desc": "Every 3rd projectile attack fires a lantern round that bursts into fire for 100% weapon damage.",
+   "flavor": "Watchman, what of the night?",
+   "look": "musket with a hooded lantern lashed under the barrel",
+   "vis": "u_lantern_musket"
+  },
+  "u_far_glass": {
+   "name": "Glass of the Far Wall",
+   "base": "spyglass",
+   "lvl": 18,
+   "calling": "watchman",
+   "mods": [
+    [
+     "crit.chance",
+     "add",
+     6
+    ],
+    [
+     "crit.mult",
+     "inc",
+     30
+    ],
+    [
+     "grace",
+     "add",
+     20
+    ]
+   ],
+   "fx": [
+    "far_sight"
+   ],
+   "desc": "Up to 40% more damage against distant foes (full at 18m).",
+   "flavor": "I will stand upon my watch, and set me upon the tower.",
+   "look": "brass spyglass with a cracked lens that glints red",
+   "vis": "u_far_glass"
+  },
+  "u_black_scales": {
+   "name": "Balances of the Black Horse",
+   "base": "pale_scales",
+   "lvl": 14,
+   "calling": "horseman",
+   "mods": [
+    [
+     "dmg.void",
+     "inc",
+     40
+    ],
+    [
+     "leech",
+     "add",
+     2
+    ],
+    [
+     "spirit",
+     "add",
+     30
+    ]
+   ],
+   "fx": [
+    "weigh_souls"
+   ],
+   "desc": "Hits instantly slay non-boss foes below 12% life.",
+   "flavor": "A measure of wheat for a penny.",
+   "look": "black iron scales, one pan always weighed down by shadow",
+   "vis": "u_black_scales"
+  },
+  "u_red_sword": {
+   "name": "Great Sword of the Red Horse",
+   "base": "great_blade",
+   "lvl": 20,
+   "calling": "horseman",
+   "mods": [
+    [
+     "dmg.melee",
+     "inc",
+     50
+    ],
+    [
+     "chance.bleed",
+     "add",
+     25
+    ],
+    [
+     "leech",
+     "add",
+     2
+    ]
+   ],
+   "fx": [
+    "war_frenzy"
+   ],
+   "desc": "Kills grant Frenzy for 6s: +6% attack speed and 4% more damage per stack, up to 5.",
+   "flavor": "And there was given unto him a great sword.",
+   "look": "huge red-steel greatsword, blade glows hotter with frenzy",
+   "vis": "u_red_sword"
+  }
+ },
+ "sets": {
+  "s_nazarite": {
+   "name": "Vows of the Nazarite",
+   "pieces": [
+    "s_nz_head",
+    "s_nz_chest",
+    "s_nz_hands",
+    "s_nz_feet"
+   ],
+   "bonus": {
+    "2": {
+     "desc": "+30 Might, +15% melee damage",
+     "mods": [
+      [
+       "might",
+       "add",
+       30
+      ],
+      [
+       "dmg.melee",
+       "inc",
+       15
+      ]
+     ]
+    },
+    "3": {
+     "desc": "+60 life, regenerate 4 life/s",
+     "mods": [
+      [
+       "life",
+       "add",
+       60
+      ],
+      [
+       "regen.life",
+       "add",
+       4
+      ]
+     ]
+    },
+    "4": {
+     "desc": "Fury builds twice as fast; 25% more melee damage while at full Fury",
+     "mods": [
+      [
+       "dmg.melee",
+       "more",
+       25
+      ]
+     ],
+     "fx": [
+      "fury_double"
+     ]
+    }
+   },
+   "calling": "nazarite"
+  },
+  "s_watch": {
+   "name": "Vigil of the Watchman",
+   "pieces": [
+    "s_wt_head",
+    "s_wt_chest",
+    "s_wt_hands",
+    "s_wt_feet"
+   ],
+   "bonus": {
+    "2": {
+     "desc": "+30 Grace, +15% projectile damage",
+     "mods": [
+      [
+       "grace",
+       "add",
+       30
+      ],
+      [
+       "dmg.proj",
+       "inc",
+       15
+      ]
+     ]
+    },
+    "3": {
+     "desc": "+10% crit chance, +15% movement",
+     "mods": [
+      [
+       "crit.chance",
+       "add",
+       10
+      ],
+      [
+       "move",
+       "inc",
+       15
+      ]
+     ]
+    },
+    "4": {
+     "desc": "Traps trigger twice and projectiles pierce 1 more foe",
+     "mods": [
+      [
+       "pierce",
+       "add",
+       1
+      ],
+      [
+       "dmg.proj",
+       "more",
+       20
+      ]
+     ],
+     "fx": [
+      "double_trap"
+     ]
+    }
+   },
+   "calling": "watchman"
+  },
+  "s_horse": {
+   "name": "Panoply of the Pale Horse",
+   "pieces": [
+    "s_hs_head",
+    "s_hs_chest",
+    "s_hs_hands",
+    "s_hs_feet"
+   ],
+   "bonus": {
+    "2": {
+     "desc": "+30 Faith, +15% void damage",
+     "mods": [
+      [
+       "faith",
+       "add",
+       30
+      ],
+      [
+       "dmg.void",
+       "inc",
+       15
+      ]
+     ]
+    },
+    "3": {
+     "desc": "+4% life leech, +20% chance to wither",
+     "mods": [
+      [
+       "leech",
+       "add",
+       4
+      ],
+      [
+       "chance.wither",
+       "add",
+       20
+      ]
+     ]
+    },
+    "4": {
+     "desc": "Enemies dying while poisoned or withered spread death: 30% more damage",
+     "mods": [
+      [
+       "dmg",
+       "more",
+       30
+      ]
+     ],
+     "fx": [
+      "plague_spread"
+     ]
+    }
+   },
+   "calling": "horseman"
+  },
+  "s_shepherd": {
+   "name": "Raiment of the Shepherd King",
+   "calling": "shepherd",
+   "pieces": [
+    "s_sp_head",
+    "s_sp_chest",
+    "s_sp_hands",
+    "s_sp_feet"
+   ],
+   "bonus": {
+    "2": {
+     "desc": "+30 Grace, +20% critical damage",
+     "mods": [
+      [
+       "grace",
+       "add",
+       30
+      ],
+      [
+       "crit.mult",
+       "inc",
+       20
+      ]
+     ]
+    },
+    "4": {
+     "desc": "Your first hit on each foe is always critical; 15% more projectile damage",
+     "mods": [
+      [
+       "dmg.proj",
+       "more",
+       15
+      ]
+     ],
+     "fx": [
+      "first_crit"
+     ]
+    }
+   }
+  },
+  "s_judge": {
+   "name": "Arms of the Three Hundred",
+   "calling": "judge",
+   "pieces": [
+    "s_jd_head",
+    "s_jd_chest",
+    "s_jd_hands",
+    "s_jd_feet"
+   ],
+   "bonus": {
+    "2": {
+     "desc": "+30 Might, +8% block chance",
+     "mods": [
+      [
+       "might",
+       "add",
+       30
+      ],
+      [
+       "block",
+       "add",
+       8
+      ]
+     ]
+    },
+    "4": {
+     "desc": "Blocking a hit grants 25% more melee damage for 4s; 15% more melee damage",
+     "mods": [
+      [
+       "dmg.melee",
+       "more",
+       15
+      ]
+     ],
+     "fx": [
+      "block_fury"
+     ]
+    }
+   }
+  },
+  "s_prophet": {
+   "name": "Mantle of Elijah",
+   "calling": "prophet",
+   "pieces": [
+    "s_pr_head",
+    "s_pr_chest",
+    "s_pr_hands",
+    "s_pr_feet"
+   ],
+   "bonus": {
+    "2": {
+     "desc": "+30 Faith, +15% fire and lightning damage",
+     "mods": [
+      [
+       "faith",
+       "add",
+       30
+      ],
+      [
+       "dmg.fire",
+       "inc",
+       15
+      ],
+      [
+       "dmg.light",
+       "inc",
+       15
+      ]
+     ]
+    },
+    "4": {
+     "desc": "Every 3rd spell calls fire from heaven on a nearby foe; 15% more spell damage",
+     "mods": [
+      [
+       "dmg.spell",
+       "more",
+       15
+      ]
+     ],
+     "fx": [
+      "heaven_fire"
+     ]
+    }
+   }
+  },
+  "s_exorcist": {
+   "name": "Vestments of the Twelve",
+   "calling": "exorcist",
+   "pieces": [
+    "s_ex_head",
+    "s_ex_chest",
+    "s_ex_hands",
+    "s_ex_feet"
+   ],
+   "bonus": {
+    "2": {
+     "desc": "+30 Faith, +15% holy damage",
+     "mods": [
+      [
+       "faith",
+       "add",
+       30
+      ],
+      [
+       "dmg.holy",
+       "inc",
+       15
+      ]
+     ]
+    },
+    "4": {
+     "desc": "Foes you slay burst with holy light for 50% of the killing hit; 15% more holy damage",
+     "mods": [
+      [
+       "dmg.holy",
+       "more",
+       15
+      ]
+     ],
+     "fx": [
+      "sanctify"
+     ]
+    }
+   }
+  }
+ },
+ "set_pieces": {
+  "s_nz_head": {
+   "set": "s_nazarite",
+   "slot": "head",
+   "fam": "hide",
+   "name": "Unshorn Crown",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     40
+    ],
+    [
+     "dmg.melee",
+     "inc",
+     20
+    ]
+   ]
+  },
+  "s_nz_chest": {
+   "set": "s_nazarite",
+   "slot": "chest",
+   "fam": "hide",
+   "name": "Lion-Skin Mantle",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     80
+    ],
+    [
+     "res.fire",
+     "add",
+     20
+    ]
+   ]
+  },
+  "s_nz_hands": {
+   "set": "s_nazarite",
+   "slot": "hands",
+   "fam": "mail",
+   "name": "Gazan Fists",
+   "lvl": 16,
+   "mods": [
+    [
+     "might",
+     "add",
+     20
+    ],
+    [
+     "stun",
+     "add",
+     10
+    ]
+   ]
+  },
+  "s_nz_feet": {
+   "set": "s_nazarite",
+   "slot": "feet",
+   "fam": "hide",
+   "name": "Temple Walkers",
+   "lvl": 16,
+   "mods": [
+    [
+     "move",
+     "inc",
+     12
+    ],
+    [
+     "life",
+     "add",
+     40
+    ]
+   ]
+  },
+  "s_wt_head": {
+   "set": "s_watch",
+   "slot": "head",
+   "fam": "hide",
+   "name": "Wall-Walker's Cap",
+   "lvl": 16,
+   "mods": [
+    [
+     "crit.chance",
+     "add",
+     3
+    ],
+    [
+     "light",
+     "add",
+     4
+    ]
+   ]
+  },
+  "s_wt_chest": {
+   "set": "s_watch",
+   "slot": "chest",
+   "fam": "hide",
+   "name": "Sentinel's Coat",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     60
+    ],
+    [
+     "res.light",
+     "add",
+     20
+    ]
+   ]
+  },
+  "s_wt_hands": {
+   "set": "s_watch",
+   "slot": "hands",
+   "fam": "hide",
+   "name": "Steady Hands",
+   "lvl": 16,
+   "mods": [
+    [
+     "dmg.proj",
+     "inc",
+     20
+    ],
+    [
+     "aspd",
+     "inc",
+     8
+    ]
+   ]
+  },
+  "s_wt_feet": {
+   "set": "s_watch",
+   "slot": "feet",
+   "fam": "hide",
+   "name": "Silent Treads",
+   "lvl": 16,
+   "mods": [
+    [
+     "move",
+     "inc",
+     12
+    ],
+    [
+     "grace",
+     "add",
+     15
+    ]
+   ]
+  },
+  "s_hs_head": {
+   "set": "s_horse",
+   "slot": "head",
+   "fam": "cloth",
+   "name": "Hood of the Fourth Seal",
+   "lvl": 16,
+   "mods": [
+    [
+     "spirit",
+     "add",
+     50
+    ],
+    [
+     "dmg.void",
+     "inc",
+     20
+    ]
+   ]
+  },
+  "s_hs_chest": {
+   "set": "s_horse",
+   "slot": "chest",
+   "fam": "cloth",
+   "name": "Funeral Shroud",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     60
+    ],
+    [
+     "res.void",
+     "add",
+     25
+    ]
+   ]
+  },
+  "s_hs_hands": {
+   "set": "s_horse",
+   "slot": "hands",
+   "fam": "cloth",
+   "name": "Gravedigger's Wraps",
+   "lvl": 16,
+   "mods": [
+    [
+     "chance.poison",
+     "add",
+     20
+    ],
+    [
+     "leech",
+     "add",
+     1.5
+    ]
+   ]
+  },
+  "s_hs_feet": {
+   "set": "s_horse",
+   "slot": "feet",
+   "fam": "cloth",
+   "name": "Pale Stirrups",
+   "lvl": 16,
+   "mods": [
+    [
+     "move",
+     "inc",
+     14
+    ],
+    [
+     "spirit",
+     "add",
+     20
+    ]
+   ]
+  },
+  "s_sp_head": {
+   "set": "s_shepherd",
+   "slot": "head",
+   "fam": "hide",
+   "name": "Circlet of Bethlehem",
+   "lvl": 16,
+   "mods": [
+    [
+     "grace",
+     "add",
+     20
+    ],
+    [
+     "crit.chance",
+     "add",
+     3
+    ]
+   ]
+  },
+  "s_sp_chest": {
+   "set": "s_shepherd",
+   "slot": "chest",
+   "fam": "hide",
+   "name": "Fleece of the Fold",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     60
+    ],
+    [
+     "res.light",
+     "add",
+     20
+    ]
+   ]
+  },
+  "s_sp_hands": {
+   "set": "s_shepherd",
+   "slot": "hands",
+   "fam": "hide",
+   "name": "Sling-Calloused Hands",
+   "lvl": 16,
+   "mods": [
+    [
+     "dmg.proj",
+     "inc",
+     20
+    ],
+    [
+     "aspd",
+     "inc",
+     6
+    ]
+   ]
+  },
+  "s_sp_feet": {
+   "set": "s_shepherd",
+   "slot": "feet",
+   "fam": "hide",
+   "name": "Valley Walkers",
+   "lvl": 16,
+   "mods": [
+    [
+     "move",
+     "inc",
+     12
+    ],
+    [
+     "life",
+     "add",
+     30
+    ]
+   ]
+  },
+  "s_jd_head": {
+   "set": "s_judge",
+   "slot": "head",
+   "fam": "mail",
+   "name": "Helm of Ophrah",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     40
+    ],
+    [
+     "block",
+     "add",
+     4
+    ]
+   ]
+  },
+  "s_jd_chest": {
+   "set": "s_judge",
+   "slot": "chest",
+   "fam": "mail",
+   "name": "Hauberk of Harod",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     80
+    ],
+    [
+     "armor",
+     "inc",
+     25
+    ]
+   ]
+  },
+  "s_jd_hands": {
+   "set": "s_judge",
+   "slot": "hands",
+   "fam": "mail",
+   "name": "Pitcher-Breaker Gauntlets",
+   "lvl": 16,
+   "mods": [
+    [
+     "dmg.melee",
+     "inc",
+     20
+    ],
+    [
+     "stun",
+     "add",
+     8
+    ]
+   ]
+  },
+  "s_jd_feet": {
+   "set": "s_judge",
+   "slot": "feet",
+   "fam": "mail",
+   "name": "Sabatons of the Spring",
+   "lvl": 16,
+   "mods": [
+    [
+     "move",
+     "inc",
+     10
+    ],
+    [
+     "res.fire",
+     "add",
+     20
+    ]
+   ]
+  },
+  "s_pr_head": {
+   "set": "s_prophet",
+   "slot": "head",
+   "fam": "cloth",
+   "name": "Cowl of Carmel",
+   "lvl": 16,
+   "mods": [
+    [
+     "spirit",
+     "add",
+     50
+    ],
+    [
+     "dmg.fire",
+     "inc",
+     20
+    ]
+   ]
+  },
+  "s_pr_chest": {
+   "set": "s_prophet",
+   "slot": "chest",
+   "fam": "cloth",
+   "name": "Hairy Mantle",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     60
+    ],
+    [
+     "res.fire",
+     "add",
+     25
+    ]
+   ]
+  },
+  "s_pr_hands": {
+   "set": "s_prophet",
+   "slot": "hands",
+   "fam": "cloth",
+   "name": "Hands That Smote the Jordan",
+   "lvl": 16,
+   "mods": [
+    [
+     "dmg.light",
+     "inc",
+     20
+    ],
+    [
+     "cdr",
+     "add",
+     6
+    ]
+   ]
+  },
+  "s_pr_feet": {
+   "set": "s_prophet",
+   "slot": "feet",
+   "fam": "cloth",
+   "name": "Sandals of the Whirlwind",
+   "lvl": 16,
+   "mods": [
+    [
+     "move",
+     "inc",
+     14
+    ],
+    [
+     "faith",
+     "add",
+     15
+    ]
+   ]
+  },
+  "s_ex_head": {
+   "set": "s_exorcist",
+   "slot": "head",
+   "fam": "cloth",
+   "name": "Tonsure Hood",
+   "lvl": 16,
+   "mods": [
+    [
+     "spirit",
+     "add",
+     40
+    ],
+    [
+     "res.void",
+     "add",
+     20
+    ]
+   ]
+  },
+  "s_ex_chest": {
+   "set": "s_exorcist",
+   "slot": "chest",
+   "fam": "cloth",
+   "name": "Stole of Authority",
+   "lvl": 16,
+   "mods": [
+    [
+     "life",
+     "add",
+     70
+    ],
+    [
+     "dmg.holy",
+     "inc",
+     20
+    ]
+   ]
+  },
+  "s_ex_hands": {
+   "set": "s_exorcist",
+   "slot": "hands",
+   "fam": "cloth",
+   "name": "Laying-On Gloves",
+   "lvl": 16,
+   "mods": [
+    [
+     "regen.life",
+     "add",
+     2
+    ],
+    [
+     "chance.bind",
+     "add",
+     10
+    ]
+   ]
+  },
+  "s_ex_feet": {
+   "set": "s_exorcist",
+   "slot": "feet",
+   "fam": "cloth",
+   "name": "Dust-Shaken Shoes",
+   "lvl": 16,
+   "mods": [
+    [
+     "move",
+     "inc",
+     12
+    ],
+    [
+     "faith",
+     "add",
+     15
+    ]
+   ]
+  }
+ },
+ "materials": {
+  "timber": {
+   "name": "Pine Timber",
+   "color": "#8a6a3a"
+  },
+  "iron": {
+   "name": "Cold Iron",
+   "color": "#8a909a"
+  },
+  "ichor": {
+   "name": "Black Ichor",
+   "color": "#6a3a7a"
+  },
+  "salt": {
+   "name": "Consecrated Salt",
+   "color": "#e8e8e8"
+  },
+  "cloth": {
+   "name": "Grave Linen",
+   "color": "#c8b890"
+  },
+  "residue": {
+   "name": "Anomalous Residue",
+   "color": "#60e0c0"
+  }
+ }
+}

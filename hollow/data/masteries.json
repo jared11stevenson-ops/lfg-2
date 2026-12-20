@@ -1,0 +1,2247 @@
+{
+ "_doc": "v0.6 skill masteries. XP from hits/kills with the skill (scaled by foe level). Rank bonus by kind group. Rank 3 and 5 each offer two transforms; a transform is a bundle: more (% more damage), mul/add/set on the skill's own keys, and behaviour flags handled in core/skills.gd.",
+ "xp": [
+  500,
+  1600,
+  3800,
+  7500,
+  14000
+ ],
+ "max_rank": 5,
+ "rank_bonus": {
+  "attack": {
+   "dmg": 3,
+   "area": 2,
+   "cost": -3
+  },
+  "spell": {
+   "dmg": 3,
+   "area": 2,
+   "cost": -4
+  },
+  "buff": {
+   "dur": 5,
+   "cd": -3,
+   "cost": -4
+  },
+  "move": {
+   "cd": -4,
+   "dist": 3
+  },
+  "summon": {
+   "dmg": 4,
+   "dur": 4
+  }
+ },
+ "respec": {
+  "silver_per_rank": 60
+ },
+ "skills": {
+  "jaw_cleave": {
+   "r3": [
+    {
+     "id": "wake_of_ruin",
+     "name": "Wake of Ruin",
+     "desc": "Each swing tears a fissure ahead that erupts for 70% damage.",
+     "icon": "slam",
+     "flags": [
+      "fissure"
+     ],
+     "set": {
+      "fis_len": 7.0,
+      "fis_mult": 0.7
+     }
+    },
+    {
+     "id": "bone_breaker",
+     "name": "Bone-Breaker",
+     "desc": "Every 3rd swing stuns in a wider cone and hits 60% harder.",
+     "icon": "melee_arc",
+     "flags": [
+      "nth"
+     ],
+     "set": {
+      "nth": 3,
+      "nth_mult": 1.6,
+      "nth_status": {
+       "stun": [
+        1.0,
+        1.4
+       ]
+      },
+      "nth_arc": 1.4
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "thousand_slain",
+     "name": "A Thousand Slain",
+     "desc": "Foes it kills burst for 20% of their life around them.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.2,
+      "burst_r": 3.5
+     }
+    },
+    {
+     "id": "red_jaw",
+     "name": "Red Jaw",
+     "desc": "Wider 200° arc, +8% leech, but 15% less damage.",
+     "icon": "melee_arc",
+     "more": -15,
+     "set": {
+      "arc": 200
+     },
+     "add": {
+      "leech": 8
+     }
+    }
+   ]
+  },
+  "pillars_down": {
+   "r3": [
+    {
+     "id": "aftershocks",
+     "name": "Aftershocks",
+     "desc": "The slam echoes 0.45s later for 60% damage.",
+     "icon": "slam",
+     "flags": [
+      "echo"
+     ],
+     "set": {
+      "echo": 0.6
+     }
+    },
+    {
+     "id": "rubble_field",
+     "name": "Rubble Field",
+     "desc": "Leaves rubble that slows foes 50% and bruises them for 4s.",
+     "icon": "zone",
+     "flags": [
+      "zone"
+     ],
+     "set": {
+      "zone_r": 4.0,
+      "zone_dur": 4.0,
+      "zone_mult": 0.12,
+      "zone_slow": 0.5
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "temple_falls",
+     "name": "The Temple Falls",
+     "desc": "Leap twice as far; 50% larger, 40% harder, 3s longer cooldown.",
+     "icon": "slam",
+     "more": 40,
+     "mul": {
+      "radius": 1.5,
+      "leap": 2.0
+     },
+     "add": {
+      "cd": 3
+     }
+    },
+    {
+     "id": "dagons_pull",
+     "name": "Dagon's Pull",
+     "desc": "The landing drags foes 4m inward before it strikes.",
+     "icon": "nova",
+     "flags": [
+      "pull"
+     ],
+     "set": {
+      "pull": 4.0
+     }
+    }
+   ]
+  },
+  "wrestle": {
+   "r3": [
+    {
+     "id": "hurl_through",
+     "name": "Hurl Through",
+     "desc": "Thrown foes leave a fissure behind them for 80% damage.",
+     "icon": "slam",
+     "flags": [
+      "fissure"
+     ],
+     "set": {
+      "fis_len": 6.0,
+      "fis_mult": 0.8
+     }
+    },
+    {
+     "id": "lions_grip",
+     "name": "Lion's Grip",
+     "desc": "Two charges; grapples heal 4% of your life.",
+     "icon": "grapple",
+     "flags": [
+      "charges",
+      "heal_cast"
+     ],
+     "set": {
+      "charges": 2,
+      "heal_pct": 0.04
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "samsons_toss",
+     "name": "Samson's Toss",
+     "desc": "The landing is a 70% larger crater with double stun.",
+     "icon": "grapple",
+     "mul": {
+      "radius": 1.7,
+      "stun": 2.0
+     },
+     "more": 20
+    },
+    {
+     "id": "shatter_bones",
+     "name": "Shatter Bones",
+     "desc": "Thrown foes that die explode for 35% of their life.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.35,
+      "burst_r": 4.0
+     }
+    }
+   ]
+  },
+  "spirit_of_the_lord": {
+   "r3": [
+    {
+     "id": "burning_spirit",
+     "name": "Burning Spirit",
+     "desc": "While berserk you scorch foes within 4m every second.",
+     "icon": "buff",
+     "flags": [
+      "pulse"
+     ],
+     "set": {
+      "pulse_r": 4.0,
+      "pulse_mult": 0.5,
+      "pulse_type": "fire"
+     }
+    },
+    {
+     "id": "unbroken",
+     "name": "Unbroken",
+     "desc": "No life drain, and you gain a shield of 15% life on cast.",
+     "icon": "shield",
+     "flags": [
+      "shield"
+     ],
+     "set": {
+      "shield_pct": 0.15,
+      "mods": [
+       [
+        "dmg",
+        "more",
+        40
+       ],
+       [
+        "aspd",
+        "inc",
+        30
+       ]
+      ]
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "rage_unending",
+     "name": "Rage Unending",
+     "desc": "Lasts 16s and grants full Fury.",
+     "icon": "buff",
+     "mul": {
+      "dur": 1.6
+     },
+     "set": {
+      "fury": 100
+     }
+    },
+    {
+     "id": "lords_wrath",
+     "name": "The LORD's Wrath",
+     "desc": "Two charges; +60% more damage but 30% more damage taken.",
+     "icon": "buff",
+     "flags": [
+      "charges"
+     ],
+     "set": {
+      "charges": 2,
+      "mods": [
+       [
+        "dmg",
+        "more",
+        60
+       ],
+       [
+        "aspd",
+        "inc",
+        30
+       ],
+       [
+        "dmg.taken",
+        "more",
+        30
+       ],
+       [
+        "regen.life",
+        "add",
+        -6
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "smooth_stone": {
+   "r3": [
+    {
+     "id": "five_stones",
+     "name": "Five Stones",
+     "desc": "Fans five smaller stones (45% damage each).",
+     "icon": "projectile",
+     "more": -55,
+     "add": {
+      "count": 4
+     },
+     "set": {
+      "spread": 30
+     }
+    },
+    {
+     "id": "giant_slayer",
+     "name": "Giant-Slayer",
+     "desc": "One stone that pierces and hits harder the bigger the foe.",
+     "icon": "eye",
+     "flags": [
+      "giant"
+     ],
+     "add": {
+      "pierce": 3
+     },
+     "mul": {
+      "speed": 1.3
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "brook_skip",
+     "name": "Skipping Stone",
+     "desc": "Stones bounce to 2 more foes.",
+     "icon": "projectile",
+     "flags": [
+      "bounce"
+     ],
+     "set": {
+      "bounces": 2
+     }
+    },
+    {
+     "id": "sunk_in",
+     "name": "Sunk Into the Forehead",
+     "desc": "Stones seek their target; crits +40% damage.",
+     "icon": "eye",
+     "flags": [
+      "seek"
+     ],
+     "set": {
+      "homing": 5.0
+     },
+     "add": {
+      "crit_dmg": 40
+     }
+    }
+   ]
+  },
+  "scatter_stones": {
+   "r3": [
+    {
+     "id": "hailstones",
+     "name": "Hailstones",
+     "desc": "Fires two volleys, the second at 60%.",
+     "icon": "projectile",
+     "flags": [
+      "echo"
+     ],
+     "set": {
+      "echo": 0.6
+     }
+    },
+    {
+     "id": "tight_volley",
+     "name": "Tight Volley",
+     "desc": "A narrow 10° spread: every stone lands on one foe.",
+     "icon": "projectile",
+     "set": {
+      "spread": 10
+     },
+     "more": 10
+    }
+   ],
+   "r5": [
+    {
+     "id": "seven_stones",
+     "name": "Seven Stones",
+     "desc": "Seven stones, and each splits on hit.",
+     "icon": "projectile",
+     "flags": [
+      "split"
+     ],
+     "add": {
+      "count": 2
+     },
+     "more": -15
+    },
+    {
+     "id": "stone_ring",
+     "name": "Ring of Stones",
+     "desc": "Stones orbit you for 5s, battering foes they touch.",
+     "icon": "nova",
+     "flags": [
+      "orbit"
+     ],
+     "set": {
+      "orbit_n": 5,
+      "orbit_r": 2.6,
+      "orbit_dur": 5.0,
+      "orbit_mult": 0.35
+     }
+    }
+   ]
+  },
+  "run_to_giant": {
+   "r3": [
+    {
+     "id": "trample",
+     "name": "Shepherd's Charge",
+     "desc": "The dash ends in a 3.5m shockwave.",
+     "icon": "slam",
+     "flags": [
+      "nova_end"
+     ],
+     "set": {
+      "nova_r": 3.5,
+      "nova_mult": 1.0,
+      "nova_status": {
+       "stun": [
+        1.0,
+        0.6
+       ]
+      }
+     }
+    },
+    {
+     "id": "fleet",
+     "name": "Fleet of Foot",
+     "desc": "Two charges and 40% longer dash.",
+     "icon": "dash",
+     "flags": [
+      "charges"
+     ],
+     "set": {
+      "charges": 2
+     },
+     "mul": {
+      "dist": 1.4
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "brook_trail",
+     "name": "Through the Brook",
+     "desc": "Leaves a trail that slows foes 40% for 4s.",
+     "icon": "zone",
+     "set": {
+      "trail": {
+       "phys": [
+        3,
+        5
+       ]
+      },
+      "trail_dur": 4,
+      "zone_slow": 0.4
+     },
+     "flags": [
+      "trail_slow"
+     ]
+    },
+    {
+     "id": "valor",
+     "name": "Valor",
+     "desc": "Next attack bonus rises to 120% and lasts 5s.",
+     "icon": "buff",
+     "set": {
+      "buff": [
+       [
+        "dmg",
+        "more",
+        120
+       ]
+      ],
+      "buff_dur": 5
+     }
+    }
+   ]
+  },
+  "goliaths_blade": {
+   "r3": [
+    {
+     "id": "wave_cut",
+     "name": "Wave Cut",
+     "desc": "The third slash sends a cutting wave forward.",
+     "icon": "melee_arc",
+     "flags": [
+      "wave"
+     ],
+     "set": {
+      "wave_mult": 0.9,
+      "wave_range": 12.0
+     }
+    },
+    {
+     "id": "whirling",
+     "name": "Whirl",
+     "desc": "Slashes sweep 220° and hit 15% harder.",
+     "icon": "melee_arc",
+     "set": {
+      "arc": 220
+     },
+     "more": 15
+    }
+   ],
+   "r5": [
+    {
+     "id": "giant_blood",
+     "name": "Giant's Blood",
+     "desc": "Hits harder the bigger the foe; kills burst.",
+     "icon": "skull",
+     "flags": [
+      "giant",
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.15,
+      "burst_r": 3.0
+     }
+    },
+    {
+     "id": "phantom_blades",
+     "name": "Phantom Blades",
+     "desc": "Three ghost blades orbit you for 4s after each combo.",
+     "icon": "nova",
+     "flags": [
+      "orbit"
+     ],
+     "set": {
+      "orbit_n": 3,
+      "orbit_r": 2.2,
+      "orbit_dur": 4.0,
+      "orbit_mult": 0.3
+     }
+    }
+   ]
+  },
+  "lions_mark": {
+   "r3": [
+    {
+     "id": "lion_and_bear",
+     "name": "The Lion and the Bear",
+     "desc": "Marks the target and two more foes near it.",
+     "icon": "mark",
+     "flags": [
+      "multi"
+     ],
+     "set": {
+      "multi": 3,
+      "multi_spread": 8.0
+     }
+    },
+    {
+     "id": "rend",
+     "name": "Rend",
+     "desc": "Marked foes also bleed and are slowed.",
+     "icon": "mark",
+     "flags": [
+      "mark_status"
+     ],
+     "set": {
+      "mark_status": {
+       "bleed": [
+        1.0,
+        6.0
+       ],
+       "chill": [
+        1.0,
+        4.0
+       ]
+      }
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "pride_hunt",
+     "name": "Pride Hunt",
+     "desc": "Marked foes that die explode for 30% of their life.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill",
+      "mark_burst"
+     ],
+     "set": {
+      "burst_pct": 0.3,
+      "burst_r": 4.0
+     }
+    },
+    {
+     "id": "lasting_mark",
+     "name": "Lasting Mark",
+     "desc": "Marks last 30s and the skill has two charges.",
+     "icon": "mark",
+     "flags": [
+      "charges"
+     ],
+     "set": {
+      "charges": 2
+     },
+     "mul": {
+      "dur": 2.5
+     }
+    }
+   ]
+  },
+  "judgment_strike": {
+   "r3": [
+    {
+     "id": "verdict",
+     "name": "Verdict",
+     "desc": "Executes below 30% life instead of 20%.",
+     "icon": "skull",
+     "set": {
+      "execute": 0.3
+     }
+    },
+    {
+     "id": "sentence",
+     "name": "Sentence",
+     "desc": "Each strike also sends a judging wave 10m forward.",
+     "icon": "melee_arc",
+     "flags": [
+      "wave"
+     ],
+     "set": {
+      "wave_mult": 0.6,
+      "wave_range": 10.0
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "final_word",
+     "name": "The Final Word",
+     "desc": "Every 4th strike deals 150% more and stuns.",
+     "icon": "melee_arc",
+     "flags": [
+      "nth"
+     ],
+     "set": {
+      "nth": 4,
+      "nth_mult": 2.5,
+      "nth_status": {
+       "stun": [
+        1.0,
+        1.0
+       ]
+      },
+      "nth_arc": 1.0
+     }
+    },
+    {
+     "id": "riven_ground",
+     "name": "Riven Ground",
+     "desc": "Strikes split the earth for 60% damage.",
+     "icon": "slam",
+     "flags": [
+      "fissure"
+     ],
+     "set": {
+      "fis_len": 6.0,
+      "fis_mult": 0.6
+     }
+    }
+   ]
+  },
+  "raise_shield": {
+   "r3": [
+    {
+     "id": "ram_wall",
+     "name": "Wall of Shields",
+     "desc": "Raising the shield grants a 12% life shield.",
+     "icon": "shield",
+     "flags": [
+      "shield"
+     ],
+     "set": {
+      "shield_pct": 0.12
+     }
+    },
+    {
+     "id": "bronze_bash",
+     "name": "Bronze Bash",
+     "desc": "Raising it bashes foes within 3m for 100% weapon damage.",
+     "icon": "nova",
+     "flags": [
+      "pulse_once"
+     ],
+     "set": {
+      "pulse_r": 3.0,
+      "pulse_mult": 1.0,
+      "pulse_type": "phys"
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "phalanx",
+     "name": "Phalanx",
+     "desc": "Lasts 6s and holds two charges.",
+     "icon": "shield",
+     "flags": [
+      "charges"
+     ],
+     "set": {
+      "charges": 2
+     },
+     "mul": {
+      "dur": 2.0
+     }
+    },
+    {
+     "id": "holy_aegis",
+     "name": "Holy Aegis",
+     "desc": "While braced, holy light burns foes within 4m each second.",
+     "icon": "buff",
+     "flags": [
+      "pulse"
+     ],
+     "set": {
+      "pulse_r": 4.0,
+      "pulse_mult": 0.45,
+      "pulse_type": "holy"
+     }
+    }
+   ]
+  },
+  "pitchers_break": {
+   "r3": [
+    {
+     "id": "three_hundred",
+     "name": "Three Hundred Pitchers",
+     "desc": "The flash goes off twice more at 40%.",
+     "icon": "nova",
+     "flags": [
+      "echo"
+     ],
+     "set": {
+      "echo": 0.4,
+      "echo_n": 2
+     }
+    },
+    {
+     "id": "torchlight",
+     "name": "Torchlight",
+     "desc": "Leaves burning ground for 5s.",
+     "icon": "zone",
+     "flags": [
+      "zone"
+     ],
+     "set": {
+      "zone_r": 5.0,
+      "zone_dur": 5.0,
+      "zone_mult": 0.2,
+      "zone_status": {
+       "burn": [
+        0.5,
+        3.0
+       ]
+      }
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "routing",
+     "name": "Rout the Host",
+     "desc": "The flash pulls foes in, then terrifies them for 4s.",
+     "icon": "nova",
+     "flags": [
+      "pull"
+     ],
+     "set": {
+      "pull": 3.5,
+      "status": {
+       "fear": [
+        1.0,
+        4.0
+       ],
+       "stun": [
+        1.0,
+        0.8
+       ]
+      }
+     }
+    },
+    {
+     "id": "sword_of_gideon",
+     "name": "Cry of the Sword",
+     "desc": "Radius 60% larger and 50% more damage; 4s longer cooldown.",
+     "icon": "nova",
+     "more": 50,
+     "mul": {
+      "radius": 1.6
+     },
+     "add": {
+      "cd": 4
+     }
+    }
+   ]
+  },
+  "battle_cry": {
+   "r3": [
+    {
+     "id": "trumpets",
+     "name": "Trumpets",
+     "desc": "The cry blasts foes within 6m for holy damage.",
+     "icon": "nova",
+     "flags": [
+      "pulse_once"
+     ],
+     "set": {
+      "pulse_r": 6.0,
+      "pulse_mult": 1.2,
+      "pulse_type": "holy"
+     }
+    },
+    {
+     "id": "rally",
+     "name": "Rally",
+     "desc": "The cry heals 15% of your life and grants a 10% shield.",
+     "icon": "flask_life",
+     "flags": [
+      "heal_cast",
+      "shield"
+     ],
+     "set": {
+      "heal_pct": 0.15,
+      "shield_pct": 0.1
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "host_of_heaven",
+     "name": "Host of Heaven",
+     "desc": "Lasts 14s and grants +40% more damage.",
+     "icon": "buff",
+     "mul": {
+      "dur": 1.75
+     },
+     "set": {
+      "mods": [
+       [
+        "dmg",
+        "more",
+        40
+       ],
+       [
+        "move",
+        "inc",
+        20
+       ]
+      ]
+     }
+    },
+    {
+     "id": "war_drums",
+     "name": "War Drums",
+     "desc": "While active, a shock pulse hits foes within 5m each second.",
+     "icon": "buff",
+     "flags": [
+      "pulse"
+     ],
+     "set": {
+      "pulse_r": 5.0,
+      "pulse_mult": 0.5,
+      "pulse_type": "phys"
+     }
+    }
+   ]
+  },
+  "call_fire": {
+   "r3": [
+    {
+     "id": "brimstone",
+     "name": "Brimstone",
+     "desc": "Leaves fire on the ground for 4s.",
+     "icon": "zone",
+     "set": {
+      "lingers": 4
+     },
+     "more": -10
+    },
+    {
+     "id": "firestorm",
+     "name": "Firestorm",
+     "desc": "Calls three smaller pillars around the target (50% each).",
+     "icon": "ground_aoe",
+     "flags": [
+      "multi"
+     ],
+     "more": -50,
+     "mul": {
+      "radius": 0.7
+     },
+     "set": {
+      "multi": 3,
+      "multi_spread": 3.0
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "altar_consumed",
+     "name": "The Altar Consumed",
+     "desc": "Pillars pull foes 3m inward before they fall.",
+     "icon": "nova",
+     "flags": [
+      "pull"
+     ],
+     "set": {
+      "pull": 3.0
+     }
+    },
+    {
+     "id": "twelve_barrels",
+     "name": "Twelve Barrels of Water",
+     "desc": "Converts to lightning, strikes instantly, 15% more damage.",
+     "icon": "chain",
+     "set": {
+      "delay": 0.05,
+      "convert": {
+       "fire": "light"
+      },
+      "status": {
+       "shock": [
+        0.6,
+        4.0
+       ]
+      }
+     },
+     "more": 15
+    }
+   ]
+  },
+  "chain_lightning": {
+   "r3": [
+    {
+     "id": "whirlwind",
+     "name": "Whirlwind",
+     "desc": "Leaps to 3 more foes.",
+     "icon": "chain",
+     "add": {
+      "chain": 3
+     },
+     "more": -10
+    },
+    {
+     "id": "forked_bolt",
+     "name": "Forked Bolt",
+     "desc": "Every jump also arcs to one nearby foe for 50%.",
+     "icon": "chain",
+     "flags": [
+      "chain_hit"
+     ],
+     "set": {
+      "chain_mult": 0.5,
+      "chain_n": 1
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "storm_cloak",
+     "name": "Storm Cloak",
+     "desc": "Three sparks orbit you for 4s after each cast.",
+     "icon": "nova",
+     "flags": [
+      "orbit"
+     ],
+     "set": {
+      "orbit_n": 3,
+      "orbit_r": 2.4,
+      "orbit_dur": 4.0,
+      "orbit_mult": 0.25
+     }
+    },
+    {
+     "id": "heavens_open",
+     "name": "Heavens Open",
+     "desc": "Echoes 0.4s later for 50%.",
+     "icon": "chain",
+     "flags": [
+      "echo"
+     ],
+     "set": {
+      "echo": 0.5
+     }
+    }
+   ]
+  },
+  "chariot_dash": {
+   "r3": [
+    {
+     "id": "horses_of_fire",
+     "name": "Horses of Fire",
+     "desc": "Ends in a fiery burst (4m).",
+     "icon": "slam",
+     "flags": [
+      "nova_end"
+     ],
+     "set": {
+      "nova_r": 4.0,
+      "nova_mult": 1.2,
+      "nova_status": {
+       "burn": [
+        1.0,
+        4.0
+       ]
+      }
+     }
+    },
+    {
+     "id": "swift_chariot",
+     "name": "Swift Chariot",
+     "desc": "Two charges.",
+     "icon": "dash",
+     "flags": [
+      "charges"
+     ],
+     "set": {
+      "charges": 2
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "taken_up",
+     "name": "Taken Up",
+     "desc": "60% longer dash and 1s of invulnerability.",
+     "icon": "dash",
+     "mul": {
+      "dist": 1.6
+     },
+     "set": {
+      "invuln": 1.0
+     }
+    },
+    {
+     "id": "mantle_falls",
+     "name": "The Mantle Falls",
+     "desc": "Trail burns twice as long and twice as hard.",
+     "icon": "zone",
+     "mul": {
+      "trail_dur": 2.0
+     },
+     "set": {
+      "trail": {
+       "fire": [
+        12,
+        20
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "mount_carmel": {
+   "r3": [
+    {
+     "id": "fire_licks",
+     "name": "Fire Licked the Water",
+     "desc": "The altar pulls foes in each second.",
+     "icon": "zone",
+     "flags": [
+      "zone_pull"
+     ],
+     "set": {
+      "pull": 1.2
+     }
+    },
+    {
+     "id": "twelve_stones",
+     "name": "Twelve Stones",
+     "desc": "Altar is 50% larger and lasts 4s longer.",
+     "icon": "zone",
+     "mul": {
+      "radius": 1.5
+     },
+     "add": {
+      "dur": 4
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "prophets_of_baal",
+     "name": "Prophets of Baal",
+     "desc": "Foes that die on the altar burst for 25% of their life.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.25,
+      "burst_r": 3.5
+     }
+    },
+    {
+     "id": "wandering_altar",
+     "name": "Wandering Altar",
+     "desc": "The altar follows you and has two charges.",
+     "icon": "zone",
+     "flags": [
+      "follow",
+      "charges"
+     ],
+     "set": {
+      "charges": 2
+     },
+     "more": -15
+    }
+   ]
+  },
+  "rebuke": {
+   "r3": [
+    {
+     "id": "depart",
+     "name": "Depart From Me",
+     "desc": "Knocks foes three times farther and terrifies them.",
+     "icon": "cone",
+     "mul": {
+      "knock": 3.0
+     },
+     "set": {
+      "status": {
+       "fear": [
+        0.6,
+        2.5
+       ]
+      }
+     }
+    },
+    {
+     "id": "burning_word",
+     "name": "Burning Word",
+     "desc": "A long 16m lance, narrow 30° arc, 30% more damage.",
+     "icon": "cone",
+     "set": {
+      "arc": 30
+     },
+     "mul": {
+      "range": 1.75
+     },
+     "more": 30
+    }
+   ],
+   "r5": [
+    {
+     "id": "legion_flees",
+     "name": "Legion Flees",
+     "desc": "Unclean foes slain by it burst for 30% of their life.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.3,
+      "burst_r": 4.0
+     }
+    },
+    {
+     "id": "echoing_word",
+     "name": "Echoing Word",
+     "desc": "The rebuke echoes for 60%.",
+     "icon": "cone",
+     "flags": [
+      "echo"
+     ],
+     "set": {
+      "echo": 0.6
+     }
+    }
+   ]
+  },
+  "binding_circle": {
+   "r3": [
+    {
+     "id": "seven_circles",
+     "name": "Seven Circles",
+     "desc": "Circle pulls foes toward its center each tick.",
+     "icon": "zone",
+     "flags": [
+      "zone_pull"
+     ],
+     "set": {
+      "pull": 1.0
+     }
+    },
+    {
+     "id": "salted_earth",
+     "name": "Salted Earth",
+     "desc": "Circle is 40% larger, lasts 3s longer.",
+     "icon": "zone",
+     "mul": {
+      "radius": 1.4
+     },
+     "add": {
+      "dur": 3
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "chains_of_light",
+     "name": "Chains of Light",
+     "desc": "Holy chains arc from the circle to 2 foes each tick.",
+     "icon": "chain",
+     "flags": [
+      "chain_hit"
+     ],
+     "set": {
+      "chain_mult": 0.5,
+      "chain_n": 2
+     }
+    },
+    {
+     "id": "walking_circle",
+     "name": "Walking Circle",
+     "desc": "The circle follows you; ward rises to 40%.",
+     "icon": "shield",
+     "flags": [
+      "follow"
+     ],
+     "set": {
+      "ward": 40
+     }
+    }
+   ]
+  },
+  "cast_out": {
+   "r3": [
+    {
+     "id": "into_swine",
+     "name": "Into the Swine",
+     "desc": "Banished foes burst for 40% of their life.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.4,
+      "burst_r": 4.5
+     }
+    },
+    {
+     "id": "many_names",
+     "name": "We Are Many",
+     "desc": "Strikes the target and two foes near it.",
+     "icon": "banish",
+     "flags": [
+      "multi"
+     ],
+     "set": {
+      "multi": 3,
+      "multi_spread": 8.0
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "authority",
+     "name": "Authority",
+     "desc": "Execute threshold rises to 50%.",
+     "icon": "skull",
+     "set": {
+      "execute": 0.5
+     }
+    },
+    {
+     "id": "swift_rite",
+     "name": "Swift Rite",
+     "desc": "Two charges and half the cast time.",
+     "icon": "banish",
+     "flags": [
+      "charges"
+     ],
+     "set": {
+      "charges": 2
+     },
+     "mul": {
+      "cast": 0.5
+     }
+    }
+   ]
+  },
+  "consecrated_blow": {
+   "r3": [
+    {
+     "id": "holy_fissure",
+     "name": "Rent Veil",
+     "desc": "Blows split the ground with holy light (60%).",
+     "icon": "slam",
+     "flags": [
+      "fissure"
+     ],
+     "set": {
+      "fis_len": 6.0,
+      "fis_mult": 0.6
+     }
+    },
+    {
+     "id": "hallowed_ground",
+     "name": "Hallowed Ground",
+     "desc": "Leaves holy ground that burns foes for 3s.",
+     "icon": "zone",
+     "flags": [
+      "zone"
+     ],
+     "set": {
+      "zone_r": 3.0,
+      "zone_dur": 3.0,
+      "zone_mult": 0.2
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "censer_swing",
+     "name": "Censer Swing",
+     "desc": "Every 3rd blow is a 360° holy nova.",
+     "icon": "nova",
+     "flags": [
+      "nth"
+     ],
+     "set": {
+      "nth": 3,
+      "nth_mult": 1.5,
+      "nth_status": {
+       "bind": [
+        1.0,
+        1.0
+       ]
+      },
+      "nth_arc": 2.7
+     }
+    },
+    {
+     "id": "sanctuary",
+     "name": "Sanctuary",
+     "desc": "Hits heal 3% of your life.",
+     "icon": "flask_life",
+     "flags": [
+      "heal_hit"
+     ],
+     "set": {
+      "heal_hit": 0.03
+     }
+    }
+   ]
+  },
+  "bolt_shot": {
+   "r3": [
+    {
+     "id": "piercing_bolt",
+     "name": "Piercing Bolt",
+     "desc": "Bolts pierce 3 foes and fly 30% faster.",
+     "icon": "projectile",
+     "add": {
+      "pierce": 3
+     },
+     "mul": {
+      "speed": 1.3
+     }
+    },
+    {
+     "id": "twin_bolts",
+     "name": "Twin Bolts",
+     "desc": "Fires two bolts side by side (70% each).",
+     "icon": "projectile",
+     "add": {
+      "count": 1
+     },
+     "set": {
+      "spread": 6
+     },
+     "more": -30
+    }
+   ],
+   "r5": [
+    {
+     "id": "barbed",
+     "name": "Barbed Bolt",
+     "desc": "Bolts split on hit into three shards.",
+     "icon": "projectile",
+     "flags": [
+      "split"
+     ]
+    },
+    {
+     "id": "explosive_bolt",
+     "name": "Powder Bolt",
+     "desc": "Bolts burst for 50% in 3m.",
+     "icon": "nova",
+     "flags": [
+      "impact_burst"
+     ],
+     "set": {
+      "burst_r": 3.0,
+      "impact_mult": 0.5
+     }
+    }
+   ]
+  },
+  "bear_trap": {
+   "r3": [
+    {
+     "id": "trap_line",
+     "name": "Line of Snares",
+     "desc": "Lays three snares in an arc.",
+     "icon": "trap",
+     "flags": [
+      "multi"
+     ],
+     "set": {
+      "multi": 3,
+      "multi_spread": 2.5
+     },
+     "more": -20
+    },
+    {
+     "id": "spring_jaw",
+     "name": "Spring Jaw",
+     "desc": "Snares pull foes in from 4m when sprung.",
+     "icon": "nova",
+     "flags": [
+      "pull"
+     ],
+     "set": {
+      "pull": 4.0
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "powder_keg",
+     "name": "Powder Keg",
+     "desc": "Snares explode: 80% larger and burn.",
+     "icon": "nova",
+     "mul": {
+      "radius": 1.8
+     },
+     "set": {
+      "status": {
+       "bind": [
+        1.0,
+        2.0
+       ],
+       "burn": [
+        1.0,
+        4.0
+       ]
+      }
+     }
+    },
+    {
+     "id": "quick_set",
+     "name": "Quick Set",
+     "desc": "Two charges and the snare re-arms once.",
+     "icon": "trap",
+     "flags": [
+      "charges",
+      "rearm"
+     ],
+     "set": {
+      "charges": 2
+     }
+    }
+   ]
+  },
+  "watchful_mark": {
+   "r3": [
+    {
+     "id": "night_watch",
+     "name": "Night Watch",
+     "desc": "Lasts 14s.",
+     "icon": "eye",
+     "mul": {
+      "dur": 1.75
+     }
+    },
+    {
+     "id": "deadeye",
+     "name": "Deadeye",
+     "desc": "+20% crit chance instead of +8%.",
+     "icon": "eye",
+     "set": {
+      "mods": [
+       [
+        "move",
+        "inc",
+        20
+       ],
+       [
+        "pierce",
+        "add",
+        1
+       ],
+       [
+        "crit.chance",
+        "add",
+        20
+       ]
+      ]
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "sentinel_lights",
+     "name": "Sentinel Lights",
+     "desc": "Four lights orbit you for the duration.",
+     "icon": "nova",
+     "flags": [
+      "orbit"
+     ],
+     "set": {
+      "orbit_n": 4,
+      "orbit_r": 2.8,
+      "orbit_mult": 0.35
+     }
+    },
+    {
+     "id": "alarm",
+     "name": "Sound the Alarm",
+     "desc": "Activation stuns foes within 6m.",
+     "icon": "nova",
+     "flags": [
+      "pulse_once"
+     ],
+     "set": {
+      "pulse_r": 6.0,
+      "pulse_mult": 0.6,
+      "pulse_type": "phys",
+      "pulse_status": {
+       "stun": [
+        1.0,
+        1.2
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "flare": {
+   "r3": [
+    {
+     "id": "starburst",
+     "name": "Starburst",
+     "desc": "Three flares spread around the target.",
+     "icon": "ground_aoe",
+     "flags": [
+      "multi"
+     ],
+     "set": {
+      "multi": 3,
+      "multi_spread": 4.0
+     },
+     "more": -35
+    },
+    {
+     "id": "magnesium",
+     "name": "Magnesium",
+     "desc": "Flare burns 60% harder and lingers 6s.",
+     "icon": "zone",
+     "more": 60,
+     "set": {
+      "lingers": 6
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "signal_fire",
+     "name": "Signal Fire",
+     "desc": "The flare pulls foes 3m to its light.",
+     "icon": "nova",
+     "flags": [
+      "pull"
+     ],
+     "set": {
+      "pull": 3.0
+     }
+    },
+    {
+     "id": "phosphor",
+     "name": "Phosphor",
+     "desc": "Foes slain in its light burst for 25% of their life.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.25,
+      "burst_r": 3.5
+     }
+    }
+   ]
+  },
+  "flintlock_blast": {
+   "r3": [
+    {
+     "id": "grapeshot",
+     "name": "Grapeshot",
+     "desc": "Ten pellets in a wider cone.",
+     "icon": "projectile",
+     "add": {
+      "count": 4
+     },
+     "set": {
+      "spread": 40
+     },
+     "more": -25
+    },
+    {
+     "id": "slug",
+     "name": "Slug",
+     "desc": "One heavy slug that pierces everything (300%).",
+     "icon": "projectile",
+     "set": {
+      "count": 1,
+      "spread": 0,
+      "pierce": 8
+     },
+     "mul": {
+      "wmult": 4.2
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "powder_flash",
+     "name": "Powder Flash",
+     "desc": "The blast also knocks you back 4m and stuns foes in front.",
+     "icon": "dash",
+     "flags": [
+      "recoil"
+     ],
+     "set": {
+      "status": {
+       "stun": [
+        0.6,
+        0.8
+       ]
+      }
+     }
+    },
+    {
+     "id": "chain_shot",
+     "name": "Chain Shot",
+     "desc": "Pellets ricochet once.",
+     "icon": "projectile",
+     "flags": [
+      "bounce"
+     ],
+     "set": {
+      "bounces": 1
+     }
+    }
+   ]
+  },
+  "reap": {
+   "r3": [
+    {
+     "id": "harvest",
+     "name": "Harvest",
+     "desc": "Every 3rd reap is a full circle that heals 5%.",
+     "icon": "melee_arc",
+     "flags": [
+      "nth"
+     ],
+     "set": {
+      "nth": 3,
+      "nth_mult": 1.4,
+      "nth_arc": 2.25,
+      "nth_heal": 0.05
+     }
+    },
+    {
+     "id": "grim_furrow",
+     "name": "Grim Furrow",
+     "desc": "Each reap cuts a furrow that erupts for 60%.",
+     "icon": "slam",
+     "flags": [
+      "fissure"
+     ],
+     "set": {
+      "fis_len": 6.5,
+      "fis_mult": 0.6
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "bountiful",
+     "name": "Bountiful Harvest",
+     "desc": "Foes reaped burst into withering void (25%).",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.25,
+      "burst_r": 3.5,
+      "status": {
+       "wither": [
+        0.4,
+        4.0
+       ]
+      }
+     }
+    },
+    {
+     "id": "soul_scythe",
+     "name": "Soul Scythe",
+     "desc": "Leech rises to 14%; reach +30%.",
+     "icon": "flask_life",
+     "add": {
+      "leech": 8
+     },
+     "mul": {
+      "range": 1.3
+     }
+    }
+   ]
+  },
+  "pestilence": {
+   "r3": [
+    {
+     "id": "swarm",
+     "name": "Swarm",
+     "desc": "Three smaller clouds around the target (60% each).",
+     "icon": "ground_aoe",
+     "flags": [
+      "multi"
+     ],
+     "set": {
+      "multi": 3,
+      "multi_spread": 3.5
+     },
+     "mul": {
+      "radius": 0.7
+     },
+     "more": -40
+    },
+    {
+     "id": "miasma",
+     "name": "Miasma",
+     "desc": "The cloud follows you.",
+     "icon": "zone",
+     "flags": [
+      "follow"
+     ]
+    }
+   ],
+   "r5": [
+    {
+     "id": "black_death",
+     "name": "Black Death",
+     "desc": "Plague lingers 10s and pulls foes in.",
+     "icon": "zone",
+     "set": {
+      "lingers": 10
+     },
+     "flags": [
+      "zone_pull"
+     ],
+     "add": {
+      "pull": 0.8
+     }
+    },
+    {
+     "id": "rats",
+     "name": "Rat Tide",
+     "desc": "Spreads to foes it kills: they burst for 20%.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.2,
+      "burst_r": 4.0,
+      "status": {
+       "poison": [
+        1.0,
+        6.0
+       ],
+       "plague": [
+        1.0,
+        6.0
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "famine_touch": {
+   "r3": [
+    {
+     "id": "barren",
+     "name": "Barren Fields",
+     "desc": "Drain range +60% and arc +50%.",
+     "icon": "drain",
+     "mul": {
+      "range": 1.6,
+      "arc": 1.5
+     }
+    },
+    {
+     "id": "hunger",
+     "name": "Endless Hunger",
+     "desc": "Drain arcs to 2 more foes for 50%.",
+     "icon": "chain",
+     "flags": [
+      "chain_hit"
+     ],
+     "set": {
+      "chain_mult": 0.5,
+      "chain_n": 2
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "withering_cloud",
+     "name": "Withering Cloud",
+     "desc": "Leaves a withering zone where foes are drained.",
+     "icon": "zone",
+     "flags": [
+      "zone"
+     ],
+     "set": {
+      "zone_r": 3.0,
+      "zone_dur": 3.0,
+      "zone_mult": 0.3,
+      "zone_status": {
+       "wither": [
+        0.5,
+        4.0
+       ]
+      }
+     }
+    },
+    {
+     "id": "feast",
+     "name": "Feast",
+     "desc": "Drained foes that die burst for 25%; +20% damage.",
+     "icon": "skull",
+     "flags": [
+      "burst_kill"
+     ],
+     "set": {
+      "burst_pct": 0.25,
+      "burst_r": 3.0
+     },
+     "more": 20
+    }
+   ]
+  },
+  "war_horse": {
+   "r3": [
+    {
+     "id": "trampling_hooves",
+     "name": "Trampling Hooves",
+     "desc": "While active, hooves strike foes within 4m each second.",
+     "icon": "buff",
+     "flags": [
+      "pulse"
+     ],
+     "set": {
+      "pulse_r": 4.0,
+      "pulse_mult": 0.6,
+      "pulse_type": "phys"
+     }
+    },
+    {
+     "id": "blood_tithe",
+     "name": "Blood Tithe",
+     "desc": "Activation heals 20% life.",
+     "icon": "flask_life",
+     "flags": [
+      "heal_cast"
+     ],
+     "set": {
+      "heal_pct": 0.2
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "no_peace",
+     "name": "Take Peace From the Earth",
+     "desc": "+60% more damage, no extra damage taken.",
+     "icon": "buff",
+     "set": {
+      "mods": [
+       [
+        "dmg",
+        "more",
+        60
+       ],
+       [
+        "chance.bleed",
+        "add",
+        50
+       ]
+      ]
+     }
+    },
+    {
+     "id": "red_rider",
+     "name": "The Red Rider",
+     "desc": "Two charges, lasts 13s.",
+     "icon": "buff",
+     "flags": [
+      "charges"
+     ],
+     "set": {
+      "charges": 2
+     },
+     "mul": {
+      "dur": 1.45
+     }
+    }
+   ]
+  },
+  "pale_rider": {
+   "r3": [
+    {
+     "id": "four_riders",
+     "name": "Four Riders",
+     "desc": "Summons two riders.",
+     "icon": "summon",
+     "flags": [
+      "minions"
+     ],
+     "set": {
+      "minions": 2
+     }
+    },
+    {
+     "id": "hell_followed",
+     "name": "Hell Followed",
+     "desc": "The rider's summoning tears the ground for 80%.",
+     "icon": "slam",
+     "flags": [
+      "fissure"
+     ],
+     "set": {
+      "fis_len": 8.0,
+      "fis_mult": 0.8
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "death_rides",
+     "name": "Death Rides",
+     "desc": "Rider lasts 20s and hits 40% harder.",
+     "icon": "summon",
+     "more": 40,
+     "mul": {
+      "dur": 1.67
+     }
+    },
+    {
+     "id": "pale_mist",
+     "name": "Pale Mist",
+     "desc": "Summoning leaves a void cloud for 5s.",
+     "icon": "zone",
+     "flags": [
+      "zone"
+     ],
+     "set": {
+      "zone_r": 4.0,
+      "zone_dur": 5.0,
+      "zone_mult": 0.2,
+      "zone_status": {
+       "wither": [
+        0.6,
+        4.0
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "hammer_down": {
+   "r3": [
+    {
+     "id": "anvil",
+     "name": "Anvil",
+     "desc": "Every 3rd blow stuns.",
+     "icon": "melee_arc",
+     "flags": [
+      "nth"
+     ],
+     "set": {
+      "nth": 3,
+      "nth_mult": 1.5,
+      "nth_status": {
+       "stun": [
+        1.0,
+        1.0
+       ]
+      },
+      "nth_arc": 1.0
+     }
+    },
+    {
+     "id": "crack",
+     "name": "Crack the Earth",
+     "desc": "Blows tear a fissure for 60%.",
+     "icon": "slam",
+     "flags": [
+      "fissure"
+     ],
+     "set": {
+      "fis_len": 5.5,
+      "fis_mult": 0.6
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "wide_swing",
+     "name": "Wide Swing",
+     "desc": "180° arc.",
+     "icon": "melee_arc",
+     "set": {
+      "arc": 180
+     }
+    },
+    {
+     "id": "hammerfall",
+     "name": "Hammerfall",
+     "desc": "Blows echo for 50%.",
+     "icon": "slam",
+     "flags": [
+      "echo"
+     ],
+     "set": {
+      "echo": 0.5
+     }
+    }
+   ]
+  },
+  "quick_shot": {
+   "r3": [
+    {
+     "id": "double_tap",
+     "name": "Double Tap",
+     "desc": "Two shots (65% each).",
+     "icon": "projectile",
+     "add": {
+      "count": 1
+     },
+     "set": {
+      "spread": 5
+     },
+     "more": -35
+    },
+    {
+     "id": "long_shot",
+     "name": "Long Shot",
+     "desc": "Pierces 2 and hits harder far away.",
+     "icon": "eye",
+     "add": {
+      "pierce": 2
+     },
+     "flags": [
+      "far"
+     ]
+    }
+   ],
+   "r5": [
+    {
+     "id": "ricochet",
+     "name": "Ricochet",
+     "desc": "Shots bounce twice.",
+     "icon": "projectile",
+     "flags": [
+      "bounce"
+     ],
+     "set": {
+      "bounces": 2
+     }
+    },
+    {
+     "id": "homing",
+     "name": "Seeking Shot",
+     "desc": "Shots seek foes.",
+     "icon": "eye",
+     "flags": [
+      "seek"
+     ],
+     "set": {
+      "homing": 4.0
+     }
+    }
+   ]
+  },
+  "hex_bolt": {
+   "r3": [
+    {
+     "id": "hex_fan",
+     "name": "Hex Fan",
+     "desc": "Three bolts (55% each).",
+     "icon": "projectile",
+     "add": {
+      "count": 2
+     },
+     "set": {
+      "spread": 24
+     },
+     "more": -45
+    },
+    {
+     "id": "hex_split",
+     "name": "Splitting Hex",
+     "desc": "Bolts split on hit.",
+     "icon": "projectile",
+     "flags": [
+      "split"
+     ]
+    }
+   ],
+   "r5": [
+    {
+     "id": "hex_orb",
+     "name": "Orbiting Hexes",
+     "desc": "Two hexes orbit you for 4s.",
+     "icon": "nova",
+     "flags": [
+      "orbit"
+     ],
+     "set": {
+      "orbit_n": 2,
+      "orbit_r": 2.2,
+      "orbit_dur": 4.0,
+      "orbit_mult": 0.35
+     }
+    },
+    {
+     "id": "hex_burst",
+     "name": "Hex Burst",
+     "desc": "Bolts burst in 3m for 50%.",
+     "icon": "nova",
+     "flags": [
+      "impact_burst"
+     ],
+     "set": {
+      "burst_r": 3.0,
+      "impact_mult": 0.5
+     }
+    }
+   ]
+  },
+  "blood_nova": {
+   "r3": [
+    {
+     "id": "crimson_pull",
+     "name": "Crimson Pull",
+     "desc": "Drags foes 4m in.",
+     "icon": "nova",
+     "flags": [
+      "pull"
+     ],
+     "set": {
+      "pull": 4.0
+     }
+    },
+    {
+     "id": "blood_pool",
+     "name": "Blood Pool",
+     "desc": "Leaves a pool that bleeds foes for 4s.",
+     "icon": "zone",
+     "flags": [
+      "zone"
+     ],
+     "set": {
+      "zone_r": 5.0,
+      "zone_dur": 4.0,
+      "zone_mult": 0.15,
+      "zone_status": {
+       "bleed": [
+        0.6,
+        4.0
+       ]
+      }
+     }
+    }
+   ],
+   "r5": [
+    {
+     "id": "second_offering",
+     "name": "Second Offering",
+     "desc": "Echoes for 60%.",
+     "icon": "nova",
+     "flags": [
+      "echo"
+     ],
+     "set": {
+      "echo": 0.6
+     }
+    },
+    {
+     "id": "transfusion",
+     "name": "Transfusion",
+     "desc": "Heals 3% life per foe hit.",
+     "icon": "flask_life",
+     "flags": [
+      "heal_hit"
+     ],
+     "set": {
+      "heal_hit": 0.03
+     }
+    }
+   ]
+  }
+ }
+}

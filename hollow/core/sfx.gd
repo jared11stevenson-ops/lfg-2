@@ -33,6 +33,7 @@ const SFX_FILES := {
 	"bat_flutter": 2, "rat_squeak": 3, "boss_roar": 3,
 	"dread_rise": 1, "extract_hum": 1, "bell": 1, "bell_small": 1, "heartbeat": 1, "paper": 2,
 	"siege_bell": 1, "knock": 3, "wave_horn": 2, "dawn_bell": 1,   # v0.5 Night Siege
+	"mastery_rank": 1, "branch_pick": 1, "relic_equip": 1, "fissure": 2, "echo": 2, "orbit": 1, "arc": 2,   # v0.6 relics + masteries
 }
 ## per-biome: [music, [ambience layers], footstep surface]
 const BIOME := {
@@ -295,7 +296,7 @@ func play_id(id: String, vol_db: float = 0.0, pitch: float = 1.0, jitter: float 
 	p.play()
 
 func _is_dry(id: String) -> bool:
-	return id.begins_with("ui_") or id.begins_with("loot_") or id.begins_with("pickup") or id in ["coin", "levelup", "heartbeat", "dread_rise", "flask_life", "flask_spirit"]
+	return id.begins_with("ui_") or id.begins_with("loot_") or id.begins_with("pickup") or id in ["coin", "levelup", "heartbeat", "dread_rise", "flask_life", "flask_spirit", "mastery_rank", "branch_pick", "relic_equip"]
 
 ## Set the World-bus room reverb for an area key (see ROOM).
 func _room(key: String) -> void:

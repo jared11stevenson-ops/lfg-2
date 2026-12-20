@@ -324,7 +324,7 @@ static func weapon(parent: Node3D, vis: String, metal: Color, wood: Color, glow:
 	var was := _suppress
 	var wsc: PackedScene = model_scene("wp_" + vis) if use_authored else null
 	_suppress = wsc != null
-	match vis:
+	match vis_base(vis):
 		"club":
 			part(root, "cyl", Vector3(0.1, 0.8, 0.1), Vector3(0, 0.25, 0), wood, {"top": 1.8})
 			part(root, "sphere", Vector3(0.2, 0.2, 0.2), Vector3(0, 0.7, 0), Color(0.85, 0.82, 0.72), {})
@@ -335,13 +335,13 @@ static func weapon(parent: Node3D, vis: String, metal: Color, wood: Color, glow:
 			part(root, "box", Vector3(0.1, 1.4, 0.1), Vector3(0, 0.4, 0), wood, {})
 			part(root, "box", Vector3(0.9, 0.9, 0.12), Vector3(0, 1.15, 0), Color(0.4, 0.34, 0.26), {})
 		"sword", "greatsword":
-			var L = 0.95 if vis == "sword" else 1.4
-			part(root, "box", Vector3(0.08 if vis == "sword" else 0.13, L, 0.02), Vector3(0, 0.15 + L / 2, 0), steel, {"metal": 0.8, "rough": 0.3})
+			var L = 0.95 if vis_base(vis) == "sword" else 1.4
+			part(root, "box", Vector3(0.08 if vis_base(vis) == "sword" else 0.13, L, 0.02), Vector3(0, 0.15 + L / 2, 0), steel, {"metal": 0.8, "rough": 0.3})
 			part(root, "box", Vector3(0.3, 0.05, 0.06), Vector3(0, 0.15, 0), Color(0.4, 0.3, 0.15), {})
 			part(root, "cyl", Vector3(0.05, 0.25, 0.05), Vector3(0, 0.0, 0), wood, {})
 		"staff", "rod":
 			part(root, "cyl", Vector3(0.05, 1.7, 0.05), Vector3(0, 0.4, 0), wood, {})
-			part(root, "sphere", Vector3(0.16, 0.16, 0.16), Vector3(0, 1.3, 0), Color(1.0, 0.5, 0.15) if vis == "staff" else Color(0.6, 0.8, 1.0), {"emit": 2.5})
+			part(root, "sphere", Vector3(0.16, 0.16, 0.16), Vector3(0, 1.3, 0), Color(1.0, 0.5, 0.15) if vis_base(vis) == "staff" else Color(0.6, 0.8, 1.0), {"emit": 2.5})
 		"cross":
 			part(root, "box", Vector3(0.06, 0.55, 0.06), Vector3(0, 0.25, 0), Color(0.6, 0.6, 0.62), {"metal": 0.7})
 			part(root, "box", Vector3(0.3, 0.06, 0.06), Vector3(0, 0.42, 0), Color(0.6, 0.6, 0.62), {"metal": 0.7})
@@ -365,11 +365,11 @@ static func weapon(parent: Node3D, vis: String, metal: Color, wood: Color, glow:
 			part(root, "box", Vector3(0.05, 1.1, 0.05), Vector3(0, 0.5, 0), Color(0.3, 0.3, 0.34), {"metal": 0.7})
 			part(root, "box", Vector3(0.08, 0.4, 0.1), Vector3(0, -0.1, 0.03), wood, {})
 		"scythe", "sickle":
-			var l2 = 1.9 if vis == "scythe" else 0.6
+			var l2 = 1.9 if vis_base(vis) == "scythe" else 0.6
 			part(root, "cyl", Vector3(0.05, l2, 0.05), Vector3(0, l2 * 0.3, 0), wood, {})
 			var by = l2 * 0.3 + l2 / 2.0
-			part(root, "box", Vector3(0.6 if vis == "scythe" else 0.3, 0.05, 0.02), Vector3(-0.3 if vis == "scythe" else -0.15, by, 0), steel, {"metal": 0.8, "rot": Vector3(0, 0, -0.25)})
-			part(root, "box", Vector3(0.25, 0.05, 0.02), Vector3(-0.62 if vis == "scythe" else -0.3, by - 0.08, 0), steel, {"metal": 0.8, "rot": Vector3(0, 0, -0.9)})
+			part(root, "box", Vector3(0.6 if vis_base(vis) == "scythe" else 0.3, 0.05, 0.02), Vector3(-0.3 if vis_base(vis) == "scythe" else -0.15, by, 0), steel, {"metal": 0.8, "rot": Vector3(0, 0, -0.25)})
+			part(root, "box", Vector3(0.25, 0.05, 0.02), Vector3(-0.62 if vis_base(vis) == "scythe" else -0.3, by - 0.08, 0), steel, {"metal": 0.8, "rot": Vector3(0, 0, -0.9)})
 		"bow":
 			root.rotation = Vector3(0, 0, 0)
 			part(root, "box", Vector3(0.04, 0.5, 0.04), Vector3(0, 0.1, 0), Color(0.1, 0.1, 0.12), {"rot": Vector3(0, 0, 0.3)})
@@ -387,6 +387,17 @@ static func weapon(parent: Node3D, vis: String, metal: Color, wood: Color, glow:
 		_attach_simple(root, wsc)
 	return root
 
+static var _vis_base_cache := {}
+## v0.6 relic items carry their own mesh id (`vis` = unique id); grip pose and primitive fallback follow the base item's vis.
+static func vis_base(vis: String) -> String:
+	if _vis_base_cache.is_empty():
+		var I: Dictionary = Data.items
+		for k in I.get("uniques", {}):
+			var u: Dictionary = I.uniques[k]
+			if u.has("vis") and I.bases.has(u.get("base", "")): _vis_base_cache[String(u.vis)] = String(I.bases[u.base].vis)
+		_vis_base_cache["_"] = "_"
+	return _vis_base_cache.get(vis, vis)
+
 ## Off-hand items go on the left hand.
 static func offhand(parent: Node3D, vis: String) -> Node3D:
 	var root = Node3D.new()
@@ -394,7 +405,7 @@ static func offhand(parent: Node3D, vis: String) -> Node3D:
 	parent.add_child(root)
 	var osc: PackedScene = model_scene("oh_" + vis) if use_authored else null
 	_suppress = osc != null
-	match vis:
+	match vis_base(vis):
 		"shield_round":
 			root.rotation = Vector3(0, PI / 2, 0)
 			part(root, "cyl", Vector3(0.7, 0.08, 0.7), Vector3(0, -0.1, -0.1), Color(0.5, 0.35, 0.2), {"rot": Vector3(PI / 2, 0, 0)})
@@ -584,7 +595,7 @@ static func _attach_eq(rig: Rig, sc: PackedScene, tint: Color, holder: Callable)
 	inst.free()
 
 # ------------------------------------------------------------------ the player: a humanoid whose equipment is visible
-static func player_rig(class_id: String, equip: Dictionary) -> Rig:
+static func player_rig(class_id: String, equip: Dictionary, looks: Dictionary = {}) -> Rig:
 	var cl: Dictionary = Data.classes[class_id]
 	var o: Dictionary = cl.outfit
 	var def = {"rig": "humanoid", "scale": 1.0, "skin": "#c8a080", "cloth": o.chest, "hair": cl.hair, "hair_long": o.get("hair_long", false), "eyes": "#201010", "id": "class_" + class_id}
@@ -592,10 +603,56 @@ static func player_rig(class_id: String, equip: Dictionary) -> Rig:
 	rig.scale = Vector3.ONE
 	# heroic proportion: a slightly larger head reads better on a phone from the chase camera (gear scales with it)
 	if rig.get_meta("authored", false) and rig.parts.get("head") is Node3D: rig.parts.head.scale = Vector3.ONE * 1.08
-	dress(rig, class_id, equip)
+	dress(rig, class_id, equip, looks)
 	return rig
 
-static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
+## v0.6 appearance (Workshop transmog): what an equipped item looks like. `looks[slot]` may be
+##  - a String: a base / unique / set-piece id, a set id ("s_judge"), an armour family ("plate") or a raw `vis` id;
+##  - a Dictionary: any of {vis, fam, set, color} taken from the remembered item.
+## Only the look changes (mesh, family, set overlay, colour); rarity glow and stats stay the equipped item's.
+static func look_item(it, look) -> Variant:
+	if it == null or look == null: return it
+	var o: Dictionary = {}
+	if look is Dictionary:
+		for k in ["vis", "fam", "set", "color"]:
+			if look.has(k): o[k] = look[k]
+	elif look is String and String(look) != "":
+		var s := String(look)
+		var I: Dictionary = Data.items
+		if I.sets.has(s): o = {"set": s}
+		elif I.set_pieces.has(s): o = {"set": I.set_pieces[s].set, "fam": I.set_pieces[s].fam}
+		elif I.uniques.has(s) or I.bases.has(s):
+			var u: Dictionary = I.uniques.get(s, {})
+			var b: String = u.get("base", s)
+			if b.contains(":"):
+				o = {"fam": b.split(":")[1], "unique_vis": u.get("vis", s)}
+			elif I.bases.has(b):
+				o = {"vis": u.get("vis", I.bases[b].vis)}
+		elif I.armor.families.has(s): o = {"fam": s, "color": I.armor.families[s].color}
+		else: o = {"vis": s}
+	if o.is_empty(): return it
+	var r: Dictionary = (it as Dictionary).duplicate()
+	if not o.has("set"): r.erase("set")
+	if o.has("fam") and not o.has("color") and Data.items.armor.families.has(o.fam): r["color"] = Data.items.armor.families[o.fam].color
+	for k in o: r[k] = o[k]
+	return r
+
+## Relic set / unique armour overlay for a slot: eq_<slot>_<set> (or eq_<slot>_<vis> for a unique armour piece), real colours.
+static func _relic_eq(slot: String, it) -> PackedScene:
+	if it == null: return null
+	if it.has("set"):
+		var sc := model_scene("eq_%s_%s" % [slot, it.set])
+		if sc != null: return sc
+	var v := String(it.get("unique_vis", it.get("vis", "")))
+	if v != "" and not v.begins_with("armor_"): return model_scene("eq_%s_%s" % [slot, v])
+	return null
+
+static func dress(rig: Rig, class_id: String, equip: Dictionary, looks: Dictionary = {}) -> void:
+	if not looks.is_empty():
+		var e2 := equip.duplicate()
+		for slot in looks:
+			if e2.get(slot) != null: e2[slot] = look_item(e2[slot], looks[slot])
+		equip = e2
 	# remove old equipment nodes
 	for n in rig.get_meta("eq", []):
 		if is_instance_valid(n):
@@ -622,8 +679,12 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 		var col = Color.html(ch.get("color", "#666666")) if ch.has("color") else Color(0.5, 0.5, 0.5)
 		col = col.lerp(Items.rarity_color(ch.rarity), 0.18 if ch.rarity != "normal" else 0.0)
 		var fam: String = ch.get("fam", "cloth")
-		var csc: PackedScene = model_scene("eq_chest_" + fam) if authored else null
-		if csc != null:
+		var rsc: PackedScene = _relic_eq("chest", ch) if authored else null
+		var csc: PackedScene = model_scene("eq_chest_" + fam) if (authored and rsc == null) else null
+		if rsc != null:
+			_attach_eq(rig, rsc, Color.WHITE, eq)
+			fam = "_relic"
+		elif csc != null:
 			_attach_eq(rig, csc, col, eq)
 			fam = "_authored"
 		match fam:
@@ -643,7 +704,7 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 				part(node, "sphere", Vector3(0.3, 0.26, 0.32), Vector3(-0.38, 0.62, 0), col.lightened(0.1), {"metal": 0.8})
 				part(node, "sphere", Vector3(0.3, 0.26, 0.32), Vector3(0.38, 0.62, 0), col.lightened(0.1), {"metal": 0.8})
 				part(node, "box", Vector3(0.08, 0.5, 0.02), Vector3(0, 0.35, -0.2), col.lightened(0.25), {"metal": 0.8})
-		if glow.call(ch) > 0.0:
+		if glow.call(ch) > 0.0 and fam != "_relic":
 			part(node, "box", Vector3(0.05, 0.4, 0.02), Vector3(0, 0.35, -0.2), Items.rarity_color(ch.rarity), {"emit": 2.5 * glow.call(ch) * 4.0, "noshadow": true})
 		if ch.rarity == "unique" and fam in ["cloth", "_authored"] and ch.get("fam", "cloth") == "cloth":
 			part(node, "box", Vector3(0.5, 0.9, 0.04), Vector3(0, 0.1, 0.22), col.darkened(0.2), {"rot": Vector3(0.1, 0, 0)})
@@ -653,8 +714,12 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 		var node2: Node3D = eq.call(head)
 		var hc = Color.html(hd.get("color", "#666666")).lerp(Items.rarity_color(hd.rarity), 0.15 if hd.rarity != "normal" else 0.0)
 		var hfam: String = hd.get("fam", "cloth")
-		var hsc: PackedScene = model_scene("eq_head_" + hfam) if authored else null
-		if hsc != null:
+		var rhs: PackedScene = _relic_eq("head", hd) if authored else null
+		var hsc: PackedScene = model_scene("eq_head_" + hfam) if (authored and rhs == null) else null
+		if rhs != null:
+			_attach_eq(rig, rhs, Color.WHITE, eq)
+			hfam = "_relic"
+		elif hsc != null:
 			_attach_eq(rig, hsc, hc, eq)
 			hfam = "_authored"
 		if rig.has_meta("head_gear"): rig.get_meta("head_gear").visible = false
@@ -673,7 +738,7 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 				part(node2, "box", Vector3(0.38, 0.44, 0.38), Vector3(0, 0.14, 0.02), hc, {"metal": 0.8, "rough": 0.3})
 				part(node2, "box", Vector3(0.28, 0.05, 0.03), Vector3(0, 0.14, -0.2), Color(0.02, 0.02, 0.02), {})
 				part(node2, "box", Vector3(0.05, 0.3, 0.3), Vector3(0, 0.42, 0.0), hc.lightened(0.2), {"metal": 0.8})
-		if hd.rarity != "normal" and hd.rarity != "magic":
+		if hd.rarity != "normal" and hd.rarity != "magic" and hfam != "_relic":
 			part(node2, "sphere", Vector3(0.05, 0.05, 0.05), Vector3(0, 0.34, -0.12), Items.rarity_color(hd.rarity), {"emit": 4.0, "noshadow": true})
 	elif authored:
 		if rig.has_meta("head_gear"): rig.get_meta("head_gear").visible = true
@@ -692,9 +757,10 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 	var hn = equip.get("hands")
 	if hn != null:
 		var hcol = Color.html(hn.get("color", "#555555"))
-		var gsc: PackedScene = model_scene("eq_hands_" + String(hn.fam)) if authored else null
+		var rgs: PackedScene = _relic_eq("hands", hn) if authored else null
+		var gsc: PackedScene = rgs if rgs != null else (model_scene("eq_hands_" + String(hn.fam)) if authored else null)
 		if gsc != null:
-			_attach_eq(rig, gsc, hcol, eq)
+			_attach_eq(rig, gsc, Color.WHITE if rgs != null else hcol, eq)
 		for ar in ([] if gsc != null else [armL, armR]):
 			var n4: Node3D = eq.call(ar)
 			part(n4, "box", Vector3(0.18, 0.2, 0.18), Vector3(0, -0.62, 0), hcol, {"metal": 0.5 if hn.fam in ["mail", "plate"] else 0.0})
@@ -703,9 +769,10 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 	# feet
 	var ft = equip.get("feet")
 	var fcol = Color.html(ft.get("color", "#444444")) if ft != null else Color.html(o.legs)
-	var fsc: PackedScene = model_scene("eq_feet_" + String(ft.fam)) if (authored and ft != null) else null
+	var rfs: PackedScene = _relic_eq("feet", ft) if authored else null
+	var fsc: PackedScene = rfs if rfs != null else (model_scene("eq_feet_" + String(ft.fam)) if (authored and ft != null) else null)
 	if fsc != null:
-		_attach_eq(rig, fsc, fcol, eq)
+		_attach_eq(rig, fsc, Color.WHITE if rfs != null else fcol, eq)
 	for lg in ([] if authored else [legL, legR]):
 		var n5: Node3D = eq.call(lg)
 		part(n5, "box", Vector3(0.2, 0.3, 0.24), Vector3(0, -0.8, -0.02), fcol.darkened(0.1), {"metal": 0.5 if (ft != null and ft.fam in ["mail", "plate"]) else 0.0})

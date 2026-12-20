@@ -229,6 +229,7 @@ static func make_unique(uid: String, ilvl: int, rng: RandomNumberGenerator) -> D
 		if m[1] != "flag":
 			m[2] = roundf(m[2] * sc * (0.9 + rng.randf() * 0.2) * 10.0) / 10.0
 	it.fx = (u.get("fx", []) as Array).duplicate()
+	if u.has("vis"): it.vis = u.vis   # v0.6 relic meshes wp_<vis> / oh_<vis>
 	it.flavor = u.get("flavor", "")
 	it.fxdesc = u.get("desc", "")
 	finalize(it)
