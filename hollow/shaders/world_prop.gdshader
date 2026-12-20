@@ -5,6 +5,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 global uniform vec4 world_moss;
 global uniform float world_wet;
+global uniform vec4 world_flood;
 global uniform vec4 world_wind;
 
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -48,9 +49,11 @@ void fragment() {
 	float up = smoothstep(0.3, 0.85, wnrm.y + (n.r - 0.5) * 0.7);
 	float moss = clamp(up * world_moss.a * moss_mul * smoothstep(0.25, 0.65, n.g + 0.25 * n2.b), 0.0, 1.0);
 	base = mix(base, world_moss.rgb * (0.65 + 0.7 * n2.b), moss);
-	ALBEDO = base;
 	float wet = clamp(world_wet * (1.0 - up * 0.5) + wet_gloss, 0.0, 1.0);
-	ROUGHNESS = mix(roughness_v, 0.18, wet * (1.0 - moss) * 0.8);
+	float rgh = mix(roughness_v, 0.18, wet * (1.0 - moss) * 0.8);
+	base = flood_wet(base, wpos.y, world_flood, n.g, rgh);
+	ALBEDO = base;
+	ROUGHNESS = rgh;
 	METALLIC = metallic_v;
 	SPECULAR = 0.4 + wet * 0.3;
 	float hgt = n2.g * 0.35 + n.g * 0.65 + moss * 0.5;

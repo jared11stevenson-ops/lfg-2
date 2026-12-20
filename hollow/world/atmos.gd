@@ -192,6 +192,21 @@ func _build_particles(kind: String) -> void:
 			pm.direction = Vector3(0, 1, 0); pm.spread = 180; pm.initial_velocity_min = 0.1; pm.initial_velocity_max = 0.3
 			pm.gravity = Vector3.ZERO; pm.turbulence_enabled = true; pm.turbulence_noise_strength = 1.2; pm.turbulence_noise_scale = 2.0
 			pm.emission_box_extents = Vector3(18, 1.5, 18)
+		"seeds":   # v0.8 orchard: pale fluff and blossom drifting low between the rows
+			col = Color(0.92, 0.88, 0.78); size = 0.04; emit = 0.9; parts.amount = 120
+			pm.direction = Vector3(1, 0.2, 0.3); pm.spread = 60; pm.initial_velocity_min = 0.15; pm.initial_velocity_max = 0.45
+			pm.gravity = Vector3(0.12, -0.03, 0.05); pm.turbulence_enabled = true; pm.turbulence_noise_strength = 0.8; pm.turbulence_noise_scale = 2.5
+			pm.emission_box_extents = Vector3(18, 2.5, 18)
+		"rain":    # v0.8 Rain road modifier: slanted fast streaks round the player
+			col = Color(0.7, 0.75, 0.82); size = 0.016; emit = 0.7; parts.amount = 420; parts.lifetime = 1.1
+			pm.direction = Vector3(0.15, -1, 0.05); pm.spread = 3; pm.initial_velocity_min = 9.0; pm.initial_velocity_max = 12.0
+			pm.gravity = Vector3(0, -9.0, 0); pm.emission_box_extents = Vector3(16, 1.0, 16)
+			pm.scale_min = 0.8; pm.scale_max = 1.3
+		"drip":    # v0.8 mill: water dripping from the floor above, fast thin streaks
+			col = Color(0.7, 0.82, 0.85); size = 0.018; emit = 1.2; parts.amount = 110; parts.lifetime = 1.6
+			pm.direction = Vector3(0, -1, 0); pm.spread = 2; pm.initial_velocity_min = 2.5; pm.initial_velocity_max = 4.0
+			pm.gravity = Vector3(0, -6.0, 0); pm.emission_box_extents = Vector3(16, 0.5, 16)
+			pm.scale_min = 0.6; pm.scale_max = 1.2
 		"dust":
 			col = Color(0.75, 0.8, 0.85); size = 0.025; emit = 0.6
 			pm.direction = Vector3(1, 0, 0); pm.spread = 180; pm.initial_velocity_min = 0.02; pm.initial_velocity_max = 0.1
@@ -221,6 +236,11 @@ func _build_particles(kind: String) -> void:
 	if emit > 0.0:
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.albedo_color = Color(emit, emit, emit)
+	if kind in ["rain", "drip"]:   # streaks, not motes: tall quads that stay upright and face the camera round Y
+		qm.size = Vector2(size * 2.0, size * (26.0 if kind == "rain" else 14.0))
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		mat.billboard_keep_scale = true
+		pm.particle_flag_align_y = false
 	qm.material = mat
 	parts.draw_pass_1 = qm
 	parts.visibility_aabb = AABB(Vector3(-22, -6, -22), Vector3(44, 14, 44))
@@ -291,5 +311,5 @@ func _process(_dt: float) -> void:
 	var p = Game.player
 	if p == null or not is_instance_valid(p): return
 	var pos: Vector3 = p.global_position
-	if parts: parts.global_position = pos + Vector3(0, 2.0, 0)
+	if parts: parts.global_position = pos + Vector3(0, 4.4 if v.get("particles", "") == "drip" else (7.0 if v.get("particles", "") == "rain" else 2.0), 0)
 	if mist: mist.global_position = Vector3(pos.x, 0.0, pos.z)

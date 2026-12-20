@@ -735,3 +735,100 @@ static func rank_up(pos: Vector3, color: Color = Color(1.0, 0.8, 0.35)) -> void:
 	var end := node.create_tween()
 	end.tween_interval(1.0)
 	end.tween_callback(node.queue_free)
+
+# ------------------------------------------------------------------ v0.8 Deeper Woods (woodsart)
+static var _grasp_tex: Texture2D
+## Radial churned-soil splat with a pale, broken rim: reads as "this ground is turned over and something is under it".
+static func _grasp_disc() -> Texture2D:
+	if _grasp_tex: return _grasp_tex
+	var n := 96
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var nz := FastNoiseLite.new(); nz.frequency = 0.09; nz.seed = 7
+	for y in n:
+		for x in n:
+			var dx := (x - n / 2.0) / (n / 2.0); var dy := (y - n / 2.0) / (n / 2.0)
+			var r := sqrt(dx * dx + dy * dy)
+			var k := nz.get_noise_2d(x, y) * 0.5 + 0.5
+			var a := clampf((1.0 - smoothstep(0.82, 1.0, r + (k - 0.5) * 0.18)), 0.0, 1.0)
+			var rim := clampf(1.0 - absf(r - 0.86 + (k - 0.5) * 0.08) / 0.045, 0.0, 1.0)
+			var furrow := 0.5 + 0.5 * sin((dx * 0.8 + dy) * 22.0 + k * 4.0)
+			var c := Color(0.13, 0.1, 0.075).lerp(Color(0.24, 0.19, 0.14), furrow * k)
+			c = c.lerp(Color(0.86, 0.8, 0.68), rim * 0.85)
+			img.set_pixel(x, y, Color(c, a * (0.72 + 0.28 * rim)))
+	img.generate_mipmaps()
+	_grasp_tex = ImageTexture.create_from_image(img)
+	return _grasp_tex
+
+## A grasp patch: churned soil with a pale marked rim and fingers stirring in it. dur <= 0: lives until the caller frees it.
+static func grasp_patch(pos: Vector3, radius: float, dur: float = -1.0) -> Node3D:
+	var r = root()
+	if r == null: return null
+	var n := Node3D.new(); n.name = "GraspPatch"
+	r.add_child(n)
+	n.global_position = Vector3(pos.x, 0.0, pos.z)
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new(); pm.size = Vector2(2, 2)
+	mi.mesh = pm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = _grasp_disc()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.95
+	mat.emission_enabled = true; mat.emission = Color(0.55, 0.46, 0.32); mat.emission_energy_multiplier = 0.25   # the rim stays readable in the dark
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(mi)
+	mi.position.y = 0.035
+	mi.rotation.y = randf() * TAU
+	mi.scale = Vector3(radius, 1, radius)
+	# fingers poking up through the turf, curling and uncurling
+	var cnt: int = [3, 5, 7][_q()]
+	for i in cnt:
+		var a: float = TAU * i / cnt + randf_range(-0.4, 0.4)
+		var d := radius * randf_range(0.2, 0.75)
+		var h := Props.add(n, "hand_clump" if i % 2 == 0 else "grasp_hand", Vector3(cos(a) * d, -0.25, sin(a) * d), randf() * TAU, randf_range(0.55, 0.85), false)
+		if h == null: continue
+		var tw := h.create_tween().set_loops()
+		var up := randf_range(-0.12, 0.02)
+		tw.tween_property(h, "position:y", up, randf_range(0.6, 1.1)).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(h, "position:y", -0.32, randf_range(0.7, 1.3)).set_trans(Tween.TRANS_SINE)
+	mi.scale = Vector3(radius * 0.3, 1, radius * 0.3)
+	var tw2 := mi.create_tween()
+	tw2.tween_property(mi, "scale", Vector3(radius, 1, radius), 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	if dur > 0.0:
+		var tw3 := n.create_tween()
+		tw3.tween_interval(maxf(dur - 0.6, 0.0))
+		tw3.tween_property(mat, "albedo_color:a", 0.0, 0.6)
+		tw3.tween_callback(n.queue_free)
+	return n
+
+## Hands erupt from the ground: forearms shoot up, clutch, and drag back down (grasp trigger, grasper surfacing).
+static func hand_burst(pos: Vector3) -> void:
+	var r = root()
+	if r == null: return
+	var n := Node3D.new(); n.name = "HandBurst"
+	r.add_child(n)
+	n.global_position = Vector3(pos.x, 0.0, pos.z)
+	var cnt: int = [3, 4, 6][_q()]
+	for i in cnt:
+		var a: float = TAU * i / cnt + randf_range(-0.3, 0.3)
+		var d := randf_range(0.25, 0.9)
+		var h := Props.add(n, "grasp_hand", Vector3(cos(a) * d, -1.4, sin(a) * d), a + PI * 0.5, randf_range(1.3, 1.75), false)
+		if h == null: continue
+		h.rotation.x = randf_range(-0.35, 0.35); h.rotation.z = randf_range(-0.35, 0.35)
+		var tw := h.create_tween()
+		tw.tween_interval(randf() * 0.12)
+		tw.tween_property(h, "position:y", randf_range(-0.05, 0.15), 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		tw.tween_interval(0.55)
+		tw.tween_property(h, "position:y", -1.5, 0.45).set_ease(Tween.EASE_IN)
+	dust(pos, 8, 0.9)
+	burst(pos + Vector3(0, 0.2, 0), Color(0.24, 0.19, 0.13), [6, 10, 14][_q()], 3.0, 0.55, 0.09, -9.0)
+	decal(pos, Color(0.16, 0.12, 0.09), 1.1)
+	Sfx.play_at("grasp", pos, -2.0)
+	var t := n.create_tween(); t.tween_interval(1.5); t.tween_callback(n.queue_free)
+
+## Water thrown up where something heavy hits the flood (or the flood surges): a spray ring and droplets.
+static func splash(pos: Vector3, size: float = 1.0) -> void:
+	var r = root()
+	if r == null: return
+	burst(pos + Vector3(0, 0.05, 0), Color(0.62, 0.7, 0.68), int([5, 8, 12][_q()] * size), 2.6 * size, 0.6, 0.06 * size, -9.0)
+	ring(pos, 1.2 * size, Color(0.7, 0.8, 0.78), 0.5, 0.05)

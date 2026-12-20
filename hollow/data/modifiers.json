@@ -6,7 +6,13 @@
 "hunted":{"name":"Hunted","desc":"The Tallyman comes sooner. +40% loot.","hunter":0.5,"loot":0.4},
 "famine":{"name":"Famine","desc":"Tonics don't refill. +25% loot.","nofill":true,"loot":0.25},
 "bountiful":{"name":"Bountiful","desc":"More chests and shrines.","chests":2},
-"hollow":{"name":"Hollow","desc":"Enemies hit harder (+25%) and drop more silver.","dmg":0.25,"silver":0.5}
+"hollow":{"name":"Hollow","desc":"Enemies hit harder (+25%) and drop more silver.","dmg":0.25,"silver":0.5},
+"rain": {"name": "Rain", "desc": "Rain on the road: the water stands higher and your lantern burns lower. +20% loot.", "water": 1, "light": 0.75, "fog": 1.3, "loot": 0.2, "min_tier": 3},
+"harvest_moon": {"name": "Harvest Moon", "desc": "A fat orange moon. Twice the elites, +35% loot.", "elite": 2.0, "loot": 0.35, "min_tier": 3},
+"hungry_ground": {"name": "Hungry Ground", "desc": "Grasping hands in every room. Keep moving. +25% loot.", "grasp": 3.0, "loot": 0.25, "min_tier": 3},
+"short_night": {"name": "Short Night", "desc": "Dread rises twice as fast. Coming home pays 50% more silver and a rare find.", "dread_rate": 2.0, "extract_bonus": 0.5, "min_tier": 3},
+"echoes": {"name": "Echoes", "desc": "The slain may rise once more as shades. +30% loot.", "echo": 0.55, "loot": 0.3, "min_tier": 3},
+"pilgrims": {"name": "Pilgrims", "desc": "A lost pilgrim walks this road. Bring them home alive for a reward.", "pilgrim": true, "min_tier": 3}
 },
 "elite":{
 "swift":{"name":"Swift","desc":"+40% speed","speed":1.4},

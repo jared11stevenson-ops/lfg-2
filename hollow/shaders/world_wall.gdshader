@@ -6,6 +6,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 
 global uniform vec4 world_moss;
 global uniform float world_wet;
+global uniform vec4 world_flood;
 
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform int style = 0;
@@ -130,8 +131,10 @@ void fragment() {
 	hgt += m * 0.3;
 	float ao = mix(0.35, 1.0, smoothstep(0.0, 1.2, y + (nM.g - 0.5) * 0.4));
 	col *= ao;
+	float rwet = mix(rough, 0.25, wet * 0.75 * (1.0 - m));
+	col = flood_wet(col, y, world_flood, nM.g, rwet);
 	ALBEDO = col;
-	ROUGHNESS = mix(rough, 0.25, wet * 0.75 * (1.0 - m));
+	ROUGHNESS = rwet;
 	RIM = 0.25; RIM_TINT = 0.6;
 	EMISSION += col * fill_col.rgb * fill * (0.45 + 0.55 * smoothstep(0.0, wall_h + 2.0, y)) * (0.6 + 0.4 * max(n.y, 0.0) + 0.4 * (1.0 - abs(n.y)));
 	SPECULAR = 0.3 + wet * 0.2;

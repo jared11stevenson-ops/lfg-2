@@ -1406,5 +1406,402 @@
 "tall": true
 },
 "lootw": 0
+},
+"grasper": {
+"name": "Grasping Row",
+"family": "harvest",
+"tags": [
+"orchard",
+"hands",
+"earth"
+],
+"hp": 85,
+"dmg": 9,
+"speed": 0.0,
+"radius": 0.7,
+"xp": 14,
+"res": {
+"fire": -30,
+"holy": -15,
+"phys": 10,
+"void": 20
+},
+"sight": 14,
+"move": "burrow",
+"desc": "Hands under the soil. The ground stirs pale a moment before they rise. Dodge out of the ring.",
+"burrow": {
+"wake": 6.5,
+"surface": 7.0,
+"hop": 6.0
+},
+"abilities": [
+{
+"kind": "grasp",
+"radius": 1.9,
+"windup": 1.0,
+"dmg": 0.8,
+"cd": 6.0,
+"range": 8,
+"root": 1.3
+},
+{
+"kind": "melee",
+"range": 2.3,
+"windup": 0.55,
+"dmg": 1.0,
+"cd": 1.5
+}
+],
+"model": {
+"id": "grasper",
+"rig": "blob",
+"scale": 1.0,
+"skin": "#d8cdb8",
+"eyes": "#2a1a10",
+"hands": true,
+"soil": "#3a2a1a",
+"tall": true
+},
+"lootw": 1
+},
+"scarecrow_saint": {
+"name": "Scarecrow Saint",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"construct",
+"orchard"
+],
+"hp": 160,
+"dmg": 14,
+"speed": 6.4,
+"radius": 0.55,
+"xp": 32,
+"res": {
+"fire": -50,
+"phys": 20,
+"void": 60,
+"holy": 10
+},
+"sight": 34,
+"move": "saint",
+"desc": "Moves only when you look away. While you watch, it throws its sickle. Takes double damage while watched.",
+"abilities": [
+{
+"kind": "sickle",
+"speed": 12.5,
+"windup": 0.85,
+"dmg": 0.9,
+"cd": 3.4,
+"range": 18,
+"type": "phys",
+"status": {
+"bleed": [
+0.35,
+4
+]
+}
+},
+{
+"kind": "melee",
+"range": 2.0,
+"windup": 0.25,
+"dmg": 1.1,
+"cd": 1.3
+}
+],
+"model": {
+"id": "scarecrow_saint",
+"rig": "humanoid",
+"scale": 1.35,
+"skin": "#c8b078",
+"cloth": "#6a5a3a",
+"eyes": "#ffb030",
+"straw": true,
+"halo": true,
+"pole": true,
+"sickle": true,
+"stoop": 0.1,
+"arms_out": true
+},
+"lootw": 3
+},
+"picker": {
+"name": "The Picker",
+"family": "harvest",
+"tags": [
+"harvest",
+"thief",
+"orchard"
+],
+"hp": 115,
+"dmg": 11,
+"speed": 5.2,
+"radius": 0.55,
+"xp": 26,
+"res": {
+"phys": 0,
+"fire": -20,
+"light": -20,
+"void": 20
+},
+"sight": 30,
+"move": "picker",
+"keep": 6,
+"desc": "A tall thin harvester. It snatches silver and loose loot and runs. Kill it before it slips away and it drops everything.",
+"picker": {
+"steal": 0.12,
+"steal_min": 6,
+"steal_max": 80,
+"flee": 22.0,
+"grab_r": 9.0
+},
+"abilities": [
+{
+"kind": "snatch",
+"range": 2.4,
+"windup": 0.45,
+"dmg": 0.8,
+"cd": 5.0,
+"status": {
+"bleed": [
+0.3,
+3
+]
+}
+},
+{
+"kind": "melee",
+"range": 2.6,
+"windup": 0.6,
+"dmg": 1.0,
+"cd": 1.6
+}
+],
+"model": {
+"id": "picker",
+"rig": "humanoid",
+"scale": 1.9,
+"skin": "#bfb6a6",
+"cloth": "#3a3328",
+"eyes": "#d0d0a0",
+"thin": true,
+"stoop": 0.45,
+"basket": true,
+"long_arms": true,
+"hat": true
+},
+"lootw": 2
+},
+"drowned_one": {
+"name": "Drowned One",
+"family": "drowned",
+"tags": [
+"undead",
+"drowned",
+"aquatic"
+],
+"hp": 120,
+"dmg": 12,
+"speed": 1.8,
+"radius": 0.55,
+"xp": 20,
+"res": {
+"holy": -25,
+"fire": -10,
+"light": -30,
+"void": 40
+},
+"sight": 18,
+"move": "chase",
+"revive": 0.3,
+"water_speed": 1.8,
+"desc": "Slow on dry stone, quick in the flood. Its rope pulls you to it; in deep water it pulls you under.",
+"abilities": [
+{
+"kind": "pull",
+"range": 8,
+"width": 1.6,
+"windup": 1.0,
+"dmg": 0.7,
+"cd": 7.0,
+"dist": 4.5,
+"root": 0.8,
+"drown": 1.0
+},
+{
+"kind": "melee",
+"range": 1.9,
+"windup": 0.6,
+"dmg": 1.0,
+"cd": 1.5,
+"status": {
+"chill": [
+0.3,
+3
+]
+}
+}
+],
+"model": {
+"id": "drowned_one",
+"rig": "humanoid",
+"scale": 1.1,
+"skin": "#7a8a88",
+"cloth": "#2a3438",
+"eyes": "#a0f0e0",
+"stoop": 0.3,
+"arms_out": true,
+"wet": true,
+"weed": true,
+"rope": true
+},
+"lootw": 1
+},
+"eel_mother": {
+"name": "Eel Mother",
+"family": "drowned",
+"tags": [
+"beast",
+"aquatic",
+"drowned"
+],
+"hp": 150,
+"dmg": 14,
+"speed": 5.6,
+"radius": 0.7,
+"xp": 30,
+"res": {
+"light": -40,
+"fire": 10,
+"void": 10
+},
+"sight": 26,
+"move": "swim",
+"desc": "Swims unseen under the flood and surfaces to lunge. Stranded on dry stone it is slow and soft.",
+"abilities": [
+{
+"kind": "charge",
+"dist": 11,
+"windup": 0.85,
+"speed": 17,
+"dmg": 1.3,
+"cd": 4.5,
+"stun": 0.4
+},
+{
+"kind": "melee",
+"range": 2.2,
+"windup": 0.45,
+"dmg": 1.0,
+"cd": 1.4,
+"status": {
+"bleed": [
+0.3,
+4
+]
+}
+}
+],
+"model": {
+"id": "eel_mother",
+"rig": "quad",
+"scale": 1.6,
+"skin": "#2a3430",
+"eyes": "#e0ff80",
+"eel": true,
+"maw": true,
+"fins": true
+},
+"lootw": 2
+},
+"lamplighter_wisp": {
+"name": "Lamplighter",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"flying",
+"light"
+],
+"hp": 52,
+"dmg": 8,
+"speed": 4.6,
+"radius": 0.45,
+"xp": 16,
+"res": {
+"light": 60,
+"fire": 20,
+"void": -30,
+"phys": -10
+},
+"sight": 28,
+"move": "flit",
+"keep": 9,
+"desc": "A little lamp on a long pole, carried by nothing. Its slow orb snuffs your lantern. Kill it and your light returns.",
+"abilities": [
+{
+"kind": "douse",
+"speed": 7.5,
+"windup": 0.9,
+"dmg": 0.6,
+"cd": 6.5,
+"range": 18,
+"type": "light",
+"dur": 7.0,
+"spirit": 18
+},
+{
+"kind": "melee",
+"range": 1.6,
+"windup": 0.4,
+"dmg": 1.0,
+"cd": 1.3
+}
+],
+"model": {
+"id": "lamplighter_wisp",
+"rig": "floater",
+"scale": 0.9,
+"skin": "#e8d8a8",
+"cloth": "#3a3020",
+"eyes": "#fff0b0",
+"lantern": true,
+"pole": true,
+"glow": true
+},
+"lootw": 1
+},
+"pilgrim": {
+"name": "Lost Pilgrim",
+"family": "ally",
+"tags": [
+"npc",
+"pilgrim"
+],
+"hp": 150,
+"dmg": 6,
+"speed": 4.4,
+"radius": 0.45,
+"xp": 0,
+"res": {
+"holy": 30,
+"void": -10
+},
+"sight": 10,
+"move": "follow",
+"desc": "Walking home, they say. They have been walking home for a long time.",
+"abilities": [],
+"model": {
+"id": "pilgrim",
+"rig": "humanoid",
+"scale": 1.0,
+"skin": "#c8a080",
+"cloth": "#6a5a48",
+"eyes": "#201010",
+"hood": true,
+"staff": true,
+"stoop": 0.2
+},
+"lootw": 0
 }
 }

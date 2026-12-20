@@ -45,12 +45,19 @@ static func ensure_globals() -> void:
 	RenderingServer.global_shader_parameter_add("world_moss", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.12, 0.16, 0.07, 0.5))
 	RenderingServer.global_shader_parameter_add("world_wet", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.3)
 	RenderingServer.global_shader_parameter_add("world_wind", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.8, 0.6, 0.6, 1.0))
+	# v0.8: flood line for the Drowned Mill (level, high-water mark, on); off everywhere else
+	RenderingServer.global_shader_parameter_add("world_flood", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))
 
 static func set_globals(moss: Color, moss_amt: float, wet: float, wind: float) -> void:
 	ensure_globals()
+	set_flood(0.0, 0.0, false)   # every world build starts dry; the mill turns it on
 	RenderingServer.global_shader_parameter_set("world_moss", Vector4(moss.r, moss.g, moss.b, moss_amt))
 	RenderingServer.global_shader_parameter_set("world_wet", wet)
 	RenderingServer.global_shader_parameter_set("world_wind", Vector4(0.8, 0.6, wind, 1.1))
+
+static func set_flood(level: float, mark: float, on: bool) -> void:
+	ensure_globals()
+	RenderingServer.global_shader_parameter_set("world_flood", Vector4(level, mark, 1.0 if on else 0.0, 0.0))
 
 static func shader_mat(shader_path: String, params: Dictionary = {}) -> ShaderMaterial:
 	ensure_globals()
@@ -259,7 +266,15 @@ static func shadow_proxy(name: String) -> Mesh:
 				var base = Vector3(0, bb.size.y * (0.45 + k * 0.1), 0)
 				var tip = base + Vector3(cos(a), 0.7, sin(a)) * minf(bb.size.x, bb.size.z) * 0.45
 				_limb(st, base, tip, 0.12)
-		elif name.begins_with("house"):
+		elif name.begins_with("orchard_tree"):
+			# v0.8: short trunk and a wide spray of limbs (the leaves are sparse; the limbs make the dappled shadow)
+			_cone(st, Vector3(0, bb.position.y, 0), 0.3, bb.size.y * 0.5, 5)
+			for k in 5:
+				var a = TAU * k / 5.0 + 0.3
+				var base = Vector3(0, bb.size.y * 0.38, 0)
+				var tip = base + Vector3(cos(a) * minf(bb.size.x, bb.size.z) * 0.42, bb.size.y * 0.32, sin(a) * minf(bb.size.x, bb.size.z) * 0.42)
+				_limb(st, base, tip, 0.1)
+		elif name.begins_with("house") or name in ["farmhouse", "barn"]:
 			var bx = BoxMesh.new(); bx.size = Vector3(bb.size.x * 0.92, bb.size.y * 0.62, bb.size.z * 0.92)
 			st.append_from(bx, 0, Transform3D(Basis(), Vector3(c.x, bb.position.y + bb.size.y * 0.31, c.z)))
 			var pr = PrismMesh.new(); pr.size = Vector3(bb.size.x * 0.95, bb.size.y * 0.38, bb.size.z * 0.95)

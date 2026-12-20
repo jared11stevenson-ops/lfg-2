@@ -23,6 +23,11 @@ var markers: Array = []   # {pos, kind}
 var boss_room_center = Vector3.ZERO
 var base_fog = 0.03
 var done_cb: Callable
+# v0.8 Deeper Woods (woodslogic): gameplay water level (metres above the floor), landings, and the rules node
+var water_y := 0.0
+var landings: Array = []
+var woods: Woods
+var woods_vis: WoodsVis   # v0.8 woodsart visuals (orchard / mill)
 
 func build(r: Dictionary) -> void:
 	road = r
@@ -47,6 +52,9 @@ func build(r: Dictionary) -> void:
 	player.yaw = 0.0
 	_apply_road_mods()
 	_populate()
+	woods = Woods.new(); woods.name = "Woods"; add_child(woods); woods.setup(self)   # v0.8 grasp / water / road mods
+	if WoodsVis.wants(str(r.biome)):   # v0.8 woodsart: orchard rows / mill wheels, flood sheet, landings
+		woods_vis = WoodsVis.new(); woods_vis.build(self)
 	_weight_blocked_cells()   # again: the boss ring is staged during _populate
 	Sfx.start_drone(biome.drone / 55.0)
 	Game.msg("%s — %s" % [r.name, biome.name], Color(0.9, 0.85, 0.7))
@@ -60,6 +68,7 @@ func _apply_road_mods() -> void:
 		run.loot_bonus += md.get("loot", 0.0)
 		if md.has("dmg"): run.edmg += md.dmg
 		if md.has("fog"): base_fog *= md.fog
+		if md.has("light"): player.lantern_dim *= float(md.light)   # v0.8 Rain
 		if md.has("hunter"): run.dread = 55.0
 	player.recalc()
 
@@ -74,11 +83,27 @@ var atmos: Atmos
 
 func _build_env() -> void:
 	vis = Atmos.vis_for(biome)
+	_mod_vis()
 	atmos = Atmos.new()
 	env = atmos.build(self, vis)
 	base_fog = vis.fog_density
 	amb_e = env.ambient_light_energy
 	amb_c = env.ambient_light_color
+
+## v0.8 road modifiers you can see: Rain (falling rain, wetter stone, more puddles), Harvest Moon (a fat orange moon).
+func _mod_vis() -> void:
+	var mods: Array = road.get("mods", [])
+	if "rain" in mods:
+		if vis.get("sky", false): vis.particles = "rain"
+		vis.wet = clampf(float(vis.get("wet", 0.3)) + 0.35, 0.0, 1.0)
+		var g: Dictionary = vis.get("ground", {}).duplicate()
+		g["puddle"] = clampf(float(g.get("puddle", 0.3)) + 0.35, 0.0, 1.0)
+		vis.ground = g
+		vis.clouds = maxf(float(vis.get("clouds", 0.5)), 0.85)
+	if "harvest_moon" in mods:
+		vis.moon = "#ffa050"; vis.moon_energy = float(vis.get("moon_energy", 7.0)) * 1.5
+		vis.moonlight = "#f0a060"; vis.moonlight_energy = float(vis.get("moonlight_energy", 0.45)) * 1.25
+		vis.horizon = "#3a2014"
 
 func _wall_mat() -> ShaderMaterial:
 	var wv: Dictionary = vis.get("wall", {})
@@ -86,7 +111,7 @@ func _wall_mat() -> ShaderMaterial:
 		"style": int(wv.get("style", 0)), "col_a": Color.html(wv.get("a", "#3a3834")), "col_b": Color.html(wv.get("b", "#16140f")),
 		"col_vein": Color.html(wv.get("vein", "#a01820")), "moss_amt": wv.get("moss", 0.5), "glow": wv.get("glow", 0.0),
 		"fill": wv.get("fill", 0.0), "fill_col": Color.html(vis.get("moonlight", "#8fa2c8")),
-		"wall_h": 5.0 if gen.layout == "rooms" else 6.0})
+		"wall_h": float(vis.get("wall_h", 5.0 if gen.layout == "rooms" else 6.0))})
 
 func _build_geometry() -> void:
 	var cs = DungeonGen.CELL
@@ -125,6 +150,8 @@ func _build_geometry() -> void:
 	var amp = 0.55 if style == 0 and cave else 0.7 if style == 3 else 0.35 if style == 0 else 0.04 if style == 1 else 0.0
 	var outdoor: bool = vis.get("sky", false)
 	var vh_extra = 2.5 if (outdoor and cave) else 0.0
+	if vis.has("wall_h"):   # v0.8 orchard: low field banks you can see the rows over (still above eye height)
+		wh = float(vis.wall_h); vh_extra = float(vis.get("wall_extra", 0.0)); amp *= float(vis.get("wall_amp", 1.0))
 	var wn = FastNoiseLite.new(); wn.seed = road.seed % 1000; wn.frequency = 0.22; wn.fractal_octaves = 3
 	var wchunk = 24.0 if cave else 16.0   # lit room layouts: smaller chunks keep each under the Mobile 8-light limit
 	# per-corner averaged wall normals so welded corners clamp identically on both faces
@@ -525,7 +552,8 @@ func _collide_with_props(a: CollisionObject3D) -> void:
 
 ## Props that read as solid get a collider; small litter (candles, bones, debris, rocks) stays walk-through.
 const SOLID_DECOR := ["tomb", "urn", "pillar_broken", "crate", "locker", "barrel", "pipe_run", "standing_stone",
-	"gravestone_0", "gravestone_1", "fence", "lamp_post", "stump", "dead_log", "flesh_sac", "tendril", "rock_1", "brazier", "pillar_concrete"]
+	"gravestone_0", "gravestone_1", "fence", "lamp_post", "stump", "dead_log", "flesh_sac", "tendril", "rock_1", "brazier", "pillar_concrete",
+	"hay_bale", "sacks", "millstone", "sluice_gate", "mill_cog", "orchard_post"]   # v0.8 orchard / mill
 
 ## Biome set-dressing hugging the walls (solid pieces collide; they sit between the wall line and the cell centre,
 ## never on the cell centres the AStar corridors run through).
@@ -701,7 +729,7 @@ func _spawn_pack(room: Dictionary, count_mult: float = 1.0) -> void:
 		var e = spawn_creature(cid, center + Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5)), area_lvl + rng.randi_range(-1, 1))
 		e.home = center
 		if cid == "mimic": pass
-		var ec = 0.07 + tier * 0.012
+		var ec = (0.07 + tier * 0.012) * _elite_mult()
 		if "elite" not in e.tags and rng.randf() < ec:
 			var mods = Data.mods.elite.keys()
 			var picks = [mods[rng.randi() % mods.size()]]
@@ -709,6 +737,12 @@ func _spawn_pack(room: Dictionary, count_mult: float = 1.0) -> void:
 				var m2 = mods[rng.randi() % mods.size()]
 				if m2 not in picks: picks.append(m2)
 			e.make_elite(picks)
+
+## v0.8 Harvest Moon doubles elites (read from the road before the Woods node exists).
+func _elite_mult() -> float:
+	var m := 1.0
+	for rm in road.mods: m *= float(Data.mods.road.get(rm, {}).get("elite", 1.0))
+	return m
 
 func _populate() -> void:
 	var rooms = gen.rooms
@@ -803,7 +837,7 @@ func _physics_process(dt: float) -> void:
 	var run = Game.run
 	if run.is_empty(): return
 	run.elapsed = elapsed
-	run.dread = minf(120.0, run.dread + dt * 0.16)
+	run.dread = minf(120.0, run.dread + dt * 0.16 * float(run.get("dread_rate", 1.0)))
 	_sleep_and_triggers()
 	_reveal()
 	_dread_effects(dt)
@@ -907,6 +941,8 @@ func on_interact(it: Interactable, p: Player) -> void:
 		"breaker":
 			it.mark_used()
 			if boss: boss.restore_light()
+		"sluice":   # v0.8 Drowned Mill
+			if woods: woods.use_sluice(it)
 		"exit", "altar_exit":
 			if extract_t < 0.0:
 				extract_t = 0.0
@@ -943,7 +979,7 @@ func _apply_shrine(id: String, pos: Vector3) -> void:
 
 # ------------------------------------------------------------------ loot
 func _drop_mat(pos: Vector3, n: int, forced: String = "") -> void:
-	var opts = {"pines": ["timber", "timber", "iron"], "crypt": ["cloth", "salt", "iron"], "flesh": ["ichor", "ichor", "salt"], "site": ["iron", "iron", "residue"], "barrow": ["salt", "iron", "timber"], "parish": ["timber", "cloth", "iron", "residue"]}[road.biome]
+	var opts = {"pines": ["timber", "timber", "iron"], "crypt": ["cloth", "salt", "iron"], "flesh": ["ichor", "ichor", "salt"], "site": ["iron", "iron", "residue"], "barrow": ["salt", "iron", "timber"], "parish": ["timber", "cloth", "iron", "residue"]}.get(road.biome, biome.get("mats", ["timber", "iron", "salt"]))
 	var id = forced if forced != "" else opts[rng.randi() % opts.size()]
 	Loot.drop(pos, "mat", [id, n + rng.randi() % 2])
 
@@ -959,6 +995,7 @@ func on_enemy_killed(e: Enemy) -> void:
 	if run.is_empty(): return
 	run.kills += 1
 	Quests.on_kill(e)   # v0.7 kill quests / bounty elites
+	if woods: woods.on_enemy_killed(e)   # v0.8 Echoes
 	run.dread = minf(120.0, run.dread + 0.25)
 	var elite = "elite" in e.tags
 	Game.grant_xp(e.xp_value * (1.0 + 0.04 * (e.level - player.level)) * 1.0)
@@ -1019,6 +1056,7 @@ func _finish(ok: bool) -> void:
 	finished = true
 	Sfx.stop_drone()
 	Quests.on_run_finish(ok, Game.run)   # v0.7: carried quest items, bounties, bounty week
+	if woods: woods.on_finish(ok)   # v0.8: Short Night bonus, pilgrim reward
 	var summary = Game.end_run_success() if ok else Game.end_run_death()
 	summary["ok"] = ok
 	if done_cb.is_valid(): done_cb.call(summary)
@@ -1042,3 +1080,13 @@ func boss_moon(on: bool) -> void:
 	env.ambient_light_energy = amb_e * (1.8 if on else 1.0)
 func spawn_breaker(pos: Vector3, b: Boss) -> Interactable:
 	return Interactable.new().setup("breaker", pos, {})
+
+# ------------------------------------------------------------------ v0.8 water visuals (woodsart)
+## The flood's visual level: the rules set water_y and call this; the sheet tweens there over dur seconds.
+func set_water_level(y: float, dur: float = 2.0) -> void:
+	if woods_vis: woods_vis.set_level(y, dur)
+
+## Height of the water surface at a point (flat sheet: the current visual level; 0 where there is no flood).
+func water_surface_at(_p: Vector3) -> float:
+	return woods_vis.surface_at(_p) if woods_vis else water_y
+

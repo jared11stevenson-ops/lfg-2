@@ -333,14 +333,18 @@ func gen_roads() -> Array:
 	if tm >= 2: avail.append("flesh")
 	if tm >= 3: avail.append("site")
 	if tm >= 4: avail.append("barrow")
+	for bid in Data.biomes:   # v0.8: the deeper woods open by their unlock tier (orchard 4, mill 5)
+		var bd: Dictionary = Data.biomes[bid]
+		if bd.has("unlock_tier") and tm >= int(bd.unlock_tier) and not (bid in avail) and not bd.get("final", false): avail.append(bid)
 	var roads = []
-	var all_mods: Array = Data.mods.road.keys()
 	for i in 3:
 		var biome: String = avail[r.randi() % avail.size()]
 		if int(profile.get("runs", 0)) == 0 and i == 0 and "pines" in avail: biome = "pines"   # gentlest first boss
 		var tier = maxi(1, tm - i)
 		if i == 0 and profile.seals.size() >= 5:
 			biome = "parish"; tier = tm
+		tier = maxi(tier, int(Data.biomes[biome].get("unlock_tier", 1)))   # a deeper wood is never walked below its tier
+		var all_mods: Array = mods_for_tier(tier)
 		var mods = []
 		var nm = 0
 		if tier >= 2: nm = r.randi_range(0, 2) if i > 0 else r.randi_range(0, 1)
@@ -356,6 +360,13 @@ func gen_roads() -> Array:
 					rumor = sid; break
 		roads.append({"name": roadname, "biome": biome, "tier": tier, "mods": mods, "seed": r.randi(), "rumor": rumor})
 	return roads
+
+## Road modifiers that can roll on a road of this tier (v0.8 mods carry a min_tier; older ones roll from tier 2 as before).
+func mods_for_tier(tier: int) -> Array:
+	var out: Array = []
+	for m in Data.mods.road:
+		if tier >= int(Data.mods.road[m].get("min_tier", 0)): out.append(m)
+	return out
 
 func reroll_roads() -> void:
 	profile.road_seed = randi()

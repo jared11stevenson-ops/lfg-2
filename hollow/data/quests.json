@@ -686,6 +686,47 @@
    "min_tier": 3
   },
   {
+   "id": "ezra_4",
+   "npc": "treecounter",
+   "step": 4,
+   "title": "The Rows That Were Planted",
+   "kind": "kill",
+   "brief": "Thin 10 harvest things from the Orchard of Hands",
+   "sub": "Grasping rows and pickers, in the orchard (tier 4)",
+   "offer": [
+    {
+     "who": "treecounter",
+     "text": "There's an orchard out past the barrow now. Rows and rows. I counted them and the count came out even."
+    },
+    {
+     "who": "treecounter",
+     "text": "Nothing that grows is even. Somebody planted it. Go and thin it. Ten of whatever tends it."
+    }
+   ],
+   "done": [
+    {
+     "who": "treecounter",
+     "text": "Odd again. Good. Odd is how trees are supposed to come out."
+    },
+    {
+     "who": "treecounter",
+     "text": "Here, it fell out of one of the fruit when it opened. I didn't like holding it."
+    }
+   ],
+   "reward": {
+    "silver": 160,
+    "mats": {
+     "timber": 6,
+     "cloth": 3
+    },
+    "tomes": 1,
+    "lore": "town_ezra_4"
+   },
+   "family": "harvest",
+   "n": 10,
+   "min_tier": 4
+  },
+  {
    "id": "mill_1",
    "npc": "miller",
    "step": 1,
@@ -802,6 +843,47 @@
    },
    "room": "boss",
    "mark": "the Black Spring"
+  },
+  {
+   "id": "mill_4",
+   "npc": "miller",
+   "step": 4,
+   "title": "The Mill Downstream",
+   "kind": "kill",
+   "brief": "Put down 8 drowned things in the Drowned Mill",
+   "sub": "Drowned ones and eel mothers, in the flooded mill (tier 5)",
+   "offer": [
+    {
+     "who": "miller",
+     "text": "My brother found a mill downstream of ours. Same stones. Same crack in the lintel. Then he stopped writing."
+    },
+    {
+     "who": "miller",
+     "text": "The roads go there now. If you find it, see to whatever's in the water. Eight of them, say. Throw the sluices when it rises."
+    }
+   ],
+   "done": [
+    {
+     "who": "miller",
+     "text": "Did you see him? No. Don't tell me if you did."
+    },
+    {
+     "who": "miller",
+     "text": "The wheel here turned backward last night. Once. Then it went right again. That'll be you."
+    }
+   ],
+   "reward": {
+    "silver": 190,
+    "mats": {
+     "iron": 6,
+     "salt": 4
+    },
+    "tomes": 1,
+    "lore": "town_mill_4"
+   },
+   "family": "drowned",
+   "n": 8,
+   "min_tier": 5
   },
   {
    "id": "tam_1",
@@ -1311,6 +1393,14 @@
   "town_lm_gate": {
    "title": "The Town Gate",
    "text": "Wheel ruts going in. Footprints going in. The gate opens onto the refuge road, and the refuge road opens onto Ashwick."
+  },
+  "town_ezra_4": {
+   "title": "An Even Count",
+   "text": "Ezra's tally of the orchard rows, every one crossed out and recounted. The last line: 'Planted. Not grown. Planted by something that wanted the number to be right.'"
+  },
+  "town_mill_4": {
+   "title": "The Mill Downstream",
+   "text": "Jonas Wick's brother's last letter, unopened, and beside it a second envelope in the same hand, dated a year later, which Jonas has also not opened."
   }
  },
  "landmarks": {

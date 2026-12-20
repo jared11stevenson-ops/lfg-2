@@ -525,6 +525,8 @@ static func gen_bounties(sd: int, tier: int, cycle: int = 0) -> Array:
 	if tier >= 2: avail.append("flesh")
 	if tier >= 3: avail.append("site")
 	if tier >= 4: avail.append("barrow")
+	if tier >= 4 and Data.biomes.has("orchard"): avail.append("orchard")
+	if tier >= 5 and Data.biomes.has("mill"): avail.append("mill")
 	var out: Array = []
 	var eps: Array = bd.get("epithets", ["Nameless"])
 	var notices: Array = bd.get("notice", [""])
@@ -544,7 +546,7 @@ static func gen_bounties(sd: int, tier: int, cycle: int = 0) -> Array:
 		"notice": str(notices[n0 % notices.size()]),
 		"reward": {"silver": int(90 * scale), "mats": {"iron": 3 + tier, "salt": 2}, "tomes": 1 if r.randf() < 0.35 else 0}, "done": false, "claimed": false})
 	# cleared road (under a modifier once roads carry them)
-	var mods: Array = Data.mods.road.keys()
+	var mods: Array = Game.mods_for_tier(tier)
 	mods.sort()
 	var mod: String = mods[r.randi() % mods.size()] if tier >= 2 else ""
 	var cb: String = avail[r.randi() % avail.size()]

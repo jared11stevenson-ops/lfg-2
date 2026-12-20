@@ -2687,5 +2687,450 @@ EXTRA += [gen_town_fountain, gen_town_clock, gen_town_chapel, gen_town_inn, gen_
           gen_town_stall, lambda: gen_town_stall("town_stall_1", 62), gen_town_bench, gen_town_washline, gen_town_arch,
           gen_town_grave_cross, gen_town_grave_fence, gen_town_signpost, gen_town_bridge, gen_town_candles, gen_palisade_gate_open]
 
+
+# ================================================================== v0.8 Deeper Woods: the Orchard of Hands, the Drowned Mill
+HANDSKIN = (0.86, 0.80, 0.72)
+HANDSKIN_D = (0.46, 0.40, 0.36)
+NAIL = (0.55, 0.44, 0.40)
+OBARK = (0.66, 0.64, 0.58)     # pale orchard bark (bleached, like old bone)
+OBARK_D = (0.34, 0.32, 0.29)
+OLEAF = (0.30, 0.33, 0.20)
+OLEAF_T = (0.50, 0.50, 0.30)
+
+def hand_paint(seed=0.0, dirt=0.25):
+    def f(co, n, o):
+        c = mix(HANDSKIN_D, HANDSKIN, 0.55 + 0.45 * nz(co, 24, seed))
+        c = mix(c, (0.62, 0.42, 0.40), max(0.0, nz(co, 9, seed + 3)) * 0.45)    # blotched, bruised
+        c = mix(c, (0.16, 0.12, 0.09), max(0.0, nz(co, 6, seed + 7)) * dirt)    # soil
+        return lin(c)
+    return f
+
+def fist(at, s=1.0, rot=(0, 0, 0), seed=0, hang=True, name="fist"):
+    """a small clenched hand, knuckles forward (-y), wrist up (+z) when hanging: ~90 tris"""
+    rnd = random.Random(seed)
+    objs = []
+    hp = hand_paint(seed)
+    palm = uvsphere(0.05, 7, 4, name="palm"); palm.scale = (1.0, 0.75, 1.15); xform(palm); objs.append(palm)
+    for k in range(4):   # curled fingers: a row of knuckle rolls
+        x = (k - 1.5) * 0.024
+        fk = cyl(0.016, 0.014, 0.05, 5, name="fing"); place(fk, loc=(x, -0.05, -0.02 + abs(k - 1.5) * 0.004), rot=(math.pi / 2 + 0.3, 0, 0)); objs.append(fk)
+    th = cyl(0.015, 0.012, 0.05, 5, name="thumb"); place(th, loc=(0.045, -0.025, -0.01), rot=(0.5, -1.1, 0)); objs.append(th)
+    if hang:
+        wr = cyl(0.03, 0.012, 0.11, 5, name="stalk"); place(wr, loc=(0, 0.005, 0.045)); objs.append(wr)
+    ob = objs[0]
+    for o in objs[1:]: pass
+    for o in objs:
+        paint(o, hp); set_mat(o, "flesh")
+    sx = s * rnd.uniform(0.85, 1.15)
+    for o in objs:
+        o.location = Vector(o.location); 
+        o.data.transform(Matrix.Diagonal((sx, sx, sx, 1.0)))
+        o.data.transform(Euler(rot).to_matrix().to_4x4())
+        o.data.transform(Matrix.Translation(Vector(at)))
+    return objs
+
+def open_hand(at, s=1.0, rot=(0, 0, 0), seed=0, arm=0.6, splay=1.0, name="ohand"):
+    """an open grasping hand on a forearm rising from the soil (+z), palm facing -y: ~300 tris"""
+    rnd = random.Random(seed)
+    hp = hand_paint(seed, 0.45)
+    objs = []
+    fa = cyl(0.055, 0.04, arm, 7, loc=(0, 0, -0.05), name="forearm"); displace(fa, 0.008, 9.0, seed); objs.append(fa)
+    palm = uvsphere(0.06, 8, 5, loc=(0, 0, arm + 0.02), name="palm"); palm.scale = (1.0, 0.45, 1.1); xform(palm); objs.append(palm)
+    for k in range(4):
+        x = (k - 1.5) * 0.026 * splay
+        L = 0.085 - abs(k - 1.3) * 0.012
+        base = Vector((x, 0, arm + 0.075))
+        bend = 0.35 + rnd.uniform(0, 0.35)
+        a1 = cyl(0.012, 0.011, L * 0.55, 5, name="f1"); place(a1, loc=base, rot=(-bend * 0.4, (k - 1.5) * 0.15 * splay, 0)); objs.append(a1)
+        tip0 = base + Euler((-bend * 0.4, (k - 1.5) * 0.15 * splay, 0)).to_matrix() @ Vector((0, 0, L * 0.55))
+        a2 = cyl(0.011, 0.008, L * 0.5, 5, name="f2"); place(a2, loc=tip0, rot=(-bend * 1.2, (k - 1.5) * 0.15 * splay, 0)); objs.append(a2)
+        tip1 = tip0 + Euler((-bend * 1.2, (k - 1.5) * 0.15 * splay, 0)).to_matrix() @ Vector((0, 0, L * 0.5))
+        nl = uvsphere(0.0085, 5, 3, loc=tip1, name="nail"); objs.append(nl)
+    th = cyl(0.014, 0.009, 0.07, 5, name="thumb"); place(th, loc=(0.05, -0.01, arm + 0.0), rot=(-0.5, 0.9, 0)); objs.append(th)
+    for o in objs:
+        paint(o, hp if o.name[:4] != "nail" else (lambda co, n, ob: lin(NAIL))); set_mat(o, "flesh")
+    for o in objs:
+        o.data.transform(Matrix.Translation(Vector(o.location))); o.location = (0, 0, 0)
+        o.data.transform(Matrix.Diagonal((s, s, s, 1.0)))
+        o.data.transform(Euler(rot).to_matrix().to_4x4())
+        o.data.transform(Matrix.Translation(Vector(at)))
+    return objs
+
+def gen_orchard_tree(name, seed, h=4.6, spread=2.6, fruit=14):
+    """a pale, pruned-to-death fruit tree: short bent trunk, wide low crown of crooked limbs, sparse sick leaves,
+    and small clenched hands hanging where the apples should be"""
+    rnd = random.Random(seed)
+    nodes = [Vector((0, 0, -0.3)), Vector((0, 0, 0.4))]; edges = [(0, 1)]; radii = [0.34, 0.26]
+    tips = []
+    lean = Vector((rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), 1)).normalized()
+    top = Vector((0, 0, 0.4)) + lean * h * 0.42
+    nodes.append(top); radii.append(0.2); edges.append((1, 2))
+    nl = 3 + rnd.randint(0, 1)
+    for i in range(nl + 1):
+        a = i / (nl + 1) * math.tau + rnd.uniform(-0.3, 0.3)
+        d = Vector((math.cos(a), math.sin(a), rnd.uniform(0.55, 0.9))).normalized()
+        cur = 2; pos = top.copy(); r = 0.13
+        for sgi in range(3):
+            d = (d + Vector((rnd.uniform(-.5, .5), rnd.uniform(-.5, .5), rnd.uniform(-.35, .1)))).normalized()
+            d.z = max(d.z, -0.1) if sgi < 2 else d.z
+            pos = pos + d * (spread * rnd.uniform(0.34, 0.46))
+            r *= 0.7
+            nodes.append(pos.copy()); radii.append(max(r, 0.025)); edges.append((cur, len(nodes) - 1)); cur = len(nodes) - 1
+            if sgi >= 1 and rnd.random() < 0.7:   # twigs off the outer limb
+                tw = pos + Vector((rnd.uniform(-.6, .6), rnd.uniform(-.6, .6), rnd.uniform(.1, .5)))
+                nodes.append(tw); radii.append(0.02); edges.append((cur, len(nodes) - 1)); tips.append(tw)
+        tips.append(pos)
+    for i in range(4):   # roots clawing out of the soil
+        a = i / 4 * math.tau + rnd.random()
+        p1 = Vector((math.cos(a) * 0.6, math.sin(a) * 0.6, -0.1)); p2 = Vector((math.cos(a) * 1.2, math.sin(a) * 1.2, -0.35))
+        nodes.append(p1); radii.append(0.12); edges.append((1, len(nodes) - 1))
+        nodes.append(p2); radii.append(0.04); edges.append((len(nodes) - 2, len(nodes) - 1))
+    tr = skin_tree(nodes, edges, radii, "otrunk", 1)
+    displace(tr, 0.05, 3.5, seed)
+    def bp(co, n, o):
+        t = 0.5 + 0.5 * fbm(co * Vector((4, 4, 0.8)), 1.0, seed)
+        c = mix(OBARK_D, OBARK, t)
+        if math.sin(co.z * 9.0 + nz(co, 2, seed) * 5.0) > 0.85: c = mix(c, OBARK_D, 0.6)   # scored rings: pruning scars
+        c = mix(c, (0.26, 0.30, 0.16), max(0.0, nz(co, 3, seed + 2)) * 0.5 * (1.0 if n.z > 0 else 0.4))   # lichen
+        return lin(c)
+    paint(tr, bp)
+    objs = [tr]
+    # sparse leaf cards round the limb ends (foliage shader sways them, double-sided)
+    bm = bmesh.new()
+    for k, tp in enumerate(tips):
+        for j in range(48):
+            c = tp + Vector((rnd.gauss(0, .45), rnd.gauss(0, .45), rnd.gauss(0.15, .28)))
+            d1 = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.3, .3))).normalized()
+            d2 = d1.cross(Vector((rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), 1))).normalized()
+            L = rnd.uniform(.16, .26); W_ = L * .45
+            a = bm.verts.new(c - d1 * L * .5); b = bm.verts.new(c + d2 * W_ * .5); e = bm.verts.new(c + d1 * L * .5); f2 = bm.verts.new(c - d2 * W_ * .5)
+            bm.faces.new((a, b, e, f2))
+    lv = obj_from_bm(bm, "leaves", "foliage")
+    def lp(co, n, o):
+        c = mix(OLEAF, OLEAF_T, 0.5 + 0.7 * nz(co, 5, seed))
+        if nz(co, 7, seed + 9) > 0.3: c = mix(c, (0.52, 0.34, 0.16), 0.75)   # rust-blighted
+        return lin(c)
+    paint(lv, lp); objs.append(lv)
+    # hands hanging below the limbs, fists pointing down
+    hang = [t for t in tips]
+    for k in range(fruit):
+        t = hang[k % len(hang)]
+        p = t + Vector((rnd.uniform(-.45, .45), rnd.uniform(-.45, .45), rnd.uniform(-0.55, -0.25)))
+        objs += fist(p, rnd.uniform(1.7, 2.2), rot=(rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), rnd.uniform(0, math.tau)), seed=seed * 31 + k)
+    finish(objs, name, 3400)
+
+def gen_hand_fruit(name="hand_fruit"):
+    """one fallen hand-fruit lying on its side (pickup / ground clutter), ~0.25 m"""
+    objs = fist((0, 0, 0.06), 1.5, rot=(math.pi / 2 + 0.2, 0.3, 0.4), seed=5)
+    finish(objs, name, 300)
+
+def gen_grasp_hand(name="grasp_hand"):
+    """a forearm and open hand reaching up out of the soil (Fx.grasp_patch raises these); origin at soil level"""
+    objs = open_hand((0, 0, 0), 1.6, rot=(0.15, 0, 0), seed=3, arm=0.55)
+    mound = ico(0.16, 1, loc=(0, 0, -0.04), name="mound"); mound.scale = (1.4, 1.4, 0.4); xform(mound); displace(mound, 0.04, 6.0, 2)
+    paint(mound, lambda co, n, o: lin(mix((0.10, 0.08, 0.06), (0.22, 0.18, 0.13), 0.5 + nz(co, 10, 1)))); objs.append(mound)
+    finish(objs, name, 700)
+
+def gen_hand_clump(name="hand_clump"):
+    """a little knot of fingers poking out of the turf (orchard clutter, reads as 'the soil is full of them')"""
+    objs = []
+    rnd = random.Random(12)
+    for k in range(3):
+        a = rnd.uniform(0, math.tau)
+        objs += open_hand((math.cos(a) * 0.12, math.sin(a) * 0.12, -0.28), 0.9, rot=(rnd.uniform(-.4, .4), rnd.uniform(-.4, .4), a), seed=40 + k, arm=0.4, splay=0.8)
+    finish(objs, name, 600)
+
+def gen_hay_bale(name="hay_bale"):
+    b = box(1.2, 0.6, 0.55, loc=(0, 0, 0.27), name="bale", bevel=0.06); tsub(b, 1); displace(b, 0.03, 8.0, 3)
+    def hp(co, n, o):
+        c = mix((0.36, 0.30, 0.16), (0.62, 0.54, 0.32), 0.5 + 0.5 * nz(co * Vector((1, 1, 6)), 14, 2))
+        if abs(co.x) > 0.28 and abs(co.x) < 0.33 or abs(co.x + 0.0) < 0.02: c = (0.22, 0.17, 0.1)   # twine
+        if co.z < 0.15: c = mix(c, (0.12, 0.1, 0.07), 0.6)
+        return lin(c)
+    paint(b, hp)
+    finish([b], name, 400)
+
+def gen_orchard_ladder(name="orchard_ladder"):
+    """a picker's tripod ladder left standing in the rows"""
+    objs = []
+    wp = wood_paint((0.36, 0.30, 0.22), (0.14, 0.11, 0.08), 18, 4)
+    for sx in (-1, 1):
+        r = cyl(0.035, 0.03, 3.2, 5, name="rail"); place(r, loc=(sx * 0.32, 0, 0), rot=(-0.18, sx * -0.08, 0)); paint(r, wp); objs.append(r)
+    pole = cyl(0.035, 0.03, 3.1, 5, name="pole"); place(pole, loc=(0, 1.6, 0), rot=(0.33, 0, 0)); paint(pole, wp); objs.append(pole)
+    for k in range(8):
+        z = 0.3 + k * 0.36
+        w = 0.32 - z * 0.04
+        rg = cyl(0.022, 0.022, w * 2, 4, name="rung"); place(rg, loc=(-w, z * 0.18, z), rot=(0, math.pi / 2, 0)); paint(rg, wp); objs.append(rg)
+    bk = cyl(0.22, 0.18, 0.28, 8, name="basket", loc=(0.45, -0.3, 0)); paint(bk, lambda co, n, o: lin(mix((0.38, 0.28, 0.16), (0.2, 0.14, 0.08), 0.5 + 0.5 * math.sin(co.z * 60)))); objs.append(bk)
+    for k in range(4):
+        objs += fist((0.45 + (k % 2 - 0.5) * 0.14, -0.3 + (k // 2 - 0.5) * 0.12, 0.3), 1.1, rot=(math.pi / 2, 0, k * 1.3), seed=70 + k, hang=False)
+    finish(objs, name, 1200)
+
+def gen_orchard_well(name="orchard_post"):
+    """a scarecrow cross-post with a sack hood and a garland of hands (orchard landmark)"""
+    objs = []
+    wp = wood_paint((0.30, 0.24, 0.18), (0.10, 0.08, 0.06), 10, 2)
+    p_ = cyl(0.07, 0.06, 2.8, 6, name="post"); paint(p_, wp); objs.append(p_)
+    cb = cyl(0.05, 0.05, 1.8, 6, name="cross"); place(cb, loc=(-0.9, 0, 2.1), rot=(0, math.pi / 2, 0)); paint(cb, wp); objs.append(cb)
+    sk = uvsphere(0.22, 8, 6, loc=(0, 0, 2.6), name="sack"); sk.scale = (1, 1, 1.25); xform(sk); displace(sk, 0.03, 7, 1)
+    paint(sk, lambda co, n, o: lin(mix((0.42, 0.36, 0.26), (0.2, 0.16, 0.12), 0.5 + nz(co, 12, 4)) if not (n.y < -0.5 and abs(co.x) < 0.1 and 2.55 < co.z < 2.7) else (0.04, 0.03, 0.03)))
+    set_mat(sk, "cloth"); objs.append(sk)
+    rag = box(0.9, 0.05, 1.0, loc=(0, 0.02, 1.6), name="rag"); tsub(rag, 2)
+    for v in rag.data.vertices: v.co.y += 0.05 * math.sin(v.co.x * 9); v.co.z -= 0.15 * (abs(v.co.x) * 0.5) if v.co.z < 0 else 0
+    paint(rag, lambda co, n, o: lin(mix((0.30, 0.26, 0.20), (0.14, 0.12, 0.1), 0.5 + nz(co, 6, 2)))); set_mat(rag, "cloth"); objs.append(rag)
+    for k in range(7):
+        x = -0.85 + k * 0.28
+        objs += fist((x, 0, 1.95 - 0.06 * math.sin(k * 0.9) ** 2), 1.3, rot=(0, 0, k * 0.8), seed=90 + k)
+    finish(objs, name, 1400)
+
+def gen_farmhouse():
+    gen_town_house("farmhouse", 211, W=7.0, D=6.2, H1=2.7, H2=5.0, roof=(0.12, 0.11, 0.09), roofl=(0.22, 0.19, 0.14), lit=(0, 0, 1, 0))
+
+def gen_barn(name="barn"):
+    """a sagging plank barn with its doors hanging open (orchard far-ring building, ~8 m)"""
+    rnd = random.Random(5)
+    objs = []
+    W, D, H = 7.5, 9.0, 3.6
+    wp = wood_paint((0.30, 0.18, 0.13), (0.10, 0.07, 0.05), 3.0, 7)
+    def plank(co, n, o):
+        c = wp(co, n, o)
+        if math.sin((co.x + co.y) * 9.5) > 0.9: c = tuple(x * 0.4 for x in c)   # gaps between boards
+        c = mix(c, (0.08, 0.07, 0.06), max(0.0, 1.0 - co.z) * 0.5)
+        return c
+    for (x0, x1, y0, y1) in ((-W / 2, W / 2, -D / 2, -D / 2 + 0.15), (-W / 2, W / 2, D / 2 - 0.15, D / 2), (-W / 2, -W / 2 + 0.15, -D / 2, D / 2), (W / 2 - 0.15, W / 2, -D / 2, D / 2)):
+        if y1 - y0 < 0.2 and y0 < 0:   # front wall with a doorway
+            for (a, b) in ((x0, -1.4), (1.4, x1)):
+                objs.append(wall(a, b, y0, y1, 0, H, plank, 2, "wall"))
+            objs.append(wall(-1.4, 1.4, y0, y1, 2.9, H, plank, 1, "lintel"))
+        else:
+            objs.append(wall(x0, x1, y0, y1, 0, H, plank, 2, "wall"))
+    # gable ends + roof
+    for sy in (-1, 1):
+        bm = bmesh.new(); y0 = sy * (D / 2 - 0.08); t = 0.15
+        vs = [bm.verts.new((x, y0 + dy, z)) for dy in (-t / 2, t / 2) for (x, z) in ((-W / 2, H), (W / 2, H), (0, H + W * 0.42))]
+        bm.faces.new(vs[0:3]); bm.faces.new(vs[3:6][::-1])
+        for i in range(3):
+            j = (i + 1) % 3
+            bm.faces.new((vs[i], vs[j], vs[3 + j], vs[3 + i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        g = obj_from_bm(bm, "gable"); paint(g, plank); objs.append(g)
+    for sx in (-1, 1):
+        rf = box(W * 0.62, D + 0.8, 0.1, loc=(sx * W * 0.26, 0, H + W * 0.24), name="roof"); rf.rotation_euler = (0, -sx * 0.66, 0); xform(rf); tsub(rf, 2)
+        for v in rf.data.vertices: v.co.z -= 0.25 * math.sin((v.co.y + D / 2) / D * math.pi)   # sagging ridge
+        paint(rf, lambda co, n, o: lin(mix((0.10, 0.09, 0.08), (0.20, 0.17, 0.13), 0.5 + nz(co, 4, 9)))); objs.append(rf)
+    for sx in (-1, 1):   # doors hanging open on one hinge each
+        dr = box(1.35, 0.08, 2.8, loc=(sx * 1.9, -D / 2 - 0.55, 1.4), name="door"); dr.rotation_euler = (0, sx * 0.05, sx * 0.9); xform(dr); paint(dr, plank); objs.append(dr)
+    finish(objs, name, 2600)
+
+# ---------------------------------------------------------------- the Drowned Mill
+MSTONE = (0.36, 0.37, 0.35)
+MSTONE_D = (0.14, 0.16, 0.15)
+SLIME = (0.10, 0.16, 0.10)
+
+def wet_wood(light=(0.24, 0.18, 0.12), dark=(0.07, 0.06, 0.05), seed=0, line=0.9):
+    wp = wood_paint(light, dark, 9.0, seed)
+    def f(co, n, o):
+        c = wp(co, n, o)
+        if co.z < line: c = mix(c, lin(SLIME), 0.55 * (1.0 - co.z / max(line, 0.01)) + 0.15)   # water-stained up to the old flood line
+        return c
+    return f
+
+def gen_mill_post(name="mill_post"):
+    """a square oak post holding the mill floor above, with knee braces (rooms 'pillar'), ~5 m"""
+    objs = []
+    wp = wet_wood(seed=3, line=1.3)
+    p_ = box(0.42, 0.42, 5.0, loc=(0, 0, 2.5), name="post", bevel=0.03); tsub(p_, 1); displace(p_, 0.012, 6, 1); paint(p_, wp); objs.append(p_)
+    for a in range(4):
+        ca, sa = math.cos(a * math.pi / 2), math.sin(a * math.pi / 2)
+        kb = box(0.16, 0.16, 1.5, name="knee"); place(kb, loc=(ca * 0.45, sa * 0.45, 4.3), rot=(-sa * 0.75, ca * 0.75, 0)); paint(kb, wp); objs.append(kb)
+        bm_ = box(0.24, 0.24, 1.6, name="beam"); place(bm_, loc=(ca * 0.8, sa * 0.8, 4.9), rot=(sa * math.pi / 2, -ca * math.pi / 2, 0)); paint(bm_, wp); objs.append(bm_)
+    sh = cyl(0.36, 0.36, 0.3, 8, loc=(0, 0, 0), name="shoe"); displace(sh, 0.04, 3, 2); paint(sh, stone_paint(MSTONE, MSTONE_D, 3.0, 2)); objs.append(sh)
+    for k in range(3):   # iron straps
+        st = box(0.46, 0.46, 0.06, loc=(0, 0, 0.9 + k * 1.3), name="strap"); paint(st, iron_paint); set_mat(st, "metal"); objs.append(st)
+    finish(objs, name, 900)
+
+def gen_millstone(name="millstone"):
+    """a runner stone (r 0.85) fallen flat, dressed with radial furrows"""
+    st = cyl(0.85, 0.85, 0.32, 24, name="stone"); tsub(st, 1)
+    hole = cyl(0.14, 0.14, 0.4, 10, loc=(0, 0, -0.04), name="eye")
+    bo = st.modifiers.new("b", "BOOLEAN"); bo.object = hole; bo.operation = "DIFFERENCE"; apply_mods(st)
+    bpy.data.objects.remove(hole, do_unlink=True)
+    displace(st, 0.02, 5, 4)
+    def sp(co, n, o):
+        c = mix((0.24, 0.24, 0.22), (0.46, 0.45, 0.41), 0.5 + 0.5 * fbm(co, 3.0, 2))
+        if n.z > 0.6:
+            a = math.atan2(co.y, co.x)
+            if math.sin(a * 16 + math.hypot(co.x, co.y) * 3.0) > 0.7: c = mix(c, (0.1, 0.1, 0.09), 0.6)
+        c = mix(c, SLIME, max(0.0, nz(co, 4, 1)) * 0.6)
+        return lin(c)
+    paint(st, sp)
+    finish([st], name, 700)
+
+def gen_sacks(name="sacks"):
+    rnd = random.Random(8)
+    objs = []
+    for k in range(5):
+        x, y = rnd.uniform(-0.5, 0.5), rnd.uniform(-0.4, 0.4)
+        z = 0.22 if k < 3 else 0.6
+        s_ = uvsphere(0.3, 8, 6, loc=(x * (1 if k < 3 else 0.4), y, z), name="sack"); s_.scale = (1.0, 0.7, 0.75); s_.rotation_euler = (0, 0, rnd.uniform(0, 3)); xform(s_)
+        displace(s_, 0.05, 5.0, k)
+        def sk(co, n, o, kk=k):
+            c = mix((0.40, 0.34, 0.24), (0.22, 0.18, 0.13), 0.5 + nz(co, 9, kk))
+            if co.z < 0.35: c = mix(c, (0.08, 0.10, 0.07), 0.6)   # soaked
+            return lin(c)
+        paint(s_, sk); set_mat(s_, "cloth"); objs.append(s_)
+    finish(objs, name, 900)
+
+def gen_sluice_gate(name="sluice_gate"):
+    """a timber sluice gate in a stone-cheeked frame, rack and wheel on top (decor against a wall), 3 m wide"""
+    objs = []
+    sp = stone_paint(MSTONE, MSTONE_D, 3.0, 5)
+    for sx in (-1, 1):
+        ch = box(0.6, 0.8, 3.4, loc=(sx * 1.8, 0, 1.7), name="cheek", bevel=0.05); tsub(ch, 1); displace(ch, 0.05, 2.5, sx + 4); paint(ch, sp); objs.append(ch)
+    wp = wet_wood(seed=6, line=1.8)
+    for k in range(6):
+        pl = box(3.0, 0.14, 0.34, loc=(0, 0, 0.2 + k * 0.36), name="board"); displace(pl, 0.01, 7, k); paint(pl, wp); objs.append(pl)
+    hd = box(4.2, 0.5, 0.36, loc=(0, 0, 3.5), name="head"); paint(hd, wet_wood(seed=7, line=0)); objs.append(hd)
+    for sx in (-0.6, 0.6):
+        rk = box(0.1, 0.1, 1.9, loc=(sx, 0.0, 3.3), name="rack"); paint(rk, iron_paint); set_mat(rk, "metal"); objs.append(rk)
+    wh = cyl(0.45, 0.45, 0.07, 14, name="wheel", cap=False); place(wh, loc=(0, -0.3, 4.2), rot=(math.pi / 2, 0, 0))
+    m = wh.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.05; apply_mods(wh); paint(wh, iron_paint); set_mat(wh, "metal"); objs.append(wh)
+    for k in range(4):
+        sp_ = box(0.88, 0.04, 0.04, name="spoke"); place(sp_, loc=(0, -0.3, 4.2), rot=(0, k * math.pi / 4, 0)); paint(sp_, iron_paint); set_mat(sp_, "metal"); objs.append(sp_)
+    finish(objs, name, 1500)
+
+def gen_sluice_lever(name="sluice_lever"):
+    """the interactable: an iron gear housing on a timber block; the arm is 'sluice_lever_arm' (pivot at origin)"""
+    objs = []
+    blk = box(0.9, 0.7, 0.8, loc=(0, 0, 0.4), name="block", bevel=0.03); paint(blk, wet_wood(seed=9, line=0.5)); objs.append(blk)
+    for sx in (-1, 1):
+        cheek = box(0.08, 0.5, 0.6, loc=(sx * 0.22, 0, 1.05), name="cheek"); paint(cheek, iron_paint); set_mat(cheek, "metal"); objs.append(cheek)
+    gear = cyl(0.3, 0.3, 0.1, 16, name="gear"); place(gear, loc=(-0.05, 0, 1.1), rot=(0, math.pi / 2, 0)); paint(gear, iron_paint); set_mat(gear, "metal"); objs.append(gear)
+    for k in range(16):
+        a = k / 16 * math.tau
+        tt = box(0.1, 0.06, 0.08, name="tooth"); place(tt, loc=(0, math.cos(a) * 0.32, 1.1 + math.sin(a) * 0.32), rot=(a, 0, 0)); paint(tt, iron_paint); set_mat(tt, "metal"); objs.append(tt)
+    ch = cyl(0.025, 0.025, 1.0, 5, name="chain", loc=(0.3, 0.3, 0.8)); paint(ch, iron_paint); set_mat(ch, "metal"); objs.append(ch)
+    # a little lamp hook so the lever reads from across a dark hall
+    lp = box(0.12, 0.12, 0.16, loc=(-0.35, 0.3, 0.88), name="lamp"); paint(lp, lambda co, n, o: lin((1.0, 0.7, 0.35))); set_mat(lp, "glow"); objs.append(lp)
+    finish(objs, name, 900)
+
+def gen_sluice_lever_arm(name="sluice_lever_arm"):
+    """the lever arm, origin at the pivot, pointing up (+z): rotate about local X to throw it"""
+    objs = []
+    ar = box(0.08, 0.08, 1.1, loc=(0, 0, 0.5), name="arm"); paint(ar, iron_paint); set_mat(ar, "metal"); objs.append(ar)
+    gp = cyl(0.06, 0.06, 0.24, 8, name="grip"); place(gp, loc=(0, 0, 1.05)); paint(gp, lambda co, n, o: lin((0.3, 0.12, 0.08))); objs.append(gp)
+    hb = cyl(0.1, 0.1, 0.5, 10, name="hub"); place(hb, loc=(-0.25, 0, 0), rot=(0, math.pi / 2, 0)); paint(hb, iron_paint); set_mat(hb, "metal"); objs.append(hb)
+    finish(objs, name, 400)
+
+def gen_walkway(name="walkway"):
+    """a raised plank walkway section, 4 m long (local x), 1.4 m wide, deck top at z=0.55, posts to the floor"""
+    objs = []
+    wp = wet_wood((0.28, 0.21, 0.14), (0.08, 0.06, 0.05), 11, 0.5)
+    for k in range(14):
+        x = -1.93 + k * 0.297
+        pl = box(0.27, 1.4, 0.06, loc=(x, 0, 0.52), name="plank"); pl.rotation_euler = (random.Random(k).uniform(-0.03, 0.03), 0, 0); xform(pl)
+        paint(pl, wp); objs.append(pl)
+    for sy in (-0.62, 0.62):
+        j = box(4.0, 0.12, 0.16, loc=(0, sy, 0.42), name="joist"); paint(j, wp); objs.append(j)
+        for sx in (-1.8, 0, 1.8):
+            p_ = box(0.14, 0.14, 0.5, loc=(sx, sy, 0.2), name="post"); paint(p_, wp); objs.append(p_)
+    for sx in (-1.8, 1.8):   # rope rail on one side
+        st = cyl(0.04, 0.035, 0.9, 5, loc=(sx, 0.66, 0.55), name="stanchion"); paint(st, wp); objs.append(st)
+    rp = cyl(0.02, 0.02, 3.6, 5, name="rope"); place(rp, loc=(-1.8, 0.66, 1.38), rot=(0, math.pi / 2, 0))
+    for v in rp.data.vertices: v.co.z -= 0.12 * math.sin((v.co.x + 1.8) / 3.6 * math.pi)
+    paint(rp, lambda co, n, o: lin((0.42, 0.36, 0.24))); objs.append(rp)
+    finish(objs, name, 900)
+
+def gen_flume(name="flume"):
+    """the mill race carried on trestles: an open timber trough 4 m long, 0.9 m wide, lip at z=1.5 (water drawn in code)"""
+    objs = []
+    wp = wet_wood((0.26, 0.2, 0.14), (0.07, 0.06, 0.05), 13, 2.0)
+    bt = box(4.0, 0.9, 0.08, loc=(0, 0, 1.1), name="bottom"); paint(bt, wp); objs.append(bt)
+    for sy in (-0.45, 0.45):
+        sd = box(4.0, 0.08, 0.45, loc=(0, sy, 1.3), name="side"); paint(sd, wp); objs.append(sd)
+    for sx in (-1.6, 0.0, 1.6):
+        for sy in (-0.5, 0.5):
+            lg = box(0.12, 0.12, 1.15, loc=(sx, sy * 1.1, 0.55), name="leg"); lg.rotation_euler = (sy * 0.18, 0, 0); xform(lg); paint(lg, wp); objs.append(lg)
+        cr = box(0.08, 1.2, 0.1, loc=(sx, 0, 0.6), name="cross"); paint(cr, wp); objs.append(cr)
+    # moss and drips hanging off the lip
+    for k in range(10):
+        x = -1.9 + k * 0.42
+        d = cyl(0.03, 0.005, 0.25 + 0.15 * math.sin(k * 2.1) ** 2, 4, name="drip"); place(d, loc=(x, 0.5 * (1 if k % 2 else -1), 1.1), rot=(math.pi, 0, 0))
+        paint(d, lambda co, n, o: lin(SLIME)); set_mat(d, "foliage"); objs.append(d)
+    finish(objs, name, 900)
+
+def gen_mill_cog(name="mill_cog"):
+    """a great wooden pit-wheel cog (wall dressing, r 1.4), origin on the axle, turns about local X"""
+    objs = []
+    wp = wet_wood((0.26, 0.19, 0.12), (0.08, 0.06, 0.04), 15, 0.0)
+    rim = cyl(1.4, 1.4, 0.2, 20, name="rim", cap=False); place(rim, loc=(-0.1, 0, 0), rot=(0, math.pi / 2, 0))
+    m = rim.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.2; apply_mods(rim); paint(rim, wp); objs.append(rim)
+    for k in range(4):
+        sp = box(0.14, 0.16, 2.7, name="arm"); place(sp, rot=(k * math.pi / 4, 0, 0)); paint(sp, wp); objs.append(sp)
+    for k in range(28):
+        a = k / 28 * math.tau
+        t = box(0.16, 0.14, 0.2, name="peg"); place(t, loc=(0, math.cos(a) * 1.5, math.sin(a) * 1.5), rot=(a + math.pi / 2, 0, 0)); paint(t, wp); objs.append(t)
+    hub = cyl(0.3, 0.3, 0.4, 8, name="hub"); place(hub, loc=(-0.2, 0, 0), rot=(0, math.pi / 2, 0)); paint(hub, iron_paint); set_mat(hub, "metal"); objs.append(hub)
+    finish(objs, name, 1400)
+
+def gen_reeds(name="reeds"):
+    """a clump of rushes for the mill's flooded edges"""
+    gen_grass(name, 64, 16, 1.2, (0.16, 0.20, 0.10), (0.44, 0.42, 0.22))
+
+def gen_mill_chain(name="mill_chain"):
+    """hoist chain hanging from the ceiling with a hook (hangs from z=0 down 3 m: place at ceiling height)"""
+    objs = []
+    for k in range(16):
+        lk = cyl(0.05, 0.05, 0.03, 8, name="link", cap=False); m = lk.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.02; apply_mods(lk)
+        place(lk, loc=(0, 0, -0.18 * k - 0.1), rot=(math.pi / 2, 0, (k % 2) * math.pi / 2)); paint(lk, iron_paint); set_mat(lk, "metal"); objs.append(lk)
+    hk = cyl(0.12, 0.12, 0.03, 10, name="hook", cap=False); m = hk.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.04; apply_mods(hk)
+    place(hk, loc=(0.06, 0, -3.1), rot=(math.pi / 2, 0, 0)); paint(hk, iron_paint); set_mat(hk, "metal"); objs.append(hk)
+    finish(objs, name, 700)
+
+EXTRA += [lambda: gen_orchard_tree("orchard_tree_0", 301), lambda: gen_orchard_tree("orchard_tree_1", 302, 5.2, 3.0, 16),
+          lambda: gen_orchard_tree("orchard_tree_2", 303, 4.0, 2.3, 11),
+          gen_hand_fruit, gen_grasp_hand, gen_hand_clump, gen_hay_bale, gen_orchard_ladder, gen_orchard_well, gen_farmhouse, gen_barn,
+          lambda: gen_grass("grass_long", 63, 18, 1.05, (0.34, 0.32, 0.20), (0.70, 0.64, 0.44)),
+          gen_mill_post, gen_millstone, gen_sacks, gen_sluice_gate, gen_sluice_lever, gen_sluice_lever_arm, gen_walkway, gen_flume,
+          gen_mill_cog, gen_reeds, gen_mill_chain]
+
+def gen_landing(name="landing"):
+    """the mill landing woodslogic collides as a frustum: base half 3.3, top half 1.6, top at 0.62 m.
+    Cobbled stone ramps on all four sides, a timber deck on top with a mooring bollard and a lamp hook."""
+    objs = []
+    B, T, Hh = 3.3, 1.6, 0.62
+    bm = bmesh.new()
+    vb = [bm.verts.new((sx * B, sy * B, 0.0)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    vt = [bm.verts.new((sx * T, sy * T, Hh - 0.08)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((vb[i], vb[j], vt[j], vt[i]))
+    bm.faces.new(vt)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    st = obj_from_bm(bm, "ramp"); tsub(st, 3)
+    displace(st, 0.03, 3.0, 2)
+    def cob(co, n, o):
+        u = co.x * 2.6 + (math.floor(co.y * 2.6) % 2) * 0.5; v = co.y * 2.6
+        k = (math.sin(math.floor(u) * 12.9898 + math.floor(v) * 78.233) * 43758.5453) % 1.0
+        edge = min(abs(u - math.floor(u) - 0.5), abs(v - math.floor(v) - 0.5))
+        c = mix(MSTONE_D, MSTONE, 0.35 + 0.5 * k)
+        if edge > 0.42: c = mix(c, (0.05, 0.06, 0.05), 0.7)
+        c = mix(c, SLIME, max(0.0, nz(co, 3, 2)) * 0.7 * (1.0 - co.z / Hh))
+        return lin(c)
+    paint(st, cob); objs.append(st)
+    wp = wet_wood((0.3, 0.23, 0.15), (0.09, 0.07, 0.05), 17, 0.0)
+    for k in range(11):
+        x = -T + 0.15 + k * (2 * T - 0.3) / 10
+        pl = box(0.28, 2 * T + 0.1, 0.07, loc=(x, 0, Hh - 0.035), name="plank"); pl.rotation_euler = (0.0, random.Random(k).uniform(-0.03, 0.03), 0); xform(pl)
+        paint(pl, wp); objs.append(pl)
+    for sx in (-1, 1):
+        bd = box(2 * T + 0.2, 0.16, 0.14, loc=(0, sx * (T + 0.02), Hh - 0.04), name="edge"); paint(bd, wp); objs.append(bd)
+    bo = cyl(0.13, 0.11, 0.7, 8, loc=(T - 0.3, T - 0.3, Hh - 0.05), name="bollard"); paint(bo, wp); objs.append(bo)
+    rp = cyl(0.15, 0.15, 0.05, 10, name="coil", cap=False, loc=(T - 0.3, T - 0.3, Hh + 0.35)); m = rp.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.04; apply_mods(rp)
+    paint(rp, lambda co, n, o: lin((0.42, 0.36, 0.24))); objs.append(rp)
+    finish(objs, name, 1800)
+
+EXTRA += [gen_landing]
+
 if __name__ == "__main__":
     main()

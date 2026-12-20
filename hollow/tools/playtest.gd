@@ -25,6 +25,9 @@ var max_run := 600.0
 var dodge_skill := 0.55
 var gauntlet: Array = []
 var gauntlet_mode := false
+var full_roads: Array = []   # v0.8 --roads=orchard,mill: a geared character for --tier walks a whole road there (--mods=a,b)
+var road_mods: Array = []
+var full_road := false
 var verbose := false
 var g_level := 0
 var g_tier := 0
@@ -59,6 +62,8 @@ func _ready() -> void:
 		elif a.begins_with("--maxrun="): max_run = float(a.substr(9))
 		elif a.begins_with("--skill="): dodge_skill = float(a.substr(8))
 		elif a.begins_with("--gauntlet="): gauntlet = Array(a.substr(11).split(","))
+		elif a.begins_with("--roads="): full_roads = Array(a.substr(8).split(","))
+		elif a.begins_with("--mods="): road_mods = Array(a.substr(7).split(","))
 		elif a.begins_with("--level="): g_level = int(a.substr(8))
 		elif a.begins_with("--tier="): g_tier = int(a.substr(7))
 		elif a.begins_with("--seed="): rng.seed = int(a.substr(7))
@@ -111,6 +116,11 @@ func _main_loop() -> void:
 	elif not gauntlet.is_empty():
 		for c in classes:
 			for bid in gauntlet: await _gauntlet(c, bid)
+	elif not full_roads.is_empty():
+		full_road = true
+		for c in classes:
+			for k in runs_per_class:
+				for b in full_roads: await _gauntlet(c, Data.biomes[b].bosses[0], k)
 	else:
 		for c in classes: await _campaign(c)
 	_write_report()
@@ -341,6 +351,8 @@ func _play_run(cls: String, idx: int, road: Dictionary) -> void:
 	rd.dodges = dodges
 	rd.dashes = dashes
 	rd.hits_taken = hits_taken
+	rd.woods = woods_stats.duplicate()   # v0.8: grasp escapes, sluices thrown, seconds in deep water
+	woods_stats = {"grasp_escapes": 0, "sluices": 0, "deep_t": 0.0}
 	report.runs.append(rd)
 	log_q("RUN END %s" % JSON.stringify(_digest(rd)))
 
@@ -393,6 +405,8 @@ func _bot_tick(p: Player, dt: float) -> void:
 		p.use_spirit_flask()
 	for i in 5: p.bot_cast[i] = false
 	p.bot_dodge = false
+	# --- v0.8 woods: tear free of a grasp, step out of stirring soil, get out of deep water
+	if _woods_tick(p, dt): return
 	# --- threats
 	var dodge_dir = _threat_dodge(p)
 	if dodge_dir != Vector3.ZERO and p.dodge_cd <= 0.0:
@@ -486,6 +500,50 @@ func _bot_tick(p: Player, dt: float) -> void:
 		_nav_to(p, goal, dt)
 	else:
 		p.bot_move = Vector2.ZERO
+
+## v0.8 Deeper Woods bot behaviour: what a careful player does with grasp patches, deep water and sluices.
+var woods_stats := {"grasp_escapes": 0, "sluices": 0, "deep_t": 0.0}
+func _woods_tick(p: Player, dt: float) -> bool:
+	var w = dun.get("woods")
+	if w == null: return false
+	# rooted by hands: roll out (when the roll is up)
+	if p.statuses.has("bind") and p.dodge_cd <= 0.0 and p.dodge_t <= 0.0:
+		var g = w.in_patch(p.global_position)
+		var away = Actor.flat_dir(g.pos, p.global_position) if not g.is_empty() else Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
+		if rng.randf() < dodge_skill + 0.3:
+			p.bot_move = Vector2(away.x, away.z); p.bot_dodge = true
+			woods_stats.grasp_escapes += 1
+			return true
+	# soil stirring under you: walk (or roll) out
+	var gp = w.in_patch(p.global_position)
+	if not gp.is_empty() and gp.state == "charging":
+		var key = "g%d_%d" % [int(gp.pos.x), int(gp.pos.z)]
+		if not zone_seen.has(key) or Engine.get_physics_frames() % 120 == 0: zone_seen[key] = rng.randf() < dodge_skill + 0.25
+		if zone_seen[key]:
+			var aw = Actor.flat_dir(gp.pos, p.global_position)
+			p.bot_move = Vector2(aw.x, aw.z)
+			if gp.t > 0.55 and p.dodge_cd <= 0.0: p.bot_dodge = true
+			return true
+	# deep water: throw the nearest ready sluice when the way is clear (or in a boss fight when it is close)
+	if w.water_on and w.p_state == 2:
+		woods_stats.deep_t += dt
+		var sl = w.nearest_ready_sluice(p.global_position)
+		var b: Boss = dun.boss
+		var fighting_boss = b and b.alive and b.active
+		var near_foe = _closest_foe(p, 4.0)
+		if verbose and Engine.get_physics_frames() % 120 == 0: log_q("WOODSDBG deep step %d sluice %s d %.1f foe %s boss %s" % [w.step, str(sl != null), p.global_position.distance_to(sl.global_position) if sl else -1.0, str(near_foe != null), str(fighting_boss)])
+		if sl and (near_foe == null or fighting_boss):
+			var dd = Vector2(sl.global_position.x - p.global_position.x, sl.global_position.z - p.global_position.z).length()
+			if dd < (22.0 if fighting_boss else 30.0):
+				if dd < sl.radius * 0.9:
+					p.bot_move = Vector2.ZERO
+					sl.use(p)
+					woods_stats.sluices += 1
+					ev("woods", "sluice thrown (step %d)" % w.step)
+				else:
+					_nav_to(p, sl.global_position, dt)
+				return true
+	return false
 
 func _own_ward_zone(p: Player) -> Zone:
 	for z in get_tree().get_nodes_in_group("zones"):
@@ -600,6 +658,14 @@ func _threat_dodge(p: Player) -> Vector3:
 				danger = e.ab_t < 0.35 and absf((p.global_position - e.global_position).cross(e.lock_dir).y) < 2.0
 				away = e.lock_dir.cross(Vector3.UP).normalized()
 			"scream": danger = d < a.get("radius", 4.0) + 0.5 and e.ab_t < 0.4
+			"grasp", "fruit":   # v0.8: ground rings under you
+				for gp in e.multi_pos:
+					if Vector2(p.global_position.x - gp.x, p.global_position.z - gp.z).length() < a.get("radius", 2.0) + 0.6 and e.ab_t < 0.45:
+						danger = true; away = Actor.flat_dir(gp, p.global_position)
+			"pull", "snatch":
+				if a.kind == "pull": danger = e.ab_t < 0.35 and absf((p.global_position - e.global_position).cross(e.lock_dir).y) < a.get("width", 1.6) * 0.5 + 0.8 and d < a.get("range", 8.0) + 0.5
+				else: danger = d < a.get("range", 2.4) + 1.0 and e.ab_t < 0.3
+				away = e.lock_dir.cross(Vector3.UP).normalized() if a.kind == "pull" else away
 			"gaze":
 				# look away (camera) instead of dodging
 				if not dodge_seen.has(id):
@@ -979,11 +1045,11 @@ func _save_load_check(cls: String) -> void:
 	log_q("SAVELOAD %s ok=%s hp=%d lvl=%d equip=%d bag=%d" % [cls, str(ok), p.max_hp, Game.ch().level, Game.ch().equip.size(), Game.bag().size()])
 
 # ======================================================================= boss gauntlet
-func _gauntlet(cls: String, bid: String) -> void:
+func _gauntlet(cls: String, bid: String, road_k: int = 0) -> void:
 	var bdef: Dictionary = Data.bosses[bid]
 	var biome: String = bdef.biome
 	var tier = g_tier
-	if g_tier <= 0: tier = {"pines": 1, "crypt": 1, "flesh": 2, "site": 3, "barrow": 4, "parish": 5}.get(biome, 1)
+	if g_tier <= 0: tier = {"pines": 1, "crypt": 1, "flesh": 2, "site": 3, "barrow": 4, "parish": 5, "orchard": 4, "mill": 5}.get(biome, 1)
 	var lvl = g_level if g_level > 0 else Data.area_level(tier) + 1
 	log_q("===== GAUNTLET %s vs %s (tier %d, lvl %d) =====" % [cls, bid, tier, lvl])
 	Game.new_profile()
@@ -1012,6 +1078,15 @@ func _gauntlet(cls: String, bid: String) -> void:
 	p.recalc()
 	log_q("GAUNTLET char: lvl %d hp %d dps %.1f ehp %.0f" % [c.level, p.max_hp, _power(p), _ehp(p)])
 	var road = {"name": "QA Road", "biome": biome, "tier": tier, "mods": [], "seed": hash(bid) & 0xffffff, "rumor": ""}
+	if full_road:
+		road.seed = (hash(bid + cls) + road_k * 7919) & 0xffffff
+		road.mods = road_mods.filter(func(m): return Data.mods.road.has(m))
+		main.go_run(road)
+		await frames(2)
+		dun = Game.world
+		await _play_run(cls, road_k, road)
+		await _after_run(cls)
+		return
 	main.go_run(road)
 	await frames(2)
 	dun = Game.world

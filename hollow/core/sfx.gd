@@ -15,7 +15,7 @@ const BUSES := ["Music", "SFX", "Ambience"]
 ## per-area room reverb on the World bus (3D sounds, footsteps, combat): [room_size, damping, wet]
 const ROOM := {"refuge": [0.35, 0.6, 0.05], "pines": [0.45, 0.7, 0.06], "crypt": [0.8, 0.35, 0.16],
 	"flesh": [0.45, 0.9, 0.08], "site": [0.7, 0.3, 0.14], "barrow": [0.75, 0.45, 0.14], "parish": [0.6, 0.45, 0.1],
-	"town": [0.55, 0.5, 0.1]}
+	"town": [0.55, 0.5, 0.1], "orchard": [0.4, 0.7, 0.05], "mill": [0.85, 0.3, 0.18]}
 
 ## id -> number of variants (1 = single file "<id>.ogg", n = "<id>_1..n.ogg")
 const SFX_FILES := {
@@ -36,6 +36,8 @@ const SFX_FILES := {
 	"siege_bell": 1, "knock": 3, "wave_horn": 2, "dawn_bell": 1,   # v0.5 Night Siege
 	"mastery_rank": 1, "branch_pick": 1, "relic_equip": 1, "fissure": 2, "echo": 2, "orbit": 1, "arc": 2,   # v0.6 relics + masteries
 	"town_bell": 1, "mill_creak": 3, "door_knock_none": 2, "clock_tick": 1,   # v0.7 Ashwick proper
+	"grasp": 2, "splash": 3, "wade_step": 4, "sluice": 1, "wheel_groan": 2, "shears": 3,   # v0.8 Deeper Woods
+	"harvest_rasp": 3, "drowned_gurgle": 3,
 }
 ## per-biome: [music, [ambience layers], footstep surface]
 const BIOME := {
@@ -45,14 +47,17 @@ const BIOME := {
 	"site": ["mus_site", ["amb_site", "amb_cave"], "stone"],
 	"barrow": ["mus_barrow", ["amb_forest", "amb_cave"], "dirt"],
 	"parish": ["mus_parish", ["amb_forest"], "stone"],
+	"orchard": ["mus_orchard", ["amb_orchard"], "dirt"],   # v0.8
+	"mill": ["mus_mill", ["amb_mill"], "stone"],
 }
 ## music/ambience base levels (dB, before bus volume)
 const MUSIC_DB := {"mus_title": 0.0, "mus_refuge": 0.0, "mus_combat": -3.5, "mus_combat_2": -3.5, "mus_boss": -3.5,
 	"mus_pines": 1.5, "mus_crypt": 1.5, "mus_flesh": 1.0, "mus_site": 1.5, "mus_barrow": 1.5, "mus_parish": 1.5,
 	"sting_death": 0.0, "sting_victory": 0.0, "sting_rescue": -1.0, "sting_boss_defeat": 0.0,
-	"mus_siege": -2.0, "mus_knocker": -2.0, "mus_town": 0.5}
+	"mus_siege": -2.0, "mus_knocker": -2.0, "mus_town": 0.5,
+	"mus_orchard": 1.5, "mus_mill": 1.5, "mus_orchardist": -3.5, "mus_millwife": -3.5}
 const AMB_DB := {"amb_forest": -4.0, "amb_cave": -2.0, "amb_flesh": -4.0, "amb_campfire": -3.0, "amb_site": -5.0,
-	"amb_night_refuge": -3.0, "amb_town": -3.0}
+	"amb_night_refuge": -3.0, "amb_town": -3.0, "amb_orchard": -4.0, "amb_mill": -3.0}
 
 var bank := {}            # legacy synth streams (built lazily, fallback only)
 var pool: Array[AudioStreamPlayer] = []
@@ -464,6 +469,8 @@ func _vocal(e: Node, aggressive: bool) -> Array:
 			if "gorgon" in tg: return ["vampire_hiss", 0.75]
 			if "stalker" in tg: return ["wolf_snarl", 0.75]
 			return ["zombie_groan", 0.8]
+		"harvest": return ["harvest_rasp", 0.8 if "orchard" in tg and cid == "grasper" else 1.0]   # v0.8
+		"drowned": return ["drowned_gurgle", 0.75 if "beast" in tg else 1.0]
 		"anomaly":
 			if "construct" in tg and not aggressive: return []
 			return ["static_burst" if rng.randf() < 0.35 else "anomaly_glitch", 1.0]
@@ -571,7 +578,7 @@ func _has_music() -> bool:
 ## Adaptive stems: these beds carry a second, sample-locked layer that the director fades in.
 const LAYERS := {"mus_refuge": "mus_refuge_hope", "mus_pines": "mus_pines_dread", "mus_crypt": "mus_crypt_dread",
 	"mus_flesh": "mus_flesh_dread", "mus_site": "mus_site_dread", "mus_barrow": "mus_barrow_dread",
-	"mus_parish": "mus_parish_dread"}
+	"mus_parish": "mus_parish_dread", "mus_orchard": "mus_orchard_dread", "mus_mill": "mus_mill_dread"}
 
 func _load_ogg(key: String) -> AudioStream:
 	var folder := "amb/" if key.begins_with("amb_") else "music/"
@@ -774,7 +781,7 @@ func _update_state(force: bool) -> void:
 			_dread_marks[mark] = true
 			if not force: play_id("dread_rise", -3.0 if mark < 100.0 else 0.0, 1.0, 0.0)
 	if boss_on and not w.finished:
-		_set_music("mus_boss", 1.2)
+		_set_music(_boss_music(w), 1.2)
 	elif _now - _combat_t < 8.0:
 		if not _mus_key.begins_with("mus_combat"):
 			_combat_n += 1   # alternate the two combat themes between encounters
@@ -797,6 +804,14 @@ func _update_state(force: bool) -> void:
 	elif ex < 0.0 and _last_extract >= 0.0 and not w.finished:
 		_stop_extract()
 	_last_extract = ex
+
+## v0.8: a boss with its own theme (art/audio/music/mus_<boss id>.ogg) plays it; every other boss shares mus_boss.
+func _boss_music(w) -> String:
+	var b = w.get("boss")
+	if b != null and is_instance_valid(b):
+		var k := "mus_" + str(b.get("cid"))
+		if MUSIC_DB.has(k) and ResourceLoader.exists(DIR + "music/" + k + ".ogg"): return k
+	return "mus_boss"
 
 ## v0.5: which bed the refuge's night wants. Refuge.night_music ("siege" / "knocker") wins when set; otherwise it
 ## follows the live Siege: silence at dusk, the siege loop through prep and waves, The Knocker's theme while it
@@ -831,6 +846,7 @@ func _stop_extract() -> void:
 # ------------------------------------------------------------------ footsteps and creature voices
 func _surface() -> String:
 	var w = Game.world
+	if w is Dungeon and float(w.get("water_y")) > 0.08: return "wade"   # v0.8 Drowned Mill: sloshing through the flood
 	if w is Dungeon and w.road is Dictionary:
 		return BIOME.get(str(w.road.get("biome", "pines")), BIOME["pines"])[2]
 	if w is Town: return "stone"
@@ -847,7 +863,8 @@ func _footsteps(dt: float) -> void:
 	_step_acc += dt * v / 1.7
 	if _step_acc >= 1.0:
 		_step_acc -= 1.0
-		var id := "step_" + _surface()
+		var sf := _surface()
+		var id := "wade_step" if sf == "wade" else "step_" + sf
 		if streams.has(id):
 			play_id(id, -10.0 + clampf(v - 4.0, 0.0, 3.0), 1.0, 0.08)
 

@@ -47,7 +47,7 @@ func _fake_kill(cid: String) -> void:
 func _t_data() -> void:
 	print("data")
 	Quests.load_data()
-	ok(Quests.all().size() == 24, "24 quests (%d)" % Quests.all().size())
+	ok(Quests.all().size() >= 24, "24+ quests (%d)" % Quests.all().size())
 	ok(Quests.folk().size() == 8, "8 townsfolk")
 	var kinds := {}
 	for d in Quests.all():
@@ -66,7 +66,7 @@ func _t_data() -> void:
 			ok(any, "%s family %s exists" % [d.id, d.family])
 	for k in ["kill", "fetch", "reach", "talk", "siege", "read", "give"]: ok(kinds.has(k), "kind %s used" % k)
 	for npc in Quests.folk():
-		ok(Quests.line_of(npc).size() == 3, "%s has a 3-quest line" % npc)
+		ok(Quests.line_of(npc).size() in [3, 4], "%s has a 3-4 quest line" % npc)
 		ok(not Quests.intro_lines(npc).is_empty(), "%s has an intro" % npc)
 	for lm in ["fountain", "clock", "chapel", "inn", "mill", "graveyard", "school", "gate"]:
 		ok(not Quests.landmark(lm).is_empty() and Data.codex.has(Quests.landmark(lm).lore), "landmark %s" % lm)

@@ -292,5 +292,75 @@
 "biome": "parish",
 "kind": "boss",
 "text": "It is not the thing in the ledger. It is the hand that writes in it. It is neither cruel nor kind. It wants the number to be right. The road closes behind you, and opens again at the lodge. A candle burns that was not lit before."
+},
+{
+"id": "o_ladder",
+"title": "Picking Ladder",
+"biome": "orchard",
+"kind": "note",
+"text": "Leaning on a tree with no fruit low enough to need it. Every rung is worn smooth on the left side, as if whoever climbs it has only ever had a left hand."
+},
+{
+"id": "o_ledger",
+"title": "Harvest Book",
+"biome": "orchard",
+"kind": "note",
+"text": "Bushels picked, by row. Row one: forty. Row two: forty. Every row: forty. A last line in a different ink: 'They are only ripe when they open. Do not wait for them to open.'"
+},
+{
+"id": "o_farmhouse",
+"title": "Farmhouse Table",
+"biome": "orchard",
+"kind": "note",
+"text": "Places laid for seven. Each bowl holds one pale fruit, curled shut. The chairs are pulled out, as if the family stood up all at once to answer the door."
+},
+{
+"id": "o_scarecrow",
+"title": "Scarecrow's Placard",
+"biome": "orchard",
+"kind": "note",
+"text": "Nailed to the post, sun-bleached: 'BLESSED ARE THEY THAT WATCH.' Someone has scratched out WATCH and written, smaller, LOOK AWAY."
+},
+{
+"id": "m_tally",
+"title": "Sack Tally",
+"biome": "mill",
+"kind": "note",
+"text": "Chalk marks on the wall of the grinding floor. Grain in. Meal out. Then, lower, where the water line has stained it: a third column with no heading, and more marks than the other two together."
+},
+{
+"id": "m_wedding",
+"title": "Wedding Notice",
+"biome": "mill",
+"kind": "note",
+"text": "Pinned in the miller's office, swollen with damp: 'The banns are read for the miller's daughter and the wheel.' Nobody laughed. The ink has run toward the floor, where the water is."
+},
+{
+"id": "m_sluice",
+"title": "Sluice-Keeper's Rule",
+"biome": "mill",
+"kind": "note",
+"text": "Scratched on the lever housing: 'When the water climbs, throw the sluice and get up on the stones. The water climbs when you are afraid. So do not be afraid, or be quick.'"
+},
+{
+"id": "m_letter",
+"title": "Letter to Jonas Wick",
+"biome": "mill",
+"kind": "note",
+"text": "'Brother. The mill downstream of ours grinds at night as well. I went to look. It is our mill. Same door, same stones, same crack in the lintel. The water is up to the sills. Do not come looking for me.'"
+},
+{
+"id": "boss_orchardist",
+"title": "The Orchardist",
+"biome": "orchard",
+"kind": "boss",
+"text": "It pruned the rows for longer than there have been rows. It never ate. It never let a hand fall unpicked. When it fell, the fruit on every tree opened at once, and let go of nothing."
+},
+{
+"id": "boss_millwife",
+"title": "The Millwife",
+"biome": "mill",
+"kind": "boss",
+"text": "Promised to the wheel and kept to the promise. The rope round her was a wedding cord before it was a mill rope. When she sank at last, the wheel stopped, and the water went back the way it came — uphill, toward town."
 }
 ]

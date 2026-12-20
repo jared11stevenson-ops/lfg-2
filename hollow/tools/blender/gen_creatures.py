@@ -1871,6 +1871,340 @@ def relic_shells(slot, sid):
     return m
 
 # ================================================================== driver
+# ================================================================== v0.8 Deeper Woods: orchard and mill creatures
+STRAW = hexc('#c8b078'); STRAW_D = hexc('#7a6438'); WEED = hexc('#2a3a24'); WEED_L = hexc('#4a5a30')
+HANDC = hexc('#d8cdb8')
+
+def _tri_blade(m, part, base, tip, w, col, back=(0, 0, 1), thick=.012, mat='metal', gloss=.7, curve=0.0, n=6):
+    """a flat blade from base to tip, width w at the base, tapering, optionally curved sideways (sickle)"""
+    base = V(base); tip = V(tip); d = tip - base; L = d.length; dn = d.normalized()
+    side = dn.cross(V(back)).normalized(); nrm = side.cross(dn).normalized()
+    verts = []; faces = []
+    for i in range(n + 1):
+        t = i / n
+        c = base + d * t + side * (curve * math.sin(t * math.pi * .9) * L)
+        ww = w * (1 - t) ** .8 + .004
+        for e in (-1, 1):
+            for k in (-1, 1):
+                verts.append(tuple(c + side * (ww * .5 * e if e < 0 else ww * .1 * e) + nrm * thick * .5 * k))
+    for i in range(n):
+        a = i * 4
+        for (p0, p1) in ((0, 2), (2, 3), (3, 1), (1, 0)):
+            faces.append((a + p0, a + p1, a + 4 + p1, a + 4 + p0))
+    faces.append((0, 1, 3, 2)); a = n * 4; faces.append((a + 2, a + 3, a + 1, a))
+    nv_ = len(verts)
+    verts += [tuple(V(p_) + nrm * .001) for p_ in verts]   # thin blade: a second, reversed skin so it reads from every side
+    faces += [tuple(i + nv_ for i in reversed(f_)) for f_ in faces]
+    m.add(part, hard(verts, faces, col, mat=mat, smooth_angle=None, gloss=gloss))
+
+def _hand_open(m, part, wrist, down=(0, -1, 0), s=1.0, col=HANDC, splay=1.0, curl=.5, seed=0, tris=70, ptris=140):
+    """an open reaching hand at `wrist`, fingers along `down`"""
+    rnd = random.Random(seed)
+    dn = V(down).normalized(); side = dn.cross(V(0, 0, 1)).normalized()
+    if side.length < .1: side = V(1, 0, 0)
+    fw = dn.cross(side).normalized()
+    pc = V(wrist) + dn * .05 * s
+    m.add(part, organic([ell(pc, (.05 * s, .055 * s, .028 * s), col)], res=.008 * s, tris=ptris, gloss=.3))
+    for k in range(4):
+        b = pc + dn * .045 * s + side * (k - 1.5) * .022 * s * splay
+        L = (.085 - abs(k - 1.3) * .012) * s * rnd.uniform(.9, 1.1)
+        p1 = b + (dn + side * (k - 1.5) * .12 * splay) .normalized() * L * .5
+        p2 = p1 + (dn + fw * curl).normalized() * L * .45
+        p3 = p2 + (dn * .3 + fw * curl * 1.4).normalized() * L * .3
+        m.add(part, tube([b, p1, p2, p3], .011 * s, .007 * s, col, n=2, tris=tris, gloss=.3))
+    t0 = pc + side * .045 * s
+    m.add(part, tube([t0, t0 + (side + dn).normalized() * .04 * s, t0 + (side * .4 + dn + fw * .5).normalized() * .075 * s], .012 * s, .007 * s, col, n=2, tris=tris, gloss=.3))
+
+def _fist(m, part, c, s=1.0, col=HANDC):
+    c = V(c)
+    els = [ell(c, (.045 * s, .05 * s, .04 * s), col)] + [ball(c + V((k - 1.5) * .022 * s, -.035 * s, -.03 * s), .016 * s, col) for k in range(4)]
+    m.add(part, organic(els, res=.007 * s, tris=160, gloss=.35))
+
+def _straw_tufts(m, part, ring_c, r, down, n, seed, L=.14, col=STRAW):
+    rnd = random.Random(seed)
+    for k in range(n):
+        a = k / n * math.tau + rnd.uniform(-.2, .2)
+        b = V(ring_c) + V(math.cos(a) * r, 0, math.sin(a) * r)
+        tip = b + V(math.cos(a) * L * .4, -L * down, math.sin(a) * L * .4) + V(rnd.uniform(-.03, .03), 0, rnd.uniform(-.03, .03))
+        m.add(part, cone_shell(b, tip, .014, mix(col, STRAW_D, rnd.random() * .6), seg=4, gloss=.15))
+
+def _rope_helix(m, part, y0, y1, r0, r1, turns, col=ROPE, rr=.02, z0=0.0, seed=0):
+    pts = []
+    N = int(turns * 10)
+    for i in range(N + 1):
+        t = i / N; a = t * turns * math.tau
+        r = r0 + (r1 - r0) * t
+        pts.append((math.cos(a) * r, y0 + (y1 - y0) * t, math.sin(a) * r * .8 + z0))
+    m.add(part, tube(pts, rr, rr * .9, col, n=1, tris=60 * turns, gloss=.1,
+                     painter=lambda p, n, c: dark(c, .3) if math.sin((p.x + p.y + p.z) * 160) > .5 else c))
+
+def _brim_hat(m, part, hy, r=.3, col=STRAW, crown=.11, sag=.05):
+    prof = [(0, hy + .08), (r * .95, hy + .07 - sag), (r, hy + .06 - sag), (r * .95, hy + .075 - sag), (.13, hy + .095), (.12, hy + .095 + crown), (.06, hy + .11 + crown), (0, hy + .115 + crown)]
+    v, f = lathe(prof, 20)
+    m.add(part, hard(v, f, col, smooth_angle=None, disp=[('CLOUDS', .15, .01)], gloss=.05,
+                     painter=lambda p, n, c: dark(c, .35) if math.sin(math.atan2(p.z, p.x) * 40) > .7 else c))
+
+def v08_extras(m, d, cid):
+    """props and anatomy the generic humanoid doesn't draw (v0.8 orchard and mill)"""
+    hy = HY
+    aL = V(m.piv['armL']); aR = V(m.piv['armR'])
+    hL = V(m.piv['hand_l']); hR = V(m.piv['hand_r'])
+    if cid == 'scarecrow_saint':
+        # a post through its back: it was taken down from a field cross and it still carries it
+        m.add('torso', tube([(0, .25, .2), (0, 1.3, .17), (0, 2.35, .16)], .05, .045, DWOOD, n=1, tris=80, zone=Z_WOOD,
+                            painter=lambda p, n, c: dark(c, .3) if math.sin(p.y * 30) > .8 else c))
+        m.add('torso', tube([(-.7, 1.52, .18), (0, 1.52, .17), (.7, 1.52, .18)], .04, .04, DWOOD, n=1, tris=60, zone=Z_WOOD))
+        # straw bursting at neck, cuffs, hem and from the seams
+        _straw_tufts(m, 'torso', (0, 1.58, 0), .08, -.6, 12, 1, L=.12)
+        _straw_tufts(m, 'torso', (0, .6, 0), .3, 1.0, 16, 2, L=.2)
+        for pn, ap in (('armL', aL), ('armR', aR)):
+            _straw_tufts(m, pn, ap + V(0, -.62, 0), .05, 1.0, 9, 3 if pn == 'armL' else 4, L=.13)
+        # halo: a ring of bent wire and straw stood behind the sack head, faintly lit like a votive
+        pts = []
+        for i in range(25):
+            a = i / 24 * math.tau
+            pts.append((math.cos(a) * .27, hy + .08 + math.sin(a) * .27, .17))
+        m.add('head', tube(pts, .012, .012, hexc('#e8c060'), n=1, tris=120, mat='glow', gloss=.6))
+        for i in range(12):
+            a = i / 12 * math.tau
+            b = V(math.cos(a) * .27, hy + .08 + math.sin(a) * .27, .17)
+            m.add('head', cone_shell(b, b + V(math.cos(a) * .12, math.sin(a) * .12, 0), .012, STRAW, seg=4))
+        # a burlap sack pulled over the head, eye-holes burning through
+        burl = hexc('#8a7a52')
+        m.add('head', organic([ell((0, hy + .02, .0), (.135, .155, .128), burl), ell((0, hy + .17, .02), (.05, .06, .05), burl)], res=.012, tris=600,
+                              disp=[('CLOUDS', .04, .008)], gloss=.02, zone=Z_CLOTH,
+                              painter=lambda p, n, c: dark(c, .25) if (math.sin(p.x * 260) > .6) ^ (math.sin(p.y * 260) > .6) else c))
+        eyes(m, 'head', (-.045, hy + .03, -.124), (.045, hy + .03, -.124), .02, hexc(d.get('eyes', '#ffb030')))
+        # stitched mouth and a rope noose round the sack neck
+        m.add('head', tube([(-.05, hy - .07, -.125), (0, hy - .08, -.13), (.05, hy - .07, -.125)], .006, .006, BLACK, n=2, tris=40))
+        _rope_helix(m, 'torso', 1.66, 1.69, .085, .085, 1.0, rr=.016)
+        # the sickle in its right hand
+        g0 = hR + V(0, -.02, 0)
+        m.add('hand_r', tube([g0 + V(0, .06, 0), g0 + V(0, -.16, -.02)], .018, .016, WOOD, n=1, tris=40, zone=Z_WOOD))
+        _tri_blade(m, 'hand_r', g0 + V(0, -.16, -.02), g0 + V(0, -.2, -.5), .05, hexc('#8a8478'), back=(1, 0, 0), curve=.45, n=8)
+    elif cid == 'picker':
+        # a deep wicker basket on its back, full of hands
+        bc = V(0, 1.18, .27)
+        v, f = lathe([(.15, -.24), (.2, -.2), (.24, .15), (.25, .2), (.23, .21)], 14, cap=True)
+        m.add('torso', hard(*xform((v, f), m=rot(rx=-.2), t=bc), col=hexc('#5a4426'), smooth_angle=None, gloss=.05, zone=Z_WOOD,
+                            painter=lambda p, n, c: dark(c, .45) if (math.sin(p.y * 90) > .6) ^ (math.sin(math.atan2(p.z - bc.z, p.x) * 22) > .4) else c))
+        for k in range(5):
+            a = k / 5 * math.tau
+            _fist(m, 'torso', bc + V(math.cos(a) * .12, .2 + .03 * (k % 2), math.sin(a) * .1), 1.3)
+        for s_ in (-1, 1):
+            m.add('torso', tube([(s_ * .12, 1.6, -.02), (s_ * .16, 1.45, -.12), (s_ * .14, 1.1, -.12), (s_ * .13, 1.0, .1)], .015, .015, LEATHER, n=2, tris=60))
+        for pn, hp in (('hand_l', hL), ('hand_r', hR)):
+            _hand_open(m, pn, hp + V(0, -.02, 0), s=1.7, col=hexc('#bfb6a6'), splay=.8, curl=.35, seed=7 if pn == 'hand_l' else 8)
+        _brim_hat(m, 'head_gear', hy, r=.34, col=hexc('#8a7650'), crown=.1, sag=.07)
+    elif cid == 'drowned_one':
+        rnd = random.Random(11)
+        for k in range(9):   # river weed hanging off shoulders and head
+            a = rnd.uniform(-1.2, 1.2) + (math.pi if k % 3 == 0 else 0)
+            b = V(math.sin(a) * .2, 1.58 if k > 2 else hy + .05, math.cos(a) * .1 + .02)
+            pn = 'torso' if k > 2 else 'head'
+            pts = [b, b + V(rnd.uniform(-.04, .04), -.15, .03), b + V(rnd.uniform(-.06, .06), -.35, .05), b + V(rnd.uniform(-.06, .06), -.55 + rnd.uniform(0, .2), .06)]
+            m.add(pn, tube(pts, .022, .006, mix(WEED, WEED_L, rnd.random()), n=2, tris=60, gloss=.6, zone=Z_HAIR))
+        _rope_helix(m, 'torso', .95, 1.45, .2, .22, 2.3, rr=.022)
+        # a rope end in its hand, trailing to the floor
+        m.add('hand_r', tube([hR + V(0, -.03, 0), hR + V(.02, -.3, -.08), hR + V(-.02, -.6, .02), hR + V(.05, -.86, -.12)], .02, .018, dark(ROPE, .3), n=2, tris=80))
+    elif cid == 'pilgrim':
+        m.add('hand_r', tube([hR + V(0, .5, -.02), hR, hR + V(0, -.85, .03)], .025, .022, WOOD, n=1, tris=60, zone=Z_WOOD))
+        m.add('hand_r', organic([ell(hR + V(0, .52, -.02), (.04, .05, .04), dark(WOOD, .2))], res=.01, tris=80))
+        bc = V(0, 1.25, .24)
+        m.add('torso', organic([ell(bc, (.17, .2, .11), hexc('#5a4a38')), ell(bc + V(0, .19, 0), (.13, .06, .09), dark(hexc('#5a4a38'), .2))], res=.015, tris=300, disp=[('CLOUDS', .06, .01)]))
+        # scallop-shell token on a cord
+        m.add('torso', organic([ell((0, 1.4, -.17), (.045, .04, .012), hexc('#e0d6c0'))], res=.006, tris=80))
+    elif cid == 'orchardist':
+        # a picker's ladder strapped to its back, standing a body-height above its hat
+        for s_ in (-1, 1):
+            m.add('torso', tube([(s_ * .17, .55, .3), (s_ * .15, 1.6, .28), (s_ * .13, 2.75, .27)], .026, .022, hexc('#4a3a26'), n=1, tris=60, zone=Z_WOOD))
+        for k in range(9):
+            y = .7 + k * .24; w = .17 - k * .004
+            m.add('torso', tube([(-w, y, .29 - k * .002), (w, y, .29 - k * .002)], .016, .016, hexc('#5a4630'), n=1, tris=24, zone=Z_WOOD))
+        for y in (1.15, 1.45):
+            m.add('torso', tube([(-.2, y, -.1), (-.25, y, .1), (-.17, y, .28)], .014, .014, LEATHER, n=2, tris=40))
+            m.add('torso', tube([(.2, y, -.1), (.25, y, .1), (.17, y, .28)], .014, .014, LEATHER, n=2, tris=40))
+        # pruning shears for hands: long hooked blades, a pair on each arm, slightly open
+        for pn, hp, s_ in (('hand_l', hL, -1), ('hand_r', hR, 1)):
+            b = hp + V(0, .02, 0)
+            m.add(pn, organic([ell(b + V(0, .03, 0), (.05, .07, .05), hexc('#3a3634')), ball(b + V(0, -.04, -.01), .035, BRASS)], res=.01, tris=160, gloss=.5))
+            for e in (-1, 1):
+                _tri_blade(m, pn, b + V(0, -.04, -.01), b + V(e * .08 + s_ * .3, -.62, -.42), .09, hexc('#9a968c') if e > 0 else hexc('#7a766e'),
+                           back=(0, 0, 1), curve=-.08 * e, n=7, thick=.016)
+            m.add(pn, tube([b + V(0, .06, 0), b + V(s_ * .03, .3, .02)], .03, .028, hexc('#4a3a26'), n=1, tris=40))
+        _brim_hat(m, 'head_gear', hy, r=.36, col=hexc('#9a8660'), crown=.14, sag=.08)
+        # a dangling string of hand-fruit at the apron belt
+        for k in range(5):
+            _fist(m, 'torso', (-.22 + k * .11, .98 - .04 * math.sin(k * 1.3) ** 2, -.27), 1.1)
+    elif cid == 'millwife':
+        # the millstone rope: wound round and round her wedding dress, trailing from both wrists
+        _rope_helix(m, 'torso', .3, 1.1, .47, .25, 3.2, rr=.025)
+        # the bridal veil: a long sheet from a wire crown, open at the face, hanging down her back to the knees
+        vc = hexc('#d0cec2'); verts = []; faces = []
+        NA, NY = 12, 10
+        for j in range(NY + 1):
+            t = j / NY; y = hy + .16 - t * 1.25
+            r = .14 + .22 * math.sin(min(1.0, t * 1.6) * math.pi / 2) + .05 * t
+            for i in range(NA + 1):
+                a = math.pi * (.2 + 1.6 * i / NA)    # skip the front quarter
+                wob = .02 * math.sin(i * 1.7 + j * 1.1) * t
+                verts.append((math.sin(a) * (r + wob), y, -math.cos(a) * (r + wob) * .95 + .02))
+        for j in range(NY):
+            for i in range(NA):
+                a = j * (NA + 1) + i
+                faces.append((a, a + 1, a + NA + 2, a + NA + 1))
+        nv_ = len(verts)
+        verts += [(x * .97, y, (z - .02) * .97 + .02) for (x, y, z) in verts]   # the inside of the veil: its own vertices (no normal cancelling)
+        faces += [tuple(i + nv_ for i in reversed(f_)) for f_ in faces]
+        m.add('head', hard(verts, faces, vc, smooth_angle=.9, gloss=.25, zone=Z_CLOTH, disp=[('CLOUDS', .3, .01)],
+                           painter=lambda p, n, c: mix(c, WEED, .5) if p.y < .9 and noise.noise(p * 8) > .2 else c))
+        cr = [(math.cos(k / 16 * math.tau) * .12, hy + .15, math.sin(k / 16 * math.tau) * .12) for k in range(17)]
+        m.add('head', tube(cr, .01, .01, hexc('#8a8a70'), n=1, tris=60, mat='metal', gloss=.6))
+        _rope_helix(m, 'torso', 1.12, 1.48, .24, .27, 1.4, rr=.022)
+        for pn, hp in (('hand_l', hL), ('hand_r', hR)):
+            m.add(pn, tube([hp, hp + V(0, -.3, .1), hp + V(.05, -.6, .02), hp + V(-.05, -.85, .2)], .022, .02, dark(ROPE, .25), n=2, tris=80))
+        # a millstone tied at the small of her back
+        v, f = lathe([(.04, -.06), (.21, -.06), (.22, -.04), (.22, .04), (.21, .06), (.04, .06)], 18, cap=False)
+        m.add('torso', hard(*xform((v, f), m=rot(rx=math.pi / 2), t=(0, .92, .3)), col=hexc('#5a5c58'), smooth_angle=.5, gloss=.1, zone=Z_BONE,
+                            disp=[('CLOUDS', .2, .01)], painter=lambda p, n, c: mix(c, WEED, .6) if noise.noise(p * 7) > .25 else c))
+        rnd = random.Random(21)
+        for k in range(6):   # river weed caught in the veil and hem
+            b = V(rnd.uniform(-.4, .4), .2 + rnd.uniform(0, .2), rnd.uniform(-.3, .3))
+            m.add('torso', tube([b, b + V(0, -.1, .04), b + V(rnd.uniform(-.05, .05), -.2, .02)], .02, .006, WEED_L, n=2, tris=40, gloss=.6))
+
+def eel_mother(d, name):
+    """quad rig re-read as an eel: a thick serpent body low to the floor, the legs are paddle fins, the head all mouth"""
+    m = Model(QPIV, Z_SKIN)
+    sk = hexc(d.get('skin', '#2a3430')); belly = hexc('#8a907a'); ec = hexc(d.get('eyes', '#e0ff80'))
+    def bp(p, n, c):
+        if n.y < -.3: c = mix(c, belly, .7)
+        k = noise.noise(Vector((p.x * 18, p.y * 18, p.z * 4)))
+        if k > .3: c = dark(c, .3)
+        if abs(p.x) < .03 and n.y > .6: c = dark(c, .4)
+        return c
+    pts = [(0, .42, -.45), (.04, .42, -.15), (-.03, .42, .15), (0, .4, .4)]
+    m.add('body', tube(pts, .26, .2, sk, n=3, tris=900, gloss=.75, painter=bp, disp=[('CLOUDS', .05, .006)]))
+    m.add('body', organic([ell((0, .44, -.55), (.24, .22, .2), sk), ell((0, .4, .55), (.2, .19, .2), sk)], res=.02, tris=500, gloss=.75, painter=bp))
+    # dorsal fin ridge
+    fin = []
+    for i in range(11):
+        t = i / 10; z = -.45 + t * 1.0
+        fin.append((0, .66 + .06 * math.sin(t * math.pi), z))
+    v, f = extrude_profile([(z, y) for (_, y, z) in fin] + [(.55, .56), (-.45, .56)], .01)
+    m.add('body', hard(*xform((v, f), m=rot(ry=math.pi / 2)), col=mix(sk, hexc('#6a3a30'), .4), smooth_angle=.6, gloss=.4))
+    # head: blunt wedge with a gaping round maw of needle teeth
+    hy = .48; hz = -.75
+    m.add('head', organic([ell((0, hy, hz + .05), (.2, .17, .2), sk), ell((0, hy - .03, hz - .12), (.17, .12, .13), sk),
+                           ell((0, hy - .03, hz - .2), (.12, .1, .06), None, neg=True)], res=.014, tris=900, gloss=.75, painter=bp))
+    mc = V(0, hy - .03, hz - .2)
+    m.add('head', organic([ell(mc + V(0, 0, .05), (.11, .09, .05), hexc('#3a0a10'))], res=.01, tris=120, gloss=.9))
+    for k in range(14):
+        a = k / 14 * math.tau
+        b = mc + V(math.cos(a) * .11, math.sin(a) * .09, .0)
+        m.add('head', cone_shell(b, b + V(-math.cos(a) * .06, -math.sin(a) * .05, .05), .012, IVORY, seg=4, gloss=.6))
+    eyes(m, 'head', (-.13, hy + .07, hz - .02), (.13, hy + .07, hz - .02), .028, ec)
+    for s_ in (-1, 1):   # barbels
+        b = V(s_ * .12, hy - .08, hz - .14)
+        m.add('head', tube([b, b + V(s_ * .08, -.08, -.05), b + V(s_ * .12, -.2, 0)], .012, .003, dark(sk, .2), n=2, tris=40))
+    # fins on the leg pivots (the rig paddles them)
+    for pn in ('legFL', 'legFR', 'legBL', 'legBR'):
+        p = V(m.piv[pn]); s_ = -1 if pn.endswith('L') else 1
+        prof = [(0, 0), (.22, -.04), (.3, -.18), (.12, -.2), (0, -.1)]
+        v, f = extrude_profile(prof, .012)
+        v = [(p.x + s_ * x * 1.5, p.y - .12 + y * .35 + z, p.z - y * .9) for x, y, z in v]
+        m.add(pn, hard(v, f, mix(sk, hexc('#6a3a30'), .35), smooth_angle=.6, gloss=.5))
+        m.add(pn, organic([ball(p, .07, sk)], res=.012, tris=80, gloss=.7))
+    # the long tail, finned to a point
+    tp = V(m.piv['tail'])
+    m.add('tail', tube([tp + V(0, -.22, -.05), tp + V(.08, -.24, .35), tp + V(-.08, -.25, .75), tp + V(.04, -.26, 1.1), tp + V(0, -.26, 1.4)], .17, .02, sk, n=3, tris=500, gloss=.75, painter=bp))
+    v, f = extrude_profile([(0, .0), (.5, .1), (1.0, .03), (1.0, -.03), (.5, -.1)], .01)
+    v = [(tp.x, tp.y - .25 + y, tp.z + .45 + z * 0 + x * 1.0) for x, y, z in v]
+    m.add('tail', hard(v, f, mix(sk, hexc('#6a3a30'), .4), smooth_angle=.6, gloss=.4))
+    return m
+
+def lamp_wisp(d, name):
+    """floater rig: a lantern on a long crooked pole, carried by nothing; a rag tied round the pole flaps where a body should be"""
+    m = Model(FPIV, Z_WOOD)
+    pole = [(0, .3, .02), (.02, .9, 0), (-.02, 1.5, .02), (0, 2.1, 0), (.1, 2.32, -.02), (.28, 2.34, -.04)]
+    m.add('body', tube(pole, .03, .022, hexc('#3a2a1a'), n=2, tris=180, gloss=.1,
+                       painter=lambda p, n, c: dark(c, .3) if math.sin(p.y * 40) > .85 else c))
+    lc = V(.3, 2.05, -.04)
+    m.add('body', tube([(.28, 2.34, -.04), lc + V(0, .22, 0)], .006, .006, IRON, n=1, tris=20))
+    v, f = lathe([(0, -.1), (.07, -.1), (.08, -.08), (.07, .1), (.09, .12), (.04, .19), (.01, .23), (0, .24)], 10)
+    m.add('body', hard(*xform((v, f), t=lc), col=hexc('#2a2420'), mat='metal', smooth_angle=.6, gloss=.5))
+    v, f = lathe([(0, -.06), (.07, -.06), (.088, .0), (.08, .08), (0, .09)], 10)
+    m.add('body', hard(*xform((v, f), t=lc), col=hexc('#fff0b0'), mat='glow', smooth_angle=None))
+    for k in range(4):   # cage bars
+        a = k / 4 * math.tau + .4
+        m.add('body', tube([lc + V(math.cos(a) * .075, -.08, math.sin(a) * .075), lc + V(math.cos(a) * .078, .1, math.sin(a) * .078)], .006, .006, IRON, n=1, tris=16))
+    # the rag: a tattered strip wound round the pole and trailing in a wind that isn't there
+    rnd = random.Random(4)
+    for k in range(6):
+        y = 1.15 + k * .06
+        b = V(.0, y, .02)
+        pts = [b, b + V(-.1, -.05, .12), b + V(-.12 + rnd.uniform(-.05, .05), -.18, .32), b + V(-.08, -.32 + rnd.uniform(0, .1), .5)]
+        m.add('body', tube(pts, .05, .012, mix(hexc('#3a3020'), hexc('#6a5a40'), rnd.random()), n=2, tris=60, gloss=.05, zone=Z_CLOTH, disp=[('CLOUDS', .06, .01)]))
+    _rope_helix(m, 'body', 1.12, 1.5, .045, .045, 2.0, rr=.015)
+    # two pale wax-dripping hands hang at the rag's ends: what holds the lamp up is nearly nothing
+    for pn, s_ in (('armL', -1), ('armR', 1)):
+        ap = V(m.piv[pn])
+        _hand_open(m, pn, ap + V(s_ * .05, -.25, 0), s=1.1, col=hexc('#e8d8a8'), curl=.6, seed=30 + s_)
+        m.add(pn, tube([ap + V(s_ * .0, -.05, 0), ap + V(s_ * .04, -.25, 0)], .02, .02, hexc('#e8d8a8'), n=1, tris=30, gloss=.4))
+    return m
+
+def grasper(d, name):
+    """blob rig re-read as a patch of ploughed soil that is all hands: a low mound, a sheaf of forearms reaching up
+    out of the middle, and six long arms (the rig's tentacles) that sweep and grab"""
+    piv = {'body': (0, 0, 0)}
+    for i in range(6):
+        a = i / 6 * math.tau; piv['tent%d' % i] = (math.cos(a) * .6, .3, math.sin(a) * .6)
+    piv['maw'] = (0, .55, -.78)
+    m = Model(piv, Z_SKIN)
+    soil = hexc(d.get('soil', '#3a2a1a')); hc = hexc(d.get('skin', '#d8cdb8'))
+    rnd = random.Random(8)
+    els = [ell((0, .0, 0), (1.0, .32, 1.0), soil)]
+    for k in range(12):
+        a = rnd.uniform(0, math.tau); r_ = rnd.uniform(.3, .95)
+        els.append(ball((math.cos(a) * r_, .08, math.sin(a) * r_), rnd.uniform(.15, .28), dark(soil, rnd.uniform(-.2, .2))))
+    m.add('body', organic(els, res=.04, tris=900, disp=[('CLOUDS', .2, .05), ('VORONOI', .08, .02)], gloss=.05, zone=Z_LEATHER,
+                          painter=lambda p, n, c: mix(c, hexc('#5a4a30'), .6) if noise.noise(p * 5) > .3 else c))
+    hand_paint = lambda p, n, c: (mix(c, hexc('#8a5a50'), .45) if noise.noise(p * 9) > .35 else c) if p.y > .25 else mix(c, soil, .7)
+    for k in range(7):   # the sheaf: forearms straining up from the centre
+        a = k / 7 * math.tau + rnd.uniform(-.3, .3); r_ = rnd.uniform(.05, .3)
+        b = V(math.cos(a) * r_, .05, math.sin(a) * r_)
+        top = b + V(math.cos(a) * .25, rnd.uniform(1.0, 1.6), math.sin(a) * .25)
+        m.add('body', tube([b, (b + top) * .5 + V(rnd.uniform(-.08, .08), 0, rnd.uniform(-.08, .08)), top], .07, .045, hc, n=2, tris=90, gloss=.3, painter=hand_paint))
+        _hand_open(m, 'body', top, down=(math.cos(a) * .3, 1, math.sin(a) * .3), s=1.6, col=hc, curl=rnd.uniform(.2, .9), seed=k, tris=36, ptris=80)
+    for k in range(4):   # fingers poking out of the turf
+        a = rnd.uniform(0, math.tau); r_ = rnd.uniform(.5, .9)
+        _hand_open(m, 'body', (math.cos(a) * r_, .1, math.sin(a) * r_), down=(0, 1, 0), s=1.1, col=hc, curl=.8, seed=20 + k, tris=24, ptris=60)
+    for i in range(6):   # the long grabbing arms
+        pn = 'tent%d' % i; p = V(piv[pn]); a = i / 6 * math.tau; ca, sa = math.cos(a), math.sin(a)
+        pts = [p + V(0, -.2, 0), p + V(ca * .25, .25, sa * .25), p + V(ca * .55, .45, sa * .55), p + V(ca * .85, .2, sa * .85)]
+        m.add(pn, tube(pts, .075, .05, hc, n=2, tris=200, gloss=.3, painter=hand_paint))
+        _hand_open(m, pn, pts[-1], down=(ca, -.6, sa), s=1.7, col=hc, splay=1.2, curl=.5, seed=40 + i, tris=40, ptris=90)
+    eyes(m, 'body', (-.08, .3, -.55), (.1, .28, -.52), .02, hexc(d.get('eyes', '#2a1a10')), glow=False)
+    return m
+
+V08_STYLE = {
+    'scarecrow_saint': dict(skirt=dict(bottom=.5, flare=.38), sleeve=hexc('#6a5a3a'), fore=hexc('#6a5a3a'), legs=hexc('#4a3e28'), boots=STRAW_D, boot_h=.3,
+                            belt=ROPE, no_hair=True, hair_n=0, dark_eyes=False,
+                            torso_paint=lambda p, n, c: (hexc('#8a2a1a') if (abs(p.x - .08) < .07 and abs(p.y - 1.3) < .08) else
+                                                         (hexc('#3a4a5a') if (abs(p.x + .1) < .06 and abs(p.y - 1.1) < .06) else
+                                                          (dark(c, .4) if math.sin(p.x * 140) > .9 and n.z < 0 else c)))),
+    'picker': dict(skirt=dict(bottom=.5, flare=.3), legs=hexc('#2a241c'), boots=hexc('#1a1610'), boot_h=.42, belt=hexc('#2a1a10'), no_hair=True, hair_n=0, gape=True),
+    'drowned_one': dict(gape=True, gloss=.55, sleeve=hexc('#2a3438'), fore=hexc('#7a8a88'), legs=hexc('#1e2628'), bare_feet=True, skirt=dict(bottom=.55, flare=.32),
+                        hair_n=6, hair_style='long', moss=.35, belt_on=False,
+                        torso_paint=lambda p, n, c: (mix(c, hexc('#2a3a24'), .6) if noise.noise(p * 8) > .3 else c)),
+    'pilgrim': dict(skirt=dict(bottom=.25, flare=.36), hood=hexc('#6a5a48'), belt=ROPE, boots=hexc('#3a2a1c'), boot_h=.3, hair_n=0, no_hair=True),
+    'orchardist': dict(skirt=dict(bottom=.35, flare=.34, col=hexc('#5a4630')), legs=hexc('#2a2218'), boots=hexc('#1a1410'), boot_h=.5, belt=hexc('#1a120c'),
+                       no_hair=True, hair_n=0, gape=True, collar=hexc('#2a2218'),
+                       torso_paint=lambda p, n, c: (hexc('#5a4630') if (n.z < -.2 and abs(p.x) < .17 and p.y < 1.45) else c)),
+    'millwife': dict(skirt=dict(bottom=.04, flare=.56, col=hexc('#aeac9e')), sleeve=hexc('#bab8aa'), fore=hexc('#9aaaa8'), legs=hexc('#aeac9e'), bare_feet=True,
+                     belt_on=False, gloss=.3, hair_long=True, hair_n=10, collar=hexc('#e0ded2'),
+                     torso_paint=lambda p, n, c: (mix(c, hexc('#4a5a4a'), .55) if (p.y < .5 and noise.noise(p * 6) > -.2) or noise.noise(p * 9) > .45 else c)),
+}
+
 def build_id(cid):
     t0 = time.time()
     zone_base()
@@ -1883,10 +2217,14 @@ def build_id(cid):
                 st0.setdefault('head_tris', 760); st0.setdefault('hair_n', 8); st0.setdefault('torso_tris', 860); st0.setdefault('arm_tris', 320); st0.setdefault('leg_tris', 460)
             else:            # bosses are seen big: more head detail
                 st0.setdefault('head_tris', 1500)
+            if cid in V08_STYLE:
+                st0.update(V08_STYLE[cid])
+                d = {k: v for k, v in d.items() if k not in ('hat', 'hood')}   # v0.8 draws its own hats (brims, not stovepipes)
             m = humanoid(d, st0, cid)
-        elif rig == 'quad': m = quad(d, cid)
-        elif rig == 'floater': m = floater(d, cid)
-        elif rig == 'blob': m = blob(d, cid)
+            if cid in V08_STYLE: v08_extras(m, d, cid)
+        elif rig == 'quad': m = eel_mother(d, cid) if d.get('eel') else quad(d, cid)
+        elif rig == 'floater': m = lamp_wisp(d, cid) if d.get('pole') else floater(d, cid)
+        elif rig == 'blob': m = grasper(d, cid) if d.get('hands') else blob(d, cid)
         elif rig == 'swarm': m = bat(d, cid)
         elif rig == 'mimic': m = mimic(d, cid)
         else: return
@@ -2090,6 +2428,7 @@ GROUPS = {
     'eq': ['eq_%s_%s' % (s, f) for s in ('chest', 'head', 'hands', 'feet') for f in ('cloth', 'hide', 'mail', 'plate')],
     'relic_items': ['wp_' + v for v in RELIC_WP] + ['oh_' + v for v in RELIC_OH],
     'relics': ['eq_%s_%s' % (s, f) for f in RELIC_SETS for s in ('chest', 'head', 'hands', 'feet')],
+    'woods8': ['grasper', 'scarecrow_saint', 'picker', 'drowned_one', 'eel_mother', 'lamplighter_wisp', 'pilgrim', 'orchardist', 'millwife'],
 }
 
 if __name__ == '__main__':

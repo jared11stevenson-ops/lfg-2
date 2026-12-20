@@ -74,6 +74,18 @@ var siege_gate := -1
 var siege_aggro := 0.0
 var ward_slow := 1.0
 var _siege_rt := 0.0
+# v0.8 Deeper Woods (woodslogic): water slow (set by Woods), burrowers, pickers, swimmers, the escort pilgrim
+var water_mult := 1.0
+var burrowed := false
+var burrow_t := 0.0
+var carried_silver := 0
+var carried_loot: Array = []
+var flee_t := 0.0
+var loot_scan_t := 0.0
+var loot_target: Node3D = null
+var submerged := false
+var multi_pos: Array = []      # grasp / fruit ground targets picked at windup
+var used_kinds := {}           # ability kinds this creature has resolved (tests)
 
 func setup(c: String, lvl: int, team_: String, pos: Vector3, opts: Dictionary = {}) -> void:
 	cid = c
@@ -122,6 +134,8 @@ func setup(c: String, lvl: int, team_: String, pos: Vector3, opts: Dictionary = 
 		disguised = true
 	if def.get("move", "") == "averted":
 		pass
+	if def.get("move", "") == "burrow":
+		_burrow(true)
 
 const HPBAR_SHADER := preload("res://shaders/character_hpbar.gdshader")
 static var _hpbar_mat: ShaderMaterial
@@ -206,7 +220,7 @@ func foes() -> Array:
 	return get_tree().get_nodes_in_group("team_" + ("player" if team == "enemy" else "enemy")).filter(func(f): return is_instance_valid(f))
 
 func eff_speed() -> float:
-	var s = speed_base * speed_mult * slow_mult() * ward_slow * (1.4 if enraged_t > 0.0 else 1.0)
+	var s = speed_base * speed_mult * slow_mult() * ward_slow * water_mult * (1.4 if enraged_t > 0.0 else 1.0)
 	if Game.run.get("espeed", 0.0) > 0.0 and team == "enemy": s *= 1.0 + Game.run.espeed
 	return s
 
@@ -407,6 +421,11 @@ func _think(dt: float) -> void:
 			Sfx.play("roar", -6, 1.4)
 			wake(target)
 		rig.tick(dt, 0.0); return
+	if move == "follow":
+		_follow_tick(dt); return
+	if move == "burrow" and _burrow_tick(dt): return
+	if move == "swim": _swim_tick(dt)
+	if move == "picker" and aware and _picker_tick(dt): return
 	if team == "enemy" and not aware:
 		_idle(dt); return
 	if target == null or not is_instance_valid(target):
@@ -606,6 +625,19 @@ func _move_logic(dt: float, recovering: bool) -> void:
 			else:
 				dmg_taken_mult = 1.0
 				dir = _steer_to(t.global_position, dt)
+		"saint":
+			# v0.8 Scarecrow Saint: frozen while watched (and soft), but throws its sickle; creeps when you look away
+			observed = team == "enemy" and Game.player != null and _player_sees_me(48.0) and d < 50.0 and _los(Game.player)
+			if observed:
+				dmg_taken_mult = 2.0
+				rig.tick(0.0, 0.0)
+				move_with(Vector3.ZERO, 0.0, dt)
+				return
+			dmg_taken_mult = 1.0
+			if d > want_range * 0.85: dir = _steer_to(t.global_position, dt)
+		"swim":
+			if d > want_range * 0.85: dir = _steer_to(t.global_position, dt)
+			if not submerged: spd *= 0.45
 		"swarm":
 			dir = _steer_to(t.global_position, dt)
 			dir += Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))
@@ -688,6 +720,12 @@ func _ab_valid(a: Dictionary, d: float) -> bool:
 			return summons.size() < 5 and d < 24.0
 		"blink": return d > 7.0 or (d < 2.5 and randf() < 0.3)
 		"snuff": return false
+		"snatch": return d <= a.range + tr
+		"flood": return true
+		"grasp", "sickle", "douse", "pull", "fruit":
+			if def.get("move", "") == "saint" and a.kind == "sickle" and not observed: return false
+			if a.kind == "pull" and d < 3.0: return false
+			return d <= float(a.get("range", 16.0)) and (d < 6.0 or _los(target))
 	return false
 
 func _start_ability(i: int) -> void:
@@ -759,6 +797,30 @@ func _start_ability(i: int) -> void:
 			Sfx.play("scream", -2, 0.8)
 			rig.play("cast", ab_t + 0.3, 0.8)
 			tele = Fx.telegraph_circle(global_position, 3.0, ab_t, Color(0.4, 1, 0.5))
+		"grasp", "fruit":
+			rig.play("cast" if a.kind == "grasp" else "slam", ab_t + 0.3, 0.7)
+			multi_pos = []
+			var cnt: int = int(a.get("count", 1))
+			for k in cnt:
+				var gp: Vector3 = target.global_position + (target.velocity * 0.3 if k == 0 else Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)))
+				if a.kind == "fruit" and k > 0: gp = target.global_position + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7))
+				if Game.world.has_method("clamp_to_floor"): gp = Game.world.clamp_to_floor(gp)
+				gp.y = 0.0
+				multi_pos.append(gp)
+				Fx.telegraph_circle(gp, a.radius, ab_t, Color(0.95, 0.85, 0.55) if a.kind == "grasp" else Color(1.0, 0.55, 0.35))
+			Sfx.play_at("grasp" if a.kind == "grasp" else "telegraph", global_position, -6)
+		"sickle", "douse":
+			rig.play("cast", ab_t + 0.2, 0.7)
+			if a.kind == "sickle": Sfx.play_at("shears", global_position, -8, 1.2)
+		"snatch":
+			rig.play("swing" if def.get("model", {}).get("rig") == "humanoid" else "bite", ab_t + 0.3, ab_t / (ab_t + 0.3))
+		"pull":
+			tele = Fx.telegraph_line(global_position, lock_dir, a.range, a.get("width", 1.6), ab_t, Color(0.5, 0.8, 1.0))
+			rig.play("cast", ab_t + 0.3, 0.8)
+		"flood":
+			rig.play("cast", ab_t + 0.3, 0.8)
+			tele = Fx.telegraph_circle(global_position, 4.0, ab_t, Color(0.4, 0.7, 1.0))
+			Sfx.play("wheel_groan", -2)
 		"laser":
 			laser_ab = a
 			laser_ang = atan2(-lock_dir.x, -lock_dir.z)
@@ -788,11 +850,11 @@ func _windup_tick(dt: float) -> void:
 	rig.tick(dt, 0.0)
 	var a = cur_ab
 	# the "tell": a hot flash just before a body attack lands, so short windups read on a small screen
-	if not _told and team == "enemy" and a.kind in ["melee", "leap", "charge"] and ab_t <= maxf(ab_total * 0.5, 0.18):
+	if not _told and team == "enemy" and a.kind in ["melee", "leap", "charge", "snatch"] and ab_t <= maxf(ab_total * 0.5, 0.18):
 		_told = true
 		rig.flash(Color(1.0, 0.45, 0.12))
 	# keep facing target during windup for most
-	if a.kind in ["melee", "projectile", "ring", "drain", "gaze", "copy", "summon", "howl", "scream", "laser"] and target and is_instance_valid(target):
+	if a.kind in ["melee", "projectile", "ring", "drain", "gaze", "copy", "summon", "howl", "scream", "laser", "sickle", "douse", "snatch"] and target and is_instance_valid(target):
 		var fd = flat_dir(global_position, target.global_position)
 		if a.kind == "laser":
 			pass
@@ -816,6 +878,7 @@ func _resolve_ability(a: Dictionary) -> void:
 	match a.kind:
 		"melee":
 			Sfx.play_at("swing", global_position, -6)
+			if def.get("model", {}).get("shears", false): Sfx.play_at("shears", global_position, -3)
 			var fwd = lock_dir
 			for f in foes():
 				if f is Actor and f.alive:
@@ -851,6 +914,9 @@ func _resolve_ability(a: Dictionary) -> void:
 					if f is Actor and f.alive and flat_dist(f.global_position, global_position) <= a.get("radius", 1.5) + f.radius:
 						f.take_hit(make_hit(a.get("dmg", 1.0), a.get("type", "phys"), _statuses(a), {"knock": flat_dir(global_position, f.global_position) * 3.0})))
 		"charge":
+			if submerged or def.get("move", "") == "swim":
+				var wd = _woods()
+				if wd and wd.depth_at(global_position) > 0.3 and (Fx as Script).has_method("splash"): (Fx as Script).call("splash", global_position, 1.4)
 			charge_vel = lock_dir * a.speed
 			charge_t = a.dist / a.speed
 			_charge_ab = a
@@ -945,6 +1011,9 @@ func _resolve_ability(a: Dictionary) -> void:
 			state = "laser"
 		"aoe_target", "pools":
 			pass
+		"grasp", "fruit", "sickle", "douse", "snatch", "pull", "flood":
+			_resolve_woods(a)
+	used_kinds[a.kind] = int(used_kinds.get(a.kind, 0)) + 1
 
 var _charge_ab: Dictionary = {}
 var _charge_hit_list: Array = []
@@ -1015,6 +1084,7 @@ func _laser_tick(dt: float) -> void:
 
 func _on_death(src: Actor) -> void:
 	if tele and is_instance_valid(tele): tele.queue_free()
+	_woods_death()
 	Sfx.play_at("death", global_position, -4)
 	if hp_bar: hp_bar.visible = false
 	if death_burst.size() > 0:
@@ -1043,3 +1113,282 @@ func _on_death(src: Actor) -> void:
 	if src is Player: src.on_kill(self)
 	elif src is Enemy and is_instance_valid(src.owner_actor) and src.owner_actor is Player: src.owner_actor.on_kill(self)
 	elif Game.player and last_hit_by is Player: Game.player.on_kill(self)
+
+# ------------------------------------------------------------------ v0.8 Deeper Woods (woodslogic)
+func _woods() -> Node:
+	return Game.world.get("woods") if Game.world else null
+
+func _water_depth() -> float:
+	var w = _woods()
+	return w.depth_at(global_position) if w else 0.0
+
+## Grasper: hides under the soil (untargetable, invisible), tunnels toward its target in hops, erupts when close.
+func _burrow(silent := false) -> void:
+	burrowed = true
+	burrow_t = 0.0
+	disguised = true
+	invuln = 0.5
+	if rig: rig.visible = false
+	if not silent:
+		Fx.dust(global_position, 8, 1.0)
+		Sfx.play_at("grasp", global_position, -10, 0.8)
+
+func _erupt() -> void:
+	burrowed = false
+	burrow_t = 0.0
+	disguised = false
+	invuln = 0.0
+	if rig: rig.visible = true
+	var w = _woods()
+	if w: w.hand_burst(global_position)
+	else: Fx.burst(global_position + Vector3(0, 0.4, 0), Color(0.9, 0.85, 0.72), 16, 4.0, 0.5)
+	Sfx.play_at("grasp", global_position, -2)
+	state = "recover"; recover_t = 0.55
+	ab_cd[0] = minf(ab_cd[0], 0.4) if not ab_cd.is_empty() else 0.0
+
+func _burrow_tick(dt: float) -> bool:
+	var bc: Dictionary = def.get("burrow", {})
+	burrow_t += dt
+	if burrowed:
+		invuln = 0.3
+		move_with(Vector3.ZERO, 0.0, dt)
+		if not aware or target == null or not is_instance_valid(target) or not target.alive: return true
+		var d = dist_to(target)
+		var wake_r: float = bc.get("wake", 6.5)
+		if d <= wake_r and burrow_t > 0.5:
+			_erupt()
+		elif burrow_t > 1.3 and d < 34.0:
+			# tunnel: reappear (still hidden) a hop closer, kicking up soil where it went
+			var hop: float = minf(bc.get("hop", 6.0), maxf(d - 3.5, 0.0))
+			if hop > 0.5:
+				var dest = global_position + flat_dir(global_position, target.global_position) * hop
+				if Game.world.has_method("clamp_to_floor"): dest = Game.world.clamp_to_floor(dest)
+				global_position = dest
+				Fx.dust(global_position, 6, 0.8)
+			burrow_t = 0.0
+		return true
+	if state == "chase" and burrow_t > float(bc.get("surface", 7.0)) and target and is_instance_valid(target) and dist_to(target) > 4.5:
+		_burrow()
+		return true
+	return false
+
+## Eel Mother: under the flood it is sunk and hard to hurt; it rises to strike; stranded on dry stone it is slow and soft.
+func _swim_tick(_dt: float) -> void:
+	var deep = _water_depth() >= 0.45
+	var striking = state in ["windup", "recover"] or charge_t > 0.0
+	submerged = deep and not striking
+	if rig: rig.position.y = lerpf(rig.position.y, -0.9 if submerged else 0.0, 0.2)
+	dmg_taken_mult = 0.5 if submerged else (1.0 if deep else 1.5)
+
+## Picker: grabs loose loot nearby, snatches silver, then runs; escapes with it after a while unless killed.
+func _picker_tick(dt: float) -> bool:
+	var pc: Dictionary = def.get("picker", {})
+	var p = Game.player
+	if carried_silver > 0 or not carried_loot.is_empty():
+		flee_t += dt
+		if p and is_instance_valid(p):
+			var away = flat_dir(p.global_position, global_position)
+			var dir = away
+			if Game.world.has_method("clamp_to_floor"):
+				var probe = Game.world.clamp_to_floor(global_position + away * 3.0)
+				if probe.distance_to(global_position) < 1.0: dir = away.cross(Vector3.UP) * strafe_dir
+			move_with(dir, eff_speed() * 0.85, dt)
+			rig.tick(dt, Vector2(velocity.x, velocity.z).length(), speed_base)
+			_face(dir, dt, 8.0)
+			if flee_t > float(pc.get("flee", 22.0)) and dist_to(p) > 14.0:
+				Game.msg("The Picker slipped away with what it took.", Color(1, 0.6, 0.4))
+				Fx.burst(global_position + Vector3(0, 1, 0), Color(0.6, 0.55, 0.4), 14, 3)
+				carried_silver = 0; carried_loot.clear()
+				alive = false
+				remove_from_group("team_" + team)
+				queue_free()
+				return true
+		_post_move(dt)
+		return true
+	# look for loose loot
+	loot_scan_t -= dt
+	if loot_scan_t <= 0.0:
+		loot_scan_t = 0.6
+		loot_target = null
+		var best = float(pc.get("grab_r", 9.0))
+		for n in Game.world.get_children():
+			if n is Loot and n.kind in ["item", "silver"] and n.landed:
+				var dd = global_position.distance_to(n.global_position)
+				if dd < best: best = dd; loot_target = n
+	if loot_target and is_instance_valid(loot_target):
+		var dl = flat_dist(global_position, loot_target.global_position)
+		if dl < 1.3:
+			var l: Loot = loot_target
+			carried_loot.append({"kind": l.kind, "item": l.item, "amount": l.amount})
+			Game.msg("A Picker takes %s and runs!" % (l.item.get("name", "something") if l.kind == "item" else "the silver"), Color(1, 0.7, 0.4))
+			l.queue_free(); loot_target = null; flee_t = 0.0
+			return true
+		var dir2 = _steer_to(loot_target.global_position, dt)
+		move_with(dir2, eff_speed(), dt)
+		rig.tick(dt, Vector2(velocity.x, velocity.z).length(), speed_base)
+		_face(dir2, dt, 8.0)
+		_post_move(dt)
+		return true
+	return false
+
+func _follow_tick(dt: float) -> void:
+	# the escort pilgrim walks behind its owner, never fights; waits where it stands until found
+	if owner_actor and is_instance_valid(owner_actor):
+		_follow_owner(dt)
+	else:
+		move_with(Vector3.ZERO, 0.0, dt)
+		rig.tick(dt, 0.0)
+	_update_hp_bar()
+
+func _fire_proj_from(origin: Vector3, d: Vector3, a: Dictionary, col: Color, on_hit: Callable = Callable()) -> void:
+	var pr = Projectile.new()
+	pr.speed = a.get("speed", 12.0)
+	pr.life = a.get("range", 20.0) / pr.speed
+	pr.src = self
+	pr.team = team
+	var ty: String = a.get("type", "phys")
+	var wr = weakref(self)
+	var h0 = make_hit(a.get("dmg", 1.0), ty, _statuses(a))
+	h0.erase("src")
+	pr.deliver = func(tt):
+		var me = wr.get_ref()
+		if me and me.alive: tt.take_hit(me.make_hit(a.get("dmg", 1.0), ty, me._statuses(a)))
+		else: tt.take_hit(h0.duplicate(true))
+		if on_hit.is_valid(): on_hit.call(tt)
+	pr.hit_radius = 0.4
+	pr.setup(origin, d, col, 0.2)
+
+func _resolve_woods(a: Dictionary) -> void:
+	match a.kind:
+		"grasp":
+			var w = _woods()
+			for gp in multi_pos:
+				if w: w.hand_burst(gp)
+				else: Fx.burst(gp + Vector3(0, 0.4, 0), Color(0.9, 0.85, 0.72), 16, 4.0, 0.5)
+				Fx.ring(gp, a.radius, Color(0.95, 0.85, 0.6), 0.35)
+				for f in foes():
+					if f is Actor and f.alive and f.invuln <= 0.0 and flat_dist(f.global_position, gp) <= a.radius + f.radius * 0.5:
+						f.take_hit(make_hit(a.get("dmg", 0.8), "phys"))
+						if Enemy.root_ok(f): Enemy.root(f, a.get("root", 1.4), self)
+			Sfx.play_at("grasp", global_position, -2)
+		"fruit":
+			var pts = multi_pos.duplicate()
+			var hatch: String = a.get("hatch", "")
+			var mx: int = int(a.get("hatch_max", 4))
+			summons = summons.filter(func(s): return is_instance_valid(s) and s.alive)
+			var room = maxi(0, mx - summons.size())
+			for gp in pts:
+				Fx.ring(gp, a.radius, Color(1, 0.6, 0.4), 0.35)
+				Fx.burst(gp + Vector3(0, 0.3, 0), Color(0.92, 0.86, 0.74), 12, 3.0, 0.4)
+				for f in foes():
+					if f is Actor and f.alive and flat_dist(f.global_position, gp) <= a.radius + f.radius:
+						f.take_hit(make_hit(a.get("dmg", 0.9), "phys", {}, {"stun": 0.2}))
+				if hatch != "" and room > 0 and Game.world.has_method("spawn_creature"):
+					room -= 1
+					var e: Enemy = Game.world.spawn_creature(hatch, gp, level, team)
+					if e:
+						e.aware = true; e.target = target
+						if e.burrowed: e._erupt()
+						summons.append(e)
+			Sfx.play_at("slam", global_position, -6)
+		"sickle":
+			var n: int = a.get("count", 1)
+			var sp: float = a.get("spread", 0.0)
+			var origin = global_position + Vector3(0, 1.2 * def.get("model", {}).get("scale", 1.0) * 0.7, 0)
+			for i in n:
+				var ang = 0.0
+				if n > 1: ang = deg_to_rad(lerpf(-sp / 2.0, sp / 2.0, float(i) / (n - 1)))
+				var dirp = lock_dir.rotated(Vector3.UP, ang)
+				_fire_proj_from(origin + dirp * 0.7, dirp, a, Color(0.85, 0.85, 0.8))
+				# it comes back: a second pass from the far end toward where the thrower stands now
+				var far = origin + dirp * float(a.get("range", 18.0))
+				var wr = weakref(self)
+				get_tree().create_timer(float(a.get("range", 18.0)) / float(a.get("speed", 12.0)) + 0.15).timeout.connect(func():
+					var me = wr.get_ref()
+					if me == null or not me.alive: return
+					var back = Actor.flat_dir(far, me.global_position)
+					var ret = a.duplicate(); ret["range"] = far.distance_to(me.global_position)
+					me._fire_proj_from(far, back, ret, Color(0.85, 0.85, 0.8)))
+			Sfx.play_at("shears", global_position, -4)
+		"douse":
+			var origin2 = global_position + Vector3(0, 1.2, 0)
+			var dur: float = a.get("dur", 7.0)
+			var sp_drain: float = a.get("spirit", 15.0)
+			_fire_proj_from(origin2 + lock_dir * 0.6, lock_dir, a, Color(1.0, 0.85, 0.45), func(tt):
+				if tt is Player:
+					tt._unlit = maxf(tt._unlit, dur * 0.25)
+					tt.spirit = maxf(0.0, tt.spirit - sp_drain)
+					Game.msg("Your lantern gutters.", Color(1, 0.8, 0.5)))
+		"snatch":
+			Sfx.play_at("swing", global_position, -6)
+			var pc: Dictionary = def.get("picker", {})
+			for f in foes():
+				if f is Actor and f.alive:
+					var to: Vector3 = f.global_position - global_position
+					to.y = 0
+					if to.length() <= a.range + f.radius + 0.4 and lock_dir.angle_to(to.normalized()) < deg_to_rad(80.0):
+						var dealt = f.take_hit(make_hit(a.get("dmg", 0.8), "phys", _statuses(a)))
+						if dealt > 0.0 and f is Player and not Game.run.is_empty():
+							var have: int = int(Game.run.get("silver", 0))
+							var amt: int = clampi(int(have * float(pc.get("steal", 0.12))), int(pc.get("steal_min", 6)), int(pc.get("steal_max", 80)))
+							amt = mini(amt, have)
+							if amt > 0:
+								Game.run.silver = have - amt
+								carried_silver += amt
+								flee_t = 0.0
+								Fx.burst(f.global_position + Vector3(0, 1.2, 0), Color(0.9, 0.9, 0.95), 12, 3)
+								Game.msg("The Picker snatched %d silver! Kill it to get it back." % amt, Color(1, 0.7, 0.4))
+		"pull":
+			var w2 = _woods()
+			for f in foes():
+				if not (f is Actor) or not f.alive: continue
+				var rel: Vector3 = f.global_position - global_position
+				rel.y = 0
+				var along = rel.dot(lock_dir)
+				var side = absf(rel.cross(lock_dir).y)
+				if along <= 0.0 or along > a.range or side > a.get("width", 1.6) * 0.5 + f.radius: continue
+				if f.invuln > 0.0: continue   # dodged through it
+				var deep = w2 != null and w2.depth_at(f.global_position) >= 0.85
+				f.take_hit(make_hit(a.get("dmg", 0.7) * (1.0 + (float(a.get("drown", 1.0)) if deep else 0.0)), "phys"))
+				var pull_d: float = minf(float(a.get("dist", 4.5)), maxf(along - 1.8, 0.0))
+				f.knock += -rel.normalized() * sqrt(2.0 * 18.0 * pull_d)
+				Fx.beam(global_position + Vector3(0, 1.3, 0), f.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.75, 0.8), 0.35, 0.06)
+				Sfx.play_at("splash", f.global_position, -2)
+				if (Fx as Script).has_method("splash") and w2 != null and w2.depth_at(f.global_position) > 0.2: (Fx as Script).call("splash", f.global_position, 1.2)
+				var root: float = float(a.get("root", 0.8)) + (0.6 if deep else 0.0)
+				var fw = weakref(f)
+				get_tree().create_timer(0.3).timeout.connect(func():
+					var ff = fw.get_ref()
+					if ff and ff.alive: Enemy.root(ff, root, null))
+				if deep and f is Player:
+					f.spirit = maxf(0.0, f.spirit - 20.0)
+					Game.msg("Pulled under!", Color(0.5, 0.8, 1.0))
+		"flood":
+			var w3 = _woods()
+			if w3: w3.boss_flood(int(a.get("level", 3)))
+			Fx.ring(global_position, 9.0, Color(0.4, 0.7, 1.0), 0.6)
+			Sfx.play_at("splash", global_position, 0)
+
+## Roots from the woods (hands, ropes) leave a short grace after they end, so packs of graspers can't chain-root you.
+const ROOT_GRACE := 1.6
+static func root_ok(a: Actor) -> bool:
+	return _now() >= float(a.get_meta("root_free", 0.0))
+
+static func root(a: Actor, dur: float, src: Actor) -> void:
+	a.apply_status("bind", dur, 0.0, src)
+	a.set_meta("root_free", _now() + dur + ROOT_GRACE)
+
+static func _now() -> float:
+	return float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+
+func _woods_death() -> void:
+	if carried_silver > 0 or not carried_loot.is_empty():
+		if carried_silver > 0: Loot.drop(global_position, "silver", carried_silver)
+		for c in carried_loot:
+			if c.kind == "item": Loot.drop(global_position, "item", c.item)
+			elif c.kind == "silver": Loot.drop(global_position, "silver", c.amount)
+		Game.msg("The Picker drops what it took.", Color(0.9, 0.9, 0.6))
+		carried_silver = 0; carried_loot.clear()
+	if cid == "lamplighter_wisp" and Game.player and is_instance_valid(Game.player) and Game.player._unlit > 0.0 and dist_to(Game.player) < 30.0:
+		Game.player._unlit = 0.0
+		Game.msg("Your lantern flares back.", Color(1, 0.9, 0.6))
