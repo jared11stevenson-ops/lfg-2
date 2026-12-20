@@ -44,7 +44,8 @@ func apply_settings() -> void:
 	var vp = get_viewport()
 	if vp == null: return
 	var q: int = settings.quality
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q < 2 else Viewport.SCALING_3D_MODE_BILINEAR
+	var fsr_ok = ProjectSettings.get_setting("rendering/renderer/rendering_method", "") == "forward_plus"
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (q < 2 and fsr_ok) else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = [0.67, 0.8, 1.0][q]
 	vp.fsr_sharpness = 0.3
 	if player and is_instance_valid(player) and player.get("lantern"):
@@ -119,6 +120,7 @@ func load_game() -> bool:
 	var p = JSON.parse_string(f.get_as_text())
 	if typeof(p) != TYPE_DICTIONARY: return false
 	profile = p
+	_normalise_ints()
 	if typeof(profile.get("story")) != TYPE_DICTIONARY: profile["story"] = {}   # chapters arrive on old saves via Story.ensure()
 	Passives.build()
 	if profile.char.has("alloc"):
@@ -315,6 +317,7 @@ func gen_roads() -> Array:
 	var all_mods: Array = Data.mods.road.keys()
 	for i in 3:
 		var biome: String = avail[r.randi() % avail.size()]
+		if int(profile.get("runs", 0)) == 0 and i == 0 and "pines" in avail: biome = "pines"   # gentlest first boss
 		var tier = maxi(1, tm - i)
 		if i == 0 and profile.seals.size() >= 5:
 			biome = "parish"; tier = tm
@@ -379,7 +382,7 @@ func end_run_death() -> Dictionary:
 	var lost = 0
 	var keep = []
 	for it in c.bag:
-		if it.get("run", false) and not (it.uid in c.secured):
+		if it.get("run", false) and not (it.uid in c.secured) and int(profile.get("runs", 0)) > 3:   # first roads keep their finds
 			lost += 1
 		else:
 			it.erase("run"); keep.append(it)
@@ -404,3 +407,28 @@ func secure_item(it: Dictionary) -> void:
 		c.secured.append(it.uid)
 	else:
 		msg("Lockbox full (%d). Upgrade the Workshop for more." % lockbox_cap(), Color.ORANGE)
+
+
+## JSON turns every int into a float; restore ints after loading a save.
+func _normalise_ints() -> void:
+	for k in ["version", "silver", "tier_max", "cycle", "road_seed", "deaths", "runs", "total_kills"]:
+		if profile.has(k) and typeof(profile[k]) == TYPE_FLOAT: profile[k] = int(profile[k])
+	for key in ["mats", "buildings", "bosses"]:
+		var d = profile.get(key)
+		if typeof(d) == TYPE_DICTIONARY:
+			for k in d:
+				if typeof(d[k]) == TYPE_FLOAT: d[k] = int(d[k])
+	for m in profile.get("meals", []):
+		if typeof(m) == TYPE_DICTIONARY and m.has("roads"): m.roads = int(m.roads)
+	var c = profile.get("char", {})
+	if typeof(c) == TYPE_DICTIONARY and not c.is_empty():
+		for k in ["level", "xp", "points", "respecs", "kills", "unspent_stats"]:
+			if c.has(k) and typeof(c[k]) == TYPE_FLOAT: c[k] = int(c[k])
+		var items: Array = []
+		items.append_array(c.get("bag", []))
+		items.append_array(c.get("equip", {}).values())
+		items.append_array(profile.get("stash", []))
+		for it in items:
+			if typeof(it) != TYPE_DICTIONARY: continue
+			for k in ["ilvl", "q", "req", "hands", "value"]:
+				if it.has(k) and typeof(it[k]) == TYPE_FLOAT: it[k] = int(it[k])

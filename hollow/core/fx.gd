@@ -250,17 +250,17 @@ static func ring(pos: Vector3, radius: float, color: Color, dur: float = 0.4, he
 	var r = root()
 	if r == null: return
 	var m = MeshInstance3D.new()
-	var c = CylinderMesh.new()
-	c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = height; c.radial_segments = 24
+	var c = TorusMesh.new()
+	c.inner_radius = 0.86; c.outer_radius = 1.0; c.rings = 32; c.ring_segments = 4
 	m.mesh = c
-	m.material_override = Models.mat(Color(color, 0.55), 0.5, 2.0, 0.55)
+	m.material_override = Models.mat(Color(color, 0.7), 0.5, 1.2, 0.7)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	r.add_child(m)
 	m.global_position = Vector3(pos.x, pos.y + 0.1, pos.z)
-	m.scale = Vector3(0.1, 1, 0.1)
+	m.scale = Vector3(0.1, 0.15, 0.1)
 	var tw = m.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(m, "scale", Vector3(radius, 1, radius), dur).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "scale", Vector3(radius, 0.15, radius), dur).set_ease(Tween.EASE_OUT)
 	tw.tween_property(m, "transparency", 1.0, dur)
 	tw.chain().tween_callback(m.queue_free)
 

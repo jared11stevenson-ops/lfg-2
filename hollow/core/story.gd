@@ -21,6 +21,7 @@ var _markers := {}          # sid -> Label3D over refuge NPCs with something to 
 var _marker_world = null
 var _whisper_t := -1.0
 var _whisper_text := ""
+var _banner_hold := 0.0   # keep whispers off the screen while a chapter banner shows
 var _recent_voices: Array = []
 var _migrating := false   # true while an old save is fast-forwarded
 
@@ -166,7 +167,7 @@ func _advance(silent_: bool) -> void:
 		var si: int = int(s.step)
 		if si >= steps.size():
 			s.ch = ci + 1; s.step = 0
-			if not silent_: chapter_started.emit(ci + 1)
+			if not silent_: _banner_hold = 6.0; chapter_started.emit(ci + 1)
 			continue
 		if not check(steps[si].check): return
 		s.step = si + 1
@@ -175,7 +176,7 @@ func _advance(silent_: bool) -> void:
 			s.ch = ci + 1; s.step = 0
 			if not silent_:
 				Sfx.play("levelup", -4)
-				chapter_started.emit(ci + 1)
+				_banner_hold = 6.0; chapter_started.emit(ci + 1)
 		elif not silent_:
 			Sfx.play("paper", -2)
 		if not silent_ and Game.world is Refuge: Game.save_game()   # mid-run progress saves with the run's end
@@ -297,7 +298,8 @@ func _safe(refuge_only: bool) -> bool:
 	return Game.world != null and is_instance_valid(Game.world)
 
 func _process(dt: float) -> void:
-	if _whisper_t >= 0.0 and not get_tree().paused:
+	_banner_hold = maxf(_banner_hold - dt, 0.0)
+	if _whisper_t >= 0.0 and not get_tree().paused and _banner_hold <= 0.0:
 		_whisper_t -= dt
 		if _whisper_t < 0.0 and Game.world != null and not silent() and not dialogue.active():
 			dialogue.whisper(_whisper_text)

@@ -719,7 +719,7 @@ func _populate() -> void:
 		var c = gen.cell_to_world(r.c)
 		match r.role:
 			"fight": _spawn_pack(r); if rng.randf() < 0.6: _spawn_pack(r)
-			"ambush": _spawn_pack(r, 1.5); _spawn_pack(r, 1.0)
+			"ambush": _spawn_pack(r, 1.0 + 0.1 * mini(tier, 5)); _spawn_pack(r, 0.6 + 0.08 * mini(tier, 5))
 			"elite":
 				_spawn_pack(r)
 				var cid = _pick_creature(biome.creatures)
@@ -996,7 +996,9 @@ func on_boss_killed(b: Boss) -> void:
 		Loot.drop(pos, "item", Items.make_set_piece(ks[rng.randi() % ks.size()], rng))
 	Loot.drop(pos, "silver", 40 + b.level * 12)
 	_drop_mat(pos, 4); _drop_mat(pos, 3)
-	var ex = Interactable.new().setup("altar_exit", pos + Vector3(0, 0, 4), {})
+	var apos = clamp_to_floor(pos + Vector3(0, 0, 4))
+	if apos.distance_to(boss_room_center) > 9.0: apos = clamp_to_floor(boss_room_center.lerp(pos, 0.5))
+	var ex = Interactable.new().setup("altar_exit", apos, {})
 	if b.bid == "tally_keeper":
 		Game.profile.cycle += 1
 		Game.profile.ended = true

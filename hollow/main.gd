@@ -76,7 +76,9 @@ func show_title() -> void:
 	v.add_child(_menu_btn("Settings", open_settings))
 	v.add_child(_menu_btn("Quit", func(): get_tree().quit()))
 	var foot = UiTheme.label("A cursed town. Every road returns.", UiTheme.FS_SMALL, Color(UiTheme.BONE_DIM, 0.7))
-	foot.position = Vector2(m.l + 134, get_viewport().get_visible_rect().size.y - m.b - 60)
+	var vsz = get_viewport().get_visible_rect().size
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; foot.size = Vector2(900, 50)
+	foot.position = Vector2(vsz.x - m.r - 960, vsz.y - m.b - 60)
 	title_root.add_child(foot)
 	_fade_in(title_root)
 
