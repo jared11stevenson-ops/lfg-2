@@ -106,6 +106,7 @@ static func build(def: Dictionary) -> Rig:
 	_suppress = false
 	if sc != null:
 		attach_authored(rig, sc, def)
+		if merge_rigs and rtype != "swarm": _merge_rig(rig, mid, def)
 	rig.scale = Vector3.ONE * scale
 	return rig
 
@@ -470,6 +471,7 @@ static func resolve_id(def: Dictionary) -> String:
 ## Shared materials: "body"/"cloth" (wrap-lit, rim, ink outline), "metal" (glossier), "glow" (emissive eyes, lanterns).
 static func char_mat(kind: String, def: Dictionary = {}, tint: Color = Color.WHITE) -> Material:
 	var ghost: bool = def.get("ghost", false)
+	if kind != "glow": kind = "body"
 	var key := "%s|%s|%s|%s" % [kind, ghost, tint.to_html(), def.get("stone", false)]
 	if _cmat_cache.has(key): return _cmat_cache[key]
 	var m := ShaderMaterial.new()
@@ -753,3 +755,185 @@ static func _heroize(rig: Rig) -> void:
 					_hero_cache[m] = h
 				if mi.get_surface_override_material(i) != null: mi.set_surface_override_material(i, _hero_cache[m])
 				else: mi.material_override = _hero_cache[m]
+
+
+# ------------------------------------------------------------------ round 4: one skinned draw per rig
+## Collapse every authored mesh of a rig (all pivots, enemy weapons) into ONE skinned MeshInstance3D:
+## surface 0 = all body/cloth/metal parts (one shared material, zones in UV.x), surface 1 = glow (eyes, lanterns) if any.
+## A Skeleton3D mirrors the pivot hierarchy (one rigid bone per pivot); Rig._process copies pivot transforms into
+## bone poses, so every existing pivot animation keeps working. Head gear stays a separate mesh (it is toggled).
+## CUSTOM0 carries the rest-pose position so procedural surface detail does not swim when limbs move.
+static var merge_rigs := true
+## 0..1 procedural surface detail in the character shader (graphics quality can lower it).
+static var detail_level := 1.0
+## Far creatures stop drawing past this (fog hides them long before on phone).
+const VIS_RANGE := 70.0
+static var _merge_cache := {}
+
+## Optional: build (and drop) one rig per creature/boss id so the first spawn of each type does not pay the
+## one-time merge + LOD cost (~10-20 ms per model on desktop). Call while a loading screen / fade is up.
+static func prewarm(ids: Array) -> void:
+	for id in ids:
+		var src: Dictionary = Data.creatures.get(id, Data.bosses.get(id, {}))
+		if src.has("model"):
+			var r := build(src.model)
+			r.free()
+
+## Graphics quality hook: 0 = flat shading (cheapest), 1 = full procedural surface detail. Updates live materials.
+static func set_detail(v: float) -> void:
+	detail_level = clampf(v, 0.0, 1.0)
+	for m in _cmat_cache.values():
+		if m is ShaderMaterial and (m as ShaderMaterial).shader == SH_CHAR: m.set_shader_parameter("detail", detail_level)
+	for m in _hero_cache.values():
+		if m is ShaderMaterial: m.set_shader_parameter("detail", detail_level)
+
+static func _bone_paths(rig: Node, nodes: Array) -> Array:
+	var out := []
+	for n in nodes:
+		var path := PackedInt32Array()
+		var c: Node = n
+		while c != rig:
+			path.insert(0, c.get_index()); c = c.get_parent()
+		out.append(path)
+	return out
+
+static func _resolve(rig: Node, path: PackedInt32Array) -> Node:
+	var c: Node = rig
+	for i in path:
+		if i >= c.get_child_count(): return null
+		c = c.get_child(i)
+	return c
+
+static func _mergeable(mi: Node) -> bool:
+	if not (mi is MeshInstance3D) or mi.mesh == null: return false
+	if String(mi.name).ends_with("_gear"): return false
+	for i in mi.mesh.get_surface_count():
+		if not (mi.get_surface_override_material(i) is ShaderMaterial): return false
+	return true
+
+static func _merge_rig(rig: Rig, mid: String, def: Dictionary) -> void:
+	var mis: Array = []
+	for mi in rig.find_children("*", "MeshInstance3D", true, false):
+		if _mergeable(mi): mis.append(mi)
+	if mis.size() < 2: return
+	var key := "%s|%d" % [mid, def.hash()]
+	var entry: Dictionary = _merge_cache.get(key, {})
+	var bone_nodes: Array = []
+	if entry.is_empty():
+		entry = _build_merged(rig, mis)
+		if entry.is_empty(): return
+		_merge_cache[key] = entry
+		bone_nodes = entry.nodes_tmp
+		entry.erase("nodes_tmp")
+	else:
+		for path in entry.paths:
+			var n := _resolve(rig, path)
+			if n == null or not (n is Node3D): return
+			bone_nodes.append(n)
+	# drop the per-pivot meshes
+	for mi in mis:
+		rig.meshes.erase(mi)
+		mi.get_parent().remove_child(mi)
+		mi.queue_free()
+	var skel := Skeleton3D.new()
+	skel.name = "skel"
+	for i in bone_nodes.size():
+		skel.add_bone("b%d" % i)
+		skel.set_bone_parent(i, entry.parents[i])
+		skel.set_bone_rest(i, entry.rests[i])
+	rig.add_child(skel)
+	var body := MeshInstance3D.new()
+	body.name = "body_merged"
+	body.mesh = entry.mesh
+	body.skin = entry.skin
+	skel.add_child(body)
+	body.skeleton = NodePath("..")
+	for i in entry.kinds.size():
+		var k: String = entry.kinds[i]
+		body.set_surface_override_material(i, char_mat(k, def, Color.WHITE))
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if def.get("ghost", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	body.visibility_range_end = VIS_RANGE * maxf(1.0, def.get("scale", 1.0))
+	body.visibility_range_end_margin = 4.0
+	# one merged AABB is closer to the camera than its per-limb parts were: bias LOD so far rigs still simplify
+	body.lod_bias = 0.5 if not String(def.get("id", "")).begins_with("class_") else 1.0
+	rig.meshes.append(body)
+	rig.skel = skel
+	rig.skel_nodes = bone_nodes
+	rig.sync_skeleton()
+
+static func _build_merged(rig: Rig, mis: Array) -> Dictionary:
+	var nodes: Array = []; var parents := PackedInt32Array(); var rests: Array = []; var globals: Array = []
+	var idx := {}
+	var add_bone := func(n: Node, self_ref: Callable) -> int:
+		if n == rig or n == null: return -1
+		if idx.has(n): return idx[n]
+		var pi: int = self_ref.call(n.get_parent(), self_ref)
+		var i := nodes.size()
+		nodes.append(n); parents.append(pi); rests.append((n as Node3D).transform)
+		globals.append((globals[pi] if pi >= 0 else Transform3D.IDENTITY) * (n as Node3D).transform)
+		idx[n] = i
+		return i
+	# per kind accumulators
+	var acc := {}
+	for mi in mis:
+		var b: int = add_bone.call(mi.get_parent(), add_bone)
+		var xf: Transform3D = (globals[b] if b >= 0 else Transform3D.IDENTITY) * (mi as MeshInstance3D).transform
+		var bi: int = maxi(b, 0)
+		for s in mi.mesh.get_surface_count():
+			var mat: ShaderMaterial = mi.get_surface_override_material(s)
+			var kind := "glow" if mat.shader == SH_GLOW else "body"
+			var a: Array = mi.mesh.surface_get_arrays(s)
+			var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if V.is_empty(): continue
+			if not acc.has(kind):
+				acc[kind] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array(),
+					"cu": PackedFloat32Array(), "bo": PackedInt32Array(), "w": PackedFloat32Array(), "i": PackedInt32Array()}
+			var A: Dictionary = acc[kind]
+			var base: int = A.v.size()
+			var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var Cc = a[Mesh.ARRAY_COLOR]
+			var U = a[Mesh.ARRAY_TEX_UV]
+			var I = a[Mesh.ARRAY_INDEX]
+			var nb := xf.basis.inverse().transposed()
+			var nv := V.size()
+			for k in nv:
+				var p: Vector3 = xf * V[k]
+				A.v.append(p)
+				A.n.append((nb * N[k]).normalized() if k < N.size() else Vector3.UP)
+				A.cu.append(p.x); A.cu.append(p.y); A.cu.append(p.z); A.cu.append(1.0)
+			if Cc is PackedColorArray and Cc.size() == nv: A.c.append_array(Cc)
+			else:
+				for k in nv: A.c.append(Color(0.6, 0.6, 0.6, 0.0))
+			if U is PackedVector2Array and U.size() == nv: A.uv.append_array(U)
+			else:
+				for k in nv: A.uv.append(Vector2(0.5 / 8.0 if kind != "glow" else 6.5 / 8.0, 0.5))
+			for k in nv:
+				A.bo.append(bi); A.bo.append(0); A.bo.append(0); A.bo.append(0)
+				A.w.append(1.0); A.w.append(0.0); A.w.append(0.0); A.w.append(0.0)
+			if I is PackedInt32Array and I.size() > 0:
+				for t in I: A.i.append(t + base)
+			else:
+				for k in nv: A.i.append(base + k)
+	if nodes.is_empty() or acc.is_empty(): return {}
+	var im := ImporterMesh.new()
+	var kinds: Array = []
+	var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	for kind in ["body", "glow"]:
+		if not acc.has(kind): continue
+		var A: Dictionary = acc[kind]
+		var arr := []; arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = A.v; arr[Mesh.ARRAY_NORMAL] = A.n; arr[Mesh.ARRAY_COLOR] = A.c; arr[Mesh.ARRAY_TEX_UV] = A.uv
+		arr[Mesh.ARRAY_CUSTOM0] = A.cu; arr[Mesh.ARRAY_BONES] = A.bo; arr[Mesh.ARRAY_WEIGHTS] = A.w; arr[Mesh.ARRAY_INDEX] = A.i
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, kind, flags)
+		kinds.append(kind)
+	if merge_lods:
+		var bxf: Array = []
+		for g in globals: bxf.append(g)
+		im.generate_lods(25.0, 60.0, bxf)
+	var mesh: ArrayMesh = im.get_mesh()
+	var skin := Skin.new()
+	for i in nodes.size(): skin.add_bind(i, (globals[i] as Transform3D).affine_inverse())
+	return {"mesh": mesh, "skin": skin, "parents": parents, "rests": rests, "kinds": kinds, "paths": _bone_paths(rig, nodes), "nodes_tmp": nodes}
+
+## Mesh LODs for the merged rigs (meshoptimizer, once per model): far creatures draw ~1/4 of the triangles.
+static var merge_lods := true

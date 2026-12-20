@@ -1,4 +1,119 @@
-# Balance notes (QA, round 3)
+# Balance notes
+
+## Round 4 (qa2): casters win road 1, poison bug, phone frame cost
+
+### Why Prophet and Exorcist lost road 1
+Measured with `tools/playtest.gd` (now logs damage dealt to the boss per skill, `boss_by_skill` in the run
+record, and defensive dashes per run):
+- **Spirit starvation, not damage.** Both casters' left-click skill cost spirit (Fire From Heaven 14,
+  Be Gone 9) and spirit regen was 1.5 + 0.03 x Faith (2.4/s for the Prophet). After ~4 s of casting they were
+  dry and stood still: sustained output was 1 cast every 4-6 s. Baseline Prophet vs the Antlered One:
+  **138 s**, 603 damage taken, 4 flasks. Every attack class has a free primary; the casters had none, and
+  there is no weapon swing to fall back on.
+- **Deaths came from Moon Alpha's bite chain** (45-52 hits taken in 25-30 s at level 1-2). A starved
+  caster with a 0.7 s-delay primary could not kill it before the bleed and leaping bites ran out its
+  flasks.
+- **Chariot of Fire dashed into the enemy on touch.** With touch aim assist, `aim_dir` snaps to the nearest
+  foe, so the escape dash went towards it.
+- **Poison was quadratic and unbounded** (actors/actor.gd, affects every class): a stacking status added each
+  stack's power to `power` (even past the 10-stack cap) and the tick multiplied by the stack count again,
+  so 10 stacks did 100x one stack and kept growing. Bloater pools killed melee classes in the first
+  rooms (3 of 26 runs died to `bloater:spit` within 20-100 s) and Pestilence melted tier-1 bosses in 12 s.
+
+### Changes
+| what | was | now | file |
+|---|---|---|---|
+| Prophet skill order | Fire From Heaven on left click | **The Whirlwind (chain lightning) on left click**, Fire From Heaven right click | data/classes.json (new characters) |
+| The Whirlwind | 14-26 light, cost 10, cast 0.35 s | 8-15, **free**, cast 0.4 s, 3 chains | data/skills.json |
+| Fire From Heaven | 19-32, cost 14 | unchanged (now the spender) | |
+| Be Gone (Exorcist primary) | 14-25 holy, cost 9, cast 0.4 s, knock 3 | 8-14, **free**, cast 0.5 s, knock 1.5 (+60% vs unclean unchanged) | data/skills.json |
+| Chariot of Fire | cd 6 s, 0.4 s immune | cd 5 s, 0.5 s immune | data/skills.json |
+| Binding Circle (Exorcist) | bind/slow/holy ticks | + **you take 30% less damage while standing in it** (`"ward": 30`; Zone.ward -> Player.ward_pct) | data/skills.json, actors/zone.gd, actors/player.gd, core/skills.gd |
+| Spirit regen (all classes) | 1.5 + 0.03 x Faith | 2.0 + 0.05 x Faith (Prophet 2.4 -> 3.5/s) | actors/player.gd |
+| Dash direction on touch | always `aim_dir` (snapped to the foe) | where the stick points when it is held (like the dodge roll); aim when not moving | core/skills.gd, actors/player.gd `move_wish` |
+| Stacking statuses (poison) | dps = summed power x stacks, power kept growing past the cap | dps = summed power; stacks and power stop at the cap; Toxic Flare = 2.5x power | actors/actor.gd |
+| Fx light budget | every spell flash/pillar/projectile/zone made its own light | capped (see frame cost) | core/fx.gd |
+
+Tried and reverted: chain 11-20 and Be Gone 12-21 free (bosses died in 14-23 s, too easy); Pestilence
+cd 5 -> 8 (unneeded once the poison bug was fixed); Bloater spit/cloud nerf (same).
+
+### Bot (tools/playtest.gd), so it plays casters the way a person would
+- Defensive dash: when a telegraph is seen but the roll is on cooldown, and for ranged kits at < 50% life
+  with a foe within 3.2 m, it pushes the stick away (or sideways if a wall is behind) and taps the dash.
+- Kiting: ranged kits step out of a boss's/elite's bite range (< 3.6 m) and only resume casting at 5.5 m,
+  instead of casting into its face at 40% move speed. Exorcist stand-off 5 m -> 6.5 m (Be Gone reaches 9 m).
+- Fights from inside its own Binding Circle while it lasts (walks into it, strafes inside).
+- First road: a new profile takes the top road (the forced Drowned Pines road), like a new player.
+- Hard stuck watchdog: no movement for 25 s with no foe within 8 m -> hop toward the goal (one Shepherd run
+  "fought" a foe behind a wall for 9 minutes).
+- Damage to the boss per skill (`Skills.dmg_log`, only switched on by the bot).
+
+### Results (first road, Drowned Pines, level 1 start; one road per new character)
+| batch | change | Prophet | Exorcist | other 5 classes | boss TTK |
+|---|---|---|---|---|---|
+| b0 | baseline | 1 of 2 (138 s) | 1 of 2 (died to Moon Alpha) | - | 15-138 s |
+| b1-b2 | free primaries 11-20 / 12-21 | 7 of 7 | 7 of 7 | - | 14-41 s (Exorcist 14-20: too fast) |
+| b3-b4 | primaries 8-15 / 8-14, Be Gone 0.5 s | 4 of 5 | 5 of 6 | 4 of 5 (Horseman died to Bloater pools 16 s in) | 19-49 s |
+| b5-b7 | + kiting, defensive dash, Chariot 5 s | 6 of 7 | 6 of 6 | 13 of 17 (2 Bloater-pool deaths, 1 Shepherd, 1 Watchman to bosses; 1 bot stuck) | 26-57 s; Horseman 12 s |
+| b8-b10 | + poison fix | 5 of 5 | **2 of 5** (3 deaths to the bosses at level 2) | 10 of 10 | 23-42 s (Horseman 27/34) |
+| b11-b12 | + Binding Circle ward (final) | 3 of 3 | 7 of 8 | 4 of 5 (Horseman died to Moon Alpha) | 21-51 s |
+
+Final rules (poison fix on, b8-b12, 29 first roads): Prophet **8 of 8** (boss 21-41 s), Exorcist **7 of 8 with
+the ward** (27-51 s; 2 of 5 without it), Nazarite 3/3, Judge 3/3, Watchman 3/3, Shepherd 3/3, Horseman 2/3.
+Every boss fight 21-51 s, 0-5 flasks. Casters take 110-600 damage from the boss (Moon Alpha is still their
+hardest fight); melee classes 44-575. Second roads (b10): Prophet beat Moon Alpha tier 2 (14 s) and Maw of
+Many (91 s, long: the Maw's windows), Exorcist beat the Pale Count (26 s). Pale Count gauntlet at level 3
+(g4): Prophet 57 s, Exorcist 20 s, Shepherd 73 s, Nazarite 43 s, all won. Records: `/tmp/qa/b8a.json` ...
+`/tmp/qa/b12b.json`, logs in `/tmp/qa2/`.
+
+Old saves: a Prophet created before this change keeps Fire From Heaven on left click (it now pairs with a
+free Whirlwind on right click); swapping the two in the skill panel gives the new layout.
+
+### Phone frame cost (tools/playtest_perf.gd)
+`xvfb-run -a -s "-screen 0 1170x540x24" godot --path . --resolution 1170x540 -- --tool=res://tools/playtest_perf.gd [--ablate=1] [--q=0,1,2] [--scenes=refuge,pines,boss]`
+renders the refuge (every building, tier 3), a crowded pines fight (pack pulled around the hero, 3 s of
+casting so projectiles/zones/flashes are in flight) and a boss fight, freezes the tree, and reports
+render info (draws, triangles, shadow-pass triangles), a census (omni lights total / shadowed / live after
+distance culling, particles, transparent meshes, full-screen sheets) and, with `--ablate`, the GPU time with
+each category switched off, interleaved A/B with medians. GPU time is llvmpipe on 4 shared cores: treat
+it as a ratio, and only trust deltas that repeat (the refuge numbers did; the pines ones swung +-30%).
+
+What it found (Medium, before):
+- **Omni lights are the biggest cost.** Refuge: 24 lights, all shading; switching them off saved 22-34% GPU
+  in two runs. A pines fight: 26-28 (torches, interactables, elite halos, every projectile, every Call Fire
+  pillar and flash, Chariot trail = 5 zone lights, every silver/orb drop).
+- **Omni shadows next.** Refuge Medium had 2 dual-paraboloid omni shadows (campfire + lantern): -22 to -29%
+  GPU when off; shadow-pass triangles 44k (Low) -> 125k (Medium) -> 341k (High).
+- Particles, transparent meshes, the 2 mist sheets, glow and fog were each within the noise (< 7%).
+- Directional shadow (2 splits) ~3%.
+
+Fixed (files qa owns):
+- Light policy in `world/atmos.gd`: every omni/spot light in a world (except the lantern) gets distance
+  fade + culling: begins at 13/19/30 m (Low/Med/High), or 1.4 x its range if larger; on Low no omni/spot
+  shadows. Live lights now: refuge 24 -> 10/15/21, pines fight ~27 -> 9/4/14, boss 21 -> 3/3/8.
+- Transient light budget in `core/fx.gd` (`Fx.fx_light`, `Fx.light_ok`): at most 2/5/10 short-lived lights at
+  once (spell pillars, flashes, projectile glows, zone glows). Over budget the effect keeps its emissive
+  mesh and glow. Used by fx.gd, actors/projectile.gd, actors/zone.gd. Elite halos: none on Low.
+- Lantern shadow off in the refuge on Medium (the campfire already throws the moving shadows; one omni
+  shadow instead of two): refuge Medium shadow-pass triangles 125k -> 95k. In the woods the lantern keeps
+  its shadow on Medium (it is the look of the game); High unchanged.
+- Low checked by screenshot (`/tmp/qa2/shots/low_refuge.png`, `low_pines.png`): lamps, windows and the fire
+  still glow, nothing goes black.
+
+Still rough (round 4):
+- Moon Alpha is the hardest tier-1 boss for casters and the Horseman (all the remaining first-road deaths).
+  If it needs one more step: phase-2 bite cd 1.1 -> 1.25 s (data/bosses.json).
+- The Prophet's low end is 21 s against the Antlered One; with gauntlet gear (g1/g3) it kills tier-1 bosses
+  in 13-21 s, the fastest after the Horseman. Watch it as gear improves; the lever is The Whirlwind's 3 chains.
+- GPU times come from llvmpipe on shared cores; the light/shadow wins should be confirmed on the S25
+  (Godot's Visible Profiler or `adb shell dumpsys gfxinfo`).
+
+Left for the lead (docs/requests/qa.md): settings change re-enables the lantern shadow in the refuge
+(core/game.gd), loot lights bypass the budget (world/loot.gd), the refuge campfire's shadow casters.
+
+---
+
+## Round 3 (qa)
 
 Goal for the first hour on a phone: the first road is winnable by every class without perfect play, the
 first boss is a real but fair test, and loot upgrades arrive often.

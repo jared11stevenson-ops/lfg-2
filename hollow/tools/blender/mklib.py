@@ -48,6 +48,26 @@ def _name(p):
     _uid[0] += 1
     return "%s%dx" % (p, _uid[0])   # unique family name, no dots (metaball families fuse by name prefix)
 
+# ------------------------------------------------------------------ material zones (round 4)
+# Every vertex carries a zone id (TEXCOORD_0.x) the character shader turns into procedural surface detail:
+Z_SKIN, Z_CLOTH, Z_LEATHER, Z_METAL, Z_HAIR, Z_BONE, Z_SMOOTH, Z_WOOD = range(8)
+ZC = {}           # colour (rounded sRGB tuple) -> zone, filled per model by the generator
+ZDEF = [Z_SKIN]   # fallback zone for organic shells
+def zkey(c): return (round(c[0], 3), round(c[1], 3), round(c[2], 3))
+def zreg(c, z):
+    if c is not None and not callable(c): ZC[zkey(c)] = z
+def zreset(default=Z_SKIN):
+    ZC.clear(); ZDEF[0] = default
+def _zone_of(c, fallback):
+    if c is None or callable(c): return fallback
+    return ZC.get(zkey(c), fallback)
+def _shell_zone(mat, gloss, zone):
+    if zone is not None: return zone
+    if mat == 'metal': return Z_METAL
+    if mat == 'glow': return Z_SMOOTH
+    if gloss >= .85: return Z_SMOOTH
+    return None
+
 # ------------------------------------------------------------------ elements
 # ball(c, r)  ell(c, (ax, ay, az), rot=(rx,ry,rz))  seg(a, b, r, r2=None)
 def ball(c, r, col=None, **kw): return dict(t='ball', c=V(c), r=r, col=col, **kw)
@@ -101,7 +121,7 @@ def _add_mb(mb, e):
 class Shell:
     def __init__(self, mat='body'):
         self.pos = []; self.nrm = []; self.col = []; self.tris = []; self.mat = mat
-        self.ao = True; self.gloss = 0.0
+        self.ao = True; self.gloss = 0.0; self.zone = []; self.cav = []
 
 def _shell_from_mesh(me, mat, smooth_angle=None):
     s = Shell(mat)
@@ -186,7 +206,7 @@ def _apply_mods(o, disp=None, smooth_iter=0, tris=None, bevel=None, subsurf=0, s
             m = o.modifiers.new('dc', 'DECIMATE'); m.ratio = tris / float(n); m.use_collapse_triangulate = True
             if sym: m.use_symmetry = True; m.symmetry_axis = 'X'   # mirrored collapse: faces stay symmetric
 
-def organic(els, res=0.022, tris=1200, disp=None, smooth_iter=1, mat='body', stretch=None, threshold=0.6, painter=None, gloss=0.0, sym=False):
+def organic(els, res=0.022, tris=1200, disp=None, smooth_iter=1, mat='body', stretch=None, threshold=0.6, painter=None, gloss=0.0, sym=False, zone=None):
     """Fused organic shell from metaball elements; vertex colours from the nearest element."""
     mb = bpy.data.metaballs.new(_name('mbd'))
     mb.resolution = mb.render_resolution = res; mb.threshold = threshold
@@ -213,8 +233,12 @@ def organic(els, res=0.022, tris=1200, disp=None, smooth_iter=1, mat='body', str
             bw = best.get('blend', 0.012)
             t = 0.5 * (1.0 - smooth(0.0, bw, sd - bd))
             if t > 0.001: c = mix(c, _ecol(second, p, s.nrm[i]), t)
+        zf = _shell_zone(mat, gloss, zone)
+        if zf is None:
+            zf = best.get('z', _zone_of(best['col'], ZDEF[0])) if best else ZDEF[0]
         if painter: c = painter(p, s.nrm[i], c)
         s.col.append(c)
+        s.zone.append(_zone_of(c, zf) if zone is None else zone)
     s.gloss = gloss
     return s
 
@@ -222,7 +246,7 @@ def _ecol(e, p, n):
     c = e['col']
     return c(p, n) if callable(c) else c
 
-def hard(verts, faces, col, mat='body', smooth_angle=0.7, bevel=None, subsurf=0, disp=None, solid=0.0, tris=None, xf=None, painter=None, gloss=0.0, smooth_iter=0, stretch=None):
+def hard(verts, faces, col, mat='body', smooth_angle=0.7, bevel=None, subsurf=0, disp=None, solid=0.0, tris=None, xf=None, painter=None, gloss=0.0, smooth_iter=0, stretch=None, zone=None):
     """Hard-surface / prop shell from python verts (godot) + faces."""
     me = bpy.data.meshes.new(_name('hm'))
     vb = [B(xf @ V(v)) if xf else B(v) for v in verts]
@@ -236,14 +260,17 @@ def hard(verts, faces, col, mat='body', smooth_angle=0.7, bevel=None, subsurf=0,
     me2 = _eval_mesh(o)
     bpy.data.objects.remove(o)
     s = _shell_from_mesh(me2, mat, smooth_angle if smooth_angle is not None else None)
+    zf = _shell_zone(mat, gloss, zone)
+    if zf is None: zf = _zone_of(col, ZDEF[0])
     for i, p in enumerate(s.pos):
         c = col(p, s.nrm[i]) if callable(col) else col
         if painter: c = painter(p, s.nrm[i], c)
         s.col.append(c)
+        s.zone.append(_zone_of(c, zf) if zone is None else zone)
     s.gloss = gloss
     return s
 
-def skin(points, edges, radii, col, mat='body', subsurf=2, disp=None, tris=None, smooth_angle=None, painter=None, gloss=0.0):
+def skin(points, edges, radii, col, mat='body', subsurf=2, disp=None, tris=None, smooth_angle=None, painter=None, gloss=0.0, zone=None):
     """Skin-modifier shell over a vertex skeleton (horns, antlers, tails, tentacles, claws)."""
     me = bpy.data.meshes.new(_name('sk'))
     me.from_pydata([B(p) for p in points], edges, []); me.update()
@@ -258,10 +285,13 @@ def skin(points, edges, radii, col, mat='body', subsurf=2, disp=None, tris=None,
     me2 = _eval_mesh(o)
     bpy.data.objects.remove(o)
     s = _shell_from_mesh(me2, mat, smooth_angle)
+    zf = _shell_zone(mat, gloss, zone)
+    if zf is None: zf = _zone_of(col, ZDEF[0])
     for i, p in enumerate(s.pos):
         c = col(p, s.nrm[i]) if callable(col) else col
         if painter: c = painter(p, s.nrm[i], c)
         s.col.append(c)
+        s.zone.append(_zone_of(c, zf) if zone is None else zone)
     s.gloss = gloss
     return s
 
@@ -374,7 +404,7 @@ def bake(shells, ao_dist=0.22, ao_k=0.8, cav_k=1.6, floor_ao=True, grime=0.18, s
                     if hit[0] is not None:
                         occ += 1.0 - hit[3] / ao_dist * 0.6
                 occ /= len(dirs)
-            ao = 1.0 - ao_k * occ
+            ao = 1.0 - ao_k * getattr(s, 'ao_mul', 1.0) * occ
             if floor_ao:
                 ao *= 0.62 + 0.38 * smooth(0.0, 0.35, p.y)
             # cavity: neighbours above tangent plane => concave
@@ -384,10 +414,11 @@ def bake(shells, ao_dist=0.22, ao_k=0.8, cav_k=1.6, floor_ao=True, grime=0.18, s
                 L = d.length
                 if L > 1e-6: cv += n.dot(d) / L
             cv = cv / max(1, len(nb[i]))
-            cav = 1.0 - clamp(cv * cav_k, -0.25, 0.55)
+            cav = 1.0 - clamp(cv * cav_k * getattr(s, 'cav_mul', 1.0), -0.25, 0.55)
+            s.cav.append(clamp(0.5 + cv * 2.2 - occ * 0.5, 0.0, 1.0))   # shader: <.5 convex edge (wear), >.5 crease/occluded
             # grime: low-frequency noise + top-light gradient
             nz = noise.noise(p * 7.0 + Vector((seed, seed * 2, 0))) * 0.5 + noise.noise(p * 23.0) * 0.25
-            g = 1.0 + grime * nz
+            g = 1.0 + grime * getattr(s, 'grime_mul', 1.0) * nz
             top = 0.93 + 0.1 * smooth(-0.4, 0.8, n.y) + 0.04 * smooth(0.0, height, p.y)
             k = clamp(ao * cav * g * top, 0.18, 1.25)
             c = s.col[i]
@@ -415,14 +446,17 @@ def write_glb(path, nodes, linear=True):
         groups = {}
         for s in shells:
             if s is None or not s.tris: continue
-            groups.setdefault(s.mat, []).append(s)
+            # round 4: one surface per node; zones carry the material variation. Only glow stays apart.
+            groups.setdefault('glow' if s.mat == 'glow' else ('ghost' if s.mat == 'ghost' else 'body'), []).append(s)
         if not groups: continue
         prims = []
         for mat, ss in groups.items():
-            P = []; N = []; Cc = []; I = []
+            P = []; N = []; Cc = []; I = []; UV = []
             for s in ss:
                 o = len(P)
                 for i, p in enumerate(s.pos):
+                    z = s.zone[i] if i < len(s.zone) else ZDEF[0]
+                    UV.append(((z + 0.5) / 8.0, s.cav[i] if i < len(s.cav) else 0.5))
                     P.append(p - off); N.append(s.nrm[i]); c = s.col[i]
                     if linear: c = tuple(srgb2lin(x) for x in c)
                     Cc.append((c[0], c[1], c[2], s.gloss))
@@ -430,15 +464,17 @@ def write_glb(path, nodes, linear=True):
             pb = b''.join(struct.pack('<3f', p.x, p.y, p.z) for p in P)
             nb = b''.join(struct.pack('<3f', n.x, n.y, n.z) for n in N)
             cb = b''.join(struct.pack('<4f', *c) for c in Cc)
+            ub = b''.join(struct.pack('<2f', *u) for u in UV)
             big = len(P) > 65535
             ib = b''.join(struct.pack('<3I' if big else '<3H', *t) for t in I)
             mn = [min(p[k] for p in P) for k in range(3)]; mx = [max(p[k] for p in P) for k in range(3)]
             pa = acc(view(pb, 34962), 5126, len(P), "VEC3", mn, mx)
             na = acc(view(nb, 34962), 5126, len(N), "VEC3")
             ca = acc(view(cb, 34962), 5126, len(Cc), "VEC4")
+            ua = acc(view(ub, 34962), 5126, len(UV), "VEC2")
             ia = acc(view(ib, 34963), 5125 if big else 5123, len(I) * 3, "SCALAR")
             if mat not in used_mats: used_mats.append(mat)
-            prims.append({"attributes": {"POSITION": pa, "NORMAL": na, "COLOR_0": ca}, "indices": ia, "material": used_mats.index(mat)})
+            prims.append({"attributes": {"POSITION": pa, "NORMAL": na, "COLOR_0": ca, "TEXCOORD_0": ua}, "indices": ia, "material": used_mats.index(mat)})
         meshes.append({"name": name, "primitives": prims})
         gnodes.append({"name": name, "mesh": len(meshes) - 1})
     while len(bin_) % 4: bin_.append(0)

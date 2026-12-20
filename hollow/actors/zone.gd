@@ -28,6 +28,7 @@ var heal_pct := 0.0
 var on_fire: Callable
 var visible_tele := true
 var triggers := 1
+var ward := 0.0   # QA r4: the owner standing inside takes this much less damage (Binding Circle)
 
 func start(pos: Vector3) -> void:
 	Game.world.add_child(self)
@@ -55,10 +56,8 @@ func start(pos: Vector3) -> void:
 		var tw = fill.create_tween()
 		tw.tween_property(fill, "scale", Vector3(radius, 1, radius), maxf(delay, 0.05))
 	if light_energy > 0.0:
-		_light = OmniLight3D.new()
-		_light.light_color = color; _light.light_energy = light_energy; _light.omni_range = radius * 2.5 + 3.0
-		_light.position.y = 1.2
-		add_child(_light)
+		_light = Fx.fx_light(self, color, light_energy, radius * 2.5 + 3.0)   # budgeted (QA r4)
+		if _light: _light.position.y = 1.2
 	if mode == "tick" or mode == "heal":
 		var p = CPUParticles3D.new()
 		p.amount = int(clampf(radius * 6.0, 8, 60))
@@ -108,6 +107,9 @@ func _physics_process(dt: float) -> void:
 				for f in tgts:
 					if f is Actor and f.alive and flat(f.global_position) <= radius:
 						f.hp = minf(f.max_hp, f.hp + f.max_hp * heal_pct * dt)
+			if ward > 0.0 and src is Player and is_instance_valid(src) and src.alive and flat(src.global_position) <= radius:
+				src.ward_pct = ward
+				src.ward_until = Time.get_ticks_msec() + 250
 			if _tick_t >= tick:
 				_tick_t = 0.0
 				for f in _foes():

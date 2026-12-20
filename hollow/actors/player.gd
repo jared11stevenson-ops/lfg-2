@@ -97,7 +97,10 @@ func _ready() -> void:
 	lantern.light_color = Color(1.0, 0.82, 0.55)
 	lantern.light_energy = 3.4
 	lantern.omni_range = light_radius
-	lantern.shadow_enabled = Game.settings.get("quality", 1) > 0
+	# QA r4 frame cost: in the refuge the campfire already casts the moving shadows; a second dual-paraboloid
+	# omni shadow there cost ~15% GPU on Medium for little visible gain. In the woods the lantern keeps them.
+	var q: int = Game.settings.get("quality", 1)
+	lantern.shadow_enabled = q == 2 or (q == 1 and not (Game.world is Refuge))
 	lantern.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 	lantern.shadow_caster_mask = 0xFFFFFFFF & ~Models.HERO_LAYER   # the hero never shadows their own lantern
 	lantern.position = Vector3(-0.55, 1.25, -0.3)   # off-hand side, hip-high, a little ahead: lights face/torso, not the scalp
@@ -202,7 +205,7 @@ func recalc() -> void:
 	stats.push(["move", "inc", grace * 0.05])
 	stats.push(["life", "add", 92.0 + level * 14.0 + might * 2.0])   # QA r3: +22 base, +1/level (first-hour survivability)
 	stats.push(["spirit", "add", 40.0 + level * 3.0 + faith * 1.6])
-	stats.push(["regen.spirit", "add", 1.5 + faith * 0.03])
+	stats.push(["regen.spirit", "add", 2.0 + faith * 0.05])   # QA r4: casters starved (Prophet 2.4/s -> 3.5/s)
 	stats.push(["regen.life", "add", 0.5])
 	if stats.flag("blood_for_spirit") or stats.flag("blood_magic"):
 		stats.push(["dmg", "more", 25.0 if stats.flag("blood_for_spirit") else 0.0])
@@ -293,6 +296,8 @@ var _bot_prev := [false, false, false, false, false]
 ## so short phone taps are never swallowed.
 var _fire_frac := 0.5
 var _wish_len := 0.0
+## World-space movement wish this frame (stick / WASD / bot); touch dashes go where the stick points.
+var move_wish := Vector3.ZERO
 var buffer_slot := -1
 var buffer_t := 0.0
 const BUFFER_TIME := 0.35
@@ -321,6 +326,7 @@ func _physics_process(dt: float) -> void:
 	if wish.length() > 1.0: wish = wish.normalized()
 	if bot and bot_move.length() > 0: wish = Vector3(bot_move.x, 0, bot_move.y)
 	_wish_len = wish.length()
+	move_wish = wish
 	# dodge
 	if (bot_dodge if bot else Input.is_action_just_pressed("dodge")) and dodge_cd <= 0.0 and can_act() and dodge_t <= 0.0 and input_enabled and not Game.paused_ui:
 		_start_dodge(wish)
@@ -741,8 +747,12 @@ func spawn_ally(cid: String, pos: Vector3, dur: float, tmpl: Dictionary) -> void
 		e.owner_actor = self
 
 # ------------------------------------------------------------------ taking damage
+## Consecrated ground (Binding Circle): standing in your own circle takes less damage (QA r4).
+var ward_pct := 0.0
+var ward_until := 0
 func _modify_incoming(total: float, hit: Dictionary) -> float:
 	in_combat_t = 0.0
+	if ward_pct > 0.0 and Time.get_ticks_msec() < ward_until: total *= 1.0 - ward_pct
 	if stats.flag("afflicted"):
 		var n = 0
 		for k in ["burn", "bleed", "poison", "plague"]: if statuses.has(k): n += 1

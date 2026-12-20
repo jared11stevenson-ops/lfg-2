@@ -100,7 +100,29 @@ func build(parent: Node3D, vis: Dictionary) -> Environment:
 		moon.look_at_from_position(Vector3.ZERO, Vector3(0.3, -0.85, 0.42), Vector3.UP)
 	_build_mist()
 	_build_particles(v.get("particles", "dust"))
+	# QA r4 light policy for every light this world adds from now on (and the few already there)
+	get_tree().node_added.connect(_on_node_added)
+	for n in parent.find_children("*", "Light3D", true, false): _tune_light(n)
 	return env
+
+## QA r4 phone light policy. The refuge has 24 omni lights and a pines fight ~30; on the Mobile renderer
+## every mesh loops over up to 8 of them per pixel (turning all of them off cut the refuge's GPU time by a
+## third). Lights now fade out and are culled past a quality distance (scaled up for big lights such as
+## the campfire), and on Low no omni/spot light casts shadows. The player's lantern is left alone.
+func _on_node_added(n: Node) -> void:
+	if n is Light3D: _tune_light.call_deferred(n)
+
+func _tune_light(n: Node) -> void:
+	if not is_instance_valid(n) or not n.is_inside_tree(): return
+	if not (n is OmniLight3D or n is SpotLight3D): return
+	if n.get_viewport() != get_viewport(): return   # dialogue portraits / backdrops render in their own viewport
+	if n.get_parent() is Player: return              # the lantern
+	var rng: float = n.omni_range if n is OmniLight3D else n.spot_range
+	n.distance_fade_enabled = true
+	n.distance_fade_begin = maxf(Props.qv(13.0, 19.0, 30.0), rng * 1.4)
+	n.distance_fade_length = Props.qv(4.0, 6.0, 8.0)
+	n.distance_fade_shadow = n.distance_fade_begin * 0.7
+	if Props.quality == 0: n.shadow_enabled = false
 
 func _build_mist() -> void:
 	if v.get("mist_density", 0.0) <= 0.0: return

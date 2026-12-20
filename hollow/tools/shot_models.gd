@@ -10,18 +10,24 @@ var ids: Array = []
 var high := false
 var close := false
 var face := false
+var hands := false
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--group="): group = a.substr(8)
 		if a.begins_with("--angle="): angle = float(a.substr(8))
 		if a == "--prim": Models.use_authored = false
+		if a == "--nomerge": Models.merge_rigs = false
+		if a == "--nolod": Models.merge_lods = false
 		if a.begins_with("--ids="): ids = a.substr(6).split(",")
 		if a == "--high": high = true
 		if a == "--close": close = true
 		if a == "--face": close = true; face = true
+		if a == "--hands": close = true; hands = true
 	if group == "game":
 		await _game_shot(); return
+	if group == "crowd":
+		await _crowd_shot(); return
 	Game.new_profile(); Game.new_character("judge", "Bot", false)
 	root = Node3D.new(); add_child(root)
 	_stage()
@@ -55,6 +61,10 @@ func _ready() -> void:
 		cam.fov = 17.0
 		cam.position = Vector3(0, 1.75, -maxf(total / 0.62, 3.5))
 		cam.look_at(Vector3(0, 1.62, 0), Vector3.UP)
+		if hands:   # waist-high detail row: hands, belts, weapon grips
+			cam.fov = 8.0
+			cam.position = Vector3(0, 1.0, -maxf(total / 0.4, 6.0))
+			cam.look_at(Vector3(0, 0.95, 0), Vector3.UP)
 		if face:
 			cam.fov = 6.5
 			cam.position = Vector3(0, 1.86, -maxf(total / 0.24, 9.0))
@@ -69,6 +79,11 @@ func _ready() -> void:
 			await get_tree().process_frame
 			for i in rigs.size():
 				if k < frames[i]: rigs[i].tick(1.0 / 60.0, 4.5 if i == 0 else 0.0)
+	if "--zones" in OS.get_cmdline_user_args():   # debug: colour by material zone (skin/cloth/leather/metal/hair/bone/smooth/wood)
+		for mi in root.find_children("*", "MeshInstance3D", true, false):
+			for i in (mi.mesh.get_surface_count() if mi.mesh else 0):
+				var m = mi.get_active_material(i)
+				if m is ShaderMaterial: m.set_shader_parameter("debug_zone", 1)
 	for k in 40:
 		if group == "anim": break
 		await get_tree().process_frame
@@ -148,12 +163,16 @@ func _items() -> Array:
 					out.append(Models.build((Data.creatures[id] if Data.creatures.has(id) else Data.bosses[id]).model))
 		_:
 			for id in (ids if not ids.is_empty() else [group]):
-				out.append(Models.build((Data.creatures[id] if Data.creatures.has(id) else Data.bosses[id]).model))
+				if String(id).begins_with("npc_"):
+					out.append(Models.build({"rig": "humanoid", "scale": 1.0, "skin": "#c8a888", "cloth": Data.survivors[String(id).substr(4)].color, "hair": "#3a2a1a", "eyes": "#201010"}))
+				else:
+					out.append(Models.build((Data.creatures[id] if Data.creatures.has(id) else Data.bosses[id]).model))
 	return out
 
 
 ## In-game look: start a run as a class, stand near the nearest pack, save /tmp/models_game_<class>.png
 func _game_shot() -> void:
+	seed(4242)
 	var cid: String = ids[0] if not ids.is_empty() else "nazarite"
 	var road := int(ids[1]) if ids.size() > 1 else 1
 	Game.new_profile(); Game.new_character(cid, "Bot", false)
@@ -176,6 +195,61 @@ func _game_shot() -> void:
 			k += 1
 			if k >= 4: break
 	await get_tree().create_timer(1.4).timeout
+	var vp := get_viewport()
+	print("GAME draws=%d objects=%d prims=%d enemies=%d" % [vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME), vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),
+		get_tree().get_nodes_in_group("enemies").size()])
 	get_viewport().get_texture().get_image().save_png("/tmp/models_game_%s.png" % cid)
 	print("saved /tmp/models_game_%s.png" % cid)
+	get_tree().quit()
+
+
+## Draw-cost check: a fixed "crowded room" (hero + 14 creatures + 3 survivors) seen from the chase camera.
+## Prints Viewport render info (draw calls / objects / primitives) and saves /tmp/models_crowd.png.
+func _crowd_shot() -> void:
+	Game.new_profile(); Game.new_character("judge", "Bot", false)
+	root = Node3D.new(); add_child(root)
+	_stage()
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	var cl: Dictionary = Data.classes["judge"]
+	var hero := Models.player_rig("judge", {"weapon": Items.make_base(cl.weapon, 1, rng)})
+	root.add_child(hero); hero.position = Vector3(0, 0, 3.0); hero.rotation.y = PI
+	var pack := ["shambler", "runner", "carrion_rat", "dire_wolf", "thrall", "shambler", "runner", "dire_wolf", "thrall", "shambler", "carrion_rat", "runner", "thrall", "dire_wolf"]
+	for i in pack.size():
+		var r := Models.build(Data.creatures[pack[i]].model)
+		root.add_child(r)
+		r.position = Vector3(-4.5 + (i % 5) * 2.2, 0, -1.0 - int(i / 5) * 2.4)
+		r.rotation.y = 0.3 * (i % 3)
+		rigs.append(r)
+	var sids: Array = Data.survivors.keys()
+	for k in 3:
+		var npc := Models.build({"rig": "humanoid", "scale": 1.0, "skin": "#c8a888", "cloth": Data.survivors[sids[k]].color, "hair": "#3a2a1a", "eyes": "#201010"})
+		root.add_child(npc); npc.position = Vector3(-3.0 + k * 3.0, 0, -8.5)
+		rigs.append(npc)
+	var cam := Camera3D.new(); root.add_child(cam)
+	cam.fov = 55.0
+	cam.position = Vector3(0, 3.6, 8.5)
+	cam.look_at(Vector3(0, 1.0, -2.0), Vector3.UP)
+	cam.make_current()
+	for k in 30:
+		await get_tree().process_frame
+		hero.tick(1.0 / 60.0, 0.0)
+		for r in rigs: r.tick(1.0 / 60.0, 2.0)
+	var vp := get_viewport()
+	var dc := vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	var ob := vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME)
+	var pr := vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+	var sdc := vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	var nm := 0; var nsurf := 0; var npass := 0
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		nm += 1
+		if n.mesh == null: continue
+		for i in n.mesh.get_surface_count():
+			nsurf += 1
+			var m: Material = n.get_active_material(i)
+			while m != null:
+				npass += 1; m = m.next_pass
+	print("CROWD draws=%d objects=%d prims=%d shadow_draws=%d mesh_instances=%d surfaces=%d material_passes=%d" % [dc, ob, pr, sdc, nm, nsurf, npass])
+	vp.get_texture().get_image().save_png("/tmp/models_crowd%s.png" % ("" if Models.use_authored else "_prim"))
+	print("saved /tmp/models_crowd.png")
 	get_tree().quit()

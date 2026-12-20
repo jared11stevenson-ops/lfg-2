@@ -19,9 +19,19 @@ HY = 1.85              # head centre (was 1.875: shorter neck)
 DY = HY - 1.875
 def dyp(prof): return [(r, y + DY) for r, y in prof]
 
+def zone_base(default=Z_SKIN):
+    """Per-model zone registry: shared palette constants -> material zone (shader detail)."""
+    zreset(default)
+    for c in (BONE, IVORY, dark(IVORY, .2), dark(IVORY, .3)): zreg(c, Z_BONE)
+    for c in (IRON, STEEL, BRASS, light(BRASS, .2)): zreg(c, Z_METAL)
+    for c in (WOOD, DWOOD): zreg(c, Z_WOOD)
+    for c in (LEATHER, dark(LEATHER, .1), dark(LEATHER, .2), ROPE): zreg(c, Z_LEATHER)
+    zreg(LINEN, Z_CLOTH); zreg(BLACK, Z_SMOOTH)
+
 class Model:
-    def __init__(self, piv):
+    def __init__(self, piv, zdefault=Z_SKIN):
         self.piv = {k: V(v) for k, v in piv.items()}; self.parts = {}
+        zone_base(zdefault)
     def add(self, part, shell):
         if shell is not None and shell.tris:
             self.parts.setdefault(part, []).append(shell)
@@ -58,11 +68,11 @@ def curve_pts(pts, n=3):
             out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
     out.append(pts[-1]); return out
 
-def tube(pts, r0, r1, col, n=3, mat='body', disp=None, gloss=0.2, subsurf=1, painter=None, tris=240):
+def tube(pts, r0, r1, col, n=3, mat='body', disp=None, gloss=0.2, subsurf=1, painter=None, tris=240, zone=None):
     P = curve_pts(pts, n)
     radii = [r0 + (r1 - r0) * (i / max(1, len(P) - 1)) for i in range(len(P))]
     edges = [(i, i + 1) for i in range(len(P) - 1)]
-    return skin(P, edges, radii, col, mat=mat, subsurf=subsurf, disp=disp, painter=painter, gloss=gloss, tris=tris)
+    return skin(P, edges, radii, col, mat=mat, subsurf=subsurf, disp=disp, painter=painter, gloss=gloss, tris=tris, zone=zone)
 
 def sheet(w, h, nx, ny, fn):
     """Grid surface: fn(u,v) -> godot point. u,v in 0..1."""
@@ -84,14 +94,14 @@ def hair_paint(top):
         return dark(c, .35 * (1.0 - smooth(top - .2, top + .12, p.y)))   # roots/underside darker
     return f
 
-def strand(m, part, pts, r0, col, flat=0.55, n=2, tris=80, gloss=.15, taper=.85, painter=None):
+def strand(m, part, pts, r0, col, flat=0.55, n=2, tris=80, gloss=.15, taper=.85, painter=None, zone=Z_HAIR):
     P = curve_pts(pts, n)
     radii = []
     for i in range(len(P)):
         t = i / max(1, len(P) - 1); r = r0 * (1.0 - taper * t)
         radii.append((r, r * flat))
     edges = [(i, i + 1) for i in range(len(P) - 1)]
-    return m.add(part, skin(P, edges, radii, col, subsurf=1, tris=tris, gloss=gloss, painter=painter))
+    return m.add(part, skin(P, edges, radii, col, subsurf=1, tris=tris, gloss=gloss, painter=painter, zone=zone))
 
 def hair_clumps(m, part, hy, hc, style='short', n=14, seed=1):
     """Clumped locks over the hair cap: each lock leaves the scalp, follows the skull, then falls."""
@@ -185,6 +195,29 @@ def wolf_head(m, d, st, hy, sk, furp):
         strand(m, 'head', [st_, st_ + out * .06 + V(0, -.02, .02), st_ + out * .1 + V(0, -L * .6, .05), st_ + out * .11 + V(0, -L, .03)],
                rnd.uniform(.04, .055), dark(mane, rnd.uniform(-.1, .2)), flat=.5, tris=56)
 
+# ================================================================== hands (round 4): palm + four curled fingers + thumb
+def hand_shells(m, pn, side, ap, col, grip=False, inflate=0.0, mat='body', gloss=.15):
+    """Low-poly hand hanging from the wrist: palm faces the thigh (-side x), fingers point down and curl inward.
+    grip=True closes the fingers further (weapon hand). ~420 tris per hand."""
+    hp = ap + V(side * .02, -.672, -.012)       # palm centre
+    k_ = inflate
+    pal = [ell(hp, (.019 + k_, .042 + k_, .044 + k_), col), ell(hp + V(side * .004, .03, .0), (.02 + k_, .02 + k_, .04 + k_), col),
+           ell(hp + V(-side * .006, -.006, -.03), (.016 + k_, .03 + k_, .016 + k_), col)]          # thenar pad under the thumb
+    m.add(pn, organic(pal, res=.0065, tris=110, smooth_iter=2, disp=[('CLOUDS', .02, .0015)], mat=mat, gloss=gloss))
+    cur = 1.0 if grip else .55
+    for i in range(4):
+        z = -.033 + i * .021
+        L = (.036, .04, .037, .03)[i]; r = (.0098, .0102, .0096, .0084)[i]
+        k0 = hp + V(side * .006, -.04, z)
+        k1 = k0 + V(-side * .006 * cur, -L, z * .08)
+        k2 = k1 + V(-side * .022 * cur, -L * (.62 - .25 * cur), 0)
+        k3 = k2 + V(-side * .02 * cur, -L * .25 + .012 * cur, 0)
+        m.add(pn, tube([k0, k1, k2, k3], r + k_, r * .78 + k_, col, n=1, subsurf=1, tris=38, gloss=gloss, mat=mat))
+    t0 = hp + V(-side * .012, .012, -.036)
+    t1 = t0 + V(-side * .012, -.03, -.018)
+    t2 = t1 + V(-side * (.012 + .01 * cur), -.026, .006 * cur)
+    m.add(pn, tube([t0, t1, t2], .0125 + k_, .0095 + k_, col, n=1, subsurf=1, tris=36, gloss=gloss, mat=mat))
+
 # ================================================================== HUMANOID
 def hum_piv(w):
     return dict(hips=(0, .95, 0), torso=(0, .95, 0), legL=(-.13, .95, 0), legR=(.13, .95, 0), head=(0, 1.73, 0), head_gear=(0, 1.73, 0),
@@ -207,6 +240,19 @@ def humanoid(d, st=None, name='x'):
     if stone: legs = boots = sleeve = fore = hands = belt = cloth
     sx = 1.0 + (fat - 1.0) * 0.5
     furred = d.get('fur', False)
+    # material zones for the procedural detail shader (later registrations win on shared colours)
+    for c_ in (cloth, legs, sleeve, fore, st.get('collar'), st.get('cuff'), st.get('hood'), st.get('cape'), (st.get('skirt') or {}).get('col')):
+        if c_ is not None and not callable(c_): zreg(c_, Z_CLOTH)
+    for c_ in (boots, belt, st.get('feet')): zreg(c_, Z_LEATHER)
+    if hands is not skin_c: zreg(hands, Z_LEATHER)
+    if st.get('hair') or d.get('hair'):
+        hh = d.get('hair') or st.get('hair'); zreg(hexc(hh) if isinstance(hh, str) else hh, Z_HAIR)
+    if st.get('beard'): zreg(st['beard'], Z_HAIR)
+    for c_ in (st.get('hat_col'),): zreg(c_, Z_LEATHER)
+    if st.get('helm_col'): zreg(st['helm_col'], Z_METAL)
+    zreg(skin_c, Z_BONE if stone else (Z_HAIR if (furred or d.get('snout')) else Z_SKIN))
+    ZDEF[0] = Z_BONE if stone else Z_CLOTH   # unregistered outfit colours are fabric; skin is registered explicitly
+    if furred: zreg(dark(skin_c, .12), Z_HAIR); zreg(dark(skin_c, .2), Z_HAIR)
     def furp(p, n, c):
         if not furred: return c
         k = noise.noise(Vector((p.x * 55, p.y * 11, p.z * 55)))
@@ -235,7 +281,7 @@ def humanoid(d, st=None, name='x'):
         T.append(ball((s_ * (w / 2 - .025), 1.47, 0), .064 * th ** .5, sleeve))
     T.append(ell((0, 1.545, .02), (w * .44, .065, .1), cloth))
     neck_top = HY - .07
-    T.append(seg((0, 1.5, .01), (0, neck_top, -.012), .092 * (0.85 if thin else 1.0), st.get('neck', skin_c), r2=.078 * (0.85 if thin else 1.0)))
+    T.append(seg((0, 1.55, .01), (0, neck_top, -.012), .09 * (0.85 if thin else 1.0), st.get('neck', skin_c), r2=.078 * (0.85 if thin else 1.0), prio=-.012))
     for s_ in (-1, 1):   # trapezius slope: neck flows into the shoulders
         T.append(seg((s_ * .045, 1.6, .03), (s_ * (w / 2 - .06), 1.5, .012), .06 * th ** .5, cloth))
     if st.get('collar'): T.append(ell((0, 1.6, .01), (.12, .06, .11), st['collar'], blend=0.006))
@@ -289,7 +335,7 @@ def humanoid(d, st=None, name='x'):
     hy = HY
     faceless = d.get('faceless', False)
     wolf = bool(d.get('snout'))
-    hdisp = [('CLOUDS', 0.04, 0.004)] if not stone else [('VORONOI', 0.06, 0.012)]
+    hdisp = [('CLOUDS', 0.05, 0.0018)] if not stone else [('VORONOI', 0.06, 0.012)]
     if wolf:
         wolf_head(m, d, st, hy, skin_c, furp)
     else:
@@ -297,18 +343,18 @@ def humanoid(d, st=None, name='x'):
              ell((0, hy - .012, -.032), (.097, .112, .102), skin_c)]        # face mass
         if not faceless:
             H += [ell((0, hy - .084, -.064), (.076, .04, .07), skin_c),  # jaw
-                  ball((0, hy - .106, -.106), .025, skin_c),                # chin
-                  ell((0, hy + .036, -.108), (.088, .019, .03), skin_c)]   # brow ridge
+                  ell((0, hy - .104, -.1), (.028, .022, .022), skin_c, blend=.02),    # chin
+                  ell((0, hy + .034, -.102), (.084, .015, .024), skin_c, blend=.02)]   # brow ridge (soft)
             for s in (-1, 1):
-                H += [ell((s * .064, hy - .016, -.084), (.03, .018, .028), skin_c),    # cheekbone
+                H += [ell((s * .062, hy - .02, -.082), (.036, .026, .03), skin_c, blend=.02),    # cheekbone (broad, soft)
                       ell((s * .07, hy - .06, -.04), (.02, .026, .036), skin_c),   # jaw angle
                       ell((s * .116, hy - .008, .014), (.017, .034, .025), skin_c),    # ear
-                      ball((s * .041, hy + .006, -.124), .022, None, neg=True)]       # eye socket
+                      ball((s * .041, hy + .008, -.126), .0158, None, neg=True)]      # eye socket (shallow: eyes sit forward)
             H += [seg((0, hy + .02, -.118), (0, hy - .033, -.15), .011, skin_c, r2=.015),    # nose bridge
                   ball((0, hy - .038, -.148), .016, skin_c),                                  # nose tip
-                  ell((0, hy - .058, -.084), (.066, .04, .04), skin_c),                      # muzzle: fills the mouth area (no jowls)
-                  ell((0, hy - .075, -.118), (.034, .009, .012), skin_c),                    # upper lip
-                  ell((0, hy - .086, -.114), (.03, .009, .011), skin_c)]                     # lower lip
+                  ell((0, hy - .056, -.08), (.074, .046, .036), skin_c, blend=.02),          # muzzle: flat front, fills the mouth area
+                  ell((0, hy - .074, -.112), (.031, .0075, .0105), skin_c, blend=.02),       # upper lip (flatter: no pout)
+                  ell((0, hy - .085, -.109), (.027, .0075, .0095), skin_c, blend=.02)]       # lower lip
             for s in (-1, 1): H.append(ball((s * .017, hy - .046, -.136), .011, skin_c))     # nostril wings
         else:
             H.append(ell((0, hy - .01, -.07), (.1, .12, .08), light(skin_c, .1)))
@@ -316,35 +362,48 @@ def humanoid(d, st=None, name='x'):
             H.append(ell((0, hy - .075, -.12), (.035, .028, .04), None, neg=True))
         for e in st.get('head_extra', []): H.append(e)
         EL = V(-.041, hy + .004, -.11); ER = V(.041, hy + .004, -.11)
+        _hc = d.get('hair') or st.get('hair') or st.get('beard')
+        brow_c = dark(hexc(_hc) if isinstance(_hc, str) else _hc, .15) if _hc else dark(skin_c, .5)
         grime = st.get('grime', 0.55)
         def headp(p, n, c):
             if st.get('gape') and (p - V(0, hy - .075, -.12)).length < .05 and n.z > -.6: return (0.12, 0.02, 0.02)
             if not faceless:
                 de = min((p - EL).length, (p - ER).length)
-                if de < .036: c = mix(c, dark(mix(c, (0.35, 0.1, 0.12), .3), .5), (1 - de / .036) ** 1.4)
+                if de < .03: c = mix(c, dark(mix(c, (0.35, 0.12, 0.12), .25), .3), (1 - de / .03) ** 2.0)
                 if abs(p.y - (hy - .0805)) < .0035 and abs(p.x) < .03 and n.z < -.45: c = dark(mix(c, (0.4, 0.1, 0.08), .5), .55)
                 elif abs(p.y - (hy - .08)) < .013 and abs(p.x) < .03 and p.z < -.108: c = mix(c, (0.42, 0.18, 0.15), .28)
                 if st.get('stubble') and p.y < hy - .05 and p.z < .02 and n.y < .5 and (p.y < hy - .092 or abs(p.x) > .05):
-                    c = mix(c, (0.12, 0.1, 0.09), .22 + .08 * noise.noise(p * 300))
+                    c = mix(c, (0.16, 0.12, 0.1), .1 + .03 * noise.noise(p * 300))
                 if abs(p.x) < .03 and p.y > hy + .06 and p.z < -.05: c = light(c, .06)    # forehead catch
+                # eyebrows: a soft arch over each eye, hair-coloured
+                bx = abs(p.x) - .043
+                by = p.y - (hy + .03 - bx * bx * 6.0)
+                if abs(bx) < .026 and abs(by) < .0055 * (1.0 - abs(bx) / .03) and n.z < -.3 and p.z < -.09:
+                    c = mix(c, brow_c, .8)
             ps = V(abs(p.x), p.y, p.z)          # mirrored: grime must not read as a lopsided face
             nz = noise.noise(ps * 18 + V(4, 1, 7))
-            c = dark(c, max(0.0, nz) * .28 * grime)
-            if noise.noise(ps * 60 + V(9, 9, 1)) > .62: c = dark(c, .12 * grime)
+            c = dark(c, max(0.0, nz) * .07 * grime)
             return furp(p, n, c)
-        m.add('head', organic(H, res=st.get('head_res', 0.009), tris=st.get('head_tris', 1250), disp=hdisp, painter=headp, gloss=st.get('gloss', 0.18), smooth_iter=2, sym=True))
+        hsh = m.add('head', organic(H, res=st.get('head_res', 0.009), tris=st.get('head_tris', 1250), disp=hdisp, painter=headp, gloss=st.get('gloss', 0.18), smooth_iter=st.get('head_smooth', 6), sym=True))
+        if hsh is not None and not stone:   # faces: soft bake (cavity/grime blotches read as lumps up close)
+            hsh.cav_mul = .3; hsh.grime_mul = .35; hsh.ao_mul = .7
         if not faceless and not st.get('faceless_eyes'):
             ec = hexc(d.get('eyes', '#101010'))
             glow = 'eyes' in d and not st.get('dark_eyes', False)
             lid = dark(skin_c, .25)
             for s in (-1, 1):
-                c0 = V(s * .041, hy + .003, -.106)
+                c0 = V(s * .041, hy + .003, -.108)
                 if glow:
                     m.add('head', hard(*uvsphere(.017, c0, seg=8, rings=5), col=ec, mat='glow', smooth_angle=None, gloss=.9))
                 else:
-                    m.add('head', hard(*uvsphere(.0165, c0, seg=8, rings=5), col=(0.58, 0.54, 0.46), smooth_angle=None, gloss=.9))
-                    m.add('head', hard(*uvsphere(.0085, c0 + V(0, -.001, -.0135), seg=8, rings=5, sc=(1, 1, .45)), col=st.get('eye_col', (0.09, 0.055, 0.035)), smooth_angle=None, gloss=1.0))
-                m.add('head', hard(*uvsphere(.02, c0 + V(0, .0095, -.002), seg=8, rings=4, sc=(1.12, .55, .9)), col=lid, smooth_angle=None, gloss=.2))
+                    m.add('head', hard(*uvsphere(.0158, c0, seg=8, rings=5), col=(0.8, 0.76, 0.7), smooth_angle=None, gloss=.9, zone=Z_SMOOTH))
+                    ic = st.get('eye_col', (0.16, 0.1, 0.06))
+                    m.add('head', hard(*uvsphere(.0082, c0 + V(0, -.0005, -.0128), seg=8, rings=4, sc=(1, 1, .4)), col=ic, smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
+                    m.add('head', hard(*uvsphere(.0036, c0 + V(0, -.0005, -.0158), seg=6, rings=3, sc=(1, 1, .4)), col=(0.02, 0.015, 0.015), smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
+                # upper lid with a dark lash line on its lower rim, small lower lid
+                m.add('head', hard(*uvsphere(.0188, c0 + V(0, .0086, -.0012), seg=8, rings=4, sc=(1.1, .52, .9)), col=lid, smooth_angle=None, gloss=.2,
+                                   painter=lambda p, n, c: (0.05, 0.035, 0.03) if n.y < -.25 else c))
+                m.add('head', hard(*uvsphere(.0172, c0 + V(0, -.0099, .0008), seg=8, rings=3, sc=(1.05, .32, .85)), col=dark(skin_c, .12), smooth_angle=None, gloss=.25))
     if st.get('gape'):
         for k in range(4):
             x = (k - 1.5) * .014
@@ -367,7 +426,9 @@ def humanoid(d, st=None, name='x'):
     if st.get('beard'):
         bc = st['beard']; L = st.get('beard_len', .08)
         BR = [ell((0, hy - .085 - L * .35, -.085), (.07, .04 + L * .35, .05), bc), ell((0, hy - .065, -.06), (.092, .055, .07), bc),
-              ell((0, hy - .056, -.13), (.05, .016, .02), bc), ell((0, hy - .079, -.135), (.026, .01, .03), None, neg=True)]
+              ell((0, hy - .063, -.121), (.036, .0085, .014), bc)] + \
+             [ell((sd * .036, hy - .074, -.112), (.008, .016, .011), bc, rot=(0, 0, sd * .5)) for sd in (-1, 1)] + \
+             [ell((0, hy - .079, -.135), (.026, .01, .03), None, neg=True)]     # thin moustache with drooping ends
         m.add('head', organic(BR, res=0.01, tris=320, disp=[('CLOUDS', 0.01, 0.008)], stretch=(0.25, 3.0, 0.25), gloss=0.2, painter=hair_paint(hy - .1)))
         beard_clumps(m, 'head', hy, bc, L, seed=len(name) + 3)
     gp = st.get('gear_part', 'head')
@@ -406,12 +467,12 @@ def humanoid(d, st=None, name='x'):
         for s in (-1, 1):
             if big:
                 pts = [(s * .06, hy + .1, 0), (s * .14, hy + .25, .02), (s * .3, hy + .38, .06), (s * .42, hy + .58, .02), (s * .38, hy + .78, -.05)]
-                m.add('head', tube(pts, .035, .008, hcol, gloss=0.3))
-                m.add('head', tube([(s * .3, hy + .38, .06), (s * .44, hy + .4, .2), (s * .55, hy + .5, .25)], .015, .005, hcol))
-                m.add('head', tube([(s * .41, hy + .55, .02), (s * .58, hy + .66, -.04)], .013, .004, hcol))
+                m.add('head', tube(pts, .035, .008, hcol, gloss=0.3, zone=Z_BONE))
+                m.add('head', tube([(s * .3, hy + .38, .06), (s * .44, hy + .4, .2), (s * .55, hy + .5, .25)], .015, .005, hcol, zone=Z_BONE))
+                m.add('head', tube([(s * .41, hy + .55, .02), (s * .58, hy + .66, -.04)], .013, .004, hcol, zone=Z_BONE))
             else:
                 pts = [(s * .07, hy + .09, -.02), (s * .13, hy + .18, .0), (s * .16, hy + .28, .07), (s * .13, hy + .34, .14)]
-                m.add('head', tube(pts, .035, .006, hcol, gloss=0.4,
+                m.add('head', tube(pts, .035, .006, hcol, gloss=0.4, zone=Z_BONE,
                                    painter=lambda p, n, c: dark(c, .3 * (0.5 + 0.5 * math.sin(p.y * 160)))))
     if d.get('visor'):
         v, f = box(.24, .03, .04, (0, hy, -.125)); m.add('head', hard(v, f, hexc('#ff3020'), mat='glow', bevel=0.006))
@@ -434,15 +495,21 @@ def humanoid(d, st=None, name='x'):
         ap = V(m.piv[pn])
         el_ = ap + V(side * .015, -.31, .02); wr = ap + V(side * .02, -.6, -.01)
         A = [ball(ap + V(0, -.025, 0), .078 * th ** .7, sleeve), seg(ap, el_, .064 * th * sx ** .5, sleeve, r2=.052 * th),
-             seg(el_, wr, .053 * th * sx ** .4, fore, r2=.04 * th),
-             ell(ap + V(side * .02, -.69, -.012), (.04, .068, .055), hands), ell(ap + V(-side * .012, -.675, -.05), (.017, .032, .019), hands, rot=(0.4, 0, 0))]
+             seg(el_, wr, .053 * th * sx ** .4, fore, r2=.04 * th)]
+        fingered = not d.get('claws') and not st.get('mitts')
+        if not fingered:
+            A += [ell(ap + V(side * .02, -.69, -.012), (.04, .068, .055), hands), ell(ap + V(-side * .012, -.675, -.05), (.017, .032, .019), hands, rot=(0.4, 0, 0))]
+        else:
+            A.append(ell(wr + V(0, -.02, -.002), (.034, .03, .042), hands))   # wrist into the palm
         if st.get('cuff'):
             A.append(ell(wr + V(0, .03, 0), (.05, .03, .05), st['cuff']))
         if d.get('fur'):
             A.append(seg(ap, el_, .07, dark(skin_c, .12)))
         for e in st.get('arm_extra', []):
             A.append(e(side, ap) if callable(e) else e)
-        m.add(pn, organic(A, res=0.016, tris=st.get('arm_tris', 520), disp=tdisp, stretch=(0.6, 2.0, 0.6) if furred else None, painter=lambda p, n, c: furp(p, n, c), gloss=st.get('gloss', 0.1)))
+        m.add(pn, organic(A, res=0.016, tris=st.get('arm_tris', 430), disp=tdisp, stretch=(0.6, 2.0, 0.6) if furred else None, painter=lambda p, n, c: furp(p, n, c), gloss=st.get('gloss', 0.1)))
+        if fingered:
+            hand_shells(m, pn, side, ap, hands, st.get('grip', pn == 'armR'))
         if d.get('claws'):
             for k in range(4):
                 b = ap + V(side * .02 + (k - 1.5) * .018, -.74, -.035)
@@ -533,10 +600,10 @@ def pauldron(side, ap, m):
 # ------------------------------------------------------------------ class styles
 def class_style(cid, cl):
     o = cl['outfit']; chest = hexc(o['chest']); legs = hexc(o['legs']); hair = hexc(cl['hair'])
-    st = dict(legs=legs, hair=hair, gear_part='head_gear', stubble=True, grime=.6)
+    st = dict(legs=legs, hair=hair, gear_part='head_gear', stubble=True, grime=.6, head_tris=1100, arm_tris=380)
     skin = hexc('#9a7458')
     if cid == 'nazarite':
-        st.update(sleeve=skin, fore=skin, hair_long=True, hair_style='wild', hair_n=17, head_tris=1000, beard=hair, beard_len=.1, belt=ROPE, cuff=LEATHER,
+        st.update(sleeve=skin, fore=skin, hair_long=True, hair_style='wild', hair_n=15, head_tris=900, beard=hair, beard_len=.1, belt=ROPE, cuff=LEATHER,
                   skirt=dict(bottom=.74, flare=.3), boots=hexc('#5a4028'), boot_h=0.16,
                   torso_paint=lambda p, n, c: (dark(c, .3) if math.sin(p.x * 40 + p.y * 30) > .85 else c),
                   torso_extra=[ell((0, 1.47, -.05), (.17, .05, .1), chest)])
@@ -556,7 +623,7 @@ def class_style(cid, cl):
         st.update(collar=dark(chest, .15), sleeve=chest, fore=dark(chest, .2), helm=True, helm_col=hexc('#80868e'), hands=LEATHER, cuff=LEATHER, no_hair=True, arm_shells=[pauldron],
                   skirt=dict(bottom=.72, flare=.3, col=dark(chest, .1)), torso_paint=jp, boots=hexc('#3a2a1e'), boot_h=.4)
     elif cid == 'prophet':
-        st.update(sleeve=chest, fore=chest, hood=dark(chest, .1), beard=hair, beard_len=.22, hair=hair, no_hair=True, hood_open=True, head_tris=880, skirt=dict(bottom=.42, flare=.34), cape=hexc('#5a4a36'), cape_hem=.4, cape_fur=True, stubble=False,
+        st.update(sleeve=chest, fore=chest, hood=dark(chest, .1), beard=hair, beard_len=.22, hair=hair, no_hair=True, hood_open=True, head_tris=760, arm_tris=340, skirt=dict(bottom=.42, flare=.34), cape=hexc('#5a4a36'), cape_hem=.4, cape_fur=True, stubble=False,
                   belt=ROPE, boots=hexc('#3a2a1e'), boot_h=.14, cuff=dark(chest, .2))
     elif cid == 'exorcist':
         stole = hexc('#5a2a5a'); collar = hexc('#e8e4dc')
@@ -577,7 +644,7 @@ def class_style(cid, cl):
     elif cid == 'horseman':
         shroud = hexc('#2a2a26')
         st.update(sleeve=chest, fore=dark(chest, .2), hood=shroud, cape=shroud, cape_hem=.25, skirt=dict(bottom=.55, flare=.3),
-                  hands=hexc('#2a2622'), boots=hexc('#1c1a16'), boot_h=.36, eye_col=(0.5, 0.45, 0.3), belt=hexc('#2a2a2a'), no_hair=True, head_tris=650)
+                  hands=hexc('#2a2622'), boots=hexc('#1c1a16'), boot_h=.36, eye_col=(0.5, 0.45, 0.3), belt=hexc('#2a2a2a'), no_hair=True, head_tris=550, arm_tris=340)
     return st
 
 def build_class(cid, cl):
@@ -597,7 +664,7 @@ def build_class(cid, cl):
         hc = hexc(cl['hair'])
         for x in (-.07, -.025, .025, .07):
             m.add('head', tube([(x, hy - .02, .1), (x * 1.1, hy - .15, .14), (x * 1.2, hy - .3, .13), (x * 1.1, hy - .42, .12)], .022, .012, hc, n=2, gloss=.1,
-                               painter=lambda p, n, c: dark(c, .35) if math.sin(p.y * 140) > .3 else c, tris=90))
+                               painter=lambda p, n, c: dark(c, .35) if math.sin(p.y * 140) > .3 else c, tris=90, zone=Z_HAIR))
     if cid == 'shepherd':   # bedroll + strap
         v, f = lathe([(.075, -.2), (.08, -.17), (.08, .17), (.075, .2)], 12)
         m.add('torso', hard(*xform((v, f), m=rot(rz=math.pi / 2), t=(0, 1.47, .2)), col=hexc('#8a7a5a'), smooth_angle=None, disp=[('CLOUDS', .03, .006)],
@@ -628,11 +695,11 @@ def build_class(cid, cl):
     if cid == 'judge':      # horsehair crest + ram's-horn trumpet (Gideon's shofar) at the hip
         m.add(gp, organic([ell((0, 2.11 + DY, .0), (.026, .085, .17), hexc('#7a1a14')), ell((0, 2.03 + DY, .17), (.024, .13, .06), hexc('#7a1a14')), ell((0, 1.92 + DY, .19), (.02, .12, .04), hexc('#6a1610'))],
                           res=0.008, tris=360, disp=[('CLOUDS', .01, .008)], stretch=(.25, .25, 3.0), painter=hair_paint(2.1)))
-        m.add('torso', tube([(-.2, 1.04, -.1), (-.26, .96, -.06), (-.28, .9, .03), (-.24, .88, .11), (-.19, .93, .14)], .011, .042, hexc('#c8b48a'), n=2, tris=160, gloss=.5,
+        m.add('torso', tube([(-.2, 1.04, -.1), (-.26, .96, -.06), (-.28, .9, .03), (-.24, .88, .11), (-.19, .93, .14)], .011, .042, hexc('#c8b48a'), n=2, tris=160, gloss=.5, zone=Z_BONE,
                             painter=lambda p, n, c: dark(c, .25) if math.sin((p.x + p.y + p.z) * 120) > .6 else c))
     if cid == 'exorcist':   # violet stole hanging from the neck
         for sd in (-1, 1):
-            strand(m, 'torso', [(sd * .065, 1.6, -.08), (sd * .075, 1.45, -.17), (sd * .08, 1.2, -.175), (sd * .085, .86, -.16)], .034, hexc('#5a2060'), flat=.18, taper=0.0, tris=90,
+            strand(m, 'torso', [(sd * .065, 1.6, -.08), (sd * .075, 1.45, -.17), (sd * .08, 1.2, -.175), (sd * .085, .86, -.16)], .034, hexc('#5a2060'), flat=.18, taper=0.0, tris=90, zone=Z_CLOTH,
                    painter=lambda p, n, c: hexc('#c8a040') if p.y < .9 or abs(p.y - 1.3) < .012 else c)
     if cid == 'watchman':   # tall standing collar + hooded lantern at the hip
         prof = [(.105, 1.55), (.12, 1.64), (.135, 1.73), (.145, 1.77)]
@@ -676,15 +743,15 @@ CREATURE_STYLE = {
                     torso_paint=lambda p, n, c: (hexc('#b0a050') if noise.noise(p * 14) > .4 else (dark(c, .3) if math.sin(p.x * 30 + p.y * 20) > .9 else c))),
     'werewolf': dict(belt_on=False, sleeve=hexc('#4a3a30'), fore=hexc('#4a3a30'), legs=hexc('#3a2c24'), bare_feet=True, hair=None,
                      torso_extra=[ell((0, 1.5, .1), (.32, .2, .2), hexc('#3e3028')), ell((0, 1.64, .02), (.22, .12, .19), hexc('#3e3028'))]),
-    'vampire_noble': dict(hair_n=6, belt=hexc('#c8a040'), legs=hexc('#1a0a0e'), boots=hexc('#0e0a0a'), boot_h=.45, cuff=hexc('#e8e0d0'), skirt=dict(bottom=.55, flare=.3)),
+    'vampire_noble': dict(hair_n=5, torso_tris=760, head_tris=640, belt=hexc('#c8a040'), legs=hexc('#1a0a0e'), boots=hexc('#0e0a0a'), boot_h=.45, cuff=hexc('#e8e0d0'), skirt=dict(bottom=.55, flare=.3)),
     'pale_count': dict(belt=hexc('#c8a040'), legs=hexc('#1a0a0e'), boots=hexc('#0e0a0a'), boot_h=.45, cuff=hexc('#e8e0d0'), skirt=dict(bottom=.45, flare=.33)),
     'draugr': dict(gape=True, moss=.5, sleeve=hexc('#3a4a50'), legs=hexc('#2a343a'), boots=hexc('#2a2a28'), beard=hexc('#9aa4a0'), beard_len=.12, cuff=IRON),
-    'hexfiend': dict(skirt=dict(bottom=.3, flare=.36), legs=hexc('#1a0a24'), bare_feet=True),
+    'hexfiend': dict(torso_tris=800, skirt=dict(bottom=.3, flare=.36), legs=hexc('#1a0a24'), bare_feet=True),
     'hellbrute': dict(belt=hexc('#3a2a20'), sleeve=hexc('#702018'), fore=hexc('#702018'), bare_feet=True, legs=hexc('#3a1810')),
     'imp': dict(sleeve=hexc('#a03020'), fore=hexc('#a03020'), bare_feet=True, legs=hexc('#701c12'), belt_on=False),
     'wendigo': dict(blood=.45, head_extra=[ell((0, 1.805, -.17), (.06, .07, .13), hexc('#e8e2d0')), ell((0, 1.875, -.02), (.12, .11, .13), hexc('#e8e2d0'))], ribs=True, sleeve=hexc('#d8d2c4'), fore=hexc('#d8d2c4'), bare_feet=True, belt_on=False, legs=hexc('#c8c0b0'),
                     torso_paint=lambda p, n, c: (hexc('#7a2a20') if noise.noise(p * 12) > .45 else c)),
-    'stone_widow': dict(head_tris=650, skirt=dict(bottom=.25, flare=.38), bare_feet=True, no_hair=True),
+    'stone_widow': dict(head_tris=520, torso_tris=760, skirt=dict(bottom=.25, flare=.38), bare_feet=True, no_hair=True),
     'mother_of_stone': dict(skirt=dict(bottom=.25, flare=.38), bare_feet=True, no_hair=True),
     'weeping_statue': dict(skirt=dict(bottom=.2, flare=.34), bare_feet=True, dark_eyes=True),
     'averted_face': dict(skirt=dict(bottom=.3, flare=.3), bare_feet=True, belt_on=False),
@@ -700,7 +767,7 @@ CREATURE_STYLE = {
 QPIV = dict(body=(0, .55, 0), head=(0, .77, -.6), legFL=(-.2, .4, -.35), legFR=(.2, .4, -.35), legBL=(-.2, .4, .35), legBR=(.2, .4, .35), tail=(0, .65, .5))
 
 def quad(d, name):
-    m = Model(QPIV)
+    m = Model(QPIV, Z_HAIR)   # fur by default (strand detail)
     sk = hexc(d.get('skin', '#554433')); dk = dark(sk, .25); ec = hexc(d.get('eyes', '#ffd040'))
     rat = name == 'carrion_rat'; horse = name == 'pale_rider'; deer = name == 'antlered_one'
     wolf = d.get('snout') and not horse
@@ -744,11 +811,11 @@ def quad(d, name):
         ac = hexc('#c8bca0')
         for s in (-1, 1):
             main = [(s * .06, hy + .09, -.58), (s * .16, hy + .28, -.55), (s * .28, hy + .5, -.5), (s * .36, hy + .75, -.55), (s * .34, hy + .98, -.62)]
-            m.add('head', tube(main, .035, .01, ac, gloss=.3))
+            m.add('head', tube(main, .035, .01, ac, gloss=.3, zone=Z_BONE))
             for (a, b) in [((s * .2, hy + .35, -.54), (s * .14, hy + .55, -.72)), ((s * .29, hy + .52, -.5), (s * .45, hy + .62, -.38)),
                            ((s * .35, hy + .74, -.55), (s * .25, hy + .92, -.7)), ((s * .35, hy + .75, -.55), (s * .52, hy + .9, -.5))]:
                 mid = (V(a) + V(b)) * .5 + V(0, .05, 0)
-                m.add('head', tube([a, mid, b], .018, .006, ac, n=2))
+                m.add('head', tube([a, mid, b], .018, .006, ac, n=2, zone=Z_BONE))
     if horse:
         m.add('head', organic([ell((0, hy + .05, -.55), (.03, .14, .1), hexc('#c8d8c8'))], res=0.012, tris=200, disp=[('CLOUDS', .02, .02)]))
     # legs
@@ -1112,7 +1179,7 @@ def export_simple(name, node, shells, ao=0.08):
 # ================================================================== equipment overlays (tinted in-engine: vertex colour is near-white detail)
 def eq_shells(slot, fam):
     W = (0.92, 0.92, 0.92); w = 0.5
-    m = Model(hum_piv(w))
+    m = Model(hum_piv(w), {'cloth': Z_CLOTH, 'hide': Z_LEATHER, 'mail': Z_METAL, 'plate': Z_METAL}[fam])
     def tex(p, n, c):
         if fam == 'mail' and math.sin(p.y * 260) * math.sin(p.x * 260 + p.z * 260) > .3: return dark(c, .35)
         if fam == 'hide' and noise.noise(p * 18) > .3: return dark(c, .25)
@@ -1154,9 +1221,10 @@ def eq_shells(slot, fam):
     elif slot == 'hands':
         for side, pn in ((-1, 'armL'), (1, 'armR')):
             ap = V(m.piv[pn])
-            E = [ell(ap + V(side * .02, -.69, -.012), (.04, .066, .054), W), seg(ap + V(side * .02, -.5, -.01), ap + V(side * .02, -.62, -.01), .05, W, r2=.046)]
+            E = [seg(ap + V(side * .02, -.5, -.01), ap + V(side * .02, -.62, -.01), .05, W, r2=.046), ell(ap + V(side * .02, -.63, -.012), (.04, .03, .05), W)]
             if fam in ('mail', 'plate'): E.append(seg(ap + V(side * .02, -.36, 0), ap + V(side * .02, -.55, -.01), .054, W))
-            m.add(pn, organic(E, res=0.012, tris=300, mat=mat, painter=tex, gloss=gl))
+            m.add(pn, organic(E, res=0.012, tris=240, mat=mat, painter=tex, gloss=gl))
+            hand_shells(m, pn, side, ap, W, grip=(pn == 'armR'), inflate=.0035, mat=mat, gloss=gl)   # fingered glove over the fingered hand
     elif slot == 'feet':
         for side, pn in ((-1, 'legL'), (1, 'legR')):
             E = [ell((side * .12, .05, -.05), (.06, .055, .125), W), ball((side * .12, .07, .03), .055, W), seg((side * .12, .1, .02), (side * .122, .34, .02), .056, W, r2=.06)]
@@ -1167,13 +1235,14 @@ def eq_shells(slot, fam):
 # ================================================================== driver
 def build_id(cid):
     t0 = time.time()
+    zone_base()
     if cid in CRE or cid in BOS:
         d = (CRE.get(cid) or BOS.get(cid))['model']
         rig = d.get('rig', 'humanoid')
         if rig == 'humanoid':
             st0 = dict(CREATURE_STYLE.get(cid, {}))
             if cid in CRE:   # creature budget (6k): lighter heads/hair than the hero
-                st0.setdefault('head_tris', 850); st0.setdefault('hair_n', 10); st0.setdefault('torso_tris', 1000); st0.setdefault('arm_tris', 440); st0.setdefault('leg_tris', 460)
+                st0.setdefault('head_tris', 760); st0.setdefault('hair_n', 8); st0.setdefault('torso_tris', 860); st0.setdefault('arm_tris', 320); st0.setdefault('leg_tris', 460)
             else:            # bosses are seen big: more head detail
                 st0.setdefault('head_tris', 1500)
             m = humanoid(d, st0, cid)
@@ -1189,8 +1258,7 @@ def build_id(cid):
         export(m, cid, height=h, ao_dist=0.2 if rig != 'swarm' else 0.03, floor_ao=rig not in ('swarm', 'floater'), **bk)
     elif cid.startswith('npc_'):
         sid = cid[4:]; s = SUR[sid]
-        c0 = hexc(s['color']); g_ = sum(c0) / 3.0
-        cl_ = dark(mix(c0, (g_, g_, g_), .4), .25)    # survivors' identity colours, muted into the grimy world
+        cl_ = npc_cloth(sid, s)    # survivors' identity colours, muted into the grimy world
         d = {"rig": "humanoid", "skin": "#a8846a", "cloth": '#%02x%02x%02x' % tuple(int(x * 255) for x in cl_), "hair": "#3a2a1a"}
         st = npc_style(sid, s); st.setdefault('stubble', sid in ('blacksmith', 'carpenter', 'scout'))
         export(humanoid(d, st, cid), cid)
@@ -1210,13 +1278,28 @@ def build_id(cid):
                 export(build_class(cid, cl), 'class_' + cid)
     print("  %s %.1fs" % (cid, time.time() - t0))
 
+# tan identity colours read as bare skin on a shirt-shaped torso: give those survivors real fabric colours
+NPC_CLOTH = {'blacksmith': '#4c4842', 'carpenter': '#5e5a44', 'cook': '#4e4640', 'quartermaster': '#5a4232'}
+def npc_cloth(sid, s):
+    if sid in NPC_CLOTH: return hexc(NPC_CLOTH[sid])
+    c0 = hexc(s['color']); g_ = sum(c0) / 3.0
+    return dark(mix(c0, (g_, g_, g_), .4), .25)
+
 def npc_style(sid, s):
-    c0 = hexc(s['color']); g_ = sum(c0) / 3.0; c = dark(mix(c0, (g_, g_, g_), .4), .25)
-    st = dict(legs=dark(c, .5), boots=hexc('#3a2a1e'))
-    if sid == 'blacksmith': st.update(sleeve=hexc('#a8846a'), fore=hexc('#a8846a'), skirt=dict(bottom=.6, flare=.3, col=LEATHER), beard=hexc('#3a2a1a'), beard_len=.1)
+    c = npc_cloth(sid, s)
+    def shirt(p, n, col):   # button placket + seams so the torso reads as a garment, not a body
+        if col == c or col is c:
+            if n.z < -.45 and abs(p.x) < .011 and 1.1 < p.y < 1.52: return dark(c, .4) if math.sin(p.y * 160) > .6 else dark(c, .22)
+            if abs(abs(p.x) - .17) < .008 and p.y > 1.2: return dark(c, .25)
+        return col
+    st = dict(legs=dark(c, .5), boots=hexc('#3a2a1e'), collar=dark(c, .3), cuff=dark(c, .25), torso_paint=shirt)
+    if sid == 'blacksmith':   # linen work shirt with rolled sleeves under a scorched leather apron
+        shirt = hexc('#4c4842')
+        st.update(sleeve=shirt, fore=hexc('#a8846a'), cuff=dark(shirt, .15), collar=dark(shirt, .1), skirt=dict(bottom=.6, flare=.3, col=LEATHER), beard=hexc('#3a2a1a'), beard_len=.1,
+                  torso_extra=[ell((0, 1.17, -.115), (.185, .2, .05), dark(LEATHER, .1), blend=.004), ell((0, 1.36, -.135), (.11, .07, .035), dark(LEATHER, .1), blend=.004)])
     if sid == 'physician': st.update(skirt=dict(bottom=.45, flare=.32), hat=True, hat_col=hexc('#1a1a1a'))
     if sid == 'occultist': st.update(hood=dark(c, .2), skirt=dict(bottom=.25, flare=.34))
-    if sid == 'cook': st.update(skirt=dict(bottom=.5, flare=.36, col=LINEN), torso_extra=[ell((0, 1.17, -.05), (.24, .17, .17), c)])
+    if sid == 'cook': st.update(skirt=dict(bottom=.5, flare=.36, col=LINEN), torso_extra=[ell((0, 1.17, -.05), (.24, .17, .17), c), ell((0, 1.24, -.1), (.17, .2, .06), LINEN)])
     if sid == 'scout': st.update(hood=dark(c, .2), cape=dark(c, .3), cape_hem=.6)
     if sid == 'researcher': st.update(skirt=dict(bottom=.5, flare=.3), hands=hexc('#2a2a2a'))
     if sid == 'carpenter': st.update(sleeve=dark(c, .1), beard=hexc('#5a4030'), beard_len=.05)

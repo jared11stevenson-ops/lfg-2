@@ -97,3 +97,52 @@ the exact place and a drop-in fix. Ordered by player impact.
 - New combat feel lives entirely in actors/ (input buffer, touch aim assist, swing timing, stagger, tell
   flash). Nothing to wire. Touch aim assist only runs when `Game.touch` is true.
 - `tools/playtest.gd`, `tools/playtest_revive.gd` are standalone `--tool=` scripts.
+
+---
+
+# Round 4 requests from qa2 (caster balance + phone frame cost)
+
+Everything qa2 changed is listed in docs/BALANCE.md "Round 4". These need files qa2 does not own.
+
+1. **Settings change turns the refuge lantern shadow back on** - core/game.gd:52 `apply_settings()` sets
+   `player.lantern.shadow_enabled = q > 0`. actors/player.gd now keeps it off in the refuge on Medium (the
+   campfire throws the shadows; two dual-paraboloid omni shadows cost ~22-29% GPU there). Use the same rule:
+   ```gdscript
+   player.lantern.shadow_enabled = q == 2 or (q == 1 and not (world is Refuge))
+   ```
+   (`world` = `Game.world`.) The Atmos light policy (distance fade, no omni shadows on Low) is applied when a
+   world is built, so a quality change from the pause menu takes full effect on the next road/refuge, same
+   as Props detail today.
+
+2. **Loot lights bypass the light budget** - world/loot.gd:87 (rare items) and :105 (every silver, orb and
+   material drop gets its own OmniLight3D). A pack dying drops 5-12 of them; each is a light in the
+   per-object loop of the floor and every nearby mesh. Use the budgeted helper (returns null over budget):
+   ```gdscript
+   # line 87-90
+   if rare:
+       var l := Fx.fx_light(self, color, 1.2, 5.0)
+       if l: l.position.y = 0.6
+   # line 105-107
+   elif kind == "orb" or kind == "silver" or kind == "mat":
+       pass   # the emissive coin/orb mesh already reads; a 2.5 m light per coin is not worth it on a phone
+   ```
+   Note fx_light lights count against the transient budget, so a rare item's light can be skipped in a big
+   fight; the beam still marks it.
+
+3. **Refuge campfire shadow** - world/refuge.gd:189. It stays on Medium (signature look), but its range is 17 m,
+   so its dual-paraboloid shadow redraws every building twice a frame. Cheaper with the same look: let the
+   fire shadow only the near ring (`l.shadow_caster_mask` without the palisade/far props layer if they get
+   one) or drop the fire's range to 13 m on Medium (`l.omni_range = Props.qv(17.0, 13.0, 17.0)`), the distant
+   buildings are lit by their own window lights anyway.
+
+4. **Palisade lamp lights at refuge tier 3** - world/refuge.gd:224 adds 8 more omni lights around the wall.
+   They are now distance-culled (Atmos policy), but on Low they could simply not exist:
+   `if Props.quality > 0:` around the `OmniLight3D` (the lamp mesh is emissive).
+
+5. **Poison change touches enemies too** - FYI, no action: actors/actor.gd stacking statuses were n^2 and
+   unbounded (see BALANCE.md). Every poison source (Bloater pools and death clouds, spiders, Pestilence) is
+   now 1/stacks as strong at high stacks. If some creature now feels toothless, raise its poison power in
+   data, not the formula.
+
+6. **New tools** (no wiring): tools/playtest_perf.gd (frame-cost probe, see BALANCE.md), and tools/playtest.gd
+   now records `boss_by_skill` and `dashes`.

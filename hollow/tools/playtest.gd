@@ -34,7 +34,7 @@ var t_game := 0.0
 
 const PROFILE := {
 	"nazarite": {"keep": 1.8, "ranged": false}, "judge": {"keep": 1.7, "ranged": false}, "horseman": {"keep": 2.0, "ranged": false},
-	"exorcist": {"keep": 5.0, "ranged": true}, "shepherd": {"keep": 8.5, "ranged": true}, "watchman": {"keep": 9.5, "ranged": true},
+	"exorcist": {"keep": 6.5, "ranged": true}, "shepherd": {"keep": 8.5, "ranged": true}, "watchman": {"keep": 9.5, "ranged": true},
 	"prophet": {"keep": 9.0, "ranged": true},
 }
 
@@ -55,6 +55,7 @@ func _ready() -> void:
 		elif a.begins_with("--tier="): g_tier = int(a.substr(7))
 		elif a.begins_with("--seed="): rng.seed = int(a.substr(7))
 	if classes.is_empty(): classes = Data.class_order.duplicate()
+	Skills.dmg_log_on = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Game.touch = true
 	if shots and not shots_3d: get_viewport().disable_3d = true
@@ -148,7 +149,7 @@ func _campaign(cls: String) -> void:
 	for i in runs_per_class:
 		if Game.profile.char.is_empty(): break
 		await _refuge_phase(cls, i)
-		var road = _pick_road()
+		var road = Game.gen_roads()[0] if int(Game.profile.get("runs", 0)) == 0 else _pick_road()
 		await _walk_to_milepost()
 		main.go_run(road)
 		await _play_run(cls, i, road)
@@ -222,7 +223,7 @@ func _play_run(cls: String, idx: int, road: Dictionary) -> void:
 		_summary = s
 		orig.call(s)
 	visited = {}; room_dmg = {}; cur_room = -1; dodge_seen = {}; enemy_first_hit = {}; enemy_track = {}
-	flask_uses = 0; boss_engaged_t = -1.0; boss_dmg_taken = 0.0; shots_taken = {}; dodges = 0; hits_taken = 0
+	flask_uses = 0; dashes = 0; boss_engaged_t = -1.0; boss_dmg_taken = 0.0; shots_taken = {}; dodges = 0; hits_taken = 0
 	wp_path = []; wp_goal = Vector3.INF
 	last_hp = p.hp
 	last_prog_pos = p.global_position; last_prog_t = t_game
@@ -270,6 +271,7 @@ func _play_run(cls: String, idx: int, road: Dictionary) -> void:
 	rd.boss_dmg_taken = boss_dmg_taken
 	rd.lvl_end = Game.ch().get("level", 0)
 	rd.dodges = dodges
+	rd.dashes = dashes
 	rd.hits_taken = hits_taken
 	report.runs.append(rd)
 	log_q("RUN END %s" % JSON.stringify(_digest(rd)))
@@ -329,6 +331,15 @@ func _bot_tick(p: Player, dt: float) -> void:
 		p.bot_dodge = true
 		dodges += 1
 		return
+	# QA r4: a person whose roll is on cooldown uses the movement skill to get out (Chariot of Fire,
+	# Run to the Giant): stick away from the threat + dash button.
+	if dodge_dir != Vector3.ZERO and _defensive_dash(p, dodge_dir):
+		return
+	# panic button: low life with a foe in your face -> dash away (ranged kits) like a human would
+	if PROFILE.get(p.class_id, {}).get("ranged", false) and p.hp < p.max_hp * 0.5:
+		var close = _closest_foe(p, 3.2)
+		if close and _defensive_dash(p, Actor.flat_dir(close.global_position, p.global_position)):
+			return
 	# --- step out of enemy ground zones (delayed blasts, pools) like a player who sees the red circle
 	var zd = _zone_escape(p)
 	if zd != Vector3.ZERO:
@@ -346,6 +357,7 @@ func _bot_tick(p: Player, dt: float) -> void:
 	if b and b.alive and b.active:
 		if boss_engaged_t < 0.0:
 			boss_engaged_t = t_game
+			Skills.dmg_log = {}
 			ev("boss", "%s engaged (hp %d) by %s lvl %d" % [b.bid, b.max_hp, rd.class, Game.ch().level])
 			_shot_later("%s_boss_%s" % [rd.class, b.bid])
 		if b.darkness and not b.breakers.is_empty():
@@ -369,6 +381,10 @@ func _bot_tick(p: Player, dt: float) -> void:
 	if b and not b.alive and rd.boss_ttk < 0.0 and boss_engaged_t >= 0.0:
 		rd.boss_ttk = t_game - boss_engaged_t
 		ev("boss", "%s slain in %.1fs, took %d dmg" % [b.bid, rd.boss_ttk, int(boss_dmg_taken)])
+		var parts = []
+		for k in Skills.dmg_log: parts.append("%s %d" % [k, int(Skills.dmg_log[k])])
+		ev("boss", "damage to boss by skill: " + ", ".join(parts))
+		rd["boss_by_skill"] = Skills.dmg_log.duplicate()
 		report.bosses[b.bid] = report.bosses.get(b.bid, []) + [{"class": rd.class, "ttk": rd.boss_ttk, "dmg": boss_dmg_taken, "lvl": Game.ch().level}]
 		_shot_later("%s_boss_dead" % rd.class)
 	# loot nearby
@@ -401,6 +417,39 @@ func _bot_tick(p: Player, dt: float) -> void:
 		_nav_to(p, goal, dt)
 	else:
 		p.bot_move = Vector2.ZERO
+
+func _own_ward_zone(p: Player) -> Zone:
+	for z in get_tree().get_nodes_in_group("zones"):
+		if is_instance_valid(z) and z is Zone and z.ward > 0.0 and z.src == p and z._t < z.dur - 0.8: return z
+	return null
+
+var dashes := 0
+func _defensive_dash(p: Player, away: Vector3) -> bool:
+	var slots: Array = Game.ch().slots
+	for i in 5:
+		var sid: String = slots[i]
+		if sid == "" or not Data.skills.has(sid) or p.cd[i] > 0.0: continue
+		var def: Dictionary = Data.skills[sid]
+		if def.kind != "dash": continue
+		if p.spirit < def.get("cost", 0.0): return false
+		# prefer a direction with floor ahead (dashing into a wall wastes it)
+		var dir = away
+		if not _clear(p.global_position, p.global_position + dir * 4.0):
+			var side = away.cross(Vector3.UP).normalized()
+			dir = side if _clear(p.global_position, p.global_position + side * 4.0) else -side
+		p.bot_move = Vector2(dir.x, dir.z)
+		p.bot_cast[i] = true
+		dashes += 1
+		return true
+	return false
+
+func _closest_foe(p: Player, r: float) -> Enemy:
+	var best: Enemy = null; var bd = r
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not (e is Enemy) or not e.alive or e.team != "enemy" or e.disguised: continue
+		var d = p.global_position.distance_to(e.global_position) - e.radius
+		if d < bd: bd = d; best = e
+	return best
 
 func _shot_later(nm: String) -> void:
 	if not shots or shots_taken.has(nm): return
@@ -516,6 +565,7 @@ func _face_cam(p: Player, d: Vector3, rate: float) -> void:
 	p.yaw = lerp_angle(p.yaw, want, clampf(rate, 0.0, 1.0))
 	if p.cam_pivot: p.cam_pivot.rotation = Vector3(p.pitch, p.yaw, 0)
 
+var kiting := false
 func _fight(p: Player, e: Enemy, dt: float) -> void:
 	if shots:
 		if not shots_taken.has("fight") and e.dist_to(p) < 6.0 and e.hp < e.max_hp: _shot_later("%s_fight" % rd.class); shots_taken["fight"] = true
@@ -527,6 +577,31 @@ func _fight(p: Player, e: Enemy, dt: float) -> void:
 	_face_cam(p, to.rotated(Vector3.UP, sin(t_game * 1.7) * 0.25), 0.25)
 	var keep: float = prof.keep + e.radius
 	var mv = Vector3.ZERO
+	# QA r4: a person playing a caster against a melee boss/elite walks out of bite range between casts
+	# instead of casting into its face (casting slows you to 40%). Hysteresis: back off until 5.5 m away.
+	# QA r4: a person who drops a Binding Circle fights from inside it (30% less damage taken there)
+	var ward_z = _own_ward_zone(p)
+	if ward_z:
+		var tz = ward_z.global_position - p.global_position; tz.y = 0
+		var mvw = tz.normalized() if tz.length() > ward_z.radius * 0.6 else to.normalized().cross(Vector3.UP) * 0.3 * signf(sin(t_game * 0.5))
+		p.bot_move = Vector2(mvw.x, mvw.z)
+		kiting = false
+		_use_skills(p, e, d)
+		_progress(p, true)
+		return
+	var big_melee = (e.is_boss or "elite" in e.tags) and e.state != "windup"
+	if prof.ranged and big_melee and (d < 3.6 + e.radius or (kiting and d < 5.5 + e.radius)):
+		kiting = true
+		var away = -to.normalized()
+		var side = away.cross(Vector3.UP) * 0.45 * signf(sin(t_game * 0.4))
+		var dir = (away + side).normalized()
+		if not _clear(p.global_position, p.global_position + dir * 2.5):
+			dir = side.normalized() if side.length() > 0.01 else away.cross(Vector3.UP)
+			if not _clear(p.global_position, p.global_position + dir * 2.5): dir = -dir
+		p.bot_move = Vector2(dir.x, dir.z)
+		_progress(p, true)
+		return
+	kiting = false
 	if d > keep + 0.6:
 		var wp = _path_step(p, e.global_position, dt)
 		mv = wp
@@ -566,7 +641,22 @@ func _use_skills(p: Player, e: Enemy, d: float) -> void:
 		if i > 0 and def.get("cost", 0.0) > 0.0 and p.spirit < def.cost + 2.0: want = false
 		p.bot_cast[i] = want
 
+var hard_pos := Vector3.ZERO
+var hard_t := 0.0
 func _progress(p: Player, fighting: bool) -> void:
+	# QA r4: hard watchdog that fighting does not reset (a foe behind a wall kept the bot "fighting" in place
+	# for 9 minutes): no real movement for 25 s -> hop toward the current goal like the soft unstick does.
+	if p.global_position.distance_to(hard_pos) > 2.0:
+		hard_pos = p.global_position; hard_t = t_game
+	elif t_game - hard_t > 25.0 and _closest_foe(p, 8.0) == null:
+		var goal = wp_goal if wp_goal != Vector3.INF else _next_room(p)
+		if goal != Vector3.INF:
+			var path = dun.find_path(p.global_position, goal)
+			var tgt = path[mini(3, path.size() - 1)] if path.size() > 0 else dun.clamp_to_floor(goal)
+			p.global_position = Vector3(tgt.x, 0.1, tgt.z)
+			rd.teleports += 1
+			ev("stuck", "hard watchdog: no movement for 25s while fighting/looting, hopped toward the goal")
+		hard_pos = p.global_position; hard_t = t_game
 	if p.global_position.distance_to(last_prog_pos) > 1.5 or fighting:
 		last_prog_pos = p.global_position; last_prog_t = t_game
 		return

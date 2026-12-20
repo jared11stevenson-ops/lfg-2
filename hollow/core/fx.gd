@@ -8,6 +8,26 @@ static var _quad_mesh: BoxMesh
 static func root() -> Node:
 	return Game.world
 
+## QA r4 phone light budget for short-lived lights (spell flashes, pillars, projectile glows, zone glows,
+## death flashes, elite halos). Each is one more light in the per-object loop of every mesh it touches;
+## a busy fight had 10-15 of them. Over the cap an effect keeps its emissive mesh and glow, it just
+## doesn't light the room. Low 2, Medium 5, High 10 at once.
+const LIGHT_CAP := [2, 5, 10]
+static func light_ok() -> bool:
+	var tree = Engine.get_main_loop() as SceneTree
+	if tree == null: return false
+	return tree.get_node_count_in_group("fx_light") < LIGHT_CAP[clampi(Props.quality, 0, 2)]
+
+## A budgeted, unshadowed omni light under `parent` (null when over budget).
+static func fx_light(parent: Node, color: Color, energy: float, range_: float) -> OmniLight3D:
+	if parent == null or not light_ok(): return null
+	var l = OmniLight3D.new()
+	l.light_color = color; l.light_energy = energy; l.omni_range = range_
+	l.shadow_enabled = false
+	l.add_to_group("fx_light")
+	parent.add_child(l)
+	return l
+
 static var _num_stack := 0.0
 static var _num_t := 0
 
@@ -276,9 +296,7 @@ static func pillar(pos: Vector3, radius: float, color: Color, dur: float = 0.5, 
 	r.add_child(m)
 	m.global_position = Vector3(pos.x, pos.y + height / 2.0, pos.z)
 	m.scale = Vector3(radius, 1, radius)
-	var l = OmniLight3D.new()
-	l.light_color = color; l.light_energy = 4.0; l.omni_range = radius * 3.0
-	m.add_child(l)
+	fx_light(m, color, 4.0, radius * 3.0)
 	var tw = m.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(m, "scale", Vector3(radius * 0.2, 1, radius * 0.2), dur)
@@ -363,9 +381,8 @@ static func beam(from: Vector3, to: Vector3, color: Color, dur: float = 0.15, wi
 static func light_flash(pos: Vector3, color: Color, energy: float = 3.0, range_: float = 8.0, dur: float = 0.3) -> void:
 	var r = root()
 	if r == null: return
-	var l = OmniLight3D.new()
-	l.light_color = color; l.light_energy = energy; l.omni_range = range_
-	r.add_child(l)
+	var l = fx_light(r, color, energy, range_)
+	if l == null: return
 	l.global_position = pos
 	var tw = l.create_tween()
 	tw.tween_property(l, "light_energy", 0.0, dur)

@@ -185,12 +185,13 @@ func make_elite(mod_ids: Array) -> void:
 	name_str = " ".join(nm) + " " + name_str
 	rig.scale *= 1.18
 	xp_value *= 3.0
-	elite_light = OmniLight3D.new()
-	elite_light.light_color = Color(1.0, 0.75, 0.2)
-	elite_light.light_energy = 1.2
-	elite_light.omni_range = 5.0
-	elite_light.position.y = 1.5
-	add_child(elite_light)
+	if Props.quality > 0:   # QA r4: none on Low (the gold orb above the head still marks an elite); far ones fade out (Atmos light policy)
+		elite_light = OmniLight3D.new()
+		elite_light.light_color = Color(1.0, 0.75, 0.2)
+		elite_light.light_energy = 1.2
+		elite_light.omni_range = 5.0
+		elite_light.position.y = 1.5
+		add_child(elite_light)
 	Models.part(rig, "sphere", Vector3(0.14, 0.14, 0.14), Vector3(0, 2.3 * def.get("model", {}).get("scale", 1.0), 0), Color(1, 0.8, 0.2), {"emit": 4.0, "noshadow": true})
 	if hp_bar: hp_bar.position.y += 0.4
 

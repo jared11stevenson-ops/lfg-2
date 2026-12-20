@@ -192,7 +192,14 @@ static func deliver(p: Player, tmpl: Dictionary, target: Actor, knock: float = 0
 		hit.dmg["phys"] = hit.dmg.get("phys", 0.0) + target.max_hp * 0.02
 	var dealt = target.take_hit(hit)
 	p.on_dealt(target, hit, dealt, tmpl)
+	if dmg_log_on and target.is_boss:
+		var k: String = tmpl.skill if tmpl.skill != "" else "other"
+		dmg_log[k] = dmg_log.get(k, 0.0) + dealt
 	return dealt
+
+## QA tooling: per-skill damage dealt to bosses (tools/playtest.gd switches it on). Off in the game.
+static var dmg_log_on := false
+static var dmg_log := {}
 
 # ------------------------------------------------------------------ targeting helpers
 static func foes_in_cone(p: Player, origin: Vector3, dir: Vector3, rng_: float, arc_deg: float) -> Array:
@@ -357,6 +364,10 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 				if p.stats.flag("ricochet") and def.speed > 0: pr.homing = 0.0
 		"dash":
 			var dist: float = def.dist * (1.5 if p.stats.flag("ghost_step") and false else 1.0)
+			# QA r4: on touch the aim assist snaps aim_dir onto the nearest foe, so a dash used to escape
+			# went INTO the enemy. With the stick held, dash where the stick points (like the dodge roll).
+			if (Game.touch or p.bot) and p.move_wish.length() > 0.35:
+				dir = Vector3(p.move_wish.x, 0, p.move_wish.z).normalized()
 			p.start_dash(dir, dist, 0.22, def.get("invuln", 0.3))
 			Sfx.play("dodge")
 			if def.has("trail"):
@@ -445,6 +456,7 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 			var z2 = Zone.new()
 			z2.mode = "tick"; z2.radius = def.radius * area; z2.dur = def.dur * (1.0 + p.stats.i("dur") / 100.0); z2.tick = def.tick; z2.color = col; z2.team = "player"; z2.src = p; z2.light_energy = 1.5
 			z2.slow = def.get("slow", 0.0)
+			z2.ward = def.get("ward", 0.0) / 100.0
 			z2.bind_on_enter = def.status.has("bind") if def.has("status") else false
 			z2.deliver = func(t): deliver(p, tmpl, t, 0.0, def.tick)
 			Sfx.play(cast_sfx(tmpl, def))

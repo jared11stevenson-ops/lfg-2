@@ -27,6 +27,23 @@ var rise_t := -1.0
 var swarm: Array = []
 var phase_seed := randf() * TAU
 var _dt := 0.0
+## Round 4: authored rigs draw as one skinned mesh (Models._merge_rig); bones mirror the pivots.
+var skel: Skeleton3D
+var skel_nodes: Array = []
+
+func _ready() -> void:
+	process_priority = 100     # after the owner (enemy/player/npc) has ticked the pivots this frame
+	set_process(skel != null)
+
+func _process(_delta: float) -> void:
+	if is_visible_in_tree(): sync_skeleton()
+
+## Copy pivot transforms into the skeleton (bone pose == pivot local transform).
+func sync_skeleton() -> void:
+	if skel == null: return
+	for i in skel_nodes.size():
+		var n: Node3D = skel_nodes[i]
+		if is_instance_valid(n): skel.set_bone_pose(i, n.transform)
 
 func _init() -> void:
 	flash_mat = StandardMaterial3D.new()

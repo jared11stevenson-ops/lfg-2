@@ -34,9 +34,7 @@ func setup(from: Vector3, d: Vector3, col: Color, size: float = 0.14) -> void:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 	if trail_light:
-		var l = OmniLight3D.new()
-		l.light_color = col; l.light_energy = 1.5; l.omni_range = 5.0
-		add_child(l)
+		Fx.fx_light(self, col, 1.5, 5.0)   # budgeted (QA r4)
 	Game.world.add_child(self)
 	global_position = from
 	add_to_group("projectiles")

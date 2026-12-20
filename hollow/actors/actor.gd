@@ -89,8 +89,12 @@ func apply_status(id: String, dur: float, power: float = 0.0, src: Actor = null)
 		cur.t = maxf(cur.t, dur)
 		cur.dur = maxf(cur.dur, dur)
 		if d.has("stack"):
-			cur.stacks = mini(cur.stacks + 1, d.stack)
-			cur.power += power
+			# QA r4 bug fix: power is the SUM of the stacks' powers, and it used to keep growing past the
+			# stack cap; the tick then multiplied it by the stack count again (n^2, unbounded). Poison from
+			# Bloater pools killed melee classes in the first rooms and Pestilence melted bosses in 12 s.
+			if cur.stacks < d.stack:
+				cur.stacks += 1
+				cur.power += power
 		else:
 			cur.power = maxf(cur.power, power)
 		cur.src = src
@@ -112,7 +116,7 @@ func _reactions(id: String, src: Actor) -> void:
 	if id == "burn" and statuses.has("poison"):
 		var p: Dictionary = statuses.poison
 		statuses.erase("poison")
-		_raw_damage(p.power * p.stacks * 1.5, "fire", src, "TOXIC FLARE")
+		_raw_damage(p.power * 2.5, "fire", src, "TOXIC FLARE")   # QA r4: power already sums the stacks
 		Fx.burst(global_position + Vector3(0, 1, 0), Color(0.6, 1, 0.3), 12, 3, 0.5)
 	if id == "bleed" and statuses.has("shock"):
 		var bl: Dictionary = statuses.bleed
@@ -137,7 +141,7 @@ func tick_status(dt: float) -> void:
 			continue
 		var d: Dictionary = STATUS[id]
 		if do_tick and d.has("dot") and alive:
-			var dps: float = s.power * s.stacks if d.has("stack") else s.power
+			var dps: float = s.power   # stacking statuses: power already holds every stack (QA r4)
 			var mult = 1.0
 			if s.src and is_instance_valid(s.src) and s.src.stats:
 				mult = s.src.stats.tagged_more("dmg", ["dot"]) * (1.0 + s.src.stats.tagged_inc("dmg", ["dot", d.dot]) / 100.0)
