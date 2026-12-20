@@ -67,9 +67,9 @@ func _build_env() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.01, 0.01, 0.015)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.html(biome.ambient)
-	env.ambient_light_energy = biome.ambient_energy
-	base_fog = biome.fog_density
+	env.ambient_light_color = Color.html(biome.ambient).lightened(0.45)
+	env.ambient_light_energy = biome.ambient_energy * 2.4
+	base_fog = biome.fog_density * 0.7
 	env.fog_enabled = true
 	env.fog_light_color = Color.html(biome.fog)
 	env.fog_density = base_fog
@@ -677,9 +677,9 @@ func boss_fog(on: bool) -> void:
 	pass
 func boss_dark(on: bool) -> void:
 	player.lantern_dim = 0.5 if on else 1.0
-	env.ambient_light_energy = biome.ambient_energy * (0.2 if on else 1.0)
+	env.ambient_light_energy = biome.ambient_energy * 2.4 * (0.2 if on else 1.0)
 func boss_moon(on: bool) -> void:
 	env.ambient_light_color = Color(0.5, 0.3, 0.4) if on else Color.html(biome.ambient)
-	env.ambient_light_energy = biome.ambient_energy * (1.8 if on else 1.0)
+	env.ambient_light_energy = biome.ambient_energy * 2.4 * (1.8 if on else 1.0)
 func spawn_breaker(pos: Vector3, b: Boss) -> Interactable:
 	return Interactable.new().setup("breaker", pos, {})

@@ -20,7 +20,7 @@ func _ready() -> void:
 	if "--autotest" in args:
 		autoplay = true
 		Game.autotest = true
-		var t = load("res://tools/autotest.gd").new()
+		var t = load("res://tools/autotest2.gd").new()
 		t.main = self
 		add_child(t)
 		return
@@ -322,7 +322,7 @@ func _skills_refresh(v: VBoxContainer) -> void:
 # ------------------------------------------------------------------ tree
 func open_tree() -> void:
 	var v = _open_panel("The Tree — Points: %d" % Game.ch().points, Vector2(1200, 680))
-	var tv = TreeView.new(); tv.custom_minimum_size = Vector2(1170, 560); tv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var tv = TreeView.new(); tv.custom_minimum_size = Vector2(1170, 500); tv.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(tv)
 	var info = RichTextLabel.new(); info.bbcode_enabled = true; info.custom_minimum_size = Vector2(1170, 70); info.fit_content = false
 	v.add_child(info)

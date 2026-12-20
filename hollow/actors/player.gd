@@ -95,7 +95,7 @@ func _ready() -> void:
 	cam.current = true
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.55)
-	lantern.light_energy = 2.4
+	lantern.light_energy = 3.4
 	lantern.omni_range = light_radius
 	lantern.shadow_enabled = true
 	lantern.position = Vector3(0.0, 2.3, 0.0)
@@ -458,8 +458,10 @@ func _update_camera(dt: float) -> void:
 	# lantern flicker
 	if lantern:
 		var fl = 1.0 + sin(Time.get_ticks_msec() * 0.011) * 0.04 + sin(Time.get_ticks_msec() * 0.027) * 0.03
-		lantern.light_energy = 2.4 * fl * lantern_dim
-		lantern.omni_range = light_radius * lantern_dim
+		_unlit = maxf(_unlit - get_process_delta_time() * 0.25, 0.0)
+		var sn = 0.3 if _unlit > 0.0 else 1.0
+		lantern.light_energy = 3.4 * fl * lantern_dim * sn
+		lantern.omni_range = light_radius * lantern_dim * sn
 
 # ------------------------------------------------------------------ casting
 func _handle_casting(dt: float) -> void:

@@ -371,7 +371,7 @@ func _post_move(dt: float) -> void:
 	# aura of light eating
 	for a in abilities:
 		if a.kind == "snuff" and team == "enemy" and Game.player and dist_to(Game.player) < a.radius:
-			Game.player._unlit = 0.25
+			Game.player._unlit = 4.0
 	if def.get("move", "") == "static" and false: pass
 	# anti-stuck jiggle
 	stuck_t += dt
