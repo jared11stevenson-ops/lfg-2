@@ -24,6 +24,7 @@ static func mat(c: Color, rough: float = 0.85, emit: float = 0.0, alpha: float =
 	return m
 
 static func part(parent: Node3D, shape: String, size: Vector3, pos: Vector3, color: Color, opts: Dictionary = {}) -> MeshInstance3D:
+	if _suppress: return null
 	var mi = MeshInstance3D.new()
 	var tall = size.y >= maxf(size.x, size.z) * 1.15 and opts.get("metal", 0.0) < 0.1 and opts.get("emit", 0.0) <= 0.0 and not opts.get("sharp", false)
 	if shape == "box" and tall and _find_rig(parent) != null:
@@ -92,6 +93,9 @@ static func build(def: Dictionary) -> Rig:
 	rig.kind = rtype
 	var scale: float = def.get("scale", 1.0)
 	rig.scale_base = scale
+	var mid := resolve_id(def)
+	var sc: PackedScene = model_scene(mid) if mid != "" and use_authored else null
+	_suppress = sc != null
 	match rtype:
 		"humanoid": _humanoid(rig, def)
 		"quad": _quad(rig, def)
@@ -99,6 +103,9 @@ static func build(def: Dictionary) -> Rig:
 		"blob": _blob(rig, def)
 		"swarm": _swarm(rig, def)
 		"mimic": _mimic(rig, def)
+	_suppress = false
+	if sc != null:
+		attach_authored(rig, sc, def)
 	rig.scale = Vector3.ONE * scale
 	return rig
 
@@ -178,7 +185,7 @@ static func _humanoid(rig: Rig, def: Dictionary) -> void:
 	if def.get("stone", false):
 		for i in 3:
 			part(torso, "box", Vector3(0.03, 0.4, 0.31 * fat), Vector3(-0.2 + i * 0.2, 0.33, 0), Color(0.15, 0.15, 0.15), {})
-	var armL = pivot(torso, Vector3(-w * 0.5 - 0.08, 0.6, 0)); var armR = pivot(torso, Vector3(w * 0.5 + 0.08, 0.6, 0))
+	var armL = pivot(torso, Vector3(-w * 0.5 - 0.04, 0.58, 0)); var armR = pivot(torso, Vector3(w * 0.5 + 0.04, 0.58, 0))
 	rig.parts.armL = armL; rig.parts.armR = armR
 	for ar in [armL, armR]:
 		part(ar, "box", Vector3(0.14, 0.62, 0.14) * (Vector3(0.8, 1, 0.8) if thin else Vector3.ONE), Vector3(0, -0.3, 0), cloth.lightened(0.05), {"emit": emit, "alpha": alpha})
@@ -313,6 +320,9 @@ static func weapon(parent: Node3D, vis: String, metal: Color, wood: Color, glow:
 	parent.add_child(root)
 	root.rotation = Vector3(-PI / 2 + 0.3, 0, 0)  # blade forward-up
 	var steel = metal
+	var was := _suppress
+	var wsc: PackedScene = model_scene("wp_" + vis) if use_authored else null
+	_suppress = wsc != null
 	match vis:
 		"club":
 			part(root, "cyl", Vector3(0.1, 0.8, 0.1), Vector3(0, 0.25, 0), wood, {"top": 1.8})
@@ -371,6 +381,9 @@ static func weapon(parent: Node3D, vis: String, metal: Color, wood: Color, glow:
 			part(root, "box", Vector3(0.3, 0.3, 0.04), Vector3(0.12, 0.65, 0), steel, {"metal": 0.6})
 		_:
 			part(root, "box", Vector3(0.06, 0.8, 0.06), Vector3(0, 0.3, 0), wood, {})
+	_suppress = was
+	if wsc != null:
+		_attach_simple(root, wsc)
 	return root
 
 ## Off-hand items go on the left hand.
@@ -378,6 +391,8 @@ static func offhand(parent: Node3D, vis: String) -> Node3D:
 	var root = Node3D.new()
 	root.name = "oh"
 	parent.add_child(root)
+	var osc: PackedScene = model_scene("oh_" + vis) if use_authored else null
+	_suppress = osc != null
 	match vis:
 		"shield_round":
 			root.rotation = Vector3(0, PI / 2, 0)
@@ -407,13 +422,166 @@ static func offhand(parent: Node3D, vis: String) -> Node3D:
 			part(root, "cyl", Vector3(0.12, 0.01, 0.12), Vector3(0.2, 0.18, 0), Color(0.8, 0.75, 0.5), {})
 		_:
 			part(root, "box", Vector3(0.1, 0.1, 0.1), Vector3.ZERO, Color.GRAY, {})
+	_suppress = false
+	if osc != null:
+		_attach_simple(root, osc)
 	return root
+
+
+# ------------------------------------------------------------------ authored meshes (tools/blender/gen_creatures.py -> art/models/<id>.glb)
+## Each glb holds one mesh per rig pivot, modelled in that pivot's local space, so a mesh drops straight under its pivot
+## and the existing pivot animation drives it. Vertex colours carry the baked albedo/AO; alpha carries gloss.
+static var use_authored := true
+static var _suppress := false
+static var _scene_cache := {}
+static var _id_by_hash := {}
+static var _cmat_cache := {}
+const MODEL_DIR := "res://art/models/"
+const SH_CHAR := preload("res://shaders/character.gdshader")
+const SH_GHOST := preload("res://shaders/character_ghost.gdshader")
+const SH_GLOW := preload("res://shaders/character_glow.gdshader")
+const SH_OUTLINE := preload("res://shaders/character_outline.gdshader")
+
+static func model_scene(id: String) -> PackedScene:
+	if _scene_cache.has(id): return _scene_cache[id]
+	var p := MODEL_DIR + id + ".glb"
+	var s: PackedScene = null
+	if ResourceLoader.exists(p):
+		s = load(p) as PackedScene
+	_scene_cache[id] = s
+	return s
+
+## Which authored model a model-def belongs to. Call sites pass only the def, so creatures/bosses are matched by content.
+static func resolve_id(def: Dictionary) -> String:
+	if def.has("id"): return String(def.id)
+	if _id_by_hash.is_empty():
+		for k in Data.creatures:
+			if Data.creatures[k].has("model"): _id_by_hash[Data.creatures[k].model.hash()] = k
+		for k in Data.bosses:
+			if Data.bosses[k].has("model"): _id_by_hash[Data.bosses[k].model.hash()] = k
+	var h := def.hash()
+	if _id_by_hash.has(h): return _id_by_hash[h]
+	if def.get("skin", "") == "#c8a888":
+		for sid in Data.survivors:
+			if Data.survivors[sid].get("color", "") == def.get("cloth", ""): return "npc_" + sid
+	if def.get("stone", false) and def.get("skin", "") == "#8a8a86": return "shrine_statue"
+	return ""
+
+## Shared materials: "body"/"cloth" (wrap-lit, rim, ink outline), "metal" (glossier), "glow" (emissive eyes, lanterns).
+static func char_mat(kind: String, def: Dictionary = {}, tint: Color = Color.WHITE) -> Material:
+	var ghost: bool = def.get("ghost", false)
+	var key := "%s|%s|%s|%s" % [kind, ghost, tint.to_html(), def.get("stone", false)]
+	if _cmat_cache.has(key): return _cmat_cache[key]
+	var m := ShaderMaterial.new()
+	if kind == "glow":
+		m.shader = SH_GLOW
+		m.set_shader_parameter("energy", 3.2)
+		m.set_shader_parameter("tint", tint)
+	else:
+		m.shader = SH_GHOST if ghost else SH_CHAR
+		m.set_shader_parameter("tint", tint)
+		if kind == "metal":
+			m.set_shader_parameter("metal", 0.75); m.set_shader_parameter("rough_base", 0.55); m.set_shader_parameter("gloss_mul", 1.0)
+		if def.get("stone", false):
+			m.set_shader_parameter("wrap", 0.3); m.set_shader_parameter("rim_strength", 0.18)
+		if ghost:
+			m.set_shader_parameter("alpha_mul", 0.6); m.set_shader_parameter("ghost_glow", 0.55)
+			m.set_shader_parameter("rim_color", Color(0.7, 0.9, 1.0)); m.set_shader_parameter("rim_strength", 1.2)
+		else:
+			var ol := ShaderMaterial.new(); ol.shader = SH_OUTLINE
+			m.next_pass = ol
+	_cmat_cache[key] = m
+	return m
+
+static func _surface_kind(mesh: Mesh, i: int) -> String:
+	var sm := mesh.surface_get_material(i)
+	var nm := ""
+	if sm: nm = sm.resource_name
+	if nm == "": nm = mesh.surface_get_name(i)
+	for k in ["glow", "metal", "cloth", "ghost"]:
+		if nm.begins_with(k): return k
+	return "body"
+
+static func _dress_mesh(mi: MeshInstance3D, def: Dictionary, tint: Color = Color.WHITE) -> void:
+	var glow_only := true
+	for i in mi.mesh.get_surface_count():
+		var k := _surface_kind(mi.mesh, i)
+		if k != "glow": glow_only = false
+		mi.set_surface_override_material(i, char_mat(k, def, tint if k != "glow" else Color.WHITE))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if (glow_only or def.get("ghost", false)) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+static func _pivot_for(rig: Rig, nm: String) -> Node3D:
+	var t = rig.parts.get(nm)
+	if t is Node3D: return t
+	if nm.ends_with("_gear"):
+		t = rig.parts.get(nm.trim_suffix("_gear"))
+		if t is Node3D: return t
+	return null
+
+static func attach_authored(rig: Rig, sc: PackedScene, def: Dictionary) -> void:
+	var inst := sc.instantiate()
+	var found: Array = inst.find_children("*", "MeshInstance3D", true, false)
+	if rig.kind == "swarm":
+		var proto := {}
+		for mi in found: proto[String(mi.name)] = mi
+		for bat in rig.swarm:
+			for pair in [["bat", bat], ["bat_wl", bat.get_child(0)], ["bat_wr", bat.get_child(1)]]:
+				if proto.has(pair[0]):
+					var mi2: MeshInstance3D = proto[pair[0]].duplicate()
+					pair[1].add_child(mi2); mi2.transform = Transform3D.IDENTITY
+					_dress_mesh(mi2, def); rig.meshes.append(mi2)
+		inst.free()
+		return
+	for mi in found:
+		var nm := String(mi.name)
+		var target := _pivot_for(rig, nm)
+		if target == null and nm == "cape" and rig.parts.get("torso") is Node3D:
+			# cape gets its own pivot at the shoulders so the rig can swing it
+			target = pivot(rig.parts.torso, Vector3(0, 0.57, 0.18))
+			rig.parts.cape = target
+		if target == null: target = rig
+		mi.get_parent().remove_child(mi)
+		mi.owner = null
+		target.add_child(mi)
+		mi.transform = Transform3D.IDENTITY
+		_dress_mesh(mi, def)
+		rig.meshes.append(mi)
+		if nm.ends_with("_gear"): rig.set_meta(nm, mi)
+	rig.set_meta("authored", true)
+	inst.free()
+
+## Weapons / off-hands / armour overlays: every mesh of the glb goes under one node.
+static func _attach_simple(parent: Node3D, sc: PackedScene, tint: Color = Color.WHITE, tinted := false) -> Array:
+	var inst := sc.instantiate()
+	var out := []
+	var rig := _find_rig(parent)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		mi.get_parent().remove_child(mi); mi.owner = null
+		parent.add_child(mi); mi.transform = Transform3D.IDENTITY
+		_dress_mesh(mi, {}, tint if tinted else Color.WHITE)
+		if rig: rig.meshes.append(mi)
+		out.append(mi)
+	inst.free()
+	return out
+
+## Armour overlay glb (eq_<slot>_<fam>): meshes named after rig pivots, tinted by the item colour.
+static func _attach_eq(rig: Rig, sc: PackedScene, tint: Color, holder: Callable) -> void:
+	var inst := sc.instantiate()
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var target := _pivot_for(rig, String(mi.name))
+		if target == null: continue
+		var node: Node3D = holder.call(target)
+		mi.get_parent().remove_child(mi); mi.owner = null
+		node.add_child(mi); mi.transform = Transform3D.IDENTITY
+		_dress_mesh(mi, {}, tint)
+		rig.meshes.append(mi)
+	inst.free()
 
 # ------------------------------------------------------------------ the player: a humanoid whose equipment is visible
 static func player_rig(class_id: String, equip: Dictionary) -> Rig:
 	var cl: Dictionary = Data.classes[class_id]
 	var o: Dictionary = cl.outfit
-	var def = {"rig": "humanoid", "scale": 1.0, "skin": "#c8a080", "cloth": o.chest, "hair": cl.hair, "hair_long": o.get("hair_long", false), "eyes": "#201010"}
+	var def = {"rig": "humanoid", "scale": 1.0, "skin": "#c8a080", "cloth": o.chest, "hair": cl.hair, "hair_long": o.get("hair_long", false), "eyes": "#201010", "id": "class_" + class_id}
 	var rig = build(def)
 	rig.scale = Vector3.ONE
 	dress(rig, class_id, equip)
@@ -435,6 +603,7 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 	var eq = func(parent: Node3D) -> Node3D:
 		var n = Node3D.new(); parent.add_child(n)
 		var lst: Array = rig.get_meta("eq"); lst.append(n); return n
+	var authored: bool = rig.get_meta("authored", false)
 	var glow = func(it) -> float:
 		if it == null: return 0.0
 		return {"normal": 0.0, "magic": 0.0, "rare": 0.15, "unique": 0.5, "set": 0.4}[it.rarity]
@@ -445,6 +614,10 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 		var col = Color.html(ch.get("color", "#666666")) if ch.has("color") else Color(0.5, 0.5, 0.5)
 		col = col.lerp(Items.rarity_color(ch.rarity), 0.18 if ch.rarity != "normal" else 0.0)
 		var fam: String = ch.get("fam", "cloth")
+		var csc: PackedScene = model_scene("eq_chest_" + fam) if authored else null
+		if csc != null:
+			_attach_eq(rig, csc, col, eq)
+			fam = "_authored"
 		match fam:
 			"cloth":
 				part(node, "box", Vector3(0.54, 0.7, 0.34), Vector3(0, 0.3, 0), col, {})
@@ -464,14 +637,20 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 				part(node, "box", Vector3(0.08, 0.5, 0.02), Vector3(0, 0.35, -0.2), col.lightened(0.25), {"metal": 0.8})
 		if glow.call(ch) > 0.0:
 			part(node, "box", Vector3(0.05, 0.4, 0.02), Vector3(0, 0.35, -0.2), Items.rarity_color(ch.rarity), {"emit": 2.5 * glow.call(ch) * 4.0, "noshadow": true})
-		if ch.rarity == "unique" and fam == "cloth":
+		if ch.rarity == "unique" and fam in ["cloth", "_authored"] and ch.get("fam", "cloth") == "cloth":
 			part(node, "box", Vector3(0.5, 0.9, 0.04), Vector3(0, 0.1, 0.22), col.darkened(0.2), {"rot": Vector3(0.1, 0, 0)})
 	# head
 	var hd = equip.get("head")
 	if hd != null:
 		var node2: Node3D = eq.call(head)
 		var hc = Color.html(hd.get("color", "#666666")).lerp(Items.rarity_color(hd.rarity), 0.15 if hd.rarity != "normal" else 0.0)
-		match hd.get("fam", "cloth"):
+		var hfam: String = hd.get("fam", "cloth")
+		var hsc: PackedScene = model_scene("eq_head_" + hfam) if authored else null
+		if hsc != null:
+			_attach_eq(rig, hsc, hc, eq)
+			hfam = "_authored"
+		if rig.has_meta("head_gear"): rig.get_meta("head_gear").visible = false
+		match hfam:
 			"cloth":
 				part(node2, "cone", Vector3(0.42, 0.5, 0.42), Vector3(0, 0.3, 0.05), hc, {})
 				part(node2, "box", Vector3(0.36, 0.3, 0.2), Vector3(0, 0.0, 0.12), hc.darkened(0.2), {})
@@ -488,6 +667,8 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 				part(node2, "box", Vector3(0.05, 0.3, 0.3), Vector3(0, 0.42, 0.0), hc.lightened(0.2), {"metal": 0.8})
 		if hd.rarity != "normal" and hd.rarity != "magic":
 			part(node2, "sphere", Vector3(0.05, 0.05, 0.05), Vector3(0, 0.34, -0.12), Items.rarity_color(hd.rarity), {"emit": 4.0, "noshadow": true})
+	elif authored:
+		if rig.has_meta("head_gear"): rig.get_meta("head_gear").visible = true
 	else:
 		var oh: String = o.get("head", "none")
 		var node3: Node3D = eq.call(head)
@@ -503,7 +684,10 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 	var hn = equip.get("hands")
 	if hn != null:
 		var hcol = Color.html(hn.get("color", "#555555"))
-		for ar in [armL, armR]:
+		var gsc: PackedScene = model_scene("eq_hands_" + String(hn.fam)) if authored else null
+		if gsc != null:
+			_attach_eq(rig, gsc, hcol, eq)
+		for ar in ([] if gsc != null else [armL, armR]):
 			var n4: Node3D = eq.call(ar)
 			part(n4, "box", Vector3(0.18, 0.2, 0.18), Vector3(0, -0.62, 0), hcol, {"metal": 0.5 if hn.fam in ["mail", "plate"] else 0.0})
 			if hn.fam in ["mail", "plate"]:
@@ -511,7 +695,10 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 	# feet
 	var ft = equip.get("feet")
 	var fcol = Color.html(ft.get("color", "#444444")) if ft != null else Color.html(o.legs)
-	for lg in [legL, legR]:
+	var fsc: PackedScene = model_scene("eq_feet_" + String(ft.fam)) if (authored and ft != null) else null
+	if fsc != null:
+		_attach_eq(rig, fsc, fcol, eq)
+	for lg in ([] if authored else [legL, legR]):
 		var n5: Node3D = eq.call(lg)
 		part(n5, "box", Vector3(0.2, 0.3, 0.24), Vector3(0, -0.8, -0.02), fcol.darkened(0.1), {"metal": 0.5 if (ft != null and ft.fam in ["mail", "plate"]) else 0.0})
 		if ft == null:

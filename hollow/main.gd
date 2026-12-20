@@ -16,6 +16,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	ui = CanvasLayer.new(); ui.layer = 5
 	add_child(ui)
+	UiTheme.install()
 	if TouchControls.wanted():
 		Game.touch = true
 		var tc = TouchControls.new(); tc.main = self; add_child(tc)
@@ -34,6 +35,7 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ flow
 func _clear_world() -> void:
+	Engine.time_scale = 1.0
 	Sfx.stop_drone()
 	if world: world.queue_free(); world = null
 	if hud: hud.queue_free(); hud = null
@@ -43,19 +45,102 @@ func _clear_world() -> void:
 
 func show_title() -> void:
 	_clear_world(); _close_panel()
+	if title_root: title_root.queue_free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	title_root = _full_panel()
-	var v = VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_CENTER); v.position = Vector2(-220, -200); v.custom_minimum_size = Vector2(440, 0)
+	_ensure_backdrop().set_mode("title")
+	title_root = _screen_root()
+	var m = UiTheme.safe_margins(get_viewport(), 60.0)
+	# left-side shade so the logo and menu read over the scene
+	var shade = TextureRect.new(); shade.set_anchors_preset(Control.PRESET_LEFT_WIDE); shade.offset_right = 1300
+	var gt = GradientTexture2D.new(); var gr = Gradient.new()
+	gr.set_color(0, Color(0, 0, 0, 0.82)); gr.set_color(1, Color(0, 0, 0, 0)); gt.gradient = gr; gt.width = 256; gt.height = 4
+	shade.texture = gt; shade.stretch_mode = TextureRect.STRETCH_SCALE; shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_root.add_child(shade)
+	var logo = Control.new(); logo.position = Vector2(m.l + 110, 150); logo.size = Vector2(1100, 360); logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo.draw.connect(_draw_logo.bind(logo))
+	title_root.add_child(logo)
+	var v = VBoxContainer.new(); v.position = Vector2(m.l + 130, 560); v.custom_minimum_size = Vector2(620, 0)
+	v.add_theme_constant_override("separation", 18)
 	title_root.add_child(v)
-	v.add_child(_lbl("ASHWICK", 72, Color(0.9, 0.75, 0.45), true))
-	v.add_child(_lbl("Roads That Return", 26, Color(0.7, 0.65, 0.6), true))
-	v.add_child(_lbl("", 20, Color.WHITE))
-	v.add_child(_lbl("\"Every road leads out. Every road leads back.\"", 15, Color(0.6, 0.6, 0.65), true))
-	v.add_child(_lbl("", 20, Color.WHITE))
 	if Game.has_save():
-		v.add_child(_btn("Continue", _continue))
-	v.add_child(_btn("New Game", func(): Game.new_profile(); show_class_select(false)))
-	v.add_child(_btn("Quit", func(): get_tree().quit()))
+		v.add_child(_menu_btn("Continue", _continue, true))
+	v.add_child(_menu_btn("New Game", func(): Game.new_profile(); show_class_select(false), not Game.has_save()))
+	v.add_child(_menu_btn("Quit", func(): get_tree().quit()))
+	var foot = UiTheme.label("A cursed town. Every road returns.", UiTheme.FS_SMALL, Color(UiTheme.BONE_DIM, 0.7))
+	foot.position = Vector2(m.l + 134, get_viewport().get_visible_rect().size.y - m.b - 60)
+	title_root.add_child(foot)
+	_fade_in(title_root)
+
+func _draw_logo(c: Control) -> void:
+	var f = UiTheme.serif()
+	var word = "ASHWICK"
+	var size = 168
+	var x = 0.0
+	var spacing = 16.0
+	var y = 190.0
+	var t = Time.get_ticks_msec() * 0.001
+	for ch in word:
+		var w = f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		for gl in [[34, 0.10], [20, 0.18]]:
+			c.draw_string_outline(f, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, gl[0], Color(0.55, 0.06, 0.03, gl[1]))
+		c.draw_string_outline(f, Vector2(x, y + 6), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 10, Color(0, 0, 0, 0.9))
+		c.draw_string(f, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.93, 0.74, 0.4))
+		# bright upper sheen
+		c.draw_string(f, Vector2(x, y - 3), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1, 0.92, 0.7, 0.18))
+		x += w + spacing
+	var lw = x - spacing
+	var ly = y + 46
+	c.draw_line(Vector2(0, ly), Vector2(lw * 0.5 - 40, ly), Color(UiTheme.GOLD, 0.65), 2.0, true)
+	c.draw_line(Vector2(lw * 0.5 + 40, ly), Vector2(lw, ly), Color(UiTheme.GOLD, 0.65), 2.0, true)
+	var dc = Vector2(lw * 0.5, ly)
+	c.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -12), dc + Vector2(12, 0), dc + Vector2(0, 12), dc + Vector2(-12, 0)]), UiTheme.GOLD)
+	var sub = "R O A D S   T H A T   R E T U R N"
+	Widgets.text(c, Vector2(0, ly + 64), sub, 38, UiTheme.BONE, HORIZONTAL_ALIGNMENT_CENTER, lw, null, 6)
+	Widgets.text(c, Vector2(0, ly + 118), "\"Every road leads out. Every road leads back.\"", 28, Color(UiTheme.BONE_DIM, 0.75 + 0.1 * sin(t)), HORIZONTAL_ALIGNMENT_CENTER, lw, null, 4)
+	c.queue_redraw()
+
+func _menu_btn(t: String, cb: Callable, primary: bool = false) -> Button:
+	var b = Button.new(); b.text = t
+	b.custom_minimum_size = Vector2(620, 104)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_override("font", UiTheme.serif())
+	b.add_theme_font_size_override("font_size", 46)
+	var n = UiTheme.pill_box(Color(0.05, 0.04, 0.04, 0.55 if not primary else 0.78), Color(UiTheme.GOLD_DIM, 0.5 if not primary else 0.95), 18, 48, 14)
+	n.border_width_left = 6; n.border_color = Color(UiTheme.GOLD, 0.95) if primary else Color(UiTheme.GOLD_DIM, 0.6)
+	var h = n.duplicate(); h.bg_color = Color(0.22, 0.13, 0.06, 0.85); h.border_color = UiTheme.GOLD; h.border_width_left = 12
+	var pr = h.duplicate(); pr.bg_color = Color(0.4, 0.22, 0.08, 0.95)
+	for st in ["normal", "focus"]: b.add_theme_stylebox_override(st, n)
+	b.add_theme_stylebox_override("hover", h); b.add_theme_stylebox_override("pressed", pr); b.add_theme_stylebox_override("hover_pressed", pr)
+	b.add_theme_color_override("font_color", Color(1, 0.88, 0.6) if primary else UiTheme.BONE)
+	b.pressed.connect(func(): Sfx.play("click"); cb.call())
+	return b
+
+func _fade_from_black() -> void:
+	var fb = ColorRect.new(); fb.color = Color(0, 0, 0, 1); fb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(fb)
+	var tw = fb.create_tween()
+	tw.tween_interval(0.08); tw.tween_property(fb, "color:a", 0.0, 0.7); tw.tween_callback(fb.queue_free)
+
+func _screen_root() -> Control:
+	var c = Control.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(c); return c
+
+func _fade_in(c: CanvasItem) -> void:
+	c.modulate.a = 0.0
+	c.create_tween().tween_property(c, "modulate:a", 1.0, 0.45)
+
+var backdrop: Node3D = null
+var _sel_class := ""
+
+func _ensure_backdrop() -> Node3D:
+	if backdrop == null or not is_instance_valid(backdrop):
+		backdrop = TitleBackdrop.new(); add_child(backdrop)
+	return backdrop
+
+func _free_backdrop() -> void:
+	if backdrop and is_instance_valid(backdrop): backdrop.queue_free()
+	backdrop = null
 
 func _full_panel() -> Control:
 	var c = ColorRect.new(); c.color = Color(0.02, 0.02, 0.03, 0.97); c.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -64,116 +149,258 @@ func _full_panel() -> Control:
 func show_class_select(keep_profile: bool) -> void:
 	if not keep_profile and Game.profile.is_empty(): Game.new_profile()
 	if title_root: title_root.queue_free()
-	title_root = _full_panel()
-	var root = VBoxContainer.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.offset_left = 20; root.offset_top = 14; root.offset_right = -20
-	title_root.add_child(root)
-	root.add_child(_lbl("Choose your calling — classes only decide where you begin on the tree", 24, Color(0.9, 0.8, 0.6)))
-	var hc = CheckBox.new(); hc.text = "Hardcore (death erases the character; the refuge endures)"
-	root.add_child(hc)
-	var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 8)
-	root.add_child(row)
+	_clear_world()
+	var bd = _ensure_backdrop()
+	bd.set_mode("class")
+	if _sel_class == "" or not Data.classes.has(_sel_class): _sel_class = Data.class_order[0]
+	bd.show_class(_sel_class)
+	title_root = _screen_root()
+	var vs = get_viewport().get_visible_rect().size
+	var m = UiTheme.safe_margins(get_viewport(), 60.0)
+	var shade = TextureRect.new(); shade.set_anchors_preset(Control.PRESET_LEFT_WIDE); shade.offset_right = 1500
+	var gt = GradientTexture2D.new(); var gr = Gradient.new()
+	gr.set_color(0, Color(0, 0, 0, 0.8)); gr.set_color(1, Color(0, 0, 0, 0)); gt.gradient = gr; gt.width = 256; gt.height = 4
+	shade.texture = gt; shade.stretch_mode = TextureRect.STRETCH_SCALE; shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_root.add_child(shade)
+	var back = Button.new(); back.text = "‹  Back"; back.position = Vector2(m.l, m.t); back.custom_minimum_size = Vector2(200, 84)
+	back.pressed.connect(func(): Sfx.play("click"); show_title())
+	title_root.add_child(back)
+	var head = UiTheme.title_label("Choose Your Calling", 56, UiTheme.GOLD)
+	head.position = Vector2(m.l + 240, m.t + 4)
+	title_root.add_child(head)
+	var sub = UiTheme.label("Classes only decide where you begin on the Tree.", UiTheme.FS_SMALL, UiTheme.BONE_DIM)
+	sub.position = Vector2(m.l + 244, m.t + 76)
+	title_root.add_child(sub)
+	# detail card (right)
+	var card = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiTheme.panel_box(Color(0.045, 0.035, 0.04, 0.86), Color(UiTheme.GOLD_DIM, 0.7), 24, 2, 40, 20))
+	card.position = Vector2(m.l, m.t + 130); card.size = Vector2(1000, vs.y - m.t - m.b - 130 - 210)
+	card.custom_minimum_size = card.size
+	title_root.add_child(card)
+	var det = VBoxContainer.new(); det.add_theme_constant_override("separation", 12); card.add_child(det)
+	# class tabs (bottom)
+	var tabs = HBoxContainer.new(); tabs.add_theme_constant_override("separation", 14)
+	tabs.position = Vector2(m.l, vs.y - m.b - 176)
+	title_root.add_child(tabs)
+	var hc = CheckBox.new(); hc.text = "Hardcore"
+	hc.tooltip_text = "Death erases the character; the refuge endures."
+	var begin = Button.new(); begin.text = "BEGIN"
+	begin.add_theme_font_override("font", UiTheme.serif()); begin.add_theme_font_size_override("font_size", 50)
+	var bsb = UiTheme.pill_box(Color(0.42, 0.22, 0.07, 0.95), Color(1, 0.8, 0.45), 24, 40, 18)
+	begin.add_theme_stylebox_override("normal", bsb)
+	var bsh = bsb.duplicate(); bsh.bg_color = Color(0.55, 0.3, 0.1); begin.add_theme_stylebox_override("hover", bsh); begin.add_theme_stylebox_override("pressed", bsh)
+	begin.add_theme_color_override("font_color", Color(1, 0.93, 0.75))
+	begin.custom_minimum_size = Vector2(420, 120)
+	var brow = HBoxContainer.new(); brow.add_theme_constant_override("separation", 30)
+	brow.add_child(hc); brow.add_child(begin)
+	brow.position = Vector2(vs.x - m.r - 720, vs.y - m.b - 160)
+	title_root.add_child(brow)
+	begin.pressed.connect(func():
+		Sfx.play("click")
+		var c = Data.classes[_sel_class]
+		Game.new_character(_sel_class, "%s of Ashwick" % c.title, hc.button_pressed)
+		Game.save_game()
+		go_refuge(true))
+	var refresh = func(): pass
+	var tab_btns = []
 	for cid in Data.class_order:
 		var c = Data.classes[cid]
-		var pc = PanelContainer.new(); pc.custom_minimum_size = Vector2(160, 520)
-		var v = VBoxContainer.new(); pc.add_child(v)
-		v.add_child(_lbl(c.name, 19, Color.html(c.color)))
-		v.add_child(_lbl(c.title, 14, Color(0.7, 0.7, 0.7)))
-		var d = _lbl(c.desc, 13, Color(0.85, 0.85, 0.85)); d.autowrap_mode = TextServer.AUTOWRAP_WORD; d.custom_minimum_size = Vector2(150, 0); v.add_child(d)
-		var vs = _lbl(c.verse, 12, Color(0.6, 0.6, 0.5)); vs.autowrap_mode = TextServer.AUTOWRAP_WORD; vs.custom_minimum_size = Vector2(150, 0); v.add_child(vs)
-		var sk = _lbl("Skills: " + ", ".join(c.skills.map(func(s): return Data.skills[s].name)), 12, Color(0.6, 0.8, 0.9)); sk.autowrap_mode = TextServer.AUTOWRAP_WORD; sk.custom_minimum_size = Vector2(150, 0); v.add_child(sk)
-		v.add_child(_btn("Begin", func():
-			Game.new_character(cid, "%s of Ashwick" % c.title, hc.button_pressed)
-			Game.save_game()
-			go_refuge(true)))
-		row.add_child(pc)
+		var tb = Button.new(); tb.custom_minimum_size = Vector2(160, 168); tb.toggle_mode = true
+		tb.tooltip_text = c.name
+		tb.add_theme_stylebox_override("normal", UiTheme.card_box(Color.html(c.color), false))
+		tb.add_theme_stylebox_override("hover", UiTheme.card_box(Color.html(c.color), true))
+		tb.add_theme_stylebox_override("pressed", UiTheme.card_box(Color.html(c.color), true))
+		tb.add_theme_stylebox_override("hover_pressed", UiTheme.card_box(Color.html(c.color), true))
+		tb.draw.connect(func():
+			var col = Color.html(c.color)
+			var cc = Vector2(80, 66)
+			Widgets.disc(tb, cc, 44, Color(0.05, 0.04, 0.04, 0.9), col if tb.button_pressed else col.darkened(0.35), 4.0)
+			Widgets.text_c(tb, cc, str(c.title).substr(0, 1), 46, col.lightened(0.3) if tb.button_pressed else col, UiTheme.serif(), 4)
+			Widgets.text_c(tb, Vector2(80, 140), str(c.title), 24, UiTheme.BONE if tb.button_pressed else UiTheme.BONE_DIM, null, 3))
+		tabs.add_child(tb); tab_btns.append([cid, tb])
+	var fill_details = func():
+		for ch in det.get_children(): ch.queue_free()
+		var c = Data.classes[_sel_class]
+		var col = Color.html(c.color)
+		det.add_child(UiTheme.title_label(c.name, 64, col.lightened(0.15)))
+		det.add_child(UiTheme.label(c.title, UiTheme.FS_H2, UiTheme.BONE_DIM))
+		var d = UiTheme.label(c.desc, UiTheme.FS_BODY, UiTheme.BONE); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(900, 0); det.add_child(d)
+		var vl = UiTheme.label(c.verse, UiTheme.FS_SMALL, Color(UiTheme.GOLD, 0.8)); vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; vl.custom_minimum_size = Vector2(900, 0); det.add_child(vl)
+		det.add_child(_sep())
+		var st: Dictionary = c.get("stats", {})
+		for k in ["might", "grace", "faith"]:
+			det.add_child(_stat_bar(k.capitalize(), float(st.get(k, 10)), 30.0, {"might": UiTheme.BLOOD.lightened(0.2), "grace": UiTheme.TEAL, "faith": UiTheme.GOLD}[k]))
+		det.add_child(UiTheme.label("Starting skills", UiTheme.FS_SMALL, UiTheme.BONE_DIM))
+		var sr = HBoxContainer.new(); sr.add_theme_constant_override("separation", 26); det.add_child(sr)
+		for sid in c.skills:
+			var sk = Data.skills[sid]
+			var chip = HBoxContainer.new(); chip.add_theme_constant_override("separation", 10)
+			chip.add_child(_icon_ctl(Icons.for_skill(sk), Color.html(sk.get("color", "#e0b060")), 64))
+			var nl = UiTheme.label(sk.name, UiTheme.FS_SMALL, UiTheme.BONE); nl.custom_minimum_size = Vector2(200, 0); nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			chip.add_child(nl)
+			sr.add_child(chip)
+		for pr in tab_btns: pr[1].set_pressed_no_signal(pr[0] == _sel_class); pr[1].queue_redraw()
+	for pr in tab_btns:
+		pr[1].pressed.connect(func():
+			Sfx.play("click"); _sel_class = pr[0]; bd.show_class(_sel_class); fill_details.call())
+	fill_details.call()
+	_fade_in(title_root)
+
+func _sep() -> Control:
+	var c = Control.new(); c.custom_minimum_size = Vector2(0, 14)
+	c.draw.connect(func(): c.draw_line(Vector2(0, 7), Vector2(c.size.x, 7), Color(UiTheme.GOLD_DIM, 0.5), 2.0))
+	return c
+
+func _stat_bar(name: String, v: float, mx: float, col: Color) -> Control:
+	var c = Control.new(); c.custom_minimum_size = Vector2(880, 40)
+	c.draw.connect(func():
+		Widgets.text(c, Vector2(0, 30), name, UiTheme.FS_SMALL, UiTheme.BONE_DIM, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 0)
+		var r = Rect2(170, 12, 600, 18)
+		c.draw_rect(r, Color(0, 0, 0, 0.6))
+		c.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v / mx, 0, 1), r.size.y)), col)
+		c.draw_rect(r, Color(UiTheme.GOLD_DIM, 0.6), false, 1.5)
+		Widgets.text(c, Vector2(790, 30), str(int(v)), UiTheme.FS_SMALL, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 0))
+	return c
+
+func _icon_ctl(icon: String, col: Color, sz: float) -> Control:
+	var c = Control.new(); c.custom_minimum_size = Vector2(sz, sz)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		Widgets.disc(c, Vector2(sz, sz) * 0.5, sz * 0.44, Color(0.06, 0.05, 0.05, 0.95), Color(col, 0.8), 3.0)
+		Icons.draw(c, icon, Vector2(sz, sz) * 0.5, sz * 0.24, col.lightened(0.25)))
+	return c
 
 func go_refuge(first: bool = false) -> void:
-	_clear_world(); _close_panel()
+	_clear_world(); _close_panel(); _free_backdrop()
 	if title_root: title_root.queue_free(); title_root = null
 	var r = Refuge.new()
 	add_child(r)
 	world = r
 	r.build()
 	hud = Hud.new(); ui.add_child(hud)
+	_fade_from_black()
 	Game.save_game()
 	if first and not Game.profile.intro_seen:
 		Game.profile.intro_seen = true
-		show_text("Ashwick", "You do not remember arriving.\n\nThe road out of town ends where it began. The woods are never the same woods twice, and whatever lives in them is not content to stay there.\n\nEleven candles burn in the lodge window. Walk to the milepost, pick a road, and come back alive. Bring back whoever you can.\n\n[Controls] WASD move · Space dodge · LMB/RMB/Q/E/R skills · 1/2 flasks · F interact · I bag · K skills · P passive tree · J codex")
+		show_text("Ashwick", "You do not remember arriving.\n\nThe road out of town ends where it began. The woods are never the same woods twice, and whatever lives in them is not content to stay there.\n\nEleven candles burn in the lodge window. Walk to the milepost, pick a road, and come back alive. Bring back whoever you can.\n\n" + ("[color=#c9a45a]Left thumb[/color] moves · [color=#c9a45a]right thumb[/color] drags the camera · tap skills, DODGE and USE · the top-right icons open your bag, skills, tree and codex." if Game.touch else "[color=#c9a45a]Controls[/color]  WASD move · Space dodge · LMB/RMB/Q/E/R skills · 1/2 flasks · F interact · I bag · K skills · P passive tree · J codex"))
 
 func go_run(road: Dictionary) -> void:
-	_close_panel(); _clear_world()
+	_close_panel(); _clear_world(); _free_backdrop()
+	if title_root: title_root.queue_free(); title_root = null
 	var d = Dungeon.new()
 	add_child(d)
 	world = d
 	d.done_cb = _on_run_done
 	d.build(road)
 	hud = Hud.new(); ui.add_child(hud)
+	_fade_from_black()
 
 func _on_run_done(summary: Dictionary) -> void:
 	_clear_world()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var p = _full_panel(); title_root = p
-	var v = VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_CENTER); v.position = Vector2(-300, -200); v.custom_minimum_size = Vector2(600, 0)
+	var ok: bool = summary.ok
+	var hc: bool = summary.get("hardcore", false)
+	var p = _screen_root(); title_root = p
+	# backdrop: deep vignette tinted gold (returned) or blood (died)
+	var bg = ColorRect.new(); bg.set_anchors_preset(Control.PRESET_FULL_RECT); p.add_child(bg)
+	var sh = Shader.new()
+	sh.code = "shader_type canvas_item; uniform vec4 tint : source_color; void fragment(){ vec2 q=(SCREEN_UV-0.5)*vec2(1.6,1.1); float d=length(q); vec3 c=mix(tint.rgb*0.55, vec3(0.012,0.01,0.015), smoothstep(0.0,0.75,d)); COLOR=vec4(c,1.0);}"
+	var sm = ShaderMaterial.new(); sm.shader = sh
+	sm.set_shader_parameter("tint", Color(0.45, 0.33, 0.12) if ok else Color(0.45, 0.03, 0.04))
+	bg.material = sm
+	var vs = get_viewport().get_visible_rect().size
+	var v = VBoxContainer.new(); v.custom_minimum_size = Vector2(1500, 0); v.position = Vector2((vs.x - 1500) * 0.5, vs.y * 0.18)
+	v.add_theme_constant_override("separation", 22)
 	p.add_child(v)
-	if summary.ok:
-		v.add_child(_lbl("YOU RETURNED", 48, Color(0.8, 0.9, 0.6), true))
-		v.add_child(_lbl("Kills %d   Silver +%d   Items %d" % [summary.kills, summary.silver, summary.items], 20, Color.WHITE, true))
+	var head = "YOU RETURNED" if ok else ("STRUCK FROM THE COUNT" if hc else "YOU DIED")
+	var hl = UiTheme.title_label(head, 120, Color(0.95, 0.82, 0.5) if ok else Color(0.85, 0.12, 0.1))
+	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(hl)
+	v.add_child(_sep())
+	if ok:
+		var row = HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 40); v.add_child(row)
+		for st in [["skull", "Kills", str(summary.kills)], ["coin", "Silver", "+%d" % summary.silver], ["bag", "Items", str(summary.items)]]:
+			var card = PanelContainer.new(); card.custom_minimum_size = Vector2(320, 170)
+			card.add_theme_stylebox_override("panel", UiTheme.card_box(UiTheme.GOLD_DIM, false))
+			var cv = VBoxContainer.new(); cv.alignment = BoxContainer.ALIGNMENT_CENTER; card.add_child(cv)
+			var ic = _icon_ctl(st[0], UiTheme.GOLD, 70); ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; cv.add_child(ic)
+			var vl = UiTheme.title_label(st[2], 48, UiTheme.BONE); vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cv.add_child(vl)
+			var nl = UiTheme.label(st[1], UiTheme.FS_SMALL, UiTheme.BONE_DIM); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cv.add_child(nl)
+			row.add_child(card)
 		var ms = ", ".join(summary.mats.keys().map(func(k): return "%d %s" % [summary.mats[k], Data.items.materials[k].name]))
-		v.add_child(_lbl("Materials: " + (ms if ms != "" else "none"), 16, Color(0.8, 0.8, 0.8), true))
+		var ml = UiTheme.label("Materials: " + (ms if ms != "" else "none"), UiTheme.FS_BODY, UiTheme.BONE_DIM); ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; ml.custom_minimum_size = Vector2(1500, 0); v.add_child(ml)
 		if Game.profile.ended and Game.profile.cycle > 0 and Game.profile.bosses.get("tally_keeper", 0) > 0:
-			v.add_child(_lbl("\nThe Keeper is silenced. The road leads home. A candle that was not lit before burns in the lodge window.\nThe roads return again — harder now (Cycle %d)." % Game.profile.cycle, 16, Color(1, 0.85, 0.5), true))
+			var el = UiTheme.label("The Keeper is silenced. The road leads home. A candle that was not lit before burns in the lodge window.\nThe roads return again — harder now (Cycle %d)." % Game.profile.cycle, UiTheme.FS_BODY, Color(1, 0.85, 0.5))
+			el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; el.custom_minimum_size = Vector2(1500, 0); v.add_child(el)
 	else:
-		if summary.get("hardcore", false):
-			v.add_child(_lbl("YOU ARE STRUCK FROM THE COUNT", 40, Color(0.9, 0.2, 0.2), true))
-			v.add_child(_lbl("Your character is lost. The refuge remembers.", 18, Color.WHITE, true))
-		else:
-			v.add_child(_lbl("YOU DIED", 56, Color(0.9, 0.2, 0.2), true))
-			v.add_child(_lbl("Something carried you back to the lodge. You lost %d unsecured items and %d silver." % [summary.lost_items, summary.lost_silver], 18, Color.WHITE, true))
-	v.add_child(_lbl("", 20, Color.WHITE))
-	v.add_child(_btn("Return to the Refuge" if not summary.get("hardcore", false) else "Choose a new calling", func():
+		var txt = "Your character is lost. The refuge remembers." if hc else "Something carried you back to the lodge.\nYou lost %d unsecured items and %d silver." % [summary.lost_items, summary.lost_silver]
+		var dl = UiTheme.label(txt, UiTheme.FS_H2, UiTheme.BONE); dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; dl.custom_minimum_size = Vector2(1500, 0); v.add_child(dl)
+	var sp = Control.new(); sp.custom_minimum_size = Vector2(0, 30); v.add_child(sp)
+	var bt = _menu_btn("Return to the Refuge" if not hc else "Choose a new calling", func():
 		title_root.queue_free(); title_root = null
 		if Game.profile.char.is_empty(): show_class_select(true)
-		else: go_refuge()))
+		else: go_refuge(), true)
+	bt.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; bt.custom_minimum_size = Vector2(700, 110)
+	v.add_child(bt)
+	_fade_in(p)
+	hl.pivot_offset = Vector2(750, 70); hl.scale = Vector2(1.15, 1.15)
+	hl.create_tween().tween_property(hl, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 
 # ------------------------------------------------------------------ small UI helpers
+## Panel code below was written in 1280x720 units; _lbl/_v scale it to the 2340x1080 phone canvas.
 func _lbl(t: String, size: int, c: Color, center: bool = false) -> Label:
-	var l = Label.new(); l.text = t; l.add_theme_font_size_override("font_size", size); l.modulate = c
+	var l = Label.new(); l.text = t; l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	l.add_theme_color_override("font_color", c)
+	if size >= 20:
+		l.add_theme_font_override("font", UiTheme.serif())
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9)); l.add_theme_constant_override("outline_size", 10)
 	if center: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if t.length() > 50:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size = Vector2(1000, 0)
 	return l
+
+func _v(x: float, y: float) -> Vector2:
+	return Vector2(x * UiTheme.SIZE_K, y * 1.4)
 
 func _btn(t: String, cb: Callable) -> Button:
 	var b = Button.new(); b.text = t; b.pressed.connect(func(): Sfx.play("click"); cb.call())
 	return b
+
+var panel_title: Label
 
 func _open_panel(title: String, sz: Vector2) -> VBoxContainer:
 	_close_panel()
 	Game.paused_ui = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var vs = get_viewport().get_visible_rect().size
+	var m = UiTheme.safe_margins(get_viewport(), 50.0)
+	var want = Vector2(minf(sz.x * UiTheme.SIZE_K, vs.x - m.l - m.r), minf(sz.y * 1.4, vs.y - m.t - m.b))
+	var dim = ColorRect.new(); dim.color = Color(0, 0, 0, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var pc = PanelContainer.new()
-	pc.set_anchors_preset(Control.PRESET_CENTER)
-	pc.custom_minimum_size = sz
-	pc.position = -sz / 2.0
-	var sb = StyleBoxFlat.new(); sb.bg_color = Color(0.06, 0.05, 0.07, 0.96); sb.border_color = Color(0.5, 0.4, 0.25); sb.set_border_width_all(2); sb.set_content_margin_all(10)
-	pc.add_theme_stylebox_override("panel", sb)
-	if Game.touch: pc.theme = _touch_theme()
+	pc.custom_minimum_size = want
+	pc.add_theme_stylebox_override("panel", UiTheme.panel_box(Color(0.05, 0.04, 0.05, 0.96), Color(UiTheme.GOLD_DIM, 0.9), 26, 2, 30, 30))
+	dim.add_child(pc)
+	pc.position = (vs - want) * 0.5
+	pc.resized.connect(func(): pc.position = ((vs - pc.size) * 0.5).max(Vector2(m.l, m.t)))
 	var v = VBoxContainer.new(); pc.add_child(v)
+	v.add_theme_constant_override("separation", 14)
 	var top = HBoxContainer.new(); v.add_child(top)
-	var tl = _lbl(title, 24, Color(0.95, 0.8, 0.5)); tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(tl)
-	top.add_child(_btn("Close (Esc)", _close_panel))
-	ui.add_child(pc)
-	panel = pc
+	var tl = UiTheme.title_label(title, 50, UiTheme.GOLD); tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(tl)
+	panel_title = tl
+	var close = Button.new(); close.custom_minimum_size = Vector2(88, 88); close.tooltip_text = "Close (Esc)"
+	close.draw.connect(func(): Icons.draw(close, "close", close.size * 0.5, 22, UiTheme.BONE))
+	close.pressed.connect(func(): Sfx.play("click"); _close_panel())
+	top.add_child(close)
+	v.add_child(_sep())
+	ui.add_child(dim)
+	panel = dim
+	dim.modulate.a = 0.0
+	dim.create_tween().tween_property(dim, "modulate:a", 1.0, 0.12)
 	return v
-
-func _touch_theme() -> Theme:
-	var t = Theme.new()
-	t.default_font_size = 20
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		var b = StyleBoxFlat.new(); b.bg_color = Color(0.16, 0.13, 0.1) if st != "pressed" else Color(0.35, 0.25, 0.12)
-		b.set_corner_radius_all(6); b.content_margin_top = 12; b.content_margin_bottom = 12; b.content_margin_left = 12; b.content_margin_right = 12
-		t.set_stylebox(st, "Button", b)
-	t.set_constant("h_separation", "HFlowContainer", 10); t.set_constant("v_separation", "HFlowContainer", 10)
-	return t
 
 func _close_panel() -> void:
 	if panel and is_instance_valid(panel): panel.queue_free()
@@ -186,13 +413,16 @@ func _close_panel() -> void:
 	cur_sel = null
 
 func show_text(t: String, body: String) -> void:
-	var v = _open_panel(t, Vector2(620, 380))
-	var r = RichTextLabel.new(); r.bbcode_enabled = true; r.text = body; r.fit_content = false; r.custom_minimum_size = Vector2(580, 280); r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var v = _open_panel(t, Vector2(760, 560))
+	var r = RichTextLabel.new(); r.bbcode_enabled = true; r.text = body; r.fit_content = false; r.custom_minimum_size = Vector2(1240, 500); r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	r.add_theme_font_size_override("normal_font_size", 32)
 	v.add_child(r)
+	var ok = _btn("Continue", _close_panel); ok.size_flags_horizontal = Control.SIZE_SHRINK_END; ok.custom_minimum_size = Vector2(320, 90)
+	v.add_child(ok)
 
 func confirm(t: String, body: String, yes: Callable) -> void:
 	var v = _open_panel(t, Vector2(520, 240))
-	var l = _lbl(body, 17, Color.WHITE); l.autowrap_mode = TextServer.AUTOWRAP_WORD; l.custom_minimum_size = Vector2(480, 100); v.add_child(l)
+	var l = _lbl(body, 17, Color.WHITE); l.autowrap_mode = TextServer.AUTOWRAP_WORD; l.custom_minimum_size = _v(480, 100); v.add_child(l)
 	var h = HBoxContainer.new(); v.add_child(h)
 	h.add_child(_btn("Accept", func(): _close_panel(); yes.call()))
 	h.add_child(_btn("Refuse", _close_panel))
@@ -212,23 +442,61 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 
 func _pause_menu() -> void:
-	var v = _open_panel("Paused", Vector2(360, 260))
-	v.add_child(_btn("Resume", _close_panel))
-	v.add_child(_btn("Save", func(): Game.save_game(); Game.msg("Saved.")))
+	var v = _open_panel("Paused", Vector2(480, 300))
+	v.add_child(_menu_btn("Resume", _close_panel, true))
+	v.add_child(_menu_btn("Save", func(): Game.save_game(); Game.msg("Saved.")))
 	if Game.world is Dungeon:
-		v.add_child(_btn("Abandon the road (lose run loot)", func(): _close_panel(); Game.player.hp = 0; Game.player._die(null)))
-	v.add_child(_btn("Save and quit to title", func(): Game.save_game(); show_title()))
+		var ab = _menu_btn("Abandon the road", func(): _close_panel(); Game.player.hp = 0; Game.player._die(null))
+		ab.add_theme_color_override("font_color", Color(1, 0.55, 0.5)); ab.tooltip_text = "You lose unsecured run loot."
+		v.add_child(ab)
+	v.add_child(_menu_btn("Save and quit to title", func(): Game.save_game(); show_title()))
 
 # ------------------------------------------------------------------ inventory
 func open_inventory() -> void:
-	var v = _open_panel("Inventory & Equipment", Vector2(1180, 660))
+	var v = _open_panel("Inventory & Equipment", Vector2(1260, 720))
 	var row = HBoxContainer.new(); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(row)
+	row.add_theme_constant_override("separation", 30)
 	inv_refs = {}
-	var left = VBoxContainer.new(); left.custom_minimum_size = Vector2(300, 0); row.add_child(left)
-	var mid = VBoxContainer.new(); mid.custom_minimum_size = Vector2(450, 0); row.add_child(mid)
-	var right = VBoxContainer.new(); right.custom_minimum_size = Vector2(390, 0); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(right)
+	var left = VBoxContainer.new(); left.custom_minimum_size = Vector2(610, 0); row.add_child(left)
+	var mid = VBoxContainer.new(); mid.custom_minimum_size = Vector2(800, 0); row.add_child(mid)
+	var right = VBoxContainer.new(); right.custom_minimum_size = Vector2(640, 0); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(right)
 	inv_refs.left = left; inv_refs.mid = mid; inv_refs.right = right
 	_inv_refresh()
+
+func _tip(it: Dictionary) -> String:
+	if it.get("kind", "gear") != "gear": return Items.describe_other(it)
+	var safe = it
+	if not it.has("value"): safe = it.duplicate(); safe["value"] = 0
+	return Items.tooltip(safe)
+
+func _item_color(it) -> Color:
+	if it == null: return UiTheme.ASH
+	if it.get("kind", "gear") == "gear": return Items.rarity_color(it.rarity)
+	return Color(0.5, 0.7, 1) if it.kind == "verse" else Color(1, 0.85, 0.3)
+
+## Square item tile: rarity frame, slot icon, name; `label` replaces the name (e.g. an empty slot).
+func _item_tile(it, sz: Vector2, selected: bool, label: String = "", secured: bool = false) -> Button:
+	var b = Button.new(); b.custom_minimum_size = sz
+	var col = _item_color(it)
+	var sb = UiTheme.card_box(col if it else UiTheme.ASH, selected)
+	sb.set_content_margin_all(6)
+	if it == null: sb.bg_color = Color(0.05, 0.045, 0.045, 0.7); sb.border_color = Color(UiTheme.ASH, 0.35)
+	else: sb.bg_color = Color(0.07, 0.06, 0.06, 0.95).lerp(col, 0.07)
+	b.add_theme_stylebox_override("normal", sb)
+	var sh = sb.duplicate(); sh.border_color = col.lightened(0.2) if it else UiTheme.GOLD_DIM
+	b.add_theme_stylebox_override("hover", sh); b.add_theme_stylebox_override("pressed", sh); b.add_theme_stylebox_override("focus", sb)
+	b.draw.connect(func():
+		var s = b.size
+		var icon_c = Vector2(s.x * 0.5, s.y * 0.32)
+		if it:
+			b.draw_circle(icon_c, s.y * 0.22, Color(col, 0.1), true, -1.0, true)
+			Icons.draw(b, Icons.for_item(it), icon_c, s.y * 0.17, col.lerp(UiTheme.BONE, 0.25))
+			b.draw_multiline_string(ThemeDB.fallback_font, Vector2(8, s.y * 0.68), it.name, HORIZONTAL_ALIGNMENT_CENTER, s.x - 16, 21, 2, col.lerp(UiTheme.BONE, 0.2))
+			if secured: Widgets.text_c(b, Vector2(s.x - 22, 22), "★", 24, UiTheme.GOLD, null, 3)
+			if it.get("run", false): b.draw_circle(Vector2(18, 18), 6, UiTheme.EMBER, true, -1.0, true)
+		if label != "":
+			Widgets.text(b, Vector2(0, s.y - 14 if it else s.y * 0.58), label, 20, UiTheme.BONE_DIM if it == null else Color(UiTheme.BONE_DIM, 0.0), HORIZONTAL_ALIGNMENT_CENTER, s.x, null, 0))
+	return b
 
 func _inv_refresh() -> void:
 	if not panel or not inv_refs.has("left"): return
@@ -236,44 +504,63 @@ func _inv_refresh() -> void:
 	for k in ["left", "mid", "right"]:
 		for ch in inv_refs[k].get_children(): ch.queue_free()
 	var left: VBoxContainer = inv_refs.left
-	left.add_child(_lbl("Equipped", 16, Color(0.8, 0.8, 0.6)))
+	left.add_child(UiTheme.title_label("Equipped", 36, UiTheme.BONE))
+	var eg = GridContainer.new(); eg.columns = 3; left.add_child(eg)
 	for s in Data.SLOTS:
 		var it = c.equip.get(s)
-		var b = Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(290, 30)
-		b.text = "%s: %s" % [Data.SLOT_NAMES[s], it.name if it else "—"]
-		if it: b.add_theme_color_override("font_color", Items.rarity_color(it.rarity))
+		var b = _item_tile(it, Vector2(194, 150), cur_sel != null and it == cur_sel, Data.SLOT_NAMES[s])
+		b.tooltip_text = Data.SLOT_NAMES[s] + (": " + it.name if it else "")
 		b.pressed.connect(func(): cur_sel = it; sel_loc = "equip:" + s; _inv_refresh())
-		left.add_child(b)
+		eg.add_child(b)
 	var p: Player = Game.player
-	var st = "[b]Stats[/b]\nLife %d   Spirit %d   Armor %d\nRes  Fire %d  Lightning %d  Holy %d  Void %d\nMove %.1f   Crit %.0f%%/%d%%\nWeapon DPS %.1f   Level %d   Points %d" % [p.max_hp, p.max_spirit, p.armor, p.res.fire, p.res.light, p.res.holy, p.res.void, p.move_speed, 5 + p.stats.a("crit.chance"), 150 + p.stats.a("crit.mult"), Items.dps(c.equip.get("weapon", {})) if c.equip.has("weapon") else 0.0, c.level, c.points]
-	var sl = RichTextLabel.new(); sl.bbcode_enabled = true; sl.text = st; sl.fit_content = true; sl.custom_minimum_size = Vector2(290, 120); left.add_child(sl)
+	var st = "[color=#e8b054]Life[/color] %d   [color=#7aa8ff]Spirit[/color] %d   [color=#bbb]Armor[/color] %d\n[color=#999]Resist[/color]  [color=#ff8a4a]Fire %d[/color]  [color=#9ad0ff]Light %d[/color]  [color=#f2e08a]Holy %d[/color]  [color=#c08aff]Void %d[/color]\n[color=#999]Move[/color] %.1f   [color=#999]Crit[/color] %.0f%% / %d%%   [color=#999]DPS[/color] %.1f" % [p.max_hp, p.max_spirit, p.armor, p.res.fire, p.res.light, p.res.holy, p.res.void, p.move_speed, 5 + p.stats.a("crit.chance"), 150 + p.stats.a("crit.mult"), Items.dps(c.equip.get("weapon", {})) if c.equip.has("weapon") else 0.0]
+	var stc = PanelContainer.new(); stc.add_theme_stylebox_override("panel", UiTheme.card_box(UiTheme.GOLD_DIM, false))
+	var sl = RichTextLabel.new(); sl.bbcode_enabled = true; sl.text = st; sl.fit_content = true; sl.custom_minimum_size = Vector2(560, 0)
+	sl.add_theme_font_size_override("normal_font_size", 25)
+	stc.add_child(sl); left.add_child(stc)
 	var fl = []
 	for fx in p.stats.flags: fl.append(str(fx).replace("_", " "))
 	if not fl.is_empty():
-		var fx_l = _lbl("Active effects: " + ", ".join(fl), 12, Color(1, 0.7, 0.4)); fx_l.autowrap_mode = TextServer.AUTOWRAP_WORD; fx_l.custom_minimum_size = Vector2(290, 0); left.add_child(fx_l)
+		var fx_l = UiTheme.label("Active: " + ", ".join(fl), 22, Color(1, 0.7, 0.4)); fx_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; fx_l.custom_minimum_size = Vector2(580, 0); left.add_child(fx_l)
 	var mid: VBoxContainer = inv_refs.mid
-	mid.add_child(_lbl("Bag (%d/%d)   ★ = secured (survives death)" % [c.bag.size(), Game.BAG_SIZE], 16, Color(0.8, 0.8, 0.6)))
-	var gr = GridContainer.new(); gr.columns = 6; mid.add_child(gr)
-	for it in c.bag:
-		var b2 = Button.new(); b2.custom_minimum_size = Vector2(70, 56); b2.clip_text = true
-		var nm: String = it.name
-		b2.text = ("★" if it.uid in c.secured else "") + nm.substr(0, 12)
-		b2.tooltip_text = nm
-		b2.add_theme_color_override("font_color", Items.rarity_color(it.rarity) if it.get("kind", "gear") == "gear" else (Color(0.5, 0.7, 1) if it.kind == "verse" else Color(1, 0.85, 0.3)))
-		if it.get("run", false): b2.add_theme_font_size_override("font_size", 11)
-		b2.pressed.connect(func(): cur_sel = it; sel_loc = "bag"; _inv_refresh())
-		gr.add_child(b2)
+	var mh = HBoxContainer.new(); mid.add_child(mh)
+	mh.add_child(UiTheme.title_label("Bag", 36, UiTheme.BONE))
+	var cnt = UiTheme.label("%d / %d" % [c.bag.size(), Game.BAG_SIZE], UiTheme.FS_BODY, UiTheme.BONE_DIM); cnt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mh.add_child(cnt)
+	mh.add_child(UiTheme.label("★ secured: survives death", 22, Color(UiTheme.GOLD, 0.8)))
+	var sc = _scroll(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.custom_minimum_size = Vector2(800, 560)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mid.add_child(sc)
+	var gr = GridContainer.new(); gr.columns = 5; sc.add_child(gr)
+	var shown = maxi(c.bag.size() + (5 - c.bag.size() % 5) % 5, 15)
+	for i in mini(shown, Game.BAG_SIZE):
+		if i < c.bag.size():
+			var it = c.bag[i]
+			var b2 = _item_tile(it, Vector2(148, 168), it == cur_sel, "", it.uid in c.secured)
+			b2.tooltip_text = it.name
+			b2.pressed.connect(func(): cur_sel = it; sel_loc = "bag"; _inv_refresh())
+			gr.add_child(b2)
+		else:
+			var e = _item_tile(null, Vector2(148, 168), false, "")
+			e.disabled = true
+			gr.add_child(e)
 	var right: VBoxContainer = inv_refs.right
-	var tt = RichTextLabel.new(); tt.bbcode_enabled = true; tt.fit_content = false; tt.custom_minimum_size = Vector2(380, 330); tt.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(tt)
+	var card = PanelContainer.new(); card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var csb = UiTheme.card_box(_item_color(cur_sel) if cur_sel else UiTheme.GOLD_DIM, false)
+	if cur_sel: csb.border_color = Color(_item_color(cur_sel), 0.8); csb.set_border_width_all(3)
+	card.add_theme_stylebox_override("panel", csb)
+	right.add_child(card)
+	var cv = VBoxContainer.new(); card.add_child(cv)
+	var tt = RichTextLabel.new(); tt.bbcode_enabled = true; tt.fit_content = false; tt.size_flags_vertical = Control.SIZE_EXPAND_FILL; tt.custom_minimum_size = Vector2(580, 420)
+	tt.add_theme_font_size_override("normal_font_size", 27); tt.add_theme_font_size_override("bold_font_size", 32)
+	cv.add_child(tt)
 	if cur_sel == null:
-		tt.text = "[color=#888]Select an item.[/color]"
+		tt.text = "[color=#888]Tap an item to inspect it.[/color]"
 		return
 	var it = cur_sel
-	tt.text = Items.tooltip(it) if it.get("kind", "gear") == "gear" else Items.describe_other(it)
+	tt.text = _tip(it)
 	if it.get("kind", "gear") == "gear" and sel_loc == "bag":
 		var cmp = c.equip.get(it.slot if it.slot != "ring" else "ring1")
-		if cmp: tt.text += "\n\n[color=#666]— equipped —[/color]\n" + Items.tooltip(cmp)
+		if cmp: tt.text += "\n\n[color=#776]— currently equipped —[/color]\n" + _tip(cmp)
 	var h = HFlowContainer.new(); right.add_child(h)
 	if sel_loc == "bag":
 		if it.get("kind", "gear") == "gear":
@@ -296,24 +583,42 @@ func _inv_refresh() -> void:
 					arr = arr.filter(func(x): return x != null)
 					if arr.size() >= p.socket_count(): Game.msg("No free socket (%d). Unsocket in the Skills panel." % p.socket_count(), Color.ORANGE); return
 					arr.append(it); c.sup[sid] = arr; Game.remove_item(it); cur_sel = null; _inv_refresh()))
-		h.add_child(_btn("Destroy", func(): Game.remove_item(it); cur_sel = null; _inv_refresh()))
+		var dbtn = _btn("Destroy", func(): Game.remove_item(it); cur_sel = null; _inv_refresh())
+		dbtn.add_theme_color_override("font_color", Color(1, 0.55, 0.5))
+		h.add_child(dbtn)
 	elif sel_loc.begins_with("equip:"):
 		h.add_child(_btn("Unequip", func(): Game.unequip(sel_loc.substr(6)); cur_sel = null; _inv_refresh()))
 
 # ------------------------------------------------------------------ skills
 func open_skills() -> void:
-	var v = _open_panel("Skills & Verses", Vector2(900, 620))
+	var v = _open_panel("Skills & Verses", Vector2(1100, 760))
 	_skills_refresh(v)
 
 func _skills_refresh(v: VBoxContainer) -> void:
 	var c = Game.ch(); var p: Player = Game.player
-	while v.get_child_count() > 1: v.get_child(1).queue_free()
-	v.add_child(_lbl("Equipped skills (sockets: %d). Pick a known skill for each slot; verses modify the skill they're socketed in." % p.socket_count(), 14, Color(0.8, 0.8, 0.8)))
-	var keys = ["LMB", "RMB", "Q", "E", "R"]
+	while v.get_child_count() > 2:
+		var oc = v.get_child(2); v.remove_child(oc); oc.queue_free()
+	v.add_child(UiTheme.label("Pick a known skill for each slot. Verses socketed into a skill modify it (sockets per skill: %d)." % p.socket_count(), 26, UiTheme.BONE_DIM))
+	var sc = _scroll(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.custom_minimum_size = Vector2(1500, 660)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var list = VBoxContainer.new(); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(list)
+	var keys = ["LMB", "RMB", "Q", "E", "R"] if not Game.touch else ["ATTACK", "II", "III", "IV", "V"]
 	for i in 5:
-		var row = HBoxContainer.new(); v.add_child(row)
-		row.add_child(_lbl(keys[i] + ":", 16, Color(0.9, 0.8, 0.5)))
-		var ob = OptionButton.new(); ob.custom_minimum_size = Vector2(240, 0)
+		var sid = c.slots[i]
+		var sk: Dictionary = Data.skills.get(sid, {}) if sid != "" else {}
+		var col = Color.html(sk.get("color", "#8a7a60")) if not sk.is_empty() else UiTheme.ASH
+		var card = PanelContainer.new(); card.add_theme_stylebox_override("panel", UiTheme.card_box(col.darkened(0.2), false))
+		list.add_child(card)
+		var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 22); card.add_child(row)
+		var ic = Control.new(); ic.custom_minimum_size = Vector2(116, 116)
+		var slot_i = i
+		ic.draw.connect(func(): Widgets.skill_button(ic, Vector2(58, 58), 52, slot_i, false, ""))
+		row.add_child(ic)
+		var mid = VBoxContainer.new(); mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(mid)
+		var top = HBoxContainer.new(); mid.add_child(top)
+		var kl = UiTheme.label(keys[i], 26, UiTheme.GOLD); kl.custom_minimum_size = Vector2(120, 0); top.add_child(kl)
+		var ob = OptionButton.new(); ob.custom_minimum_size = Vector2(440, 76)
 		ob.add_item("— empty —", 0)
 		var sel_idx = 0
 		for j in c.known.size():
@@ -321,76 +626,143 @@ func _skills_refresh(v: VBoxContainer) -> void:
 			if c.known[j] == c.slots[i]: sel_idx = j + 1
 		ob.select(sel_idx)
 		ob.item_selected.connect(func(idx): c.slots[i] = "" if idx == 0 else c.known[idx - 1]; _skills_refresh(v))
-		row.add_child(ob)
-		var sid = c.slots[i]
-		if sid != "":
+		top.add_child(ob)
+		if not sk.is_empty():
+			var meta = UiTheme.label("   %s%s" % ["%d spirit" % int(sk.get("cost", 0)) if sk.get("cost", 0) > 0 else "free", ("  ·  %ss cooldown" % str(sk.get("cd"))) if sk.get("cd", 0) > 0 else ""], 24, Color(0.62, 0.78, 1.0))
+			top.add_child(meta)
+			var d = UiTheme.label("%s   [%s]" % [sk.desc, ", ".join(sk.tags)], 25, UiTheme.BONE_DIM); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(1100, 0); mid.add_child(d)
+			var srow = HFlowContainer.new(); mid.add_child(srow)
 			var sup = Skills.supports_of(p, sid)
-			var d = _lbl("%s  [%s]" % [Data.skills[sid].desc, ", ".join(Data.skills[sid].tags)], 12, Color(0.7, 0.7, 0.7)); d.autowrap_mode = TextServer.AUTOWRAP_WORD; d.custom_minimum_size = Vector2(500, 0); row.add_child(d)
-			var srow = HBoxContainer.new(); v.add_child(srow)
-			srow.add_child(_lbl("      sockets:", 12, Color(0.6, 0.6, 0.6)))
-			for vi in c.sup.get(sid, []).size():
-				var vv = c.sup[sid][vi]
-				srow.add_child(_btn("✕ " + vv.name, func():
+			var socks: Array = c.sup.get(sid, [])
+			srow.add_child(UiTheme.label("Verses %d/%d:" % [socks.size(), p.socket_count()], 24, UiTheme.BONE_DIM))
+			for vi in socks.size():
+				var vv = socks[vi]
+				var vb = _btn("✕  " + vv.name, func():
 					if c.bag.size() >= Game.BAG_SIZE: Game.msg("Bag full.", Color.ORANGE); return
-					c.sup[sid].remove_at(vi); c.bag.append(vv); _skills_refresh(v)))
-			if sup.names.size() < c.sup.get(sid, []).size(): srow.add_child(_lbl("(some verses don't fit this skill)", 11, Color(1, 0.6, 0.4)))
-	v.add_child(_lbl("\nKnown skills: " + ", ".join(c.known.map(func(s): return Data.skills[s].name)), 13, Color(0.7, 0.8, 0.9)))
+					c.sup[sid].remove_at(vi); c.bag.append(vv); _skills_refresh(v))
+				vb.add_theme_color_override("font_color", Color(0.6, 0.78, 1.0))
+				srow.add_child(vb)
+			if socks.is_empty(): srow.add_child(UiTheme.label("none — socket verses from the Bag", 24, Color(UiTheme.ASH, 1.0)))
+			if sup.names.size() < socks.size(): srow.add_child(UiTheme.label("(some verses don't fit this skill)", 22, Color(1, 0.6, 0.4)))
+	var known = UiTheme.label("Known skills: " + ", ".join(c.known.map(func(s): return Data.skills[s].name)), 24, Color(0.7, 0.8, 0.9))
+	known.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; known.custom_minimum_size = Vector2(1500, 0)
+	v.add_child(known)
 
 # ------------------------------------------------------------------ tree
 func open_tree() -> void:
-	var v = _open_panel("The Tree — Points: %d" % Game.ch().points, Vector2(1200, 680))
-	var tv = TreeView.new(); tv.custom_minimum_size = Vector2(1170, 500); tv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var v = _open_panel("The Tree — Points: %d" % Game.ch().points, Vector2(1400, 800))
+	var tv = TreeView.new(); tv.custom_minimum_size = Vector2(1900, 560); tv.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(tv)
-	var info = RichTextLabel.new(); info.bbcode_enabled = true; info.custom_minimum_size = Vector2(1170, 70); info.fit_content = false
-	v.add_child(info)
+	var bottom = HBoxContainer.new(); v.add_child(bottom)
+	var info = RichTextLabel.new(); info.bbcode_enabled = true; info.custom_minimum_size = Vector2(1500, 120); info.fit_content = false
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(info)
 	tv.info = info
 	tv._update_info()
-	tv.changed.connect(func(): (panel.get_child(0).get_child(0).get_child(0) as Label).text = "The Tree — Points: %d" % Game.ch().points; tv._update_info())
-	var h = HBoxContainer.new(); v.add_child(h)
-	h.add_child(_btn("Unbind all (silver %d)" % (Game.respec_cost() * (Game.ch().alloc.size() - 1) / 3), func(): _respec(); tv.queue_redraw()))
+	tv.changed.connect(func(): panel_title.text = "The Tree — Points: %d" % Game.ch().points; tv._update_info())
+	bottom.add_child(_btn("Unbind all (%d silver)" % (Game.respec_cost() * (Game.ch().alloc.size() - 1) / 3), func(): _respec(); tv.queue_redraw()))
 
 # ------------------------------------------------------------------ codex
 func open_codex() -> void:
-	var v = _open_panel("Codex — %d of %d fragments" % [Game.profile.codex.size(), Data.codex.size()], Vector2(900, 600))
-	var sc = ScrollContainer.new(); sc.custom_minimum_size = Vector2(860, 520); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(sc)
-	var vb = VBoxContainer.new(); sc.add_child(vb)
+	var v = _open_panel("Codex — %d of %d fragments" % [Game.profile.codex.size(), Data.codex.size()], Vector2(1100, 760))
+	var sc = _scroll(); sc.custom_minimum_size = Vector2(1800, 700); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(sc)
+	var vb = VBoxContainer.new(); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(vb)
 	for id in Data.codex_order:
 		if id in Game.profile.codex:
 			var e = Data.codex[id]
-			var r = RichTextLabel.new(); r.bbcode_enabled = true; r.fit_content = true; r.custom_minimum_size = Vector2(840, 0)
-			r.text = "[b][color=#e8c88a]%s[/color][/b]  [color=#666](%s)[/color]\n%s\n" % [e.title, e.biome, e.text]
-			vb.add_child(r)
-	if Game.profile.codex.is_empty(): vb.add_child(_lbl("Nothing found yet. The woods keep their notes.", 15, Color(0.6, 0.6, 0.6)))
+			var card = PanelContainer.new(); card.add_theme_stylebox_override("panel", UiTheme.card_box(UiTheme.GOLD_DIM, false))
+			var cv = VBoxContainer.new(); cv.add_theme_constant_override("separation", 6); card.add_child(cv)
+			var hh = HBoxContainer.new(); cv.add_child(hh)
+			var tl = UiTheme.title_label(e.title, 38, Color(0.92, 0.78, 0.54)); tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hh.add_child(tl)
+			var bn = str(e.biome)
+			if Data.biomes.has(bn): bn = Data.biomes[bn].name
+			if bn != "any": hh.add_child(UiTheme.label(bn, 24, UiTheme.BONE_DIM))
+			var r = RichTextLabel.new(); r.bbcode_enabled = true; r.fit_content = true; r.custom_minimum_size = Vector2(1700, 0)
+			r.add_theme_font_size_override("normal_font_size", 29)
+			r.text = e.text
+			cv.add_child(r)
+			vb.add_child(card)
+	if Game.profile.codex.is_empty():
+		var el = UiTheme.label("Nothing found yet. The woods keep their notes.", UiTheme.FS_H2, UiTheme.BONE_DIM)
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; el.custom_minimum_size = Vector2(1700, 300); el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		vb.add_child(el)
 
 # ------------------------------------------------------------------ roads
 func open_roads() -> void:
-	var v = _open_panel("The Milepost — Choose a Road", Vector2(1100, 520))
+	var v = _open_panel("The Milepost — Choose a Road", Vector2(1260, 720))
 	var roads = Game.gen_roads()
-	var row = HBoxContainer.new(); v.add_child(row)
+	var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 24); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(row)
 	for r in roads:
 		var b = Data.biomes[r.biome]
-		var pc = PanelContainer.new(); pc.custom_minimum_size = Vector2(350, 380)
-		var vb = VBoxContainer.new(); pc.add_child(vb)
-		vb.add_child(_lbl(r.name, 22, Color(0.95, 0.8, 0.5)))
-		vb.add_child(_lbl("%s  ·  Tier %d  ·  Area level %d" % [b.name, r.tier, Data.area_level(r.tier, Game.profile.cycle)], 15, Color(0.8, 0.8, 0.9)))
-		var d = _lbl(b.desc, 14, Color(0.7, 0.7, 0.7)); d.autowrap_mode = TextServer.AUTOWRAP_WORD; d.custom_minimum_size = Vector2(330, 0); vb.add_child(d)
+		var tint = Color.html(b.get("light", "#ffcc88"))
+		var fogc = Color.html(b.get("fog", "#1a2420"))
+		var pc = PanelContainer.new(); pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var psb = UiTheme.card_box(tint.darkened(0.3), false); psb.set_content_margin_all(0)
+		pc.add_theme_stylebox_override("panel", psb)
+		var vb = VBoxContainer.new(); vb.add_theme_constant_override("separation", 10); pc.add_child(vb)
+		# painted banner: fog gradient, tree line silhouettes, moon glow, tier pips
+		var ban = Control.new(); ban.custom_minimum_size = Vector2(0, 190); ban.clip_contents = true
+		var seed_i = hash(r.name)
+		ban.draw.connect(func():
+			var sz = ban.size
+			var steps = 12
+			for i in steps:
+				var y0 = sz.y * i / steps
+				ban.draw_rect(Rect2(0, y0, sz.x, sz.y / steps + 1), fogc.lightened(0.25 - 0.2 * i / steps).lerp(tint, 0.12 * (1.0 - float(i) / steps)))
+			ban.draw_circle(Vector2(sz.x * 0.72, sz.y * 0.34), 46, Color(tint, 0.18), true, -1.0, true)
+			ban.draw_circle(Vector2(sz.x * 0.72, sz.y * 0.34), 24, Color(tint.lerp(Color.WHITE, 0.4), 0.55), true, -1.0, true)
+			var rng = RandomNumberGenerator.new(); rng.seed = seed_i
+			for layer in 2:
+				var base = sz.y * (0.78 + 0.12 * layer)
+				var col = fogc.darkened(0.45 + 0.35 * layer)
+				var x = -20.0
+				while x < sz.x + 20:
+					var h = rng.randf_range(50, 120) * (0.7 + 0.4 * layer)
+					var w = rng.randf_range(26, 46)
+					ban.draw_colored_polygon(PackedVector2Array([Vector2(x, base), Vector2(x + w * 0.5, base - h), Vector2(x + w, base)]), col)
+					x += w * rng.randf_range(0.55, 0.9)
+				ban.draw_rect(Rect2(0, base, sz.x, sz.y - base + 1), col)
+			for t in 5:
+				var pcn = Vector2(28 + t * 30, sz.y - 26)
+				var on = t < r.tier
+				ban.draw_colored_polygon(PackedVector2Array([pcn + Vector2(0, -10), pcn + Vector2(10, 0), pcn + Vector2(0, 10), pcn + Vector2(-10, 0)]), UiTheme.GOLD if on else Color(0, 0, 0, 0.5))
+			Widgets.text(ban, Vector2(sz.x - 220, sz.y - 16), "Area level %d" % Data.area_level(r.tier, Game.profile.cycle), 24, UiTheme.BONE, HORIZONTAL_ALIGNMENT_RIGHT, 200, null, 4))
+		vb.add_child(ban)
+		var inner = VBoxContainer.new(); inner.add_theme_constant_override("separation", 10); inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var mc = MarginContainer.new(); mc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		for side in ["left", "right", "bottom"]: mc.add_theme_constant_override("margin_" + side, 24)
+		mc.add_child(inner); vb.add_child(mc)
+		inner.add_child(UiTheme.title_label(r.name, 44, UiTheme.GOLD))
+		inner.add_child(UiTheme.label(b.name, UiTheme.FS_BODY, tint.lerp(UiTheme.BONE, 0.5)))
+		var d = UiTheme.label(b.desc, 26, UiTheme.BONE_DIM); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(500, 0); inner.add_child(d)
+		var mods = VBoxContainer.new(); inner.add_child(mods)
 		if Game.btier("tower") >= 2 or r.mods.is_empty():
-			for m in r.mods: vb.add_child(_lbl("• %s: %s" % [Data.mods.road[m].name, Data.mods.road[m].desc], 13, Color(1, 0.7, 0.5)))
-		else: vb.add_child(_lbl("• %d unknown modifier(s) (Watchtower II reveals)" % r.mods.size(), 13, Color(1, 0.7, 0.5)))
-		if r.rumor != "" and Game.btier("tower") >= 2: vb.add_child(_lbl("Rumor: a voice calling from this road...", 13, Color(0.5, 1, 0.7)))
-		if r.biome == "parish": vb.add_child(_lbl("THE PARISH — the last road.", 15, Color(1, 0.4, 0.3)))
-		vb.add_child(_btn("Take this road", func(): go_run(r)))
+			for m in r.mods:
+				var ml = UiTheme.label("◆ %s — %s" % [Data.mods.road[m].name, Data.mods.road[m].desc], 24, Color(1, 0.7, 0.5)); ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; ml.custom_minimum_size = Vector2(500, 0); mods.add_child(ml)
+		else: mods.add_child(UiTheme.label("◆ %d unknown modifier(s) — Watchtower II reveals" % r.mods.size(), 24, Color(1, 0.7, 0.5)))
+		if r.rumor != "" and Game.btier("tower") >= 2: mods.add_child(UiTheme.label("A voice is calling from this road…", 24, Color(0.5, 1, 0.7)))
+		if r.biome == "parish": mods.add_child(UiTheme.title_label("THE PARISH — the last road.", 32, Color(1, 0.4, 0.3)))
+		var sp = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; inner.add_child(sp)
+		var go = _btn("Take this road", func(): go_run(r))
+		go.add_theme_font_override("font", UiTheme.serif()); go.add_theme_font_size_override("font_size", 36)
+		go.custom_minimum_size = Vector2(0, 96)
+		inner.add_child(go)
 		row.add_child(pc)
 	var h = HBoxContainer.new(); v.add_child(h)
 	if Game.has_survivor("scout"): h.add_child(_btn("Wren: reroll roads (40 silver)", func(): if Game.spend({"silver": 40}): Game.reroll_roads(); open_roads()))
-	h.add_child(_lbl("Death costs you unsecured loot gathered on the road. Extract at the stone where you began, or after the boss.", 13, Color(0.6, 0.6, 0.6)))
+	var note = UiTheme.label("Death costs unsecured loot gathered on the road. Extract at the stone where you began, or after the boss.", 24, UiTheme.BONE_DIM)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.size_flags_horizontal = Control.SIZE_EXPAND_FILL; note.custom_minimum_size = Vector2(1300, 0)
+	h.add_child(note)
 
 # ------------------------------------------------------------------ stations
 func open_station(sid: String) -> void:
 	var s = Data.survivors[sid]
 	var v = _open_panel("%s — %s" % [s.name, s.role], Vector2(980, 640))
 	var lines = s.lines + s.get("clues", [])
-	var q = _lbl("\"%s\"" % lines[Game.profile.runs % lines.size()], 15, Color(0.75, 0.75, 0.6)); q.autowrap_mode = TextServer.AUTOWRAP_WORD; q.custom_minimum_size = Vector2(940, 0); v.add_child(q)
+	var qc = PanelContainer.new()
+	var qsb = UiTheme.card_box(UiTheme.GOLD_DIM, false); qsb.border_width_left = 6; qsb.border_color = UiTheme.GOLD
+	qc.add_theme_stylebox_override("panel", qsb); v.add_child(qc)
+	var q = UiTheme.label("\"%s\"" % lines[Game.profile.runs % lines.size()], 28, Color(0.9, 0.82, 0.62)); q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; q.custom_minimum_size = Vector2(1550, 0); qc.add_child(q)
 	var body = VBoxContainer.new(); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(body)
 	match s.service:
 		"stash": _stash_ui(body)
@@ -404,6 +776,10 @@ func open_station(sid: String) -> void:
 			body.add_child(_lbl("Wren reads the roads. Reroll roads at the milepost for 40 silver. Upgrade the Watchtower (via Hob) to see modifiers and rumors.", 15, Color.WHITE))
 			body.add_child(_btn("Reroll roads now (40 silver)", func(): if Game.spend({"silver": 40}): Game.reroll_roads(); Game.msg("The roads shift.")))
 
+func _scroll() -> ScrollContainer:
+	var sc = ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	return sc
+
 func _clear(n: Control) -> void:
 	for ch in n.get_children(): ch.queue_free()
 
@@ -414,14 +790,14 @@ func _stash_ui(body: VBoxContainer) -> void:
 	var row = HBoxContainer.new(); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
 	var cols = [["Bag", c.bag, st], ["Stash", st, c.bag]]
 	for col in cols:
-		var vb = VBoxContainer.new(); vb.custom_minimum_size = Vector2(460, 0)
+		var vb = VBoxContainer.new(); vb.custom_minimum_size = _v(460, 0)
 		vb.add_child(_lbl(col[0], 14, Color.WHITE))
-		var sc = ScrollContainer.new(); sc.custom_minimum_size = Vector2(450, 420); vb.add_child(sc)
-		var gv = VBoxContainer.new(); sc.add_child(gv)
+		var sc = _scroll(); sc.custom_minimum_size = _v(450, 420); vb.add_child(sc)
+		var gv = VBoxContainer.new(); gv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(gv)
 		for it in col[1].duplicate():
-			var b = Button.new(); b.text = it.name; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var b = Button.new(); b.text = it.name; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; b.clip_text = true
 			b.add_theme_color_override("font_color", Items.rarity_color(it.rarity) if it.get("kind", "gear") == "gear" else Color(0.6, 0.8, 1))
-			b.tooltip_text = (Items.tooltip(it) if it.get("kind", "gear") == "gear" else Items.describe_other(it)).replace("[b]", "").replace("[/b]", "")
+			b.tooltip_text = _tip(it).replace("[b]", "").replace("[/b]", "")
 			b.pressed.connect(func():
 				var dest: Array = col[2]
 				var cap = Game.stash_cap() if dest == st else Game.BAG_SIZE
@@ -436,24 +812,24 @@ func _forge_ui(body: VBoxContainer) -> void:
 	body.add_child(_lbl("Choose an item (bag or equipped), then a craft. Forge tier %d." % t, 14, Color(0.8, 0.8, 0.6)))
 	var row = HBoxContainer.new(); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
 	var c = Game.ch()
-	var lv = VBoxContainer.new(); lv.custom_minimum_size = Vector2(300, 0)
-	var sc = ScrollContainer.new(); sc.custom_minimum_size = Vector2(300, 440); lv.add_child(sc)
-	var gv = VBoxContainer.new(); sc.add_child(gv)
+	var lv = VBoxContainer.new(); lv.custom_minimum_size = _v(300, 0)
+	var sc = _scroll(); sc.custom_minimum_size = _v(300, 440); lv.add_child(sc)
+	var gv = VBoxContainer.new(); gv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(gv)
 	var list = []
 	for s in c.equip: list.append(c.equip[s])
 	for it in c.bag: if it.get("kind", "gear") == "gear": list.append(it)
 	for it in list:
-		var b = Button.new(); b.text = it.name; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var b = Button.new(); b.text = it.name; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; b.clip_text = true
 		b.add_theme_color_override("font_color", Items.rarity_color(it.rarity))
 		b.pressed.connect(func(): cur_sel = it; _forge_ui(body))
 		gv.add_child(b)
 	row.add_child(lv)
-	var rv = VBoxContainer.new(); rv.custom_minimum_size = Vector2(600, 0); row.add_child(rv)
-	var tt = RichTextLabel.new(); tt.bbcode_enabled = true; tt.custom_minimum_size = Vector2(600, 260); rv.add_child(tt)
+	var rv = VBoxContainer.new(); rv.custom_minimum_size = _v(600, 0); row.add_child(rv)
+	var tt = RichTextLabel.new(); tt.bbcode_enabled = true; tt.custom_minimum_size = _v(600, 260); rv.add_child(tt)
 	if cur_sel == null or not (cur_sel in list):
 		tt.text = "[color=#888]Select an item.[/color]"; return
 	var it = cur_sel
-	tt.text = Items.tooltip(it)
+	tt.text = _tip(it)
 	var disc = 1.0 if t < 3 else 0.7
 	var ops = [
 		["Reforge (reroll all affixes)", {"iron": int(6 * disc), "silver": 30}, func(): Items.craft_reforge(it, Game.rng, false), it.rarity in ["normal", "magic", "rare"], true],
@@ -485,8 +861,8 @@ func _infirmary_ui(body: VBoxContainer) -> void:
 func _workshop_ui(body: VBoxContainer) -> void:
 	_clear(body)
 	body.add_child(_lbl("Hob raises the refuge. Upgrades unlock services and bonuses for everyone.", 14, Color(0.8, 0.8, 0.6)))
-	var sc = ScrollContainer.new(); sc.custom_minimum_size = Vector2(940, 480); body.add_child(sc)
-	var vb = VBoxContainer.new(); sc.add_child(vb)
+	var sc = _scroll(); sc.custom_minimum_size = _v(940, 480); body.add_child(sc)
+	var vb = VBoxContainer.new(); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(vb)
 	for bid in Data.buildings:
 		var b = Data.buildings[bid]
 		var t = Game.btier(bid)
@@ -496,7 +872,7 @@ func _workshop_ui(body: VBoxContainer) -> void:
 				if Data.survivors[sid].building == bid: owner_ok = true
 			if not owner_ok: continue
 		var row = HBoxContainer.new(); vb.add_child(row)
-		var l = _lbl("%s  (tier %d/3): %s" % [b.name, t, b.tiers[clampi(t - 1, 0, 2)].effect if t > 0 else "not built"], 14, Color.WHITE); l.custom_minimum_size = Vector2(560, 0); row.add_child(l)
+		var l = _lbl("%s  (tier %d/3): %s" % [b.name, t, b.tiers[clampi(t - 1, 0, 2)].effect if t > 0 else "not built"], 14, Color.WHITE); l.custom_minimum_size = _v(560, 0); row.add_child(l)
 		if t < 3:
 			var nxt = b.tiers[t]
 			var cost = nxt.cost

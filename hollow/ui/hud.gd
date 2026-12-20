@@ -1,139 +1,482 @@
 class_name Hud
 extends Control
-## In-run HUD: orbs, skill bar, flasks, boss bar, dread, prompt, toasts, minimap.
+## In-run HUD, drawn immediate-mode in 2340x1080 canvas space:
+## life orb + spirit arc + XP (top-left), dread gauge + boss plate (top-centre), framed minimap +
+## run card (top-right), skill bar + flasks (bottom, desktop only — the touch layer draws its own
+## cluster), interact pill, toast cards, buff chips, level-up banner, low-life edge pulse.
 
 var toasts: VBoxContainer
-var prompt: Label
-var boss_bar: ProgressBar
-var boss_name: Label
-var dread_bar: ProgressBar
-var life_bar: ProgressBar
-var spirit_bar: ProgressBar
-var life_lbl: Label
-var skill_btns: Array = []
-var flask_lbl: Label
-var mini: TextureRect
-var info: Label
-var buffs_lbl: Label
-var extract: ProgressBar
-var level_lbl: Label
-var xp_bar: ProgressBar
-var stone_lbl: Label
+var banner_ctl: Control
+var feel: FeelDirector
 var vignette: ColorRect
-var _mini_t = 0.0
+var _vmat: ShaderMaterial
+var mini_tex: ImageTexture
+var _mini_t := 0.0
+var _boss_lag := 1.0
+var _life_lag := 1.0
+var _last_hp := -1.0
+var _hurt := 0.0
+var _t := 0.0
+var _banner := ""
+var _banner_sub := ""
+var _banner_col := Color(1, 0.85, 0.5)
+var _boss_seen = null
+var _banner_t := 0.0
+var _prompt := ""
+var _prompt_a := 0.0
+var m := {"l": 60.0, "r": 60.0, "t": 34.0, "b": 34.0}
+var serif: Font
+var font: Font
+
+const VIGNETTE_SHADER := """
+shader_type canvas_item;
+uniform float danger = 0.0;
+uniform float hurt = 0.0;
+uniform float base = 0.3;
+void fragment() {
+	vec2 q = (SCREEN_UV - 0.5) * vec2(1.55, 1.2);
+	float d = length(q);
+	float v = smoothstep(0.32, 0.9, d);
+	float beat = pow(0.5 + 0.5 * sin(TIME * 5.2), 3.0);
+	float red = clamp(danger * (0.65 + 0.55 * beat) + hurt, 0.0, 1.0);
+	vec3 col = mix(vec3(0.0, 0.0, 0.01), vec3(0.45, 0.0, 0.02), red);
+	float a = v * base + smoothstep(0.38, 0.95, d) * red * 0.7;
+	COLOR = vec4(col, clamp(a, 0.0, 0.75));
+}
+"""
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	serif = UiTheme.serif(); font = ThemeDB.fallback_font
 	Game.toast.connect(_on_toast)
-	toasts = VBoxContainer.new()
-	toasts.position = Vector2(20, 120); toasts.size = Vector2(500, 300)
-	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(toasts)
+	if Game.has_signal("level_up"): Game.level_up.connect(_on_level)
 	vignette = ColorRect.new()
 	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vignette.color = Color(0.6, 0, 0, 0)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh = Shader.new(); sh.code = VIGNETTE_SHADER
+	_vmat = ShaderMaterial.new(); _vmat.shader = sh
+	vignette.material = _vmat
+	vignette.show_behind_parent = true
 	add_child(vignette)
-	# crosshair
-	var ch = Label.new(); ch.text = "+"; ch.add_theme_font_size_override("font_size", 22)
-	ch.set_anchors_preset(Control.PRESET_CENTER); ch.position = Vector2(-6, -16); ch.modulate = Color(1, 1, 1, 0.6)
-	add_child(ch)
-	prompt = _label("", 22, Color(1, 0.9, 0.6)); prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); prompt.position = Vector2(-300, -210); prompt.size = Vector2(600, 30); prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# bottom bars
-	life_bar = _bar(Color(0.7, 0.1, 0.12)); life_bar.position = Vector2(20, 640); life_bar.size = Vector2(300, 26)
-	spirit_bar = _bar(Color(0.2, 0.35, 0.85)); spirit_bar.position = Vector2(20, 672); spirit_bar.size = Vector2(300, 16)
-	life_lbl = _label("", 14, Color.WHITE); life_lbl.position = Vector2(26, 641)
-	xp_bar = _bar(Color(0.8, 0.7, 0.3)); xp_bar.position = Vector2(20, 694); xp_bar.size = Vector2(300, 6)
-	level_lbl = _label("", 14, Color(1, 0.9, 0.5)); level_lbl.position = Vector2(20, 612)
-	for i in 5:
-		var b = Panel.new(); b.size = Vector2(56, 56); b.position = Vector2(400 + i * 64, 640)
-		var l = _label("", 22, Color.WHITE); l.size = Vector2(56, 56); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.reparent(b, false)
-		var k = _label(["LMB", "RMB", "Q", "E", "R"][i], 11, Color(0.8, 0.8, 0.8)); k.position = Vector2(3, 0); k.reparent(b, false)
-		var cd = ColorRect.new(); cd.color = Color(0, 0, 0, 0.65); cd.size = Vector2(56, 0); cd.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(cd)
-		add_child(b); skill_btns.append({"p": b, "l": l, "cd": cd})
-	flask_lbl = _label("", 15, Color(0.9, 0.9, 0.9)); flask_lbl.position = Vector2(740, 650)
-	buffs_lbl = _label("", 14, Color(0.8, 1, 0.8)); buffs_lbl.position = Vector2(20, 580)
-	info = _label("", 14, Color(0.8, 0.8, 0.8)); info.position = Vector2(1000, 8); info.size = Vector2(260, 40); info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	dread_bar = _bar(Color(0.55, 0.1, 0.5)); dread_bar.position = Vector2(540, 10); dread_bar.size = Vector2(200, 10)
-	var dl = _label("DREAD", 11, Color(0.8, 0.5, 0.8)); dl.position = Vector2(480, 5)
-	boss_bar = _bar(Color(0.75, 0.1, 0.1)); boss_bar.position = Vector2(340, 40); boss_bar.size = Vector2(600, 18); boss_bar.visible = false
-	boss_name = _label("", 18, Color(1, 0.8, 0.7)); boss_name.position = Vector2(340, 58); boss_name.size = Vector2(600, 24); boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_name.visible = false
-	extract = _bar(Color(1, 0.8, 0.4)); extract.position = Vector2(540, 400); extract.size = Vector2(200, 12); extract.visible = false
-	stone_lbl = _label("", 18, Color(0.7, 0.8, 0.7)); stone_lbl.position = Vector2(560, 440)
-	mini = TextureRect.new(); mini.position = Vector2(1070, 60); mini.size = Vector2(190, 190); mini.stretch_mode = TextureRect.STRETCH_SCALE
-	mini.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(mini)
-	var hint = _label("WASD move · Space dodge · LMB/RMB/Q/E/R skills · 1/2 flasks · F interact · I bag · K skills · P tree · J codex · Esc menu", 12, Color(0.6, 0.6, 0.6))
-	hint.position = Vector2(20, 702)
+	toasts = VBoxContainer.new()
+	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toasts.add_theme_constant_override("separation", 10)
+	add_child(toasts)
+	feel = FeelDirector.new(); add_child(feel)
+	banner_ctl = Control.new(); banner_ctl.set_anchors_preset(Control.PRESET_FULL_RECT); banner_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_ctl.draw.connect(func():
+		if _banner_t > 0.0:
+			var vs = get_viewport_rect().size
+			_draw_banner_on(banner_ctl, vs.x, vs.y))
+	add_child(banner_ctl)
+	if Game.world is Dungeon and not Game.autotest:
+		var dw = Game.world
+		_banner = str(dw.road.name).to_upper()
+		_banner_sub = "%s  ·  Tier %d" % [Data.biomes[dw.road.biome].name if Data.biomes.has(dw.road.biome) else "", dw.tier]
+		_banner_col = Color.html(Data.biomes[dw.road.biome].get("light", "#ffcc88")).lerp(UiTheme.BONE, 0.3) if Data.biomes.has(dw.road.biome) else UiTheme.BONE
+		_banner_t = 2.6
 
-func _label(t: String, size: int, c: Color) -> Label:
-	var l = Label.new(); l.text = t; l.add_theme_font_size_override("font_size", size); l.modulate = c
-	l.add_theme_color_override("font_outline_color", Color.BLACK); l.add_theme_constant_override("outline_size", 4)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l); return l
-
-func _bar(c: Color) -> ProgressBar:
-	var b = ProgressBar.new(); b.show_percentage = false; b.max_value = 1.0; b.value = 1.0
-	var sb = StyleBoxFlat.new(); sb.bg_color = c
-	b.add_theme_stylebox_override("fill", sb)
-	var bg = StyleBoxFlat.new(); bg.bg_color = Color(0.05, 0.05, 0.06, 0.85); bg.border_color = Color(0.3, 0.3, 0.3); bg.set_border_width_all(1)
-	b.add_theme_stylebox_override("background", bg)
-	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(b); return b
+func _on_level(lv: int) -> void:
+	_banner = "LEVEL %d" % lv; _banner_sub = "A point awaits on the Tree"; _banner_col = Color(1, 0.85, 0.5); _banner_t = 2.6
 
 func _on_toast(text: String, color: Color) -> void:
-	var l = Label.new(); l.text = text; l.modulate = color
-	l.add_theme_font_size_override("font_size", 16); l.autowrap_mode = TextServer.AUTOWRAP_WORD; l.custom_minimum_size = Vector2(480, 0)
-	l.add_theme_color_override("font_outline_color", Color.BLACK); l.add_theme_constant_override("outline_size", 5)
-	toasts.add_child(l)
-	while toasts.get_child_count() > 7: toasts.get_child(0).queue_free(); toasts.remove_child(toasts.get_child(0))
-	var tw = l.create_tween()
-	tw.tween_interval(5.0); tw.tween_property(l, "modulate:a", 0.0, 1.0); tw.tween_callback(l.queue_free)
+	var pc = PanelContainer.new()
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb = UiTheme.panel_box(Color(0.05, 0.04, 0.045, 0.84), Color(color, 0.0), 14, 0, 14, 8)
+	sb.border_width_left = 6; sb.border_color = Color(color, 0.95)
+	sb.content_margin_left = 24; sb.content_margin_right = 24; sb.content_margin_top = 10; sb.content_margin_bottom = 10
+	pc.add_theme_stylebox_override("panel", sb)
+	var l = Label.new(); l.text = text
+	l.add_theme_font_size_override("font_size", 28)
+	l.add_theme_color_override("font_color", color.lerp(UiTheme.BONE, 0.35))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(l)
+	pc.custom_minimum_size = Vector2(minf(780, 80 + text.length() * 15.5), 0)
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	toasts.add_child(pc)
+	while toasts.get_child_count() > 5:
+		var o = toasts.get_child(0); toasts.remove_child(o); o.queue_free()
+	pc.modulate.a = 0.0
+	var tw = pc.create_tween()
+	tw.tween_property(pc, "modulate:a", 1.0, 0.18)
+	tw.tween_interval(4.6); tw.tween_property(pc, "modulate:a", 0.0, 0.8); tw.tween_callback(pc.queue_free)
 
 func _process(dt: float) -> void:
+	_t += dt
+	position = Vector2.ZERO; size = get_viewport_rect().size
+	m = UiTheme.safe_margins(get_viewport(), 56.0)
+	toasts.position = Vector2(m.l, m.t + 268)
+	toasts.size = Vector2(800, 400)
 	var p: Player = Game.player
-	if p == null or not is_instance_valid(p): return
-	var c = Game.ch()
-	life_bar.value = p.hp / p.max_hp; spirit_bar.value = p.spirit / p.max_spirit
-	life_lbl.text = "%d / %d     Spirit %d / %d" % [p.hp, p.max_hp, p.spirit, p.max_spirit]
-	level_lbl.text = "%s  Lv %d  %s%s" % [c.name, c.level, Data.classes[c["class"]].name, "  ☠HC" if c.hardcore else ""]
-	xp_bar.value = float(c.xp) / maxf(1.0, Data.xp_for_level(c.level + 1))
-	vignette.color.a = lerpf(vignette.color.a, clampf(0.5 - p.hp / p.max_hp, 0.0, 0.5) * 0.9, dt * 4.0)
-	for i in 5:
-		var sid = c.slots[i]
-		var s = skill_btns[i]
-		s.l.text = Data.skills[sid].glyph if sid != "" else ""
-		s.l.modulate = Color.html(Data.skills[sid].color) if sid != "" else Color.WHITE
-		var total = maxf(0.1, Data.skills[sid].get("cd", 0.1)) if sid != "" else 1.0
-		s.cd.size.y = 56.0 * clampf(p.cd[i] / total, 0, 1) if p.cd[i] > 0.0 else 0.0
-		s.cd.position = Vector2(0, 56 - s.cd.size.y) if false else Vector2.ZERO
-	flask_lbl.text = "[1] Tonic x%d   [2] Draught x%d   Fury %d" % [p.flask_charges, p.spirit_charges, p.fury]
-	var bt = []
-	for b in p.buffs: bt.append("%s %.0fs" % [b.id.replace("_", " "), b.t] if b.t < 500 else b.id.replace("_", " "))
-	for st in p.statuses: bt.append("<%s>" % Actor.STATUS[st].name)
-	buffs_lbl.text = "  ".join(bt)
+	if p == null or not is_instance_valid(p):
+		queue_redraw(); return
+	var frac = clampf(p.hp / maxf(1.0, p.max_hp), 0.0, 1.0)
+	if _last_hp >= 0.0 and p.hp < _last_hp - p.max_hp * 0.04:
+		_hurt = minf(0.55, _hurt + (_last_hp - p.hp) / p.max_hp * 2.0)
+	_last_hp = p.hp
+	_hurt = maxf(0.0, _hurt - dt * 1.4)
+	_life_lag = frac if frac > _life_lag else move_toward(_life_lag, frac, dt * 0.6)
+	_vmat.set_shader_parameter("danger", clampf((0.45 - frac) / 0.3, 0.0, 1.0) if p.alive else 0.6)
+	_vmat.set_shader_parameter("hurt", _hurt)
+	_banner_t = maxf(0.0, _banner_t - dt)
 	var w = Game.world
-	prompt.text = ""
+	var np = ""
 	if w and w.has_method("nearest_interactable") and p.alive and not Game.paused_ui:
 		var it = w.nearest_interactable()
-		if it: prompt.text = "[F] " + it.prompt
+		if it: np = it.prompt
+	if np != "": _prompt = np
+	_prompt_a = move_toward(_prompt_a, 1.0 if np != "" else 0.0, dt * 6.0)
 	if w is Dungeon:
-		var run = Game.run
-		if run.is_empty(): return
-		dread_bar.visible = true; dread_bar.value = run.dread / 100.0
-		info.text = "%s  ·  Tier %d  ·  Kills %d\nSilver %d" % [w.road.name, w.tier, run.kills, run.silver]
-		boss_bar.visible = w.boss != null and w.boss.active and w.boss.alive
-		boss_name.visible = boss_bar.visible
-		if boss_bar.visible:
-			boss_bar.value = w.boss.hp / w.boss.max_hp; boss_name.text = w.boss.name_str + (" — INVULNERABLE" if w.boss.dmg_taken_mult < 0.2 else "")
-		extract.visible = w.extract_t >= 0.0
-		if extract.visible: extract.value = w.extract_t / 3.5
 		_mini_t -= dt
 		if _mini_t <= 0.0:
 			_mini_t = 0.3
-			mini.texture = ImageTexture.create_from_image(w.minimap_image())
-		mini.visible = true
+			var img: Image = w.minimap_image()
+			img.resize(img.get_width() * 4, img.get_height() * 4, Image.INTERPOLATE_NEAREST)
+			if mini_tex == null or Vector2i(mini_tex.get_size()) != img.get_size(): mini_tex = ImageTexture.create_from_image(img)
+			else: mini_tex.update(img)
+		if w.boss != null and is_instance_valid(w.boss) and w.boss.active and _boss_seen != w.boss:
+			_boss_seen = w.boss
+			_banner = str(w.boss.name_str).to_upper(); _banner_sub = str(w.boss.bdef.get("title", "")); _banner_col = Color(1, 0.4, 0.32); _banner_t = 2.6
+		if w.boss != null and is_instance_valid(w.boss):
+			var bf = clampf(w.boss.hp / maxf(1.0, w.boss.max_hp), 0, 1)
+			_boss_lag = bf if bf > _boss_lag else move_toward(_boss_lag, bf, dt * 0.25)
+	toasts.modulate.a = move_toward(toasts.modulate.a, 0.3 if _banner_t > 0.0 else 1.0, dt * 4.0)
+	banner_ctl.size = size
+	banner_ctl.queue_redraw()
+	queue_redraw()
+
+# ------------------------------------------------------------------ drawing
+func _draw() -> void:
+	var p: Player = Game.player
+	if p == null or not is_instance_valid(p): return
+	var vs = get_viewport_rect().size
+	var W = vs.x; var H = vs.y
+	var c = Game.ch()
+	_draw_status(p, c)
+	_draw_buffs(p)
+	var w = Game.world
+	if w is Dungeon:
+		_draw_dread(W, w)
+		_draw_boss(W, w)
+		_draw_target(W, w)
+		_draw_minimap(W, w, p)
+		if w.extract_t >= 0.0: _draw_extract(W, H, w.extract_t / 3.5)
 	else:
-		dread_bar.visible = false; boss_bar.visible = false; boss_name.visible = false; extract.visible = false; mini.visible = false
-		info.text = "Silver %d\nTimber %d  Iron %d  Salt %d" % [Game.profile.silver, Game.profile.mats.timber, Game.profile.mats.iron, Game.profile.mats.salt]
+		_draw_refuge_card(W)
+	if not Game.touch:
+		_draw_skillbar(W, H, p)
+	if _prompt_a > 0.01: _draw_prompt(W, H)
+
+func _draw_status(p: Player, c: Dictionary) -> void:
+	var oc = Vector2(m.l + 100, m.t + 100)
+	var r = 84.0
+	var frac = clampf(p.hp / maxf(1.0, p.max_hp), 0.0, 1.0)
+	# backing plate behind name + xp
+	var plate = Rect2(oc.x + 40, oc.y - 74, 480, 150)
+	draw_style_box(UiTheme.panel_box(Color(0.04, 0.035, 0.04, 0.62), Color(UiTheme.GOLD_DIM, 0.35), 20, 2, 0, 10), plate)
+	# spirit arc (behind orb)
+	var a0 = PI * 0.62; var a1 = PI * 2.38
+	draw_arc(oc, r + 17, a0, a1, 64, Color(0.02, 0.03, 0.06, 0.9), 16, true)
+	var sf = clampf(p.spirit / maxf(1.0, p.max_spirit), 0, 1)
+	if sf > 0.005: draw_arc(oc, r + 17, a0, a0 + (a1 - a0) * sf, 64, UiTheme.SPIRIT, 10, true)
+	draw_arc(oc, r + 26, a0, a1, 64, Color(UiTheme.GOLD_DIM, 0.6), 2.0, true)
+	# orb glass
+	draw_circle(oc, r + 6, Color(0, 0, 0, 0.6), true, -1.0, true)
+	draw_circle(oc, r, Color(0.08, 0.01, 0.02, 0.95), true, -1.0, true)
+	# lagging damage then live liquid
+	_liquid(oc, r - 4, _life_lag, Color(1.0, 0.8, 0.65, 0.28), 0.0)
+	var lc = Color(0.72, 0.05, 0.08) if frac > 0.3 else Color(0.85, 0.05, 0.05).lerp(Color(1, 0.3, 0.2), 0.5 + 0.5 * sin(_t * 8.0))
+	_liquid(oc, r - 4, frac, lc, _t + 0.01)
+	# gloss + rim
+	draw_set_transform(oc + Vector2(-r * 0.28, -r * 0.42), -0.5, Vector2(1, 0.55))
+	draw_circle(Vector2.ZERO, r * 0.34, Color(1, 1, 1, 0.12), true, -1.0, true)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_arc(oc, r, 0, TAU, 72, UiTheme.GOLD, 5.0, true)
+	draw_arc(oc, r - 6, 0, TAU, 72, Color(0, 0, 0, 0.5), 2.0, true)
+	Widgets.text_c(self, oc + Vector2(0, -6), str(int(round(minf(p.hp, p.max_hp)))), 40, UiTheme.BONE, UiTheme.bold(), 7)
+	Widgets.text_c(self, oc + Vector2(0, 30), "/ %d" % int(round(p.max_hp)), 22, Color(UiTheme.BONE, 0.75), null, 5)
+	# level badge
+	var bc = oc + Vector2(0, r + 8)
+	draw_circle(bc, 30, Color(0.06, 0.04, 0.03, 1), true, -1.0, true)
+	draw_arc(bc, 30, 0, TAU, 32, UiTheme.GOLD, 3.0, true)
+	Widgets.text_c(self, bc, str(c.level), 30, UiTheme.GOLD, UiTheme.bold(), 4)
+	# name, class, xp, spirit
+	var tx = oc.x + r + 46
+	Widgets.text(self, Vector2(tx, oc.y - 30), c.name, 36, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, 420, serif, 6)
+	var cl = Data.classes[c["class"]]
+	var sub = cl.name + ("   ☠ HARDCORE" if c.hardcore else "")
+	Widgets.text(self, Vector2(tx, oc.y + 6), sub, 24, Color.html(cl.color).lerp(UiTheme.BONE, 0.3), HORIZONTAL_ALIGNMENT_LEFT, 420, null, 4)
+	var xr = Rect2(tx, oc.y + 22, 380, 12)
+	draw_rect(xr, Color(0, 0, 0, 0.7))
+	var xf = clampf(float(c.xp) / maxf(1.0, Data.xp_for_level(c.level + 1)), 0, 1)
+	draw_rect(Rect2(xr.position, Vector2(xr.size.x * xf, xr.size.y)), UiTheme.GOLD)
+	for i in range(1, 10): draw_line(xr.position + Vector2(xr.size.x * i / 10.0, 0), xr.position + Vector2(xr.size.x * i / 10.0, xr.size.y), Color(0, 0, 0, 0.6), 2)
+	draw_rect(xr, Color(UiTheme.GOLD_DIM, 0.8), false, 1.5)
+	var sp = "Spirit %d / %d" % [int(p.spirit), int(p.max_spirit)]
+	Widgets.text(self, Vector2(tx, oc.y + 64), sp, 24, Color(0.62, 0.78, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+	if int(c.points) > 0 and not Game.touch:
+		var pc = Vector2(oc.x + 486, oc.y + 56)
+		draw_colored_polygon(PackedVector2Array([pc + Vector2(0, -22), pc + Vector2(22, 0), pc + Vector2(0, 22), pc + Vector2(-22, 0)]), Color(0.7, 0.12, 0.08))
+		Widgets.text_c(self, pc, str(c.points), 22, Color.WHITE, null, 3)
+		Widgets.text(self, Vector2(pc.x - 130, pc.y + 8), "Tree [P]", 20, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 100, null, 3)
+	if p.fury > 0.5:
+		Widgets.text(self, Vector2(tx + 230, oc.y + 64), "Fury %d" % int(p.fury), 24, UiTheme.EMBER, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+
+func _liquid(c: Vector2, r: float, level: float, col: Color, t: float) -> void:
+	if level <= 0.004: return
+	if level >= 0.995:
+		draw_circle(c, r, col, true, -1.0, true); return
+	var y = c.y + r - 2.0 * r * level
+	var n = 40
+	var surf = PackedVector2Array()
+	for i in n:
+		var x0 = c.x - r + 2.0 * r * i / n
+		var x1 = c.x - r + 2.0 * r * (i + 1) / n
+		var tops = []
+		var bots = []
+		for x in [x0, x1]:
+			var dx = x - c.x
+			var hh = sqrt(maxf(0.0, r * r - dx * dx))
+			var wy = y
+			if t > 0.0: wy += sin(t * 3.0 + x * 0.07) * 2.6 + sin(t * 1.7 + x * 0.031) * 1.8
+			tops.append(clampf(wy, c.y - hh, c.y + hh)); bots.append(c.y + hh)
+		if tops[0] >= bots[0] - 0.5 and tops[1] >= bots[1] - 0.5: continue
+		var q = PackedVector2Array([Vector2(x0, tops[0]), Vector2(x1, tops[1]), Vector2(x1, maxf(bots[1], tops[1] + 0.5)), Vector2(x0, maxf(bots[0], tops[0] + 0.5))])
+		draw_colored_polygon(q, col)
+		surf.append(Vector2(x0, tops[0]))
+	if t > 0.0 and surf.size() > 1:
+		draw_polyline(surf, Color(1, 0.6, 0.5, 0.45), 2.0, true)
+
+func _draw_buffs(p: Player) -> void:
+	var x = m.l + 6; var y = m.t + 222
+	var items = []
+	for b in p.buffs:
+		var col: Color = b.color if b.get("color") is Color else UiTheme.TEAL
+		items.append([str(b.id).replace("_", " ").capitalize() + ("  %ds" % ceili(b.t) if b.t < 500 else ""), col])
+	for st in p.statuses:
+		items.append([Actor.STATUS[st].name, Color.html(Actor.STATUS[st].get("color", "#c04040"))])
+	for it in items:
+		var tw = font.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 46
+		if x + tw > m.l + 900: break
+		var rc = Rect2(x, y, tw, 40)
+		draw_style_box(UiTheme.pill_box(Color(0.04, 0.035, 0.04, 0.8), Color(it[1], 0.8), 20, 0, 0), rc)
+		draw_circle(Vector2(x + 18, y + 20), 6, it[1], true, -1.0, true)
+		Widgets.text(self, Vector2(x + 32, y + 28), it[0], 22, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 0)
+		x += tw + 10
+
+func _dread_stage(d: float) -> String:
+	if d < 25: return "Uneasy"
+	if d < 50: return "Watched"
+	if d < 75: return "Hunted"
+	return "CONSUMED"
+
+func _draw_dread(W: float, w) -> void:
+	var run = Game.run
+	if run.is_empty(): return
+	var d: float = clampf(run.dread, 0.0, 100.0)
+	var cx = W * 0.42; var y = m.t + 18
+	var bw = 440.0
+	var rc = Rect2(cx - bw * 0.5 + 30, y + 10, bw, 22)
+	draw_style_box(UiTheme.pill_box(Color(0.03, 0.02, 0.03, 0.85), Color(UiTheme.DREAD, 0.6), 11, 0, 0), rc.grow(4))
+	var f = d / 100.0
+	var hot = UiTheme.DREAD.lerp(UiTheme.BLOOD, clampf((d - 40) / 50.0, 0, 1))
+	if f > 0.03:
+		var fr = Rect2(rc.position, Vector2(rc.size.x * f, rc.size.y))
+		draw_style_box(UiTheme.pill_box(hot, Color(0, 0, 0, 0), 11, 0, 0), fr)
+		for i in 6:
+			var vx = fr.position.x + fmod(i * 97.0 + _t * 22.0, maxf(fr.size.x - 14, 1.0))
+			draw_line(Vector2(vx, rc.position.y + 3), Vector2(vx + 14, rc.end.y - 3), Color(0, 0, 0, 0.25), 2, true)
+	for q in [0.25, 0.5, 0.75]:
+		var tx = rc.position.x + rc.size.x * q
+		draw_line(Vector2(tx, rc.position.y - 4), Vector2(tx, rc.end.y + 4), Color(UiTheme.BONE, 0.35), 2)
+	# the eye opens as dread rises
+	var ec = Vector2(rc.position.x - 44, rc.get_center().y)
+	var pulse = 1.0 + (0.08 * sin(_t * 7.0) if d >= 75 else 0.0)
+	draw_circle(ec, 40 * pulse, Color(0.04, 0.02, 0.03, 0.95), true, -1.0, true)
+	draw_arc(ec, 40 * pulse, 0, TAU, 40, Color(hot, 0.9), 3.0, true)
+	var open = 0.18 + 0.82 * f
+	draw_set_transform(ec, 0, Vector2(1, open * 0.6))
+	draw_circle(Vector2.ZERO, 28, Color(0.85, 0.8, 0.7), true, -1.0, true)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	if open > 0.25:
+		draw_circle(ec, 13 * minf(1.0, open * 1.3), hot.lightened(0.1), true, -1.0, true)
+		draw_circle(ec, 5, Color(0, 0, 0), true, -1.0, true)
+	Widgets.text(self, Vector2(rc.position.x, rc.position.y - 8), "DREAD", 22, Color(0.85, 0.65, 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1, serif, 4)
+	Widgets.text(self, Vector2(rc.position.x, rc.position.y - 8), "%s  %d%%" % [_dread_stage(d), int(d)], 22, hot.lightened(0.35), HORIZONTAL_ALIGNMENT_RIGHT, rc.size.x, null, 4)
+
+func _draw_boss(W: float, w) -> void:
+	var b = w.boss
+	if b == null or not is_instance_valid(b) or not b.active or not b.alive: return
+	var cx = W * 0.5; var y = m.t + 116
+	var bw = 880.0
+	var plate = Rect2(cx - bw * 0.5 - 30, y - 8, bw + 60, 124)
+	draw_style_box(UiTheme.panel_box(Color(0.04, 0.02, 0.025, 0.78), Color(UiTheme.BLOOD, 0.6), 18, 2, 0, 14), plate)
+	var nm: String = b.name_str
+	var title: String = str(b.bdef.get("title", ""))
+	Widgets.text(self, Vector2(cx - 600, y + 40), nm.to_upper(), 40, Color(1, 0.86, 0.7), HORIZONTAL_ALIGNMENT_CENTER, 1200, serif, 7)
+	if title != "": Widgets.text(self, Vector2(cx - 600, y + 70), title, 22, UiTheme.BONE_DIM, HORIZONTAL_ALIGNMENT_CENTER, 1200, null, 4)
+	var rc = Rect2(cx - bw * 0.5, y + 82, bw, 22)
+	draw_rect(rc, Color(0.05, 0.01, 0.01, 0.95))
+	var f = clampf(b.hp / maxf(1.0, b.max_hp), 0, 1)
+	draw_rect(Rect2(rc.position, Vector2(rc.size.x * _boss_lag, rc.size.y)), Color(0.95, 0.85, 0.7, 0.6))
+	draw_rect(Rect2(rc.position, Vector2(rc.size.x * f, rc.size.y)), Color(0.66, 0.06, 0.07))
+	draw_rect(Rect2(rc.position, Vector2(rc.size.x * f, 6)), Color(1, 0.4, 0.35, 0.45))
+	var phases: Array = b.phases
+	for i in phases.size():
+		var hpv = float(phases[i].get("hp", 1.0))
+		if hpv >= 0.999: continue
+		var px = rc.position.x + rc.size.x * hpv
+		var passed = f <= hpv
+		draw_line(Vector2(px, rc.position.y - 4), Vector2(px, rc.end.y + 4), Color(0, 0, 0, 0.9), 4)
+		var dc = Vector2(px, rc.end.y + 10)
+		draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -9), dc + Vector2(9, 0), dc + Vector2(0, 9), dc + Vector2(-9, 0)]), UiTheme.GOLD if passed else UiTheme.ASH)
+	draw_rect(rc, Color(UiTheme.GOLD_DIM, 0.9), false, 2.0)
+	var ph_i = clampi(b.phase_idx, 0, 4)
+	Widgets.text(self, Vector2(rc.end.x - 200, y + 70), "PHASE %s" % ["I", "II", "III", "IV", "V"][ph_i], 22, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 200, null, 4)
+	if b.dmg_taken_mult < 0.2:
+		Widgets.text(self, Vector2(cx - 300, rc.end.y + 48), "INVULNERABLE", 26, Color(0.75, 0.8, 1.0, 0.7 + 0.3 * sin(_t * 6.0)), HORIZONTAL_ALIGNMENT_CENTER, 600, serif, 5)
+
+func _draw_target(W: float, w) -> void:
+	if feel == null or feel.last_target_t <= 0.0: return
+	var e = feel.last_target
+	if e == null or not is_instance_valid(e) or not e.alive: return
+	if w.boss != null and is_instance_valid(w.boss) and w.boss.active and w.boss.alive: return
+	var a = clampf(feel.last_target_t * 2.0, 0.0, 1.0)
+	var cx = W * 0.42 + 30; var y = m.t + 82
+	var bw = 520.0
+	var elite = not e.elite_mods.is_empty()
+	var col = UiTheme.EMBER if elite else UiTheme.BONE
+	var plate = Rect2(cx - bw * 0.5 - 20, y, bw + 40, 112 if elite else 80)
+	draw_style_box(UiTheme.panel_box(Color(0.04, 0.03, 0.03, 0.75 * a), Color(col, 0.45 * a), 14, 2, 0, 8), plate)
+	Widgets.text(self, Vector2(cx - bw * 0.5, y + 34), str(e.name_str), 28, Color(col, a), HORIZONTAL_ALIGNMENT_LEFT, bw, serif, 5)
+	var rc = Rect2(cx - bw * 0.5, y + 50, bw, 16)
+	draw_rect(rc, Color(0.05, 0.01, 0.01, 0.9 * a))
+	draw_rect(Rect2(rc.position, Vector2(rc.size.x * clampf(e.hp / maxf(1.0, e.max_hp), 0, 1), rc.size.y)), Color(0.7, 0.08, 0.08, a))
+	draw_rect(rc, Color(UiTheme.GOLD_DIM, 0.7 * a), false, 1.5)
+	Widgets.text(self, Vector2(cx - bw * 0.5, y + 34), "%d / %d" % [int(e.hp), int(e.max_hp)], 22, Color(UiTheme.BONE_DIM, a), HORIZONTAL_ALIGNMENT_RIGHT, bw, null, 4)
+	if elite:
+		var names = []
+		for mid in e.elite_mods:
+			names.append(str(Data.mods.elite[mid].get("name", mid)) if Data.mods.elite.has(mid) else str(mid))
+		Widgets.text(self, Vector2(cx - bw * 0.5, y + 96), " · ".join(names), 22, Color(UiTheme.EMBER, a), HORIZONTAL_ALIGNMENT_LEFT, bw, null, 4)
+
+func _draw_minimap(W: float, w, p: Player) -> void:
+	var sz = 300.0
+	var rc = Rect2(W - m.r - sz, m.t, sz, sz)
+	draw_style_box(UiTheme.panel_box(Color(0.03, 0.03, 0.035, 0.85), Color(UiTheme.GOLD_DIM, 0.95), 22, 3, 0, 12), rc)
+	var inner = rc.grow(-14)
+	if mini_tex:
+		var gen = w.gen
+		var cell = gen.world_to_cell(p.global_position)
+		var view = 26.0
+		var src = Rect2(Vector2(cell) + Vector2(0.5, 0.5) - Vector2(view, view) * 0.5, Vector2(view, view))
+		# clamp the window inside the map so edges don't stretch
+		src.position = src.position.clamp(Vector2.ZERO, Vector2(gen.w, gen.h) - src.size)
+		draw_rect(inner, Color(0.02, 0.02, 0.025, 0.9))
+		draw_texture_rect_region(mini_tex, inner, Rect2(src.position * 4.0, src.size * 4.0), Color(0.9, 0.92, 1.0, 0.95))
+		var k = inner.size / src.size
+		var pp = inner.position + (Vector2(cell) + Vector2(0.5, 0.5) - src.position) * k
+		if w.boss and is_instance_valid(w.boss) and w.boss.alive:
+			var bc = gen.world_to_cell(w.boss.global_position)
+			var bi = gen.idx(bc.x, bc.y)
+			var bp = inner.position + (Vector2(bc) + Vector2(0.5, 0.5) - src.position) * k
+			if bi >= 0 and bi < w.explored.size() and w.explored[bi] == 1 and inner.grow(-8).has_point(bp):
+				Icons.draw(self, "skull", bp, 14, Color(1, 0.35, 0.3))
+		for n in get_tree().get_nodes_in_group("interactables"):
+			if not (n is Interactable) or n.prompt == "": continue
+			var ic = gen.world_to_cell(n.global_position)
+			var ii = gen.idx(ic.x, ic.y)
+			if ii < 0 or ii >= w.explored.size() or w.explored[ii] != 1: continue
+			var ip = inner.position + (Vector2(ic) + Vector2(0.5, 0.5) - src.position) * k
+			if not inner.grow(-6).has_point(ip): continue
+			match n.kind:
+				"exit", "altar_exit":
+					draw_colored_polygon(PackedVector2Array([ip + Vector2(0, -11), ip + Vector2(11, 0), ip + Vector2(0, 11), ip + Vector2(-11, 0)]), UiTheme.GOLD)
+					draw_arc(ip, 15, 0, TAU, 20, Color(UiTheme.GOLD, 0.5 + 0.3 * sin(_t * 4.0)), 2.0, true)
+				"cage": draw_circle(ip, 8, UiTheme.TEAL, true, -1.0, true)
+				"chest": draw_rect(Rect2(ip - Vector2(7, 5), Vector2(14, 10)), Color(0.95, 0.75, 0.35))
+				"shrine": draw_circle(ip, 7, Color(0.75, 0.6, 1.0), true, -1.0, true)
+				_: draw_circle(ip, 5, UiTheme.BONE_DIM, true, -1.0, true)
+		var fwd = Vector2(-sin(p.yaw), -cos(p.yaw))
+		var rt = Vector2(-fwd.y, fwd.x)
+		draw_circle(pp, 20, Color(UiTheme.GOLD, 0.16), true, -1.0, true)
+		draw_colored_polygon(PackedVector2Array([pp + fwd * 16, pp - fwd * 10 + rt * 10, pp - fwd * 5, pp - fwd * 10 - rt * 10]), Color(1, 0.85, 0.45))
+	for cp in [rc.position + Vector2(10, 10), Vector2(rc.end.x - 10, rc.position.y + 10), Vector2(rc.position.x + 10, rc.end.y - 10), rc.end - Vector2(10, 10)]:
+		draw_circle(cp, 5, UiTheme.GOLD, true, -1.0, true)
+	var run = Game.run
+	var card = Rect2(rc.position.x - 120, rc.end.y + 14, sz + 120, 104)
+	draw_style_box(UiTheme.panel_box(Color(0.04, 0.035, 0.04, 0.72), Color(UiTheme.GOLD_DIM, 0.4), 16, 2, 0, 8), card)
+	Widgets.text(self, card.position + Vector2(18, 40), w.road.name, 28, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 110, serif, 5)
+	Widgets.text(self, card.position + Vector2(18, 40), "T%d" % w.tier, 26, UiTheme.BONE_DIM, HORIZONTAL_ALIGNMENT_RIGHT, card.size.x - 36, null, 4)
+	if not run.is_empty():
+		Icons.draw(self, "skull", card.position + Vector2(34, 74), 15, UiTheme.BONE_DIM)
+		Widgets.text(self, card.position + Vector2(56, 84), str(run.kills), 26, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+		Icons.draw(self, "coin", card.position + Vector2(170, 74), 15, UiTheme.GOLD)
+		Widgets.text(self, card.position + Vector2(192, 84), str(run.silver), 26, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+
+func _draw_refuge_card(W: float) -> void:
+	var pr = Game.profile
+	var card = Rect2(W - m.r - 420, m.t, 420, 150)
+	draw_style_box(UiTheme.panel_box(Color(0.04, 0.035, 0.04, 0.72), Color(UiTheme.GOLD_DIM, 0.45), 18, 2, 0, 10), card)
+	Widgets.text(self, card.position + Vector2(22, 44), "The Refuge", 30, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, serif, 5)
+	Icons.draw(self, "coin", card.position + Vector2(card.size.x - 150, 32), 15, UiTheme.GOLD)
+	Widgets.text(self, card.position + Vector2(card.size.x - 128, 43), str(pr.silver), 28, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+	var mats = pr.mats
+	var parts = []
+	for k in ["timber", "iron", "salt", "cloth"]:
+		if mats.has(k): parts.append([k.capitalize(), mats[k]])
+	var x = card.position.x + 22
+	for i in parts.size():
+		var col = x + (i % 2) * 200
+		var yy = card.position.y + 88 + (i / 2) * 36
+		Widgets.text(self, Vector2(col, yy), parts[i][0], 22, UiTheme.BONE_DIM, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 0)
+		Widgets.text(self, Vector2(col, yy), str(parts[i][1]), 22, UiTheme.BONE, HORIZONTAL_ALIGNMENT_RIGHT, 170, null, 0)
+
+func _draw_skillbar(W: float, H: float, p: Player) -> void:
+	var keys = ["LMB", "RMB", "Q", "E", "R"]
+	var r = 64.0
+	var gap = 156.0
+	var cy = H - m.b - 108
+	var x0 = W * 0.5 - gap * 2.0
+	var plate = Rect2(x0 - 340, cy - r - 18, gap * 4 + 340 + r + 200, r * 2 + 36)
+	draw_style_box(UiTheme.panel_box(Color(0.03, 0.025, 0.03, 0.55), Color(UiTheme.GOLD_DIM, 0.35), 50, 2, 0, 12), plate)
+	for i in 5:
+		Widgets.skill_button(self, Vector2(x0 + gap * i, cy), r * (1.08 if i == 0 else 1.0), i, false, keys[i], i == 0)
+	Widgets.flask_button(self, Vector2(x0 - 272, cy), 52, true, p.flask_charges, false, "1")
+	Widgets.flask_button(self, Vector2(x0 - 150, cy), 52, false, p.spirit_charges, false, "2")
+	Widgets.icon_button(self, Vector2(x0 + gap * 4 + r + 80, cy), 52, "dodge", false, "SPACE", UiTheme.TEAL_DARK.lerp(UiTheme.TEAL, 0.5), 1.0 if p.dodge_cd <= 0.0 else 0.5)
+	Widgets.text(self, Vector2(m.l, H - m.b + 14), "WASD move · Space dodge · F interact · I bag · K skills · P tree · J codex · Esc menu", 20, Color(UiTheme.BONE_DIM, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 3)
+
+func _draw_prompt(W: float, H: float) -> void:
+	var txt = _prompt if Game.touch else "[F]  " + _prompt
+	var tw = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	var rc = Rect2(W * 0.5 - tw * 0.5 - 70, H * 0.64, tw + 110, 72)
+	var a = _prompt_a
+	rc.position.y += (1.0 - a) * 20
+	draw_style_box(UiTheme.pill_box(Color(0.05, 0.04, 0.035, 0.86 * a), Color(UiTheme.GOLD, 0.85 * a), 36, 0, 0), rc)
+	Icons.draw(self, "interact", rc.position + Vector2(44, 36), 20, Color(UiTheme.GOLD, a))
+	Widgets.text(self, rc.position + Vector2(78, 48), txt, 32, Color(UiTheme.BONE, a), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+
+func _draw_extract(W: float, H: float, f: float) -> void:
+	var c = Vector2(W * 0.5, H * 0.42)
+	draw_circle(c, 78, Color(0, 0, 0, 0.55), true, -1.0, true)
+	draw_arc(c, 70, 0, TAU, 64, Color(UiTheme.GOLD_DIM, 0.6), 8, true)
+	draw_arc(c, 70, -PI / 2, -PI / 2 + TAU * clampf(f, 0, 1), 64, Color(1, 0.85, 0.45), 8, true)
+	Widgets.text_c(self, c, "%d%%" % int(f * 100), 32, UiTheme.BONE, null, 5)
+	Widgets.text(self, Vector2(c.x - 300, c.y + 124), "Returning…", 30, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 600, serif, 5)
+
+func _draw_banner_on(ci: CanvasItem, W: float, H: float) -> void:
+	var a = clampf(minf(_banner_t * 2.5, (2.6 - _banner_t) * 5.0), 0, 1)
+	var c = Vector2(W * 0.5, H * 0.38)
+	var s = 1.0 + 0.12 * clampf((_banner_t - 2.2) * 2.5, 0, 1)
+	var fsz = 68.0 * s
+	var tw = serif.get_string_size(_banner, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fsz)).x
+	if tw > 1300.0: fsz *= 1300.0 / tw
+	var hw = maxf(560.0, minf(tw, 1300.0) * 0.5 + 90.0)
+	ci.draw_rect(Rect2(c.x - hw, c.y - 62, hw * 2, 124), Color(0, 0, 0, 0.62 * a))
+	ci.draw_line(Vector2(c.x - hw, c.y - 62), Vector2(c.x + hw, c.y - 62), Color(_banner_col, 0.7 * a), 2)
+	ci.draw_line(Vector2(c.x - hw, c.y + 62), Vector2(c.x + hw, c.y + 62), Color(_banner_col, 0.7 * a), 2)
+	Widgets.text(ci, Vector2(c.x - 800, c.y + 20), _banner, int(fsz), Color(_banner_col, a), HORIZONTAL_ALIGNMENT_CENTER, 1600, serif, 8)
+	Widgets.text(ci, Vector2(c.x - 600, c.y + 52), _banner_sub, 24, Color(UiTheme.BONE, a * 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1200, null, 4)

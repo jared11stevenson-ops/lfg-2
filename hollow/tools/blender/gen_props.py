@@ -1,0 +1,1590 @@
+# ASHWICK world props generator.
+#   blender -b -P tools/blender/gen_props.py -- [only=name,name] [notex]
+# Writes art/props/<name>.glb (one joined mesh per prop, vertex-coloured, materials named by class:
+#   solid / foliage / emit / metal / flesh / glass / wax) and tileable noise textures to art/props/tex/
+# (textures are made by re-running this file under system python3 with numpy, since Blender ships none).
+import os, sys, math, random, subprocess
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+OUT = os.path.join(ROOT, "art", "props")
+TEX = os.path.join(OUT, "tex")
+
+# ------------------------------------------------------------------ textures (python3 + numpy)
+def make_textures():
+    import numpy as np
+    import zlib, struct
+    N = 512
+    rng = np.random.default_rng(7)
+
+    def save_png(path, arr):
+        arr = np.clip(arr, 0, 255).astype(np.uint8)
+        h, w, c = arr.shape
+        raw = b"".join(b"\x00" + arr[y].tobytes() for y in range(h))
+        def chunk(t, d):
+            c_ = struct.pack(">I", len(d)) + t + d
+            return c_ + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+        ct = {1: 0, 3: 2, 4: 6}[c]
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, ct, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+        open(path, "wb").write(png)
+
+    def spectral(beta, lo=1.0, hi=None):
+        # tileable fractal noise via filtered white noise in frequency space
+        white = rng.standard_normal((N, N))
+        f = np.fft.fft2(white)
+        fx = np.fft.fftfreq(N)[:, None] * N
+        fy = np.fft.fftfreq(N)[None, :] * N
+        r = np.sqrt(fx * fx + fy * fy)
+        r[0, 0] = 1.0
+        amp = 1.0 / r ** beta
+        amp[r < lo] = 0.0
+        if hi is not None: amp[r > hi] = 0.0
+        out = np.real(np.fft.ifft2(f * amp))
+        out -= out.min(); out /= out.max()
+        return out
+
+    def voronoi(npts, seed):
+        r2 = np.random.default_rng(seed)
+        pts = r2.random((npts, 2)) * N
+        yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+        d1 = np.full((N, N), 1e9, np.float32); d2 = np.full((N, N), 1e9, np.float32)
+        for p in pts:
+            dx = np.abs(xx - p[0]); dx = np.minimum(dx, N - dx)
+            dy = np.abs(yy - p[1]); dy = np.minimum(dy, N - dy)
+            d = np.sqrt(dx * dx + dy * dy)
+            m = d < d1
+            d2 = np.where(m, d1, np.minimum(d2, d)); d1 = np.where(m, d, d1)
+        return d1, d2
+
+    low = spectral(2.2, 1, 24)
+    mid = spectral(1.6, 4, 90)
+    hi_ = spectral(1.0, 30, None)
+    d1, d2 = voronoi(90, 3)
+    cell = (d2 - d1); cell = cell / cell.max()
+    rgba = np.stack([low, mid, hi_, cell], -1) * 255.0
+    save_png(os.path.join(TEX, "noise.png"), rgba)
+    # leaf litter / pebble mask: small voronoi cells with random per-cell value
+    e1, e2 = voronoi(700, 11)
+    edge = np.clip((e2 - e1) / 4.0, 0, 1)
+    # per-cell random id via nearest point hashing approximated by quantised d1 pattern
+    ids = spectral(0.2, 60, None)
+    lit = np.stack([edge, ids, np.clip(e1 / 14.0, 0, 1), spectral(1.3, 8, 200)], -1) * 255.0
+    save_png(os.path.join(TEX, "litter.png"), lit)
+    # detail normal map from combined height (rock grain)
+    h = low * 0.25 + mid * 0.45 + hi_ * 0.3 + (1.0 - np.clip(d1 / 30.0, 0, 1)) * 0.25
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 6.0
+    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 6.0
+    nz = np.ones_like(h)
+    ln = np.sqrt(gx * gx + gy * gy + nz * nz)
+    nrm = np.stack([-gx / ln, -gy / ln, nz / ln], -1) * 0.5 + 0.5
+    save_png(os.path.join(TEX, "rock_n.png"), nrm * 255.0)
+    print("textures written")
+
+if __name__ == "__main__" and "bpy" not in sys.modules:
+    try:
+        import bpy  # noqa
+    except ImportError:
+        os.makedirs(TEX, exist_ok=True)
+        make_textures()
+        sys.exit(0)
+
+# ------------------------------------------------------------------ blender helpers
+import bpy, bmesh
+from mathutils import Vector, Matrix, noise, Euler
+
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+ONLY = None
+for a in ARGS:
+    if a.startswith("only="): ONLY = set(a[5:].split(","))
+REPORT = []
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def material(name):
+    m = bpy.data.materials.get(name)
+    if m is None:
+        m = bpy.data.materials.new(name)
+    return m
+
+def obj_from_bm(bm, name, mat="solid"):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(material(mat))
+    return ob
+
+def set_mat(ob, mat):
+    ob.data.materials.clear(); ob.data.materials.append(material(mat))
+
+def apply_mods(ob):
+    bpy.context.view_layer.objects.active = ob
+    for o in bpy.context.selected_objects: o.select_set(False)
+    ob.select_set(True)
+    for m in list(ob.modifiers):
+        bpy.ops.object.modifier_apply(modifier=m.name)
+
+def xform(ob):
+    bpy.context.view_layer.objects.active = ob
+    for o in bpy.context.selected_objects: o.select_set(False)
+    ob.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+def paint(ob, fn):
+    """fn(co: Vector world, nrm: Vector, ob) -> (r,g,b)"""
+    me = ob.data
+    if "Col" not in me.color_attributes:
+        me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+    ca = me.color_attributes["Col"]
+    mw = ob.matrix_world
+    nm = mw.to_3x3()
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index]
+            co = mw @ v.co
+            n = (nm @ v.normal).normalized()
+            c = fn(co, n, ob)
+            ca.data[li].color = (c[0], c[1], c[2], 1.0)
+    me.color_attributes.active_color = ca
+
+def lin(c):  # sRGB-ish 0..1 -> linear for vertex colours
+    return tuple(x ** 2.2 for x in c)
+
+def mix(a, b, t):
+    t = max(0.0, min(1.0, t))
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+def nz(co, s=1.0, o=0.0):
+    return noise.noise(Vector((co.x * s + o, co.y * s + o * 1.7, co.z * s - o)))
+
+def fbm(co, s=1.0, o=0.0):
+    return noise.fractal(Vector((co.x * s + o, co.y * s, co.z * s)), 0.6, 2.0, 4)
+
+def displace(ob, amt, scale, o=0.0, along_normal=True, mask=None):
+    me = ob.data
+    for v in me.vertices:
+        w = 1.0 if mask is None else mask(v.co)
+        d = fbm(v.co, scale, o) * amt * w
+        if along_normal: v.co += v.normal * d
+        else: v.co.z += d
+
+def cyl(r1, r2, h, seg=8, loc=(0, 0, 0), name="cyl", mat="solid", cap=True):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=cap, cap_tris=False, segments=seg, radius1=r1, radius2=r2, depth=h)
+    if cap: bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=Vector((0, 0, h / 2)))
+    ob = obj_from_bm(bm, name, mat); ob.location = Vector(loc)   # origin at the base: later scaling keeps it in place
+    return ob
+
+def box(sx, sy, sz, loc=(0, 0, 0), name="box", mat="solid", bevel=0.0):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=Vector((sx, sy, sz)), verts=bm.verts)
+    ob = obj_from_bm(bm, name, mat); ob.location = Vector(loc)
+    if bevel > 0:
+        m = ob.modifiers.new("b", "BEVEL"); m.width = bevel; m.segments = 1; m.limit_method = "NONE"
+        apply_mods(ob)
+    return ob
+
+def ico(r, sub=2, loc=(0, 0, 0), name="ico", mat="solid"):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+    ob = obj_from_bm(bm, name, mat); ob.location = Vector(loc)
+    return ob
+
+def uvsphere(r, seg=10, rings=6, loc=(0, 0, 0), name="sph", mat="solid"):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=r)
+    ob = obj_from_bm(bm, name, mat); ob.location = Vector(loc)
+    return ob
+
+def place(ob, loc=None, rot=None, scale=None):
+    if scale is not None: ob.scale = Vector(scale) if hasattr(scale, "__len__") else Vector((scale, scale, scale))
+    if rot is not None: ob.rotation_euler = Euler(rot)
+    if loc is not None: ob.location = Vector(loc)
+    xform(ob)
+    return ob
+
+def skin_tree(nodes, edges, radii, name, subdiv=1):
+    """nodes: list of Vector, edges: list of (a,b), radii: list of float -> skinned mesh"""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(n) for n in nodes], edges, [])
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    sk = ob.modifiers.new("skin", "SKIN")
+    sk.use_smooth_shade = True
+    sk.branch_smoothing = 0.6
+    for i, r in enumerate(radii):
+        ob.data.skin_vertices[0].data[i].radius = (r, r)
+    ob.data.skin_vertices[0].data[0].use_root = True
+    if subdiv > 0:
+        ss = ob.modifiers.new("ss", "SUBSURF"); ss.levels = subdiv; ss.render_levels = subdiv
+    apply_mods(ob)
+    ob.data.materials.append(material("solid"))
+    return ob
+
+def tri_count(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+def finish(objs, name, budget=2000):
+    if ONLY is not None and name not in ONLY:
+        for o in objs: bpy.data.objects.remove(o, do_unlink=True)
+        return
+    for o in bpy.context.selected_objects: o.select_set(False)
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1: bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    ob.name = name
+    xform(ob)
+    t = tri_count(ob)
+    if t > budget:
+        d = ob.modifiers.new("dec", "DECIMATE"); d.ratio = budget / float(t) * 0.97
+        apply_mods(ob)
+    for p in ob.data.polygons: p.use_smooth = True
+    # flat-ish shading for hard props: auto smooth by angle
+    try:
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
+    except Exception:
+        ob.data.use_auto_smooth = True
+        ob.data.auto_smooth_angle = math.radians(50)
+    t = tri_count(ob)
+    path = os.path.join(OUT, name + ".glb")
+    write_glb(ob, path)
+    REPORT.append("%-22s %5d tris" % (name, t))
+    bpy.data.objects.remove(ob, do_unlink=True)
+
+def write_glb(ob, path):
+    """Minimal GLB writer (Blender's glTF add-on needs numpy, which this Blender lacks).
+    One mesh, one primitive per material, POSITION/NORMAL/COLOR_0, Y-up."""
+    import struct, json
+    me = ob.data
+    try: me.calc_normals_split()
+    except Exception: pass
+    me.calc_loop_triangles()
+    ca = me.color_attributes.get("Col")
+    cdata = ca.data if ca else None
+    corner = ca is not None and ca.domain == "CORNER"
+    try: cn = me.corner_normals; use_cn = True
+    except AttributeError: use_cn = False
+    prims = {}
+    for tri in me.loop_triangles:
+        pm = prims.setdefault(tri.material_index, {"key": {}, "pos": [], "nrm": [], "col": [], "idx": []})
+        for k in range(3):
+            li = tri.loops[k]; vi = tri.vertices[k]
+            co = me.vertices[vi].co
+            n = cn[li].vector if use_cn else me.loops[li].normal
+            if cdata is not None:
+                c = cdata[li].color if corner else cdata[vi].color
+                c = (c[0], c[1], c[2])
+            else: c = (1.0, 1.0, 1.0)
+            P = (co.x, co.z, -co.y); N = (n.x, n.z, -n.y)
+            key = (round(P[0], 4), round(P[1], 4), round(P[2], 4), round(N[0], 2), round(N[1], 2), round(N[2], 2), round(c[0], 3), round(c[1], 3), round(c[2], 3))
+            i = pm["key"].get(key)
+            if i is None:
+                i = len(pm["pos"]); pm["key"][key] = i
+                pm["pos"].append(P); pm["nrm"].append(N); pm["col"].append(c)
+            pm["idx"].append(i)
+    blob = bytearray(); views = []; accs = []; gl_prims = []; mats = []
+    def add_view(data, target):
+        while len(blob) % 4: blob.append(0)
+        off = len(blob); blob.extend(data)
+        views.append({"buffer": 0, "byteOffset": off, "byteLength": len(data), "target": target})
+        return len(views) - 1
+    for mi, pm in sorted(prims.items()):
+        n = len(pm["pos"])
+        pos = b"".join(struct.pack("<3f", *p) for p in pm["pos"])
+        mn = [min(p[a] for p in pm["pos"]) for a in range(3)]; mx = [max(p[a] for p in pm["pos"]) for a in range(3)]
+        accs.append({"bufferView": add_view(pos, 34962), "componentType": 5126, "count": n, "type": "VEC3", "min": mn, "max": mx}); ap = len(accs) - 1
+        nrm = b"".join(struct.pack("<3f", *p) for p in pm["nrm"])
+        accs.append({"bufferView": add_view(nrm, 34962), "componentType": 5126, "count": n, "type": "VEC3"}); an = len(accs) - 1
+        col = b"".join(struct.pack("<4f", c[0], c[1], c[2], 1.0) for c in pm["col"])
+        accs.append({"bufferView": add_view(col, 34962), "componentType": 5126, "count": n, "type": "VEC4"}); ac = len(accs) - 1
+        big = n > 65535
+        idx = b"".join(struct.pack("<I" if big else "<H", i) for i in pm["idx"])
+        accs.append({"bufferView": add_view(idx, 34963), "componentType": 5125 if big else 5123, "count": len(pm["idx"]), "type": "SCALAR"}); ai = len(accs) - 1
+        mname = me.materials[mi].name if mi < len(me.materials) and me.materials[mi] else "solid"
+        mats.append({"name": mname, "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0.0, "roughnessFactor": 0.9}, "doubleSided": mname == "foliage"})
+        gl_prims.append({"attributes": {"POSITION": ap, "NORMAL": an, "COLOR_0": ac}, "indices": ai, "material": len(mats) - 1})
+    while len(blob) % 4: blob.append(0)
+    gltf = {"asset": {"version": "2.0", "generator": "ashwick gen_props"}, "scene": 0, "scenes": [{"nodes": [0]}],
+            "nodes": [{"name": ob.name, "mesh": 0}], "meshes": [{"name": ob.name, "primitives": gl_prims}],
+            "materials": mats, "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+    js = json.dumps(gltf, separators=(",", ":")).encode()
+    while len(js) % 4: js += b" "
+    out = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(blob))
+    out += struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(blob), 0x004E4942) + bytes(blob)
+    open(path, "wb").write(out)
+
+def want(name):
+    return ONLY is None or name in ONLY
+
+# ------------------------------------------------------------------ palettes (sRGB, converted when painting)
+BARK = (0.16, 0.12, 0.09)
+BARK_D = (0.06, 0.05, 0.04)
+BARK_PALE = (0.32, 0.30, 0.27)
+NEEDLE = (0.07, 0.13, 0.09)
+NEEDLE_TIP = (0.16, 0.22, 0.13)
+STONE = (0.34, 0.33, 0.31)
+STONE_D = (0.17, 0.16, 0.15)
+MOSS = (0.20, 0.27, 0.11)
+BONE = (0.78, 0.74, 0.62)
+WOOD = (0.30, 0.20, 0.12)
+WOOD_D = (0.14, 0.09, 0.06)
+IRON = (0.22, 0.22, 0.24)
+
+def bark_paint(dark=BARK_D, light=BARK, moss=0.0):
+    def f(co, n, ob):
+        t = 0.5 + 0.5 * fbm(co * Vector((3, 3, 0.6)), 1.0, 3.1)
+        c = mix(dark, light, t)
+        if moss > 0 and n.z > -0.2:
+            m = max(0.0, (0.6 - co.z * 0.25)) * (0.5 + 0.5 * nz(co, 2.0, 5.0))
+            c = mix(c, MOSS, m * moss)
+        return lin(c)
+    return f
+
+# ------------------------------------------------------------------ nature
+def gen_pine(name, seed, h=11.0, tiers=9, spread=2.6):
+    rnd = random.Random(seed)
+    objs = []
+    tr = cyl(0.32, 0.06, h, 8, name="trunk")
+    displace(tr, 0.05, 2.0, seed)
+    paint(tr, bark_paint(moss=0.4)); objs.append(tr)
+    for i in range(5):   # root flare diving into the ground
+        a = i / 5 * math.tau + rnd.random() * 0.5
+        r = cyl(0.2, 0.03, 0.8, 5, name="root")
+        place(r, loc=(math.cos(a) * 0.12, math.sin(a) * 0.12, 0.22), rot=(0, 2.05, a))
+        paint(r, bark_paint()); objs.append(r)
+    for k in range(4):   # dead lower branch stubs
+        a = rnd.random() * math.tau
+        b = cyl(0.05, 0.01, 0.8, 4, name="stub")
+        place(b, loc=(0, 0, h * rnd.uniform(0.12, 0.25)), rot=(0, 1.9, a))
+        paint(b, bark_paint()); objs.append(b)
+    n_t = int(tiers * 1.5)
+    for t in range(n_t):
+        f = t / (n_t - 1)
+        z = h * (0.24 + 0.74 * f) + rnd.uniform(-0.15, 0.15)
+        R = spread * (1.0 - f * 0.88) * rnd.uniform(0.85, 1.1) + 0.25
+        pts = 11 + rnd.randint(0, 2)
+        bm = bmesh.new()
+        top = bm.verts.new((0, 0, z + 0.6 * (1.0 - f * 0.4)))
+        rings = []
+        rot0 = rnd.random() * math.tau
+        for ri, (fr, dz) in enumerate([(0.35, 0.15), (0.7, -0.25), (1.0, -0.75)]):
+            ring = []
+            for i in range(pts * 2):
+                a = rot0 + i / (pts * 2) * math.tau + (rnd.uniform(-0.05, 0.05) if ri else 0)
+                star = 1.0 if i % 2 == 0 else (rnd.uniform(0.55, 0.75) if ri == 2 else 0.9)
+                rr = R * fr * star * rnd.uniform(0.9, 1.1)
+                droop = dz * (0.6 + 0.6 * R / spread) * rnd.uniform(0.8, 1.25)
+                ring.append(bm.verts.new((math.cos(a) * rr, math.sin(a) * rr, z + droop)))
+            rings.append(ring)
+        n = pts * 2
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((top, rings[0][i], rings[0][j]))
+            for ri in range(2):
+                bm.faces.new((rings[ri][i], rings[ri + 1][i], rings[ri + 1][j], rings[ri][j]))
+        ob = obj_from_bm(bm, "tier", "foliage")
+        tone = rnd.uniform(-0.08, 0.08)
+        def fol(co, nn, o, R=R, tone=tone):
+            d = math.hypot(co.x, co.y) / max(R, 0.1)
+            c = mix(NEEDLE, NEEDLE_TIP, d * 0.85 + 0.25 * nz(co, 3.0, seed) + tone)
+            if nn.z < 0: c = mix(c, (0.02, 0.03, 0.02), 0.6)
+            return lin(c)
+        paint(ob, fol); objs.append(ob)
+    finish(objs, name, 1900)
+
+def gen_dead_tree(name, seed, h=7.5):
+    rnd = random.Random(seed)
+    nodes = [Vector((0, 0, -0.4))]; edges = []; radii = [0.55]
+    def grow(parent, pos, d, length, rad, depth):
+        segs = 4 if depth == 0 else 3
+        cur = parent
+        for s in range(segs):
+            d = (d + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.3, 0.6))) * (0.25 + depth * 0.15)).normalized()
+            pos = pos + d * (length / segs)
+            rad *= 0.78
+            nodes.append(pos.copy()); radii.append(max(rad, 0.025)); edges.append((cur, len(nodes) - 1))
+            cur = len(nodes) - 1
+            if depth < 2 and s >= (1 if depth == 0 else 0) and rnd.random() < (0.75 if depth == 0 else 0.5):
+                side = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)).normalized()
+                cd = (d * 0.4 + side + Vector((0, 0, rnd.uniform(0.1, 0.7)))).normalized()
+                grow(cur, pos, cd, length * rnd.uniform(0.45, 0.65), rad * 0.7, depth + 1)
+    lean = Vector((rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15), 1)).normalized()
+    nodes.append(Vector((0, 0, 0.3))); radii.append(0.42); edges.append((0, 1))
+    grow(1, Vector((0, 0, 0.3)), lean, h, 0.4, 0)
+    # roots
+    for i in range(5):
+        a = i / 5 * math.tau + rnd.random()
+        p = Vector((math.cos(a) * 0.9, math.sin(a) * 0.9, -0.25))
+        nodes.append(p); radii.append(0.16); edges.append((1, len(nodes) - 1))
+        p2 = Vector((math.cos(a) * 1.7, math.sin(a) * 1.7, -0.45))
+        nodes.append(p2); radii.append(0.06); edges.append((len(nodes) - 2, len(nodes) - 1))
+    ob = skin_tree(nodes, edges, radii, "dead", 1)
+    displace(ob, 0.06, 3.0, seed)
+    paint(ob, bark_paint(BARK_D, BARK_PALE, 0.3))
+    finish([ob], name, 1500)
+
+def gen_rock(name, seed, sx=1.0, sy=0.8, sz=0.6, sub=3):
+    ob = ico(1.0, sub, name="rock")
+    ob.scale = (sx, sy, sz); xform(ob)
+    displace(ob, 0.35, 0.9, seed)
+    displace(ob, 0.08, 4.0, seed + 3)
+    for v in ob.data.vertices:
+        if v.co.z < -sz * 0.35: v.co.z = -sz * 0.35 + (v.co.z + sz * 0.35) * 0.15
+    ob.location.z = sz * 0.3; xform(ob)
+    def f(co, n, o):
+        t = 0.5 + 0.5 * fbm(co, 2.2, seed)
+        c = mix(STONE_D, STONE, t)
+        c = mix(c, (0.08, 0.07, 0.07), max(0.0, -n.z) * 0.6)
+        return lin(c)
+    paint(ob, f)
+    finish([ob], name, 900)
+
+def gen_stump(name, seed):
+    rnd = random.Random(seed)
+    objs = []
+    s = cyl(0.55, 0.45, 0.8, 10, name="stump")
+    for v in s.data.vertices:
+        if v.co.z > 0.7: v.co.z += rnd.uniform(-0.15, 0.12)
+    displace(s, 0.05, 3.0, seed)
+    def f(co, n, o):
+        if n.z > 0.7:
+            r = math.hypot(co.x, co.y)
+            return lin(mix((0.36, 0.27, 0.18), (0.22, 0.15, 0.1), 0.5 + 0.5 * math.sin(r * 40)))
+        return bark_paint(moss=0.7)(co, n, o)
+    paint(s, f); objs.append(s)
+    for i in range(5):
+        a = i / 5 * math.tau + rnd.random() * 0.6
+        r = cyl(0.26, 0.05, 0.8, 6, name="root")
+        place(r, loc=(math.cos(a) * 0.28, math.sin(a) * 0.28, 0.2), rot=(0, 1.95, a))
+        paint(r, bark_paint(moss=0.5)); objs.append(r)
+    finish(objs, name, 700)
+
+def bone_obj(length=0.6, r=0.04):
+    b = cyl(r, r, length, 6, name="bone", cap=True)
+    for z in (0.0, length):
+        k = uvsphere(r * 1.7, 6, 4, loc=(0, 0, z), name="knob")
+        b.select_set(False)
+        for o in bpy.context.selected_objects: o.select_set(False)
+        k.select_set(True); b.select_set(True); bpy.context.view_layer.objects.active = b
+        bpy.ops.object.join()
+    b.location.z = -length / 2; xform(b)
+    return b
+
+def skull_obj(r=0.13):
+    s = uvsphere(r, 10, 7, name="skull")
+    s.scale = (1.0, 1.2, 0.95); xform(s)
+    j = box(r * 1.2, r * 0.9, r * 0.6, loc=(0, -r * 0.7, -r * 0.6), name="jaw", bevel=0.02)
+    for o in bpy.context.selected_objects: o.select_set(False)
+    j.select_set(True); s.select_set(True); bpy.context.view_layer.objects.active = s
+    bpy.ops.object.join()
+    return s
+
+def bone_paint(co, n, o):
+    c = mix((0.45, 0.40, 0.32), BONE, 0.5 + 0.5 * nz(co, 8.0, 2.0))
+    return lin(c)
+
+def gen_bones(name, seed):
+    rnd = random.Random(seed)
+    objs = []
+    for i in range(7):
+        b = bone_obj(rnd.uniform(0.35, 0.7), rnd.uniform(0.025, 0.045))
+        place(b, loc=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), 0.05 + i * 0.02), rot=(math.pi / 2 + rnd.uniform(-0.2, 0.2), 0, rnd.random() * math.tau))
+        objs.append(b)
+    for i in range(3):
+        r = cyl(0.18, 0.18, 0.02, 10, name="rib")
+        place(r, loc=(rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0.1), rot=(rnd.uniform(1.2, 1.6), 0, rnd.random() * 3))
+        objs.append(r)
+    sk = skull_obj(0.13)
+    place(sk, loc=(0.15, -0.1, 0.12), rot=(0.3, 0.2, rnd.random() * 6))
+    objs.append(sk)
+    for o in objs: paint(o, bone_paint)
+    finish(objs, name, 900)
+
+def gen_grass(name, seed, blades=14, h=0.55, col=(0.20, 0.26, 0.12), tip=(0.42, 0.42, 0.22)):
+    rnd = random.Random(seed)
+    bm = bmesh.new()
+    for i in range(blades):
+        a = rnd.random() * math.tau
+        rr = rnd.uniform(0, 0.25)
+        base = Vector((math.cos(a) * rr, math.sin(a) * rr, 0))
+        lean = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)).normalized() * rnd.uniform(0.1, 0.35)
+        hh = h * rnd.uniform(0.6, 1.2)
+        side = Vector((-lean.y, lean.x, 0)).normalized() if lean.length > 0 else Vector((1, 0, 0))
+        w = rnd.uniform(0.025, 0.045)
+        prev = None
+        for s in range(4):
+            t = s / 3
+            p = base + lean * (t * t) * hh * 1.5 + Vector((0, 0, t * hh))
+            ww = w * (1 - t) + 0.002
+            if s < 3:
+                v1 = bm.verts.new(p - side * ww); v2 = bm.verts.new(p + side * ww)
+                if prev: bm.faces.new((prev[0], prev[1], v2, v1))
+                prev = (v1, v2)
+            else:
+                v = bm.verts.new(p); bm.faces.new((prev[0], prev[1], v))
+    ob = obj_from_bm(bm, "grass", "foliage")
+    def f(co, n, o): return lin(mix(col, tip, co.z / h + 0.2 * nz(co, 9, seed)))
+    paint(ob, f)
+    finish([ob], name, 400)
+
+def gen_fern(name, seed, fronds=12, L=0.6):
+    rnd = random.Random(seed)
+    bm = bmesh.new()
+    for i in range(fronds):
+        a = i / fronds * math.tau + rnd.uniform(-0.2, 0.2)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-d.y, d.x, 0))
+        LL = L * rnd.uniform(0.7, 1.1)
+        segs = 6
+        prev = None
+        for s in range(segs + 1):
+            t = s / segs
+            p = d * t * LL + Vector((0, 0, math.sin(t * math.pi * 0.8) * LL * 0.7 + 0.05))
+            w = 0.3 * math.sin(min(1.0, t * 1.1) * math.pi) * LL + 0.01
+            # serrated edge
+            w *= 0.75 if s % 2 else 1.1
+            v1 = bm.verts.new(p - side * w); v0 = bm.verts.new(p); v2 = bm.verts.new(p + side * w)
+            v0.co.z += 0.03
+            if prev:
+                bm.faces.new((prev[0], prev[1], v0, v1)); bm.faces.new((prev[1], prev[2], v2, v0))
+            prev = (v1, v0, v2)
+    ob = obj_from_bm(bm, "fern", "foliage")
+    def f(co, n, o): return lin(mix((0.14, 0.24, 0.09), (0.36, 0.46, 0.18), math.hypot(co.x, co.y) / L + 0.15 * nz(co, 7, seed)))
+    paint(ob, f)
+    finish([ob], name, 500)
+
+def gen_mushrooms(name, seed):
+    rnd = random.Random(seed)
+    objs = []
+    for i in range(5):
+        x, y = rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25)
+        hh = rnd.uniform(0.08, 0.22)
+        st = cyl(0.02, 0.015, hh, 6, loc=(x, y, 0), name="stem")
+        cap = uvsphere(rnd.uniform(0.05, 0.1), 8, 4, loc=(x, y, hh), name="cap")
+        cap.scale.z = 0.5; xform(cap)
+        paint(st, lambda co, n, o: lin((0.7, 0.68, 0.6)))
+        paint(cap, lambda co, n, o: lin(mix((0.25, 0.3, 0.22), (0.45, 0.55, 0.35), 0.5 + nz(co, 20, 1))))
+        set_mat(cap, "glow"); objs += [st, cap]
+    finish(objs, name, 400)
+
+# ------------------------------------------------------------------ main
+def run_textures():
+    os.makedirs(TEX, exist_ok=True)
+    if want("tex") or ONLY is None:
+        subprocess.run(["python3", os.path.abspath(__file__)], check=False)
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    if "notex" not in ARGS: run_textures()
+    reset()
+    for i, (h, t, s) in enumerate([(11, 9, 2.6), (14, 11, 3.0), (8.5, 7, 2.2)]):
+        gen_pine("pine_%d" % i, 10 + i, h, t, s)
+    for i in range(3):
+        gen_dead_tree("dead_tree_%d" % i, 20 + i, [7.5, 9.0, 6.0][i])
+    gen_rock("rock_0", 31, 1.0, 0.8, 0.6, 4)
+    gen_rock("rock_1", 32, 1.3, 0.7, 0.9, 4)
+    gen_rock("rock_2", 33, 0.8, 0.8, 0.45, 4)
+    gen_rock("boulder", 34, 1.6, 1.3, 1.5, 4)
+    gen_stump("stump", 41)
+    gen_bones("bones", 51)
+    gen_grass("grass", 61)
+    gen_grass("grass_dry", 62, 10, 0.4, (0.25, 0.22, 0.13), (0.48, 0.42, 0.26))
+    gen_fern("fern", 71)
+    gen_mushrooms("mushrooms", 81)
+    for fn in EXTRA: fn()
+    print("\n".join(REPORT))
+
+EXTRA = []
+
+# ------------------------------------------------------------------ architecture & dungeon props
+def stone_paint(base=STONE, dark=STONE_D, s=2.0, seed=0.0, grime=0.5):
+    def f(co, n, o):
+        t = 0.5 + 0.5 * fbm(co, s, seed)
+        c = mix(dark, base, t)
+        c = mix(c, (0.06, 0.06, 0.06), max(0.0, 0.6 - co.z) * grime * 0.6)
+        return lin(c)
+    return f
+
+def iron_paint(co, n, o):
+    t = 0.5 + 0.5 * fbm(co, 5.0, 2.0)
+    c = mix((0.12, 0.11, 0.11), (0.30, 0.22, 0.16), t * 0.7)   # rust blotches
+    return lin(c)
+
+def wood_paint(light=WOOD, dark=WOOD_D, grain=8.0, seed=0.0):
+    def f(co, n, o):
+        g = 0.5 + 0.5 * math.sin((co.x + co.y) * grain + fbm(co, 2.0, seed) * 4.0)
+        return lin(mix(dark, light, g * 0.6 + 0.4 * (0.5 + 0.5 * nz(co, 4.0, seed))))
+    return f
+
+def coals(r, z, name="coals"):
+    c = ico(r, 2, loc=(0, 0, z), name=name)
+    c.scale.z = 0.55; xform(c)
+    displace(c, 0.06, 6.0, 3.0)
+    def f(co, n, o):
+        k = abs(nz(co, 7.0, 1.0))
+        return lin((1.0, 0.55, 0.15)) if k < 0.12 else lin(mix((0.12, 0.03, 0.01), (0.45, 0.12, 0.03), 0.5 + nz(co, 3.0, 2.0)))
+    paint(c, f)
+    set_mat(c, "emit")
+    return c
+
+def gen_brazier(name="brazier"):
+    objs = []
+    bowl = cyl(0.28, 0.5, 0.35, 12, loc=(0, 0, 0.75), name="bowl", cap=False)
+    paint(bowl, iron_paint); set_mat(bowl, "metal"); objs.append(bowl)
+    rim = cyl(0.54, 0.54, 0.05, 12, loc=(0, 0, 1.08), name="rim", cap=False); paint(rim, iron_paint); set_mat(rim, "metal"); objs.append(rim)
+    for i in range(3):
+        a = i / 3 * math.tau
+        leg = cyl(0.04, 0.03, 1.0, 5, name="leg")
+        place(leg, loc=(math.cos(a) * 0.32, math.sin(a) * 0.32, 0.0), rot=(0, -0.25, a))
+        paint(leg, iron_paint); set_mat(leg, "metal"); objs.append(leg)
+    objs.append(coals(0.4, 1.1))
+    finish(objs, name, 800)
+
+def gen_candles(name="candles"):
+    rnd = random.Random(5)
+    objs = []
+    for i in range(6):
+        x, y = rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3)
+        h = rnd.uniform(0.12, 0.45)
+        c = cyl(0.035, 0.035, h, 8, loc=(x, y, 0), name="wax")
+        for v in c.data.vertices:
+            if v.co.z > h - 0.01: v.co.z -= rnd.uniform(0, 0.03)
+        paint(c, lambda co, n, o: lin(mix((0.75, 0.70, 0.55), (0.92, 0.88, 0.75), 0.5 + nz(co, 30, 1))))
+        set_mat(c, "wax"); objs.append(c)
+        fl = uvsphere(0.022, 6, 4, loc=(x, y, h + 0.035), name="flame"); fl.scale.z = 1.9; xform(fl)
+        paint(fl, lambda co, n, o: lin((1.0, 0.72, 0.35))); set_mat(fl, "emit"); objs.append(fl)
+        # wax drips pooled at base
+        d = cyl(0.06, 0.05, 0.015, 8, loc=(x, y, 0), name="pool")
+        paint(d, lambda co, n, o: lin((0.8, 0.75, 0.6))); set_mat(d, "wax"); objs.append(d)
+    finish(objs, name, 700)
+
+def column(h=5.0, r=0.5, flutes=12, broken=False, seed=0):
+    rnd = random.Random(seed)
+    objs = []
+    shaft = cyl(r, r * 0.88, h - 0.9, flutes * 2, loc=(0, 0, 0.45), name="shaft", cap=True)
+    me = shaft.data
+    for v in me.vertices:
+        a = math.atan2(v.co.y, v.co.x)
+        k = 1.0 - 0.06 * (0.5 + 0.5 * math.cos(a * flutes))
+        v.co.x *= k; v.co.y *= k
+        if broken and v.co.z > h * 0.55:
+            v.co.z = h * 0.55 + (v.co.z - h * 0.55) * 0.1 + rnd.uniform(-0.25, 0.25)
+    displace(shaft, 0.03, 3.0, seed)
+    objs.append(shaft)
+    base = box(r * 2.6, r * 2.6, 0.3, loc=(0, 0, 0.15), name="base", bevel=0.04); objs.append(base)
+    b2 = cyl(r * 1.15, r * 1.05, 0.18, 16, loc=(0, 0, 0.3), name="torus"); objs.append(b2)
+    if not broken:
+        cap = cyl(r * 0.95, r * 1.3, 0.3, 16, loc=(0, 0, h - 0.5), name="cap"); objs.append(cap)
+        ab = box(r * 2.7, r * 2.7, 0.25, loc=(0, 0, h - 0.08), name="abacus", bevel=0.03); objs.append(ab)
+    else:
+        for i in range(4):
+            ch = ico(rnd.uniform(0.15, 0.3), 1, loc=(rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0.1), name="chunk")
+            displace(ch, 0.05, 4.0, i); objs.append(ch)
+    return objs
+
+def gen_pillar(name, base, dark, broken=False, seed=1):
+    objs = column(5.0, 0.5, 12, broken, seed)
+    for o in objs: paint(o, stone_paint(base, dark, 1.6, seed))
+    finish(objs, name, 1400)
+
+def gen_plinth(name="plinth"):
+    a = box(1.1, 1.1, 0.5, loc=(0, 0, 0.25), name="pl", bevel=0.05)
+    b = box(0.9, 0.9, 0.15, loc=(0, 0, 0.55), name="pl2", bevel=0.03)
+    for o in (a, b): paint(o, stone_paint((0.42, 0.42, 0.42), (0.2, 0.2, 0.2)))
+    finish([a, b], name, 300)
+
+def gen_flesh_pillar(name="pillar_flesh", seed=4):
+    rnd = random.Random(seed)
+    nodes = [Vector((0, 0, -0.2))]; radii = [0.9]; edges = []
+    for i in range(1, 7):
+        nodes.append(Vector((rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), i * 0.9)))
+        radii.append(0.55 + 0.25 * math.sin(i * 1.7) + (0.4 if i == 6 else 0.0)); edges.append((i - 1, i))
+    # sinews
+    for k in range(4):
+        a = k / 4 * math.tau
+        s0 = len(nodes)
+        nodes.append(Vector((math.cos(a) * 1.0, math.sin(a) * 1.0, -0.1))); radii.append(0.18); edges.append((0, s0))
+    ob = skin_tree(nodes, edges, radii, "fp", 1)
+    displace(ob, 0.12, 2.0, seed)
+    def f(co, n, o):
+        v = abs(nz(co, 3.0, seed))
+        c = mix((0.55, 0.16, 0.18), (0.30, 0.06, 0.08), 0.5 + 0.5 * fbm(co, 1.5, seed))
+        if v < 0.06: c = (0.75, 0.12, 0.12)
+        return lin(c)
+    paint(ob, f); set_mat(ob, "flesh")
+    finish([ob], name, 1500)
+
+def gen_standing_stone(name="standing_stone", seed=6):
+    ob = box(1.0, 0.55, 3.4, loc=(0, 0, 1.5), name="ss", bevel=0.12)
+    m = ob.modifiers.new("s", "SUBSURF"); m.levels = 3; m.subdivision_type = "SIMPLE"; apply_mods(ob)
+    for v in ob.data.vertices:
+        v.co.x *= 1.0 - max(0.0, v.co.z) * 0.12
+    displace(ob, 0.12, 1.2, seed); displace(ob, 0.03, 5.0, seed + 1)
+    def f(co, n, o):
+        c = stone_paint((0.42, 0.41, 0.37), (0.17, 0.17, 0.15), 1.5, seed)(co, n, o)
+        # carved spiral glyph band
+        if abs(co.z - 1.9) < 0.6 and abs(n.y) > 0.6:
+            r = math.hypot(co.x, co.z - 1.9)
+            if abs(math.sin(r * 18.0 + math.atan2(co.z - 1.9, co.x) * 1.0)) < 0.18: c = lin((0.12, 0.12, 0.11))
+        return c
+    paint(ob, f)
+    finish([ob], name, 1200)
+
+EXTRA += [gen_brazier, gen_candles, lambda: gen_pillar("pillar", (0.42, 0.40, 0.42), (0.18, 0.16, 0.18)),
+          lambda: gen_pillar("pillar_broken", (0.42, 0.40, 0.42), (0.18, 0.16, 0.18), True, 3),
+          lambda: gen_pillar("pillar_concrete", (0.45, 0.47, 0.5), (0.22, 0.23, 0.25), False, 5),
+          gen_plinth, gen_flesh_pillar, gen_standing_stone]
+
+# ------------------------------------------------------------------ decor batch 2
+def gen_tomb(name="tomb", seed=7):
+    objs = []
+    base = box(1.1, 2.3, 0.75, loc=(0, 0, 0.375), name="tb", bevel=0.04)
+    lid = box(1.25, 2.45, 0.16, loc=(0.03, 0.05, 0.83), name="lid", bevel=0.03)
+    lid.rotation_euler = (0, 0, 0.06); xform(lid)
+    ped = box(1.3, 2.5, 0.12, loc=(0, 0, 0.06), name="ped", bevel=0.02)
+    objs += [base, lid, ped]
+    # effigy: a carved recumbent figure on the lid
+    body = uvsphere(0.22, 10, 6, loc=(0.03, 0.15, 1.0), name="eff"); body.scale = (1.0, 3.2, 0.45); xform(body)
+    head = uvsphere(0.14, 10, 6, loc=(0.03, -0.75, 1.0), name="effh")
+    objs += [body, head]
+    for o in objs: displace(o, 0.015, 6.0, seed); paint(o, stone_paint((0.46, 0.44, 0.42), (0.2, 0.19, 0.19), 2.5, seed))
+    finish(objs, name, 1200)
+
+def gen_urn(name="urn", seed=8):
+    bm = bmesh.new()
+    prof = [(0.0, 0.0), (0.16, 0.0), (0.2, 0.06), (0.26, 0.25), (0.3, 0.42), (0.24, 0.6), (0.13, 0.7), (0.15, 0.78), (0.18, 0.8), (0.0, 0.8)]
+    verts = [bm.verts.new((r, 0, z)) for r, z in prof]
+    for i in range(len(verts) - 1): bm.edges.new((verts[i], verts[i + 1]))
+    bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], cent=(0, 0, 0), axis=(0, 0, 1), angle=math.tau, steps=14, use_duplicate=False)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
+    ob = obj_from_bm(bm, "urn")
+    displace(ob, 0.01, 8.0, seed)
+    def f(co, n, o):
+        c = mix((0.22, 0.14, 0.09), (0.42, 0.26, 0.15), 0.5 + 0.5 * fbm(co, 5.0, seed))
+        if 0.36 < co.z < 0.46: c = mix(c, (0.5, 0.4, 0.2), 0.6)   # painted band
+        return lin(c)
+    paint(ob, f)
+    finish([ob], name, 600)
+
+def gen_gravestone(name, seed, kind=0):
+    objs = []
+    rnd = random.Random(seed)
+    if kind == 0:
+        st = box(0.75, 0.18, 1.1, loc=(0, 0, 0.55), name="gs")
+        m = st.modifiers.new("b", "BEVEL"); m.width = 0.03; m.segments = 2; apply_mods(st)
+        top = cyl(0.375, 0.375, 0.18, 14, loc=(0, 0, 0), name="gt"); place(top, loc=(0, 0.09, 1.1), rot=(math.pi / 2, 0, 0))
+        objs += [st, top]
+    else:
+        v = box(0.18, 0.16, 1.35, loc=(0, 0, 0.67), name="cv", bevel=0.02)
+        h = box(0.8, 0.16, 0.18, loc=(0, 0, 1.0), name="ch", bevel=0.02)
+        objs += [v, h]
+    for o in objs:
+        displace(o, 0.02, 4.0, seed)
+    ob_tilt = []
+    mound = ico(0.6, 2, loc=(0, -0.55, -0.32), name="mound"); mound.scale = (0.9, 1.6, 0.6); xform(mound)
+    displace(mound, 0.06, 3.0, seed)
+    paint(mound, lambda co, n, o: lin(mix((0.12, 0.1, 0.07), (0.18, 0.2, 0.1), 0.5 + nz(co, 3.0, seed))))
+    for o in objs:
+        o.rotation_euler = (rnd.uniform(-0.12, 0.12), rnd.uniform(-0.1, 0.1), 0); xform(o)
+        paint(o, stone_paint((0.44, 0.43, 0.41), (0.17, 0.17, 0.16), 3.0, seed))
+    finish(objs + [mound], name, 900)
+
+def plank_box(sx, sy, sz, loc, name, planks=4, seed=0):
+    objs = []
+    rnd = random.Random(seed)
+    core = box(sx * 0.96, sy * 0.96, sz * 0.96, loc=loc, name=name + "c")
+    objs.append(core)
+    for i in range(4):   # corner posts
+        dx = (1 if i % 2 else -1) * sx / 2; dy = (1 if i // 2 else -1) * sy / 2
+        objs.append(box(0.07, 0.07, sz, loc=(loc[0] + dx, loc[1] + dy, loc[2]), name="post"))
+    for z in (-sz / 2 + 0.04, sz / 2 - 0.04):
+        objs.append(box(sx + 0.02, sy + 0.02, 0.07, loc=(loc[0], loc[1], loc[2] + z), name="band"))
+    objs.append(box(sx * 1.35, 0.05, 0.08, loc=(loc[0], loc[1] - sy / 2 - 0.01, loc[2]), name="diag"))
+    objs[-1].rotation_euler = (0, math.atan2(sz, sx) * 0.9, 0); xform(objs[-1])
+    for o in objs: paint(o, wood_paint((0.36, 0.26, 0.15), (0.16, 0.11, 0.07), 14.0, seed))
+    return objs
+
+def gen_crate(name="crate"):
+    objs = plank_box(0.9, 0.9, 0.9, (0, 0, 0.45), "cr", 4, 1)
+    objs += plank_box(0.6, 0.6, 0.6, (0.15, 0.1, 1.2), "cr2", 4, 2)
+    objs[-1].rotation_euler = (0, 0, 0.0)
+    finish(objs, name, 600)
+
+def gen_barrel(name="barrel"):
+    bm = bmesh.new()
+    prof = [(0.0, 0.0), (0.3, 0.0), (0.36, 0.25), (0.38, 0.45), (0.36, 0.65), (0.3, 0.9), (0.0, 0.9)]
+    verts = [bm.verts.new((r, 0, z)) for r, z in prof]
+    for i in range(len(verts) - 1): bm.edges.new((verts[i], verts[i + 1]))
+    bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], cent=(0, 0, 0), axis=(0, 0, 1), angle=math.tau, steps=16, use_duplicate=False)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
+    ob = obj_from_bm(bm, "barrel")
+    def f(co, n, o):
+        if any(abs(co.z - z) < 0.035 for z in (0.12, 0.3, 0.6, 0.78)): return iron_paint(co, n, o)
+        a = math.atan2(co.y, co.x)
+        stave = 0.5 + 0.5 * math.sin(a * 16)
+        return lin(mix((0.18, 0.11, 0.06), (0.36, 0.24, 0.13), stave * 0.4 + 0.6 * (0.5 + 0.5 * nz(co, 6, 2))))
+    paint(ob, f)
+    finish([ob], name, 500)
+
+def gen_locker(name="locker"):
+    objs = []
+    for i in range(3):
+        b = box(0.55, 0.5, 1.9, loc=(i * 0.57 - 0.57, 0, 0.95), name="lk", bevel=0.01)
+        def f(co, n, o, i=i):
+            c = mix((0.18, 0.24, 0.24), (0.32, 0.38, 0.36), 0.5 + 0.5 * fbm(co, 4.0, i))
+            if n.y < -0.7 and 1.45 < co.z < 1.65 and int(co.z * 40) % 2 == 0: c = (0.05, 0.05, 0.05)  # vents
+            c = mix(c, (0.35, 0.2, 0.1), max(0.0, 0.5 - co.z) * 0.8)   # rust at the feet
+            return lin(c)
+        paint(b, f); set_mat(b, "metal"); objs.append(b)
+    door = box(0.55, 0.04, 1.8, loc=(0.85, -0.5, 0.95), name="door")   # one hanging open
+    door.rotation_euler = (0, 0, -0.9); xform(door)
+    paint(door, lambda co, n, o: lin((0.26, 0.32, 0.3))); set_mat(door, "metal"); objs.append(door)
+    finish(objs, name, 600)
+
+def gen_pipe_run(name="pipe_run"):
+    objs = []
+    for k, (z, r) in enumerate([(2.6, 0.16), (3.1, 0.1), (3.4, 0.07)]):
+        p = cyl(r, r, 3.0, 10, name="pipe"); place(p, loc=(-1.5, 0.2 + k * 0.08, z), rot=(0, math.pi / 2, 0))
+        paint(p, iron_paint); set_mat(p, "metal"); objs.append(p)
+        for x in (-1.1, 0.0, 1.1):
+            c = cyl(r * 1.35, r * 1.35, 0.12, 10, name="clamp"); place(c, loc=(x - 0.06, 0.2 + k * 0.08, z), rot=(0, math.pi / 2, 0))
+            paint(c, iron_paint); set_mat(c, "metal"); objs.append(c)
+    valve = cyl(0.18, 0.18, 0.03, 12, name="valve"); place(valve, loc=(0.4, -0.02, 2.6), rot=(math.pi / 2, 0, 0))
+    paint(valve, lambda co, n, o: lin((0.5, 0.08, 0.06))); set_mat(valve, "metal"); objs.append(valve)
+    # junction box with a dim indicator
+    jb = box(0.4, 0.2, 0.5, loc=(-0.8, 0.05, 1.5), name="jb", bevel=0.01); paint(jb, iron_paint); set_mat(jb, "metal"); objs.append(jb)
+    led = box(0.06, 0.02, 0.06, loc=(-0.8, -0.06, 1.62), name="led"); paint(led, lambda co, n, o: lin((0.3, 1.0, 0.6))); set_mat(led, "emit"); objs.append(led)
+    finish(objs, name, 900)
+
+def gen_lamp_post(name="lamp_post"):
+    objs = []
+    post = cyl(0.07, 0.05, 3.2, 8, name="post"); paint(post, iron_paint); set_mat(post, "metal"); objs.append(post)
+    base = cyl(0.18, 0.12, 0.35, 8, name="base"); paint(base, iron_paint); set_mat(base, "metal"); objs.append(base)
+    arm = cyl(0.03, 0.03, 0.6, 6, name="arm"); place(arm, loc=(0, 0, 3.0), rot=(0, math.pi / 2, 0)); paint(arm, iron_paint); set_mat(arm, "metal"); objs.append(arm)
+    cage = cyl(0.14, 0.1, 0.32, 6, loc=(0.6, 0, 2.6), name="cage", cap=True); paint(cage, iron_paint); set_mat(cage, "metal")
+    m = cage.modifiers.new("w", "WIREFRAME"); m.thickness = 0.02; apply_mods(cage); objs.append(cage)
+    roof = cyl(0.2, 0.02, 0.15, 6, loc=(0.6, 0, 2.92), name="roof"); paint(roof, iron_paint); set_mat(roof, "metal"); objs.append(roof)
+    glass = cyl(0.11, 0.08, 0.28, 6, loc=(0.6, 0, 2.62), name="glass"); paint(glass, lambda co, n, o: lin((1.0, 0.75, 0.4))); set_mat(glass, "emit"); objs.append(glass)
+    hook = cyl(0.012, 0.012, 0.15, 4, loc=(0.6, 0, 2.92), name="hook"); paint(hook, iron_paint); set_mat(hook, "metal"); objs.append(hook)
+    finish(objs, name, 900)
+
+def gen_torch(name="torch"):
+    """wall sconce: bracket at the origin (wall face at y=+0), flame ~2.4 m up"""
+    objs = []
+    plate = box(0.2, 0.04, 0.35, loc=(0, 0.02, 2.2), name="plate", bevel=0.01); paint(plate, iron_paint); set_mat(plate, "metal"); objs.append(plate)
+    arm = cyl(0.025, 0.025, 0.35, 6, name="arm"); place(arm, loc=(0, 0.0, 2.15), rot=(-1.1, 0, 0)); paint(arm, iron_paint); set_mat(arm, "metal"); objs.append(arm)
+    cup = cyl(0.04, 0.09, 0.12, 8, loc=(0, -0.3, 2.3), name="cup"); paint(cup, iron_paint); set_mat(cup, "metal"); objs.append(cup)
+    stick = cyl(0.035, 0.03, 0.35, 6, loc=(0, -0.3, 2.3), name="stick"); paint(stick, wood_paint()); objs.append(stick)
+    fl = uvsphere(0.08, 8, 6, loc=(0, -0.3, 2.72), name="flame"); fl.scale = (1.0, 1.0, 2.0); xform(fl)
+    paint(fl, lambda co, n, o: lin(mix((1.0, 0.45, 0.1), (1.0, 0.85, 0.5), (co.z - 2.6) * 3.0))); set_mat(fl, "emit"); objs.append(fl)
+    finish(objs, name, 500)
+
+def gen_wall_lamp(name="wall_lamp"):
+    objs = []
+    h = box(0.9, 0.18, 0.14, loc=(0, -0.09, 3.2), name="housing", bevel=0.01); paint(h, lambda co, n, o: lin((0.25, 0.27, 0.28))); set_mat(h, "metal"); objs.append(h)
+    t = box(0.8, 0.08, 0.06, loc=(0, -0.16, 3.14), name="tube"); paint(t, lambda co, n, o: lin((0.75, 0.92, 1.0))); set_mat(t, "emit"); objs.append(t)
+    cage = box(0.84, 0.14, 0.1, loc=(0, -0.14, 3.12), name="cage"); m = cage.modifiers.new("w", "WIREFRAME"); m.thickness = 0.01; apply_mods(cage)
+    paint(cage, iron_paint); set_mat(cage, "metal"); objs.append(cage)
+    cond = cyl(0.02, 0.02, 3.2, 5, loc=(0.5, -0.03, 0), name="conduit"); paint(cond, iron_paint); set_mat(cond, "metal"); objs.append(cond)
+    finish(objs, name, 500)
+
+def gen_dead_log(name="dead_log", seed=9):
+    lg = cyl(0.32, 0.26, 3.2, 10, name="log"); place(lg, loc=(-1.6, 0, 0.25), rot=(0, math.pi / 2, 0))
+    displace(lg, 0.06, 2.0, seed)
+    paint(lg, bark_paint(moss=0.9))
+    br = cyl(0.1, 0.03, 1.0, 6, name="br"); place(br, loc=(0.4, 0.1, 0.4), rot=(0.9, 0.4, 0.3)); paint(br, bark_paint(moss=0.5))
+    finish([lg, br], name, 600)
+
+def gen_flesh_sac(name="flesh_sac", seed=12):
+    rnd = random.Random(seed)
+    objs = []
+    for i in range(4):
+        s = ico(rnd.uniform(0.25, 0.5), 2, loc=(rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), 0.25), name="sac")
+        s.scale.z = rnd.uniform(1.0, 1.6); xform(s)
+        displace(s, 0.05, 4.0, i)
+        paint(s, lambda co, n, o: lin(mix((0.75, 0.55, 0.35), (0.95, 0.85, 0.5), 0.5 + nz(co, 6, 1))))
+        set_mat(s, "glow"); objs.append(s)
+    base = ico(0.7, 2, loc=(0, 0, -0.15), name="base"); base.scale.z = 0.4; xform(base); displace(base, 0.08, 3.0, 2)
+    paint(base, lambda co, n, o: lin(mix((0.45, 0.12, 0.14), (0.25, 0.05, 0.07), 0.5 + nz(co, 4, 3)))); set_mat(base, "flesh"); objs.append(base)
+    finish(objs, name, 1100)
+
+def gen_flesh_eye(name="flesh_eye", seed=13):
+    lid = ico(0.55, 3, name="lid"); lid.scale = (1.0, 0.8, 0.9); xform(lid); displace(lid, 0.06, 3.0, seed)
+    paint(lid, lambda co, n, o: lin(mix((0.5, 0.15, 0.17), (0.3, 0.07, 0.09), 0.5 + nz(co, 4, 1)))); set_mat(lid, "flesh")
+    eye = uvsphere(0.38, 14, 10, loc=(0, -0.3, 0.05), name="eye")
+    def f(co, n, o):
+        d = math.hypot(co.x, co.z - 0.05)
+        if n.y < -0.8 and d < 0.08: return (0.0, 0.0, 0.0)
+        if n.y < -0.7 and d < 0.17: return lin((0.95, 0.75, 0.2))
+        return lin((0.9, 0.86, 0.8))
+    paint(eye, f); set_mat(eye, "glass")
+    lid.location.z = 0.55; xform(lid); eye.location.z = 0.55; xform(eye)
+    finish([lid, eye], name, 1200)
+
+def gen_tendril(name="tendril", seed=14):
+    rnd = random.Random(seed)
+    nodes = [Vector((0, 0, -0.1))]; radii = [0.35]; edges = []
+    for k in range(3):
+        a = k / 3 * math.tau + rnd.random()
+        prev = 0
+        p = Vector((0, 0, 0))
+        for i in range(6):
+            p = p + Vector((math.cos(a + i * 0.5) * 0.35, math.sin(a + i * 0.5) * 0.35, 0.45))
+            nodes.append(p.copy()); radii.append(0.2 * (1 - i / 6) + 0.02); edges.append((prev, len(nodes) - 1)); prev = len(nodes) - 1
+    ob = skin_tree(nodes, edges, radii, "tendril", 1)
+    displace(ob, 0.03, 4.0, seed)
+    paint(ob, lambda co, n, o: lin(mix((0.55, 0.18, 0.2), (0.85, 0.45, 0.4), co.z / 2.8))); set_mat(ob, "flesh")
+    finish([ob], name, 900)
+
+def gen_flesh_nodule(name="flesh_nodule", seed=15):
+    rnd = random.Random(seed)
+    objs = []
+    for i in range(3):
+        s = ico(rnd.uniform(0.08, 0.18), 1, loc=(rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2), 0.02), name="nod")
+        s.scale.z = 0.6; xform(s)
+        paint(s, lambda co, n, o: lin(mix((0.55, 0.15, 0.18), (0.8, 0.3, 0.3), 0.5 + nz(co, 9, 2)))); set_mat(s, "flesh"); objs.append(s)
+    finish(objs, name, 300)
+
+def gen_debris(name="debris", seed=16):
+    rnd = random.Random(seed)
+    objs = []
+    for i in range(6):
+        b = box(rnd.uniform(0.08, 0.3), rnd.uniform(0.08, 0.25), rnd.uniform(0.04, 0.12), loc=(rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), 0.04), name="d")
+        b.rotation_euler = (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), rnd.random() * 3); xform(b)
+        paint(b, stone_paint((0.42, 0.43, 0.45), (0.2, 0.2, 0.22), 6.0, i)); objs.append(b)
+    for i in range(2):
+        pp = box(0.22, 0.3, 0.004, loc=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), 0.01), name="paper")
+        pp.rotation_euler = (0, 0, rnd.random() * 3); xform(pp)
+        paint(pp, lambda co, n, o: lin((0.7, 0.68, 0.6))); objs.append(pp)
+    finish(objs, name, 300)
+
+def gen_fence(name="fence", seed=17):
+    rnd = random.Random(seed)
+    objs = []
+    for x in (-1.4, 0.0, 1.4):
+        p = box(0.12, 0.12, 1.3, loc=(x, 0, 0.6), name="fp"); p.rotation_euler = (rnd.uniform(-0.08, 0.08), rnd.uniform(-0.08, 0.08), 0); xform(p); objs.append(p)
+    for z in (0.45, 0.95):
+        r = box(3.0, 0.06, 0.12, loc=(0, -0.08, z + rnd.uniform(-0.05, 0.05)), name="rail"); r.rotation_euler = (0, rnd.uniform(-0.05, 0.05), 0); xform(r); objs.append(r)
+    for o in objs: paint(o, wood_paint((0.33, 0.26, 0.18), (0.13, 0.1, 0.07), 10.0, seed))
+    finish(objs, name, 300)
+
+# interactables ---------------------------------------------------------------
+def gen_chest(name="chest_base"):
+    objs = plank_box(1.0, 0.62, 0.5, (0, 0, 0.25), "cb", 4, 3)
+    for x in (-0.35, 0.35):
+        s = box(0.06, 0.66, 0.54, loc=(x, 0, 0.26), name="strap"); paint(s, iron_paint); set_mat(s, "metal"); objs.append(s)
+    finish(objs, name, 500)
+
+def gen_chest_lid(name="chest_lid"):
+    """hinge at origin, lid extends toward -y"""
+    lid = cyl(0.31, 0.31, 1.0, 10, name="lid"); place(lid, loc=(-0.5, -0.31, 0.0), rot=(0, math.pi / 2, 0))
+    for v in lid.data.vertices:
+        if v.co.z < 0: v.co.z = 0.0
+    paint(lid, wood_paint((0.38, 0.27, 0.15), (0.17, 0.11, 0.07), 14.0, 4))
+    objs = [lid]
+    for x in (-0.35, 0.35):
+        s = cyl(0.33, 0.33, 0.06, 10, name="strap"); place(s, loc=(x - 0.03, -0.31, 0.0), rot=(0, math.pi / 2, 0))
+        for v in s.data.vertices:
+            if v.co.z < 0: v.co.z = 0.0
+        paint(s, iron_paint); set_mat(s, "metal"); objs.append(s)
+    lock = box(0.14, 0.06, 0.16, loc=(0, -0.64, 0.0), name="lock", bevel=0.01); paint(lock, lambda co, n, o: lin((0.8, 0.6, 0.2))); set_mat(lock, "metal"); objs.append(lock)
+    finish(objs, name, 500)
+
+def gen_shrine(name="shrine"):
+    objs = []
+    s1 = box(1.5, 1.5, 0.3, loc=(0, 0, 0.15), name="s1", bevel=0.03)
+    s2 = box(1.1, 1.1, 0.6, loc=(0, 0, 0.6), name="s2", bevel=0.03)
+    s3 = box(1.3, 1.3, 0.12, loc=(0, 0, 0.96), name="s3", bevel=0.02)
+    objs += [s1, s2, s3]
+    for i in range(4):
+        a = i / 4 * math.tau + math.pi / 4
+        c = cyl(0.07, 0.05, 0.9, 6, loc=(math.cos(a) * 0.55, math.sin(a) * 0.55, 1.0), name="spike"); objs.append(c)
+    for o in objs: paint(o, stone_paint((0.38, 0.37, 0.36), (0.15, 0.14, 0.14), 3.0, 4))
+    cand = []
+    for i in range(5):
+        a = i / 5 * math.tau
+        w = cyl(0.03, 0.03, 0.18, 6, loc=(math.cos(a) * 0.4, math.sin(a) * 0.4, 1.02), name="w"); paint(w, lambda co, n, o: lin((0.85, 0.8, 0.65))); set_mat(w, "wax")
+        fl = uvsphere(0.02, 5, 3, loc=(math.cos(a) * 0.4, math.sin(a) * 0.4, 1.24), name="fl"); fl.scale.z = 1.8; xform(fl); paint(fl, lambda co, n, o: lin((1.0, 0.7, 0.3))); set_mat(fl, "emit")
+        cand += [w, fl]
+    finish(objs + cand, name, 900)
+
+def gen_waystone(name="waystone"):
+    """extraction stone: a milestone with a carved road-mark and a lantern hook"""
+    objs = []
+    st = box(0.8, 0.5, 2.6, loc=(0, 0, 1.3), name="ws", bevel=0.09)
+    m = st.modifiers.new("s", "SUBSURF"); m.levels = 2; m.subdivision_type = "SIMPLE"; apply_mods(st)
+    for v in st.data.vertices:
+        if v.co.z > 0.9: v.co.x *= 0.85; v.co.y *= 0.85
+    displace(st, 0.06, 1.5, 5)
+    def f(co, n, o):
+        c = stone_paint((0.44, 0.43, 0.4), (0.17, 0.16, 0.15), 2.0, 5)(co, n, o)
+        if n.y < -0.6 and abs(co.x) < 0.22 and 1.5 < co.z < 2.0 and (abs(co.x) < 0.04 or abs(co.z - 1.75) < 0.04): return lin((0.9, 0.7, 0.4))
+        return c
+    paint(st, f); objs.append(st)
+    hk = cyl(0.02, 0.02, 0.4, 4, name="hk"); place(hk, loc=(0.38, 0, 2.05), rot=(0, math.pi / 2, 0)); paint(hk, iron_paint); set_mat(hk, "metal"); objs.append(hk)
+    ln = cyl(0.1, 0.08, 0.25, 6, loc=(0.6, 0, 1.75), name="ln"); paint(ln, lambda co, n, o: lin((1.0, 0.75, 0.4))); set_mat(ln, "emit"); objs.append(ln)
+    ring = cyl(2.4, 2.4, 0.06, 24, loc=(0, 0, -0.03), name="ring"); paint(ring, stone_paint((0.3, 0.29, 0.27), (0.14, 0.13, 0.12), 2.0, 6)); objs.append(ring)
+    for i in range(12):
+        a = i / 12 * math.tau
+        r = box(0.25, 0.12, 0.08, loc=(math.cos(a) * 2.2, math.sin(a) * 2.2, 0.02), name="rs"); r.rotation_euler = (0, 0, a); xform(r)
+        paint(r, lambda co, n, o: lin((0.9, 0.7, 0.4))); set_mat(r, "glow"); objs.append(r)
+    finish(objs, name, 1400)
+
+def gen_cage(name="cage"):
+    objs = []
+    for i in range(12):
+        a = i / 12 * math.tau
+        b = cyl(0.03, 0.03, 2.3, 5, loc=(math.cos(a) * 1.1, math.sin(a) * 1.1, 0), name="bar"); objs.append(b)
+    for z in (0.05, 2.25):
+        r = cyl(1.16, 1.16, 0.1, 24, loc=(0, 0, z - 0.05), name="hoop"); objs.append(r)
+    top = cyl(1.16, 0.1, 0.5, 12, loc=(0, 0, 2.3), name="dome"); objs.append(top)
+    ch = cyl(0.025, 0.025, 3.0, 4, loc=(0, 0, 2.8), name="chain"); objs.append(ch)
+    for o in objs: paint(o, iron_paint); set_mat(o, "metal")
+    floor = cyl(1.2, 1.2, 0.08, 16, name="fl"); paint(floor, wood_paint()); objs.append(floor)
+    finish(objs, name, 1100)
+
+def gen_milepost(name="milepost"):
+    objs = []
+    post = box(0.3, 0.3, 3.0, loc=(0, 0, 1.4), name="post", bevel=0.03); paint(post, wood_paint((0.3, 0.24, 0.17), (0.12, 0.09, 0.06), 10.0, 1)); objs.append(post)
+    for i in range(3):
+        a = i * 0.7 - 0.6
+        sg = box(1.3, 0.06, 0.28, loc=(0.6, 0, 0), name="sign")
+        for v in sg.data.vertices:
+            if v.co.x > 1.15: v.co.z *= 0.2   # arrow point
+        place(sg, loc=(0, 0, 1.55 + i * 0.42), rot=(0, 0, a))
+        paint(sg, wood_paint((0.42, 0.33, 0.2), (0.2, 0.14, 0.09), 9.0, i + 2)); objs.append(sg)
+    stones = []
+    for i in range(7):
+        a = i / 7 * math.tau
+        s = ico(0.22, 1, loc=(math.cos(a) * 0.5, math.sin(a) * 0.5, 0.05), name="cairn"); displace(s, 0.04, 4.0, i)
+        paint(s, stone_paint()); stones.append(s)
+    ln = cyl(0.1, 0.08, 0.25, 6, loc=(0, 0, 2.95), name="ln"); paint(ln, lambda co, n, o: lin((1.0, 0.75, 0.4))); set_mat(ln, "emit")
+    rf = cyl(0.16, 0.02, 0.14, 6, loc=(0, 0, 3.2), name="rf"); paint(rf, iron_paint); set_mat(rf, "metal")
+    finish(objs + stones + [ln, rf], name, 900)
+
+def gen_board(name="board"):
+    objs = []
+    for x in (-0.9, 0.9):
+        p = box(0.12, 0.12, 2.4, loc=(x, 0, 1.15), name="p"); objs.append(p)
+    bd = box(1.9, 0.08, 1.25, loc=(0, 0, 1.55), name="bd"); objs.append(bd)
+    rf = box(2.2, 0.5, 0.06, loc=(0, -0.12, 2.35), name="rf"); rf.rotation_euler = (0.35, 0, 0); xform(rf); objs.append(rf)
+    for o in objs: paint(o, wood_paint((0.32, 0.23, 0.14), (0.13, 0.09, 0.06), 11.0, 5))
+    rnd = random.Random(3)
+    notes = []
+    for i in range(7):
+        n_ = box(rnd.uniform(0.25, 0.38), 0.01, rnd.uniform(0.3, 0.42), loc=(rnd.uniform(-0.7, 0.7), -0.05, rnd.uniform(1.15, 1.95)), name="note")
+        n_.rotation_euler = (0, rnd.uniform(-0.15, 0.15), 0); xform(n_)
+        paint(n_, lambda co, n, o: lin(mix((0.62, 0.56, 0.42), (0.85, 0.8, 0.66), 0.5 + nz(co, 20, 1)))); notes.append(n_)
+    finish(objs + notes, name, 700)
+
+def gen_altar(name="altar"):
+    objs = []
+    for i, (r, z) in enumerate([(1.6, 0.0), (1.3, 0.2), (1.0, 0.4)]):
+        objs.append(cyl(r, r, 0.2, 20, loc=(0, 0, z), name="step"))
+    for i in range(6):
+        a = i / 6 * math.tau
+        objs.append(cyl(0.12, 0.1, 1.4, 6, loc=(math.cos(a) * 1.45, math.sin(a) * 1.45, 0.2), name="ob"))
+    for o in objs: paint(o, stone_paint((0.4, 0.39, 0.37), (0.15, 0.14, 0.13), 2.5, 7))
+    finish(objs, name, 900)
+
+def gen_breaker(name="breaker"):
+    objs = []
+    b = box(0.9, 0.35, 1.4, loc=(0, 0, 0.9), name="bx", bevel=0.02); paint(b, lambda co, n, o: lin(mix((0.2, 0.24, 0.26), (0.34, 0.24, 0.16), max(0.0, 0.6 - co.z)))); set_mat(b, "metal"); objs.append(b)
+    for x in (-0.25, 0.25):
+        objs.append(box(0.08, 0.08, 0.2, loc=(x, -0.2, 1.3), name="b"))
+    cond = cyl(0.04, 0.04, 2.5, 6, loc=(0.3, 0.1, 1.5), name="c"); paint(cond, iron_paint); set_mat(cond, "metal"); objs.append(cond)
+    for o in objs[1:3]: paint(o, iron_paint); set_mat(o, "metal")
+    finish(objs, name, 500)
+
+EXTRA += [gen_tomb, gen_urn, lambda: gen_gravestone("gravestone_0", 21, 0), lambda: gen_gravestone("gravestone_1", 22, 1),
+          gen_crate, gen_barrel, gen_locker, gen_pipe_run, gen_lamp_post, gen_torch, gen_wall_lamp, gen_dead_log,
+          gen_flesh_sac, gen_flesh_eye, gen_tendril, gen_flesh_nodule, gen_debris, gen_fence,
+          gen_chest, gen_chest_lid, gen_shrine, gen_waystone, gen_cage, gen_milepost, gen_board, gen_altar, gen_breaker]
+
+# ------------------------------------------------------------------ refuge buildings (front faces -y = Godot +z)
+LOG = (0.30, 0.22, 0.14)
+LOG_D = (0.13, 0.09, 0.06)
+ROOF = (0.16, 0.13, 0.11)
+WIN = (1.0, 0.68, 0.32)
+
+def log_wall(x0, y0, x1, y1, h, r=0.16, seed=0, gaps=()):
+    """horizontal logs stacked from (x0,y0) to (x1,y1); gaps: list of (t0,t1,z0,z1) along-wall openings"""
+    objs = []
+    L = math.hypot(x1 - x0, y1 - y0)
+    ang = math.atan2(y1 - y0, x1 - x0)
+    n = int(h / (r * 1.8))
+    rnd = random.Random(seed)
+    for i in range(n):
+        z = r + i * r * 1.8
+        segs = [(0.0, L)]
+        for (t0, t1, z0, z1) in gaps:
+            if z0 <= z <= z1:
+                ns = []
+                for a, b in segs:
+                    if t1 <= a or t0 >= b: ns.append((a, b)); continue
+                    if t0 > a: ns.append((a, t0))
+                    if t1 < b: ns.append((t1, b))
+                segs = ns
+        for a, b in segs:
+            if b - a < 0.2: continue
+            ext = 0.25 if (a == 0.0 or b == L) else 0.0
+            a2 = a - (ext if a == 0.0 else 0.0); b2 = b + (ext if b == L else 0.0)
+            lg = cyl(r * rnd.uniform(0.92, 1.05), r, b2 - a2, 7, name="log", cap=True)
+            mid = (a2 + b2) / 2
+            place(lg, loc=(x0 + math.cos(ang) * mid - math.cos(ang) * (b2 - a2) / 2 * 0, y0 + math.sin(ang) * mid, z), rot=(0, math.pi / 2, ang))
+            # cyl() is built along +z from 0..h; after rotating it lies along the wall starting at its origin, so shift back by half
+            lg.location -= Vector((math.cos(ang), math.sin(ang), 0)) * (b2 - a2) / 2; xform(lg)
+            objs.append(lg)
+    for o in objs: paint(o, wood_paint(LOG, LOG_D, 3.0, seed))
+    return objs
+
+def gable_roof(w, d, z, rise, over=0.5, seed=0, rows=7):
+    """ridge along x; w along x, d along y"""
+    objs = []
+    hw = d / 2 + over
+    slope = math.atan2(rise, d / 2)
+    sl = math.hypot(hw, rise * hw / (d / 2))
+    for side in (-1, 1):
+        for i in range(rows):
+            t = (i + 0.5) / rows
+            yy = side * hw * (1 - t)
+            zz = z + rise * t * (hw / (d / 2)) - (over / (d / 2)) * rise * (1 - t) * 0
+            sh = box(w + over * 2, sl / rows * 1.25, 0.06, loc=(0, 0, 0), name="shingle")
+            place(sh, loc=(0, side * (hw - t * hw), z + (t * hw) * math.tan(slope) - over * math.tan(slope) + 0.06 * i * 0.0), rot=(-side * slope, 0, 0))
+            for v in sh.data.vertices: v.co.z += (nz(v.co, 1.3, i) * 0.03)
+            objs.append(sh)
+    for o in objs: paint(o, lambda co, n, o2: lin(mix((0.10, 0.08, 0.07), ROOF, 0.5 + 0.5 * fbm(co, 2.0, seed)) if n.z > -0.3 else (0.05, 0.04, 0.03)))
+    # gable ends (triangles)
+    for x in (-w / 2, w / 2):
+        bm = bmesh.new()
+        a = bm.verts.new((x, -d / 2, z)); b = bm.verts.new((x, d / 2, z)); c = bm.verts.new((x, 0, z + rise))
+        bm.faces.new((a, b, c))
+        g = obj_from_bm(bm, "gable"); m = g.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.2; apply_mods(g)
+        paint(g, wood_paint(LOG, LOG_D, 6.0, seed)); objs.append(g)
+    ridge = cyl(0.1, 0.1, w + over * 2, 6, name="ridge"); place(ridge, loc=(-w / 2 - over, 0, z + rise + 0.02), rot=(0, math.pi / 2, 0)); paint(ridge, wood_paint()); objs.append(ridge)
+    return objs
+
+WINDOWS_LIT = [True]
+def window(x, y, z, w=0.8, h=0.9, rot=0.0, lit=None):
+    if lit is None: lit = WINDOWS_LIT[0]
+    objs = []
+    pane = box(w, 0.06, h, loc=(0, 0, 0), name="pane")
+    paint(pane, lambda co, n, o: lin(WIN) if lit else lin((0.05, 0.05, 0.06))); set_mat(pane, "glow" if lit else "solid")
+    objs.append(pane)
+    for (sx, sz, px, pz) in [(w + 0.16, 0.1, 0, h / 2 + 0.05), (w + 0.16, 0.12, 0, -h / 2 - 0.06), (0.08, h, -w / 2 - 0.04, 0), (0.08, h, w / 2 + 0.04, 0), (0.05, h, 0, 0), (w, 0.05, 0, 0)]:
+        f = box(sx, 0.1, sz, loc=(px, -0.03, pz), name="frame"); paint(f, wood_paint((0.2, 0.14, 0.09), (0.08, 0.06, 0.04))); objs.append(f)
+    for o in objs:
+        o.rotation_euler = (0, 0, rot); o.location = (x, y, z); xform(o)
+    return objs
+
+def stone_chimney(x, y, h, seed=0):
+    c = box(0.8, 0.8, h, loc=(x, y, h / 2), name="chim")
+    m = c.modifiers.new("s", "SUBSURF"); m.levels = 1; m.subdivision_type = "SIMPLE"; apply_mods(c)
+    displace(c, 0.04, 3.0, seed)
+    def f(co, n, o):
+        k = (math.floor(co.z / 0.28) + math.floor((co.x + co.y) / 0.4 + (math.floor(co.z / 0.28) % 2) * 0.5)) % 3
+        return lin(mix((0.17, 0.16, 0.15), (0.38, 0.36, 0.33), 0.3 + 0.3 * k + 0.2 * nz(co, 5, seed)))
+    paint(c, f)
+    cap = box(1.0, 1.0, 0.12, loc=(x, y, h), name="ccap"); paint(cap, stone_paint()); return [c, cap]
+
+def gen_lodge(name, tier):
+    objs = []
+    W, D, H = 10.0, 6.0, 4.0
+    door_gap = (W / 2 - 0.75, W / 2 + 0.75, 0, 2.4)
+    wins = [(W / 2 - 3.5, W / 2 - 2.5, 1.9, 2.9), (W / 2 + 2.5, W / 2 + 3.5, 1.9, 2.9)]
+    objs += log_wall(-W / 2, -D / 2, W / 2, -D / 2, H, seed=1, gaps=[door_gap] + wins)   # front
+    objs += log_wall(W / 2, D / 2, -W / 2, D / 2, H, seed=2, gaps=[(W / 2 - 1, W / 2 + 1, 1.9, 2.9)])
+    objs += log_wall(-W / 2, D / 2, -W / 2, -D / 2, H, seed=3, gaps=[(D / 2 - 0.5, D / 2 + 0.5, 1.9, 2.9)])
+    objs += log_wall(W / 2, -D / 2, W / 2, D / 2, H, seed=4, gaps=[(D / 2 - 0.5, D / 2 + 0.5, 1.9, 2.9)])
+    objs += gable_roof(W, D, H, 2.3, 0.6, 5, 8)
+    objs += window(-3.0, -D / 2, 2.4, 0.9, 0.9)
+    objs += window(3.0, -D / 2, 2.4, 0.9, 0.9)
+    objs += window(0, D / 2, 2.4, 1.6, 0.9)
+    objs += window(-W / 2, 0, 2.4, 0.9, 0.9, math.pi / 2)
+    objs += window(W / 2, 0, 2.4, 0.9, 0.9, math.pi / 2)
+    door = box(1.4, 0.1, 2.35, loc=(0, -D / 2 + 0.05, 1.18), name="door"); paint(door, wood_paint((0.22, 0.14, 0.08), (0.08, 0.05, 0.03), 12)); objs.append(door)
+    glow = box(1.1, 0.02, 0.25, loc=(0, -D / 2 - 0.02, 2.2), name="transom"); paint(glow, lambda co, n, o: lin(WIN)); set_mat(glow, "glow"); objs.append(glow)
+    floor = box(W + 0.6, D + 0.6, 0.3, loc=(0, 0, 0.0), name="sill"); paint(floor, stone_paint()); objs.append(floor)
+    objs += stone_chimney(W / 2 - 1.2, D / 2 - 0.6, H + 3.2, 3)
+    # candle shelf along the front eave (the eleven-and-one candles sit here in code)
+    shelf = box(9.6, 0.4, 0.08, loc=(0, -D / 2 - 0.2, 4.0), name="shelf"); paint(shelf, wood_paint()); objs.append(shelf)
+    if tier >= 2:   # porch with posts and a lean-to roof
+        for x in (-4.5, -1.5, 1.5, 4.5):
+            p_ = cyl(0.12, 0.12, 3.0, 6, loc=(x, -D / 2 - 1.8, 0), name="post"); paint(p_, wood_paint(LOG, LOG_D, 3)); objs.append(p_)
+        pr = box(W + 0.6, 2.2, 0.08, loc=(0, -D / 2 - 1.0, 3.25), name="porch"); pr.rotation_euler = (-0.22, 0, 0); xform(pr)
+        paint(pr, lambda co, n, o: lin(ROOF)); objs.append(pr)
+        deck = box(W, 2.0, 0.18, loc=(0, -D / 2 - 1.0, 0.1), name="deck"); paint(deck, wood_paint((0.3, 0.22, 0.14), (0.12, 0.08, 0.05), 20)); objs.append(deck)
+        for x in (-4.3, 4.3):
+            l_ = cyl(0.1, 0.08, 0.25, 6, loc=(x, -D / 2 - 1.8, 2.5), name="lan"); paint(l_, lambda co, n, o: lin(WIN)); set_mat(l_, "emit"); objs.append(l_)
+    if tier >= 3:   # side wing + banner
+        wing = log_wall(-W / 2 - 4.0, -2.0, -W / 2, -2.0, 3.0, seed=7, gaps=[(1.5, 2.5, 1.2, 2.2)])
+        wing += log_wall(-W / 2 - 4.0, 2.0, -W / 2 - 4.0, -2.0, 3.0, seed=8)
+        wing += log_wall(-W / 2, 2.0, -W / 2 - 4.0, 2.0, 3.0, seed=9)
+        objs += wing
+        wr = gable_roof(4.0, 4.0, 3.0, 1.4, 0.4, 9, 5)
+        for o in wr: o.location.x -= W / 2 + 2.0; xform(o)
+        objs += wr
+        objs += window(-W / 2 - 2.0, -2.0, 1.7, 0.8, 0.8)
+        bn = box(1.0, 0.03, 2.2, loc=(3.5, -D / 2 - 0.15, 2.8), name="banner"); paint(bn, lambda co, n, o: lin((0.45, 0.08, 0.06) if abs(co.x - 3.5) > 0.12 or co.z < 2.0 else (0.9, 0.75, 0.3))); set_mat(bn, "cloth"); objs.append(bn)
+    finish(objs, name, 4000)
+
+def gen_forge(name, tier):
+    objs = []
+    for x, y in [(-1.8, -1.3), (1.8, -1.3), (-1.8, 1.3), (1.8, 1.3)]:
+        p_ = cyl(0.14, 0.12, 3.2, 6, loc=(x, y, 0), name="post"); paint(p_, wood_paint(LOG, LOG_D, 3)); objs.append(p_)
+    r = gable_roof(4.4, 3.2, 3.2, 1.2, 0.3, 11, 5); objs += [o for o in r if o.name.startswith("shingle") or o.name.startswith("ridge")]
+    for o in r:
+        if o not in objs: bpy.data.objects.remove(o, do_unlink=True)
+    # hearth: stone box with coals + chimney
+    hb = box(1.6, 1.2, 0.9, loc=(-1.0, 0.6, 0.45), name="hearth"); m = hb.modifiers.new("s", "SUBSURF"); m.levels = 1; m.subdivision_type = "SIMPLE"; apply_mods(hb)
+    displace(hb, 0.03, 4.0, 2); paint(hb, stone_paint((0.36, 0.33, 0.3), (0.14, 0.12, 0.1))); objs.append(hb)
+    cb = coals(0.5, 0.92, "fcoal"); cb.location = (-1.0, 0.6, 0); xform(cb); objs.append(cb)
+    objs += stone_chimney(-1.0, 1.0, 4.8 if tier >= 2 else 4.0, 5)
+    # anvil
+    av = box(0.6, 0.22, 0.22, loc=(0.6, -0.2, 0.78), name="anvil"); paint(av, iron_paint); set_mat(av, "metal"); objs.append(av)
+    horn = cyl(0.1, 0.0, 0.35, 6, name="horn"); place(horn, loc=(0.9, -0.2, 0.8), rot=(0, math.pi / 2, 0)); paint(horn, iron_paint); set_mat(horn, "metal"); objs.append(horn)
+    st = cyl(0.22, 0.26, 0.68, 8, loc=(0.6, -0.2, 0), name="stump"); paint(st, wood_paint()); objs.append(st)
+    # quench barrel, tool rack
+    br = cyl(0.3, 0.3, 0.7, 10, loc=(1.4, 0.7, 0), name="quench"); paint(br, wood_paint()); objs.append(br)
+    wt = cyl(0.27, 0.27, 0.02, 10, loc=(1.4, 0.7, 0.62), name="water"); paint(wt, lambda co, n, o: lin((0.03, 0.04, 0.05))); set_mat(wt, "glass"); objs.append(wt)
+    rack = box(1.4, 0.08, 0.08, loc=(0.3, 1.25, 1.8), name="rack"); paint(rack, wood_paint()); objs.append(rack)
+    for i in range(4):
+        t = box(0.05, 0.02, 0.6, loc=(-0.2 + i * 0.3, 1.2, 1.45), name="tool"); paint(t, iron_paint); set_mat(t, "metal"); objs.append(t)
+    if tier >= 2:
+        bel = box(0.7, 0.4, 0.25, loc=(-2.1, 0.6, 0.7), name="bellows"); paint(bel, lambda co, n, o: lin((0.3, 0.18, 0.1))); objs.append(bel)
+        for i in range(3):
+            ing = box(0.3, 0.12, 0.08, loc=(1.6, -0.9 + i * 0.15, 0.05 + i * 0.0), name="ingot"); paint(ing, iron_paint); set_mat(ing, "metal"); objs.append(ing)
+    if tier >= 3:
+        sg = box(0.9, 0.05, 0.5, loc=(0, -1.75, 2.6), name="sign"); paint(sg, wood_paint((0.4, 0.3, 0.18))); objs.append(sg)
+        hm = box(0.4, 0.03, 0.12, loc=(0, -1.8, 2.6), name="sgm"); paint(hm, lambda co, n, o: lin((0.75, 0.6, 0.3))); set_mat(hm, "metal"); objs.append(hm)
+    finish(objs, name, 3000)
+
+def gen_tent(name, tier, col=(0.46, 0.42, 0.34)):
+    """infirmary: canvas ridge tent with a red cross banner; tiers add beds/crates/lantern"""
+    objs = []
+    bm = bmesh.new()
+    L, Wd, Hh = 4.0 + tier * 0.6, 3.4, 2.4
+    pts = []
+    for i in range(9):
+        x = -L / 2 + L * i / 8
+        sag = 0.08 * math.sin(i / 8 * math.pi * 4)
+        pts.append((bm.verts.new((x, -Wd / 2, 0.0)), bm.verts.new((x, 0, Hh - sag)), bm.verts.new((x, Wd / 2, 0.0))))
+    for i in range(8):
+        a, b = pts[i], pts[i + 1]
+        bm.faces.new((a[0], b[0], b[1], a[1])); bm.faces.new((a[1], b[1], b[2], a[2]))
+    bm.faces.new((pts[-1][0], pts[-1][1], pts[-1][2]))
+    tent = obj_from_bm(bm, "tent", "cloth")
+    displace(tent, 0.04, 2.0, 3)
+    paint(tent, lambda co, n, o: lin(mix(mix((0.3, 0.28, 0.22), col, 0.4 + co.z / Hh * 0.6), (0.25, 0.2, 0.15), max(0.0, 0.4 - co.z) * 1.5)))
+    objs.append(tent)
+    # open front flaps
+    for sgn in (-1, 1):
+        f = box(0.04, 1.2, 1.9, loc=(-L / 2 - 0.25, sgn * 0.95, 0.95), name="flap"); f.rotation_euler = (sgn * 0.62, 0, sgn * 0.35); xform(f)
+        paint(f, lambda co, n, o: lin(col)); set_mat(f, "cloth"); objs.append(f)
+    # interior glow
+    gl = box(0.05, 1.6, 1.2, loc=(L / 2 - 0.2, 0, 0.8), name="glow"); paint(gl, lambda co, n, o: lin((1.0, 0.75, 0.45))); set_mat(gl, "glow"); objs.append(gl)
+    # banner pole with red cross
+    pole = cyl(0.04, 0.04, 3.4, 5, loc=(-L / 2 - 0.6, -1.9, 0), name="pole"); paint(pole, wood_paint()); objs.append(pole)
+    bn = box(0.6, 0.03, 0.8, loc=(-L / 2 - 0.3, -1.9, 2.9), name="bn")
+    paint(bn, lambda co, n, o: lin((0.85, 0.12, 0.1)) if (abs(co.x + L / 2 + 0.3) < 0.08 or abs(co.z - 2.9) < 0.08) else lin((0.85, 0.82, 0.72))); set_mat(bn, "cloth"); objs.append(bn)
+    for i in range(tier):
+        bed = box(1.9, 0.75, 0.4, loc=(0.2 + i * 0.0, (-0.9 if i % 2 == 0 else 0.9), 0.2), name="bed"); paint(bed, wood_paint()); objs.append(bed)
+        mat_ = box(1.8, 0.7, 0.12, loc=(0.2, (-0.9 if i % 2 == 0 else 0.9), 0.46), name="mat"); paint(mat_, lambda co, n, o: lin((0.7, 0.66, 0.55))); set_mat(mat_, "cloth"); objs.append(mat_)
+    if tier >= 2:
+        objs += plank_box(0.6, 0.5, 0.5, (-L / 2 - 0.4, 1.8, 0.25), "med", 3, 9)
+    for o in objs:   # opening faces -y (the building front): bake, then turn about the world origin
+        xform(o); o.rotation_euler = (0, 0, math.pi / 2); xform(o)
+    finish(objs, name, 2500)
+
+def gen_workshop(name, tier):
+    objs = []
+    bench = box(2.6, 0.9, 0.12, loc=(0, 0, 0.95), name="bench"); paint(bench, wood_paint((0.4, 0.3, 0.18), (0.18, 0.12, 0.08), 16)); objs.append(bench)
+    for x in (-1.1, 1.1):
+        for y in (-0.35, 0.35):
+            l_ = box(0.1, 0.1, 0.9, loc=(x, y, 0.45), name="leg"); paint(l_, wood_paint()); objs.append(l_)
+    vice = box(0.25, 0.2, 0.2, loc=(1.0, -0.45, 1.1), name="vice"); paint(vice, iron_paint); set_mat(vice, "metal"); objs.append(vice)
+    # lumber pile
+    for i in range(10):
+        pl = box(2.4, 0.22, 0.08, loc=(0.2, 1.4 + (i % 3) * 0.24, 0.05 + (i // 3) * 0.09), name="plank")
+        pl.rotation_euler = (0, 0, 0.03 * (i % 2)); xform(pl); paint(pl, wood_paint((0.45, 0.34, 0.2), (0.2, 0.14, 0.08), 18, i)); objs.append(pl)
+    # sawhorse with a log
+    for x in (-2.0, -1.1):
+        for sgn in (-1, 1):
+            leg = box(0.07, 0.07, 1.0, loc=(x, sgn * 0.2, 0.45), name="sh"); leg.rotation_euler = (sgn * 0.35, 0, 0); xform(leg); paint(leg, wood_paint()); objs.append(leg)
+    lg = cyl(0.2, 0.2, 1.6, 8, name="log"); place(lg, loc=(-2.35, 0, 0.9), rot=(0, math.pi / 2, 0)); paint(lg, bark_paint()); objs.append(lg)
+    if tier >= 2:   # lean-to roof
+        for x in (-2.6, 2.6):
+            p_ = cyl(0.1, 0.1, 2.8, 6, loc=(x, 1.0, 0), name="p"); paint(p_, wood_paint(LOG, LOG_D, 3)); objs.append(p_)
+            p2 = cyl(0.1, 0.1, 2.2, 6, loc=(x, -1.0, 0), name="p"); paint(p2, wood_paint(LOG, LOG_D, 3)); objs.append(p2)
+        rf = box(5.8, 2.6, 0.08, loc=(0, 0, 2.55), name="rf"); rf.rotation_euler = (0.3, 0, 0); xform(rf); paint(rf, lambda co, n, o: lin(ROOF)); objs.append(rf)
+    if tier >= 3:
+        wheel = cyl(0.6, 0.6, 0.12, 12, name="wheel"); place(wheel, loc=(2.2, -1.2, 0.6), rot=(math.pi / 2, 0, 0.3)); paint(wheel, wood_paint()); objs.append(wheel)
+        objs += plank_box(0.7, 0.7, 0.7, (2.4, 1.4, 0.35), "wcr", 3, 11)
+    finish(objs, name, 2200)
+
+def gen_circle(name, tier):
+    objs = []
+    n = 6 + tier * 2
+    for i in range(n):
+        a = i / n * math.tau
+        h = 1.2 + (i % 3) * 0.35 + tier * 0.2
+        s_ = box(0.45, 0.3, h, loc=(math.cos(a) * 2.6, math.sin(a) * 2.6, h / 2 - 0.1), name="st")
+        m = s_.modifiers.new("s", "SUBSURF"); m.levels = 1; apply_mods(s_)
+        s_.rotation_euler = (0, 0, a); xform(s_)
+        displace(s_, 0.06, 2.0, i)
+        paint(s_, stone_paint((0.4, 0.39, 0.38), (0.15, 0.14, 0.14), 2.5, i)); objs.append(s_)
+    # glyph ring on the ground (emissive inlay)
+    for k in range(24):
+        a = k / 24 * math.tau
+        g = box(0.5, 0.06, 0.02, loc=(math.cos(a) * 1.8, math.sin(a) * 1.8, 0.02), name="glyph"); g.rotation_euler = (0, 0, a + math.pi / 2 + (0.4 if k % 3 == 0 else 0)); xform(g)
+        paint(g, lambda co, n, o: lin((0.6, 0.35, 0.95))); set_mat(g, "glow"); objs.append(g)
+    alt = cyl(0.5, 0.6, 0.6, 8, name="altar"); paint(alt, stone_paint()); objs.append(alt)
+    bowl = cyl(0.3, 0.2, 0.12, 10, loc=(0, 0, 0.6), name="bowl"); paint(bowl, iron_paint); set_mat(bowl, "metal"); objs.append(bowl)
+    fl = ico(0.22, 1, loc=(0, 0, 0.75), name="vf"); paint(fl, lambda co, n, o: lin((0.7, 0.45, 1.0))); set_mat(fl, "emit"); objs.append(fl)
+    if tier >= 2:
+        objs.append(gen_candles_inline((1.2, 0.0)))
+        objs.append(gen_candles_inline((-1.2, 0.3)))
+    finish(objs, name, 2500)
+
+def gen_candles_inline(at):
+    c = cyl(0.03, 0.03, 0.3, 6, loc=(at[0], at[1], 0), name="cw"); paint(c, lambda co, n, o: lin((0.85, 0.8, 0.65))); set_mat(c, "wax")
+    return c
+
+def gen_lab(name, tier):
+    objs = []
+    W, D, H = 3.6, 2.6, 2.6
+    objs += log_wall(-W / 2, -D / 2, W / 2, -D / 2, H, 0.12, 21, gaps=[(0.4, 1.4, 0, 2.0), (2.2, 3.1, 1.1, 1.9)])
+    objs += log_wall(W / 2, D / 2, -W / 2, D / 2, H, 0.12, 22)
+    objs += log_wall(-W / 2, D / 2, -W / 2, -D / 2, H, 0.12, 23)
+    objs += log_wall(W / 2, -D / 2, W / 2, D / 2, H, 0.12, 24, gaps=[(1.0, 1.8, 1.1, 1.9)])
+    rf = box(W + 0.8, D + 0.8, 0.1, loc=(0, 0, H + 0.2), name="rf"); rf.rotation_euler = (0.15, 0, 0); xform(rf); paint(rf, lambda co, n, o: lin((0.2, 0.22, 0.22))); set_mat(rf, "metal"); objs.append(rf)
+    objs += window(W / 2 - 1.15, -D / 2, 1.5, 0.8, 0.7)
+    gl = box(0.9, 0.04, 1.9, loc=(-W / 2 + 0.9, -D / 2 + 0.3, 1.0), name="doorglow"); paint(gl, lambda co, n, o: lin((0.4, 1.0, 0.85))); set_mat(gl, "glow"); objs.append(gl)
+    # outside table with jars and coiled tubing
+    tb = box(1.8, 0.7, 0.08, loc=(0, -D / 2 - 0.9, 0.9), name="tb"); paint(tb, wood_paint()); objs.append(tb)
+    for x in (-0.8, 0.8):
+        l_ = box(0.07, 0.07, 0.9, loc=(x, -D / 2 - 0.9, 0.45), name="l"); paint(l_, wood_paint()); objs.append(l_)
+    for i in range(3 + tier):
+        j = cyl(0.1, 0.1, 0.32, 8, loc=(-0.7 + i * 0.32, -D / 2 - 0.9, 0.94), name="jar"); paint(j, lambda co, n, o: lin((0.35, 1.0, 0.85) if co.z < 1.15 else (0.6, 0.7, 0.7))); set_mat(j, "glass"); objs.append(j)
+    if tier >= 2:
+        tank = cyl(0.45, 0.45, 1.4, 12, loc=(W / 2 + 0.7, 0, 0), name="tank"); paint(tank, lambda co, n, o: lin((0.4, 1.0, 0.8) if 0.3 < co.z < 1.1 else (0.25, 0.25, 0.27))); set_mat(tank, "glass"); objs.append(tank)
+    if tier >= 3:
+        mast = cyl(0.04, 0.02, 3.0, 5, loc=(-W / 2 + 0.3, D / 2 - 0.3, H), name="mast"); paint(mast, iron_paint); set_mat(mast, "metal"); objs.append(mast)
+        tip = uvsphere(0.08, 6, 4, loc=(-W / 2 + 0.3, D / 2 - 0.3, H + 3.0), name="tip"); paint(tip, lambda co, n, o: lin((0.4, 1.0, 0.9))); set_mat(tip, "emit"); objs.append(tip)
+    finish(objs, name, 3000)
+
+def gen_kitchen(name, tier):
+    objs = []
+    # fire pit + cauldron on a tripod
+    for i in range(9):
+        a = i / 9 * math.tau
+        r_ = ico(0.2, 1, loc=(math.cos(a) * 0.7, math.sin(a) * 0.7, 0.08), name="ring"); displace(r_, 0.04, 4.0, i); paint(r_, stone_paint()); objs.append(r_)
+    objs.append(coals(0.45, 0.05, "kcoal"))
+    for i in range(3):
+        a = i / 3 * math.tau
+        leg = cyl(0.04, 0.04, 1.9, 5, name="tri"); place(leg, loc=(math.cos(a) * 0.8, math.sin(a) * 0.8, 0), rot=(0, -0.4, a)); paint(leg, wood_paint()); objs.append(leg)
+    cd = uvsphere(0.42, 12, 8, loc=(0, 0, 0.75), name="caul"); cd.scale.z = 0.8; xform(cd)
+    for v in cd.data.vertices:
+        if v.co.z > 0.95: v.co.z = 0.95
+    paint(cd, iron_paint); set_mat(cd, "metal"); objs.append(cd)
+    stew = cyl(0.36, 0.36, 0.02, 12, loc=(0, 0, 0.93), name="stew"); paint(stew, lambda co, n, o: lin((0.6, 0.38, 0.15))); set_mat(stew, "glow"); objs.append(stew)
+    # table + benches
+    tb = box(2.2, 0.9, 0.1, loc=(2.2, 0, 0.85), name="tb"); paint(tb, wood_paint((0.38, 0.27, 0.16), (0.16, 0.11, 0.07), 14)); objs.append(tb)
+    for x in (1.3, 3.1):
+        l_ = box(0.1, 0.8, 0.82, loc=(x, 0, 0.41), name="l"); paint(l_, wood_paint()); objs.append(l_)
+    for y in (-0.8, 0.8):
+        b_ = box(2.0, 0.3, 0.08, loc=(2.2, y, 0.45), name="bn"); paint(b_, wood_paint()); objs.append(b_)
+    for i in range(2 + tier):
+        bowl = cyl(0.1, 0.07, 0.06, 8, loc=(1.6 + i * 0.4, (-0.2 if i % 2 else 0.2), 0.9), name="bowl"); paint(bowl, wood_paint((0.5, 0.36, 0.2))); objs.append(bowl)
+    if tier >= 2:
+        objs += plank_box(0.5, 0.5, 0.5, (-1.4, 1.0, 0.25), "kcr", 3, 13)
+        sack = uvsphere(0.3, 8, 5, loc=(-1.4, -1.0, 0.25), name="sack"); sack.scale.z = 1.3; xform(sack); paint(sack, lambda co, n, o: lin((0.55, 0.46, 0.3))); set_mat(sack, "cloth"); objs.append(sack)
+    if tier >= 3:
+        for k in range(3):
+            hm = uvsphere(0.12, 6, 4, loc=(2.2 - 0.6 + k * 0.6, 0.0, 2.2), name="ham"); hm.scale.z = 1.6; xform(hm); paint(hm, lambda co, n, o: lin((0.45, 0.2, 0.12))); objs.append(hm)
+        bar = cyl(0.03, 0.03, 2.4, 5, name="bar"); place(bar, loc=(1.0, 0, 2.45), rot=(0, math.pi / 2, 0)); paint(bar, wood_paint()); objs.append(bar)
+        for x in (1.0, 3.4):
+            pp = cyl(0.06, 0.06, 2.5, 5, loc=(x, 0, 0), name="pp"); paint(pp, wood_paint()); objs.append(pp)
+    finish(objs, name, 2500)
+
+def gen_tower(name, tier):
+    objs = []
+    H = 6.0 + tier * 1.0
+    for i in range(4):
+        a = i / 4 * math.tau + math.pi / 4
+        p_ = cyl(0.16, 0.13, H + 1.0, 6, name="leg"); place(p_, loc=(math.cos(a) * 1.5, math.sin(a) * 1.5, 0), rot=(0.06 * math.sin(a), -0.06 * math.cos(a), 0))
+        paint(p_, wood_paint(LOG, LOG_D, 3, i)); objs.append(p_)
+    for z in (1.6, 3.6):
+        for i in range(4):
+            a = i / 4 * math.tau + math.pi / 4; b = a + math.pi / 2
+            x0, y0 = math.cos(a) * 1.45, math.sin(a) * 1.45; x1, y1 = math.cos(b) * 1.45, math.sin(b) * 1.45
+            L = math.hypot(x1 - x0, y1 - y0)
+            br = box(L, 0.08, 0.1, loc=((x0 + x1) / 2, (y0 + y1) / 2, z), name="brace"); br.rotation_euler = (0, 0, math.atan2(y1 - y0, x1 - x0)); xform(br)
+            paint(br, wood_paint()); objs.append(br)
+    plat = box(3.4, 3.4, 0.2, loc=(0, 0, H), name="plat"); paint(plat, wood_paint((0.32, 0.23, 0.14), (0.13, 0.09, 0.06), 16)); objs.append(plat)
+    for i in range(4):
+        a = i / 4 * math.tau
+        rail = box(3.4, 0.08, 0.9, loc=(math.cos(a) * 1.66, math.sin(a) * 1.66, H + 0.55), name="rail"); rail.rotation_euler = (0, 0, a + math.pi / 2); xform(rail)
+        paint(rail, wood_paint()); objs.append(rail)
+    rf = cyl(2.6, 0.1, 1.6, 4, loc=(0, 0, H + 2.0), name="roof"); rf.rotation_euler = (0, 0, math.pi / 4); xform(rf); paint(rf, lambda co, n, o: lin(ROOF)); objs.append(rf)
+    for i in range(4):
+        a = i / 4 * math.tau + math.pi / 4
+        p_ = cyl(0.07, 0.07, 2.0, 5, loc=(math.cos(a) * 1.5, math.sin(a) * 1.5, H), name="rp"); paint(p_, wood_paint()); objs.append(p_)
+    # ladder
+    for sx in (-0.25, 0.25):
+        r_ = box(0.06, 0.06, H, loc=(sx, -1.9, H / 2), name="lr"); r_.rotation_euler = (-0.12, 0, 0); xform(r_); paint(r_, wood_paint()); objs.append(r_)
+    for k in range(int(H / 0.4)):
+        rg = box(0.5, 0.04, 0.04, loc=(0, -1.9 + 0.12 * (k * 0.4 - H / 2) / 1.0 * 0.0 - (k * 0.4 - H / 2) * 0.12, k * 0.4 + 0.3), name="rung"); paint(rg, wood_paint()); objs.append(rg)
+    lan = cyl(0.12, 0.1, 0.3, 6, loc=(0, 0, H + 1.3), name="lan"); paint(lan, lambda co, n, o: lin(WIN)); set_mat(lan, "emit"); objs.append(lan)
+    if tier >= 3:
+        fl = box(0.9, 0.03, 0.55, loc=(0.45, 0, H + 3.6), name="flag"); paint(fl, lambda co, n, o: lin((0.6, 0.1, 0.08))); set_mat(fl, "cloth"); objs.append(fl)
+        fp = cyl(0.03, 0.03, 1.2, 4, loc=(0, 0, H + 2.9), name="fp"); paint(fp, wood_paint()); objs.append(fp)
+    finish(objs, name, 3000)
+
+def gen_palisade(name="palisade", torch=False):
+    """a 4 m run of sharpened stakes along x, centred"""
+    rnd = random.Random(31)
+    objs = []
+    for i in range(12):
+        x = -2.0 + i * 0.34 + rnd.uniform(-0.03, 0.03)
+        h = rnd.uniform(2.8, 3.5)
+        s_ = cyl(0.17, 0.15, h, 7, loc=(x, rnd.uniform(-0.05, 0.05), -0.2), name="stake"); objs.append(s_)
+        tip = cyl(0.15, 0.0, 0.45, 7, loc=(x, 0, h - 0.2), name="tip"); objs.append(tip)
+    for z in (0.8, 2.1):
+        b = box(4.2, 0.1, 0.16, loc=(0, 0.2, z), name="band"); objs.append(b)
+    for o in objs: paint(o, wood_paint(LOG, LOG_D, 3.0, 5))
+    finish(objs, name, 900)
+
+def gen_well(name="well"):
+    objs = []
+    for i in range(14):
+        a = i / 14 * math.tau
+        for k in range(3):
+            st = box(0.45, 0.3, 0.26, loc=(math.cos(a + k * 0.2) * 0.95, math.sin(a + k * 0.2) * 0.95, 0.13 + k * 0.27), name="ws")
+            st.rotation_euler = (0, 0, a + k * 0.2 + math.pi / 2); xform(st); displace(st, 0.02, 5.0, i * 3 + k)
+            paint(st, stone_paint((0.4, 0.38, 0.35), (0.16, 0.15, 0.13), 3.0, i)); objs.append(st)
+    water = cyl(0.8, 0.8, 0.02, 14, loc=(0, 0, 0.3), name="water"); paint(water, lambda co, n, o: lin((0.02, 0.03, 0.04))); set_mat(water, "glass"); objs.append(water)
+    for x in (-1.0, 1.0):
+        p_ = cyl(0.08, 0.08, 2.3, 6, loc=(x, 0, 0), name="p"); paint(p_, wood_paint()); objs.append(p_)
+    ax = cyl(0.06, 0.06, 2.1, 6, name="axle"); place(ax, loc=(-1.05, 0, 1.9), rot=(0, math.pi / 2, 0)); paint(ax, wood_paint()); objs.append(ax)
+    rf = gable_roof(2.6, 1.8, 2.3, 0.7, 0.2, 33, 3)
+    objs += rf
+    bk = cyl(0.16, 0.13, 0.28, 8, loc=(0.0, 0.0, 1.2), name="bucket"); paint(bk, wood_paint()); objs.append(bk)
+    rope = cyl(0.01, 0.01, 0.55, 4, loc=(0, 0, 1.45), name="rope"); paint(rope, lambda co, n, o: lin((0.5, 0.42, 0.3))); objs.append(rope)
+    finish(objs, name, 2000)
+
+def gen_campfire(name="campfire"):
+    objs = []
+    for i in range(11):
+        a = i / 11 * math.tau
+        r_ = ico(0.24, 1, loc=(math.cos(a) * 0.95, math.sin(a) * 0.95, 0.1), name="ring"); r_.scale.z = 0.7; xform(r_); displace(r_, 0.05, 4.0, i)
+        paint(r_, stone_paint((0.36, 0.34, 0.31), (0.12, 0.11, 0.1), 3.0, i)); objs.append(r_)
+    for i in range(6):
+        a = i / 6 * math.tau
+        lg = cyl(0.09, 0.07, 1.1, 6, name="log"); place(lg, loc=(math.cos(a) * 0.55, math.sin(a) * 0.55, 0.0), rot=(0, -1.0, a + math.pi))
+        paint(lg, lambda co, n, o: lin(mix((0.05, 0.03, 0.02), (0.35, 0.2, 0.1), co.z * 1.2))); objs.append(lg)
+    objs.append(coals(0.5, 0.04, "cfcoal"))
+    # sitting logs
+    for i, a in enumerate((0.4, 2.3, 4.2)):
+        sl = cyl(0.25, 0.25, 1.6, 8, name="seat"); place(sl, loc=(math.cos(a) * 2.4 - math.sin(a) * 0.8, math.sin(a) * 2.4 + math.cos(a) * 0.8, 0.22), rot=(0, math.pi / 2, a + math.pi / 2))
+        displace(sl, 0.03, 3.0, i); paint(sl, bark_paint(moss=0.4)); objs.append(sl)
+    finish(objs, name, 1800)
+
+def gen_flame(name="flame"):
+    """crossed flame tongues (material "fire": additive shader animates them)"""
+    rnd = random.Random(3)
+    objs = []
+    for i in range(7):
+        r = 0.26 - i * 0.022
+        c = cyl(r, 0.0, 0.8 + rnd.uniform(0, 0.55), 8, loc=(rnd.uniform(-0.14, 0.14), rnd.uniform(-0.14, 0.14), 0.0), name="tongue", cap=False)
+        m = c.modifiers.new("s", "SUBSURF"); m.levels = 1; m.subdivision_type = "SIMPLE"; apply_mods(c)
+        for v in c.data.vertices: v.co.x += math.sin(v.co.z * 5 + i) * 0.04
+        paint(c, lambda co, n, o: lin((1.0, 0.6, 0.2))); set_mat(c, "fire"); objs.append(c)
+    finish(objs, name, 800)
+
+for _t in (1, 2, 3):
+    EXTRA.append((lambda t: lambda: gen_lodge("lodge_%d" % t, t))(_t))
+    EXTRA.append((lambda t: lambda: gen_forge("forge_%d" % t, t))(_t))
+    EXTRA.append((lambda t: lambda: gen_tent("infirmary_%d" % t, t))(_t))
+    EXTRA.append((lambda t: lambda: gen_workshop("workshop_%d" % t, t))(_t))
+    EXTRA.append((lambda t: lambda: gen_circle("circle_%d" % t, t))(_t))
+    EXTRA.append((lambda t: lambda: gen_lab("lab_%d" % t, t))(_t))
+    EXTRA.append((lambda t: lambda: gen_kitchen("kitchen_%d" % t, t))(_t))
+    EXTRA.append((lambda t: lambda: gen_tower("tower_%d" % t, t))(_t))
+EXTRA += [gen_palisade, gen_well, gen_campfire, gen_flame]
+
+# ------------------------------------------------------------------ loot
+def gen_loot_sack(name="loot_sack"):
+    s_ = uvsphere(0.16, 10, 7, loc=(0, 0, 0.0), name="sack"); s_.scale = (1.0, 0.9, 1.05); xform(s_)
+    for v in s_.data.vertices:
+        if v.co.z > 0.08: v.co.x *= 0.6; v.co.y *= 0.6
+    displace(s_, 0.015, 9.0, 2)
+    paint(s_, lambda co, n, o: lin(mix((0.3, 0.22, 0.13), (0.5, 0.4, 0.26), 0.5 + nz(co, 12, 1)))); set_mat(s_, "cloth")
+    neck = cyl(0.05, 0.08, 0.08, 8, loc=(0, 0, 0.14), name="neck"); paint(neck, lambda co, n, o: lin((0.45, 0.36, 0.22))); set_mat(neck, "cloth")
+    tie = cyl(0.06, 0.06, 0.025, 8, loc=(0, 0, 0.135), name="tie"); paint(tie, lambda co, n, o: lin((0.7, 0.55, 0.2))); set_mat(tie, "metal")
+    finish([s_, neck, tie], name, 400)
+
+def gen_coins(name="coins"):
+    rnd = random.Random(4)
+    objs = []
+    for i in range(9):
+        c = cyl(0.06, 0.06, 0.015, 10, loc=(rnd.uniform(-0.1, 0.1), rnd.uniform(-0.1, 0.1), i * 0.012), name="coin")
+        c.rotation_euler = (rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2), 0); xform(c)
+        paint(c, lambda co, n, o: lin(mix((0.55, 0.55, 0.6), (0.85, 0.85, 0.9), 0.5 + nz(co, 30, 2)))); set_mat(c, "metal"); objs.append(c)
+    finish(objs, name, 400)
+
+def gen_crystal(name="crystal"):
+    rnd = random.Random(6)
+    objs = []
+    for i in range(4):
+        c = cyl(0.05, 0.0, rnd.uniform(0.18, 0.32), 6, loc=(rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05), -0.1), name="shard")
+        c.rotation_euler = (rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), rnd.random() * 3); xform(c)
+        paint(c, lambda co, n, o: lin((1.0, 1.0, 1.0))); objs.append(c)
+    finish(objs, name, 200)
+
+EXTRA += [gen_loot_sack, gen_coins, gen_crystal]
+
+def gen_house(name, seed):
+    """parish house: the lodge shell, unlit (one window burning), no porch"""
+    WINDOWS_LIT[0] = False
+    rnd = random.Random(seed)
+    objs = []
+    W, D, H = 8.0, 6.0, 4.0
+    objs += log_wall(-W / 2, -D / 2, W / 2, -D / 2, H, seed=seed, gaps=[(W / 2 - 0.7, W / 2 + 0.7, 0, 2.4), (1.0, 2.0, 1.9, 2.9), (W - 2.0, W - 1.0, 1.9, 2.9)])
+    objs += log_wall(W / 2, D / 2, -W / 2, D / 2, H, seed=seed + 1)
+    objs += log_wall(-W / 2, D / 2, -W / 2, -D / 2, H, seed=seed + 2)
+    objs += log_wall(W / 2, -D / 2, W / 2, D / 2, H, seed=seed + 3)
+    objs += gable_roof(W, D, H, 3.2, 0.5, seed, 8)
+    objs += window(-2.5, -D / 2, 2.4, 0.9, 0.9)
+    WINDOWS_LIT[0] = rnd.random() < 0.5
+    objs += window(2.5, -D / 2, 2.4, 0.9, 0.9)
+    WINDOWS_LIT[0] = True
+    door = box(1.3, 0.1, 2.3, loc=(0.4, -D / 2 - 0.3, 1.15), name="door"); door.rotation_euler = (0, 0, 0.9); xform(door)   # every door is open
+    paint(door, wood_paint((0.22, 0.14, 0.08), (0.08, 0.05, 0.03), 12)); objs.append(door)
+    objs += stone_chimney(-W / 2 + 1.0, D / 2 - 0.6, H + 3.6, seed)
+    finish(objs, name, 3000)
+
+EXTRA += [lambda: gen_house("house_0", 41), lambda: gen_house("house_1", 42)]
+
+def gen_note_stand(name="note_stand"):
+    objs = []
+    st = box(0.08, 0.08, 1.0, loc=(0, 0, 0.45), name="stake"); st.rotation_euler = (0.12, 0, 0); xform(st); paint(st, wood_paint()); objs.append(st)
+    pp = box(0.32, 0.01, 0.42, loc=(0, -0.07, 0.75), name="paper"); pp.rotation_euler = (0.12, 0, 0.04); xform(pp)
+    def f(co, n, o):
+        c = mix((0.6, 0.54, 0.4), (0.86, 0.8, 0.64), 0.5 + nz(co, 25, 1))
+        if n.y < -0.5 and int(co.z * 30) % 2 == 0 and abs(co.x) < 0.12: c = mix(c, (0.15, 0.1, 0.08), 0.6)   # lines of writing
+        return lin(c)
+    paint(pp, f); set_mat(pp, "wax"); objs.append(pp)
+    nail = cyl(0.012, 0.012, 0.05, 4, name="nail"); place(nail, loc=(0, -0.08, 0.92), rot=(math.pi / 2, 0, 0)); paint(nail, iron_paint); set_mat(nail, "metal"); objs.append(nail)
+    c = cyl(0.03, 0.03, 0.12, 6, loc=(0.18, 0.05, 0.0), name="cw"); paint(c, lambda co, n, o: lin((0.85, 0.8, 0.65))); set_mat(c, "wax"); objs.append(c)
+    fl = uvsphere(0.02, 5, 3, loc=(0.18, 0.05, 0.15), name="fl"); fl.scale.z = 1.8; xform(fl); paint(fl, lambda co, n, o: lin((1.0, 0.7, 0.3))); set_mat(fl, "emit"); objs.append(fl)
+    finish(objs, name, 300)
+
+EXTRA += [gen_note_stand]
+
+if __name__ == "__main__":
+    main()

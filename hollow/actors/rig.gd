@@ -25,6 +25,8 @@ var weapon_hand := "armR"
 var lean := 0.0
 var rise_t := -1.0
 var swarm: Array = []
+var phase_seed := randf() * TAU
+var _dt := 0.0
 
 func _init() -> void:
 	flash_mat = StandardMaterial3D.new()
@@ -57,6 +59,7 @@ func die() -> void:
 	dead_t = 0.0
 
 func tick(dt: float, speed: float, grounded_speed_ref: float = 5.0) -> void:
+	_dt = dt
 	t += dt
 	if flash_t > 0.0:
 		flash_t -= dt
@@ -65,16 +68,14 @@ func tick(dt: float, speed: float, grounded_speed_ref: float = 5.0) -> void:
 				if is_instance_valid(m): m.material_overlay = null
 	if dead:
 		dead_t += dt
-		var k = clampf(dead_t / 0.7, 0.0, 1.0)
-		rotation.x = lerpf(0.0, -PI / 2.0, k) if kind != "floater" and kind != "swarm" else 0.0
-		position.y = -0.3 * k if kind == "floater" else 0.0
-		scale = Vector3.ONE * scale_base * (1.0 - 0.0)
+		_tick_death(dt)
 		return
 	if rise_t >= 0.0:
 		rise_t += dt
 		var k2 = clampf(rise_t / 1.0, 0.0, 1.0)
 		rotation.x = lerpf(-PI / 2.0, 0.0, k2)
-		if k2 >= 1.0: rise_t = -1.0
+		rotation.z = lerpf(rotation.z, 0.0, k2)
+		if k2 >= 1.0: rise_t = -1.0; rotation.z = 0.0
 		return
 	if roll_t >= 0.0:
 		roll_t += dt
@@ -96,7 +97,7 @@ func tick(dt: float, speed: float, grounded_speed_ref: float = 5.0) -> void:
 
 func _anim_p() -> float:
 	if anim == "": return -1.0
-	anim_t += get_process_delta_time()
+	anim_t += _dt
 	if anim_t >= anim_dur:
 		anim = ""
 		return -1.0
@@ -109,17 +110,25 @@ func _tick_humanoid(dt: float, mv: float) -> void:
 	var torso: Node3D = parts.get("torso"); var head: Node3D = parts.get("head")
 	var hips: Node3D = parts.get("hips")
 	var idle = sin(t * 1.7) * 0.02
-	if legL: legL.rotation.x = sw
-	if legR: legR.rotation.x = -sw
-	var base_arm = -0.15 if not arms_out else -1.35
+	var breath = sin(t * 2.1 + phase_seed)
+	var mvc = clampf(mv, 0.0, 1.0)
+	if legL: legL.rotation = Vector3(sw, 0, 0.03 * mvc)
+	if legR: legR.rotation = Vector3(-sw, 0, -0.03 * mvc)
+	var base_arm = -0.15 if not arms_out else 1.35   # +x swings a limb forward (rig faces -Z)
 	var armLbase = base_arm
-	if armL: armL.rotation = Vector3(-sw * 0.8 + armLbase + idle, 0, 0.08)
-	if armR: armR.rotation = Vector3(sw * 0.8 + base_arm + idle - (0.35 if not arms_out and parts.has("weapon") else 0.0), 0, -0.08)
+	var sway = sin(t * 1.3 + phase_seed) * 0.05 * (1.0 if arms_out else 0.0) * (1.0 - mvc)
+	if armL: armL.rotation = Vector3(-sw * 0.8 + armLbase + idle + sway, 0, 0.08 + breath * 0.025)
+	if armR: armR.rotation = Vector3(sw * 0.8 + base_arm + idle - sway + (0.22 if not arms_out and parts.has("weapon") else 0.0), 0, -0.1 - breath * 0.025)
 	if torso:
-		torso.rotation = Vector3(stoop + abs(sin(phase)) * 0.04 * mv, 0, 0)
+		torso.rotation = Vector3(-stoop - abs(sin(phase)) * 0.05 * mv + breath * 0.014, -sin(phase) * 0.11 * mvc, 0)
 		torso.position.y = parts["torso_y"] if parts.has("torso_y") else torso.position.y
-	if hips: hips.position.y = parts.get("hips_y", 0.95) + abs(cos(phase)) * 0.05 * clampf(mv, 0, 1)
-	if head: head.rotation.y = sin(t * 0.8) * 0.12
+	if parts.has("cape"):
+		parts.cape.rotation = Vector3(-0.04 - 0.38 * mvc - abs(sin(phase)) * 0.06 * mvc + sin(t * 1.9 + phase_seed) * 0.025 + stoop * 0.6, 0, sin(phase) * 0.05 * mvc)
+	if hips:
+		hips.position.y = parts.get("hips_y", 0.95) + abs(cos(phase)) * 0.05 * mvc - 0.025 * mvc
+		hips.rotation = Vector3(0, sin(phase) * 0.06 * mvc, sin(phase) * 0.035 * mvc)
+	if head:
+		head.rotation = Vector3(-breath * 0.02 + sin(phase * 2.0) * 0.035 * mvc + stoop * 0.55, sin(t * 0.8 + phase_seed) * 0.14 * (1.0 - mvc * 0.7), sin(t * 0.55 + phase_seed) * 0.03)
 	var p = _anim_p()
 	if p >= 0.0:
 		_humanoid_attack(p, armR, armL, torso, head)
@@ -129,43 +138,96 @@ func _humanoid_attack(p: float, armR: Node3D, armL: Node3D, torso: Node3D, head:
 	match anim_kind:
 		"swing":
 			if p < w:
-				var k = p / w
-				armR.rotation = Vector3(lerpf(-0.3, -2.5, k), 0, lerpf(-0.1, -0.6, k))
-				torso.rotation.y = lerpf(0.0, 0.7, k)
+				var k = _ease_out(p / w)                       # anticipation: wind back and coil
+				armR.rotation = Vector3(lerpf(-0.3, -2.6, k), 0, lerpf(-0.1, -0.7, k))
+				torso.rotation.y = lerpf(0.0, 0.75, k)
+				torso.rotation.x = -stoop + 0.12 * k
+				if armL: armL.rotation = Vector3(lerpf(-0.15, -0.6, k), 0, 0.3 * k)
 			else:
 				var k2 = (p - w) / (1.0 - w)
-				armR.rotation = Vector3(lerpf(-2.5, 0.4, k2), 0, lerpf(-0.6, 0.4, k2))
-				torso.rotation.y = lerpf(0.7, -0.8, k2)
+				var ks = _ease_back(minf(k2 / 0.45, 1.0))           # fast strike with overshoot, then settle
+				armR.rotation = Vector3(lerpf(-2.6, 0.45, ks), 0, lerpf(-0.7, 0.45, ks))
+				torso.rotation.y = lerpf(0.75, -0.85, ks) * (1.0 - 0.4 * smoothstep(0.5, 1.0, k2))
+				torso.rotation.x = -stoop - 0.22 * sin(minf(k2 * 1.6, 1.0) * PI)
+				if armL: armL.rotation = Vector3(lerpf(-0.6, 0.2, ks), 0, 0.3 * (1.0 - ks))
 		"slam":
 			if p < w:
-				var k3 = p / w
+				var k3 = _ease_out(p / w)
 				armR.rotation = Vector3(lerpf(-0.3, -3.0, k3), 0, 0); armL.rotation = Vector3(lerpf(-0.3, -3.0, k3), 0, 0)
-				torso.rotation.x = lerpf(stoop, -0.3, k3)
+				torso.rotation.x = lerpf(-stoop, 0.3, k3)
 			else:
-				var k4 = (p - w) / (1.0 - w)
+				var k4 = _ease_back(minf((p - w) / (1.0 - w) / 0.4, 1.0))
 				armR.rotation = Vector3(lerpf(-3.0, 0.2, k4), 0, 0); armL.rotation = Vector3(lerpf(-3.0, 0.2, k4), 0, 0)
-				torso.rotation.x = lerpf(-0.3, 0.6, k4)
+				torso.rotation.x = lerpf(0.3, -0.6, k4)
 		"shoot", "stab":
 			var k5 = sin(p * PI)
-			armR.rotation = Vector3(-1.5 - 0.1 * k5, 0, 0)
-			armL.rotation = Vector3(-1.4, 0, 0.3)
+			armR.rotation = Vector3(1.5 + 0.1 * k5, 0, 0)
+			armL.rotation = Vector3(1.4, 0, 0.3)
 			torso.rotation.y = -0.2 * k5
 			if anim_kind == "stab":
 				armR.position.z = -0.25 * k5 if false else armR.position.z
 		"cast":
 			var k6 = sin(minf(p * 1.4, 1.0) * PI * 0.5)
-			armR.rotation = Vector3(-1.2 - k6 * 0.6, 0, -0.5 * k6)
-			armL.rotation = Vector3(-1.2 - k6 * 0.6, 0, 0.5 * k6)
-			head.rotation.x = -0.25 * k6
+			armR.rotation = Vector3(1.2 + k6 * 0.6, 0, -0.5 * k6)
+			armL.rotation = Vector3(1.2 + k6 * 0.6, 0, 0.5 * k6)
+			head.rotation.x = 0.25 * k6
 		"bite", "leap":
 			var k7 = sin(p * PI)
-			torso.rotation.x = stoop + 0.6 * k7
-			armR.rotation = Vector3(-1.6, 0, -0.4)
-			armL.rotation = Vector3(-1.6, 0, 0.4)
-			head.rotation.x = 0.4 * k7
+			torso.rotation.x = -stoop - 0.6 * k7
+			armR.rotation = Vector3(1.6, 0, -0.4)
+			armL.rotation = Vector3(1.6, 0, 0.4)
+			head.rotation.x = 0.3 * k7 + stoop * 0.5
 		"hurt":
-			torso.rotation.x = stoop - 0.35 * sin(p * PI)
-			head.rotation.x = -0.3 * sin(p * PI)
+			torso.rotation.x = -stoop + 0.35 * sin(p * PI)
+			head.rotation.x = 0.3 * sin(p * PI)
+
+static func _ease_out(x: float) -> float:
+	return 1.0 - pow(1.0 - clampf(x, 0.0, 1.0), 3.0)
+
+static func _ease_back(x: float) -> float:
+	var c1 := 1.9
+	var c3 := c1 + 1.0
+	x = clampf(x, 0.0, 1.0)
+	return 1.0 + c3 * pow(x - 1.0, 3.0) + c1 * pow(x - 1.0, 2.0)
+
+## Death: knees buckle and the body folds before it drops (accelerating, with a small bounce) instead of a stiff tip-over.
+func _tick_death(dt: float) -> void:
+	var tt := dead_t
+	match kind:
+		"humanoid":
+			var buckle := smoothstep(0.0, 0.28, tt)
+			var fall := clampf((tt - 0.18) / 0.5, 0.0, 1.0)
+			fall = fall * fall
+			var bounce := sin(clampf((tt - 0.68) / 0.25, 0.0, 1.0) * PI) * 0.12
+			rotation.x = -PI / 2.0 * fall + bounce * fall
+			position.y = -0.12 * buckle * (1.0 - fall)
+			if parts.has("legL"): parts.legL.rotation = Vector3(0.7 * buckle * (1.0 - fall * 0.6), 0, 0.15 * fall)
+			if parts.has("legR"): parts.legR.rotation = Vector3(0.45 * buckle * (1.0 - fall * 0.6), 0, -0.2 * fall)
+			if parts.has("torso"): parts.torso.rotation = Vector3(-stoop - 0.55 * buckle * (1.0 - fall * 0.7), 0.2 * buckle, 0)
+			if parts.has("head"): parts.head.rotation = Vector3(-0.5 * buckle + 0.9 * fall, 0.3 * fall, 0.2 * fall)
+			if parts.has("armL"): parts.armL.rotation = Vector3(lerpf(-0.2, -2.6, fall), 0, 0.3 + 0.5 * fall)
+			if parts.has("armR"): parts.armR.rotation = Vector3(lerpf(-0.2, -2.2, fall), 0, -0.3 - 0.7 * fall)
+		"quad":
+			var f2 := smoothstep(0.0, 0.55, tt)
+			rotation.z = PI / 2.0 * f2 * (1.0 if phase_seed > 3.0 else -1.0) * 0.95
+			position.y = 0.0
+			for n in ["legFL", "legFR", "legBL", "legBR"]:
+				if parts.has(n): parts[n].rotation = Vector3(sin(tt * 30.0) * 0.4 * (1.0 - f2) + 0.3 * f2, 0, 0)
+			if parts.has("head"): parts.head.rotation.x = 0.5 * f2
+			if parts.has("tail"): parts.tail.rotation.y = 0.0
+		"floater":
+			var f3 := clampf(tt / 0.8, 0.0, 1.0)
+			position.y = -0.6 * f3 * f3
+			rotation.x = 0.6 * f3
+		"blob":
+			var f4 := smoothstep(0.0, 0.6, tt)
+			if parts.has("body"): parts.body.scale = Vector3(1.0 + 0.3 * f4, 1.0 - 0.6 * f4, 1.0 + 0.3 * f4)
+		"swarm":
+			var f5 := clampf(tt / 0.6, 0.0, 1.0)
+			for i in swarm.size():
+				swarm[i].position.y = lerpf(swarm[i].position.y, 0.05, f5)
+		_:
+			pass
 
 func _tick_quad(dt: float, mv: float) -> void:
 	var sw = sin(phase * 1.3) * 0.8 * clampf(mv, 0, 1)
@@ -176,7 +238,8 @@ func _tick_quad(dt: float, mv: float) -> void:
 	if body:
 		body.position.y = parts.get("body_y", 0.55) + abs(sin(phase * 1.3)) * 0.06 * clampf(mv, 0, 1) + sin(t * 2.0) * 0.01
 	if parts.has("tail"): parts.tail.rotation.y = sin(t * 3.0 + phase) * 0.4
-	if parts.has("head"): parts.head.rotation.x = sin(t * 1.3) * 0.05
+	if parts.has("head"): parts.head.rotation = Vector3(sin(t * 1.3) * 0.05 + sin(phase * 2.6) * 0.06 * clampf(mv, 0, 1), sin(t * 0.7 + phase_seed) * 0.15 * (1.0 - clampf(mv, 0, 1)), 0)
+	if body: body.rotation.z = sin(phase * 1.3) * 0.04 * clampf(mv, 0, 1)
 	var p = _anim_p()
 	if p >= 0.0 and body:
 		var k = sin(p * PI)
@@ -191,7 +254,7 @@ func _tick_floater(dt: float, mv: float) -> void:
 	var b: Node3D = parts.get("body")
 	if b:
 		b.position.y = parts.get("body_y", 1.2) + sin(t * 2.0) * 0.12
-		b.rotation.x = clampf(mv, 0, 1) * 0.3
+		b.rotation.x = -clampf(mv, 0, 1) * 0.3
 	if parts.has("armL"):
 		parts.armL.rotation.z = 0.5 + sin(t * 2.5) * 0.2; parts.armR.rotation.z = -0.5 - sin(t * 2.5) * 0.2
 	if parts.has("wingL"):
@@ -199,9 +262,9 @@ func _tick_floater(dt: float, mv: float) -> void:
 		parts.wingL.rotation.z = 0.4 + f; parts.wingR.rotation.z = -0.4 - f
 	var p = _anim_p()
 	if p >= 0.0 and b:
-		b.rotation.x = 0.6 * sin(p * PI)
+		b.rotation.x = -0.4 * sin(p * PI)
 		if parts.has("armL"):
-			parts.armL.rotation.x = -1.4 * sin(p * PI); parts.armR.rotation.x = -1.4 * sin(p * PI)
+			parts.armL.rotation.x = 1.4 * sin(p * PI); parts.armR.rotation.x = 1.4 * sin(p * PI)
 
 func _tick_blob(dt: float, mv: float) -> void:
 	var b: Node3D = parts.get("body")
@@ -210,7 +273,7 @@ func _tick_blob(dt: float, mv: float) -> void:
 		b.scale = Vector3(s, 1.0 / s, s)
 	if parts.has("maw"):
 		var open: float = parts.get("maw_open", 0.0)
-		parts.maw.scale = Vector3(1, lerpf(0.15, 1.0, open), 1)
+		parts.maw.scale = Vector3(1, lerpf(0.4, 1.0, open), 1)
 	for i in range(8):
 		var n = "tent%d" % i
 		if parts.has(n):

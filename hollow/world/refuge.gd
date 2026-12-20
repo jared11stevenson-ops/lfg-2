@@ -7,29 +7,19 @@ var npcs: Array = []
 var env: Environment
 var layout = {"forge": Vector3(-12, 0, -6), "infirmary": Vector3(12, 0, -6), "workshop": Vector3(-13, 0, 8), "circle": Vector3(13, 0, 8), "lab": Vector3(0, 0, -15), "kitchen": Vector3(-6, 0, 12), "tower": Vector3(7, 0, 13), "lodge": Vector3(0, 0, -5)}
 
+var flicker: Array = []
+var fire_flame: Node3D
+var ground_mat: ShaderMaterial
+var mask_img: Image
+const MASK_R := 64.0
+
 func build() -> void:
 	Game.world = self
-	var we = WorldEnvironment.new()
-	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.02, 0.02, 0.04)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.25, 0.22, 0.3)
-	env.ambient_light_energy = 0.7
-	env.fog_enabled = true; env.fog_light_color = Color(0.1, 0.1, 0.16); env.fog_density = 0.012
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	we.environment = env
-	add_child(we)
-	var g = MeshInstance3D.new()
-	var pm = PlaneMesh.new(); pm.size = Vector2(120, 120)
-	g.mesh = pm
-	var m = StandardMaterial3D.new(); m.albedo_color = Color(0.14, 0.15, 0.1); m.roughness = 1.0
-	var n = FastNoiseLite.new(); n.frequency = 0.04
-	var nt = NoiseTexture2D.new(); nt.noise = n; nt.seamless = true
-	m.albedo_texture = nt; m.uv1_triplanar = true; m.uv1_scale = Vector3(0.1, 0.1, 0.1)
-	g.material_override = m
-	add_child(g)
+	var at = Atmos.new()
+	env = at.build(self, Atmos.REFUGE.duplicate())
+	_ground()
+	for gp in [Vector3(-9, 0, -14), Vector3(10, 0, -16), Vector3(-17, 0, 2), Vector3(18, 0, 5), Vector3(4, 0, -21)]:
+		at.godray(self, gp, 16.0, 3.5, Color(0.5, 0.58, 0.78), 0.09)
 	var sb = StaticBody3D.new(); sb.collision_layer = 1
 	var cs = CollisionShape3D.new(); var bs = BoxShape3D.new(); bs.size = Vector3(120, 1, 120); cs.shape = bs; cs.position.y = -0.5
 	sb.add_child(cs); add_child(sb)
@@ -46,6 +36,7 @@ func build() -> void:
 	_build_lodge()
 	var wt = Game.btier("wall")
 	if wt >= 1: _palisade(wt)
+	_dressing()
 	# interactables
 	Interactable.new().setup("milepost", Vector3(0, 0, 18), {})
 	Interactable.new().setup("board", Vector3(-4, 0, 3), {})
@@ -60,53 +51,185 @@ func build() -> void:
 	Sfx.start_drone(0.7)
 	Game.msg("The Refuge. Every road leads back here.", Color(0.9, 0.85, 0.7))
 
+## Ground tiles + a painted mask: the clearing (R) and worn footpaths between the buildings (G).
+func _ground() -> void:
+	var n = int(MASK_R * 2)
+	var img = Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var pathv = PackedFloat32Array(); pathv.resize(n * n)
+	var fire = Vector2(0, 3)
+	var targets = [Vector2(0, 18), Vector2(0, -1.4), Vector2(-4, 3.5), Vector2(3, -1)]
+	for sid in Game.profile.survivors:
+		var b = Data.survivors[sid].building
+		if layout.has(b) and b != "lodge": targets.append(Vector2(layout[b].x, layout[b].z) * 0.85)
+	for t in targets: _stamp_path(pathv, n, fire, t, 1.25)
+	_stamp_path(pathv, n, Vector2(0, 18), Vector2(0, 30), 1.5)
+	for y in n:
+		for x in n:
+			var wx = x - MASK_R + 0.5; var wz = y - MASK_R + 0.5
+			var r = Vector2(wx, wz).length()
+			var clear = 1.0 - clampf((r - 22.0) / 7.0, 0.0, 1.0)
+			img.set_pixel(x, y, Color(clear, pathv[y * n + x], 0, 1))
+	ground_mat = Props.shader_mat("res://shaders/world_ground.gdshader", {
+		"litter_tex": Props.tex(Props.LITTER), "pattern": 0,
+		"col_mud": Color.html("#251e17"), "col_moss": Color.html("#1e2a15"), "col_litter": Color.html("#4a3018"),
+		"col_stone": Color.html("#4a4842"), "col_path": Color.html("#3a2e22"), "litter_amt": 0.55, "moss_amt": 0.55,
+		"puddle_amt": 0.4, "pebble_amt": 0.35, "mask_rect": Vector4(-MASK_R, -MASK_R, MASK_R * 2, MASK_R * 2),
+		"mask_tex": ImageTexture.create_from_image(img)})
+	mask_img = img
+	var T = 18.0
+	var pm = PlaneMesh.new(); pm.size = Vector2(T, T)
+	for ty in range(-4, 4):
+		for tx in range(-4, 4):
+			var g = MeshInstance3D.new()
+			g.mesh = pm
+			g.material_override = ground_mat
+			g.position = Vector3(tx * T + T / 2, 0, ty * T + T / 2)
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(g)
+
+func _stamp_path(buf: PackedFloat32Array, n: int, a: Vector2, b: Vector2, w: float) -> void:
+	var L = a.distance_to(b)
+	var steps = int(L / 0.5) + 1
+	var wn = FastNoiseLite.new(); wn.frequency = 0.15
+	for i in steps + 1:
+		var t = float(i) / steps
+		var p = a.lerp(b, t)
+		var perp = (b - a).normalized().orthogonal()
+		p += perp * wn.get_noise_1d(t * L) * 1.2 * sin(t * PI)
+		var ww = w * (0.85 + 0.3 * wn.get_noise_1d(t * L + 50.0))
+		for dy in range(-3, 4):
+			for dx in range(-3, 4):
+				var px = int(p.x + MASK_R) + dx; var py = int(p.y + MASK_R) + dy
+				if px < 0 or py < 0 or px >= n or py >= n: continue
+				var d = Vector2(px - MASK_R + 0.5, py - MASK_R + 0.5).distance_to(p)
+				var v = clampf(1.0 - (d - ww * 0.5) / ww, 0.0, 1.0)
+				buf[py * n + px] = maxf(buf[py * n + px], v)
+
+func _xf(pos: Vector3, yaw: float, s: Vector3) -> Transform3D:
+	return Transform3D(Basis().rotated(Vector3.UP, yaw).scaled(s), pos)
+
 func _build_trees() -> void:
 	var r = RandomNumberGenerator.new(); r.seed = 5
-	for i in 70:
+	var names = ["pine_0", "pine_1", "pine_2", "pine_0", "pine_1", "dead_tree_0", "dead_tree_1", "dead_tree_2"]
+	var xs := {}
+	for i in 190:
 		var a = r.randf() * TAU
-		var d = r.randf_range(24.0, 44.0)
-		var s = r.randf_range(1.0, 1.9)
+		var d = r.randf_range(27.0, 58.0)
+		if absf(a - PI / 2) < 0.12 and d < 40.0: continue   # the road south stays open
+		var s = r.randf_range(0.9, 1.6)
+		var nm: String = names[r.randi() % names.size()]
+		if not xs.has(nm): xs[nm] = []
+		xs[nm].append(_xf(Vector3(cos(a) * d, -0.1, sin(a) * d), r.randf() * TAU, Vector3(s, s * r.randf_range(0.95, 1.3), s)))
+	for nm in xs: Props.multi(self, nm, xs[nm], 30.0, 0.0, true)
+	# cleared ground: stumps where the refuge cut its timber, undergrowth at the treeline
+	var st = []; var rocks = []; var grass = []; var fern = []; var mush = []
+	for i in 40:
+		var a = r.randf() * TAU; var d = r.randf_range(15.0, 25.0)
 		var p = Vector3(cos(a) * d, 0, sin(a) * d)
-		Models.part(self, "cyl", Vector3(0.5 * s, 7 * s, 0.5 * s), p + Vector3(0, 3.5 * s, 0), Color(0.07, 0.05, 0.04), {"top": 0.6})
-		Models.part(self, "cone", Vector3(3.6 * s, 4 * s, 3.6 * s), p + Vector3(0, 6.5 * s, 0), Color(0.04, 0.08, 0.05))
-		Models.part(self, "cone", Vector3(2.6 * s, 3 * s, 2.6 * s), p + Vector3(0, 8.8 * s, 0), Color(0.05, 0.1, 0.06))
+		if _on_path(p): continue
+		st.append(_xf(p, r.randf() * TAU, Vector3.ONE * r.randf_range(0.7, 1.2)))
+	for i in 50:
+		var a = r.randf() * TAU; var d = r.randf_range(10.0, 34.0)
+		var p = Vector3(cos(a) * d, 0, sin(a) * d)
+		if _on_path(p): continue
+		var s2 = r.randf_range(0.3, 0.9)
+		rocks.append(_xf(p, r.randf() * TAU, Vector3(s2, s2 * 0.8, s2)))
+	for i in 1400:
+		var a = r.randf() * TAU; var d = sqrt(r.randf()) * 36.0
+		var p = Vector3(cos(a) * d, 0, sin(a) * d)
+		if _on_path(p) or d < 6.0: continue
+		var keep = clampf((d - 8.0) / 14.0, 0.15, 1.0)
+		if r.randf() > keep: continue
+		var sc = r.randf_range(0.7, 1.4)
+		var xf = _xf(p, r.randf() * TAU, Vector3(sc, sc * r.randf_range(0.8, 1.3), sc))
+		if d > 22.0 and r.randf() < 0.35: fern.append(xf)
+		elif r.randf() < 0.03: mush.append(xf)
+		else: grass.append(xf)
+	Props.multi(self, "stump", st, 24.0, 0.0, true)
+	Props.multi(self, "rock_%d" % 0, rocks.slice(0, rocks.size() / 2), 24.0, 0.0, true)
+	Props.multi(self, "rock_%d" % 2, rocks.slice(rocks.size() / 2), 24.0, 0.0, true)
+	Props.multi(self, "grass", grass, 16.0, 40.0, false)
+	Props.multi(self, "fern", fern, 16.0, 40.0, false)
+	Props.multi(self, "mushrooms", mush, 16.0, 30.0, false)
+
+func _on_path(p: Vector3) -> bool:
+	var img: Image = mask_img
+	var x = int(p.x + MASK_R); var y = int(p.z + MASK_R)
+	if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height(): return false
+	return img.get_pixel(x, y).g > 0.2
 
 func _campfire() -> void:
 	var f = Node3D.new(); add_child(f); f.position = Vector3(0, 0, 3)
-	for i in 6:
-		var a = TAU * i / 6.0
-		Models.part(f, "cyl", Vector3(0.25, 1.0, 0.25), Vector3(cos(a) * 0.5, 0.3, sin(a) * 0.5), Color(0.2, 0.12, 0.06), {"rot": Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9)})
-	Models.part(f, "sphere", Vector3(0.7, 1.3, 0.7), Vector3(0, 0.8, 0), Color(1, 0.55, 0.15), {"emit": 4.0, "noshadow": true})
-	var l = OmniLight3D.new(); l.light_color = Color(1, 0.65, 0.3); l.light_energy = 3.0; l.omni_range = 22.0; l.position.y = 1.5; l.shadow_enabled = true
+	Props.add(f, "campfire", Vector3.ZERO)
+	fire_flame = Props.add(f, "flame", Vector3(0, 0.05, 0), 0.0, 1.0, false)
+	var l = OmniLight3D.new(); l.light_color = Color(1, 0.62, 0.28); l.light_energy = 5.0; l.omni_range = 17.0; l.position.y = 1.4; l.shadow_enabled = true
+	l.omni_attenuation = 1.3
 	f.add_child(l)
-	var cp = CPUParticles3D.new(); cp.amount = 20; cp.lifetime = 1.2; cp.direction = Vector3.UP; cp.spread = 20; cp.initial_velocity_min = 1; cp.initial_velocity_max = 2.5; cp.gravity = Vector3(0, 1, 0)
-	var sm = SphereMesh.new(); sm.radius = 0.06; sm.height = 0.12; sm.material = Models.mat(Color(1, 0.6, 0.2), 0.5, 3.0); cp.mesh = sm; cp.position.y = 1.0
+	flicker.append([l, 5.0, 0.0])
+	var cp = CPUParticles3D.new(); cp.amount = 28; cp.lifetime = 2.2; cp.direction = Vector3.UP; cp.spread = 18; cp.initial_velocity_min = 1; cp.initial_velocity_max = 2.4; cp.gravity = Vector3(0.2, 0.6, 0)
+	cp.scale_amount_min = 0.5; cp.scale_amount_max = 1.2
+	var sm = SphereMesh.new(); sm.radius = 0.03; sm.height = 0.06; sm.material = Models.mat(Color(1, 0.6, 0.2), 0.5, 6.0); cp.mesh = sm; cp.position.y = 0.9
 	f.add_child(cp)
 
 func _build_lodge() -> void:
-	var t = Game.btier("lodge")
+	var t = clampi(Game.btier("lodge"), 1, 3)
 	var c = Vector3(0, 0, -5)
-	var wood = Color(0.25, 0.17, 0.1)
 	var sb = StaticBody3D.new(); sb.collision_layer = 1; add_child(sb); sb.position = c
 	var cs = CollisionShape3D.new(); var bs = BoxShape3D.new(); bs.size = Vector3(10, 4, 6); cs.shape = bs; cs.position.y = 2; sb.add_child(cs)
-	Models.part(sb, "box", Vector3(10, 4, 6), Vector3(0, 2, 0), wood)
-	Models.part(sb, "prism", Vector3(11, 2.5, 7), Vector3(0, 5.2, 0), Color(0.12, 0.09, 0.07))
-	Models.part(sb, "box", Vector3(1.4, 2.4, 0.2), Vector3(0, 1.2, 3.05), Color(0.08, 0.05, 0.03))
-	for i in 3: Models.part(sb, "box", Vector3(1.0, 0.9, 0.1), Vector3(-3 + i * 3, 2.4, 3.05), Color(1, 0.75, 0.35), {"emit": 1.5})
+	Props.add(sb, "lodge_%d" % t, Vector3.ZERO)
+	# warm light spilling from the windows and door
+	for x in [-3.0, 3.0]:
+		var wl = OmniLight3D.new(); wl.light_color = Color(1, 0.68, 0.35); wl.light_energy = 1.0; wl.omni_range = 5.5; wl.position = Vector3(x, 2.3, 3.9); sb.add_child(wl)
 	# the eleven-and-one candles
 	for i in 12:
-		Models.part(sb, "cyl", Vector3(0.08, 0.3, 0.08), Vector3(-4.4 + i * 0.8, 4.15, 3.2), Color(0.9, 0.85, 0.7), {})
-		Models.part(sb, "sphere", Vector3(0.08, 0.12, 0.08), Vector3(-4.4 + i * 0.8, 4.4, 3.2), Color(1, 0.8, 0.4), {"emit": 3.0 + (3.0 if i == 11 and Game.profile.cycle > 0 else 0.0), "noshadow": true})
+		Models.part(sb, "cyl", Vector3(0.08, 0.3, 0.08), Vector3(-4.4 + i * 0.8, 4.19, 3.2), Color(0.9, 0.85, 0.7), {})
+		Models.part(sb, "sphere", Vector3(0.08, 0.12, 0.08), Vector3(-4.4 + i * 0.8, 4.44, 3.2), Color(1, 0.8, 0.4), {"emit": 3.0 + (3.0 if i == 11 and Game.profile.cycle > 0 else 0.0), "noshadow": true})
 
 func _palisade(tier: int) -> void:
-	for i in 40:
-		var a = TAU * i / 40.0
-		if absf(a - PI / 2) < 0.2: continue
-		var p = Vector3(cos(a), 0, sin(a)) * 22.0
-		var h = 3.0 + (i % 3) * 0.4
-		Models.part(self, "cone", Vector3(0.6, h, 0.6), p + Vector3(0, h / 2, 0), Color(0.22, 0.15, 0.09), {"top": 0.5})
-		if tier >= 3 and i % 5 == 0:
-			var l = OmniLight3D.new(); l.light_color = Color(1, 0.7, 0.3); l.light_energy = 1.2; l.omni_range = 8.0; l.position = p + Vector3(0, 3.5, 0); add_child(l)
+	var segs = 34
+	for i in segs:
+		var a = TAU * (i + 0.5) / segs
+		if absf(a - PI / 2) < 0.16: continue
+		var p = Vector3(cos(a), 0, sin(a)) * 22.5
+		Props.add(self, "palisade", p, -a + PI / 2 + PI, 1.0, true)
+		if tier >= 3 and i % 4 == 0:
+			var q = Vector3(cos(a), 0, sin(a)) * 21.3
+			Props.add(self, "lamp_post", q, -a + PI, 1.0, true)
+			var l = OmniLight3D.new(); l.light_color = Color(1, 0.7, 0.3); l.light_energy = 1.2; l.omni_range = 8.0
+			add_child(l); l.position = q + Vector3(-cos(a) * 0.6, 2.6, -sin(a) * 0.6)
+			flicker.append([l, 1.2, float(i)])
+
+## Lived-in clutter: lamps along the road, the well, stores by the lodge, a woodpile, fencing at the edge.
+func _dressing() -> void:
+	for lp in [[Vector3(3.4, 0, 11.0), 0.0], [Vector3(-3.2, 0, 15.5), PI], [Vector3(6.5, 0, -1.0), PI * 0.5], [Vector3(-6.5, 0, 6.5), -PI * 0.5]]:
+		var pos: Vector3 = lp[0]
+		Props.add(self, "lamp_post", pos, lp[1])
+		var l = OmniLight3D.new(); l.light_color = Color(1, 0.72, 0.38); l.light_energy = 1.4; l.omni_range = 9.0; l.omni_attenuation = 1.4
+		add_child(l); l.position = pos + Basis().rotated(Vector3.UP, lp[1]) * Vector3(0.6, 2.6, 0)
+		flicker.append([l, 1.4, pos.x])
+	Props.add(self, "well", Vector3(-7.0, 0, -0.5), 0.4)
+	for c in [[Vector3(5.8, 0, -2.6), "barrel", 0.3], [Vector3(6.6, 0, -3.4), "barrel", 1.2], [Vector3(-5.8, 0, -2.7), "crate", 0.2],
+			[Vector3(-6.4, 0, -3.8), "barrel", 2.0], [Vector3(3.9, 0, -0.2), "crate", -0.4], [Vector3(-3.0, 0, 4.4), "candles", 0.0]]:
+		Props.add(self, c[1], c[0], c[2])
+	for i in 7:
+		var a = PI * 0.62 + i * 0.13
+		Props.add(self, "fence", Vector3(cos(a), 0, sin(a)) * 19.0, -a + PI / 2, 1.0, true)
+	for i in 6:
+		var a = PI * 0.38 - i * 0.13
+		Props.add(self, "fence", Vector3(cos(a), 0, sin(a)) * 19.0, -a + PI / 2, 1.0, true)
+	Props.add(self, "dead_log", Vector3(-9.0, 0, 13.5), 0.6)
+	Props.add(self, "gravestone_1", Vector3(16.5, 0, -11.0), -0.8)
+	Props.add(self, "gravestone_0", Vector3(17.6, 0, -9.4), -1.0)
+	Props.add(self, "gravestone_0", Vector3(15.2, 0, -12.6), -0.6)
+
+func _process(_dt: float) -> void:
+	var t = Time.get_ticks_msec() * 0.001
+	for f in flicker:
+		var l: OmniLight3D = f[0]
+		if is_instance_valid(l): l.light_energy = f[1] * (0.85 + 0.1 * sin(t * 8.0 + f[2]) + 0.05 * sin(t * 21.0 + f[2] * 2.0))
+	if fire_flame:
+		fire_flame.scale = Vector3(1.0 + 0.08 * sin(t * 11.0), 0.9 + 0.2 * sin(t * 7.3) + 0.08 * sin(t * 17.0), 1.0 + 0.08 * cos(t * 9.0)) * 1.7
+		fire_flame.rotation.y = t * 0.7
 
 func _place_survivor(sid: String) -> void:
 	var s = Data.survivors[sid]
@@ -117,49 +240,34 @@ func _place_survivor(sid: String) -> void:
 	var rig = Models.build({"rig": "humanoid", "scale": 1.0, "skin": "#c8a888", "cloth": s.color, "hair": "#3a2a1a", "eyes": "#201010"})
 	add_child(rig)
 	rig.position = pos + Vector3(2.0, 0, 1.5)
+	if sid != "quartermaster":
+		# stand in front of the workplace, on the side facing the fire (buildings face the fire)
+		var to_fire = (Vector3(0, 0, 3) - pos).normalized()
+		rig.position = pos + to_fire * (4.2 if s.building == "infirmary" else 3.4) + to_fire.cross(Vector3.UP) * 1.2
 	rig.rotation.y = randf() * TAU
 	npcs.append({"rig": rig, "home": rig.position, "t": randf() * 5.0, "dir": Vector3.ZERO})
 	var kind = "stash" if sid == "quartermaster" else "station"
 	Interactable.new().setup(kind, rig.position, {"sid": sid})
 
 func _building_prop(b: String, pos: Vector3) -> void:
-	var t = Game.btier(b)
+	var t = clampi(Game.btier(b), 1, 3)
 	var n = Node3D.new(); add_child(n); n.position = pos
+	var to_fire = Vector3(0, 0, 3) - pos
+	n.rotation.y = atan2(to_fire.x, to_fire.z)
+	if b == "lodge": return
+	Props.add(n, "%s_%d" % [b, t], Vector3.ZERO)
 	match b:
-		"forge":
-			Models.part(n, "box", Vector3(1.4, 0.9, 0.8), Vector3(0, 0.45, 0), Color(0.2, 0.2, 0.22))
-			Models.part(n, "box", Vector3(0.9, 0.3, 0.5), Vector3(0, 1.0, 0), Color(0.3, 0.3, 0.33), {"metal": 0.7})
-			Models.part(n, "sphere", Vector3(0.7, 0.4, 0.7), Vector3(-1.6, 0.7, 0), Color(1, 0.4, 0.1), {"emit": 3.0 + t})
-			_glow(n, Color(1, 0.4, 0.15))
-		"infirmary":
-			Models.part(n, "prism", Vector3(3.5, 2.2, 3.0), Vector3(0, 1.1, 0), Color(0.75, 0.75, 0.7))
-			Models.part(n, "box", Vector3(0.6, 0.12, 0.2), Vector3(0, 1.2, 1.55), Color(0.8, 0.1, 0.1), {"emit": 1.0})
-		"workshop":
-			Models.part(n, "box", Vector3(2.6, 0.9, 1.2), Vector3(0, 0.45, 0), Color(0.35, 0.24, 0.14))
-			for i in 4: Models.part(n, "box", Vector3(2.0, 0.12, 0.3), Vector3(1.8, 0.2 + i * 0.14, 1.2), Color(0.45, 0.32, 0.18))
-		"circle":
-			for i in 8:
-				var a = TAU * i / 8.0
-				Models.part(n, "box", Vector3(0.4, 1.3, 0.3), Vector3(cos(a) * 2.2, 0.65, sin(a) * 2.2), Color(0.3, 0.3, 0.32))
-			Models.part(n, "cyl", Vector3(3.6, 0.05, 3.6), Vector3(0, 0.03, 0), Color(0.5, 0.2, 0.7, 0.4), {"emit": 1.5, "alpha": 0.4, "noshadow": true})
-			_glow(n, Color(0.6, 0.3, 0.9))
-		"lab":
-			Models.part(n, "box", Vector3(3.0, 1.0, 1.2), Vector3(0, 0.5, 0), Color(0.25, 0.28, 0.3))
-			for i in 4: Models.part(n, "cyl", Vector3(0.25, 0.5, 0.25), Vector3(-1.0 + i * 0.7, 1.3, 0), Color(0.3, 0.9, 0.8, 0.6), {"emit": 2.0, "alpha": 0.6})
-			_glow(n, Color(0.3, 0.9, 0.8))
-		"kitchen":
-			Models.part(n, "cyl", Vector3(1.0, 0.8, 1.0), Vector3(0, 0.5, 0), Color(0.12, 0.12, 0.12), {"top": 1.2})
-			Models.part(n, "sphere", Vector3(0.6, 0.2, 0.6), Vector3(0, 0.95, 0), Color(0.8, 0.5, 0.2), {"emit": 1.0})
-			_glow(n, Color(1, 0.6, 0.3))
-		"tower":
-			for i in 4:
-				var a2 = TAU * i / 4.0 + PI / 4
-				Models.part(n, "cyl", Vector3(0.3, 7.0, 0.3), Vector3(cos(a2), 3.5, sin(a2)), Color(0.25, 0.17, 0.1))
-			Models.part(n, "box", Vector3(3.0, 0.3, 3.0), Vector3(0, 7.0, 0), Color(0.3, 0.2, 0.12))
-			_glow(n, Color(1, 0.8, 0.4))
+		"forge": _glow(n, Color(1, 0.45, 0.15), Vector3(0.8, 1.2, -0.6))
+		"circle": _glow(n, Color(0.6, 0.3, 0.9), Vector3(0, 1.0, 0))
+		"lab": _glow(n, Color(0.3, 0.9, 0.8), Vector3(0, 1.4, 1.8))
+		"kitchen": _glow(n, Color(1, 0.6, 0.3), Vector3(0, 0.8, 0))
+		"tower": _glow(n, Color(1, 0.8, 0.4), Vector3(0, 8.0, 0))
+		"infirmary": _glow(n, Color(1, 0.75, 0.45), Vector3(-2.6, 1.4, 0))
+		"workshop": _glow(n, Color(1, 0.75, 0.45), Vector3(0, 2.0, 0))
 
-func _glow(n: Node3D, c: Color) -> void:
-	var l = OmniLight3D.new(); l.light_color = c; l.light_energy = 1.4; l.omni_range = 9.0; l.position.y = 1.5; n.add_child(l)
+func _glow(n: Node3D, c: Color, at: Vector3 = Vector3(0, 1.5, 0)) -> void:
+	var l = OmniLight3D.new(); l.light_color = c; l.light_energy = 1.5; l.omni_range = 9.0; l.position = at; n.add_child(l)
+	flicker.append([l, 1.5, n.position.x])
 
 func nearest_interactable() -> Interactable:
 	var best: Interactable = null; var bd = 1e9

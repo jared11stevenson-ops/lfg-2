@@ -62,73 +62,69 @@ func _apply_road_mods() -> void:
 	player.recalc()
 
 # ------------------------------------------------------------------ environment & geometry
+var vis: Dictionary
+var amb_e = 0.6
+var amb_c = Color.WHITE
+var ground_mat: ShaderMaterial
+var flicker: Array = []   # [OmniLight3D, base energy, phase]
+var flames: Array = []
+var atmos: Atmos
+
 func _build_env() -> void:
-	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.01, 0.01, 0.015)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.html(biome.ambient).lightened(0.45)
-	env.ambient_light_energy = biome.ambient_energy * 2.4
-	base_fog = biome.fog_density * 0.7
-	env.fog_enabled = true
-	env.fog_light_color = Color.html(biome.fog)
-	env.fog_density = base_fog
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.35; env.glow_hdr_threshold = 1.5; env.glow_bloom = 0.0
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.85
-	env.adjustment_contrast = 1.1
-	var we = WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
+	vis = Atmos.vis_for(biome)
+	atmos = Atmos.new()
+	env = atmos.build(self, vis)
+	base_fog = vis.fog_density
+	amb_e = env.ambient_light_energy
+	amb_c = env.ambient_light_color
 
-func _noise_tex(freq: float, seed_: int, normal: bool) -> NoiseTexture2D:
-	var n = FastNoiseLite.new()
-	n.noise_type = FastNoiseLite.TYPE_CELLULAR if not normal else FastNoiseLite.TYPE_SIMPLEX
-	n.frequency = freq
-	n.seed = seed_
-	var t = NoiseTexture2D.new()
-	t.noise = n
-	t.seamless = true
-	t.width = 256; t.height = 256
-	t.as_normal_map = normal
-	t.bump_strength = 6.0
-	return t
-
-func _surface_mat(c: Color, seed_: int) -> StandardMaterial3D:
-	var m = StandardMaterial3D.new()
-	m.albedo_color = c
-	m.albedo_texture = _noise_tex(0.03, seed_, false)
-	m.normal_enabled = true
-	m.normal_texture = _noise_tex(0.05, seed_ + 3, true)
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(0.18, 0.18, 0.18)
-	m.roughness = 0.95
-	return m
+func _wall_mat() -> ShaderMaterial:
+	var wv: Dictionary = vis.get("wall", {})
+	return Props.shader_mat("res://shaders/world_wall.gdshader", {
+		"style": int(wv.get("style", 0)), "col_a": Color.html(wv.get("a", "#3a3834")), "col_b": Color.html(wv.get("b", "#16140f")),
+		"col_vein": Color.html(wv.get("vein", "#a01820")), "moss_amt": wv.get("moss", 0.5), "glow": wv.get("glow", 0.0),
+		"wall_h": 5.0 if gen.layout == "rooms" else 6.0})
 
 func _build_geometry() -> void:
 	var cs = DungeonGen.CELL
 	var W = gen.w * cs; var H = gen.h * cs
-	# floor
-	var fl = MeshInstance3D.new()
-	var pm = PlaneMesh.new(); pm.size = Vector2(W, H)
-	fl.mesh = pm
-	fl.material_override = _surface_mat(Color.html(biome.floor), 11)
-	fl.position = Vector3(W / 2, 0, H / 2)
-	add_child(fl)
-	# walls from boundary edges
+	# floor (visual extends past the map so nothing ends at a hard edge)
+	var gv: Dictionary = vis.get("ground", {})
+	ground_mat = Props.shader_mat("res://shaders/world_ground.gdshader", {
+		"litter_tex": Props.tex(Props.LITTER), "pattern": int(gv.get("pattern", 0)),
+		"col_mud": Color.html(gv.get("mud", "#221c16")), "col_moss": Color.html(gv.get("moss", "#1c2414")),
+		"col_litter": Color.html(gv.get("litter", "#4a3018")), "col_stone": Color.html(gv.get("stone", "#4a4842")),
+		"col_path": Color.html(gv.get("path", "#2e261c")), "litter_amt": gv.get("litter_amt", 0.5), "moss_amt": gv.get("moss_amt", 0.5),
+		"puddle_amt": gv.get("puddle", 0.3), "pebble_amt": gv.get("pebble", 0.3), "tile_size": gv.get("tile", 1.6),
+		"mask_rect": Vector4(0, 0, W, H)})
+	# tiled so each tile gets its own light list (Mobile renderer: 8 omni lights per mesh instance)
+	var T = 18.0
+	var tpm = PlaneMesh.new(); tpm.size = Vector2(T, T); tpm.subdivide_width = 1; tpm.subdivide_depth = 1
+	for ty in range(-2, int(ceil(H / T)) + 2):
+		for tx in range(-2, int(ceil(W / T)) + 2):
+			var fl = MeshInstance3D.new()
+			fl.mesh = tpm
+			fl.material_override = ground_mat
+			fl.position = Vector3(tx * T + T / 2, 0, ty * T + T / 2)
+			fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(fl)
+	# walls from boundary edges: flat quads for collision (unchanged), a subdivided, rock-displaced skin for looks
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vchunks := {}
 	var wh = 5.0 if gen.layout == "rooms" else 4.5
 	var cave = gen.layout == "cave"
+	var style = int(vis.get("wall", {}).get("style", 0))
+	var amp = 0.55 if style == 0 and cave else 0.7 if style == 3 else 0.35 if style == 0 else 0.04 if style == 1 else 0.0
+	var outdoor: bool = vis.get("sky", false)
+	var vh_extra = 2.5 if (outdoor and cave) else 0.0
+	var wn = FastNoiseLite.new(); wn.seed = road.seed % 1000; wn.frequency = 0.22; wn.fractal_octaves = 3
 	for y in gen.h:
 		for x in gen.w:
 			if gen.grid[gen.idx(x, y)] == 0: continue
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var nx = x + d.x; var ny = y + d.y
 				if gen.is_floor(nx, ny): continue
-				# edge endpoints (a -> b), wall facing into floor cell (x,y)
 				var a: Vector2; var b: Vector2; var nrm: Vector3
 				if d == Vector2i(1, 0): a = Vector2(x + 1, y + 1); b = Vector2(x + 1, y); nrm = Vector3(-1, 0, 0)
 				elif d == Vector2i(-1, 0): a = Vector2(x, y); b = Vector2(x, y + 1); nrm = Vector3(1, 0, 0)
@@ -141,12 +137,44 @@ func _build_geometry() -> void:
 				st.set_normal(nrm)
 				for v in [v0, v1, v2, v0, v2, v3]:
 					st.set_uv(Vector2(v.x, v.y) * 0.2); st.add_vertex(v)
+				# visual skin: 3 x 5 grid, displaced by a world-space noise field (shared corners stay welded)
+				var nu = 3; var nv = 5
+				var ck = Vector2i(int(floor(pa.x / 18.0)), int(floor(pa.y / 18.0)))
+				if not vchunks.has(ck):
+					var nst = SurfaceTool.new(); nst.begin(Mesh.PRIMITIVE_TRIANGLES); vchunks[ck] = nst
+				var vs: SurfaceTool = vchunks[ck]
+				var grid = []
+				for j in nv + 1:
+					var row = []
+					var fv = float(j) / nv
+					for i in nu + 1:
+						var fu = float(i) / nu
+						var bot = v0.lerp(v1, fu)
+						var top_h = lerpf(ha, hb, fu) + vh_extra
+						var p = bot + Vector3(0, top_h * fv, 0)
+						if amp > 0.0:
+							var o = Vector3(wn.get_noise_3d(p.x, p.y, p.z), wn.get_noise_3d(p.x + 71.0, p.y, p.z) * 0.4, wn.get_noise_3d(p.x, p.y + 33.0, p.z - 17.0))
+							o += Vector3(wn.get_noise_3d(p.x * 3.1, p.y * 3.1, p.z * 3.1), 0, wn.get_noise_3d(p.x * 3.1 + 9.0, p.y * 3.1, p.z * 3.1)) * 0.35
+							var bulge = smoothstep(0.0, 0.45, fv) * (1.0 - fv * 0.35)
+							p += o * amp * 3.6 * bulge
+						row.append(p)
+					grid.append(row)
+				for j in nv:
+					for i in nu:
+						var q0 = grid[j][i]; var q1 = grid[j][i + 1]; var q2 = grid[j + 1][i + 1]; var q3 = grid[j + 1][i]
+						for v in [q0, q1, q2, q0, q2, q3]:
+							if amp <= 0.2: vs.set_normal(nrm)
+							vs.add_vertex(v)
 	var wm = st.commit()
-	var wi = MeshInstance3D.new()
-	wi.mesh = wm
-	wi.material_override = _surface_mat(Color.html(biome.wall).lightened(0.15), 23)
-	wi.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
-	add_child(wi)
+	var wmat = _wall_mat()
+	for ck in vchunks:
+		var vs: SurfaceTool = vchunks[ck]
+		if amp > 0.2:
+			vs.index(); vs.generate_normals()
+		var wi = MeshInstance3D.new()
+		wi.mesh = vs.commit()
+		wi.material_override = wmat
+		add_child(wi)
 	var body = StaticBody3D.new()
 	body.collision_layer = 1; body.collision_mask = 0
 	var cshape = CollisionShape3D.new()
@@ -159,14 +187,18 @@ func _build_geometry() -> void:
 	var bs = BoxShape3D.new(); bs.size = Vector3(W, 1, H)
 	fc.shape = bs; fc.position = Vector3(W / 2, -0.5, H / 2)
 	fb.add_child(fc); add_child(fb)
-	# wall cap so the void above walls is not visible: dark slab ring (cheap): one big dark plane at wall height
-	var cap = MeshInstance3D.new()
-	var cp = PlaneMesh.new(); cp.size = Vector2(W + 40, H + 40)
-	cap.mesh = cp
-	cap.position = Vector3(W / 2, wh + 0.1, H / 2)
-	cap.material_override = Models.mat(Color(0.01, 0.01, 0.015), 1.0)
-	cap.rotation.x = PI
-	add_child(cap)
+	# indoors: a vaulted ceiling over everything (outdoors the sky shows over the treeline)
+	if not outdoor:
+		var cp = PlaneMesh.new(); cp.size = Vector2(T, T)
+		for ty in range(-1, int(ceil(H / T)) + 1):
+			for tx in range(-1, int(ceil(W / T)) + 1):
+				var cap = MeshInstance3D.new()
+				cap.mesh = cp
+				cap.position = Vector3(tx * T + T / 2, wh - 0.05, ty * T + T / 2)
+				cap.material_override = wmat
+				cap.rotation.x = PI
+				cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(cap)
 
 func _hash2(p: Vector2) -> float:
 	return fposmod(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453, 1.0)
@@ -211,27 +243,63 @@ func clamp_to_floor(p: Vector3) -> Vector3:
 	return p
 
 # ------------------------------------------------------------------ props
-func _multi(mesh: Mesh, mat: Material, xf: Array) -> void:
-	if xf.is_empty(): return
-	var mm = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xf.size()
-	for i in xf.size(): mm.set_instance_transform(i, xf[i])
-	var mi = MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = mat
-	add_child(mi)
+func _floor_mask() -> void:
+	var img = Image.create(gen.w, gen.h, false, Image.FORMAT_RGBA8)
+	var pathc = {}
+	var roles_done = 0
+	for r in gen.rooms:
+		if r.role == "start": continue
+		var ids = astar.get_id_path(gen.rooms[gen.start_room].c, r.c)
+		for c in ids: pathc[c] = true
+		roles_done += 1
+		if roles_done > 4 and r.role != "boss": continue
+	for y in gen.h:
+		for x in gen.w:
+			var f = 1.0 if gen.is_floor(x, y) else 0.0
+			var pth = 0.0
+			if pathc.has(Vector2i(x, y)): pth = 1.0
+			img.set_pixel(x, y, Color(f, pth, 0, 1))
+	ground_mat.set_shader_parameter("mask_tex", ImageTexture.create_from_image(img))
 
-func _cyl(tr: float, br: float, h: float) -> CylinderMesh:
-	var c = CylinderMesh.new(); c.top_radius = tr; c.bottom_radius = br; c.height = h; c.radial_segments = 7
-	return c
+func _near_wall_dir(x: int, y: int) -> Vector2i:
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if not gen.is_floor(x + d.x, y + d.y): return d
+	return Vector2i.ZERO
+
+## A non-floor cell exactly 3 cells from the nearest floor: room for a house behind the wall line.
+func _far_ring(x: int, y: int) -> bool:
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			if gen.is_floor(x + dx, y + dy): return false
+	for dy in range(-3, 4):
+		for dx in range(-3, 4):
+			if gen.is_floor(x + dx, y + dy): return true
+	return false
+
+func _face_floor(x: int, y: int) -> float:
+	var acc = Vector2.ZERO
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			if gen.is_floor(x + dx, y + dy): acc += Vector2(dx, dy)
+	return atan2(acc.x, acc.y)
+
+func _xf(pos: Vector3, yaw: float, s: Vector3) -> Transform3D:
+	return Transform3D(Basis().rotated(Vector3.UP, yaw).scaled(s), pos)
 
 func _build_props() -> void:
+	_floor_mask()
 	var cs = DungeonGen.CELL
 	var pr = RandomNumberGenerator.new(); pr.seed = road.seed + 99
-	var trunks = []; var can1 = []; var can2 = []; var rocks = []; var bones = []; var slabs = []; var glowy = []
-	var is_wood = biome.props.has("tree")
+	var trees: Array = vis.get("trees", [])
+	var tree_x := {}
+	var rocks := {"rock_0": [], "rock_1": [], "rock_2": []}
+	var boulders = []; var bones = []
+	var clutter: Dictionary = vis.get("clutter", {})
+	var cl := {}
+	for k in clutter: cl[k] = []
+	var deco: Array = []   # [name, xf]
+	var cave = gen.layout == "cave"
+	var cn = FastNoiseLite.new(); cn.seed = road.seed % 977; cn.frequency = 0.08
 	for y in gen.h:
 		for x in gen.w:
 			var f = gen.is_floor(x, y)
@@ -240,41 +308,46 @@ func _build_props() -> void:
 				for dy in range(-2, 3):
 					for dx in range(-2, 3):
 						if gen.is_floor(x + dx, y + dy): near = true
-				if near and is_wood and pr.randf() < 0.8:
-					var s = pr.randf_range(1.1, 2.0)
-					var pos = Vector3((x + pr.randf()) * cs, 0, (y + pr.randf()) * cs)
-					var b = Basis().rotated(Vector3.UP, pr.randf() * TAU).scaled(Vector3(s, s * pr.randf_range(1.0, 1.5), s))
-					trunks.append(Transform3D(b, pos + Vector3(0, 3.5 * s, 0)))
-					can1.append(Transform3D(b, pos + Vector3(0, 6.2 * s, 0)))
-					can2.append(Transform3D(b, pos + Vector3(0, 8.2 * s, 0)))
-				elif near and not is_wood and pr.randf() < 0.07:
-					var pos2 = Vector3((x + 0.5) * cs, 0, (y + 0.5) * cs)
-					slabs.append(Transform3D(Basis().rotated(Vector3.UP, pr.randf() * TAU).scaled(Vector3(1, pr.randf_range(0.8, 1.6), 1)), pos2 + Vector3(0, 1.2, 0)))
+				var houses: Array = vis.get("houses", [])
+				if not houses.is_empty() and _far_ring(x, y) and pr.randf() < 0.18:
+					var hn: String = houses[pr.randi() % houses.size()]
+					var hp = Vector3((x + 0.5) * cs, 0, (y + 0.5) * cs)
+					if not tree_x.has(hn): tree_x[hn] = []
+					tree_x[hn].append(_xf(hp, _face_floor(x, y), Vector3.ONE))
+				elif near and not trees.is_empty() and pr.randf() < 0.7:
+					var nm: String = trees[pr.randi() % trees.size()]
+					var s = pr.randf_range(0.9, 1.5)
+					var pos = Vector3((x + pr.randf()) * cs, -0.1, (y + pr.randf()) * cs)
+					if not tree_x.has(nm): tree_x[nm] = []
+					tree_x[nm].append(_xf(pos, pr.randf() * TAU, Vector3(s, s * pr.randf_range(0.95, 1.3), s)))
 			else:
-				var r = pr.randf()
 				var pos3 = Vector3((x + pr.randf()) * cs, 0, (y + pr.randf()) * cs)
-				if r < 0.045:
-					var s2 = pr.randf_range(0.3, 0.9)
-					rocks.append(Transform3D(Basis().rotated(Vector3.UP, pr.randf() * TAU).scaled(Vector3(s2, s2 * 0.7, s2)), pos3 + Vector3(0, s2 * 0.3, 0)))
-				elif r < 0.07:
-					bones.append(Transform3D(Basis().rotated(Vector3.UP, pr.randf() * TAU), pos3 + Vector3(0, 0.08, 0)))
-				elif r < 0.085 and biome.props.has("eye") or r < 0.085 and biome.props.has("sac"):
-					glowy.append(Transform3D(Basis().scaled(Vector3.ONE * pr.randf_range(0.5, 1.2)), pos3 + Vector3(0, 0.3, 0)))
-	var wall_col = Color.html(biome.wall)
-	_multi(_cyl(0.18, 0.3, 7.0), Models.mat(Color(0.08, 0.06, 0.05)), trunks)
-	var leaf = Color(0.04, 0.09, 0.05)
-	var cone1 = CylinderMesh.new(); cone1.top_radius = 0.0; cone1.bottom_radius = 2.0; cone1.height = 4.0; cone1.radial_segments = 7
-	var cone2 = CylinderMesh.new(); cone2.top_radius = 0.0; cone2.bottom_radius = 1.4; cone2.height = 3.2; cone2.radial_segments = 7
-	_multi(cone1, Models.mat(leaf), can1)
-	_multi(cone2, Models.mat(leaf.lightened(0.05)), can2)
-	var sm = SphereMesh.new(); sm.radius = 0.6; sm.height = 1.0; sm.radial_segments = 6; sm.rings = 3
-	_multi(sm, Models.mat(Color.html(biome.floor).lightened(0.12)), rocks)
-	var bm = BoxMesh.new(); bm.size = Vector3(0.7, 0.08, 0.12)
-	_multi(bm, Models.mat(Color(0.8, 0.78, 0.7)), bones)
-	var slab = BoxMesh.new(); slab.size = Vector3(1.2, 2.4, 0.5)
-	_multi(slab, Models.mat(wall_col.lightened(0.2)), slabs)
-	var gm = SphereMesh.new(); gm.radius = 0.4; gm.height = 0.7; gm.radial_segments = 8; gm.rings = 4
-	_multi(gm, Models.mat(Color(0.8, 0.3, 0.4), 0.3, 1.2), glowy)
+				var r = pr.randf()
+				var wd = _near_wall_dir(x, y)
+				if r < 0.03:
+					var s2 = pr.randf_range(0.35, 0.8)
+					rocks["rock_%d" % (pr.randi() % 3)].append(_xf(pos3, pr.randf() * TAU, Vector3(s2, s2 * pr.randf_range(0.7, 1.1), s2)))
+				elif r < 0.05 and biome.props.has("bones"):
+					bones.append(_xf(pos3, pr.randf() * TAU, Vector3.ONE * pr.randf_range(0.8, 1.2)))
+				if wd != Vector2i.ZERO and cave and pr.randf() < 0.22:
+					var bp = Vector3((x + 0.5 + wd.x * 0.55) * cs, -0.2, (y + 0.5 + wd.y * 0.55) * cs) + Vector3(pr.randf_range(-1, 1), 0, pr.randf_range(-1, 1))
+					var bs2 = pr.randf_range(0.7, 1.5)
+					boulders.append(_xf(bp, pr.randf() * TAU, Vector3(bs2, bs2 * pr.randf_range(0.7, 1.3), bs2)))
+				# ground clutter, clustered by noise, never on the trodden path cells handled by the mask
+				var dens = cn.get_noise_2d(x * 3.0, y * 3.0) * 0.5 + 0.5
+				for k in clutter:
+					var want: float = clutter[k] * dens * 2.0
+					var n = int(want) + (1 if pr.randf() < fmod(want, 1.0) else 0)
+					for i in mini(n, 4):
+						var cp = Vector3((x + pr.randf()) * cs, 0, (y + pr.randf()) * cs)
+						var sc = pr.randf_range(0.7, 1.4)
+						cl[k].append(_xf(cp, pr.randf() * TAU, Vector3(sc, sc * pr.randf_range(0.8, 1.3), sc)))
+	for nm in tree_x: Props.multi(self, nm, tree_x[nm], 30.0, 72.0, true)
+	for nm in rocks: Props.multi(self, nm, rocks[nm], 24.0, 60.0, true)
+	Props.multi(self, "boulder", boulders, 24.0, 0.0, true)
+	Props.multi(self, "bones", bones, 24.0, 40.0, false)
+	for k in cl: Props.multi(self, k, cl[k], 16.0, 34.0, false)
+	_biome_decor(pr)
 	# braziers in rooms (the lit places)
 	var lights = 0
 	for r in gen.rooms:
@@ -287,6 +360,33 @@ func _build_props() -> void:
 			_brazier(c)
 	# start light
 	_brazier(gen.cell_to_world(gen.rooms[gen.start_room].c) + Vector3(-3, 0, 0))
+	_wall_lights(pr)
+	# black pools in the biggest clearings (visual only: shallow enough to wade)
+	var pools = int(vis.get("pools", 0))
+	if pools > 0:
+		var wm = Props.shader_mat("res://shaders/world_water.gdshader", {})
+		var placed = 0
+		for r in gen.rooms:
+			if placed >= pools or r.role in ["start", "boss"] or r.r < 4: continue
+			placed += 1
+			var wc = gen.cell_to_world(gen.random_floor_in(r, 2))
+			var q = MeshInstance3D.new()
+			var qm = QuadMesh.new(); qm.size = Vector2(1, 1); qm.orientation = PlaneMesh.FACE_Y
+			q.mesh = qm; q.material_override = wm
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(q)
+			q.position = wc + Vector3(0, 0.03, 0)
+			q.rotation.y = pr.randf() * TAU
+			q.scale = Vector3(pr.randf_range(6.0, 10.0), 1, pr.randf_range(5.0, 8.0))
+	# shafts of light: moonlight through the canopy outdoors, cold beams from ceiling cracks indoors
+	var rays = 0
+	var rcol = Color.html(vis.get("ray", vis.get("moonlight", "#8fa2c8")))
+	for r in gen.rooms:
+		if rays >= 7 or r.role == "start" or pr.randf() > 0.6: continue
+		rays += 1
+		var rp = gen.cell_to_world(gen.random_floor_in(r, 1))
+		if vis.get("sky", false): atmos.godray(self, rp, 16.0, 3.2, rcol, 0.1)
+		else: atmos.godray(self, rp, 5.0, 1.6, rcol, 0.14)
 	# pillars / statues with collision in rooms
 	if gen.layout == "rooms" or biome.props.has("statue"):
 		for r in gen.rooms:
@@ -297,15 +397,68 @@ func _build_props() -> void:
 				if r.role == "boss" and wp.distance_to(gen.cell_to_world(r.c)) < 5.0: continue
 				_pillar(wp)
 
+## Biome set-dressing hugging the walls (no collision; sits mostly in the wall band).
+func _biome_decor(pr: RandomNumberGenerator) -> void:
+	var cs = DungeonGen.CELL
+	var opts: Array = vis.get("decor", [])
+	if opts.is_empty(): return
+	var by := {}
+	for y in gen.h:
+		for x in gen.w:
+			if not gen.is_floor(x, y): continue
+			var wd = _near_wall_dir(x, y)
+			if wd == Vector2i.ZERO or pr.randf() > vis.get("decor_rate", 0.12): continue
+			var nm: String = opts[pr.randi() % opts.size()]
+			var p = Vector3((x + 0.5 + wd.x * 0.3) * cs, 0, (y + 0.5 + wd.y * 0.3) * cs)
+			p += Vector3(wd.y, 0, wd.x) * pr.randf_range(-0.8, 0.8)
+			var yaw = atan2(float(-wd.x), float(-wd.y)) + pr.randf_range(-0.25, 0.25)
+			if not by.has(nm): by[nm] = []
+			by[nm].append(_xf(p, yaw, Vector3.ONE * pr.randf_range(0.85, 1.15)))
+	for nm in by: Props.multi(self, nm, by[nm], 24.0, 50.0, true)
+
+## Sconces/lamps on straight walls (rooms layouts): emissive props everywhere, real lights on a spaced subset.
+func _wall_lights(pr: RandomNumberGenerator) -> void:
+	var nm: String = vis.get("wall_light", "")
+	if nm == "" or gen.layout != "rooms": return
+	var cs = DungeonGen.CELL
+	var placed: Array = []
+	var lit = 0
+	var lc = Color.html(vis.get("wall_light_col", biome.light))
+	for y in gen.h:
+		for x in gen.w:
+			if not gen.is_floor(x, y): continue
+			var wd = _near_wall_dir(x, y)
+			if wd == Vector2i.ZERO or pr.randf() > 0.2: continue
+			var p = Vector3((x + 0.5 + wd.x * 0.5) * cs, 0, (y + 0.5 + wd.y * 0.5) * cs)
+			var ok = true
+			for q in placed:
+				if q.distance_to(p) < 8.0: ok = false; break
+			if not ok: continue
+			placed.append(p)
+			var fwd = Vector3(-wd.x, 0, -wd.y)
+			Props.add(self, nm, p, atan2(fwd.x, fwd.z), 1.0, false)
+			if lit < 26:
+				lit += 1
+				var l = OmniLight3D.new()
+				l.light_color = lc; l.light_energy = 1.5; l.omni_range = 8.0; l.omni_attenuation = 1.6
+				add_child(l)
+				l.position = p + fwd * 0.6 + Vector3(0, 2.6, 0)
+				if nm == "torch": flicker.append([l, l.light_energy, pr.randf() * 10.0])
+
 func _brazier(pos: Vector3) -> void:
 	var n = Node3D.new()
 	add_child(n)
 	n.global_position = pos
-	Models.part(n, "cyl", Vector3(0.5, 0.9, 0.5), Vector3(0, 0.45, 0), Color(0.15, 0.13, 0.12), {"top": 1.4})
-	Models.part(n, "sphere", Vector3(0.4, 0.55, 0.4), Vector3(0, 1.1, 0), Color.html(biome.light), {"emit": 4.0, "noshadow": true})
+	var lc = Color.html(biome.light)
+	var nm: String = vis.get("light_prop", "brazier")
+	Props.add(n, nm, Vector3.ZERO, randf() * TAU)
+	if nm == "brazier":
+		var fl = Props.add(n, "flame", Vector3(0, 1.08, 0), randf() * TAU, 0.6, false)
+		flames.append(fl)
 	var l = OmniLight3D.new()
-	l.light_color = Color.html(biome.light); l.light_energy = 1.6; l.omni_range = 11.0; l.position.y = 1.5; l.omni_attenuation = 1.2
+	l.light_color = lc; l.light_energy = 1.9; l.omni_range = 12.0; l.position.y = 1.5; l.omni_attenuation = 1.4
 	n.add_child(l)
+	flicker.append([l, l.light_energy, randf() * 10.0])
 
 func _pillar(pos: Vector3) -> void:
 	var sb = StaticBody3D.new()
@@ -320,10 +473,20 @@ func _pillar(pos: Vector3) -> void:
 		var rg = Models.build({"rig": "humanoid", "scale": 1.15, "skin": "#8a8a86", "cloth": "#77777a", "stone": true, "eyes": "#222222"})
 		sb.add_child(rg)
 		rg.rotation.y = rng.randf() * TAU
-		Models.part(sb, "box", Vector3(1.0, 0.5, 1.0), Vector3(0, 0.25, 0), Color(0.3, 0.3, 0.3))
+		Props.add(sb, "plinth", Vector3.ZERO, 0.0)
 	else:
-		Models.part(sb, "cyl", Vector3(1.3, 5.0, 1.3), Vector3(0, 2.5, 0), Color.html(biome.wall).lightened(0.25), {"top": 0.85})
-		Models.part(sb, "box", Vector3(1.8, 0.35, 1.8), Vector3(0, 0.18, 0), Color.html(biome.wall).lightened(0.35))
+		var nm: String = vis.get("pillar", "pillar")
+		Props.add(sb, nm, Vector3.ZERO, float(hash(pos)) * 0.001)
+
+func _process(dt: float) -> void:
+	var t = Time.get_ticks_msec() * 0.001
+	for f in flicker:
+		var l: OmniLight3D = f[0]
+		if is_instance_valid(l):
+			l.light_energy = f[1] * (0.86 + 0.09 * sin(t * 9.0 + f[2]) + 0.05 * sin(t * 23.0 + f[2] * 3.0))
+	for i in flames.size():
+		var fl: Node3D = flames[i]
+		fl.scale = Vector3(0.6 + 0.04 * sin(t * 11.0 + i), 0.55 + 0.12 * sin(t * 7.3 + i * 1.7), 0.6 + 0.04 * cos(t * 9.0 + i))
 
 # ------------------------------------------------------------------ population
 func spawn_creature(cid: String, pos: Vector3, lvl: int, team: String = "enemy") -> Enemy:
@@ -428,8 +591,18 @@ func _populate() -> void:
 		if rr.role not in ["boss", "start"]:
 			Interactable.new().setup("note", gen.cell_to_world(gen.random_floor_in(rr, 2)), {"id": _pick_note()})
 
+## The boss arena is staged: a broken ring of pillars/stones with candle clusters, laid out once (k == 0).
 func _spawn_notes_decor(c: Vector3, k: int) -> void:
-	pass
+	if k != 0: return
+	var ring_prop: String = vis.get("boss_ring", "pillar_broken")
+	var n = 10
+	for i in n:
+		var a = TAU * i / n + 0.2
+		var p = c + Vector3(cos(a), 0, sin(a)) * 10.5
+		var cc = gen.world_to_cell(p)
+		if not gen.is_floor(cc.x, cc.y) or _near_wall_dir(cc.x, cc.y) != Vector2i.ZERO: continue
+		if i % 2 == 0: Props.add(self, ring_prop, p, a + PI / 2, 0.75)
+		else: Props.add(self, "candles", p, a, 1.3, false)
 
 func _pick_note() -> String:
 	var cand = []
@@ -677,9 +850,9 @@ func boss_fog(on: bool) -> void:
 	pass
 func boss_dark(on: bool) -> void:
 	player.lantern_dim = 0.5 if on else 1.0
-	env.ambient_light_energy = biome.ambient_energy * 2.4 * (0.2 if on else 1.0)
+	env.ambient_light_energy = amb_e * (0.2 if on else 1.0)
 func boss_moon(on: bool) -> void:
-	env.ambient_light_color = Color(0.5, 0.3, 0.4) if on else Color.html(biome.ambient)
-	env.ambient_light_energy = biome.ambient_energy * 2.4 * (1.8 if on else 1.0)
+	env.ambient_light_color = Color(0.5, 0.3, 0.4) if on else amb_c
+	env.ambient_light_energy = amb_e * (1.8 if on else 1.0)
 func spawn_breaker(pos: Vector3, b: Boss) -> Interactable:
 	return Interactable.new().setup("breaker", pos, {})

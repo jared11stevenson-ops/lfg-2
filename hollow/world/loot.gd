@@ -34,22 +34,42 @@ func _build() -> void:
 	match kind:
 		"item":
 			color = Items.rarity_color(item.rarity) if item.get("kind", "gear") == "gear" else Color(0.5, 0.7, 1.0) if item.kind == "verse" else Color(1.0, 0.85, 0.3)
-			var b := BoxMesh.new(); b.size = Vector3(0.32, 0.32, 0.32)
-			_mesh.mesh = b
+			_mesh.mesh = Props.mesh("loot_sack")
 			rare = item.rarity in ["rare", "unique", "set"]
 		"silver":
 			color = Color(0.85, 0.85, 0.9)
-			var s := CylinderMesh.new(); s.top_radius = 0.14; s.bottom_radius = 0.14; s.height = 0.04
-			_mesh.mesh = s
+			_mesh.mesh = Props.mesh("coins")
 		"mat":
 			color = Color.html(Data.items.materials[mat_id].color)
-			var m := PrismMesh.new(); m.size = Vector3(0.25, 0.3, 0.2)
-			_mesh.mesh = m
+			_mesh.mesh = Props.mesh("crystal")
+			_mesh.material_override = Models.mat(color, 0.3, 1.6)
 		"orb":
 			color = Color(0.9, 0.2, 0.3)
 			var o := SphereMesh.new(); o.radius = 0.16; o.height = 0.32
 			_mesh.mesh = o
-	_mesh.material_override = Models.mat(color, 0.3, 2.0)
+			_mesh.material_override = Models.mat(color, 0.3, 2.0)
+	if _mesh.mesh == null:
+		var b := BoxMesh.new(); b.size = Vector3(0.3, 0.3, 0.3); _mesh.mesh = b
+		_mesh.material_override = Models.mat(color, 0.3, 2.0)
+	# rarity halo on the ground so drops read at a glance in the dark
+	if kind in ["item", "silver"]:
+		var halo := MeshInstance3D.new()
+		var hq := QuadMesh.new(); hq.size = Vector2(1.1, 1.1) if kind == "item" else Vector2(0.7, 0.7)
+		halo.mesh = hq
+		halo.rotation.x = -PI / 2
+		halo.position.y = -0.42
+		var hm := StandardMaterial3D.new()
+		hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		var gt := GradientTexture2D.new(); var gg := Gradient.new()
+		gg.set_color(0, Color(1, 1, 1, 0.9)); gg.set_color(1, Color(1, 1, 1, 0)); gt.gradient = gg
+		gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5); gt.width = 64; gt.height = 64
+		hm.albedo_texture = gt
+		hm.albedo_color = Color(color.r, color.g, color.b) * (1.6 if kind == "item" else 0.7)
+		halo.material_override = hm
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(halo)
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
 	if kind == "item" and item.rarity != "normal":
