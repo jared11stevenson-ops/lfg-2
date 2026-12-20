@@ -1,0 +1,507 @@
+class_name Models
+extends RefCounted
+## Procedural model factory: humanoids, creatures, weapons and visible armour built from primitives.
+
+static var _mats := {}
+
+static func mat(c: Color, rough: float = 0.85, emit: float = 0.0, alpha: float = 1.0, metal: float = 0.0) -> StandardMaterial3D:
+	var key = "%s|%.2f|%.2f|%.2f|%.2f" % [c.to_html(true), rough, emit, alpha, metal]
+	if _mats.has(key): return _mats[key]
+	var m = StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	if emit > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emit
+	if alpha < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color.a = alpha
+	_mats[key] = m
+	return m
+
+static func part(parent: Node3D, shape: String, size: Vector3, pos: Vector3, color: Color, opts: Dictionary = {}) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	match shape:
+		"box":
+			var b = BoxMesh.new(); b.size = size; mi.mesh = b
+		"sphere":
+			var s = SphereMesh.new(); s.radius = size.x * 0.5; s.height = size.y; s.radial_segments = 12; s.rings = 6; mi.mesh = s
+		"cyl":
+			var c = CylinderMesh.new(); c.top_radius = size.x * 0.5 * opts.get("top", 1.0); c.bottom_radius = size.x * 0.5; c.height = size.y; c.radial_segments = 10; mi.mesh = c
+		"cone":
+			var c2 = CylinderMesh.new(); c2.top_radius = 0.0; c2.bottom_radius = size.x * 0.5; c2.height = size.y; c2.radial_segments = 10; mi.mesh = c2
+		"prism":
+			var pr = PrismMesh.new(); pr.size = size; mi.mesh = pr
+	mi.position = pos
+	mi.rotation = opts.get("rot", Vector3.ZERO)
+	mi.material_override = mat(color, opts.get("rough", 0.85), opts.get("emit", 0.0), opts.get("alpha", 1.0), opts.get("metal", 0.0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if opts.get("noshadow", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mi)
+	var rig = _find_rig(parent)
+	if rig: rig.meshes.append(mi)
+	return mi
+
+static func _find_rig(n: Node) -> Rig:
+	var c = n
+	while c:
+		if c is Rig: return c
+		c = c.get_parent()
+	return null
+
+static func pivot(parent: Node3D, pos: Vector3) -> Node3D:
+	var n = Node3D.new()
+	n.position = pos
+	parent.add_child(n)
+	return n
+
+# ------------------------------------------------------------------ creatures
+static func build(def: Dictionary) -> Rig:
+	var rig = Rig.new()
+	var rtype: String = def.get("rig", "humanoid")
+	rig.kind = rtype
+	var scale: float = def.get("scale", 1.0)
+	rig.scale_base = scale
+	match rtype:
+		"humanoid": _humanoid(rig, def)
+		"quad": _quad(rig, def)
+		"floater": _floater(rig, def)
+		"blob": _blob(rig, def)
+		"swarm": _swarm(rig, def)
+		"mimic": _mimic(rig, def)
+	rig.scale = Vector3.ONE * scale
+	return rig
+
+static func _c(def: Dictionary, k: String, d: String) -> Color:
+	return Color.html(def.get(k, d))
+
+static func _humanoid(rig: Rig, def: Dictionary) -> void:
+	var skin = _c(def, "skin", "#c8a080")
+	var cloth = _c(def, "cloth", "#555555")
+	var ghost: bool = def.get("ghost", false)
+	var shade: bool = def.get("shade", false)
+	var stone: bool = def.get("stone", false)
+	var alpha = 0.55 if ghost else 1.0
+	var emit = 0.6 if ghost else 0.0
+	if shade:
+		skin = Color(0.02, 0.02, 0.04); cloth = skin
+	var fat: float = def.get("fat", 1.0)
+	var thin: bool = def.get("thin", false)
+	var w = 0.5 * fat * (0.7 if thin else 1.0)
+	var hips = pivot(rig, Vector3(0, 0.95, 0)); rig.parts.hips = hips
+	var legL = pivot(hips, Vector3(-0.13, 0, 0)); var legR = pivot(hips, Vector3(0.13, 0, 0))
+	rig.parts.legL = legL; rig.parts.legR = legR
+	for lg in [legL, legR]:
+		part(lg, "box", Vector3(0.17, 0.95, 0.19) * (Vector3(0.8, 1, 0.8) if thin else Vector3.ONE), Vector3(0, -0.47, 0), cloth.darkened(0.2), {"emit": emit, "alpha": alpha})
+	var torso = pivot(hips, Vector3(0, 0, 0)); rig.parts.torso = torso
+	part(torso, "box", Vector3(w, 0.62, 0.3 * fat), Vector3(0, 0.33, 0), cloth, {"emit": emit, "alpha": alpha})
+	part(torso, "box", Vector3(w * 0.9, 0.2, 0.28 * fat), Vector3(0, 0.0, 0), cloth.darkened(0.25), {"alpha": alpha})
+	var head = pivot(torso, Vector3(0, 0.78, 0)); rig.parts.head = head
+	part(head, "sphere", Vector3(0.3, 0.34, 0.3), Vector3(0, 0.12, 0), skin, {"emit": emit, "alpha": alpha, "rough": 0.7})
+	if def.get("faceless", false):
+		part(head, "sphere", Vector3(0.28, 0.3, 0.1), Vector3(0, 0.12, -0.12), skin.lightened(0.1), {})
+	elif def.has("eyes") or true:
+		var ec = _c(def, "eyes", "#101010")
+		var eg = 3.0 if def.has("eyes") else 0.0
+		part(head, "sphere", Vector3(0.06, 0.05, 0.04), Vector3(-0.07, 0.15, -0.13), ec, {"emit": eg, "noshadow": true})
+		part(head, "sphere", Vector3(0.06, 0.05, 0.04), Vector3(0.07, 0.15, -0.13), ec, {"emit": eg, "noshadow": true})
+	if def.get("snout", false):
+		part(head, "box", Vector3(0.14, 0.12, 0.22), Vector3(0, 0.07, -0.2), skin.darkened(0.1), {})
+		part(head, "prism", Vector3(0.1, 0.12, 0.08), Vector3(-0.1, 0.34, 0.0), skin.darkened(0.2), {})
+		part(head, "prism", Vector3(0.1, 0.12, 0.08), Vector3(0.1, 0.34, 0.0), skin.darkened(0.2), {})
+	if def.get("fangs", false):
+		part(head, "cone", Vector3(0.03, 0.07, 0.03), Vector3(-0.04, 0.02, -0.14), Color(0.95, 0.95, 0.9), {"top": 1.0, "rot": Vector3(PI, 0, 0)})
+		part(head, "cone", Vector3(0.03, 0.07, 0.03), Vector3(0.04, 0.02, -0.14), Color(0.95, 0.95, 0.9), {"rot": Vector3(PI, 0, 0)})
+	if def.has("hair"):
+		part(head, "sphere", Vector3(0.33, 0.28, 0.33), Vector3(0, 0.2, 0.03), _c(def, "hair", "#222222"), {})
+		if def.get("hair_long", false):
+			part(head, "box", Vector3(0.28, 0.4, 0.1), Vector3(0, -0.02, 0.15), _c(def, "hair", "#222222"), {})
+	if def.get("horns", false):
+		var hc = Color(0.85, 0.8, 0.7) if not def.get("antlers", false) else Color(0.7, 0.65, 0.55)
+		part(head, "cone", Vector3(0.07, 0.3, 0.07), Vector3(-0.12, 0.38, 0), hc, {"rot": Vector3(0, 0, 0.45)})
+		part(head, "cone", Vector3(0.07, 0.3, 0.07), Vector3(0.12, 0.38, 0), hc, {"rot": Vector3(0, 0, -0.45)})
+	if def.get("hat", false):
+		part(head, "cyl", Vector3(0.5, 0.03, 0.5), Vector3(0, 0.26, 0), Color(0.05, 0.04, 0.04), {})
+		part(head, "cyl", Vector3(0.26, 0.26, 0.26), Vector3(0, 0.4, 0), Color(0.05, 0.04, 0.04), {})
+	if def.get("helm", false):
+		part(head, "sphere", Vector3(0.36, 0.3, 0.36), Vector3(0, 0.2, 0), Color(0.45, 0.5, 0.52), {"metal": 0.5})
+	if def.get("visor", false):
+		part(head, "box", Vector3(0.3, 0.06, 0.05), Vector3(0, 0.14, -0.15), Color(1, 0.2, 0.2), {"emit": 4.0})
+	if def.get("snakes", false):
+		for i in 6:
+			var a = float(i) / 6.0 * TAU
+			part(head, "cyl", Vector3(0.04, 0.4, 0.04), Vector3(cos(a) * 0.17, 0.2, sin(a) * 0.17), Color(0.2, 0.5, 0.25), {"rot": Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9)})
+	if def.get("face_hands", false):
+		part(head, "box", Vector3(0.08, 0.25, 0.04), Vector3(-0.1, 0.14, -0.16), skin, {})
+		part(head, "box", Vector3(0.08, 0.25, 0.04), Vector3(0.1, 0.14, -0.16), skin, {})
+	if def.get("wings", false):
+		var wl = pivot(torso, Vector3(-0.1, 0.5, 0.15)); var wr = pivot(torso, Vector3(0.1, 0.5, 0.15))
+		part(wl, "prism", Vector3(0.7, 0.5, 0.04), Vector3(-0.35, 0.1, 0), cloth.darkened(0.2), {"rot": Vector3(0, 0, PI / 2)})
+		part(wr, "prism", Vector3(0.7, 0.5, 0.04), Vector3(0.35, 0.1, 0), cloth.darkened(0.2), {"rot": Vector3(0, 0, -PI / 2)})
+		rig.parts.wingL = wl; rig.parts.wingR = wr
+	if def.get("tail", false):
+		part(torso, "cone", Vector3(0.05, 0.6, 0.05), Vector3(0, 0.0, 0.3), skin, {"rot": Vector3(1.2, 0, 0)})
+	if def.has("cape"):
+		part(torso, "box", Vector3(w * 1.1, 1.0, 0.04), Vector3(0, 0.1, 0.2 * fat), _c(def, "cape", "#220010"), {"rot": Vector3(0.12, 0, 0)})
+	if def.get("fur", false):
+		part(torso, "box", Vector3(w * 1.15, 0.3, 0.38 * fat), Vector3(0, 0.55, 0.0), skin.darkened(0.15), {})
+	if def.get("stone", false):
+		for i in 3:
+			part(torso, "box", Vector3(0.03, 0.4, 0.31 * fat), Vector3(-0.2 + i * 0.2, 0.33, 0), Color(0.15, 0.15, 0.15), {})
+	var armL = pivot(torso, Vector3(-w * 0.5 - 0.08, 0.6, 0)); var armR = pivot(torso, Vector3(w * 0.5 + 0.08, 0.6, 0))
+	rig.parts.armL = armL; rig.parts.armR = armR
+	for ar in [armL, armR]:
+		part(ar, "box", Vector3(0.14, 0.62, 0.14) * (Vector3(0.8, 1, 0.8) if thin else Vector3.ONE), Vector3(0, -0.3, 0), cloth.lightened(0.05), {"emit": emit, "alpha": alpha})
+		part(ar, "box", Vector3(0.13, 0.14, 0.13), Vector3(0, -0.65, 0), skin, {"alpha": alpha})
+		if def.get("claws", false):
+			for k in 3:
+				part(ar, "cone", Vector3(0.025, 0.16, 0.025), Vector3(-0.04 + k * 0.04, -0.78, -0.03), Color(0.9, 0.88, 0.8), {"rot": Vector3(PI, 0, 0)})
+	var hand = pivot(armR, Vector3(0, -0.65, 0)); rig.parts.hand_r = hand
+	var hand_l = pivot(armL, Vector3(0, -0.65, 0)); rig.parts.hand_l = hand_l
+	var wp: String = def.get("weapon", "")
+	if wp != "":
+		rig.parts.weapon = hand
+		weapon(hand, wp, Color(0.55, 0.55, 0.58), Color(0.35, 0.25, 0.15))
+	if def.get("lantern", false):
+		var lan = part(hand_l, "box", Vector3(0.14, 0.2, 0.14), Vector3(0, -0.15, -0.05), Color(1.0, 0.7, 0.3), {"emit": 4.0})
+	rig.stoop = def.get("stoop", 0.0)
+	rig.arms_out = def.get("arms_out", false)
+	if ghost:
+		pass
+
+static func _quad(rig: Rig, def: Dictionary) -> void:
+	var skin = _c(def, "skin", "#554433")
+	var ghost: bool = def.get("ghost", false)
+	var alpha = 0.55 if ghost else 1.0
+	var emit = 0.6 if ghost else 0.0
+	var body = pivot(rig, Vector3(0, 0.55, 0)); rig.parts.body = body; rig.parts.body_y = 0.55
+	part(body, "box", Vector3(0.5, 0.45, 1.0), Vector3(0, 0, 0), skin, {"alpha": alpha, "emit": emit})
+	part(body, "box", Vector3(0.52, 0.3, 0.45), Vector3(0, 0.2, -0.25), skin.darkened(0.15), {"alpha": alpha})
+	var head = pivot(body, Vector3(0, 0.22, -0.6)); rig.parts.head = head
+	part(head, "box", Vector3(0.34, 0.32, 0.36), Vector3(0, 0, 0), skin.lightened(0.05), {"alpha": alpha, "emit": emit})
+	if def.get("snout", false):
+		part(head, "box", Vector3(0.2, 0.17, 0.3), Vector3(0, -0.05, -0.3), skin.darkened(0.12), {"alpha": alpha})
+		part(head, "prism", Vector3(0.1, 0.14, 0.06), Vector3(-0.11, 0.2, 0.05), skin.darkened(0.2), {})
+		part(head, "prism", Vector3(0.1, 0.14, 0.06), Vector3(0.11, 0.2, 0.05), skin.darkened(0.2), {})
+		part(head, "cone", Vector3(0.03, 0.08, 0.03), Vector3(-0.05, -0.15, -0.38), Color(0.95, 0.95, 0.9), {"rot": Vector3(PI, 0, 0)})
+		part(head, "cone", Vector3(0.03, 0.08, 0.03), Vector3(0.05, -0.15, -0.38), Color(0.95, 0.95, 0.9), {"rot": Vector3(PI, 0, 0)})
+	var ec = _c(def, "eyes", "#ffd040")
+	part(head, "sphere", Vector3(0.06, 0.05, 0.04), Vector3(-0.09, 0.06, -0.19), ec, {"emit": 3.5, "noshadow": true})
+	part(head, "sphere", Vector3(0.06, 0.05, 0.04), Vector3(0.09, 0.06, -0.19), ec, {"emit": 3.5, "noshadow": true})
+	if def.get("antlers", false):
+		var ac = Color(0.75, 0.7, 0.6)
+		for sgn in [-1, 1]:
+			part(head, "cyl", Vector3(0.06, 0.8, 0.06), Vector3(sgn * 0.15, 0.55, 0.05), ac, {"rot": Vector3(0, 0, -sgn * 0.5)})
+			part(head, "cyl", Vector3(0.04, 0.5, 0.04), Vector3(sgn * 0.4, 0.8, 0.0), ac, {"rot": Vector3(0.3, 0, -sgn * 0.1)})
+			part(head, "cyl", Vector3(0.04, 0.5, 0.04), Vector3(sgn * 0.55, 0.6, -0.1), ac, {"rot": Vector3(-0.3, 0, -sgn * 0.9)})
+	if def.get("moss", false):
+		part(body, "box", Vector3(0.55, 0.12, 0.7), Vector3(0, 0.3, 0.1), Color(0.15, 0.3, 0.12), {})
+	for n in ["legFL", "legFR", "legBL", "legBR"]:
+		var fx = -0.2 if n.ends_with("L") else 0.2
+		var fz = -0.35 if n.begins_with("legF") else 0.35
+		var lg = pivot(body, Vector3(fx, -0.15, fz)); rig.parts[n] = lg
+		part(lg, "box", Vector3(0.13, 0.55, 0.14), Vector3(0, -0.27, 0), skin.darkened(0.2), {"alpha": alpha})
+	var tail = pivot(body, Vector3(0, 0.1, 0.5)); rig.parts.tail = tail
+	part(tail, "cone", Vector3(0.12, 0.5, 0.12), Vector3(0, -0.05, 0.22), skin.darkened(0.1), {"rot": Vector3(-1.2, 0, 0)})
+
+static func _floater(rig: Rig, def: Dictionary) -> void:
+	var skin = _c(def, "skin", "#aabbcc")
+	var cloth = _c(def, "cloth", "#667788")
+	var ghost: bool = def.get("ghost", false)
+	var shade: bool = def.get("shade", false)
+	var alpha = 0.6 if ghost else 1.0
+	var emit = 0.8 if ghost else 0.0
+	var body = pivot(rig, Vector3(0, 1.2, 0)); rig.parts.body = body; rig.parts.body_y = 1.2
+	part(body, "cone", Vector3(0.55, 1.2, 0.55), Vector3(0, -0.2, 0), cloth, {"alpha": alpha, "emit": emit, "rot": Vector3(PI, 0, 0)})
+	part(body, "sphere", Vector3(0.3, 0.34, 0.3), Vector3(0, 0.55, 0), skin, {"alpha": alpha, "emit": emit})
+	var ec = _c(def, "eyes", "#ffffff")
+	part(body, "sphere", Vector3(0.06, 0.07, 0.04), Vector3(-0.07, 0.58, -0.13), ec, {"emit": 4.0, "noshadow": true})
+	part(body, "sphere", Vector3(0.06, 0.07, 0.04), Vector3(0.07, 0.58, -0.13), ec, {"emit": 4.0, "noshadow": true})
+	if def.has("hair"):
+		part(body, "box", Vector3(0.36, 0.7, 0.12), Vector3(0, 0.3, 0.12), _c(def, "hair", "#cccccc"), {"alpha": alpha, "emit": emit})
+	var armL = pivot(body, Vector3(-0.28, 0.3, 0)); var armR = pivot(body, Vector3(0.28, 0.3, 0))
+	rig.parts.armL = armL; rig.parts.armR = armR
+	for ar in [armL, armR]:
+		part(ar, "box", Vector3(0.1, 0.6, 0.1), Vector3(0, -0.3, 0), skin, {"alpha": alpha, "emit": emit})
+	if def.get("wings", false):
+		var wl = pivot(body, Vector3(-0.15, 0.3, 0.1)); var wr = pivot(body, Vector3(0.15, 0.3, 0.1))
+		part(wl, "prism", Vector3(1.0, 0.7, 0.04), Vector3(-0.5, 0, 0), cloth.darkened(0.3), {"rot": Vector3(0, 0, PI / 2)})
+		part(wr, "prism", Vector3(1.0, 0.7, 0.04), Vector3(0.5, 0, 0), cloth.darkened(0.3), {"rot": Vector3(0, 0, -PI / 2)})
+		rig.parts.wingL = wl; rig.parts.wingR = wr
+	rig.floaty = true
+
+static func _blob(rig: Rig, def: Dictionary) -> void:
+	var skin = _c(def, "skin", "#884455")
+	var body = pivot(rig, Vector3(0, 0.0, 0)); rig.parts.body = body
+	var tall: bool = def.get("tall", false)
+	part(body, "sphere", Vector3(1.6, 1.4 if not tall else 2.6, 1.6), Vector3(0, 0.7 if not tall else 1.2, 0), skin, {"rough": 0.4})
+	var ec = _c(def, "eyes", "#ffe0a0")
+	for i in 3:
+		part(body, "sphere", Vector3(0.26, 0.26, 0.2), Vector3(-0.4 + i * 0.4, 1.0 + (i % 2) * 0.25, -0.72), ec, {"emit": 3.0, "noshadow": true})
+		part(body, "sphere", Vector3(0.08, 0.1, 0.05), Vector3(-0.4 + i * 0.4, 1.0 + (i % 2) * 0.25, -0.84), Color.BLACK, {})
+	for i in 6:
+		var a = float(i) / 6.0 * TAU
+		var t = pivot(body, Vector3(cos(a) * 0.6, 0.3, sin(a) * 0.6)); rig.parts["tent%d" % i] = t
+		part(t, "cone", Vector3(0.22, 1.1, 0.22), Vector3(cos(a) * 0.25, 0.4, sin(a) * 0.25), skin.darkened(0.2), {"rot": Vector3(sin(a) * 0.6, 0, -cos(a) * 0.6)})
+	if def.get("maw", false):
+		var m = pivot(body, Vector3(0, 0.55, -0.78)); rig.parts.maw = m
+		part(m, "box", Vector3(1.0, 0.8, 0.2), Vector3(0, 0, 0), Color(0.15, 0.02, 0.04), {"emit": 0.6})
+		for i in 7:
+			part(m, "cone", Vector3(0.1, 0.24, 0.1), Vector3(-0.42 + i * 0.14, 0.38, -0.08), Color(0.9, 0.88, 0.8), {"rot": Vector3(PI, 0, 0)})
+			part(m, "cone", Vector3(0.1, 0.24, 0.1), Vector3(-0.42 + i * 0.14, -0.38, -0.08), Color(0.9, 0.88, 0.8), {})
+
+static func _swarm(rig: Rig, def: Dictionary) -> void:
+	for i in 7:
+		var bat = Node3D.new()
+		rig.add_child(bat)
+		var wl = pivot(bat, Vector3(-0.04, 0, 0)); var wr = pivot(bat, Vector3(0.04, 0, 0))
+		part(wl, "prism", Vector3(0.28, 0.14, 0.02), Vector3(-0.14, 0, 0), _c(def, "skin", "#201820"), {"rot": Vector3(0, 0, PI / 2)})
+		part(wr, "prism", Vector3(0.28, 0.14, 0.02), Vector3(0.14, 0, 0), _c(def, "skin", "#201820"), {"rot": Vector3(0, 0, -PI / 2)})
+		part(bat, "sphere", Vector3(0.1, 0.1, 0.12), Vector3.ZERO, Color(0.12, 0.08, 0.1), {})
+		part(bat, "sphere", Vector3(0.025, 0.025, 0.02), Vector3(0, 0.03, -0.06), Color(1, 0.1, 0.1), {"emit": 3.0})
+		rig.swarm.append(bat)
+
+static func _mimic(rig: Rig, def: Dictionary) -> void:
+	var wood = Color(0.35, 0.22, 0.1)
+	var body = pivot(rig, Vector3.ZERO); rig.parts.body = body
+	part(body, "box", Vector3(1.0, 0.5, 0.65), Vector3(0, 0.25, 0), wood, {})
+	part(body, "box", Vector3(1.04, 0.08, 0.69), Vector3(0, 0.1, 0), Color(0.5, 0.45, 0.2), {"metal": 0.5})
+	var lid = pivot(body, Vector3(0, 0.5, 0.32)); rig.parts.lid = lid
+	part(lid, "box", Vector3(1.0, 0.18, 0.65), Vector3(0, 0.09, -0.32), wood.lightened(0.05), {})
+	part(lid, "box", Vector3(0.12, 0.12, 0.05), Vector3(0, 0.0, -0.66), Color(0.8, 0.7, 0.2), {"emit": 0.5})
+	for i in 5:
+		part(lid, "cone", Vector3(0.09, 0.2, 0.09), Vector3(-0.4 + i * 0.2, -0.05, -0.55), Color(0.95, 0.93, 0.85), {"rot": Vector3(PI, 0, 0)})
+		part(body, "cone", Vector3(0.09, 0.2, 0.09), Vector3(-0.4 + i * 0.2, 0.55, -0.28), Color(0.95, 0.93, 0.85), {})
+	part(body, "sphere", Vector3(0.12, 0.12, 0.08), Vector3(-0.2, 0.45, -0.1), Color(1, 0.1, 0.1), {"emit": 3.0})
+	part(body, "sphere", Vector3(0.12, 0.12, 0.08), Vector3(0.2, 0.45, -0.1), Color(1, 0.1, 0.1), {"emit": 3.0})
+	rig.parts.open = 0.0
+
+# ------------------------------------------------------------------ weapons (hand at origin, blade along +Y)
+static func weapon(parent: Node3D, vis: String, metal: Color, wood: Color, glow: Color = Color(0, 0, 0, 0)) -> Node3D:
+	var root = Node3D.new()
+	root.name = "wp"
+	parent.add_child(root)
+	root.rotation = Vector3(-PI / 2 + 0.3, 0, 0)  # blade forward-up
+	var steel = metal
+	match vis:
+		"club":
+			part(root, "cyl", Vector3(0.1, 0.8, 0.1), Vector3(0, 0.25, 0), wood, {"top": 1.8})
+			part(root, "sphere", Vector3(0.2, 0.2, 0.2), Vector3(0, 0.7, 0), Color(0.85, 0.82, 0.72), {})
+		"maul":
+			part(root, "cyl", Vector3(0.07, 1.1, 0.07), Vector3(0, 0.3, 0), wood, {})
+			part(root, "box", Vector3(0.28, 0.3, 0.55), Vector3(0, 0.85, 0), Color(0.45, 0.45, 0.5), {})
+		"gate":
+			part(root, "box", Vector3(0.1, 1.4, 0.1), Vector3(0, 0.4, 0), wood, {})
+			part(root, "box", Vector3(0.9, 0.9, 0.12), Vector3(0, 1.15, 0), Color(0.4, 0.34, 0.26), {})
+		"sword", "greatsword":
+			var L = 0.95 if vis == "sword" else 1.4
+			part(root, "box", Vector3(0.08 if vis == "sword" else 0.13, L, 0.02), Vector3(0, 0.15 + L / 2, 0), steel, {"metal": 0.8, "rough": 0.3})
+			part(root, "box", Vector3(0.3, 0.05, 0.06), Vector3(0, 0.15, 0), Color(0.4, 0.3, 0.15), {})
+			part(root, "cyl", Vector3(0.05, 0.25, 0.05), Vector3(0, 0.0, 0), wood, {})
+		"staff", "rod":
+			part(root, "cyl", Vector3(0.05, 1.7, 0.05), Vector3(0, 0.4, 0), wood, {})
+			part(root, "sphere", Vector3(0.16, 0.16, 0.16), Vector3(0, 1.3, 0), Color(1.0, 0.5, 0.15) if vis == "staff" else Color(0.6, 0.8, 1.0), {"emit": 2.5})
+		"cross":
+			part(root, "box", Vector3(0.06, 0.55, 0.06), Vector3(0, 0.25, 0), Color(0.6, 0.6, 0.62), {"metal": 0.7})
+			part(root, "box", Vector3(0.3, 0.06, 0.06), Vector3(0, 0.42, 0), Color(0.6, 0.6, 0.62), {"metal": 0.7})
+		"mace":
+			part(root, "cyl", Vector3(0.06, 0.7, 0.06), Vector3(0, 0.2, 0), wood, {})
+			part(root, "sphere", Vector3(0.24, 0.24, 0.24), Vector3(0, 0.65, 0), steel, {"metal": 0.7})
+		"sling":
+			part(root, "cyl", Vector3(0.025, 0.5, 0.025), Vector3(0, 0.1, 0), Color(0.7, 0.6, 0.45), {})
+			part(root, "box", Vector3(0.09, 0.06, 0.1), Vector3(0, 0.38, 0), Color(0.5, 0.4, 0.3), {})
+			part(root, "sphere", Vector3(0.08, 0.08, 0.08), Vector3(0, 0.45, 0), Color(0.6, 0.6, 0.55), {})
+		"crossbow":
+			root.rotation = Vector3(-PI / 2, 0, 0)
+			part(root, "box", Vector3(0.06, 0.5, 0.08), Vector3(0, 0.2, 0), wood, {})
+			part(root, "box", Vector3(0.5, 0.04, 0.05), Vector3(0, 0.42, 0), steel, {})
+		"pistol":
+			root.rotation = Vector3(-PI / 2, 0, 0)
+			part(root, "box", Vector3(0.05, 0.4, 0.06), Vector3(0, 0.2, 0), Color(0.3, 0.3, 0.34), {"metal": 0.7})
+			part(root, "box", Vector3(0.06, 0.18, 0.08), Vector3(0, -0.04, 0.05), wood, {"rot": Vector3(0.4, 0, 0)})
+		"musket":
+			root.rotation = Vector3(-PI / 2, 0, 0)
+			part(root, "box", Vector3(0.05, 1.1, 0.05), Vector3(0, 0.5, 0), Color(0.3, 0.3, 0.34), {"metal": 0.7})
+			part(root, "box", Vector3(0.08, 0.4, 0.1), Vector3(0, -0.1, 0.03), wood, {})
+		"scythe", "sickle":
+			var l2 = 1.9 if vis == "scythe" else 0.6
+			part(root, "cyl", Vector3(0.05, l2, 0.05), Vector3(0, l2 * 0.3, 0), wood, {})
+			var by = l2 * 0.3 + l2 / 2.0
+			part(root, "box", Vector3(0.6 if vis == "scythe" else 0.3, 0.05, 0.02), Vector3(-0.3 if vis == "scythe" else -0.15, by, 0), steel, {"metal": 0.8, "rot": Vector3(0, 0, -0.25)})
+			part(root, "box", Vector3(0.25, 0.05, 0.02), Vector3(-0.62 if vis == "scythe" else -0.3, by - 0.08, 0), steel, {"metal": 0.8, "rot": Vector3(0, 0, -0.9)})
+		"bow":
+			root.rotation = Vector3(0, 0, 0)
+			part(root, "box", Vector3(0.04, 0.5, 0.04), Vector3(0, 0.1, 0), Color(0.1, 0.1, 0.12), {"rot": Vector3(0, 0, 0.3)})
+			part(root, "box", Vector3(0.04, 0.5, 0.04), Vector3(0, 0.55, 0), Color(0.1, 0.1, 0.12), {"rot": Vector3(0, 0, -0.3)})
+		"shovel":
+			part(root, "cyl", Vector3(0.05, 1.0, 0.05), Vector3(0, 0.3, 0), wood, {})
+			part(root, "box", Vector3(0.22, 0.3, 0.03), Vector3(0, 0.88, 0), steel, {})
+		"axe":
+			part(root, "cyl", Vector3(0.05, 0.9, 0.05), Vector3(0, 0.25, 0), wood, {})
+			part(root, "box", Vector3(0.3, 0.3, 0.04), Vector3(0.12, 0.65, 0), steel, {"metal": 0.6})
+		_:
+			part(root, "box", Vector3(0.06, 0.8, 0.06), Vector3(0, 0.3, 0), wood, {})
+	return root
+
+## Off-hand items go on the left hand.
+static func offhand(parent: Node3D, vis: String) -> Node3D:
+	var root = Node3D.new()
+	root.name = "oh"
+	parent.add_child(root)
+	match vis:
+		"shield_round":
+			root.rotation = Vector3(0, PI / 2, 0)
+			part(root, "cyl", Vector3(0.7, 0.08, 0.7), Vector3(0, -0.1, -0.1), Color(0.5, 0.35, 0.2), {"rot": Vector3(PI / 2, 0, 0)})
+			part(root, "sphere", Vector3(0.18, 0.18, 0.12), Vector3(0, -0.1, -0.15), Color(0.7, 0.7, 0.72), {"metal": 0.7})
+			root.position = Vector3(-0.1, 0, 0)
+		"shield_tower":
+			root.rotation = Vector3(0, PI / 2, 0)
+			part(root, "box", Vector3(0.6, 1.1, 0.08), Vector3(0, -0.1, -0.1), Color(0.4, 0.4, 0.45), {"metal": 0.4})
+			part(root, "box", Vector3(0.1, 1.0, 0.1), Vector3(0, -0.1, -0.14), Color(0.8, 0.7, 0.3), {"metal": 0.5})
+			root.position = Vector3(-0.1, 0, 0)
+		"lantern", "torch":
+			part(root, "cyl", Vector3(0.05, 0.5, 0.05), Vector3(0, 0.1, 0), Color(0.3, 0.2, 0.1), {})
+			part(root, "sphere", Vector3(0.18, 0.22, 0.18), Vector3(0, 0.4, 0), Color(1.0, 0.6, 0.2), {"emit": 3.5})
+		"book":
+			part(root, "box", Vector3(0.25, 0.04, 0.32), Vector3(0, -0.05, -0.1), Color(0.3, 0.1, 0.1), {})
+		"spyglass":
+			part(root, "cyl", Vector3(0.07, 0.4, 0.07), Vector3(0, -0.05, -0.2), Color(0.7, 0.55, 0.2), {"rot": Vector3(PI / 2, 0, 0), "metal": 0.8})
+		"rosary":
+			for i in 7:
+				part(root, "sphere", Vector3(0.05, 0.05, 0.05), Vector3(0, -0.05 - i * 0.045, 0.02 * sin(i)), Color(0.2, 0.2, 0.22), {"metal": 0.6})
+			part(root, "box", Vector3(0.04, 0.12, 0.02), Vector3(0, -0.4, 0), Color(0.7, 0.7, 0.7), {})
+		"scales":
+			part(root, "cyl", Vector3(0.02, 0.4, 0.02), Vector3(0, 0.1, 0), Color(0.6, 0.6, 0.6), {})
+			part(root, "box", Vector3(0.4, 0.02, 0.02), Vector3(0, 0.3, 0), Color(0.6, 0.6, 0.6), {})
+			part(root, "cyl", Vector3(0.12, 0.01, 0.12), Vector3(-0.2, 0.1, 0), Color(0.8, 0.75, 0.5), {})
+			part(root, "cyl", Vector3(0.12, 0.01, 0.12), Vector3(0.2, 0.18, 0), Color(0.8, 0.75, 0.5), {})
+		_:
+			part(root, "box", Vector3(0.1, 0.1, 0.1), Vector3.ZERO, Color.GRAY, {})
+	return root
+
+# ------------------------------------------------------------------ the player: a humanoid whose equipment is visible
+static func player_rig(class_id: String, equip: Dictionary) -> Rig:
+	var cl: Dictionary = Data.classes[class_id]
+	var o: Dictionary = cl.outfit
+	var def = {"rig": "humanoid", "scale": 1.0, "skin": "#c8a080", "cloth": o.chest, "hair": cl.hair, "hair_long": o.get("hair_long", false), "eyes": "#201010"}
+	var rig = build(def)
+	rig.scale = Vector3.ONE
+	dress(rig, class_id, equip)
+	return rig
+
+static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
+	# remove old equipment nodes
+	for n in rig.get_meta("eq", []):
+		if is_instance_valid(n):
+			rig.meshes = rig.meshes.filter(func(m): return is_instance_valid(m) and not n.is_ancestor_of(m))
+			n.get_parent().remove_child(n)
+			n.queue_free()
+	rig.set_meta("eq", [])
+	var cl: Dictionary = Data.classes[class_id]
+	var o: Dictionary = cl.outfit
+	var torso: Node3D = rig.parts.torso; var head: Node3D = rig.parts.head
+	var armL: Node3D = rig.parts.armL; var armR: Node3D = rig.parts.armR
+	var legL: Node3D = rig.parts.legL; var legR: Node3D = rig.parts.legR
+	var eq = func(parent: Node3D) -> Node3D:
+		var n = Node3D.new(); parent.add_child(n)
+		var lst: Array = rig.get_meta("eq"); lst.append(n); return n
+	var glow = func(it) -> float:
+		if it == null: return 0.0
+		return {"normal": 0.0, "magic": 0.0, "rare": 0.15, "unique": 0.5, "set": 0.4}[it.rarity]
+	# chest
+	var ch = equip.get("chest")
+	if ch != null:
+		var node: Node3D = eq.call(torso)
+		var col = Color.html(ch.get("color", "#666666")) if ch.has("color") else Color(0.5, 0.5, 0.5)
+		col = col.lerp(Items.rarity_color(ch.rarity), 0.18 if ch.rarity != "normal" else 0.0)
+		var fam: String = ch.get("fam", "cloth")
+		match fam:
+			"cloth":
+				part(node, "box", Vector3(0.54, 0.7, 0.34), Vector3(0, 0.3, 0), col, {})
+				part(node, "box", Vector3(0.56, 0.5, 0.36), Vector3(0, -0.2, 0), col.darkened(0.15), {"rot": Vector3(0, 0, 0)})
+			"hide":
+				part(node, "box", Vector3(0.54, 0.62, 0.34), Vector3(0, 0.33, 0), col, {})
+				part(node, "box", Vector3(0.6, 0.12, 0.34), Vector3(0, 0.02, 0), col.darkened(0.3), {})
+				part(node, "box", Vector3(0.18, 0.14, 0.2), Vector3(-0.32, 0.6, 0), col.darkened(0.1), {})
+			"mail":
+				part(node, "box", Vector3(0.56, 0.66, 0.35), Vector3(0, 0.32, 0), col, {"metal": 0.6, "rough": 0.4})
+				part(node, "sphere", Vector3(0.22, 0.2, 0.26), Vector3(-0.34, 0.6, 0), col.lightened(0.1), {"metal": 0.6})
+				part(node, "sphere", Vector3(0.22, 0.2, 0.26), Vector3(0.34, 0.6, 0), col.lightened(0.1), {"metal": 0.6})
+			"plate":
+				part(node, "box", Vector3(0.6, 0.7, 0.38), Vector3(0, 0.33, 0), col, {"metal": 0.8, "rough": 0.3})
+				part(node, "sphere", Vector3(0.3, 0.26, 0.32), Vector3(-0.38, 0.62, 0), col.lightened(0.1), {"metal": 0.8})
+				part(node, "sphere", Vector3(0.3, 0.26, 0.32), Vector3(0.38, 0.62, 0), col.lightened(0.1), {"metal": 0.8})
+				part(node, "box", Vector3(0.08, 0.5, 0.02), Vector3(0, 0.35, -0.2), col.lightened(0.25), {"metal": 0.8})
+		if glow.call(ch) > 0.0:
+			part(node, "box", Vector3(0.05, 0.4, 0.02), Vector3(0, 0.35, -0.2), Items.rarity_color(ch.rarity), {"emit": 2.5 * glow.call(ch) * 4.0, "noshadow": true})
+		if ch.rarity == "unique" and fam == "cloth":
+			part(node, "box", Vector3(0.5, 0.9, 0.04), Vector3(0, 0.1, 0.22), col.darkened(0.2), {"rot": Vector3(0.1, 0, 0)})
+	# head
+	var hd = equip.get("head")
+	if hd != null:
+		var node2: Node3D = eq.call(head)
+		var hc = Color.html(hd.get("color", "#666666")).lerp(Items.rarity_color(hd.rarity), 0.15 if hd.rarity != "normal" else 0.0)
+		match hd.get("fam", "cloth"):
+			"cloth":
+				part(node2, "cone", Vector3(0.42, 0.5, 0.42), Vector3(0, 0.3, 0.05), hc, {})
+				part(node2, "box", Vector3(0.36, 0.3, 0.2), Vector3(0, 0.0, 0.12), hc.darkened(0.2), {})
+			"hide":
+				part(node2, "sphere", Vector3(0.38, 0.28, 0.38), Vector3(0, 0.22, 0.02), hc, {})
+				part(node2, "cone", Vector3(0.06, 0.2, 0.06), Vector3(-0.15, 0.4, 0), Color(0.85, 0.8, 0.7), {"rot": Vector3(0, 0, 0.4)})
+				part(node2, "cone", Vector3(0.06, 0.2, 0.06), Vector3(0.15, 0.4, 0), Color(0.85, 0.8, 0.7), {"rot": Vector3(0, 0, -0.4)})
+			"mail":
+				part(node2, "sphere", Vector3(0.38, 0.4, 0.38), Vector3(0, 0.15, 0.02), hc, {"metal": 0.6, "rough": 0.4})
+				part(node2, "box", Vector3(0.06, 0.18, 0.03), Vector3(0, 0.1, -0.18), Color(0.05, 0.05, 0.05), {})
+			"plate":
+				part(node2, "box", Vector3(0.38, 0.44, 0.38), Vector3(0, 0.14, 0.02), hc, {"metal": 0.8, "rough": 0.3})
+				part(node2, "box", Vector3(0.28, 0.05, 0.03), Vector3(0, 0.14, -0.2), Color(0.02, 0.02, 0.02), {})
+				part(node2, "box", Vector3(0.05, 0.3, 0.3), Vector3(0, 0.42, 0.0), hc.lightened(0.2), {"metal": 0.8})
+		if hd.rarity != "normal" and hd.rarity != "magic":
+			part(node2, "sphere", Vector3(0.05, 0.05, 0.05), Vector3(0, 0.34, -0.12), Items.rarity_color(hd.rarity), {"emit": 4.0, "noshadow": true})
+	else:
+		var oh: String = o.get("head", "none")
+		var node3: Node3D = eq.call(head)
+		var ocol = Color.html(o.chest).darkened(0.2)
+		if oh == "hood":
+			part(node3, "cone", Vector3(0.42, 0.46, 0.42), Vector3(0, 0.28, 0.05), ocol, {})
+		elif oh == "helm":
+			part(node3, "sphere", Vector3(0.36, 0.34, 0.36), Vector3(0, 0.2, 0.0), Color(0.45, 0.47, 0.5), {"metal": 0.6})
+		elif oh == "hat":
+			part(node3, "cyl", Vector3(0.5, 0.03, 0.5), Vector3(0, 0.28, 0), Color(0.22, 0.17, 0.12), {})
+			part(node3, "cyl", Vector3(0.28, 0.2, 0.28), Vector3(0, 0.37, 0), Color(0.22, 0.17, 0.12), {})
+	# hands
+	var hn = equip.get("hands")
+	if hn != null:
+		var hcol = Color.html(hn.get("color", "#555555"))
+		for ar in [armL, armR]:
+			var n4: Node3D = eq.call(ar)
+			part(n4, "box", Vector3(0.18, 0.2, 0.18), Vector3(0, -0.62, 0), hcol, {"metal": 0.5 if hn.fam in ["mail", "plate"] else 0.0})
+			if hn.fam in ["mail", "plate"]:
+				part(n4, "box", Vector3(0.17, 0.28, 0.17), Vector3(0, -0.45, 0), hcol.darkened(0.1), {"metal": 0.5})
+	# feet
+	var ft = equip.get("feet")
+	var fcol = Color.html(ft.get("color", "#444444")) if ft != null else Color.html(o.legs)
+	for lg in [legL, legR]:
+		var n5: Node3D = eq.call(lg)
+		part(n5, "box", Vector3(0.2, 0.3, 0.24), Vector3(0, -0.8, -0.02), fcol.darkened(0.1), {"metal": 0.5 if (ft != null and ft.fam in ["mail", "plate"]) else 0.0})
+		if ft == null:
+			part(n5, "box", Vector3(0.19, 0.55, 0.21), Vector3(0, -0.3, 0), Color.html(o.legs), {})
+	# amulet
+	var am = equip.get("amulet")
+	if am != null:
+		var n6: Node3D = eq.call(torso)
+		part(n6, "sphere", Vector3(0.09, 0.09, 0.05), Vector3(0, 0.62, -0.17), Items.rarity_color(am.rarity), {"emit": 3.0, "noshadow": true})
+	# weapons
+	var wp = equip.get("weapon")
+	if wp != null:
+		var n7: Node3D = eq.call(rig.parts.hand_r)
+		var wc = Color(0.7, 0.7, 0.75)
+		weapon(n7, wp.vis, wc, Color(0.38, 0.26, 0.14))
+		if wp.rarity in ["rare", "unique", "set"]:
+			part(n7, "sphere", Vector3(0.06, 0.06, 0.06), Vector3(0, 0.0, -0.05), Items.rarity_color(wp.rarity), {"emit": 4.0, "noshadow": true})
+		rig.parts.weapon = n7
+	var oh2 = equip.get("offhand")
+	if oh2 != null:
+		var n8: Node3D = eq.call(rig.parts.hand_l)
+		offhand(n8, oh2.vis)

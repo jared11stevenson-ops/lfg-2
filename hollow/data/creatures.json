@@ -1,0 +1,1410 @@
+{
+"shambler": {
+"name": "Shambler",
+"family": "zombie",
+"tags": [
+"undead",
+"rot"
+],
+"hp": 38,
+"dmg": 9,
+"speed": 1.9,
+"radius": 0.5,
+"xp": 6,
+"res": {
+"holy": -25,
+"fire": -25,
+"void": 50
+},
+"sight": 16,
+"move": "chase",
+"revive": 0.45,
+"desc": "Rises again unless burned, hallowed or beheaded.",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.7,
+"windup": 0.7,
+"dmg": 1.0,
+"cd": 1.6,
+"status": {
+"plague": [
+0.15,
+4
+]
+}
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.0,
+"skin": "#6a7a55",
+"cloth": "#3a3a30",
+"stoop": 0.35,
+"arms_out": true,
+"eyes": "#c0d070"
+},
+"lootw": 1
+},
+"bloater": {
+"name": "Bloater",
+"family": "zombie",
+"tags": [
+"undead",
+"rot"
+],
+"hp": 70,
+"dmg": 6,
+"speed": 1.3,
+"radius": 0.8,
+"xp": 10,
+"res": {
+"fire": -40,
+"holy": -20
+},
+"sight": 16,
+"move": "chase",
+"death_burst": {
+"radius": 4.0,
+"dmg": 1.6,
+"type": "void",
+"status": {
+"poison": [
+1,
+6
+]
+},
+"cloud": 6
+},
+"abilities": [
+{
+"kind": "melee",
+"range": 2.0,
+"windup": 0.9,
+"dmg": 1.0,
+"cd": 2.2
+},
+{
+"kind": "spit",
+"range": 9,
+"windup": 0.8,
+"dmg": 0.5,
+"cd": 6,
+"radius": 2.4,
+"dur": 5,
+"type": "void"
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.35,
+"skin": "#8a9a60",
+"cloth": "#4a4a30",
+"fat": 1.6,
+"stoop": 0.2,
+"eyes": "#e0f090"
+},
+"lootw": 1
+},
+"runner": {
+"name": "Fresh Dead",
+"family": "zombie",
+"tags": [
+"undead",
+"rot"
+],
+"hp": 24,
+"dmg": 7,
+"speed": 5.2,
+"radius": 0.45,
+"xp": 6,
+"res": {
+"holy": -25,
+"fire": -25
+},
+"sight": 20,
+"move": "chase",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.5,
+"windup": 0.35,
+"dmg": 1.0,
+"cd": 1.1,
+"status": {
+"bleed": [
+0.25,
+4
+]
+}
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 0.95,
+"skin": "#8a7a65",
+"cloth": "#552a2a",
+"stoop": 0.6,
+"arms_out": true,
+"eyes": "#ff6040"
+},
+"lootw": 1
+},
+"gravedigger": {
+"name": "Gravedigger",
+"family": "zombie",
+"tags": [
+"undead",
+"rot"
+],
+"hp": 150,
+"dmg": 16,
+"speed": 2.2,
+"radius": 0.7,
+"xp": 22,
+"res": {
+"holy": -20,
+"fire": -10,
+"phys": 20
+},
+"sight": 18,
+"move": "chase",
+"revive": 0.2,
+"abilities": [
+{
+"kind": "melee",
+"range": 2.4,
+"windup": 0.8,
+"dmg": 1.0,
+"cd": 1.8
+},
+{
+"kind": "slam",
+"radius": 3.4,
+"windup": 1.0,
+"dmg": 1.4,
+"cd": 6.5,
+"stun": 0.8
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.3,
+"skin": "#6a7060",
+"cloth": "#2a2a28",
+"stoop": 0.2,
+"weapon": "shovel",
+"eyes": "#d0d070"
+},
+"lootw": 2
+},
+"carrion_rat": {
+"name": "Carrion Rat",
+"family": "beast",
+"tags": [
+"beast",
+"vermin"
+],
+"hp": 10,
+"dmg": 4,
+"speed": 5.5,
+"radius": 0.3,
+"xp": 2,
+"res": {},
+"sight": 18,
+"move": "swarm",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.0,
+"windup": 0.2,
+"dmg": 1.0,
+"cd": 0.9,
+"status": {
+"plague": [
+0.2,
+4
+]
+}
+}
+],
+"model": {
+"rig": "quad",
+"scale": 0.5,
+"skin": "#4a3a30",
+"eyes": "#ff3030"
+},
+"lootw": 0.2
+},
+"thrall": {
+"name": "Blood Thrall",
+"family": "vampire",
+"tags": [
+"vampire",
+"undead"
+],
+"hp": 50,
+"dmg": 10,
+"speed": 3.6,
+"radius": 0.5,
+"xp": 10,
+"res": {
+"holy": -30,
+"fire": -20
+},
+"sight": 22,
+"move": "chase",
+"abilities": [
+{
+"kind": "leap",
+"dist": 8,
+"windup": 0.5,
+"dmg": 1.2,
+"cd": 5,
+"radius": 1.6
+},
+{
+"kind": "melee",
+"range": 1.7,
+"windup": 0.4,
+"dmg": 1.0,
+"cd": 1.2,
+"leech": 0.5
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.0,
+"skin": "#c8c0b8",
+"cloth": "#3a1018",
+"stoop": 0.4,
+"eyes": "#ff2020",
+"fangs": true,
+"arms_out": true
+},
+"lootw": 1
+},
+"bat_swarm": {
+"name": "Bat Swarm",
+"family": "vampire",
+"tags": [
+"vampire",
+"beast",
+"flying"
+],
+"hp": 22,
+"dmg": 5,
+"speed": 6.0,
+"radius": 0.6,
+"xp": 8,
+"res": {
+"fire": -30,
+"light": -20
+},
+"sight": 24,
+"move": "flit",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.4,
+"windup": 0.25,
+"dmg": 1.0,
+"cd": 0.8,
+"status": {
+"bleed": [
+0.3,
+3
+]
+},
+"leech": 0.6
+}
+],
+"model": {
+"rig": "swarm",
+"scale": 1.0,
+"skin": "#201820",
+"eyes": "#ff2020"
+},
+"lootw": 0.5
+},
+"vampire_noble": {
+"name": "Sanguine Noble",
+"family": "vampire",
+"tags": [
+"vampire",
+"undead",
+"elite"
+],
+"hp": 220,
+"dmg": 15,
+"speed": 3.2,
+"radius": 0.55,
+"xp": 40,
+"res": {
+"holy": -35,
+"fire": -25,
+"void": 30
+},
+"sight": 28,
+"move": "keep_distance",
+"keep": 6,
+"abilities": [
+{
+"kind": "blink",
+"range": 10,
+"cd": 6
+},
+{
+"kind": "drain",
+"range": 8,
+"dps": 0.9,
+"dur": 2.5,
+"cd": 9,
+"windup": 0.6,
+"leech": 1.0
+},
+{
+"kind": "summon",
+"creature": "bat_swarm",
+"count": 2,
+"cd": 16,
+"windup": 0.8
+},
+{
+"kind": "melee",
+"range": 2.0,
+"windup": 0.5,
+"dmg": 1.1,
+"cd": 1.5
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.1,
+"skin": "#d8d0d0",
+"cloth": "#4a0c18",
+"cape": "#2a0610",
+"eyes": "#ff2020",
+"fangs": true,
+"hair": "#101010"
+},
+"lootw": 3
+},
+"dire_wolf": {
+"name": "Hollow Wolf",
+"family": "werewolf",
+"tags": [
+"beast",
+"wolf"
+],
+"hp": 40,
+"dmg": 8,
+"speed": 5.0,
+"radius": 0.5,
+"xp": 8,
+"res": {
+"holy": -10
+},
+"sight": 26,
+"move": "pack",
+"abilities": [
+{
+"kind": "leap",
+"dist": 6,
+"windup": 0.45,
+"dmg": 1.1,
+"cd": 4,
+"radius": 1.2,
+"status": {
+"bleed": [
+0.3,
+4
+]
+}
+}
+],
+"model": {
+"rig": "quad",
+"scale": 1.0,
+"skin": "#4a4a50",
+"eyes": "#ffd040",
+"snout": true
+},
+"lootw": 1
+},
+"werewolf": {
+"name": "Werewolf",
+"family": "werewolf",
+"tags": [
+"beast",
+"wolf",
+"lycan"
+],
+"hp": 130,
+"dmg": 14,
+"speed": 4.4,
+"radius": 0.65,
+"xp": 24,
+"res": {
+"holy": -35,
+"phys": 10
+},
+"sight": 28,
+"move": "chase",
+"regen": 0.03,
+"abilities": [
+{
+"kind": "leap",
+"dist": 9,
+"windup": 0.55,
+"dmg": 1.3,
+"cd": 6,
+"radius": 1.8
+},
+{
+"kind": "melee",
+"range": 2.2,
+"windup": 0.35,
+"dmg": 1.0,
+"cd": 1.1,
+"status": {
+"bleed": [
+0.4,
+5
+]
+}
+},
+{
+"kind": "howl",
+"windup": 1.0,
+"cd": 18,
+"summon": "dire_wolf",
+"count": 2,
+"hp_below": 0.6
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.35,
+"skin": "#4a3a30",
+"cloth": "#2a2018",
+"stoop": 0.5,
+"arms_out": true,
+"eyes": "#ffd040",
+"snout": true,
+"claws": true,
+"fur": true
+},
+"lootw": 2
+},
+"imp": {
+"name": "Cinder Imp",
+"family": "demon",
+"tags": [
+"demon"
+],
+"hp": 26,
+"dmg": 8,
+"speed": 3.4,
+"radius": 0.4,
+"xp": 8,
+"res": {
+"fire": 100,
+"holy": -30
+},
+"sight": 24,
+"move": "keep_distance",
+"keep": 9,
+"abilities": [
+{
+"kind": "projectile",
+"speed": 14,
+"windup": 0.6,
+"dmg": 1.0,
+"cd": 2.4,
+"type": "fire",
+"range": 24,
+"status": {
+"burn": [
+0.3,
+3
+]
+}
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 0.6,
+"skin": "#a03020",
+"cloth": "#601810",
+"eyes": "#ffcc20",
+"horns": true,
+"tail": true,
+"wings": true
+},
+"lootw": 1
+},
+"hexfiend": {
+"name": "Hexfiend",
+"family": "demon",
+"tags": [
+"demon",
+"caster"
+],
+"hp": 110,
+"dmg": 13,
+"speed": 2.8,
+"radius": 0.55,
+"xp": 26,
+"res": {
+"fire": 60,
+"holy": -30,
+"void": 40
+},
+"sight": 26,
+"move": "keep_distance",
+"keep": 8,
+"abilities": [
+{
+"kind": "projectile",
+"speed": 11,
+"windup": 0.7,
+"dmg": 1.0,
+"cd": 3,
+"type": "void",
+"range": 26,
+"status": {
+"wither": [
+0.7,
+5
+]
+}
+},
+{
+"kind": "summon",
+"creature": "imp",
+"count": 2,
+"cd": 14,
+"windup": 1.0
+},
+{
+"kind": "ring",
+"count": 10,
+"speed": 9,
+"windup": 1.0,
+"dmg": 0.7,
+"cd": 9,
+"type": "void"
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.2,
+"skin": "#4a2a5a",
+"cloth": "#1a0a24",
+"eyes": "#e050ff",
+"horns": true,
+"cape": "#14081c"
+},
+"lootw": 2
+},
+"hellbrute": {
+"name": "Hellbrute",
+"family": "demon",
+"tags": [
+"demon",
+"elite"
+],
+"hp": 260,
+"dmg": 20,
+"speed": 2.6,
+"radius": 0.9,
+"xp": 42,
+"res": {
+"fire": 80,
+"phys": 25,
+"holy": -25
+},
+"sight": 22,
+"move": "chase",
+"abilities": [
+{
+"kind": "charge",
+"dist": 13,
+"windup": 0.9,
+"speed": 13,
+"dmg": 1.5,
+"cd": 8,
+"stun": 1.0
+},
+{
+"kind": "slam",
+"radius": 4.0,
+"windup": 0.9,
+"dmg": 1.3,
+"cd": 5,
+"stun": 0.6,
+"type": "fire"
+},
+{
+"kind": "melee",
+"range": 2.6,
+"windup": 0.7,
+"dmg": 1.0,
+"cd": 1.8
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.7,
+"skin": "#702018",
+"cloth": "#2a0e0a",
+"eyes": "#ffaa20",
+"horns": true,
+"fat": 1.3,
+"claws": true
+},
+"lootw": 3
+},
+"draugr": {
+"name": "Draugr",
+"family": "myth",
+"tags": [
+"undead",
+"myth"
+],
+"hp": 120,
+"dmg": 13,
+"speed": 2.4,
+"radius": 0.65,
+"xp": 20,
+"res": {
+"void": 60,
+"phys": 20,
+"fire": -25,
+"holy": -15
+},
+"sight": 18,
+"move": "chase",
+"abilities": [
+{
+"kind": "melee",
+"range": 2.2,
+"windup": 0.8,
+"dmg": 1.0,
+"cd": 1.8,
+"status": {
+"chill": [
+0.4,
+3
+]
+}
+},
+{
+"kind": "slam",
+"radius": 3.0,
+"windup": 1.1,
+"dmg": 1.2,
+"cd": 7,
+"type": "void"
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.3,
+"skin": "#4a6a72",
+"cloth": "#2a3a40",
+"weapon": "axe",
+"eyes": "#60d0ff",
+"helm": true
+},
+"lootw": 2
+},
+"banshee": {
+"name": "Banshee",
+"family": "myth",
+"tags": [
+"spirit",
+"myth",
+"incorporeal"
+],
+"hp": 60,
+"dmg": 9,
+"speed": 3.0,
+"radius": 0.45,
+"xp": 18,
+"res": {
+"phys": 80,
+"holy": -40,
+"light": -30,
+"fire": -10
+},
+"sight": 24,
+"move": "keep_distance",
+"keep": 7,
+"abilities": [
+{
+"kind": "scream",
+"radius": 9,
+"windup": 0.9,
+"dmg": 0.6,
+"cd": 8,
+"fear": 2.0,
+"type": "void"
+},
+{
+"kind": "projectile",
+"speed": 10,
+"windup": 0.6,
+"dmg": 1.0,
+"cd": 3,
+"type": "void",
+"range": 20
+}
+],
+"model": {
+"rig": "floater",
+"scale": 1.1,
+"skin": "#a8c8d0",
+"cloth": "#6a8a98",
+"eyes": "#ffffff",
+"ghost": true,
+"hair": "#c8e0e8"
+},
+"lootw": 1.5
+},
+"wendigo": {
+"name": "Wendigo",
+"family": "myth",
+"tags": [
+"beast",
+"myth",
+"stalker"
+],
+"hp": 210,
+"dmg": 18,
+"speed": 4.8,
+"radius": 0.7,
+"xp": 38,
+"res": {
+"fire": -45,
+"holy": -10
+},
+"sight": 34,
+"move": "stalk",
+"abilities": [
+{
+"kind": "leap",
+"dist": 10,
+"windup": 0.4,
+"dmg": 1.4,
+"cd": 5,
+"radius": 1.6,
+"status": {
+"bleed": [
+0.6,
+6
+]
+}
+},
+{
+"kind": "melee",
+"range": 2.6,
+"windup": 0.4,
+"dmg": 1.0,
+"cd": 1.0
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.9,
+"skin": "#d8d2c4",
+"cloth": "#3a3028",
+"stoop": 0.5,
+"arms_out": true,
+"eyes": "#ff4020",
+"horns": true,
+"claws": true,
+"thin": true
+},
+"lootw": 3
+},
+"stone_widow": {
+"name": "Stone Widow",
+"family": "myth",
+"tags": [
+"myth",
+"gorgon"
+],
+"hp": 140,
+"dmg": 12,
+"speed": 2.4,
+"radius": 0.55,
+"xp": 30,
+"res": {
+"phys": 15,
+"light": -25
+},
+"sight": 28,
+"move": "keep_distance",
+"keep": 9,
+"abilities": [
+{
+"kind": "gaze",
+"range": 18,
+"dps": 0.5,
+"windup": 0.3,
+"cd": 0
+},
+{
+"kind": "projectile",
+"speed": 12,
+"windup": 0.7,
+"dmg": 1.0,
+"cd": 3.5,
+"type": "void",
+"range": 24,
+"status": {
+"bind": [
+0.5,
+1.5
+]
+}
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.15,
+"skin": "#7a8a78",
+"cloth": "#2a3a2a",
+"eyes": "#60ff80",
+"hair": "#2a5a30",
+"snakes": true
+},
+"lootw": 2
+},
+"harpy": {
+"name": "Harpy",
+"family": "myth",
+"tags": [
+"beast",
+"myth",
+"flying"
+],
+"hp": 44,
+"dmg": 9,
+"speed": 5.4,
+"radius": 0.5,
+"xp": 12,
+"res": {
+"light": -20
+},
+"sight": 26,
+"move": "flit",
+"abilities": [
+{
+"kind": "leap",
+"dist": 8,
+"windup": 0.5,
+"dmg": 1.1,
+"cd": 4,
+"radius": 1.2
+},
+{
+"kind": "scream",
+"radius": 6,
+"windup": 0.7,
+"dmg": 0.4,
+"cd": 10,
+"fear": 1.0,
+"type": "void"
+}
+],
+"model": {
+"rig": "floater",
+"scale": 1.0,
+"skin": "#b8a090",
+"cloth": "#6a5a48",
+"eyes": "#ffd040",
+"wings": true
+},
+"lootw": 1
+},
+"weeping_statue": {
+"name": "Weeping Statue",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"construct"
+],
+"hp": 180,
+"dmg": 26,
+"speed": 9.0,
+"radius": 0.55,
+"xp": 34,
+"res": {
+"phys": 40,
+"fire": 20,
+"void": 100
+},
+"sight": 40,
+"move": "statue",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.8,
+"windup": 0.15,
+"dmg": 1.0,
+"cd": 1.4
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.1,
+"skin": "#9a9a96",
+"cloth": "#8a8a86",
+"stone": true,
+"eyes": "#303030",
+"face_hands": true
+},
+"lootw": 3,
+"desc": "Moves only when not observed. Takes double damage while watched."
+},
+"averted_face": {
+"name": "The Averted Face",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"entity"
+],
+"hp": 260,
+"dmg": 30,
+"speed": 1.0,
+"radius": 0.5,
+"xp": 44,
+"res": {
+"void": 100
+},
+"sight": 30,
+"move": "averted",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.8,
+"windup": 0.2,
+"dmg": 1.0,
+"cd": 1.1
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.45,
+"skin": "#d0c8c0",
+"cloth": "#e0e0dc",
+"thin": true,
+"stoop": 0.4,
+"arms_out": true,
+"eyes": "#000000",
+"faceless": true
+},
+"lootw": 3,
+"desc": "Dormant, facing away. Seeing its face enrages it."
+},
+"mimic": {
+"name": "Mimic",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"mimic"
+],
+"hp": 120,
+"dmg": 16,
+"speed": 4.0,
+"radius": 0.7,
+"xp": 26,
+"res": {
+"phys": 10
+},
+"sight": 10,
+"move": "mimic",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.9,
+"windup": 0.3,
+"dmg": 1.0,
+"cd": 1.1,
+"status": {
+"bleed": [
+0.3,
+4
+]
+}
+}
+],
+"model": {
+"rig": "mimic",
+"scale": 1.0,
+"skin": "#5a3a1a",
+"eyes": "#ff2020"
+},
+"lootw": 4,
+"desc": "A chest that bites."
+},
+"doppel": {
+"name": "Doppel",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"entity"
+],
+"hp": 90,
+"dmg": 12,
+"speed": 4.0,
+"radius": 0.5,
+"xp": 28,
+"res": {},
+"sight": 30,
+"move": "keep_distance",
+"keep": 5,
+"abilities": [
+{
+"kind": "copy",
+"windup": 0.5,
+"cd": 4,
+"dmg": 1.0
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.0,
+"skin": "#101018",
+"cloth": "#101018",
+"eyes": "#ffffff",
+"shade": true
+},
+"lootw": 2,
+"desc": "Wears your shape and your motions."
+},
+"unlit": {
+"name": "The Unlit",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"darkness"
+],
+"hp": 100,
+"dmg": 14,
+"speed": 3.6,
+"radius": 0.7,
+"xp": 28,
+"res": {
+"fire": -40,
+"light": -20,
+"phys": -10
+},
+"sight": 26,
+"move": "chase",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.9,
+"windup": 0.4,
+"dmg": 1.0,
+"cd": 1.5
+},
+{
+"kind": "snuff",
+"radius": 14,
+"windup": 0.4,
+"cd": 0
+}
+],
+"model": {
+"rig": "floater",
+"scale": 1.4,
+"skin": "#050508",
+"cloth": "#050508",
+"eyes": "#ffffff",
+"shade": true
+},
+"lootw": 2,
+"desc": "Eats light. Burn it out."
+},
+"spore_choir": {
+"name": "Spore Choir",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"fungus"
+],
+"hp": 90,
+"dmg": 8,
+"speed": 0.0,
+"radius": 0.9,
+"xp": 16,
+"res": {
+"fire": -50,
+"void": 50
+},
+"sight": 16,
+"move": "static",
+"revive": 0,
+"abilities": [
+{
+"kind": "spit",
+"range": 14,
+"windup": 0.9,
+"dmg": 0.6,
+"cd": 4,
+"radius": 2.5,
+"dur": 6,
+"type": "void"
+},
+{
+"kind": "summon",
+"creature": "shambler",
+"count": 1,
+"cd": 15,
+"windup": 1.0
+}
+],
+"model": {
+"rig": "blob",
+"scale": 1.2,
+"skin": "#7a5a8a",
+"eyes": "#e0ff80"
+},
+"lootw": 2
+},
+"flesh_tendril": {
+"name": "Flesh Tendril",
+"family": "demon",
+"tags": [
+"demon",
+"flesh"
+],
+"hp": 70,
+"dmg": 11,
+"speed": 0.0,
+"radius": 0.6,
+"xp": 10,
+"res": {
+"fire": -20,
+"holy": -20
+},
+"sight": 12,
+"move": "static",
+"abilities": [
+{
+"kind": "melee",
+"range": 4.2,
+"windup": 0.6,
+"dmg": 1.0,
+"cd": 1.4,
+"status": {
+"bind": [
+0.4,
+1.2
+]
+}
+}
+],
+"model": {
+"rig": "blob",
+"scale": 0.9,
+"skin": "#a05060",
+"eyes": "#ffe0a0",
+"tall": true
+},
+"lootw": 1
+},
+"spirit_wolf": {
+"name": "Spirit Wolf",
+"family": "ally",
+"tags": [
+"spirit",
+"ally"
+],
+"hp": 50,
+"dmg": 10,
+"speed": 6.2,
+"radius": 0.5,
+"xp": 0,
+"res": {},
+"sight": 30,
+"move": "chase",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.6,
+"windup": 0.2,
+"dmg": 1.0,
+"cd": 0.8
+}
+],
+"model": {
+"rig": "quad",
+"scale": 1.0,
+"skin": "#9ad0ff",
+"eyes": "#ffffff",
+"ghost": true,
+"snout": true
+},
+"lootw": 0
+},
+"bound_spirit": {
+"name": "Bound Spirit",
+"family": "ally",
+"tags": [
+"spirit",
+"ally"
+],
+"hp": 40,
+"dmg": 9,
+"speed": 4.5,
+"radius": 0.5,
+"xp": 0,
+"res": {},
+"sight": 30,
+"move": "chase",
+"abilities": [
+{
+"kind": "melee",
+"range": 1.8,
+"windup": 0.3,
+"dmg": 1.0,
+"cd": 1.0
+}
+],
+"model": {
+"rig": "floater",
+"scale": 1.0,
+"skin": "#f0e8b0",
+"cloth": "#f0e8b0",
+"eyes": "#ffffff",
+"ghost": true
+},
+"lootw": 0
+},
+"pale_rider": {
+"name": "Pale Rider",
+"family": "ally",
+"tags": [
+"spirit",
+"ally"
+],
+"hp": 120,
+"dmg": 18,
+"speed": 9.0,
+"radius": 0.8,
+"xp": 0,
+"res": {},
+"sight": 30,
+"move": "chase",
+"abilities": [
+{
+"kind": "melee",
+"range": 2.4,
+"windup": 0.2,
+"dmg": 1.0,
+"cd": 0.7
+}
+],
+"model": {
+"rig": "quad",
+"scale": 1.8,
+"skin": "#7a8a7a",
+"eyes": "#ffffff",
+"ghost": true,
+"snout": true
+},
+"lootw": 0
+},
+"tallyman": {
+"name": "The Tallyman",
+"family": "anomaly",
+"tags": [
+"anomaly",
+"hunter",
+"elite"
+],
+"hp": 900,
+"dmg": 30,
+"speed": 4.2,
+"radius": 0.7,
+"xp": 200,
+"res": {
+"phys": 30,
+"void": 50,
+"fire": -15,
+"holy": -15
+},
+"sight": 60,
+"move": "chase",
+"abilities": [
+{
+"kind": "blink",
+"range": 14,
+"cd": 5
+},
+{
+"kind": "melee",
+"range": 2.6,
+"windup": 0.4,
+"dmg": 1.0,
+"cd": 1.2
+},
+{
+"kind": "slam",
+"radius": 4.0,
+"windup": 0.8,
+"dmg": 1.5,
+"cd": 6,
+"stun": 0.8,
+"type": "void"
+}
+],
+"model": {
+"rig": "humanoid",
+"scale": 1.7,
+"skin": "#d8d0b8",
+"cloth": "#1a1814",
+"eyes": "#ff9020",
+"thin": true,
+"hat": true,
+"stoop": 0.2,
+"lantern": true
+},
+"lootw": 6,
+"desc": "It counts you. When the count is done, it comes."
+},
+"blood_coffin": {
+"name": "Blood Coffin",
+"family": "anomaly",
+"tags": [
+"construct",
+"vessel"
+],
+"hp": 90,
+"dmg": 0,
+"speed": 0.0,
+"radius": 0.8,
+"xp": 0,
+"res": {
+"holy": -30,
+"fire": -20
+},
+"sight": 30,
+"move": "static",
+"abilities": [],
+"model": {
+"rig": "blob",
+"scale": 0.7,
+"skin": "#5a0a1a",
+"eyes": "#ff2020",
+"tall": true
+},
+"lootw": 0
+}
+}

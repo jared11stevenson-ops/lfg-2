@@ -1,0 +1,296 @@
+[
+{
+"id": "g_milestone",
+"title": "Milestone",
+"biome": "any",
+"kind": "note",
+"text": "A stone post at the roadside. Carved: SEVEN MILES. Beneath it, in chalk: 'it was seven last time too.'"
+},
+{
+"id": "g_ledger1",
+"title": "Ledger Page, Torn",
+"biome": "any",
+"kind": "note",
+"text": "Parish ledger, folio 1. Fourteen names, each with four tally strokes and a fifth across. I recognise none of them. All of them are in my handwriting."
+},
+{
+"id": "g_ledger2",
+"title": "Ledger Page, Torn",
+"biome": "any",
+"kind": "note",
+"text": "Folio 9. 'Struck from the count at dusk: Tannery, H. (returned). Struck from the count at dusk: Tannery, H. (returned).' The same line, three times, different ink."
+},
+{
+"id": "g_ledger3",
+"title": "Ledger Page, Torn",
+"biome": "any",
+"kind": "note",
+"text": "Folio 22. 'The roads do not lead out. They lead *back*. A road that leads out would be a road that had been counted.'"
+},
+{
+"id": "g_candle",
+"title": "Candle Stub",
+"biome": "any",
+"kind": "note",
+"text": "Eleven candles in the refuge window. A twelfth, newly lit, with no wick I can find."
+},
+{
+"id": "g_child",
+"title": "Child's Drawing",
+"biome": "any",
+"kind": "note",
+"text": "A house. A road. Seven stick figures. The eighth has been scribbled out so hard the paper tore. Under it: 'MAMA SAYS DON'T COUNT.'"
+},
+{
+"id": "g_diary1",
+"title": "Soaked Diary",
+"biome": "any",
+"kind": "note",
+"text": "Day 3. We walked until dark and arrived where we began. Day 4. Same. Day 5. We stopped saying 'again'. Day 6. Someone is humming in the fog and it is *our* hymn."
+},
+{
+"id": "g_diary2",
+"title": "Soaked Diary",
+"biome": "any",
+"kind": "note",
+"text": "Day 11. The trees are different every time I go in. But the *number* of them is the same. I counted. Please do not make me count again."
+},
+{
+"id": "g_postcard",
+"title": "Postcard",
+"biome": "any",
+"kind": "note",
+"text": "Addressed to 'Anyone at all.' The picture is of the refuge lodge. The postmark reads 'Next Tuesday.'"
+},
+{
+"id": "p_hunter",
+"title": "Hunter's Journal",
+"biome": "pines",
+"kind": "note",
+"text": "He's been following me for two nights. Antlers like a hat rack. Today I saw its face and it had mine on the inside. Left the rifle on the stump. It won't matter."
+},
+{
+"id": "p_stump",
+"title": "Counting Stump",
+"biome": "pines",
+"kind": "note",
+"text": "Hundreds of tally marks carved into a stump, in rows of seven. The last row is unfinished. The wood is still wet."
+},
+{
+"id": "p_trap",
+"title": "Rusted Trap Tag",
+"biome": "pines",
+"kind": "note",
+"text": "'CORVIN STAG, trapper, Parish. Last known: the pines. Last count: Struck.' The tag is warm."
+},
+{
+"id": "p_wolf",
+"title": "Wolf Print Cast",
+"biome": "pines",
+"kind": "note",
+"text": "The prints go in a circle for two hundred yards, then up. They don't come down."
+},
+{
+"id": "c_register",
+"title": "Burial Register",
+"biome": "crypt",
+"kind": "note",
+"text": "Entered by date of death. The last six dates are in the future. The one after that is today's. There is a margin note: 'Do not let the Count see the book.'"
+},
+{
+"id": "c_vasile",
+"title": "Letter, Unsent",
+"biome": "crypt",
+"kind": "note",
+"text": "'My dear V. I am told you are dead. I am told you were counted among the first, and the first are the last to be released. I wait on the road. Each time it is a different road. Each time it ends at the door.'"
+},
+{
+"id": "c_priest",
+"title": "Priest's Last Sermon",
+"biome": "crypt",
+"kind": "note",
+"text": "'We were counted, brethren, and found wanting? No. We were counted, and found. That is worse.'"
+},
+{
+"id": "c_coffin",
+"title": "Coffin Plate",
+"biome": "crypt",
+"kind": "note",
+"text": "'MORROW, V. 1 of 7.' The first six are gone. This one is warm."
+},
+{
+"id": "f_wall",
+"title": "Flesh-Bound Note",
+"biome": "flesh",
+"kind": "note",
+"text": "This was a granary. Then it was a slaughterhouse. Now it is mostly stomach. I wonder who put the names on the wall. They are in the meat."
+},
+{
+"id": "f_tithe",
+"title": "Tithe Ledger",
+"biome": "flesh",
+"kind": "note",
+"text": "'For every person the town keeps, the woods keep what the town cannot.' I do not know which of us it is writing about."
+},
+{
+"id": "f_prayer",
+"title": "Whispered Prayer",
+"biome": "flesh",
+"kind": "note",
+"text": "'Our Father who art in the wall, hallowed be thy count.' Someone has scratched out 'count' and carved 'name', then back again."
+},
+{
+"id": "s_log1",
+"title": "Terminal Log 0001",
+"biome": "site",
+"kind": "note",
+"text": "SITE NINE. ESTABLISHED: [REDACTED]. PURPOSE: TO CONTAIN. CONTAINED: [REDACTED]. NOTE: THE SITE IS CONTAINED BY THE SITE."
+},
+{
+"id": "s_log2",
+"title": "Terminal Log 0417",
+"biome": "site",
+"kind": "note",
+"text": "Incident report: the Custodian has begun counting staff at shift change. Count is always one more than present. We have stopped hiring."
+},
+{
+"id": "s_log3",
+"title": "Memo",
+"biome": "site",
+"kind": "note",
+"text": "Personnel directory lists Dr. Anselm Pryce, Researcher, deceased. Dr. Pryce is in the break room. Dr. Pryce has asked us not to tell Dr. Pryce."
+},
+{
+"id": "s_badge",
+"title": "Access Badge",
+"biome": "site",
+"kind": "note",
+"text": "Level 7 clearance. Photo is blank. The signature is a column of tally marks."
+},
+{
+"id": "b_stone",
+"title": "Standing Stone Inscription",
+"biome": "barrow",
+"kind": "note",
+"text": "Old script, newer scratches: 'THEY COUNTED HER CHILDREN. SHE LOOKED AT EACH ONE. NOW THEY STAND.'"
+},
+{
+"id": "b_offering",
+"title": "Offering Bowl",
+"biome": "barrow",
+"kind": "note",
+"text": "Seven coins from seven eras. The newest is stamped with the refuge's candle."
+},
+{
+"id": "b_song",
+"title": "Barrow Song",
+"biome": "barrow",
+"kind": "note",
+"text": "Sung low: 'Seven to go out, seven to stay, seven to be the road that's the way.'"
+},
+{
+"id": "x_door",
+"title": "Doorframe Carving",
+"biome": "parish",
+"kind": "note",
+"text": "'THIS IS THE DOOR. THIS IS THE HOUSE. THIS IS THE ROAD. THIS IS THE DOOR.'"
+},
+{
+"id": "x_town",
+"title": "Town Hall Plaque",
+"biome": "parish",
+"kind": "note",
+"text": "'Founded in a year no one remembers, for a purpose no one was told, by people who were already here.'"
+},
+{
+"id": "x_last",
+"title": "The Last Page",
+"biome": "parish",
+"kind": "note",
+"text": "'The ledger counts what it is given. It was given you. Whatever it is, it is not unkind. It is only exact.'"
+},
+{
+"id": "art_0",
+"title": "Tally Stick",
+"biome": "any",
+"kind": "artifact",
+"text": "Seven notches. You don't remember making any."
+},
+{
+"id": "art_1",
+"title": "Tarnished Bell",
+"biome": "any",
+"kind": "artifact",
+"text": "Rings once when someone enters the wood. Rings again when they return. Rang three times today."
+},
+{
+"id": "art_2",
+"title": "Wedding Band",
+"biome": "any",
+"kind": "artifact",
+"text": "Inscribed 'To T. from H.' Both initials are yours."
+},
+{
+"id": "art_3",
+"title": "Cracked Lens",
+"biome": "any",
+"kind": "artifact",
+"text": "Through it, the trees are in rows. Through it, so are you."
+},
+{
+"id": "art_4",
+"title": "Black Candle",
+"biome": "any",
+"kind": "artifact",
+"text": "The flame leans toward the refuge, no matter where you stand."
+},
+{
+"id": "boss_antlered",
+"title": "The Antlered One",
+"biome": "pines",
+"kind": "boss",
+"text": "Once Corvin Stag, trapper. His name was struck from the Parish ledger when the road ate him. What came back wore antlers and all the hours he had been owed."
+},
+{
+"id": "boss_alpha",
+"title": "Alpha of the Hollow Moon",
+"biome": "pines",
+"kind": "boss",
+"text": "The pack was never wolves. It was a family that went out to count the stars and came back in the shape of the thing that counts."
+},
+{
+"id": "boss_count",
+"title": "Count Vasile Morrow",
+"biome": "crypt",
+"kind": "boss",
+"text": "The first name in the burial register. Others were filed after him. He insists he is waiting for someone he cannot name, though his coffin was lined with the town's candle-wax."
+},
+{
+"id": "boss_maw",
+"title": "The Maw of Many",
+"biome": "flesh",
+"kind": "boss",
+"text": "The granary, the slaughterhouse, the hospital, the refuge's cellar: every room the town ever used to hold its dead. They were stored badly."
+},
+{
+"id": "boss_custodian",
+"title": "The Custodian",
+"biome": "site",
+"kind": "boss",
+"text": "It was built to count staff and keep the count correct. It has been very correct for a very long time."
+},
+{
+"id": "boss_mother",
+"title": "Mother of Stone",
+"biome": "barrow",
+"kind": "boss",
+"text": "Counted her children, and found them all there. Looked at each one with love. The love did what love does under such a gaze."
+},
+{
+"id": "boss_tally",
+"title": "The Keeper of the Tally",
+"biome": "parish",
+"kind": "boss",
+"text": "It is not the thing in the ledger. It is the hand that writes in it. It is neither cruel nor kind. It wants the number to be right. The road closes behind you, and opens again at the lodge. A candle burns that was not lit before."
+}
+]

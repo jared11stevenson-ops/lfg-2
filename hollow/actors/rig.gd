@@ -1,0 +1,242 @@
+class_name Rig
+extends Node3D
+## Procedural skeleton-less rig animated by rotating pivot nodes. Shared by player, enemies, NPCs.
+
+var kind = "humanoid"
+var parts := {}
+var meshes: Array = []
+var t := 0.0
+var phase := 0.0
+var anim := ""
+var anim_t := 0.0
+var anim_dur := 0.4
+var anim_wind := 0.4
+var anim_kind := "swing"
+var dead := false
+var dead_t := 0.0
+var roll_t := -1.0
+var flash_t := 0.0
+var scale_base := 1.0
+var stoop := 0.0
+var arms_out := false
+var floaty := false
+var flash_mat: StandardMaterial3D
+var weapon_hand := "armR"
+var lean := 0.0
+var rise_t := -1.0
+var swarm: Array = []
+
+func _init() -> void:
+	flash_mat = StandardMaterial3D.new()
+	flash_mat.albedo_color = Color(1, 1, 1)
+	flash_mat.emission_enabled = true
+	flash_mat.emission = Color(1, 0.5, 0.4)
+	flash_mat.emission_energy_multiplier = 2.5
+	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+func flash(c: Color = Color(1, 0.5, 0.4)) -> void:
+	flash_mat.emission = c
+	flash_mat.albedo_color = c
+	flash_t = 0.09
+	for m in meshes:
+		if is_instance_valid(m): m.material_overlay = flash_mat
+
+func play(kind_: String, dur: float, windup_frac: float = 0.5) -> void:
+	anim = kind_
+	anim_kind = kind_
+	anim_dur = maxf(dur, 0.05)
+	anim_wind = windup_frac
+	anim_t = 0.0
+
+func roll(dur: float) -> void:
+	roll_t = 0.0
+	anim_dur = dur
+
+func die() -> void:
+	dead = true
+	dead_t = 0.0
+
+func tick(dt: float, speed: float, grounded_speed_ref: float = 5.0) -> void:
+	t += dt
+	if flash_t > 0.0:
+		flash_t -= dt
+		if flash_t <= 0.0:
+			for m in meshes:
+				if is_instance_valid(m): m.material_overlay = null
+	if dead:
+		dead_t += dt
+		var k = clampf(dead_t / 0.7, 0.0, 1.0)
+		rotation.x = lerpf(0.0, -PI / 2.0, k) if kind != "floater" and kind != "swarm" else 0.0
+		position.y = -0.3 * k if kind == "floater" else 0.0
+		scale = Vector3.ONE * scale_base * (1.0 - 0.0)
+		return
+	if rise_t >= 0.0:
+		rise_t += dt
+		var k2 = clampf(rise_t / 1.0, 0.0, 1.0)
+		rotation.x = lerpf(-PI / 2.0, 0.0, k2)
+		if k2 >= 1.0: rise_t = -1.0
+		return
+	if roll_t >= 0.0:
+		roll_t += dt
+		var rp = clampf(roll_t / anim_dur, 0.0, 1.0)
+		rotation.x = rp * TAU * -1.0
+		position.y = sin(rp * PI) * 0.1
+		if rp >= 1.0:
+			roll_t = -1.0; rotation.x = 0.0; position.y = 0.0
+		return
+	var moving = clampf(speed / grounded_speed_ref, 0.0, 1.6)
+	phase += dt * (5.0 + moving * 6.0) * (1.0 if moving > 0.05 else 0.0)
+	match kind:
+		"humanoid": _tick_humanoid(dt, moving)
+		"quad": _tick_quad(dt, moving)
+		"floater": _tick_floater(dt, moving)
+		"blob": _tick_blob(dt, moving)
+		"swarm": _tick_swarm(dt)
+		"mimic": _tick_mimic(dt, moving)
+
+func _anim_p() -> float:
+	if anim == "": return -1.0
+	anim_t += get_process_delta_time()
+	if anim_t >= anim_dur:
+		anim = ""
+		return -1.0
+	return anim_t / anim_dur
+
+func _tick_humanoid(dt: float, mv: float) -> void:
+	var sw = sin(phase) * 0.7 * clampf(mv, 0.0, 1.0)
+	var legL: Node3D = parts.get("legL"); var legR: Node3D = parts.get("legR")
+	var armL: Node3D = parts.get("armL"); var armR: Node3D = parts.get("armR")
+	var torso: Node3D = parts.get("torso"); var head: Node3D = parts.get("head")
+	var hips: Node3D = parts.get("hips")
+	var idle = sin(t * 1.7) * 0.02
+	if legL: legL.rotation.x = sw
+	if legR: legR.rotation.x = -sw
+	var base_arm = -0.15 if not arms_out else -1.35
+	var armLbase = base_arm
+	if armL: armL.rotation = Vector3(-sw * 0.8 + armLbase + idle, 0, 0.08)
+	if armR: armR.rotation = Vector3(sw * 0.8 + base_arm + idle - (0.35 if not arms_out and parts.has("weapon") else 0.0), 0, -0.08)
+	if torso:
+		torso.rotation = Vector3(stoop + abs(sin(phase)) * 0.04 * mv, 0, 0)
+		torso.position.y = parts["torso_y"] if parts.has("torso_y") else torso.position.y
+	if hips: hips.position.y = parts.get("hips_y", 0.95) + abs(cos(phase)) * 0.05 * clampf(mv, 0, 1)
+	if head: head.rotation.y = sin(t * 0.8) * 0.12
+	var p = _anim_p()
+	if p >= 0.0:
+		_humanoid_attack(p, armR, armL, torso, head)
+
+func _humanoid_attack(p: float, armR: Node3D, armL: Node3D, torso: Node3D, head: Node3D) -> void:
+	var w = anim_wind
+	match anim_kind:
+		"swing":
+			if p < w:
+				var k = p / w
+				armR.rotation = Vector3(lerpf(-0.3, -2.5, k), 0, lerpf(-0.1, -0.6, k))
+				torso.rotation.y = lerpf(0.0, 0.7, k)
+			else:
+				var k2 = (p - w) / (1.0 - w)
+				armR.rotation = Vector3(lerpf(-2.5, 0.4, k2), 0, lerpf(-0.6, 0.4, k2))
+				torso.rotation.y = lerpf(0.7, -0.8, k2)
+		"slam":
+			if p < w:
+				var k3 = p / w
+				armR.rotation = Vector3(lerpf(-0.3, -3.0, k3), 0, 0); armL.rotation = Vector3(lerpf(-0.3, -3.0, k3), 0, 0)
+				torso.rotation.x = lerpf(stoop, -0.3, k3)
+			else:
+				var k4 = (p - w) / (1.0 - w)
+				armR.rotation = Vector3(lerpf(-3.0, 0.2, k4), 0, 0); armL.rotation = Vector3(lerpf(-3.0, 0.2, k4), 0, 0)
+				torso.rotation.x = lerpf(-0.3, 0.6, k4)
+		"shoot", "stab":
+			var k5 = sin(p * PI)
+			armR.rotation = Vector3(-1.5 - 0.1 * k5, 0, 0)
+			armL.rotation = Vector3(-1.4, 0, 0.3)
+			torso.rotation.y = -0.2 * k5
+			if anim_kind == "stab":
+				armR.position.z = -0.25 * k5 if false else armR.position.z
+		"cast":
+			var k6 = sin(minf(p * 1.4, 1.0) * PI * 0.5)
+			armR.rotation = Vector3(-1.2 - k6 * 0.6, 0, -0.5 * k6)
+			armL.rotation = Vector3(-1.2 - k6 * 0.6, 0, 0.5 * k6)
+			head.rotation.x = -0.25 * k6
+		"bite", "leap":
+			var k7 = sin(p * PI)
+			torso.rotation.x = stoop + 0.6 * k7
+			armR.rotation = Vector3(-1.6, 0, -0.4)
+			armL.rotation = Vector3(-1.6, 0, 0.4)
+			head.rotation.x = 0.4 * k7
+		"hurt":
+			torso.rotation.x = stoop - 0.35 * sin(p * PI)
+			head.rotation.x = -0.3 * sin(p * PI)
+
+func _tick_quad(dt: float, mv: float) -> void:
+	var sw = sin(phase * 1.3) * 0.8 * clampf(mv, 0, 1)
+	if parts.has("legFL"):
+		parts.legFL.rotation.x = sw; parts.legBR.rotation.x = sw
+		parts.legFR.rotation.x = -sw; parts.legBL.rotation.x = -sw
+	var body: Node3D = parts.get("body")
+	if body:
+		body.position.y = parts.get("body_y", 0.55) + abs(sin(phase * 1.3)) * 0.06 * clampf(mv, 0, 1) + sin(t * 2.0) * 0.01
+	if parts.has("tail"): parts.tail.rotation.y = sin(t * 3.0 + phase) * 0.4
+	if parts.has("head"): parts.head.rotation.x = sin(t * 1.3) * 0.05
+	var p = _anim_p()
+	if p >= 0.0 and body:
+		var k = sin(p * PI)
+		body.rotation.x = -0.4 * k if anim_kind != "hurt" else 0.2 * k
+		if parts.has("head"): parts.head.rotation.x = 0.5 * k
+		if anim_kind == "bite" or anim_kind == "leap" or anim_kind == "swing" or anim_kind == "slam":
+			body.position.z = -0.3 * k
+	elif body:
+		body.rotation.x = 0.0; body.position.z = 0.0
+
+func _tick_floater(dt: float, mv: float) -> void:
+	var b: Node3D = parts.get("body")
+	if b:
+		b.position.y = parts.get("body_y", 1.2) + sin(t * 2.0) * 0.12
+		b.rotation.x = clampf(mv, 0, 1) * 0.3
+	if parts.has("armL"):
+		parts.armL.rotation.z = 0.5 + sin(t * 2.5) * 0.2; parts.armR.rotation.z = -0.5 - sin(t * 2.5) * 0.2
+	if parts.has("wingL"):
+		var f = sin(t * 14.0) * 0.6
+		parts.wingL.rotation.z = 0.4 + f; parts.wingR.rotation.z = -0.4 - f
+	var p = _anim_p()
+	if p >= 0.0 and b:
+		b.rotation.x = 0.6 * sin(p * PI)
+		if parts.has("armL"):
+			parts.armL.rotation.x = -1.4 * sin(p * PI); parts.armR.rotation.x = -1.4 * sin(p * PI)
+
+func _tick_blob(dt: float, mv: float) -> void:
+	var b: Node3D = parts.get("body")
+	if b:
+		var s = 1.0 + sin(t * 1.5) * 0.04
+		b.scale = Vector3(s, 1.0 / s, s)
+	if parts.has("maw"):
+		var open: float = parts.get("maw_open", 0.0)
+		parts.maw.scale = Vector3(1, lerpf(0.15, 1.0, open), 1)
+	for i in range(8):
+		var n = "tent%d" % i
+		if parts.has(n):
+			parts[n].rotation.x = sin(t * 2.0 + i) * 0.25
+			parts[n].rotation.z = cos(t * 1.7 + i * 1.3) * 0.25
+	var p = _anim_p()
+	if p >= 0.0 and b:
+		b.scale *= 1.0 + 0.2 * sin(p * PI)
+
+func _tick_swarm(dt: float) -> void:
+	for i in swarm.size():
+		var bat: Node3D = swarm[i]
+		var a = t * (2.0 + i * 0.3) + i * 1.7
+		bat.position = Vector3(cos(a) * 0.5, 0.7 + sin(a * 1.3 + i) * 0.35, sin(a) * 0.5)
+		bat.rotation.y = -a
+		var f = sin(t * 20.0 + i) * 0.8
+		bat.get_child(0).rotation.z = f; bat.get_child(1).rotation.z = -f
+
+func _tick_mimic(dt: float, mv: float) -> void:
+	var lid: Node3D = parts.get("lid")
+	if lid:
+		var open: float = parts.get("open", 0.0)
+		lid.rotation.x = -open * 1.0 + sin(t * 8.0) * 0.05 * open
+	var b: Node3D = parts.get("body")
+	if b:
+		b.position.y = abs(sin(phase * 0.8)) * 0.15 * clampf(mv, 0, 1)
+	var p = _anim_p()
+	if p >= 0.0 and lid:
+		lid.rotation.x = -1.1 * sin(p * PI)

@@ -1,0 +1,130 @@
+class_name Loot
+extends Node3D
+## Ground loot: items, silver, materials, healing orbs. Auto-collected when the player walks over it.
+
+var kind := "silver"          # item | silver | mat | orb
+var item: Dictionary = {}
+var amount := 0
+var mat_id := ""
+var color := Color.WHITE
+var _t := 0.0
+var _label: Label3D
+var _mesh: MeshInstance3D
+var delay := 0.5
+var vel_y := 4.0
+var landed := false
+var fail_msg_t := 0.0
+
+static func drop(pos: Vector3, k: String, data) -> Loot:
+	var l := Loot.new()
+	l.kind = k
+	match k:
+		"item": l.item = data
+		"silver": l.amount = int(data)
+		"mat": l.mat_id = data[0]; l.amount = int(data[1])
+		"orb": l.amount = int(data)
+	Game.world.add_child(l)
+	l.global_position = pos + Vector3(randf_range(-0.6, 0.6), 0.8, randf_range(-0.6, 0.6))
+	l._build()
+	return l
+
+func _build() -> void:
+	_mesh = MeshInstance3D.new()
+	var rare := false
+	match kind:
+		"item":
+			color = Items.rarity_color(item.rarity) if item.get("kind", "gear") == "gear" else Color(0.5, 0.7, 1.0) if item.kind == "verse" else Color(1.0, 0.85, 0.3)
+			var b := BoxMesh.new(); b.size = Vector3(0.32, 0.32, 0.32)
+			_mesh.mesh = b
+			rare = item.rarity in ["rare", "unique", "set"]
+		"silver":
+			color = Color(0.85, 0.85, 0.9)
+			var s := CylinderMesh.new(); s.top_radius = 0.14; s.bottom_radius = 0.14; s.height = 0.04
+			_mesh.mesh = s
+		"mat":
+			color = Color.html(Data.items.materials[mat_id].color)
+			var m := PrismMesh.new(); m.size = Vector3(0.25, 0.3, 0.2)
+			_mesh.mesh = m
+		"orb":
+			color = Color(0.9, 0.2, 0.3)
+			var o := SphereMesh.new(); o.radius = 0.16; o.height = 0.32
+			_mesh.mesh = o
+	_mesh.material_override = Models.mat(color, 0.3, 2.0)
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mesh)
+	if kind == "item" and item.rarity != "normal":
+		var beam := MeshInstance3D.new()
+		var c := CylinderMesh.new(); c.top_radius = 0.04; c.bottom_radius = 0.07; c.height = 9.0 if rare else 4.0
+		beam.mesh = c
+		beam.position.y = (9.0 if rare else 4.0) * 0.5
+		beam.material_override = Models.mat(Color(color, 0.5), 0.5, 2.5, 0.5)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(beam)
+		if rare:
+			var l := OmniLight3D.new()
+			l.light_color = color; l.light_energy = 1.2; l.omni_range = 5.0
+			l.position.y = 0.6
+			add_child(l)
+		_label = Label3D.new()
+		_label.text = item.name
+		_label.font_size = 40
+		_label.pixel_size = 0.008
+		_label.modulate = color
+		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_label.no_depth_test = true
+		_label.outline_size = 12
+		_label.position.y = 1.0
+		add_child(_label)
+		if item.rarity == "unique" or item.rarity == "set":
+			Sfx.play("loot_rare")
+	elif kind == "orb" or kind == "silver" or kind == "mat":
+		var l2 := OmniLight3D.new()
+		l2.light_color = color; l2.light_energy = 0.5; l2.omni_range = 2.5
+		add_child(l2)
+
+func _physics_process(dt: float) -> void:
+	_t += dt
+	if not landed:
+		vel_y -= 14.0 * dt
+		global_position.y += vel_y * dt
+		if global_position.y <= 0.45:
+			global_position.y = 0.45
+			landed = true
+		return
+	if _mesh:
+		_mesh.position.y = sin(_t * 3.0) * 0.08
+		_mesh.rotation.y = _t * 1.5
+	delay -= dt
+	fail_msg_t = maxf(0.0, fail_msg_t - dt)
+	var p: Player = Game.player
+	if p == null or not p.alive or delay > 0.0: return
+	var d: float = Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
+	var pick_r := 2.2 if kind != "item" else 1.9
+	if d < 6.0 and kind in ["silver", "mat", "orb"]:
+		global_position = global_position.move_toward(p.global_position + Vector3(0, 0.8, 0), 9.0 * dt) if d < 3.5 else global_position
+	if d < pick_r:
+		_collect(p)
+
+func _collect(p: Player) -> void:
+	match kind:
+		"silver":
+			Game.run.silver += amount
+			Fx.number(global_position + Vector3(0, 0.8, 0), "+%d silver" % amount, Color(0.9, 0.9, 1.0), 0.008)
+			Sfx.play("pickup", -8)
+		"mat":
+			Game.run.mats[mat_id] = Game.run.mats.get(mat_id, 0) + amount
+			Fx.number(global_position + Vector3(0, 0.8, 0), "+%d %s" % [amount, Data.items.materials[mat_id].name], color, 0.008)
+			Sfx.play("pickup", -6, 0.8)
+		"orb":
+			p.heal(p.max_hp * 0.1)
+			Sfx.play("pickup", -6, 1.4)
+		"item":
+			if not Game.add_item(item):
+				if fail_msg_t <= 0.0:
+					Game.msg("Bag full — free a slot to pick up " + item.name, Color.ORANGE)
+					fail_msg_t = 2.0
+				return
+			Game.run.items += 1
+			Sfx.play("pickup" if item.rarity == "normal" else "loot_rare", -4)
+			Game.msg("Picked up: " + item.name, Items.rarity_color(item.rarity) if item.get("kind", "gear") == "gear" else Color(0.6, 0.8, 1))
+	queue_free()

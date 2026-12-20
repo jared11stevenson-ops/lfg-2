@@ -1,0 +1,22 @@
+{
+"v_multiply":{"name":"Verse of Multiplication","desc":"+2 projectiles. 25% less damage.","req":["projectile"],"proj":2,"more":-25,"cost_inc":20,"color":"#a8c890"},
+"v_pierce":{"name":"Verse of the Needle","desc":"Projectiles pierce 2 foes. 10% more damage.","req":["projectile"],"pierce":2,"more":10,"color":"#a8c890"},
+"v_fork":{"name":"Verse of Scattering","desc":"Projectiles split in two on first hit.","req":["projectile"],"flag":"fork","more":-15,"color":"#a8c890"},
+"v_chain":{"name":"Verse of the Many Roads","desc":"+2 chains / bounces.","req":["chain","projectile"],"chain":2,"more":-10,"color":"#9ac8ff"},
+"v_burn":{"name":"Verse of Kindling","desc":"Hits ignite: 40% chance to burn.","req":["attack","spell"],"status":{"burn":[0.4,4.0]},"color":"#e87a30"},
+"v_bleed":{"name":"Verse of the Open Vein","desc":"Hits cause bleeding (50% chance).","req":["attack"],"status":{"bleed":[0.5,5.0]},"color":"#c04030"},
+"v_lifesteal":{"name":"Verse of the Cup","desc":"Leech 5% of damage as life.","req":["attack","spell"],"leech":5,"color":"#d04050"},
+"v_echo":{"name":"Verse of Echoes","desc":"Skill repeats once after 0.4s for 60% damage.","req":["attack","spell"],"flag":"echo","more":-20,"color":"#b0b0e0"},
+"v_heavy":{"name":"Verse of the Weighted Hand","desc":"40% more damage, 25% slower.","req":["attack","melee"],"more":40,"cast_inc":25,"color":"#c8903a"},
+"v_swift":{"name":"Verse of the Swift","desc":"30% faster, 15% less damage.","req":["attack","spell"],"more":-15,"cast_inc":-30,"color":"#e0e0a0"},
+"v_area":{"name":"Verse of the Wide Field","desc":"+35% area. 10% less damage.","req":["aoe","cone","nova","melee","chain"],"area":35,"more":-10,"color":"#80c0a0"},
+"v_hallow":{"name":"Verse of Hallowing","desc":"Convert 50% of physical and fire damage to holy.","req":["attack","spell"],"convert":{"phys":"holy","fire":"holy"},"color":"#f0e8b0"},
+"v_ash":{"name":"Verse of Ash","desc":"Convert 50% of physical and holy damage to fire.","req":["attack","spell"],"convert":{"phys":"fire","holy":"fire"},"color":"#e87a30"},
+"v_blight":{"name":"Verse of Blight","desc":"Convert 50% of physical damage to void. Hits wither.","req":["attack","spell"],"convert":{"phys":"void"},"status":{"wither":[0.4,4.0]},"color":"#9a70c0"},
+"v_storm":{"name":"Verse of the Storm","desc":"Convert 50% of physical damage to lightning. 30% shock chance.","req":["attack","spell"],"convert":{"phys":"light"},"status":{"shock":[0.3,4.0]},"color":"#9ac8ff"},
+"v_cull":{"name":"Verse of the Reaper","desc":"Hits slay enemies below 15% life.","req":["attack","spell"],"cull":0.15,"color":"#8a9a7a"},
+"v_ruthless":{"name":"Verse of the Ruthless","desc":"+25% crit chance multiplier, 15% less area.","req":["attack","spell"],"crit":25,"area":-15,"color":"#e0b040"},
+"v_thrift":{"name":"Verse of Thrift","desc":"30% lower cost. 10% less damage.","req":["attack","spell"],"cost_inc":-30,"more":-10,"color":"#a0a0a0"},
+"v_blood":{"name":"Verse of Sacrifice","desc":"Skill costs life instead of spirit. 30% more damage.","req":["spell","attack"],"flag":"blood","more":30,"color":"#c03040"},
+"v_trauma":{"name":"Verse of Trauma","desc":"Hits stun for longer; stunned enemies take 20% more damage.","req":["attack","melee"],"stun_more":0.6,"more":10,"color":"#b0a090"}
+}

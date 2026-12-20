@@ -1,0 +1,955 @@
+class_name Enemy
+extends Actor
+## Data-driven creature. Behaviour = movement style (`move`) + a list of abilities (`abilities`). Bosses extend this.
+
+var cid = ""
+var def: Dictionary = {}
+var target: Actor = null
+var aware := false
+var state := "idle"
+var abilities: Array = []
+var ab_cd: Array = []
+var cur_ab: Dictionary = {}
+var ab_t := 0.0
+var ab_total := 0.0
+var recover_t := 0.0
+var atk_gate := 0.0
+var speed_base := 3.0
+var speed_mult := 1.0
+var home := Vector3.ZERO
+var elite_mods: Array = []
+var life_time := -1.0
+var dmg_override := -1.0
+var base_dmg := 10.0
+var dmg_mult := 1.0
+var owner_actor: Actor = null
+var last_dmg_type := "phys"
+var tele: Node3D = null
+var tele_pos := Vector3.ZERO
+var lock_dir := Vector3.FORWARD
+var charge_vel := Vector3.ZERO
+var charge_t := 0.0
+var path: Array = []
+var path_t := 0.0
+var think_t := 0.0
+var wander_t := 0.0
+var wander_dir := Vector3.ZERO
+var strafe_dir := 1.0
+var pack_t := 0.0
+var enraged_t := 0.0
+var observed := false
+var taunt_src: Actor = null
+var taunt_t := 0.0
+var hp_bar: Node3D
+var hp_fill: MeshInstance3D
+var revive_chance := 0.0
+var reviving := false
+var revive_t := 0.0
+var revived := false
+var regen_pct := 0.0
+var leech_pct := 0.0
+var xp_value := 5.0
+var death_burst := {}
+var summons: Array = []
+var gaze_t := 0.0
+var disguised := false
+var laser_t := 0.0
+var laser_ang := 0.0
+var laser_ab: Dictionary = {}
+var drain_target: Actor = null
+var drain_t := 0.0
+var stun_res := 0.0
+var shield_max := 0.0
+var shield_regen_t := 0.0
+var elite_light: OmniLight3D
+var asleep := false
+var flit_phase := 0.0
+var stuck_t := 0.0
+var last_pos := Vector3.ZERO
+var name_str := ""
+var aura_dmg := 0.0
+
+func setup(c: String, lvl: int, team_: String, pos: Vector3, opts: Dictionary = {}) -> void:
+	cid = c
+	def = opts.get("def", Data.creatures.get(c, {})).duplicate(true) if opts.has("def") else Data.creatures[c].duplicate(true)
+	team = team_
+	level = lvl
+	tags = def.get("tags", []).duplicate()
+	if team == "player": tags.append("ally")
+	name_str = def.get("name", c)
+	radius = def.get("radius", 0.5) * 0.8
+	var hp_s = Data.hp_scale(lvl)
+	max_hp = def.hp * hp_s * opts.get("hp_mult", 1.0)
+	hp = max_hp
+	base_dmg = def.dmg
+	speed_base = def.speed
+	for k in res.keys():
+		res[k] = float(def.get("res", {}).get(k, 0.0))
+	armor = 0.0
+	home = pos
+	regen_pct = def.get("regen", 0.0)
+	revive_chance = def.get("revive", 0.0)
+	death_burst = def.get("death_burst", {})
+	xp_value = def.get("xp", 5.0)
+	abilities = (def.get("abilities", []) as Array).duplicate(true)
+	for a in abilities: ab_cd.append(randf() * 1.5)
+	_ready_actor()
+	add_to_group("enemies" if team == "enemy" else "allies")
+	rig = Models.build(def.get("model", {}))
+	add_child(rig)
+	var cs = CollisionShape3D.new()
+	var cap = CapsuleShape3D.new()
+	cap.radius = radius
+	cap.height = clampf(1.8 * def.get("model", {}).get("scale", 1.0), 0.8, 5.0)
+	cs.shape = cap
+	cs.position.y = cap.height * 0.5
+	add_child(cs)
+	global_position = pos
+	last_pos = pos
+	if def.get("model", {}).get("rig", "") == "floater" or "flying" in tags:
+		pass
+	if def.get("model", {}).get("ghost", false):
+		tags.append("ghost")
+	if res.fire >= 100: tags.append("fire_immune")
+	_build_hp_bar()
+	if def.get("move", "") == "mimic":
+		disguised = true
+	if def.get("move", "") == "averted":
+		pass
+
+func _build_hp_bar() -> void:
+	if is_boss or team == "player": return
+	hp_bar = Node3D.new()
+	hp_bar.position.y = 2.1 * def.get("model", {}).get("scale", 1.0) + 0.3
+	add_child(hp_bar)
+	var back = MeshInstance3D.new()
+	var q = QuadMesh.new(); q.size = Vector2(1.0, 0.1)
+	back.mesh = q
+	var bm = StandardMaterial3D.new()
+	bm.albedo_color = Color(0, 0, 0, 0.7); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.no_depth_test = true
+	back.material_override = bm
+	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hp_bar.add_child(back)
+	hp_fill = MeshInstance3D.new()
+	var q2 = QuadMesh.new(); q2.size = Vector2(0.96, 0.07)
+	hp_fill.mesh = q2
+	var fm = StandardMaterial3D.new()
+	fm.albedo_color = Color(0.8, 0.12, 0.1); fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; fm.no_depth_test = true
+	hp_fill.material_override = fm
+	hp_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hp_fill.position.z = 0.01
+	hp_bar.add_child(hp_fill)
+	hp_bar.visible = false
+
+func _update_hp_bar() -> void:
+	if hp_bar == null: return
+	hp_bar.visible = alive and hp < max_hp and not disguised
+	if hp_bar.visible:
+		var f = clampf(hp / max_hp, 0.0, 1.0)
+		hp_fill.scale.x = maxf(f, 0.001)
+		hp_fill.position.x = -0.48 * (1.0 - f)
+
+func make_elite(mod_ids: Array) -> void:
+	elite_mods = mod_ids
+	tags.append("elite")
+	var nm = []
+	for m in mod_ids:
+		var md: Dictionary = Data.mods.elite[m]
+		nm.append(md.name)
+		if md.has("speed"): speed_mult *= md.speed
+		if md.has("hp"): max_hp *= md.hp; hp = max_hp
+		if md.has("leech"): leech_pct = md.leech
+		if md.get("shield", false): shield_max = max_hp * 0.35; shield = shield_max
+		if md.get("summon", false) and not def.get("abilities", []).any(func(a): return a.kind == "summon"):
+			abilities.append({"kind": "summon", "creature": "carrion_rat", "count": 2, "cd": 12, "windup": 0.8}); ab_cd.append(4.0)
+		if md.get("wither", false):
+			abilities.append({"kind": "projectile", "speed": 11, "windup": 0.6, "dmg": 0.6, "cd": 4, "type": "void", "range": 20, "status": {"wither": [1.0, 4]}}); ab_cd.append(2.0)
+		if md.get("burst", false):
+			death_burst = {"radius": 4.0, "dmg": 1.4, "type": "fire", "status": {"burn": [1, 4]}}
+	max_hp *= 1.5; hp = max_hp
+	name_str = " ".join(nm) + " " + name_str
+	rig.scale *= 1.18
+	xp_value *= 3.0
+	elite_light = OmniLight3D.new()
+	elite_light.light_color = Color(1.0, 0.75, 0.2)
+	elite_light.light_energy = 1.2
+	elite_light.omni_range = 5.0
+	elite_light.position.y = 1.5
+	add_child(elite_light)
+	Models.part(rig, "sphere", Vector3(0.14, 0.14, 0.14), Vector3(0, 2.3 * def.get("model", {}).get("scale", 1.0), 0), Color(1, 0.8, 0.2), {"emit": 4.0, "noshadow": true})
+	if hp_bar: hp_bar.position.y += 0.4
+
+# ------------------------------------------------------------------ helpers
+func foes() -> Array:
+	return get_tree().get_nodes_in_group("team_" + ("player" if team == "enemy" else "enemy"))
+
+func eff_speed() -> float:
+	var s = speed_base * speed_mult * slow_mult() * (1.4 if enraged_t > 0.0 else 1.0)
+	if Game.run.get("espeed", 0.0) > 0.0 and team == "enemy": s *= 1.0 + Game.run.espeed
+	return s
+
+func dist_to(a: Actor) -> float:
+	return flat_dist(global_position, a.global_position)
+
+func make_hit(mult: float, type: String = "phys", status: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
+	var d: float = (dmg_override if dmg_override > 0.0 else base_dmg * Data.dmg_scale(level)) * mult * dmg_mult
+	if team == "enemy":
+		d *= Game.run.get("edmg", 1.0)
+	var hit = {"dmg": {type: d}, "src": self, "status": status.duplicate(true), "tags": ["enemy"]}
+	hit.merge(extra)
+	return hit
+
+func taunt(src: Actor, dur: float) -> void:
+	taunt_src = src; taunt_t = dur
+
+func wake(by: Actor = null) -> void:
+	if aware: return
+	aware = true
+	if by: target = by
+	# alert neighbours
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and e != self and not e.aware and e.alive and e.global_position.distance_to(global_position) < 9.0:
+			e.aware = true
+
+func _modify_incoming(total: float, hit: Dictionary) -> float:
+	if hit.get("src") is Player or (hit.get("src") is Enemy and hit.src.team == "player"):
+		if not aware: wake(hit.src)
+	var ty = "phys"
+	var best = 0.0
+	for t in hit.dmg:
+		if hit.dmg[t] > best: best = hit.dmg[t]; ty = t
+	last_dmg_type = ty
+	if "incorporeal" in tags and enraged_t <= 0.0 and false: pass
+	return total
+
+func _on_hit_taken(total: float, hit: Dictionary) -> void:
+	var src = hit.get("src")
+	if src is Actor and src.team != team and (target == null or randf() < 0.3):
+		target = src
+	if leech_pct > 0.0: pass
+	if state == "idle": state = "chase"
+	if is_instance_valid(hp_bar): _update_hp_bar()
+	# interrupt windups on heavy stun handled via statuses
+
+func _on_status_added(id: String) -> void:
+	if id == "stun" or id == "petrify":
+		_cancel_ability()
+
+func _cancel_ability() -> void:
+	if state == "windup":
+		state = "recover"
+		recover_t = 0.3
+		if tele and is_instance_valid(tele): tele.queue_free()
+		tele = null
+		laser_t = 0.0
+
+# ------------------------------------------------------------------ main loop
+func _physics_process(dt: float) -> void:
+	if not alive:
+		_dead_tick(dt)
+		return
+	if asleep: return
+	if life_time > 0.0:
+		life_time -= dt
+		if life_time <= 0.0:
+			_die(null); return
+	tick_status(dt)
+	invuln = maxf(0.0, invuln - dt)
+	taunt_t = maxf(0.0, taunt_t - dt)
+	enraged_t = maxf(0.0, enraged_t - dt)
+	atk_gate = maxf(0.0, atk_gate - dt)
+	for i in ab_cd.size(): ab_cd[i] = maxf(0.0, ab_cd[i] - dt)
+	if regen_pct > 0.0 and hp < max_hp and not statuses.has("burn"):
+		hp = minf(max_hp, hp + max_hp * regen_pct * dt)
+	if shield_max > 0.0:
+		shield_regen_t -= dt
+		if shield < shield_max and shield_regen_t <= 0.0 and (not statuses.has("stun")):
+			shield = minf(shield_max, shield + shield_max * 0.1 * dt)
+	if not can_act():
+		rig.tick(dt, 0.0)
+		knock = knock.move_toward(Vector3.ZERO, 18.0 * dt)
+		move_with(Vector3.ZERO, 0.0, dt)
+		return
+	_think(dt)
+	_update_hp_bar()
+
+func _dead_tick(dt: float) -> void:
+	rig.tick(dt, 0.0)
+	if reviving:
+		revive_t -= dt
+		if revive_t <= 0.0:
+			_try_revive()
+		return
+	revive_t += dt
+	if revive_t > 6.0:
+		rig.position.y -= dt * 0.3
+		if revive_t > 9.0:
+			queue_free()
+
+func _try_revive() -> void:
+	reviving = false
+	if last_dmg_type in ["fire", "holy"] or statuses.has("burn"):
+		revive_t = 0.0
+		Game.world.on_enemy_killed(self)
+		return
+	alive = true
+	revived = true
+	revive_chance = 0.0
+	hp = max_hp * 0.5
+	add_to_group("team_" + team)
+	rig.dead = false
+	rig.rise_t = 0.0
+	state = "recover"; recover_t = 1.0
+	statuses.clear()
+
+func _find_target() -> void:
+	if taunt_t > 0.0 and taunt_src and is_instance_valid(taunt_src) and taunt_src.alive:
+		target = taunt_src; return
+	var best: Actor = null
+	var bd = 1e9
+	for f in foes():
+		if not (f is Actor) or not f.alive: continue
+		var d = dist_to(f)
+		if f is Enemy and f.disguised: continue
+		if d < bd: bd = d; best = f
+	if team == "enemy" and Game.player and Game.player.alive:
+		var p = Game.player
+		# prefer player if within sight
+		if dist_to(p) < def.get("sight", 20.0) * 1.2:
+			best = p; bd = dist_to(p)
+	target = best
+
+func _think(dt: float) -> void:
+	think_t -= dt
+	if think_t <= 0.0:
+		think_t = 0.15 + randf() * 0.1
+		if target == null or not is_instance_valid(target) or not target.alive:
+			_find_target()
+		if team == "enemy" and not aware and target:
+			var d = dist_to(target)
+			var sight: float = def.get("sight", 20.0)
+			if Game.run.get("dread", 0.0) > 50.0: sight *= 1.3
+			if d < sight and (d < 5.0 or _los(target)):
+				wake(target)
+		if team == "player" and target == null and owner_actor:
+			pass
+	var move = def.get("move", "chase")
+	# averted face / mimic dormancy
+	if move == "averted" and enraged_t <= 0.0:
+		_dormant_averted(dt); return
+	if move == "mimic" and disguised:
+		if target and dist_to(target) < 3.2:
+			disguised = false
+			rig.parts.open = 1.0
+			rig.play("bite", 0.4)
+			Sfx.play("roar", -6, 1.4)
+			wake(target)
+		rig.tick(dt, 0.0); return
+	if team == "enemy" and not aware:
+		_idle(dt); return
+	if target == null or not is_instance_valid(target):
+		if team == "player": _follow_owner(dt)
+		else: _idle(dt)
+		return
+	match state:
+		"windup": _windup_tick(dt)
+		"drain": _drain_tick(dt)
+		"laser": _laser_tick(dt)
+		"recover":
+			recover_t -= dt
+			_move_logic(dt, true)
+			if recover_t <= 0.0: state = "chase"
+		_:
+			_move_logic(dt, false)
+			_choose_ability()
+	_post_move(dt)
+
+func _post_move(dt: float) -> void:
+	# aura of light eating
+	for a in abilities:
+		if a.kind == "snuff" and team == "enemy" and Game.player and dist_to(Game.player) < a.radius:
+			Game.player._unlit = 0.25
+	if def.get("move", "") == "static" and false: pass
+	# anti-stuck jiggle
+	stuck_t += dt
+	if stuck_t > 1.0:
+		stuck_t = 0.0
+		if global_position.distance_to(last_pos) < 0.2 and state == "chase" and target and dist_to(target) > 3.0:
+			path_t = 0.0
+		last_pos = global_position
+
+func _idle(dt: float) -> void:
+	wander_t -= dt
+	if wander_t <= 0.0:
+		wander_t = randf_range(1.5, 4.0)
+		if randf() < 0.5 and def.get("move", "") != "static":
+			wander_dir = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+		else:
+			wander_dir = Vector3.ZERO
+	var d = wander_dir
+	if global_position.distance_to(home) > 6.0:
+		d = flat_dir(global_position, home)
+	move_with(d, speed_base * 0.35 * slow_mult(), dt)
+	rig.tick(dt, Vector2(velocity.x, velocity.z).length(), speed_base)
+	if d.length() > 0.1: _face(d, dt, 4.0)
+
+func _follow_owner(dt: float) -> void:
+	if owner_actor and is_instance_valid(owner_actor) and dist_to(owner_actor) > 4.0:
+		var d = _steer_to(owner_actor.global_position, dt)
+		move_with(d, eff_speed(), dt)
+		_face(d, dt, 8.0)
+	else:
+		move_with(Vector3.ZERO, 0, dt)
+	rig.tick(dt, Vector2(velocity.x, velocity.z).length(), speed_base)
+
+func _dormant_averted(dt: float) -> void:
+	var p = Game.player
+	if p and p.alive:
+		var d = dist_to(p)
+		observed = _player_sees_me(40.0) and d < 26.0
+		if observed and _los(p):
+			enraged_t = 14.0
+			wake(p)
+			Sfx.play("scream", -2, 0.6)
+			Game.msg("You saw its face.", Color(1, 0.4, 0.4))
+			state = "chase"
+	rig.tick(dt, 0.0)
+	# faces away from player while dormant
+	if p:
+		var away = flat_dir(p.global_position, global_position)
+		_face(away, dt, 3.0)
+
+func _player_sees_me(max_ang: float) -> bool:
+	var p = Game.player
+	if p == null: return false
+	var to = global_position - p.global_position
+	to.y = 0
+	if to.length() < 0.1: return true
+	var view = Vector3(-sin(p.yaw), 0, -cos(p.yaw))
+	return rad_to_deg(view.angle_to(to.normalized())) < max_ang
+
+func _los(t: Actor) -> bool:
+	var space = get_world_3d().direct_space_state
+	var q = PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.2, 0), t.global_position + Vector3(0, 1.2, 0), 1)
+	return space.intersect_ray(q).is_empty()
+
+func _face(d: Vector3, dt: float, rate: float) -> void:
+	if d.length() < 0.01: return
+	var tgt = atan2(-d.x, -d.z)
+	rig.rotation.y = lerp_angle(rig.rotation.y, tgt, clampf(rate * dt, 0, 1))
+
+func _steer_to(pos: Vector3, dt: float) -> Vector3:
+	# straight line if clear, else A* waypoints from dungeon
+	path_t -= dt
+	var direct = true
+	if Game.world and Game.world.has_method("path_dir"):
+		if path_t <= 0.0:
+			path_t = 0.35 + randf() * 0.2
+			var space = get_world_3d().direct_space_state
+			var q = PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.6, 0), pos + Vector3(0, 0.6, 0), 1)
+			var clear = space.intersect_ray(q).is_empty()
+			if clear:
+				path = []
+			else:
+				path = Game.world.find_path(global_position, pos)
+		if not path.is_empty():
+			direct = false
+			var wp: Vector3 = path[0]
+			if flat_dist(global_position, wp) < 1.0:
+				path.pop_front()
+				if path.is_empty(): direct = true
+				else: wp = path[0]
+			if not direct:
+				return flat_dir(global_position, wp)
+	return flat_dir(global_position, pos)
+
+func _move_logic(dt: float, recovering: bool) -> void:
+	var t = target
+	var d = dist_to(t)
+	var move: String = def.get("move", "chase")
+	var dir = Vector3.ZERO
+	var spd = eff_speed()
+	if is_rooted() or move == "static" or recovering and false:
+		rig.tick(dt, 0.0)
+		if d > 0.1: _face(flat_dir(global_position, t.global_position), dt, 6.0)
+		move_with(Vector3.ZERO, 0.0, dt)
+		return
+	if statuses.has("fear"):
+		dir = flat_dir(t.global_position, global_position)
+		move_with(dir, spd * 1.1, dt)
+		rig.tick(dt, spd, speed_base)
+		_face(dir, dt, 8.0)
+		return
+	var want_range = _attack_range()
+	match move:
+		"keep_distance":
+			var keep: float = def.get("keep", 8.0)
+			if d > keep + 2.0: dir = _steer_to(t.global_position, dt)
+			elif d < keep - 2.0: dir = flat_dir(t.global_position, global_position)
+			else:
+				var side = flat_dir(global_position, t.global_position).cross(Vector3.UP) * strafe_dir
+				dir = side * 0.6
+				if randf() < 0.01: strafe_dir *= -1.0
+		"flit":
+			flit_phase += dt * 3.0
+			if d > want_range:
+				dir = _steer_to(t.global_position, dt)
+				dir += flat_dir(global_position, t.global_position).cross(Vector3.UP) * sin(flit_phase) * 0.8
+			elif d < 2.0:
+				dir = flat_dir(t.global_position, global_position)
+		"pack":
+			pack_t -= dt
+			if d > 7.0 or pack_t <= 0.0:
+				dir = _steer_to(t.global_position, dt)
+				if pack_t <= -2.0: pack_t = randf_range(1.0, 2.5)
+			else:
+				var side2 = flat_dir(global_position, t.global_position).cross(Vector3.UP) * strafe_dir
+				dir = side2 * 0.9 + flat_dir(global_position, t.global_position) * 0.2
+		"stalk":
+			var seen = _player_sees_me(55.0) and d < 22.0 and team == "enemy"
+			if seen and d > 5.0:
+				var side3 = flat_dir(global_position, t.global_position).cross(Vector3.UP) * strafe_dir
+				dir = side3 * 0.7
+				spd *= 0.8
+				if randf() < 0.01: strafe_dir *= -1.0
+			else:
+				dir = _steer_to(t.global_position, dt)
+				if not seen: spd *= 1.25
+		"statue":
+			observed = _player_sees_me(48.0) and _los(Game.player) and d < 60.0
+			if observed:
+				dmg_taken_mult = 2.0
+				rig.tick(0.0, 0.0)
+				move_with(Vector3.ZERO, 0.0, dt)
+				_face(flat_dir(global_position, t.global_position), dt, 0.0)
+				return
+			else:
+				dmg_taken_mult = 1.0
+				dir = _steer_to(t.global_position, dt)
+		"swarm":
+			dir = _steer_to(t.global_position, dt)
+			dir += Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))
+		_:
+			if d > want_range * 0.85: dir = _steer_to(t.global_position, dt)
+	# separation from other enemies
+	var sep = Vector3.ZERO
+	if Engine.get_physics_frames() % 3 == 0:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != self and e is Enemy and e.alive:
+				var dd = global_position - e.global_position
+				dd.y = 0
+				var l = dd.length()
+				if l < (radius + e.radius) * 1.3 and l > 0.01: sep += dd / l * (1.0 - l / ((radius + e.radius) * 1.3))
+		_sep_cache = sep
+	else:
+		sep = _sep_cache
+	dir += sep * 0.8
+	if recovering: spd *= 0.4
+	if dir.length() > 1.0: dir = dir.normalized()
+	if charge_t > 0.0:
+		charge_t -= dt
+		move_with(charge_vel.normalized(), charge_vel.length(), dt)
+		rig.tick(dt, charge_vel.length(), speed_base)
+		_charge_hit()
+		return
+	move_with(dir, spd, dt)
+	rig.tick(dt, Vector2(velocity.x, velocity.z).length(), maxf(speed_base, 0.5))
+	var fd = flat_dir(global_position, t.global_position) if d < 12.0 or dir.length() < 0.05 else dir
+	_face(fd, dt, 8.0)
+
+var _sep_cache = Vector3.ZERO
+
+func _attack_range() -> float:
+	var r = 1.5
+	for a in abilities:
+		if a.kind == "melee": r = maxf(r, a.range)
+	if def.get("move", "") in ["keep_distance", "flit"]:
+		r = def.get("keep", 8.0)
+	return r
+
+# ------------------------------------------------------------------ abilities
+func _choose_ability() -> void:
+	if atk_gate > 0.0 or target == null: return
+	var d = dist_to(target)
+	var opts: Array = []
+	for i in abilities.size():
+		if ab_cd[i] > 0.0: continue
+		var a: Dictionary = abilities[i]
+		if _ab_valid(a, d): opts.append(i)
+	if opts.is_empty(): return
+	var pick: int = opts[randi() % opts.size()]
+	# prefer melee when in range
+	for i in opts:
+		if abilities[i].kind == "melee" and d <= abilities[i].range + target.radius: pick = i
+	_start_ability(pick)
+
+func _ab_valid(a: Dictionary, d: float) -> bool:
+	var tr: float = target.radius
+	match a.kind:
+		"melee": return d <= a.range + tr
+		"slam": return d <= a.radius * 0.9 + 1.0
+		"leap": return d >= 2.5 and d <= a.dist and _los(target)
+		"charge": return d >= 4.0 and d <= a.dist + 4.0 and _los(target)
+		"projectile", "spit", "drain", "copy", "gaze", "ring", "scream", "aoe_target", "pools", "line", "laser":
+			if a.kind == "gaze" and a.get("cd", 0) == 0: return false
+			var rg: float = a.get("range", 24.0)
+			if a.kind == "ring": rg = 18.0
+			if a.kind == "scream": rg = a.radius
+			if a.kind == "laser": rg = a.len
+			if a.kind == "line": rg = a.len
+			return d <= rg and (d < 6.0 or _los(target))
+		"summon", "howl":
+			if a.has("hp_below") and hp > max_hp * a.hp_below: return false
+			summons = summons.filter(func(s): return is_instance_valid(s) and s.alive)
+			return summons.size() < 5 and d < 24.0
+		"blink": return d > 7.0 or (d < 2.5 and randf() < 0.3)
+		"snuff": return false
+	return false
+
+func _start_ability(i: int) -> void:
+	var a: Dictionary = abilities[i]
+	cur_ab = a
+	ab_cd[i] = a.get("cd", 3.0) * (0.85 + randf() * 0.3)
+	ab_t = a.get("windup", 0.5)
+	ab_total = ab_t
+	state = "windup"
+	lock_dir = flat_dir(global_position, target.global_position)
+	tele_pos = target.global_position
+	var speed_scale = 1.0
+	match a.kind:
+		"melee":
+			rig.play("swing" if def.get("model", {}).get("rig") == "humanoid" else "bite", ab_t + 0.3, ab_t / (ab_t + 0.3))
+		"slam":
+			tele = Fx.telegraph_circle(global_position, a.radius, ab_t, Color(1, 0.3, 0.15))
+			rig.play("slam", ab_t + 0.3, ab_t / (ab_t + 0.3))
+		"leap":
+			tele = Fx.telegraph_circle(tele_pos, a.get("radius", 1.5), ab_t, Color(1, 0.3, 0.15))
+			rig.play("leap", ab_t + 0.4, ab_t / (ab_t + 0.4))
+		"charge":
+			tele = Fx.telegraph_line(global_position, lock_dir, a.dist, 1.8 * maxf(radius, 0.6), ab_t)
+			rig.play("leap", ab_t + 0.3, 0.8)
+		"projectile", "ring", "copy":
+			rig.play("cast", ab_t + 0.2, 0.7)
+			if a.kind == "ring": tele = Fx.telegraph_circle(global_position, 1.8, ab_t, Color(0.8, 0.3, 1))
+		"spit":
+			tele = Fx.telegraph_circle(tele_pos, a.radius, ab_t, Color(0.5, 0.9, 0.3))
+			rig.play("cast", ab_t + 0.2, 0.7)
+		"scream":
+			tele = Fx.telegraph_circle(global_position, a.radius, ab_t, Color(0.6, 0.5, 1))
+			rig.play("cast", ab_t + 0.3, 0.7)
+			Sfx.play_at("telegraph", global_position)
+		"line":
+			tele = Fx.telegraph_line(global_position, lock_dir, a.len, a.width, ab_t, Color(1, 0.3, 0.15))
+			rig.play("slam", ab_t + 0.3, 0.7)
+		"aoe_target":
+			rig.play("cast", ab_t + 0.3, 0.7)
+			Sfx.play_at("telegraph", global_position)
+			_aoe_targets(a)
+		"pools":
+			rig.play("cast", ab_t + 0.3, 0.7)
+			for k in a.count:
+				var pp = target.global_position + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7))
+				if Game.world.has_method("clamp_to_floor"): pp = Game.world.clamp_to_floor(pp)
+				var z = Zone.new()
+				z.mode = "tick"; z.radius = a.radius; z.dur = a.dur + ab_t; z.delay = ab_t; z.tick = 0.5; z.team = team; z.color = Color(0.7, 0.1, 0.3) if a.get("type", "void") == "void" else Color(1, 0.4, 0.1); z.src = self
+				var amt: float = a.dmg
+				var ty: String = a.get("type", "void")
+				z.deliver = func(t): t.take_hit(make_hit(amt * 0.5, ty))
+				z.start(pp)
+				var tp = Fx.telegraph_circle(pp, a.radius, ab_t, Color(0.8, 0.1, 0.3))
+		"summon":
+			rig.play("cast", ab_t + 0.3, 0.7)
+			tele = Fx.telegraph_circle(global_position, 2.0, ab_t, Color(0.4, 0.8, 0.4))
+		"howl":
+			rig.play("cast", ab_t + 0.3, 0.7)
+			Sfx.play_at("howl", global_position)
+		"blink":
+			Fx.burst(global_position + Vector3(0, 1, 0), Color(0.6, 0.1, 0.2), 14, 3)
+		"drain":
+			rig.play("cast", ab_t + 0.2, 0.7)
+			tele = null
+		"gaze":
+			Game.msg("LOOK AWAY!", Color(0.6, 1, 0.7))
+			Sfx.play("scream", -2, 0.8)
+			rig.play("cast", ab_t + 0.3, 0.8)
+			tele = Fx.telegraph_circle(global_position, 3.0, ab_t, Color(0.4, 1, 0.5))
+		"laser":
+			laser_ab = a
+			laser_ang = atan2(-lock_dir.x, -lock_dir.z)
+			tele = Fx.telegraph_line(global_position, lock_dir, a.len, a.width, ab_t, Color(1, 0.2, 0.2))
+			rig.play("cast", ab_t + 0.3, 0.8)
+
+func _aoe_targets(a: Dictionary) -> void:
+	for k in a.count:
+		var off = Vector3.ZERO if k == 0 else Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
+		var pos = target.global_position + off + (target.velocity * 0.4 if k == 0 else Vector3.ZERO)
+		pos.y = 0
+		if Game.world.has_method("clamp_to_floor"): pos = Game.world.clamp_to_floor(pos)
+		var delay: float = ab_t + 0.25 * k
+		var col = Color(1, 0.3, 0.15)
+		if a.get("type", "phys") == "void": col = Color(0.75, 0.2, 1)
+		elif a.get("type", "") == "light": col = Color(0.5, 0.8, 1)
+		var z = Zone.new()
+		z.mode = "delayed"; z.radius = a.radius; z.delay = delay; z.team = team; z.color = col; z.src = self
+		var amt: float = a.dmg
+		var ty: String = a.get("type", "phys")
+		z.deliver = func(t): t.take_hit(make_hit(amt, ty, {}, {"stun": 0.3}))
+		z.sound = "slam"
+		z.start(pos)
+
+func _windup_tick(dt: float) -> void:
+	ab_t -= dt
+	rig.tick(dt, 0.0)
+	var a = cur_ab
+	# keep facing target during windup for most
+	if a.kind in ["melee", "projectile", "ring", "drain", "gaze", "copy", "summon", "howl", "scream", "laser"] and target and is_instance_valid(target):
+		var fd = flat_dir(global_position, target.global_position)
+		if a.kind == "laser":
+			pass
+		else:
+			_face(fd, dt, 10.0)
+			lock_dir = fd
+	if a.kind == "slam" and tele and is_instance_valid(tele):
+		tele.global_position = Vector3(global_position.x, tele.global_position.y, global_position.z)
+	move_with(Vector3.ZERO, 0.0, dt)
+	if a.kind == "drain" and ab_t <= 0.0 and drain_target:
+		pass
+	if ab_t <= 0.0:
+		_resolve_ability(a)
+
+func _resolve_ability(a: Dictionary) -> void:
+	state = "recover"
+	recover_t = a.get("recover", 0.35)
+	atk_gate = 0.45
+	tele = null
+	var t = target
+	match a.kind:
+		"melee":
+			Sfx.play_at("swing", global_position, -6)
+			var fwd = lock_dir
+			for f in foes():
+				if f is Actor and f.alive:
+					var to: Vector3 = f.global_position - global_position
+					to.y = 0
+					if to.length() <= a.range + f.radius + 0.4 and fwd.angle_to(to.normalized()) < deg_to_rad(80.0):
+						var h = make_hit(a.get("dmg", 1.0), a.get("type", "phys"), _statuses(a), {"knock": fwd * 3.0})
+						var dealt: float = f.take_hit(h)
+						if (a.get("leech", 0.0) > 0.0 or leech_pct > 0.0) and dealt > 0.0:
+							hp = minf(max_hp, hp + dealt * maxf(a.get("leech", 0.0), leech_pct))
+						if a.has("stun"): f.apply_status("stun", a.stun, 0.0, self)
+		"slam":
+			Fx.ring(global_position, a.radius, Color(1, 0.4, 0.2), 0.4)
+			Fx.shake(0.2) if Game.player and dist_to(Game.player) < 14 else null
+			Sfx.play_at("slam", global_position)
+			for f in foes():
+				if f is Actor and f.alive and flat_dist(f.global_position, global_position) <= a.radius + f.radius:
+					f.take_hit(make_hit(a.dmg, a.get("type", "phys"), _statuses(a), {"stun": a.get("stun", 0.0), "knock": flat_dir(global_position, f.global_position) * 6.0}))
+		"leap":
+			var dest = tele_pos
+			var dir = flat_dir(global_position, dest)
+			var dd = flat_dist(global_position, dest)
+			charge_vel = dir * maxf(dd / 0.3, 4.0)
+			charge_t = 0.3
+			state = "recover"
+			recover_t = 0.5
+			rig.play("leap", 0.35, 0.0)
+			# land effect after
+			get_tree().create_timer(0.3).timeout.connect(func():
+				if not is_instance_valid(self) or not alive: return
+				Fx.ring(global_position, a.get("radius", 1.5), Color(1, 0.4, 0.2), 0.3)
+				for f in foes():
+					if f is Actor and f.alive and flat_dist(f.global_position, global_position) <= a.get("radius", 1.5) + f.radius:
+						f.take_hit(make_hit(a.get("dmg", 1.0), a.get("type", "phys"), _statuses(a), {"knock": flat_dir(global_position, f.global_position) * 3.0})))
+		"charge":
+			charge_vel = lock_dir * a.speed
+			charge_t = a.dist / a.speed
+			_charge_ab = a
+			_charge_hit_list = []
+			rig.play("leap", charge_t, 0.0)
+		"projectile":
+			var n: int = a.get("count", 1)
+			var sp: float = a.get("spread", 0.0)
+			for i in n:
+				var ang = 0.0
+				if n > 1: ang = deg_to_rad(lerpf(-sp / 2.0, sp / 2.0, float(i) / (n - 1)))
+				var dirp = lock_dir.rotated(Vector3.UP, ang)
+				_fire_proj(dirp, a)
+			Sfx.play_at("shot", global_position, -6, 0.7)
+		"ring":
+			var nn: int = a.count
+			for i in nn:
+				var ang2 = TAU * float(i) / nn + randf() * 0.1
+				_fire_proj(Vector3(cos(ang2), 0, sin(ang2)), a)
+			Sfx.play_at("void", global_position, -4)
+		"spit":
+			var z = Zone.new()
+			z.mode = "tick"; z.radius = a.radius; z.dur = a.dur; z.tick = 0.5; z.team = team; z.color = Color(0.5, 0.8, 0.2) if a.get("type") == "void" else Color(1, 0.5, 0.2); z.src = self
+			var amt: float = a.dmg
+			var ty: String = a.get("type", "void")
+			z.deliver = func(tt): tt.take_hit(make_hit(amt * 0.6, ty, {"poison": [0.5, 4.0]} if ty == "void" else {}))
+			z.start(tele_pos)
+			Fx.burst(tele_pos + Vector3(0, 0.3, 0), Color(0.5, 0.9, 0.3), 12, 3)
+		"scream":
+			Fx.ring(global_position, a.radius, Color(0.7, 0.5, 1), 0.5)
+			Sfx.play_at("scream", global_position)
+			for f in foes():
+				if f is Actor and f.alive and flat_dist(f.global_position, global_position) <= a.radius:
+					f.take_hit(make_hit(a.dmg, a.get("type", "void")))
+					f.apply_status("fear", a.get("fear", 1.5), 0.0, self)
+		"summon":
+			for k in a.count:
+				var p = global_position + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
+				var e: Enemy = Game.world.spawn_creature(a.creature, p, level, team)
+				if e:
+					e.aware = true; e.target = target
+					summons.append(e)
+		"howl":
+			Fx.ring(global_position, 8.0, Color(1, 0.8, 0.4), 0.5)
+			Sfx.play_at("howl", global_position)
+			for k in a.get("count", 2):
+				var p2 = global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))
+				var e2: Enemy = Game.world.spawn_creature(a.summon, p2, level, team)
+				if e2:
+					e2.aware = true; e2.target = target
+					summons.append(e2)
+			enraged_t = 5.0
+		"blink":
+			var dir2 = flat_dir(global_position, t.global_position)
+			var dest2 = t.global_position - dir2 * 3.0 if dist_to(t) > 3.0 else global_position - dir2 * 6.0
+			if Game.world.has_method("clamp_to_floor"): dest2 = Game.world.clamp_to_floor(dest2)
+			Fx.burst(global_position + Vector3(0, 1, 0), Color(0.6, 0.1, 0.2), 14, 3)
+			global_position = dest2
+			Fx.burst(global_position + Vector3(0, 1, 0), Color(0.6, 0.1, 0.2), 14, 3)
+			Sfx.play_at("dodge", global_position)
+			recover_t = 0.2
+		"drain":
+			drain_target = t
+			drain_t = a.dur
+			state = "drain"
+			_drain_ab = a
+		"gaze":
+			Sfx.play("scream", 0, 0.7)
+			if Game.player and _player_sees_me(70.0) and _los(Game.player) and dist_to(Game.player) < a.range:
+				Game.player.apply_status("petrify", a.get("petrify", 2.0), 0.0, self)
+				Fx.ring(Game.player.global_position, 2.0, Color(0.6, 0.7, 0.6), 0.5)
+				Game.msg("You turn to stone.", Color(0.7, 0.8, 0.7))
+			else:
+				Game.msg("You looked away in time.", Color(0.7, 1, 0.8))
+		"copy":
+			for i in 3:
+				var ang3 = deg_to_rad(-12.0 + 12.0 * i)
+				_fire_proj(lock_dir.rotated(Vector3.UP, ang3), {"speed": 16, "dmg": 0.7, "type": "phys", "range": 26})
+		"line":
+			Fx.ring(global_position + lock_dir * a.len * 0.5, a.width * 1.5, Color(0.8, 0.3, 0.2), 0.3)
+			Sfx.play_at("slam", global_position)
+			for f in foes():
+				if f is Actor and f.alive:
+					var rel: Vector3 = f.global_position - global_position
+					var along = rel.dot(lock_dir)
+					var side = absf(rel.cross(lock_dir).y)
+					if along > 0.0 and along < a.len and side < a.width * 0.5 + f.radius:
+						f.take_hit(make_hit(a.dmg, a.get("type", "phys"), {}, {"stun": 0.4, "knock": lock_dir * 5.0}))
+		"laser":
+			laser_t = a.dur
+			laser_ab = a
+			state = "laser"
+		"aoe_target", "pools":
+			pass
+
+var _charge_ab: Dictionary = {}
+var _charge_hit_list: Array = []
+var _drain_ab: Dictionary = {}
+
+func _charge_hit() -> void:
+	for f in foes():
+		if f is Actor and f.alive and not (f in _charge_hit_list) and flat_dist(f.global_position, global_position) < radius + f.radius + 0.6:
+			_charge_hit_list.append(f)
+			f.take_hit(make_hit(_charge_ab.get("dmg", 1.5), _charge_ab.get("type", "phys"), {}, {"stun": _charge_ab.get("stun", 0.5), "knock": charge_vel.normalized() * 9.0}))
+			Fx.burst(f.global_position + Vector3(0, 1, 0), Color(1, 0.4, 0.3), 10, 4)
+
+func _statuses(a: Dictionary) -> Dictionary:
+	return a.get("status", {})
+
+func _fire_proj(d: Vector3, a: Dictionary) -> void:
+	var p = Projectile.new()
+	p.speed = a.get("speed", 12.0)
+	p.life = a.get("range", 24.0) / p.speed
+	p.src = self
+	p.team = team
+	var ty: String = a.get("type", "phys")
+	var col = Color.html(Data.DMG_COLORS.get(ty, "#ffffff"))
+	var h = make_hit(a.get("dmg", 1.0), ty, _statuses(a))
+	var me = self
+	p.deliver = func(tt):
+		if is_instance_valid(me): tt.take_hit(make_hit(a.get("dmg", 1.0), ty, me._statuses(a)))
+		else: tt.take_hit(h)
+	p.hit_radius = 0.35
+	p.setup(global_position + Vector3(0, 1.3 * def.get("model", {}).get("scale", 1.0) * 0.8, 0) + d * 0.7, d, col, 0.16)
+
+# drain / laser continuous states run inside _physics via override of _think state names
+func _drain_tick(dt: float) -> void:
+	drain_t -= dt
+	if drain_target == null or not is_instance_valid(drain_target) or not drain_target.alive or dist_to(drain_target) > _drain_ab.range + 3.0:
+		state = "recover"; recover_t = 0.4; return
+	move_with(Vector3.ZERO, 0, dt)
+	rig.tick(dt, 0, 1)
+	_face(flat_dir(global_position, drain_target.global_position), dt, 8.0)
+	Fx.beam(global_position + Vector3(0, 1.4, 0), drain_target.global_position + Vector3(0, 1.2, 0), Color(0.8, 0.1, 0.25), 0.1, 0.05)
+	if Engine.get_physics_frames() % 15 == 0:
+		var h = make_hit(_drain_ab.dps * 0.25 * 1.0, "void", {})
+		var dealt: float = drain_target.take_hit(h)
+		hp = minf(max_hp, hp + dealt * _drain_ab.get("leech", 1.0))
+	if drain_t <= 0.0:
+		state = "recover"; recover_t = 0.4
+
+func _laser_tick(dt: float) -> void:
+	laser_t -= dt
+	var a = laser_ab
+	laser_ang += deg_to_rad(a.spin) * dt * (1.0 if int(get_instance_id()) % 2 == 0 else -1.0)
+	var d = Vector3(-sin(laser_ang), 0, -cos(laser_ang))
+	move_with(Vector3.ZERO, 0, dt)
+	rig.tick(dt, 0, 1)
+	_face(d, dt, 10.0)
+	var from = global_position + Vector3(0, 1.3, 0)
+	Fx.beam(from, from + d * a.len, Color(1, 0.2, 0.2) if a.get("type") != "void" else Color(0.7, 0.2, 1), 0.06, a.width * 0.5)
+	if Engine.get_physics_frames() % 10 == 0:
+		for f in foes():
+			if f is Actor and f.alive:
+				var rel: Vector3 = f.global_position - global_position
+				var along = rel.dot(d)
+				var side = absf(rel.cross(d).y)
+				if along > 0.0 and along < a.len and side < a.width * 0.5 + f.radius:
+					f.take_hit(make_hit(a.dmg * 0.4, a.get("type", "light")))
+	if laser_t <= 0.0:
+		state = "recover"; recover_t = 0.5
+
+func _on_death(src: Actor) -> void:
+	if tele and is_instance_valid(tele): tele.queue_free()
+	Sfx.play_at("death", global_position, -4)
+	if hp_bar: hp_bar.visible = false
+	if death_burst.size() > 0:
+		var db = death_burst
+		Fx.ring(global_position, db.radius, Color(0.6, 0.9, 0.2) if db.get("type") == "void" else Color(1, 0.5, 0.2), 0.5)
+		Fx.burst(global_position + Vector3(0, 1, 0), Color(0.6, 0.9, 0.2), 18, 5)
+		for f in foes():
+			if f is Actor and f.alive and flat_dist(f.global_position, global_position) <= db.radius + f.radius:
+				f.take_hit(make_hit(db.dmg, db.get("type", "void"), db.get("status", {})))
+		if db.has("cloud"):
+			var z = Zone.new()
+			z.mode = "tick"; z.radius = db.radius * 0.7; z.dur = db.cloud; z.tick = 0.5; z.team = team; z.color = Color(0.5, 0.8, 0.2); z.src = self
+			z.deliver = func(t): t.take_hit(make_hit(0.4, "void", {"poison": [0.5, 4.0]}))
+			z.start(global_position)
+	if team == "enemy" and revive_chance > 0.0 and not revived and randf() < revive_chance and not statuses.has("burn") and not (last_dmg_type in ["fire", "holy"]):
+		reviving = true
+		revive_t = 3.5
+		return
+	revive_t = 0.0
+	if src is Player or (src is Enemy and src.team == "player") or team == "enemy":
+		if Game.world and Game.world.has_method("on_enemy_killed"):
+			Game.world.on_enemy_killed(self)
+	if src is Player: src.on_kill(self)
+	elif src is Enemy and src.owner_actor is Player: src.owner_actor.on_kill(self)
+	elif Game.player and last_hit_by is Player: Game.player.on_kill(self)

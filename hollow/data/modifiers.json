@@ -1,0 +1,28 @@
+{
+"road":{
+"blood_moon":{"name":"Blood Moon","desc":"+40% enemies, +30% loot.","enemies":0.4,"loot":0.3},
+"thick_fog":{"name":"Thick Fog","desc":"Visibility halved. +20% loot.","fog":2.0,"loot":0.2},
+"anomalous":{"name":"Anomalous","desc":"Extra anomalies. Residue drops.","anomaly":true,"loot":0.1},
+"hunted":{"name":"Hunted","desc":"The Tallyman comes sooner. +40% loot.","hunter":0.5,"loot":0.4},
+"famine":{"name":"Famine","desc":"Tonics don't refill. +25% loot.","nofill":true,"loot":0.25},
+"bountiful":{"name":"Bountiful","desc":"More chests and shrines.","chests":2},
+"hollow":{"name":"Hollow","desc":"Enemies hit harder (+25%) and drop more silver.","dmg":0.25,"silver":0.5}
+},
+"elite":{
+"swift":{"name":"Swift","desc":"+40% speed","speed":1.4},
+"armored":{"name":"Armored","desc":"+60% life, takes less phys","hp":1.6},
+"vampiric":{"name":"Vampiric","desc":"Heals when it hits","leech":0.6},
+"explosive":{"name":"Volatile","desc":"Explodes on death","burst":true},
+"shielded":{"name":"Warded","desc":"Regenerating shield","shield":true},
+"summoner":{"name":"Beckoning","desc":"Calls minions","summon":true},
+"hexing":{"name":"Hexing","desc":"Curses with wither","wither":true}
+},
+"shrine":{
+"blood":{"name":"Altar of Blood","desc":"Lose 25% max life now. +30% damage for this road.","bad":"hp_lose","good":"dmg30"},
+"greed":{"name":"Altar of Tithes","desc":"Enemies get 25% tougher. +50% loot for this road.","bad":"tough25","good":"loot50"},
+"dread":{"name":"Altar of Dread","desc":"Dread +30. Drops a relic cache.","bad":"dread30","good":"cache"},
+"mending":{"name":"Altar of Mending","desc":"Fully heals and refills tonics.","good":"heal"},
+"haste":{"name":"Altar of Haste","desc":"Faster for this road; enemies too.","good":"speed15","bad":"espeed10"},
+"anomaly":{"name":"Altar of Static","desc":"Spawns anomalies nearby. Rich rewards.","bad":"spawn_anom","good":"loot_rich"}
+}
+}
