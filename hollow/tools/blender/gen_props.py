@@ -1914,5 +1914,778 @@ EXTRA += [lambda: gen_palisade_dmg("palisade_dmg1", 1), lambda: gen_palisade_dmg
           lambda: gen_gate("palisade_gate", 0), lambda: gen_gate("palisade_gate_dmg1", 1), lambda: gen_gate("palisade_gate_dmg2", 2),
           gen_salt_line, gen_caltrops, gen_ward_brazier, gen_bell_post, gen_post_stand, gen_ward_mark, gen_gate_marker]
 
+# ======================================================================== v0.7 Ashwick town district (townart)
+# Every building faces -y (Godot +z, toward the camera); town.gd turns them to the street.
+PLASTER = (0.52, 0.48, 0.42)
+PLASTER_D = (0.30, 0.27, 0.23)
+BEAM = (0.13, 0.09, 0.07)
+SLATE = (0.15, 0.16, 0.18)
+SLATE_L = (0.24, 0.25, 0.27)
+TSTONE = (0.40, 0.38, 0.35)
+TSTONE_D = (0.19, 0.18, 0.17)
+SHUT = (0.20, 0.17, 0.14)
+CLOCKFACE = (0.82, 0.74, 0.52)
+
+def tsub(ob, lv=2):
+    m = ob.modifiers.new("s", "SUBSURF"); m.levels = lv; m.render_levels = lv; m.subdivision_type = "SIMPLE"; apply_mods(ob)
+    return ob
+
+def masonry_paint(base=TSTONE, dark=TSTONE_D, seed=0.0, grime=0.7, course=0.34, blk=0.62, streak=0.0):
+    def f(co, n, o):
+        row = math.floor(co.z / course)
+        u = (co.x + co.y) / blk + (row % 2) * 0.5
+        k = (math.sin(math.floor(u) * 12.9898 + row * 78.233 + seed) * 43758.5453) % 1.0
+        t = 0.35 + 0.4 * k + 0.25 * (0.5 + 0.5 * fbm(co, 2.0, seed))
+        c = mix(dark, base, t)
+        fu = u - math.floor(u); fz = co.z / course - row
+        if fu < 0.06 or fz < 0.08: c = mix(c, (0.08, 0.075, 0.07), 0.55)   # mortar joints (soft, vertex-coloured)
+        c = mix(c, (0.05, 0.05, 0.05), max(0.0, 0.9 - co.z) * grime * 0.5)   # rising damp
+        if streak > 0: c = mix(c, (0.06, 0.06, 0.07), max(0.0, nz(Vector((co.x * 6, co.y * 6, co.z * 0.3)), 1.0, seed)) * streak)
+        return lin(c)
+    return f
+
+def plaster_paint(seed=0.0, base=PLASTER, dark=PLASTER_D):
+    def f(co, n, o):
+        t = 0.5 + 0.5 * fbm(co, 1.3, seed)
+        c = mix(dark, base, t)
+        c = mix(c, (0.1, 0.09, 0.08), max(0.0, 1.2 - co.z) * 0.45)
+        c = mix(c, (0.12, 0.11, 0.1), max(0.0, nz(Vector((co.x * 5, co.y * 5, co.z * 0.25)), 1.0, seed + 3)) * 0.5)   # rain streaks
+        return lin(c)
+    return f
+
+def beam_paint(seed=0.0):
+    return wood_paint((0.2, 0.14, 0.1), (0.06, 0.045, 0.035), 9.0, seed)
+
+def wall(x0, x1, y0, y1, z0, z1, painter, lv=2, name="wall", mat="solid"):
+    w = box(x1 - x0, y1 - y0, z1 - z0, loc=((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), name=name, mat=mat)
+    tsub(w, lv); paint(w, painter)
+    return w
+
+def beam(a, b, t=0.16, d=0.12, seed=0, objs=None):
+    """a timber from point a to b (blender coords), proud of the wall by d"""
+    a = Vector(a); b = Vector(b); L = (b - a).length
+    bm_ = box(t, d, L, name="beam")
+    dirn = (b - a).normalized()
+    q = Vector((0, 0, 1)).rotation_difference(dirn)
+    bm_.rotation_mode = "QUATERNION"; bm_.rotation_quaternion = q; bm_.location = (a + b) / 2; xform(bm_)
+    paint(bm_, beam_paint(seed))
+    if objs is not None: objs.append(bm_)
+    return bm_
+
+def face_xf(objs, rot, loc):
+    for o in objs:
+        o.rotation_euler = (0, 0, rot); o.location = loc; xform(o)
+
+def twin(x, y, z, w, h, rot=0.0, state="lit", seed=0):
+    """town window on a wall plane (wall face at local y=0, outward -y). state: lit | dark | shut (shutters closed, light in the slit) | ajar"""
+    objs = []
+    lit = state in ("lit", "shut", "ajar")
+    pane = box(w, 0.04, h, loc=(0, 0.0, 0), name="pane")
+    def pp(co, n, o):
+        if not lit: return lin((0.03, 0.03, 0.035))
+        k = 0.5 + 0.5 * math.sin(co.x * 9.0 + co.z * 5.0 + seed)
+        return lin(mix((0.55, 0.30, 0.10), WIN, 0.55 + 0.45 * k))
+    paint(pane, pp); set_mat(pane, "glow" if lit else "glass"); objs.append(pane)
+    fr = beam_paint(seed)
+    for (sx, sz, px, pz) in [(w + 0.2, 0.12, 0, h / 2 + 0.06), (w + 0.3, 0.1, 0, -h / 2 - 0.05), (0.1, h, -w / 2 - 0.05, 0), (0.1, h, w / 2 + 0.05, 0), (0.05, h, 0, 0), (w, 0.05, 0, h * 0.1)]:
+        f = box(sx, 0.12, sz, loc=(px, -0.05, pz), name="frame"); paint(f, fr); objs.append(f)
+    sill = box(w + 0.36, 0.22, 0.07, loc=(0, -0.1, -h / 2 - 0.1), name="sill"); paint(sill, stone_paint(TSTONE, TSTONE_D, 3, seed)); objs.append(sill)
+    if state in ("shut", "ajar", "dark"):
+        sw = w / 2 + 0.02
+        for side in (-1, 1):
+            sh = box(sw, 0.05, h + 0.1, name="shut")
+            if state == "shut":
+                place(sh, loc=(side * (sw / 2 + 0.03), -0.16, 0))   # closed, a finger-width of light between them
+            elif state == "ajar":
+                place(sh, loc=(side * (w / 2 + sw / 2 + 0.06), -0.12, 0), rot=(0, 0, side * 0.25))
+            else:
+                place(sh, loc=(side * (w / 2 + sw / 2 + 0.06), -0.08, 0))
+            def sp(co, n, o, s_=side):
+                c = mix((0.07, 0.06, 0.05), SHUT, 0.6 + 0.4 * math.sin(co.z * 30.0))
+                if abs((co.z % 0.5) - 0.25) < 0.03: c = mix(c, (0.04, 0.035, 0.03), 0.7)
+                return lin(c)
+            paint(sh, sp); objs.append(sh)
+            for zz in (-h * 0.3, h * 0.3):
+                hn = box(0.22, 0.02, 0.04, loc=(side * (w / 2 + 0.02), -0.19 if state == "shut" else -0.1, zz), name="hinge"); paint(hn, iron_paint); set_mat(hn, "metal"); objs.append(hn)
+    for o in objs: xform(o)
+    # move into place (built around the origin)
+    mat_ = Matrix.Translation(Vector((x, y, z))) @ Matrix.Rotation(rot, 4, "Z")
+    for o in objs: o.data.transform(mat_)
+    return objs
+
+def tdoor(x, y, w=1.2, h=2.3, rot=0.0, seed=0, arch=False, col=(0.2, 0.12, 0.08)):
+    objs = []
+    d = box(w, 0.1, h, loc=(0, -0.02, h / 2), name="door")
+    def dp(co, n, o):
+        c = mix(dark_(col), col, 0.55 + 0.45 * math.sin(co.x * 22.0 + nz(co, 3, seed) * 2.0))
+        return lin(c)
+    paint(d, dp); objs.append(d)
+    for (sx, sz, px, pz) in [(w + 0.3, 0.2, 0, h + 0.1), (0.16, h + 0.1, -w / 2 - 0.08, h / 2), (0.16, h + 0.1, w / 2 + 0.08, h / 2)]:
+        f = box(sx, 0.18, sz, loc=(px, -0.06, pz), name="dframe"); paint(f, stone_paint(TSTONE, TSTONE_D, 3, seed) if arch else beam_paint(seed)); objs.append(f)
+    for zz in (0.5, h - 0.5):
+        st = box(w * 0.8, 0.03, 0.08, loc=(-w * 0.05, -0.08, zz), name="strap"); paint(st, iron_paint); set_mat(st, "metal"); objs.append(st)
+    ring = cyl(0.06, 0.06, 0.02, 8, name="ring"); place(ring, loc=(w * 0.32, -0.09, 1.1), rot=(math.pi / 2, 0, 0)); paint(ring, iron_paint); set_mat(ring, "metal"); objs.append(ring)
+    step = box(w + 0.6, 0.6, 0.16, loc=(0, -0.32, 0.08), name="step"); paint(step, stone_paint(TSTONE, TSTONE_D, 3, seed)); objs.append(step)
+    for o in objs: xform(o)
+    mat_ = Matrix.Translation(Vector((x, y, 0))) @ Matrix.Rotation(rot, 4, "Z")
+    for o in objs: o.data.transform(mat_)
+    return objs
+
+def dark_(c, k=0.55):
+    return tuple(v * (1 - k) for v in c)
+
+def slab_roof(w, d, z, rise, over=0.45, col=SLATE, coll=SLATE_L, seed=0, gable_paint=None, thick=0.14, rows=10):
+    """ridge along x. Two pitched slabs with courses of slates painted in, plus solid gable triangles."""
+    objs = []
+    half = d / 2 + over
+    ang = math.atan2(rise, d / 2)
+    L = half / math.cos(ang)
+    for side in (-1, 1):
+        s = box(w + over * 2, L, thick, name="slab")
+        s.location = (0, 0, 0); tsub(s, 2)
+        for v in s.data.vertices:
+            v.co.z += nz(Vector((v.co.x * 2, v.co.y * 2, 0)), 1.0, seed + side) * 0.025
+        place(s, loc=(0, side * (half - L * math.cos(ang) / 2), z + rise - (L / 2) * math.sin(ang) - (over * math.tan(ang)) * 0 ), rot=(-side * ang, 0, 0))
+        # fix: shift so the ridge meets at x-axis top
+        def rp(co, n, o, s_=side):
+            if n.z < -0.2: return lin((0.04, 0.035, 0.03))
+            k = (co.z * rows / max(rise, 0.1))
+            row = math.floor(k)
+            jit = (math.sin(math.floor(co.x / 0.35 + (row % 2) * 0.5) * 7.1 + row * 3.3 + seed) * 43758.5) % 1.0
+            c = mix(col, coll, 0.25 + 0.5 * jit)
+            if k - row < 0.12: c = dark_(c, 0.5)
+            c = mix(c, MOSS, max(0.0, fbm(co, 1.5, seed + 9) - 0.15) * 0.7)
+            return lin(c)
+        paint(s, rp); objs.append(s)
+    for x in (-w / 2, w / 2):
+        bm = bmesh.new()
+        a = bm.verts.new((x, -d / 2, z)); b = bm.verts.new((x, d / 2, z)); c = bm.verts.new((x, 0, z + rise))
+        bm.faces.new((a, b, c))
+        g = obj_from_bm(bm, "gable"); m = g.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.3; m.offset = 0.0; apply_mods(g)
+        tsub(g, 2)
+        paint(g, gable_paint or plaster_paint(seed)); objs.append(g)
+    ridge = box(w + over * 2 + 0.1, 0.24, 0.2, loc=(0, 0, z + rise + 0.03), name="ridge"); paint(ridge, lambda co, n, o: lin(dark_(col, 0.3))); objs.append(ridge)
+    return objs
+
+def tchimney(x, y, z0, h, seed=0):
+    c = box(0.75, 0.75, h, loc=(x, y, z0 + h / 2), name="chim"); tsub(c, 2); displace(c, 0.02, 3.0, seed)
+    paint(c, masonry_paint((0.32, 0.22, 0.18), (0.14, 0.1, 0.08), seed, 0.2, 0.22, 0.36)); cap = box(0.9, 0.9, 0.1, loc=(x, y, z0 + h), name="ccap"); paint(cap, stone_paint())
+    pots = cyl(0.12, 0.1, 0.35, 6, loc=(x, y, z0 + h + 0.05), name="pot"); paint(pots, lambda co, n, o: lin((0.3, 0.17, 0.1)))
+    return [c, cap, pots]
+
+def lantern_hang(x, y, z, objs, scale=1.0):
+    """small iron lantern hanging from a hook at (x, y, z) (top), glass is 'emit'"""
+    s = scale
+    top = cyl(0.13 * s, 0.03 * s, 0.1 * s, 6, loc=(x, y, z - 0.12 * s), name="ltop"); paint(top, iron_paint); set_mat(top, "metal"); objs.append(top)
+    gl = cyl(0.09 * s, 0.075 * s, 0.24 * s, 6, loc=(x, y, z - 0.36 * s), name="lgl"); paint(gl, lambda co, n, o: lin((1.0, 0.72, 0.36))); set_mat(gl, "emit"); objs.append(gl)
+    cg = cyl(0.105 * s, 0.09 * s, 0.26 * s, 6, loc=(x, y, z - 0.37 * s), name="lcg"); m = cg.modifiers.new("w", "WIREFRAME"); m.thickness = 0.015; apply_mods(cg); paint(cg, iron_paint); set_mat(cg, "metal"); objs.append(cg)
+    bt = cyl(0.1 * s, 0.1 * s, 0.04 * s, 6, loc=(x, y, z - 0.4 * s), name="lbt"); paint(bt, iron_paint); set_mat(bt, "metal"); objs.append(bt)
+
+# ---------------------------------------------------------------- the dry fountain
+def gen_town_fountain(name="town_fountain"):
+    objs = []
+    sp = masonry_paint((0.5, 0.48, 0.45), (0.24, 0.23, 0.22), 4.0, 0.2, 0.3, 0.7)
+    R = 2.4
+    for i in range(8):
+        a = (i + 0.5) / 8 * math.tau
+        L = 2 * R * math.sin(math.pi / 8) + 0.1
+        seg = box(L, 0.42, 0.62, name="rim"); tsub(seg, 1)
+        place(seg, loc=(math.cos(a) * R, math.sin(a) * R, 0.31), rot=(0, 0, a + math.pi / 2)); paint(seg, sp); objs.append(seg)
+        cap = box(L + 0.06, 0.56, 0.1, name="rimcap"); place(cap, loc=(math.cos(a) * R, math.sin(a) * R, 0.66), rot=(0, 0, a + math.pi / 2)); paint(cap, sp); objs.append(cap)
+    floor = cyl(R, R, 0.12, 16, loc=(0, 0, 0.05), name="bfloor"); tsub(floor, 2)
+    def fp(co, n, o):   # cracked, dry, black tide-ring where water stood a long time ago
+        r = math.hypot(co.x, co.y)
+        c = mix((0.16, 0.15, 0.13), (0.3, 0.28, 0.25), 0.5 + 0.5 * fbm(co, 2.5, 5))
+        if abs(r - 1.9) < 0.12: c = (0.05, 0.05, 0.05)
+        if abs(nz(co, 3.0, 11)) < 0.06: c = dark_(c, 0.6)
+        return lin(c)
+    paint(floor, fp); objs.append(floor)
+    col = cyl(0.34, 0.28, 1.7, 10, loc=(0, 0, 0.1), name="col"); paint(col, sp); objs.append(col)
+    ring = cyl(0.42, 0.42, 0.14, 10, loc=(0, 0, 0.2), name="colring"); paint(ring, sp); objs.append(ring)
+    # upper bowl (lathed)
+    bm = bmesh.new()
+    prof = [(0.2, 1.62), (0.6, 1.72), (1.05, 1.92), (1.12, 2.02), (1.0, 2.02), (0.6, 1.88), (0.0, 1.86)]
+    segn = 16
+    rings = [[bm.verts.new((math.cos(i / segn * math.tau) * r, math.sin(i / segn * math.tau) * r, z)) for i in range(segn)] for r, z in prof]
+    for a_ in range(len(rings) - 1):
+        for i in range(segn):
+            bm.faces.new((rings[a_][i], rings[a_][(i + 1) % segn], rings[a_ + 1][(i + 1) % segn], rings[a_ + 1][i]))
+    bowl = obj_from_bm(bm, "bowl")
+    def bp(co, n, o):
+        c = sp(co, n, o)
+        if n.z < -0.3: c = lin(mix((0.06, 0.07, 0.07), (0.2, 0.2, 0.19), 0.5 + nz(co, 4, 2)))   # lime and black water stains under the lip
+        return c
+    paint(bowl, bp); objs.append(bowl)
+    # a small hooded figure on top, hands over its face (the town's saint, nobody remembers which)
+    body = cyl(0.26, 0.12, 0.9, 10, loc=(0, 0, 1.9), name="statue"); displace(body, 0.02, 5, 3)
+    head = uvsphere(0.15, 10, 6, loc=(0, -0.02, 2.88), name="shead"); head.scale = (1, 1.05, 1.15); xform(head)
+    hood = cyl(0.19, 0.08, 0.32, 10, loc=(0, 0.02, 2.75), name="hood")
+    arms = box(0.32, 0.16, 0.2, loc=(0, -0.13, 2.78), name="arms"); arms.rotation_euler = (0.4, 0, 0); xform(arms)
+    for o in (body, head, hood, arms):
+        paint(o, stone_paint((0.46, 0.45, 0.42), (0.2, 0.2, 0.2), 4, 6)); objs.append(o)
+    # spout lions worn to stumps, dead leaves in the basin
+    for i in range(4):
+        a = i / 4 * math.tau
+        sp_ = cyl(0.07, 0.05, 0.3, 6, name="spout"); place(sp_, loc=(math.cos(a) * 0.32, math.sin(a) * 0.32, 1.2), rot=(0, math.pi / 2 - 0.3, a)); paint(sp_, iron_paint); set_mat(sp_, "metal"); objs.append(sp_)
+    rnd = random.Random(5)
+    for k in range(26):
+        a = rnd.uniform(0, math.tau); r = math.sqrt(rnd.random()) * 1.9
+        lf = box(rnd.uniform(0.08, 0.16), rnd.uniform(0.05, 0.1), 0.01, loc=(math.cos(a) * r, math.sin(a) * r, 0.12), name="leaf")
+        lf.rotation_euler = (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), rnd.uniform(0, 3)); xform(lf)
+        paint(lf, lambda co, n, o: lin(mix((0.25, 0.14, 0.06), (0.45, 0.3, 0.12), rnd.random()))); objs.append(lf)
+    finish(objs, name, 2600)
+
+# ---------------------------------------------------------------- the clock tower (stuck at ten past three)
+def clock_face(objs, seed=0):
+    """a clock dial in the xz plane at y=0 facing -y, centred at the origin; hands at 3:10"""
+    parts = []
+    dial = cyl(1.05, 1.05, 0.08, 24, name="dial"); place(dial, rot=(math.pi / 2, 0, 0))
+    def dp(co, n, o):
+        r = math.hypot(co.x, co.z)
+        c = mix((0.2, 0.18, 0.12), CLOCKFACE, 0.7 + 0.3 * fbm(co, 4, seed))
+        if r > 0.92: c = (0.12, 0.11, 0.09)
+        return lin(c)
+    paint(dial, dp); set_mat(dial, "glow"); parts.append(dial)
+    rim = cyl(1.16, 1.16, 0.1, 24, name="drim"); place(rim, loc=(0, 0.05, 0), rot=(math.pi / 2, 0, 0)); paint(rim, lambda co, n, o: lin((0.3, 0.24, 0.12))); set_mat(rim, "metal"); parts.append(rim)
+    for i in range(12):
+        a = i / 12 * math.tau
+        tk = box(0.06 if i % 3 else 0.1, 0.03, 0.2 if i % 3 else 0.28, name="tick")
+        place(tk, loc=(math.sin(a) * 0.78, -0.07, math.cos(a) * 0.78), rot=(0, a, 0)); paint(tk, lambda co, n, o: lin((0.04, 0.035, 0.03))); parts.append(tk)
+    for ang, L, w in ((math.radians(95.0), 0.5, 0.07), (math.radians(60.0), 0.78, 0.045)):   # hour at 3:10, minute at 10
+        hd = box(w, 0.03, L, name="hand")
+        hd.data.transform(Matrix.Translation(Vector((0, 0, L / 2 - 0.08))))
+        place(hd, loc=(0, -0.1, 0), rot=(0, ang, 0)); paint(hd, lambda co, n, o: lin((0.03, 0.03, 0.03))); set_mat(hd, "metal"); parts.append(hd)
+    hub = cyl(0.07, 0.07, 0.06, 8, name="hub"); place(hub, loc=(0, -0.08, 0), rot=(math.pi / 2, 0, 0)); paint(hub, lambda co, n, o: lin((0.3, 0.24, 0.12))); set_mat(hub, "metal"); parts.append(hub)
+    objs += parts
+    return parts
+
+def gen_town_clock(name="town_clock"):
+    objs = []
+    S = 4.2; H = 13.0
+    mp = masonry_paint(TSTONE, TSTONE_D, 7.0, 0.8, 0.4, 0.7, 0.5)
+    shaft = wall(-S / 2, S / 2, -S / 2, S / 2, 0, H, mp, 3, "shaft"); objs.append(shaft)
+    plinth = wall(-S / 2 - 0.3, S / 2 + 0.3, -S / 2 - 0.3, S / 2 + 0.3, 0, 1.0, mp, 2, "plinth"); objs.append(plinth)
+    for z in (4.6, 9.2, H):
+        sc = box(S + 0.36, S + 0.36, 0.26, loc=(0, 0, z), name="course"); paint(sc, stone_paint(TSTONE, TSTONE_D, 3, z)); objs.append(sc)
+    for sx in (-1, 1):   # quoins
+        for sy in (-1, 1):
+            for k in range(int(H / 0.6)):
+                q = box(0.5 if k % 2 else 0.32, 0.32 if k % 2 else 0.5, 0.3, loc=(sx * (S / 2 - 0.08), sy * (S / 2 - 0.08), 0.3 + k * 0.6 + 0.15), name="quoin")
+                q.location.x += sx * 0.06; q.location.y += sy * 0.06; xform(q)
+                paint(q, stone_paint((0.5, 0.48, 0.44), (0.28, 0.27, 0.25), 4, k)); objs.append(q)
+    tdo = tdoor(0, -S / 2, 1.2, 2.5, 0.0, 7, arch=True, col=(0.14, 0.1, 0.08)); objs += tdo
+    objs += twin(0, -S / 2 - 0.02, 6.8, 0.4, 1.1, 0.0, "dark", 3)
+    # belfry stage: four piers and open arches, the bell visible inside
+    B0 = H + 0.13; BH = 3.4
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            pr = wall(sx * S / 2 - (0.0 if sx < 0 else 0.9), sx * S / 2 + (0.9 if sx < 0 else 0.0), sy * S / 2 - (0.0 if sy < 0 else 0.9), sy * S / 2 + (0.9 if sy < 0 else 0.0), B0, B0 + BH, mp, 2, "pier")
+            objs.append(pr)
+    for i in range(4):
+        a = i / 4 * math.tau
+        lin_ = box(S, 0.5, 0.55, name="arch"); tsub(lin_, 1)
+        for v in lin_.data.vertices:
+            if v.co.z < 0 and abs(v.co.x) < S / 2 - 0.5: v.co.z -= 0.35 * (1 - (v.co.x / (S / 2 - 0.5)) ** 2)
+        lin_.data.transform(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation(Vector((0, -S / 2 + 0.25, B0 + BH - 0.27)))); paint(lin_, mp); objs.append(lin_)
+        louv = box(S - 1.8, 0.06, 1.6, name="louver")
+        louv.data.transform(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation(Vector((0, -S / 2 + 0.6, B0 + 1.1)))); paint(louv, lambda co, n, o: lin((0.06, 0.05, 0.045))); objs.append(louv)
+    bellp = [(0.08, 2.5), (0.3, 2.42), (0.4, 2.1), (0.46, 1.7), (0.6, 1.45), (0.0, 1.5)]
+    bm = bmesh.new(); segn = 14
+    rings = [[bm.verts.new((math.cos(i / segn * math.tau) * r, math.sin(i / segn * math.tau) * r, z + B0 + 0.0)) for i in range(segn)] for r, z in bellp]
+    for a_ in range(len(rings) - 1):
+        for i in range(segn): bm.faces.new((rings[a_][i], rings[a_][(i + 1) % segn], rings[a_ + 1][(i + 1) % segn], rings[a_ + 1][i]))
+    bell = obj_from_bm(bm, "bell", "metal"); paint(bell, lambda co, n, o: lin(mix(BRONZE, (0.18, 0.3, 0.24), max(0.0, nz(co, 5, 2))))); objs.append(bell)
+    cornice = box(S + 0.6, S + 0.6, 0.3, loc=(0, 0, B0 + BH + 0.15), name="cornice"); paint(cornice, stone_paint(TSTONE, TSTONE_D, 3, 8)); objs.append(cornice)
+    rf = cyl(S * 0.78, 0.05, 5.0, 4, loc=(0, 0, B0 + BH + 0.3), name="spire"); rf.rotation_euler = (0, 0, math.pi / 4); xform(rf)
+    def sp(co, n, o):
+        k = math.floor(co.z / 0.35)
+        c = mix(SLATE, SLATE_L, 0.3 + 0.4 * ((math.sin(k * 3.1 + math.floor((co.x + co.y) / 0.4) * 1.7) * 99.0) % 1.0))
+        return lin(c)
+    tsub(rf, 2); paint(rf, sp); objs.append(rf)
+    vane = cyl(0.03, 0.02, 1.4, 4, loc=(0, 0, B0 + BH + 5.2), name="vane"); paint(vane, iron_paint); set_mat(vane, "metal"); objs.append(vane)
+    crow = box(0.7, 0.04, 0.2, loc=(0.1, 0, B0 + BH + 6.3), name="crow"); paint(crow, iron_paint); set_mat(crow, "metal"); objs.append(crow)
+    # four dials, all stopped at the same ten past three
+    for i in range(4):
+        a = i / 4 * math.tau
+        parts = clock_face([], i)
+        for o in parts:
+            o.data.transform(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation(Vector((0, -S / 2 - 0.08, 11.0))))
+        objs += parts
+    finish(objs, name, 5200)
+
+# ---------------------------------------------------------------- St. Aldric's chapel
+def lancet_pane(w, h, lit=True, seed=0):
+    """pointed-arch window pane in xz at y=0 (bottom at z=0)"""
+    bm = bmesh.new()
+    pts = [(-w / 2, 0), (w / 2, 0), (w / 2, h - w * 0.75)]
+    for k in range(1, 6):
+        t = k / 6.0; ang = t * math.pi
+        pts.append((math.cos(ang) * w / 2, h - w * 0.75 + math.sin(ang) * w * 0.75))
+    pts.append((-w / 2, h - w * 0.75))
+    vs = [bm.verts.new((x, 0, z)) for x, z in pts]
+    bm.faces.new(vs)
+    ob = obj_from_bm(bm, "lancet"); m = ob.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.05; apply_mods(ob)
+    def pp(co, n, o):
+        if not lit: return lin((0.03, 0.03, 0.04))
+        k = (math.floor(co.x / 0.12) + math.floor(co.z / 0.16)) % 3
+        return lin(mix((0.65, 0.25, 0.08), (1.0, 0.7, 0.3), 0.4 + 0.3 * k) if (k != 2) else (0.35, 0.12, 0.08))
+    paint(ob, pp); set_mat(ob, "glow" if lit else "glass")
+    return ob
+
+def gen_town_chapel(name="town_chapel"):
+    objs = []
+    W, D, H = 8.4, 15.0, 6.2
+    mp = masonry_paint(TSTONE, TSTONE_D, 11.0, 0.9, 0.36, 0.66, 0.6)
+    y0 = -D / 2
+    objs.append(wall(-W / 2, W / 2, y0, D / 2, 0, H, mp, 3, "nave"))
+    objs.append(wall(-W / 2 - 0.25, W / 2 + 0.25, y0 - 0.25, D / 2 + 0.25, 0, 0.7, mp, 2, "plinth"))
+    objs += slab_roof(D, W, H, 5.0, 0.5, SLATE, SLATE_L, 2, mp, 0.18, 12)
+    for o in objs[-3:]: pass
+    # the slabs run along x: rotate the nave roof so its ridge runs along y (front to back)
+    roof = objs[2:]
+    for o in roof:
+        xform(o); o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
+    # buttresses and lancets down both long sides
+    for side in (-1, 1):
+        for k in range(5):
+            yy = y0 + 2.3 + k * 2.8
+            bt = box(0.7, 0.6, H - 0.6, loc=(side * (W / 2 + 0.3), yy, (H - 0.6) / 2), name="butt"); tsub(bt, 1)
+            for v in bt.data.vertices:
+                if v.co.z > 0: v.co.x -= side * 0.25 * (v.co.z / ((H - 0.6) / 2))
+            xform(bt); paint(bt, mp); objs.append(bt)
+            if k < 4:
+                ln = lancet_pane(0.8, 2.6, True, k); place(ln, loc=(side * (W / 2 + 0.03), yy + 1.4, 2.2), rot=(0, 0, math.pi / 2)); objs.append(ln)
+                surround = lancet_pane(1.05, 2.8, False, k); place(surround, loc=(side * (W / 2 + 0.01), yy + 1.4, 2.1), rot=(0, 0, math.pi / 2))
+                paint(surround, stone_paint((0.48, 0.46, 0.43), (0.25, 0.24, 0.22), 3, k)); set_mat(surround, "solid"); objs.append(surround)
+    # front tower with the door and the bell chamber
+    T = 3.8; TH = 12.0
+    ty = y0 - T / 2 + 0.6
+    objs.append(wall(-T / 2, T / 2, ty - T / 2, ty + T / 2, 0, TH, mp, 3, "tower"))
+    for z in (H, TH - 3.2, TH):
+        sc = box(T + 0.3, T + 0.3, 0.24, loc=(0, ty, z), name="course"); paint(sc, stone_paint(TSTONE, TSTONE_D, 3, z)); objs.append(sc)
+    objs += tdoor(0, ty - T / 2, 1.6, 3.0, 0.0, 21, arch=True, col=(0.22, 0.08, 0.06))
+    arch = lancet_pane(2.1, 3.7, False, 4); place(arch, loc=(0, ty - T / 2 - 0.01, 0.0)); paint(arch, stone_paint((0.5, 0.48, 0.44), (0.26, 0.25, 0.23), 3, 9)); set_mat(arch, "solid"); objs.append(arch)
+    rose = cyl(0.9, 0.9, 0.06, 16, name="rose"); place(rose, loc=(0, ty - T / 2 - 0.03, 6.4), rot=(math.pi / 2, 0, 0))
+    def rp(co, n, o):
+        a = math.atan2(co.z - 6.4, co.x); r = math.hypot(co.x, co.z - 6.4)
+        k = (math.floor(a / (math.tau / 8)) + (1 if r > 0.45 else 0)) % 2
+        return lin((1.0, 0.62, 0.25) if k else (0.6, 0.15, 0.1))
+    paint(rose, rp); set_mat(rose, "glow"); objs.append(rose)
+    rring = cyl(1.05, 1.05, 0.08, 16, name="rring"); place(rring, loc=(0, ty - T / 2 - 0.0, 6.4), rot=(math.pi / 2, 0, 0)); paint(rring, stone_paint((0.5, 0.48, 0.44), (0.26, 0.25, 0.23), 3, 9)); objs.append(rring)
+    for i in range(4):   # belfry slits
+        a = i / 4 * math.tau
+        sl = lancet_pane(0.55, 1.8, False, i)
+        sl.data.transform(Matrix.Rotation(a, 4, "Z") @ Matrix.Translation(Vector((0, -T / 2 - 0.03, TH - 2.7))))
+        sl.location = (0, ty, 0); xform(sl); objs.append(sl)
+    sp = cyl(T * 0.74, 0.04, 9.0, 8, loc=(0, ty, TH + 0.1), name="spire"); sp.rotation_euler = (0, 0, math.pi / 8); xform(sp); tsub(sp, 2)
+    def spp(co, n, o):
+        k = math.floor(co.z / 0.3)
+        return lin(mix(SLATE, SLATE_L, 0.3 + 0.4 * ((math.sin(k * 3.1 + math.floor(math.atan2(co.y - ty, co.x) * 8) * 1.7) * 99.0) % 1.0)))
+    paint(sp, spp); objs.append(sp)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            pn = cyl(0.25, 0.02, 1.6, 4, loc=(sx * (T / 2 - 0.15), ty + sy * (T / 2 - 0.15), TH + 0.1), name="pinn"); paint(pn, stone_paint()); objs.append(pn)
+    cr_v = box(0.1, 0.1, 1.2, loc=(0, ty, TH + 9.5), name="cross"); cr_h = box(0.6, 0.1, 0.1, loc=(0, ty, TH + 9.85), name="crossh")
+    for o in (cr_v, cr_h): paint(o, iron_paint); set_mat(o, "metal"); objs.append(o)
+    # chancel at the back, lower roof, one round window
+    objs.append(wall(-W / 2 + 1.2, W / 2 - 1.2, D / 2 - 0.2, D / 2 + 3.4, 0, H - 1.4, mp, 2, "chancel"))
+    cr = slab_roof(3.6, W - 2.4, H - 1.4, 2.6, 0.35, SLATE, SLATE_L, 5, mp, 0.14, 8)
+    for o in cr: xform(o); o.data.transform(Matrix.Translation(Vector((0, D / 2 + 1.6, 0))) @ Matrix.Rotation(math.pi / 2, 4, "Z"))
+    objs += cr
+    finish(objs, name, 7000)
+
+# ---------------------------------------------------------------- The Last Lantern (inn)
+def timber_frame(objs, x0, x1, y, z0, z1, seed=0, braces=True, step=1.25):
+    """posts, rails and braces proud of a plaster wall that runs along x at y (outward -y)"""
+    n = max(2, int(round((x1 - x0) / step)))
+    for k in range(n + 1):
+        x = x0 + (x1 - x0) * k / n
+        beam((x, y - 0.04, z0), (x, y - 0.04, z1), 0.18, 0.1, seed + k, objs)
+    for z in (z0 + 0.08, z1 - 0.08):
+        beam((x0 - 0.08, y - 0.05, z), (x1 + 0.08, y - 0.05, z), 0.2, 0.12, seed, objs)
+    if braces:
+        for k in (0, n - 1):
+            xa = x0 + (x1 - x0) * k / n; xb = x0 + (x1 - x0) * (k + 1) / n
+            if k == 0: beam((xa, y - 0.03, z0 + 0.1), (xb, y - 0.03, z1 - 0.1), 0.14, 0.08, seed + 5, objs)
+            else: beam((xb, y - 0.03, z0 + 0.1), (xa, y - 0.03, z1 - 0.1), 0.14, 0.08, seed + 6, objs)
+
+def timber_frame_y(objs, y0, y1, x, z0, z1, side, seed=0, step=1.3):
+    n = max(2, int(round((y1 - y0) / step)))
+    for k in range(n + 1):
+        y = y0 + (y1 - y0) * k / n
+        beam((x + side * 0.04, y, z0), (x + side * 0.04, y, z1), 0.18, 0.1, seed + k, objs)
+    for z in (z0 + 0.08, z1 - 0.08):
+        beam((x + side * 0.05, y0, z), (x + side * 0.05, y1, z), 0.2, 0.12, seed, objs)
+
+def gen_town_inn(name="town_inn"):
+    objs = []
+    W, D = 11.0, 8.0
+    H1, H2 = 3.2, 6.3
+    jet = 0.5
+    mp = masonry_paint(TSTONE, TSTONE_D, 13.0, 0.9)
+    pl = plaster_paint(13.0, (0.56, 0.5, 0.4), (0.3, 0.26, 0.21))
+    objs.append(wall(-W / 2, W / 2, -D / 2, D / 2, 0, H1, mp, 3, "ground"))
+    objs.append(wall(-W / 2 - 0.15, W / 2 + 0.15, -D / 2 - jet, D / 2, H1, H2, pl, 3, "upper"))
+    joists = box(W + 0.3, jet + 0.3, 0.25, loc=(0, -D / 2 - jet / 2 + 0.15, H1), name="jetty"); paint(joists, beam_paint(2)); objs.append(joists)
+    for k in range(12):
+        jx = -W / 2 + 0.4 + k * (W - 0.8) / 11
+        j = box(0.14, jet + 0.2, 0.16, loc=(jx, -D / 2 - jet / 2, H1 - 0.18), name="joist"); paint(j, beam_paint(k)); objs.append(j)
+    timber_frame(objs, -W / 2 - 0.15, W / 2 + 0.15, -D / 2 - jet, H1 + 0.12, H2, 3, True, 1.4)
+    for side in (-1, 1):
+        timber_frame_y(objs, -D / 2 - jet, D / 2, side * (W / 2 + 0.15), H1 + 0.12, H2, side, 4)
+    objs += slab_roof(W + 0.3, D + jet, H2, 3.6, 0.5, (0.14, 0.12, 0.11), (0.26, 0.21, 0.17), 13, pl, 0.16, 10)
+    for o in objs[-3:]: pass
+    roof_shift = Vector((0, -jet / 2, 0))
+    # (slab_roof builds around y=0; nudge the whole roof to cover the jetty)
+    for o in objs[-5:]: xform(o); o.data.transform(Matrix.Translation(roof_shift))
+    # ground floor: big lit bay window, door, small windows; upper: two lit, two shuttered
+    objs += tdoor(1.2, -D / 2, 1.4, 2.4, 0.0, 31, col=(0.28, 0.14, 0.07))
+    objs += twin(-2.6, -D / 2 - 0.02, 1.6, 2.4, 1.3, 0.0, "lit", 1)
+    objs += twin(3.9, -D / 2 - 0.02, 1.6, 1.0, 1.1, 0.0, "lit", 2)
+    for i, (x, st) in enumerate([(-4.0, "shut"), (-1.4, "lit"), (1.4, "lit"), (4.0, "ajar")]):
+        objs += twin(x, -D / 2 - jet - 0.17, H1 + 1.6, 0.9, 1.1, 0.0, st, 10 + i)
+    for side in (-1, 1):
+        objs += twin(side * (W / 2 + 0.02), 0.5, 1.6, 0.9, 1.0, side * math.pi / 2, "lit" if side < 0 else "shut", 20 + side)
+    objs += tchimney(-W / 2 + 1.2, D / 2 - 1.0, 0, H2 + 4.4, 7)
+    objs += tchimney(W / 2 - 1.6, 0.6, 0, H2 + 3.9, 8)
+    # the sign: an iron bracket with a painted lantern board, and a real lantern under it
+    br = box(1.6, 0.06, 0.06, loc=(-0.2 + 2.1, -D / 2 - 0.8, H1 - 0.3), name="sbr"); br.rotation_euler = (0, 0, math.pi / 2); xform(br)
+    br.location = (2.7, -D / 2 - 0.8, H1 - 0.35); xform(br); paint(br, iron_paint); set_mat(br, "metal"); objs.append(br)
+    sb = box(1.0, 0.06, 0.75, loc=(2.7, -D / 2 - 1.35, H1 - 0.85), name="signb"); sb.rotation_euler = (0, 0, math.pi / 2); xform(sb)
+    def sgp(co, n, o):
+        r = math.hypot(co.y - (-D / 2 - 1.35), co.z - (H1 - 0.85))
+        c = (0.12, 0.08, 0.05)
+        if r < 0.22: c = (0.85, 0.6, 0.25)
+        elif r < 0.3: c = (0.25, 0.18, 0.08)
+        return lin(c)
+    paint(sb, sgp); objs.append(sb)
+    for zz in (0.0, 0.0):
+        pass
+    for sy in (-1, 1):
+        ch = cyl(0.008, 0.008, 0.18, 3, loc=(2.7, -D / 2 - 1.35 + sy * 0.4, H1 - 0.47), name="chain"); paint(ch, iron_paint); set_mat(ch, "metal"); objs.append(ch)
+    lantern_hang(1.2 - 1.1, -D / 2 - 0.35, 2.95, objs, 1.2)
+    hook = box(0.04, 0.4, 0.04, loc=(0.1, -D / 2 - 0.18, 2.98), name="hook"); paint(hook, iron_paint); set_mat(hook, "metal"); objs.append(hook)
+    # barrels and a bench by the door
+    for (bx, by) in ((4.6, -D / 2 - 0.6), (5.1, -D / 2 - 0.4)):
+        b = cyl(0.34, 0.34, 0.85, 10, loc=(bx, by, 0), name="barrel"); paint(b, wood_paint((0.3, 0.2, 0.12), (0.12, 0.08, 0.05), 20)); objs.append(b)
+        for z in (0.15, 0.7):
+            hp = cyl(0.36, 0.36, 0.06, 10, loc=(bx, by, z), name="hoop"); paint(hp, iron_paint); set_mat(hp, "metal"); objs.append(hp)
+    finish(objs, name, 7000)
+
+# ---------------------------------------------------------------- mill on the black stream
+def gen_town_mill(name="town_mill"):
+    objs = []
+    W, D, H = 7.5, 8.0, 5.0
+    mp = masonry_paint((0.36, 0.35, 0.33), (0.16, 0.16, 0.15), 17.0, 1.0, 0.3, 0.55, 0.4)
+    pl = plaster_paint(17.0, (0.46, 0.43, 0.38), (0.24, 0.22, 0.2))
+    objs.append(wall(-W / 2, W / 2, -D / 2, D / 2, 0, H, mp, 3, "base"))
+    objs.append(wall(-W / 2 + 0.2, W / 2 - 0.2, -D / 2 + 0.2, D / 2 - 0.2, H, H + 3.0, pl, 3, "loft"))
+    timber_frame(objs, -W / 2 + 0.2, W / 2 - 0.2, -D / 2 + 0.2, H, H + 3.0, 5, True, 1.2)
+    timber_frame(objs, W / 2 - 0.2, -W / 2 + 0.2, D / 2 - 0.2, H, H + 3.0, 6, False, 1.2)
+    for side in (-1, 1): timber_frame_y(objs, -D / 2 + 0.2, D / 2 - 0.2, side * (W / 2 - 0.2), H, H + 3.0, side, 7)
+    r = slab_roof(D, W, H + 3.0, 3.4, 0.6, (0.13, 0.12, 0.1), (0.24, 0.2, 0.15), 17, pl, 0.16, 10)
+    for o in r: xform(o); o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
+    objs += r
+    objs += tdoor(-1.0, -D / 2, 1.5, 2.5, 0.0, 41, col=(0.2, 0.14, 0.09))
+    objs += twin(1.8, -D / 2 - 0.02, 2.4, 0.8, 0.9, 0.0, "lit", 4)
+    objs += twin(0, -D / 2 + 0.03, H + 1.5, 0.8, 0.9, 0.0, "shut", 5)
+    # hoist beam under the gable with a rope and a sack
+    hb = box(0.2, 1.6, 0.2, loc=(0, -D / 2 - 0.4, H + 3.5), name="hoist"); paint(hb, beam_paint(3)); objs.append(hb)
+    rope = cyl(0.02, 0.02, 2.4, 4, loc=(0, -D / 2 - 1.1, H + 1.1), name="rope"); paint(rope, lambda co, n, o: lin((0.48, 0.4, 0.27))); objs.append(rope)
+    sack = uvsphere(0.32, 8, 6, loc=(0, -D / 2 - 1.1, H + 0.8), name="sack"); sack.scale = (1, 0.8, 1.3); xform(sack); paint(sack, lambda co, n, o: lin(mix((0.5, 0.45, 0.36), (0.68, 0.64, 0.55), 0.5 + nz(co, 6, 2)))); set_mat(sack, "cloth"); objs.append(sack)
+    # the wheel side (+x): axle housing, wooden chute bringing the stream down over the wheel
+    ax = cyl(0.3, 0.3, 0.6, 8, name="axhouse"); place(ax, loc=(W / 2 - 0.1, 0.0, 2.6), rot=(0, math.pi / 2, 0)); paint(ax, beam_paint(9)); objs.append(ax)
+    for k in range(3):
+        ch = box(0.9, 2.2, 0.08, loc=(W / 2 + 1.1, 3.4 + k * 2.1, 5.3 - k * 0.12), name="chute"); paint(ch, wood_paint((0.2, 0.16, 0.1), (0.05, 0.05, 0.04), 18)); objs.append(ch)
+        for sx in (-1, 1):
+            cw = box(0.06, 2.2, 0.35, loc=(W / 2 + 1.1 + sx * 0.45, 3.4 + k * 2.1, 5.45 - k * 0.12), name="chw"); paint(cw, beam_paint(k)); objs.append(cw)
+        lg = box(0.18, 0.18, 5.2 - k * 0.12, loc=(W / 2 + 1.1 + 0.55, 3.4 + k * 2.1, (5.2 - k * 0.12) / 2), name="trestle"); paint(lg, beam_paint(k + 4)); objs.append(lg)
+    # millstones leaning by the door
+    for (mx, my, rot) in ((-3.0, -D / 2 - 0.5, 0.3), (-2.4, -D / 2 - 0.9, -0.2)):
+        ms = cyl(0.62, 0.62, 0.22, 14, name="mstone"); place(ms, loc=(mx, my, 0.62), rot=(math.pi / 2 - 0.25, 0, rot)); displace(ms, 0.015, 4, 2)
+        paint(ms, lambda co, n, o: lin(mix((0.3, 0.3, 0.29), (0.5, 0.49, 0.46), 0.5 + nz(co, 5, 4)))); objs.append(ms)
+    for k in range(4):
+        s2 = uvsphere(0.3, 8, 6, loc=(2.8 + (k % 2) * 0.55, -D / 2 - 0.6 - (k // 2) * 0.5, 0.25 + (k // 2) * 0.0), name="sack"); s2.scale = (1, 0.8, 0.75); xform(s2)
+        paint(s2, lambda co, n, o: lin(mix((0.55, 0.5, 0.41), (0.72, 0.68, 0.6), 0.5 + nz(co, 6, k)))); set_mat(s2, "cloth"); objs.append(s2)
+    finish(objs, name, 6000)
+
+def gen_town_mill_wheel(name="town_mill_wheel"):
+    """origin on the axle, wheel turns about the x axis (Godot: about local X)"""
+    objs = []
+    R = 2.7; Wd = 1.0
+    wp = wood_paint((0.18, 0.13, 0.09), (0.05, 0.045, 0.04), 14, 3)
+    def wet(co, n, o):
+        c = wp(co, n, o)
+        return tuple(v * 0.6 for v in c)
+    for sx in (-1, 1):
+        rim = cyl(R, R, 0.12, 24, name="rim", cap=False); place(rim, loc=(sx * Wd / 2 - 0.06, 0, 0), rot=(0, math.pi / 2, 0))
+        m = rim.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.22; apply_mods(rim); paint(rim, wet); objs.append(rim)
+        for k in range(8):
+            a = k / 8 * math.tau
+            sp = box(0.1, 0.12, R * 2 - 0.2, name="spoke"); place(sp, loc=(sx * Wd / 2, 0, 0), rot=(a, 0, 0)); paint(sp, wet); objs.append(sp)
+    hub = cyl(0.36, 0.36, Wd + 0.2, 10, name="hub"); place(hub, loc=(-(Wd + 0.2) / 2, 0, 0), rot=(0, math.pi / 2, 0)); paint(hub, wet); objs.append(hub)
+    axle = cyl(0.14, 0.14, Wd + 1.6, 8, name="axle"); place(axle, loc=(-(Wd + 1.6) / 2 - 0.4, 0, 0), rot=(0, math.pi / 2, 0)); paint(axle, iron_paint); set_mat(axle, "metal"); objs.append(axle)
+    for k in range(16):
+        a = k / 16 * math.tau
+        pd = box(Wd + 0.1, 0.06, 0.6, name="paddle")
+        place(pd, loc=(0, math.cos(a) * (R - 0.25), math.sin(a) * (R - 0.25)), rot=(a + math.pi / 2, 0, 0))
+        def pp(co, n, o, a_=a):
+            c = wet(co, n, o)
+            return mix(c, (0.02, 0.03, 0.03), 0.3)   # slime
+        paint(pd, pp); objs.append(pd)
+    finish(objs, name, 2200)
+
+# ---------------------------------------------------------------- the schoolhouse
+def gen_town_school(name="town_school"):
+    objs = []
+    W, D, H = 10.0, 6.5, 3.8
+    pl = plaster_paint(23.0, (0.5, 0.46, 0.38), (0.27, 0.24, 0.2))
+    mp = masonry_paint(TSTONE, TSTONE_D, 23.0)
+    objs.append(wall(-W / 2, W / 2, -D / 2, D / 2, 0.6, H, pl, 3, "walls"))
+    objs.append(wall(-W / 2 - 0.1, W / 2 + 0.1, -D / 2 - 0.1, D / 2 + 0.1, 0, 0.6, mp, 2, "plinth"))
+    timber_frame(objs, -W / 2, W / 2, -D / 2, 0.6, H, 23, False, 1.65)
+    objs += slab_roof(W, D, H, 2.8, 0.5, (0.17, 0.15, 0.14), (0.28, 0.24, 0.2), 23, pl, 0.14, 9)
+    for i, x in enumerate((-3.6, -1.9, 1.9, 3.6)):
+        objs += twin(x, -D / 2 - 0.02, 2.2, 0.8, 1.7, 0.0, "lit" if i == 2 else "dark", 30 + i)
+    objs += tdoor(0, -D / 2, 1.3, 2.4, 0.0, 51, col=(0.16, 0.2, 0.22))
+    # porch hood on brackets
+    ph = box(2.4, 1.2, 0.08, loc=(0, -D / 2 - 0.6, 3.05), name="hood"); ph.rotation_euler = (-0.25, 0, 0); xform(ph); paint(ph, lambda co, n, o: lin((0.15, 0.13, 0.12))); objs.append(ph)
+    for sx in (-1, 1):
+        bk = box(0.1, 0.8, 0.1, loc=(sx * 1.05, -D / 2 - 0.4, 2.75), name="bracket"); bk.rotation_euler = (0.7, 0, 0); xform(bk); paint(bk, beam_paint(sx)); objs.append(bk)
+    # bell cupola on the ridge
+    cz = H + 2.8
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            pst = box(0.12, 0.12, 1.1, loc=(sx * 0.45, sy * 0.45, cz + 0.4), name="cpost"); paint(pst, beam_paint()); objs.append(pst)
+    cb = box(1.2, 1.2, 0.4, loc=(0, 0, cz), name="cbase"); paint(cb, pl); objs.append(cb)
+    croof = cyl(0.95, 0.04, 0.9, 4, loc=(0, 0, cz + 0.95), name="croof"); croof.rotation_euler = (0, 0, math.pi / 4); xform(croof); paint(croof, lambda co, n, o: lin((0.17, 0.15, 0.14))); objs.append(croof)
+    bl = cyl(0.12, 0.26, 0.35, 10, loc=(0, 0, cz + 0.35), name="sbell"); paint(bl, lambda co, n, o: lin(BRONZE)); set_mat(bl, "metal"); objs.append(bl)
+    # a blackboard nailed by the door with a chalk tally on it
+    bb = box(1.0, 0.05, 0.7, loc=(-1.25, -D / 2 - 0.08, 1.55), name="board")
+    def bbp(co, n, o):
+        if n.y < -0.5 and abs((co.x * 14) % 1.0) < 0.15 and 1.35 < co.z < 1.75 and co.x < -0.95: return lin((0.8, 0.8, 0.75))
+        return lin((0.06, 0.08, 0.07))
+    tsub(bb, 3); paint(bb, bbp); objs.append(bb)
+    objs += tchimney(W / 2 - 1.0, 1.2, 0, H + 3.2, 9)
+    finish(objs, name, 4500)
+
+# ---------------------------------------------------------------- shuttered houses
+def gen_town_house(name, seed, W=6.4, D=7.0, H1=2.9, H2=6.0, roof=(0.15, 0.13, 0.12), roofl=(0.26, 0.22, 0.18), lit=(1, 0, 0, 1)):
+    rnd = random.Random(seed)
+    objs = []
+    mp = masonry_paint(TSTONE, TSTONE_D, seed)
+    pl = plaster_paint(seed, mix(PLASTER, (rnd.random() * 0.6, 0.45, 0.4), 0.25), PLASTER_D)
+    objs.append(wall(-W / 2, W / 2, -D / 2, D / 2, 0, H1, mp, 3, "ground"))
+    objs.append(wall(-W / 2 - 0.1, W / 2 + 0.1, -D / 2 - 0.35, D / 2, H1, H2, pl, 3, "upper"))
+    jt = box(W + 0.2, 0.55, 0.2, loc=(0, -D / 2 - 0.15, H1), name="jetty"); paint(jt, beam_paint(seed)); objs.append(jt)
+    timber_frame(objs, -W / 2 - 0.1, W / 2 + 0.1, -D / 2 - 0.35, H1 + 0.1, H2, seed, rnd.random() < 0.6, 1.3)
+    for side in (-1, 1): timber_frame_y(objs, -D / 2 - 0.35, D / 2, side * (W / 2 + 0.1), H1 + 0.1, H2, side, seed + 3)
+    r = slab_roof(D + 0.35, W + 0.2, H2, 2.8 + rnd.uniform(-0.2, 0.7), 0.45, roof, roofl, seed, pl, 0.15, 9)   # gable to the street
+    for o in r: xform(o); o.data.transform(Matrix.Translation(Vector((0, -0.17, 0))) @ Matrix.Rotation(math.pi / 2, 4, "Z"))
+    objs += r
+    # every door shut; shutters closed with light behind them; one window always lit
+    dx = rnd.choice((-1.6, 1.6))
+    objs += tdoor(dx, -D / 2, 1.2, 2.3, 0.0, seed, col=rnd.choice(((0.22, 0.1, 0.07), (0.12, 0.15, 0.16), (0.18, 0.16, 0.1))))
+    states = ["shut" if l else "dark" for l in lit]
+    objs += twin(-dx, -D / 2 - 0.02, 1.6, 1.0, 1.1, 0.0, states[0], seed + 1)
+    objs += twin(-1.5, -D / 2 - 0.37, H1 + 1.5, 0.9, 1.1, 0.0, states[1] if states[1] != "dark" else "dark", seed + 2)
+    objs += twin(1.5, -D / 2 - 0.37, H1 + 1.5, 0.9, 1.1, 0.0, "lit" if lit[2] else "shut", seed + 3)
+    objs += twin(0, -D / 2 - 0.53, H2 + 1.0, 0.6, 0.7, 0.0, "lit" if lit[3] else "dark", seed + 4)   # attic light in the gable
+    objs += tchimney(rnd.choice((-1, 1)) * (W / 2 - 1.0), D / 2 - 1.2, 0, H2 + 3.6, seed)
+    # a wreath of dried wheat and a rusted number plate
+    wr = cyl(0.22, 0.22, 0.06, 10, name="wreath", cap=False); place(wr, loc=(dx, -D / 2 - 0.12, 2.0), rot=(math.pi / 2, 0, 0))
+    m = wr.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.08; apply_mods(wr); paint(wr, lambda co, n, o: lin((0.45, 0.36, 0.16))); objs.append(wr)
+    finish(objs, name, 4200)
+
+# ---------------------------------------------------------------- street furniture
+def gen_town_stall(name="town_stall", seed=61):
+    rnd = random.Random(seed)
+    objs = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p_ = box(0.1, 0.1, 2.5 if sy < 0 else 2.1, loc=(sx * 1.3, sy * 0.7, (2.5 if sy < 0 else 2.1) / 2), name="post"); paint(p_, beam_paint(sx + sy)); objs.append(p_)
+    ct = box(2.7, 1.2, 0.12, loc=(0, -0.1, 0.95), name="counter"); paint(ct, wood_paint((0.32, 0.23, 0.14), (0.13, 0.09, 0.06), 16)); objs.append(ct)
+    fr = box(2.7, 0.06, 0.85, loc=(0, -0.7, 0.5), name="front"); paint(fr, wood_paint((0.28, 0.2, 0.12), (0.1, 0.07, 0.05), 14)); objs.append(fr)
+    aw = box(3.0, 1.8, 0.03, loc=(0, -0.05, 2.35), name="awning"); aw.rotation_euler = (-0.24, 0, 0); xform(aw); tsub(aw, 2)
+    for v in aw.data.vertices: v.co.z -= 0.08 * math.sin((v.co.x + 1.5) / 3.0 * math.pi * 3) ** 2
+    cols = rnd.choice((((0.42, 0.16, 0.12), (0.62, 0.56, 0.46)), ((0.2, 0.26, 0.3), (0.6, 0.56, 0.48)), ((0.3, 0.3, 0.18), (0.55, 0.5, 0.4))))
+    paint(aw, lambda co, n, o: lin(mix(cols[0] if (math.floor(co.x / 0.38) % 2) else cols[1], (0.12, 0.1, 0.09), 0.35 + 0.3 * nz(co, 3, seed)))); set_mat(aw, "cloth"); objs.append(aw)
+    for k in range(rnd.randint(3, 5)):   # baskets of something that was fruit once
+        bx = -1.0 + k * 0.52
+        bk = cyl(0.2, 0.16, 0.18, 8, loc=(bx, -0.2, 1.01), name="basket"); paint(bk, lambda co, n, o: lin((0.36, 0.27, 0.15))); objs.append(bk)
+        fr2 = uvsphere(0.18, 8, 4, loc=(bx, -0.2, 1.16), name="fruit"); fr2.scale = (1, 1, 0.45); xform(fr2)
+        c_ = rnd.choice(((0.2, 0.18, 0.12), (0.28, 0.12, 0.1), (0.24, 0.24, 0.16)))
+        paint(fr2, lambda co, n, o, c__=c_: lin(mix(c__, (0.06, 0.05, 0.04), 0.4 + 0.4 * nz(co, 12, 1)))); objs.append(fr2)
+    for k in range(2):
+        cr = box(0.5, 0.4, 0.4, loc=(1.6 + k * 0.1, 0.5 - k * 0.5, 0.2), name="crate"); cr.rotation_euler = (0, 0, rnd.uniform(-0.3, 0.3)); xform(cr); paint(cr, wood_paint()); objs.append(cr)
+    finish(objs, name, 1400)
+
+def gen_town_bench(name="town_bench"):
+    objs = []
+    for k in range(3):
+        sl = box(1.8, 0.12, 0.04, loc=(0, -0.15 + k * 0.14, 0.46), name="slat"); paint(sl, wood_paint((0.3, 0.22, 0.14), (0.1, 0.07, 0.05), 20, k)); objs.append(sl)
+    for k in range(2):
+        bk = box(1.8, 0.04, 0.12, loc=(0, 0.2, 0.62 + k * 0.18), name="back"); bk.rotation_euler = (0.15, 0, 0); xform(bk); paint(bk, wood_paint((0.3, 0.22, 0.14), (0.1, 0.07, 0.05), 20, k + 3)); objs.append(bk)
+    for sx in (-0.75, 0.75):
+        lg = box(0.06, 0.5, 0.46, loc=(sx, 0.0, 0.23), name="leg"); paint(lg, iron_paint); set_mat(lg, "metal"); objs.append(lg)
+        st = box(0.05, 0.05, 0.85, loc=(sx, 0.22, 0.45), name="upr"); st.rotation_euler = (0.15, 0, 0); xform(st); paint(st, iron_paint); set_mat(st, "metal"); objs.append(st)
+    finish(objs, name, 400)
+
+def gen_town_washline(name="town_washline", seed=71):
+    """two T-posts 5 m apart along x with a sagging line and pale sheets (cloth sways in the wind shader)"""
+    rnd = random.Random(seed)
+    objs = []
+    for sx in (-2.6, 2.6):
+        p_ = box(0.1, 0.1, 2.5, loc=(sx, 0, 1.25), name="post"); paint(p_, beam_paint(sx)); objs.append(p_)
+        t_ = box(0.08, 0.7, 0.08, loc=(sx, 0, 2.4), name="tee"); paint(t_, beam_paint(sx + 1)); objs.append(t_)
+    for sy in (-0.3, 0.3):
+        for k in range(10):
+            x0 = -2.6 + k * 0.52; x1 = x0 + 0.52
+            z0 = 2.35 - 0.35 * math.sin(math.pi * (x0 + 2.6) / 5.2); z1 = 2.35 - 0.35 * math.sin(math.pi * (x1 + 2.6) / 5.2)
+            beam((x0, sy, z0), (x1, sy, z1), 0.015, 0.015, 0, objs)
+    x = -2.2
+    while x < 1.9:
+        w = rnd.uniform(0.6, 1.0); h = rnd.uniform(0.7, 1.3)
+        sy = rnd.choice((-0.3, 0.3))
+        zt = 2.35 - 0.35 * math.sin(math.pi * (x + w / 2 + 2.6) / 5.2)
+        sh = box(w, 0.02, h, loc=(x + w / 2, sy, zt - h / 2), name="sheet"); tsub(sh, 2)
+        for v in sh.data.vertices: v.co.y += math.sin(v.co.x * 6 + seed) * 0.04 * (0.5 - v.co.z / h)
+        c_ = rnd.choice(((0.74, 0.72, 0.66), (0.62, 0.6, 0.55), (0.5, 0.42, 0.36), (0.32, 0.34, 0.38)))
+        paint(sh, lambda co, n, o, c__=c_: lin(mix(c__, (0.25, 0.24, 0.22), max(0.0, nz(co, 4, seed)) * 0.6))); set_mat(sh, "cloth"); objs.append(sh)
+        x += w + rnd.uniform(0.1, 0.35)
+    finish(objs, name, 900)
+
+def gen_town_arch(name="town_arch"):
+    """the town gate: two stone pillars, an iron arch with a blank board (the name is lettered in code) and a hanging lantern. Spans x -2.6..2.6"""
+    objs = []
+    mp = masonry_paint(TSTONE, TSTONE_D, 81.0, 0.8, 0.32, 0.5)
+    for sx in (-1, 1):
+        objs.append(wall(sx * 2.6 - 0.4, sx * 2.6 + 0.4, -0.4, 0.4, 0, 3.4, mp, 2, "pier"))
+        cap = box(0.95, 0.95, 0.2, loc=(sx * 2.6, 0, 3.5), name="cap"); paint(cap, stone_paint(TSTONE, TSTONE_D, 3, sx)); objs.append(cap)
+        ball = uvsphere(0.26, 10, 6, loc=(sx * 2.6, 0, 3.85), name="ball"); paint(ball, stone_paint(TSTONE, TSTONE_D, 3, sx + 2)); objs.append(ball)
+    for k in range(16):   # iron arch
+        a0 = math.pi * k / 16; a1 = math.pi * (k + 1) / 16
+        p0 = (math.cos(a0) * 2.4, 0, 3.4 + math.sin(a0) * 1.3); p1 = (math.cos(a1) * 2.4, 0, 3.4 + math.sin(a1) * 1.3)
+        b_ = beam(p0, p1, 0.08, 0.08, 0)
+        paint(b_, iron_paint); set_mat(b_, "metal"); objs.append(b_)
+    for k in range(5):   # scrolls between the arch and the board
+        x = -1.6 + k * 0.8
+        s_ = beam((x, 0, 3.6), (x * 0.9, 0, 3.4 + math.sqrt(max(0.0, 1 - (x / 2.4) ** 2)) * 1.3), 0.04, 0.04, 0)
+        paint(s_, iron_paint); set_mat(s_, "metal"); objs.append(s_)
+    bd = box(3.2, 0.08, 0.55, loc=(0, 0, 3.55), name="board")
+    paint(bd, lambda co, n, o: lin(mix((0.16, 0.12, 0.08), (0.3, 0.24, 0.16), 0.5 + nz(co, 8, 3)))); objs.append(bd)
+    lantern_hang(0, 0, 3.27, objs, 1.25)
+    for sx in (-1, 1):   # gate leaves of iron bars, thrown open and never shut again
+        for k in range(7):
+            x = sx * (2.2 - k * 0.3)
+            bar = box(0.04, 0.04, 2.6, loc=(0, 0, 1.4), name="bar")
+            bar.location = (sx * 2.15 - sx * math.cos(1.25) * k * 0.3, -math.sin(1.25) * k * 0.3, 1.4); xform(bar)
+            paint(bar, iron_paint); set_mat(bar, "metal"); objs.append(bar)
+        for z in (0.3, 2.5):
+            r_ = beam((sx * 2.15, 0, z), (sx * 2.15 - sx * math.cos(1.25) * 1.9, -math.sin(1.25) * 1.9, z), 0.05, 0.05, 0)
+            paint(r_, iron_paint); set_mat(r_, "metal"); objs.append(r_)
+    finish(objs, name, 1800)
+
+def gen_town_grave_cross(name="town_grave_cross", seed=91):
+    objs = []
+    v = box(0.2, 0.16, 1.6, loc=(0, 0, 0.8), name="cv", bevel=0.02)
+    h = box(0.9, 0.16, 0.2, loc=(0, 0, 1.18), name="ch", bevel=0.02)
+    ring = cyl(0.34, 0.34, 0.12, 16, name="ring", cap=False); place(ring, loc=(0, 0.06, 1.18), rot=(math.pi / 2, 0, 0))
+    m = ring.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.06; apply_mods(ring)
+    base = box(0.6, 0.45, 0.25, loc=(0, 0, 0.12), name="cb", bevel=0.02)
+    for o in (v, h, ring, base):
+        displace(o, 0.015, 5.0, seed); o.rotation_euler = (0.08, -0.12, 0); xform(o)
+        paint(o, stone_paint((0.42, 0.42, 0.4), (0.15, 0.16, 0.15), 3.0, seed)); objs.append(o)
+    finish(objs, name, 900)
+
+def gen_town_grave_fence(name="town_grave_fence"):
+    """a 3 m run of iron railings with spear tips, along x"""
+    objs = []
+    for k in range(13):
+        x = -1.5 + k * 0.25
+        b = box(0.03, 0.03, 1.25, loc=(x, 0, 0.62), name="bar"); paint(b, iron_paint); set_mat(b, "metal"); objs.append(b)
+        t = cyl(0.04, 0.0, 0.12, 4, loc=(x, 0, 1.25), name="tip"); paint(t, iron_paint); set_mat(t, "metal"); objs.append(t)
+    for z in (0.18, 1.05):
+        r = box(3.05, 0.04, 0.05, loc=(0, 0, z), name="rail"); paint(r, iron_paint); set_mat(r, "metal"); objs.append(r)
+    for sx in (-1.55, 1.55):
+        p_ = box(0.1, 0.1, 1.4, loc=(sx, 0, 0.7), name="post"); paint(p_, iron_paint); set_mat(p_, "metal"); objs.append(p_)
+        f_ = uvsphere(0.07, 6, 4, loc=(sx, 0, 1.45), name="fin"); paint(f_, iron_paint); set_mat(f_, "metal"); objs.append(f_)
+    finish(objs, name, 500)
+
+def gen_town_signpost(name="town_signpost"):
+    """the refuge end of the Town Road: a leaning post with an arm pointing along +x (lettered in code)"""
+    objs = []
+    p_ = cyl(0.1, 0.08, 3.0, 6, name="post"); place(p_, rot=(0.0, 0.05, 0)); displace(p_, 0.02, 3, 2); paint(p_, bark_paint(moss=0.3)); objs.append(p_)
+    arm = box(1.5, 0.06, 0.32, loc=(0.6, 0, 2.45), name="arm")
+    for v in arm.data.vertices:
+        if v.co.x > 0.6: v.co.z *= 0.35   # pointed end
+    xform(arm); paint(arm, lambda co, n, o: lin(mix((0.38, 0.32, 0.24), (0.24, 0.2, 0.15), 0.5 + nz(co, 8, 2)))); objs.append(arm)
+    lantern_hang(-0.05, -0.25, 2.1, objs, 1.0)
+    h_ = box(0.04, 0.3, 0.04, loc=(-0.05, -0.13, 2.12), name="hook"); paint(h_, iron_paint); set_mat(h_, "metal"); objs.append(h_)
+    finish(objs, name, 700)
+
+def gen_town_bridge(name="town_bridge"):
+    """a plank footbridge 6 m long along x, 1.8 m wide, rails both sides"""
+    objs = []
+    for k in range(18):
+        x = -3.0 + k * 0.34 + 0.17
+        z = 0.5 + 0.25 * math.sin(math.pi * (x + 3.0) / 6.0)
+        pl = box(0.3, 1.8, 0.08, loc=(x, 0, z), name="plank"); pl.rotation_euler = (0, -math.cos(math.pi * (x + 3) / 6) * 0.25, 0); xform(pl)
+        paint(pl, wood_paint((0.26, 0.2, 0.13), (0.09, 0.07, 0.05), 20, k)); objs.append(pl)
+    for sy in (-0.85, 0.85):
+        for k in range(4):
+            x = -2.8 + k * 1.87
+            z = 0.5 + 0.25 * math.sin(math.pi * (x + 3.0) / 6.0)
+            p_ = box(0.1, 0.1, 1.0 + z, loc=(x, sy, (1.0 + z) / 2), name="post"); paint(p_, beam_paint(k)); objs.append(p_)
+        for k in range(6):
+            x0 = -3.0 + k; x1 = x0 + 1.0
+            z0 = 1.45 + 0.25 * math.sin(math.pi * k / 6); z1 = 1.45 + 0.25 * math.sin(math.pi * (k + 1) / 6)
+            beam((x0, sy, z0), (x1, sy, z1), 0.08, 0.08, k, objs)
+    finish(objs, name, 1200)
+
+def gen_town_candles(name="town_candles"):
+    """the chapel's candle rack: an iron stand with twelve sockets (flames are added in code), ~1.6 m wide"""
+    objs = []
+    for sx in (-0.75, 0.75):
+        lg = box(0.05, 0.5, 0.05, loc=(sx, 0, 0.02), name="foot"); paint(lg, iron_paint); set_mat(lg, "metal"); objs.append(lg)
+        st = box(0.04, 0.04, 1.0, loc=(sx, 0, 0.5), name="leg"); paint(st, iron_paint); set_mat(st, "metal"); objs.append(st)
+    tr = box(1.7, 0.3, 0.04, loc=(0, 0, 1.0), name="tray"); paint(tr, iron_paint); set_mat(tr, "metal"); objs.append(tr)
+    for i in range(12):
+        x = -0.77 + i * 0.14
+        c = cyl(0.025, 0.025, 0.2 + 0.08 * math.sin(i * 2.3) ** 2, 6, loc=(x, 0, 1.02), name="candle"); paint(c, lambda co, n, o: lin((0.86, 0.82, 0.7))); set_mat(c, "wax"); objs.append(c)
+        drip = cyl(0.035, 0.03, 0.04, 6, loc=(x, 0, 1.02), name="drip"); paint(drip, lambda co, n, o: lin((0.8, 0.76, 0.62))); set_mat(drip, "wax"); objs.append(drip)
+    finish(objs, name, 900)
+
+def gen_palisade_gate_open(name="palisade_gate_open"):
+    """the east gate standing open by day (leaves swung inward, -y), same frame as palisade_gate"""
+    rnd = random.Random(77)
+    objs = []
+    gp = gouge_paint(wood_paint(LOG, LOG_D, 3.0, 8), 3, 0.0)
+    for sx in (-1, 1):
+        p_ = cyl(0.27, 0.24, 4.4, 8, loc=(sx * 2.0, 0, -0.2), name="post"); displace(p_, 0.03, 2.0, sx + 3); paint(p_, gp); objs.append(p_)
+        tip = cyl(0.25, 0.0, 0.5, 8, loc=(sx * 2.0, 0, 4.2), name="ptip"); paint(tip, gp); objs.append(tip)
+        cup = cyl(0.05, 0.1, 0.14, 8, loc=(sx * 1.95, -0.34, 3.1), name="cup"); paint(cup, iron_paint); set_mat(cup, "metal"); objs.append(cup)
+        arm = box(0.05, 0.3, 0.05, loc=(sx * 1.95, -0.2, 3.05), name="arm"); paint(arm, iron_paint); set_mat(arm, "metal"); objs.append(arm)
+        pitch = uvsphere(0.07, 6, 4, loc=(sx * 1.95, -0.34, 3.27), name="pitch"); paint(pitch, lambda co, n, o: lin((0.06, 0.04, 0.03))); objs.append(pitch)
+    lt = box(4.9, 0.36, 0.34, loc=(0, 0, 3.85), name="lintel"); displace(lt, 0.02, 3.0, 2); paint(lt, gp); objs.append(lt)
+    for sx in (-1, 1):
+        rf = box(2.7, 0.9, 0.07, loc=(sx * 1.2, 0, 4.25), name="roof"); rf.rotation_euler = (0, sx * 0.32, 0); xform(rf); paint(rf, lambda co, n, o: lin(mix((0.1, 0.09, 0.08), (0.2, 0.17, 0.14), 0.5 + nz(co, 6, 1)))); objs.append(rf)
+    sg = box(1.3, 0.05, 0.42, loc=(0, 0.21, 3.5), name="sign")
+    def signp(co, n, o):
+        if n.y > 0.5 and 3.38 < co.z < 3.62 and (math.floor((co.x + 0.6) / 0.1) % 2 == 0) and abs(co.x) < 0.55: return lin((0.08, 0.05, 0.04))
+        return lin(mix((0.55, 0.5, 0.42), (0.38, 0.33, 0.27), 0.5 + nz(co, 9, 3)))
+    paint(sg, signp); objs.append(sg)
+    gate_leaf(-1.75, 0.0, 3.2, rnd, objs, swing=-1.35, hinge=-1.75)
+    gate_leaf(0.0, 1.75, 3.2, rnd, objs, swing=1.35, hinge=1.75)
+    bar = box(3.9, 0.16, 0.2, loc=(2.05, -1.2, 0.1), name="bar"); bar.rotation_euler = (0, 0, math.pi / 2 - 0.1); xform(bar); paint(bar, wood_paint((0.3, 0.2, 0.12), (0.1, 0.07, 0.04), 8)); objs.append(bar)
+    finish(objs, name, 2600)
+
+EXTRA += [gen_town_fountain, gen_town_clock, gen_town_chapel, gen_town_inn, gen_town_mill, gen_town_mill_wheel, gen_town_school,
+          lambda: gen_town_house("town_house_0", 101, lit=(1, 0, 1, 0)),
+          lambda: gen_town_house("town_house_1", 102, 5.6, 7.5, 3.0, 6.4, (0.13, 0.14, 0.16), (0.22, 0.23, 0.26), (0, 1, 0, 1)),
+          lambda: gen_town_house("town_house_2", 103, 7.2, 6.6, 2.8, 5.6, (0.17, 0.12, 0.1), (0.3, 0.2, 0.15), (1, 1, 0, 0)),
+          gen_town_stall, lambda: gen_town_stall("town_stall_1", 62), gen_town_bench, gen_town_washline, gen_town_arch,
+          gen_town_grave_cross, gen_town_grave_fence, gen_town_signpost, gen_town_bridge, gen_town_candles, gen_palisade_gate_open]
+
 if __name__ == "__main__":
     main()

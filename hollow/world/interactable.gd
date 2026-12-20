@@ -88,7 +88,7 @@ func _build() -> void:
 			prompt = "Open the Stash (Quartermaster)"
 			radius = 3.0
 		"board":
-			prompt = "Read the Codex Board"
+			prompt = "Read the Notice Board"
 			radius = 2.6
 			Props.add(self, "board", Vector3.ZERO, 0.0)
 		"gate":

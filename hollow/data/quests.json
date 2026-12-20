@@ -1,0 +1,1443 @@
+{
+ "townsfolk_lines": {
+  "intro": {
+   "innkeeper": [
+    {
+     "who": "innkeeper",
+     "text": "Sit. The fire's real. Most things in here are."
+    },
+    {
+     "who": "innkeeper",
+     "text": "The Last Lantern. I keep a bed made for every road that comes in. The beds get slept in. I never see who."
+    },
+    {
+     "who": "innkeeper",
+     "text": "Your room's paid for. Has been a while. You signed the book."
+    },
+    {
+     "who": "you",
+     "text": "I've never been here."
+    },
+    {
+     "who": "innkeeper",
+     "text": "Mm. Your hand says otherwise. Drink first. Ask after."
+    }
+   ],
+   "bellringer": [
+    {
+     "who": "bellringer",
+     "text": "Speak up. Or don't. I hear the bell either way."
+    },
+    {
+     "who": "bellringer",
+     "text": "St. Aldric's. Twelve candles on the altar. One lit for each time the town has been counted."
+    },
+    {
+     "who": "bellringer",
+     "text": "I ring for the dead. Lately I ring and there's no one to bury. The rope pulls on its own."
+    },
+    {
+     "who": "you",
+     "text": "Why the wax in your ears?"
+    },
+    {
+     "who": "bellringer",
+     "text": "So I only hear the one bell."
+    }
+   ],
+   "widow": [
+    {
+     "who": "widow",
+     "text": "Mind the chair. That one's Thomas's."
+    },
+    {
+     "who": "widow",
+     "text": "He went down the road for the doctor. That was supper. I keep it warm."
+    },
+    {
+     "who": "widow",
+     "text": "You've the look of the road on you. If you see him, he's tall. He'll be cross about the soup."
+    }
+   ],
+   "treecounter": [
+    {
+     "who": "treecounter",
+     "text": "Four hundred and twelve. Shh. Four hundred and thirteen."
+    },
+    {
+     "who": "treecounter",
+     "text": "I count the trees. Mum says if I stop counting they'll come closer."
+    },
+    {
+     "who": "treecounter",
+     "text": "There's one more every morning. I mark them."
+    },
+    {
+     "who": "you",
+     "text": "With chalk."
+    },
+    {
+     "who": "treecounter",
+     "text": "How did you know? ...Oh. You've seen my marks on the roads. I've never been on the roads."
+    }
+   ],
+   "miller": [
+    {
+     "who": "miller",
+     "text": "Don't look at the water too long. It looks back slower than you'd like."
+    },
+    {
+     "who": "miller",
+     "text": "Mill's turned every day since the town was counted. Same sack. Never empties."
+    },
+    {
+     "who": "miller",
+     "text": "Bread's bread. Eat it. Don't think about the flour."
+    }
+   ],
+   "apprentice": [
+    {
+     "who": "apprentice",
+     "text": "Mind the hole. It's not for you. Probably."
+    },
+    {
+     "who": "apprentice",
+     "text": "Old Hask taught me to dig. Then he went out on the roads with his spade and didn't come back."
+    },
+    {
+     "who": "apprentice",
+     "text": "The names on the stones change in the night. I just dig where the stone says."
+    }
+   ],
+   "schoolmistress": [
+    {
+     "who": "schoolmistress",
+     "text": "Sit up straight. Lessons have begun."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "There are thirty-one names on my register. I call it every morning. Every morning I am answered."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "I have never seen a pupil. The slates are written on by nine."
+    }
+   ],
+   "traveller": [
+    {
+     "who": "traveller",
+     "text": "Ah. Hello. I've just got in. Yesterday, I mean."
+    },
+    {
+     "who": "traveller",
+     "text": "Coach dropped me at the gate. Took a room at the Lantern. I'll be leaving in the morning."
+    },
+    {
+     "who": "traveller",
+     "text": "...I said that yesterday, didn't I. You have a face that remembers."
+    }
+   ]
+  },
+  "idle": {
+   "innkeeper": [
+    "Fire's lit. Bed's made. Someone will sleep in it.",
+    "Every road that comes in stops here first. Then it goes round again.",
+    "I polish the same cup. It's never clean. It's never dirty either."
+   ],
+   "bellringer": [
+    "Ten past three. It's always ten past three in the tower.",
+    "The rope's warm. I haven't touched it today.",
+    "Count the candles. Go on. I'll wait."
+   ],
+   "widow": [
+    "Soup's on. He'll be along.",
+    "I hear the gate some nights. Never him.",
+    "Sit if you like. Not that chair."
+   ],
+   "treecounter": [
+    "Four hundred and nine. Four hundred and ten.",
+    "Don't stand between the trees. I lose my place.",
+    "Mum's at the window. She waves at me. I don't wave back. She's not my mum."
+   ],
+   "miller": [
+    "Wheel's turning. Stream's running. Uphill, mind.",
+    "Flour on everything. Even you, now.",
+    "Same sack. Never empties. Never fills."
+   ],
+   "apprentice": [
+    "New name on a stone this morning. Not yours. Yet.",
+    "Hask said dig straight and don't look up. I look up.",
+    "Ground's soft. Too soft for the weather."
+   ],
+   "schoolmistress": [
+    "Thirty-one present. Thirty-one absent.",
+    "Mind your letters. They mind you.",
+    "The slates were full again. Sums. All of them came to twelve."
+   ],
+   "traveller": [
+    "Lovely town. I'll be gone in the morning.",
+    "Coach should be along. Any day. Yesterday, in fact.",
+    "Strange. My boots are clean. I walked here."
+   ]
+  }
+ },
+ "quests": [
+  {
+   "id": "inn_1",
+   "npc": "innkeeper",
+   "step": 1,
+   "title": "Knocking at the Door",
+   "kind": "kill",
+   "brief": "Lay 15 of the restless dead to rest on any road",
+   "sub": "Shamblers, runners, bloaters, diggers",
+   "offer": [
+    {
+     "who": "innkeeper",
+     "text": "The dead come to the inn door at night. They knock like guests."
+    },
+    {
+     "who": "innkeeper",
+     "text": "I don't let them in. I don't sleep either. Thin them out on the roads. Fifteen should do."
+    }
+   ],
+   "done": [
+    {
+     "who": "innkeeper",
+     "text": "Quiet last night. First time in a while."
+    },
+    {
+     "who": "innkeeper",
+     "text": "One knock, near dawn. Polite. Then nothing. Here, for your trouble."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "cloth": 4
+    },
+    "lore": "town_inn_1"
+   },
+   "family": "zombie",
+   "n": 15
+  },
+  {
+   "id": "inn_2",
+   "npc": "innkeeper",
+   "step": 2,
+   "title": "Room Seven",
+   "kind": "fetch",
+   "brief": "Find the Room Seven key on a road",
+   "sub": "Lies with the treasure, somewhere on the roads",
+   "offer": [
+    {
+     "who": "innkeeper",
+     "text": "Room seven's locked. From the inside."
+    },
+    {
+     "who": "innkeeper",
+     "text": "The key went out the window years back and walked. Found its way into the woods, they tell me."
+    },
+    {
+     "who": "innkeeper",
+     "text": "Bring it home. Don't try it in any doors out there."
+    }
+   ],
+   "done": [
+    {
+     "who": "innkeeper",
+     "text": "Warm. Like it was held the whole way."
+    },
+    {
+     "who": "innkeeper",
+     "text": "I'll not open the room. I only wanted to know it was found."
+    }
+   ],
+   "reward": {
+    "silver": 80,
+    "mats": {
+     "iron": 4
+    },
+    "tomes": 1,
+    "lore": "town_inn_2"
+   },
+   "item": "Room Seven Key",
+   "item_desc": "A brass key on a wooden fob. The number 7 is worn almost smooth. It is warm.",
+   "room": "treasure"
+  },
+  {
+   "id": "inn_3",
+   "npc": "innkeeper",
+   "step": 3,
+   "title": "The Lamp Hook",
+   "kind": "reach",
+   "brief": "Stand beneath the Lamp Hook on a road",
+   "sub": "Near a shrine on any road",
+   "offer": [
+    {
+     "who": "innkeeper",
+     "text": "There's a post out on the roads with a lamp hook and no lamp. My father hung one there, before."
+    },
+    {
+     "who": "innkeeper",
+     "text": "Go and stand under it a moment. Tell it the inn is open."
+    }
+   ],
+   "done": [
+    {
+     "who": "innkeeper",
+     "text": "...The window. Look. It's lit. I didn't do that."
+    },
+    {
+     "who": "innkeeper",
+     "text": "Take this. It's been waiting for someone longer than you have."
+    },
+    {
+     "who": "ledger",
+     "text": "\"Thy word is a lamp unto my feet, and a light unto my path.\""
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_lamp_tabernacle",
+    "lore": "town_inn_3"
+   },
+   "room": "shrine",
+   "mark": "the Lamp Hook"
+  },
+  {
+   "id": "bell_1",
+   "npc": "bellringer",
+   "step": 1,
+   "title": "Hush the Mourners",
+   "kind": "kill",
+   "brief": "Quiet 8 wailers and old dead of the woods",
+   "sub": "Banshees, draugr, harpies, wendigo",
+   "offer": [
+    {
+     "who": "bellringer",
+     "text": "There are wailers in the woods. Grief with a woman's shape. Old dead that won't lie down."
+    },
+    {
+     "who": "bellringer",
+     "text": "When they cry, the bell answers. I can't make it stop. Quiet eight of them."
+    }
+   ],
+   "done": [
+    {
+     "who": "bellringer",
+     "text": "The rope hung still last night."
+    },
+    {
+     "who": "bellringer",
+     "text": "I sat and listened to it not ringing. That's the most I've heard in years."
+    }
+   ],
+   "reward": {
+    "silver": 70,
+    "mats": {
+     "salt": 4
+    },
+    "lore": "town_bell_1"
+   },
+   "family": "myth",
+   "n": 8
+  },
+  {
+   "id": "bell_2",
+   "npc": "bellringer",
+   "step": 2,
+   "title": "The Clapper Pin",
+   "kind": "talk",
+   "brief": "Ask the miller for the clapper pin",
+   "sub": "Jonas Wick, at the mill",
+   "offer": [
+    {
+     "who": "bellringer",
+     "text": "The miller owes the chapel a pin for the clapper. He knows which one."
+    },
+    {
+     "who": "bellringer",
+     "text": "Go and ask him for it. Don't take no."
+    }
+   ],
+   "done": [
+    {
+     "who": "bellringer",
+     "text": "Bent. Of course it's bent."
+    },
+    {
+     "who": "bellringer",
+     "text": "I'll ring it bent. The dead don't mind. The dead don't mind much."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "iron": 6
+    },
+    "lore": "town_bell_2"
+   },
+   "to": "miller",
+   "talk": [
+    {
+     "who": "miller",
+     "text": "A pin? For the bell? ...He's still ringing it, then."
+    },
+    {
+     "who": "miller",
+     "text": "Tell him I forged it twice. It came back bent both times. In the morning. On my step."
+    },
+    {
+     "who": "miller",
+     "text": "Tell him that's not my doing. Here. Bent. Like always."
+    }
+   ]
+  },
+  {
+   "id": "bell_3",
+   "npc": "bellringer",
+   "step": 3,
+   "title": "Ring Them In",
+   "kind": "siege",
+   "brief": "Hold the refuge through a night siege",
+   "sub": "The bell rings at the refuge every few roads",
+   "offer": [
+    {
+     "who": "bellringer",
+     "text": "When the dark comes to your fence, I'll ring. You hold."
+    },
+    {
+     "who": "bellringer",
+     "text": "If you hold till dawn, I'll know the bell still means something."
+    }
+   ],
+   "done": [
+    {
+     "who": "bellringer",
+     "text": "I rang till my hands bled and the dark stopped at your gate."
+    },
+    {
+     "who": "bellringer",
+     "text": "Take this. It used to call walls down. Now it holds them up."
+    },
+    {
+     "who": "ledger",
+     "text": "\"So the people shouted when the priests blew with the trumpets.\""
+    }
+   ],
+   "reward": {
+    "silver": 140,
+    "mats": {
+     "salt": 6
+    },
+    "unique": "u_trump_jericho",
+    "lore": "town_bell_3"
+   },
+   "cond": "win",
+   "min_ch": 2
+  },
+  {
+   "id": "wid_1",
+   "npc": "widow",
+   "step": 1,
+   "title": "Ten Past Three",
+   "kind": "fetch",
+   "brief": "Find Thomas Ashdown's pocket watch on a road",
+   "sub": "Among the old papers, somewhere on the roads",
+   "offer": [
+    {
+     "who": "widow",
+     "text": "He'd have stopped to check the time. He always did, on a road. Made him late for everything."
+    },
+    {
+     "who": "widow",
+     "text": "If you find his watch, bring it. Then I'll know where he stood."
+    }
+   ],
+   "done": [
+    {
+     "who": "widow",
+     "text": "Ten past three. It always said ten past three when he was worried."
+    },
+    {
+     "who": "widow",
+     "text": "...So does the clock in the square. Did you notice? Don't tell me if you noticed."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "cloth": 4
+    },
+    "lore": "town_wid_1"
+   },
+   "item": "Thomas's Watch",
+   "item_desc": "A silver pocket watch. The glass is cracked. The hands stand at ten past three.",
+   "room": "lore"
+  },
+  {
+   "id": "wid_2",
+   "npc": "widow",
+   "step": 2,
+   "title": "Letters Never Sent",
+   "kind": "read",
+   "brief": "Find and read Thomas's two letters on the roads",
+   "sub": "Letters turn up where notes are left",
+   "offer": [
+    {
+     "who": "widow",
+     "text": "He wrote. I know he wrote. The post doesn't come here, but the woods do."
+    },
+    {
+     "who": "widow",
+     "text": "If you find his letters, read them. Don't bring them back. I couldn't bear the handwriting."
+    }
+   ],
+   "done": [
+    {
+     "who": "widow",
+     "text": "What did he say?"
+    },
+    {
+     "who": "widow",
+     "text": "No. Don't. Just say he was warm."
+    }
+   ],
+   "reward": {
+    "silver": 90,
+    "tomes": 1,
+    "lore": "town_wid_2"
+   },
+   "pages": [
+    "town_note_mercy_1",
+    "town_note_mercy_2"
+   ]
+  },
+  {
+   "id": "wid_3",
+   "npc": "widow",
+   "step": 3,
+   "title": "Set Another Place",
+   "kind": "talk",
+   "brief": "Ask the gravedigger's apprentice about a stone",
+   "sub": "Tamsin Grue, at the graveyard",
+   "offer": [
+    {
+     "who": "widow",
+     "text": "Ask the girl at the graveyard if there's a stone with his name."
+    },
+    {
+     "who": "widow",
+     "text": "Don't tell me what she says. Just ask."
+    }
+   ],
+   "done": [
+    {
+     "who": "widow",
+     "text": "You asked."
+    },
+    {
+     "who": "widow",
+     "text": "I'll set another place tonight. For whoever comes."
+    },
+    {
+     "who": "widow",
+     "text": "Take this. It's no use to me. I can see well enough as I am."
+    }
+   ],
+   "reward": {
+    "silver": 110,
+    "unique": "u_widow_veil",
+    "lore": "town_wid_3"
+   },
+   "to": "apprentice",
+   "talk": [
+    {
+     "who": "apprentice",
+     "text": "Ashdown. There's a Thomas Ashdown, yes. East row."
+    },
+    {
+     "who": "apprentice",
+     "text": "And a Mercy Ashdown. Right next to him. Same day."
+    },
+    {
+     "who": "apprentice",
+     "text": "I dug them both. I don't remember doing it. Don't tell her."
+    }
+   ]
+  },
+  {
+   "id": "ezra_1",
+   "npc": "treecounter",
+   "step": 1,
+   "title": "Fewer Wolves",
+   "kind": "kill",
+   "brief": "Kill 8 wolves on the roads",
+   "sub": "Dire wolves and worse, in the pines",
+   "offer": [
+    {
+     "who": "treecounter",
+     "text": "The wolves walk between the trees and I lose count."
+    },
+    {
+     "who": "treecounter",
+     "text": "Can you make there be fewer? Eight fewer."
+    }
+   ],
+   "done": [
+    {
+     "who": "treecounter",
+     "text": "Four hundred and five. That's better. That's much better."
+    },
+    {
+     "who": "treecounter",
+     "text": "You can have my good chalk. No. My second-good chalk."
+    }
+   ],
+   "reward": {
+    "silver": 50,
+    "mats": {
+     "timber": 6
+    },
+    "lore": "town_ezra_1"
+   },
+   "family": "werewolf",
+   "n": 8
+  },
+  {
+   "id": "ezra_2",
+   "npc": "treecounter",
+   "step": 2,
+   "title": "The Chalk Cross",
+   "kind": "reach",
+   "brief": "Find Ezra's chalk cross on a road",
+   "sub": "Where the old notes are left",
+   "offer": [
+    {
+     "who": "treecounter",
+     "text": "There's a tree on a road with my cross on it. A big one. White."
+    },
+    {
+     "who": "treecounter",
+     "text": "I made it. I wasn't there. Go and see if it's still a tree."
+    }
+   ],
+   "done": [
+    {
+     "who": "treecounter",
+     "text": "Was it still a tree?"
+    },
+    {
+     "who": "treecounter",
+     "text": "It moved? ...No. It didn't move. You moved. Everything moves but the trees."
+    }
+   ],
+   "reward": {
+    "silver": 80,
+    "mats": {
+     "timber": 4,
+     "salt": 2
+    },
+    "tomes": 1,
+    "lore": "town_ezra_2"
+   },
+   "room": "lore",
+   "mark": "the Chalk Cross"
+  },
+  {
+   "id": "ezra_3",
+   "npc": "treecounter",
+   "step": 3,
+   "title": "The Ones That Stand Still",
+   "kind": "kill",
+   "brief": "Topple 5 of the things that stand still when watched",
+   "sub": "Anomalies: statues, mimics, the averted",
+   "offer": [
+    {
+     "who": "treecounter",
+     "text": "Some of the trees aren't trees. They stand still when you look. Only when you look."
+    },
+    {
+     "who": "treecounter",
+     "text": "Knock five of them down and I'll stop counting. Just for one night."
+    }
+   ],
+   "done": [
+    {
+     "who": "treecounter",
+     "text": "I slept. I didn't count."
+    },
+    {
+     "who": "treecounter",
+     "text": "When I woke there was one less tree. Is that good?"
+    },
+    {
+     "who": "treecounter",
+     "text": "Here. I found it in the roots. It's for throwing."
+    }
+   ],
+   "reward": {
+    "silver": 130,
+    "unique": "u_brook_sling",
+    "lore": "town_ezra_3"
+   },
+   "family": "anomaly",
+   "n": 5,
+   "min_tier": 3
+  },
+  {
+   "id": "mill_1",
+   "npc": "miller",
+   "step": 1,
+   "title": "Salt for the Stones",
+   "kind": "give",
+   "brief": "Bring the miller 6 salt",
+   "sub": "Salt comes back from the roads",
+   "offer": [
+    {
+     "who": "miller",
+     "text": "The stones grind something besides grain at night. I hear it in the meal."
+    },
+    {
+     "who": "miller",
+     "text": "Salt keeps them honest. Six handfuls. Bring it and I'll pay fair."
+    }
+   ],
+   "done": [
+    {
+     "who": "miller",
+     "text": "There. Hear that?"
+    },
+    {
+     "who": "miller",
+     "text": "Only wheat. Only wheat now."
+    }
+   ],
+   "reward": {
+    "silver": 70,
+    "mats": {
+     "iron": 4
+    },
+    "lore": "town_mill_1"
+   },
+   "cost": {
+    "salt": 6
+   }
+  },
+  {
+   "id": "mill_2",
+   "npc": "miller",
+   "step": 2,
+   "title": "The Second Sack",
+   "kind": "fetch",
+   "brief": "Find the second sack on a road",
+   "sub": "With the treasure, somewhere on the roads",
+   "offer": [
+    {
+     "who": "miller",
+     "text": "Thing is, my sack came from the woods. Someone left it at the door, the first morning."
+    },
+    {
+     "who": "miller",
+     "text": "There's another out there. Find it before something else eats from it."
+    }
+   ],
+   "done": [
+    {
+     "who": "miller",
+     "text": "Heavier than mine."
+    },
+    {
+     "who": "miller",
+     "text": "Don't open it. I'll put it by the wheel. It can turn with the rest of us."
+    }
+   ],
+   "reward": {
+    "silver": 90,
+    "mats": {
+     "ichor": 3
+    },
+    "lore": "town_mill_2"
+   },
+   "item": "A Sack of Road Grain",
+   "item_desc": "A flour sack tied with black twine. Heavier than it should be. Something inside shifts when you stop walking.",
+   "room": "treasure"
+  },
+  {
+   "id": "mill_3",
+   "npc": "miller",
+   "step": 3,
+   "title": "Where the Black Water Starts",
+   "kind": "reach",
+   "brief": "Find where the black stream rises",
+   "sub": "Where a road's master waits",
+   "offer": [
+    {
+     "who": "miller",
+     "text": "The stream runs uphill. Out of town, onto the roads, somewhere."
+    },
+    {
+     "who": "miller",
+     "text": "Follow it. See where it starts. Then come and tell me, so I can stop wondering."
+    }
+   ],
+   "done": [
+    {
+     "who": "miller",
+     "text": "Under a lord of the wood. Aye. That's where it'd start."
+    },
+    {
+     "who": "miller",
+     "text": "Have this. It was in the water. It's been very patient."
+    },
+    {
+     "who": "ledger",
+     "text": "\"He leadeth me beside the still waters.\""
+    }
+   ],
+   "reward": {
+    "silver": 130,
+    "unique": "u_still_waters",
+    "lore": "town_mill_3"
+   },
+   "room": "boss",
+   "mark": "the Black Spring"
+  },
+  {
+   "id": "tam_1",
+   "npc": "apprentice",
+   "step": 1,
+   "title": "Same Swing",
+   "kind": "kill",
+   "brief": "Put down 3 gravediggers on the roads",
+   "sub": "Gravediggers, in the pines and the crypt",
+   "offer": [
+    {
+     "who": "apprentice",
+     "text": "There are diggers in the woods. They dig like him. Same swing."
+    },
+    {
+     "who": "apprentice",
+     "text": "If one's him, I'd rather he rest. Put three down."
+    }
+   ],
+   "done": [
+    {
+     "who": "apprentice",
+     "text": "None of them had his face?"
+    },
+    {
+     "who": "apprentice",
+     "text": "Good. ...Probably good."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "iron": 4
+    },
+    "lore": "town_tam_1"
+   },
+   "creature": "gravedigger",
+   "n": 3
+  },
+  {
+   "id": "tam_2",
+   "npc": "apprentice",
+   "step": 2,
+   "title": "The Blank Stone",
+   "kind": "talk",
+   "brief": "Ask the schoolmistress whose name is on the new stone",
+   "sub": "Prudence Vail, at the schoolhouse",
+   "offer": [
+    {
+     "who": "apprentice",
+     "text": "Miss Vail keeps the parish register. Ask her whose name goes on the new stone."
+    },
+    {
+     "who": "apprentice",
+     "text": "It's blank today. It's never blank."
+    }
+   ],
+   "done": [
+    {
+     "who": "apprentice",
+     "text": "Tomorrow."
+    },
+    {
+     "who": "apprentice",
+     "text": "That's not a name. ...Is it?"
+    }
+   ],
+   "reward": {
+    "silver": 80,
+    "tomes": 1,
+    "lore": "town_tam_2"
+   },
+   "to": "schoolmistress",
+   "talk": [
+    {
+     "who": "schoolmistress",
+     "text": "The new stone. Yes. I wrote the name in the register myself this morning."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "I do not remember whose. The ink is still wet."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "Tell the girl it says 'tomorrow'. That is all it says."
+    }
+   ]
+  },
+  {
+   "id": "tam_3",
+   "npc": "apprentice",
+   "step": 3,
+   "title": "Hask's Notebook",
+   "kind": "read",
+   "brief": "Find and read two pages of Hask's notebook",
+   "sub": "Pages turn up where notes are left",
+   "offer": [
+    {
+     "who": "apprentice",
+     "text": "Hask kept a notebook. Who he buried, and where, and how deep."
+    },
+    {
+     "who": "apprentice",
+     "text": "Pages of it turn up in the woods. Read them. I want to know where he dug last."
+    }
+   ],
+   "done": [
+    {
+     "who": "apprentice",
+     "text": "So he dug his own, out there. And then he got out of it."
+    },
+    {
+     "who": "apprentice",
+     "text": "I'll dig him a proper one. Here. He'd want you to have the long blade."
+    }
+   ],
+   "reward": {
+    "silver": 120,
+    "unique": "u_pale_scythe",
+    "lore": "town_tam_3"
+   },
+   "pages": [
+    "town_note_hask_1",
+    "town_note_hask_2"
+   ]
+  },
+  {
+   "id": "pru_1",
+   "npc": "schoolmistress",
+   "step": 1,
+   "title": "Chalk in Their Teeth",
+   "kind": "kill",
+   "brief": "Kill 6 carrion rats on the roads",
+   "sub": "Carrion rats, in the pines and the crypt",
+   "offer": [
+    {
+     "who": "schoolmistress",
+     "text": "The rats in the woods carry chalk in their teeth. My chalk."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "Six of them. I will not have my lessons copied by vermin."
+    }
+   ],
+   "done": [
+    {
+     "who": "schoolmistress",
+     "text": "The slates were blank this morning."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "For the first time. I find I do not like it."
+    }
+   ],
+   "reward": {
+    "silver": 70,
+    "mats": {
+     "cloth": 4
+    },
+    "lore": "town_pru_1"
+   },
+   "family": "beast",
+   "n": 6
+  },
+  {
+   "id": "pru_2",
+   "npc": "schoolmistress",
+   "step": 2,
+   "title": "The Red Primer",
+   "kind": "fetch",
+   "brief": "Find the red primer on a road",
+   "sub": "Among the old papers, somewhere on the roads",
+   "offer": [
+    {
+     "who": "schoolmistress",
+     "text": "A primer has gone missing. Red cover."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "Someone wrote their name inside it, and then wrote mine. Find it."
+    }
+   ],
+   "done": [
+    {
+     "who": "schoolmistress",
+     "text": "'Prudence Vail, aged eight.'"
+    },
+    {
+     "who": "schoolmistress",
+     "text": "I was never eight here. ...Thank you. That will be all."
+    }
+   ],
+   "reward": {
+    "silver": 90,
+    "tomes": 1,
+    "lore": "town_pru_2"
+   },
+   "item": "A Red Primer",
+   "item_desc": "A child's reading primer, red cloth over board. Inside the cover, in a careful hand: PRUDENCE VAIL, AGED EIGHT.",
+   "room": "lore"
+  },
+  {
+   "id": "pru_3",
+   "npc": "schoolmistress",
+   "step": 3,
+   "title": "Examination",
+   "kind": "siege",
+   "brief": "Win a night siege with 3 wards set",
+   "sub": "Lay salt, caltrops or braziers before the dark",
+   "offer": [
+    {
+     "who": "schoolmistress",
+     "text": "An examination. Hold your refuge through a night with three wards laid."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "Prove you have learned something."
+    }
+   ],
+   "done": [
+    {
+     "who": "schoolmistress",
+     "text": "Passed."
+    },
+    {
+     "who": "schoolmistress",
+     "text": "Take this. It belonged to the best of them. It writes back."
+    }
+   ],
+   "reward": {
+    "silver": 140,
+    "mats": {
+     "salt": 4
+    },
+    "unique": "u_raven_book",
+    "lore": "town_pru_3"
+   },
+   "cond": "wards",
+   "n": 3,
+   "min_ch": 2
+  },
+  {
+   "id": "amos_1",
+   "npc": "traveller",
+   "step": 1,
+   "title": "Seven Miles",
+   "kind": "reach",
+   "brief": "Stand at the Seven-Mile Stone on a road",
+   "sub": "Where something strong keeps watch",
+   "offer": [
+    {
+     "who": "traveller",
+     "text": "There's a milestone out there says seven miles. To where, it doesn't say."
+    },
+    {
+     "who": "traveller",
+     "text": "Stand at it. Look the way it points. Tell me what you see."
+    }
+   ],
+   "done": [
+    {
+     "who": "traveller",
+     "text": "The gate. Of course you saw the gate."
+    },
+    {
+     "who": "traveller",
+     "text": "Yes. Same. Well. I'll try again in the morning."
+    }
+   ],
+   "reward": {
+    "silver": 60,
+    "mats": {
+     "timber": 4
+    },
+    "lore": "town_amos_1"
+   },
+   "room": "elite",
+   "mark": "the Seven-Mile Stone"
+  },
+  {
+   "id": "amos_2",
+   "npc": "traveller",
+   "step": 2,
+   "title": "Postcard",
+   "kind": "talk",
+   "brief": "Take the traveller's postcard to the widow",
+   "sub": "Mercy Ashdown, by the fountain",
+   "offer": [
+    {
+     "who": "traveller",
+     "text": "Would you take this card to the widow on Lantern Row? It's addressed to her."
+    },
+    {
+     "who": "traveller",
+     "text": "I don't know why I wrote it. Lovely woman, I'm sure."
+    }
+   ],
+   "done": [
+    {
+     "who": "traveller",
+     "text": "Her husband's handwriting? No. No, I'm Amos. Amos Kettering."
+    },
+    {
+     "who": "traveller",
+     "text": "I arrived yesterday. I'd best get some sleep. Early start."
+    }
+   ],
+   "reward": {
+    "silver": 90,
+    "tomes": 1,
+    "lore": "town_amos_2"
+   },
+   "to": "widow",
+   "talk": [
+    {
+     "who": "widow",
+     "text": "This is Thomas's hand."
+    },
+    {
+     "who": "widow",
+     "text": "'Arrived safe. Leaving in the morning.' ...When did he give you this?"
+    },
+    {
+     "who": "widow",
+     "text": "Tell the man at the gate he has my husband's handwriting. Tell him gently."
+    }
+   ]
+  },
+  {
+   "id": "amos_3",
+   "npc": "traveller",
+   "step": 3,
+   "title": "The Coach Won't Come",
+   "kind": "kill",
+   "brief": "Clear 14 pale things from the roads",
+   "sub": "Thralls, bats and nobles, in the crypt",
+   "offer": [
+    {
+     "who": "traveller",
+     "text": "The coach horses won't come for the things on the road at night. Pale things. Thirsty."
+    },
+    {
+     "who": "traveller",
+     "text": "Clear the road of fourteen and maybe tomorrow it comes."
+    }
+   ],
+   "done": [
+    {
+     "who": "traveller",
+     "text": "I heard wheels last night. Close. It didn't stop."
+    },
+    {
+     "who": "traveller",
+     "text": "Here, have this. I won't need it. I can see the road just fine from here."
+    }
+   ],
+   "reward": {
+    "silver": 130,
+    "unique": "u_far_glass",
+    "lore": "town_amos_3"
+   },
+   "family": "vampire",
+   "n": 14
+  }
+ ],
+ "lore": {
+  "town_inn_1": {
+   "title": "The Last Lantern: Guest Book",
+   "text": "Every page full. Every name signed twice, the second signature in a steadier hand. Room numbers run past forty. The inn has nine rooms."
+  },
+  "town_inn_2": {
+   "title": "Room Seven",
+   "text": "Under the door of room seven, a line of lamplight. It has never gone out. Gideon says the oil was bought once, in a year he will not name."
+  },
+  "town_inn_3": {
+   "title": "The Lamp Hook",
+   "text": "An iron hook on a roadside post, worn bright by a handle that is no longer there. Stand beneath it and the woods are briefly, unaccountably, quiet."
+  },
+  "town_bell_1": {
+   "title": "Bell Register",
+   "text": "Tolls, by date. Funerals: none this year. Tolls: three hundred and sixty-five. Each one entered at 3:10, in a hand that grows shakier and then, one day, perfectly steady."
+  },
+  "town_bell_2": {
+   "title": "A Miller's Receipt",
+   "text": "'One pin, iron, for St. Aldric's clapper. Paid.' The receipt is dated twelve times. Every date is the same."
+  },
+  "town_bell_3": {
+   "title": "The Bell of St. Aldric's",
+   "text": "Cast from melted lanterns, they say, the first winter. The founder's name is scratched off the lip. Underneath, deeper, the same name again."
+  },
+  "town_wid_1": {
+   "title": "Mercy's Table",
+   "text": "Two places, laid. Two bowls of soup, steaming. One spoon used. The steam never stops. Nobody has seen her cook."
+  },
+  "town_wid_2": {
+   "title": "Thomas's Hand",
+   "text": "Mercy keeps no letters. She keeps one envelope, addressed to herself in her own handwriting, unopened. The postmark is Ashwick."
+  },
+  "town_wid_3": {
+   "title": "East Row",
+   "text": "Two stones, side by side. ASHDOWN. The dates are the same. The moss on one is thicker, as if it has been waiting longer."
+  },
+  "town_ezra_1": {
+   "title": "Ezra's Slate",
+   "text": "Tally marks, five-barred, front and back and down the frame. Under them, in an adult's hand: 'he is counting us.'"
+  },
+  "town_ezra_2": {
+   "title": "The Chalk Cross",
+   "text": "A white cross on bark, child-height. Every tree in that wood has one now. Ezra says he only drew the first."
+  },
+  "town_ezra_3": {
+   "title": "Roots",
+   "text": "Something was buried under the four hundred and thirteenth tree. Ezra dug it up with his hands and will not say what else was down there."
+  },
+  "town_mill_1": {
+   "title": "Mill Ledger",
+   "text": "Sacks ground: one. Sacks ground: one. Sacks ground: one. Forty pages of it. The last line reads 'it tastes of salt now, thank God'."
+  },
+  "town_mill_2": {
+   "title": "The Second Sack",
+   "text": "It sits by the wheel. When the wheel turns, it turns too, slowly, to face whoever is in the room."
+  },
+  "town_mill_3": {
+   "title": "The Black Stream",
+   "text": "It rises under the lairs of the wood's masters and runs downhill into Ashwick. Uphill, into Ashwick. The miller has stopped correcting himself."
+  },
+  "town_tam_1": {
+   "title": "Hask's Rules",
+   "text": "Dig straight. Dig six feet. Don't look up. If the stone's name changes while you dig, finish the hole anyway. Somebody'll want it."
+  },
+  "town_tam_2": {
+   "title": "The Blank Stone",
+   "text": "Tomorrow's stone is blank by daylight. At dusk a name begins to come up through the granite, like frost. Nobody has stayed to read it."
+  },
+  "town_tam_3": {
+   "title": "Hask",
+   "text": "The gravedigger of Ashwick left with his spade and his lantern and was buried, by his own hand, out on the roads. He is no longer in that grave either."
+  },
+  "town_pru_1": {
+   "title": "The Register",
+   "text": "Thirty-one names. Each morning a tick beside each. The ticks are not in her hand. The ink is the colour of the stream."
+  },
+  "town_pru_2": {
+   "title": "Red Primer",
+   "text": "A is for Ashwick. B is for Bell. C is for Candle. The rest of the alphabet has been carefully cut out, page by page, with small scissors."
+  },
+  "town_pru_3": {
+   "title": "Examination Paper",
+   "text": "Question one: How many roads lead out of Ashwick? Answer, in thirty-one hands: One. Question two: How many lead in? The answers do not agree."
+  },
+  "town_amos_1": {
+   "title": "Luggage Tag",
+   "text": "A paper tag on a leather case. FROM: Ashwick. TO: Ashwick. The string has been retied so often it is mostly knots."
+  },
+  "town_amos_2": {
+   "title": "Postcard",
+   "text": "A view of the town square, the clock at ten past three. On the back: 'Arrived safe. Leaving in the morning.' No signature. The card is very old."
+  },
+  "town_amos_3": {
+   "title": "The Coach",
+   "text": "Wheel ruts at the town gate, deep and fresh. They come in. They do not go out. Every morning the traveller stands in them and waits."
+  },
+  "town_note_mercy_1": {
+   "title": "Letter, Unsent (i)",
+   "text": "'M. The doctor's house is further than it was. I have walked since supper and the lamps of town are still behind me. Keep the soup warm. Don't come looking. T.'"
+  },
+  "town_note_mercy_2": {
+   "title": "Letter, Unsent (ii)",
+   "text": "'M. I found the doctor's house. It is our house. You were at the window, setting two places. I knocked. You did not hear. I'll try again in the morning. T.'"
+  },
+  "town_note_hask_1": {
+   "title": "Hask's Notebook (i)",
+   "text": "'Buried: one stranger, no name, road-dust on him and clean boots. Six feet. He was gone by morning and the grave was full of rain.'"
+  },
+  "town_note_hask_2": {
+   "title": "Hask's Notebook (ii)",
+   "text": "'Dug my own today. Out past the seventh mile, where it's quiet. Lay down to see the fit. Good fit. Somebody should tell the girl to keep digging straight.'"
+  },
+  "town_lm_fountain": {
+   "title": "The Dry Fountain",
+   "text": "Coins at the bottom, all the same year, all heads up. The basin is dry. You can hear water in it anyway, if you lean close."
+  },
+  "town_lm_clock": {
+   "title": "The Square Clock",
+   "text": "Ten past three. The hands do not move. The pendulum does. Some nights it strikes, and the whole town stops and counts along."
+  },
+  "town_lm_chapel": {
+   "title": "St. Aldric's",
+   "text": "Twelve candles on the altar. The pews face the door, not the altar. The hymn board shows the same number every day: 7."
+  },
+  "town_lm_inn": {
+   "title": "The Last Lantern",
+   "text": "A sign of a lantern over the door, freshly painted every year by nobody. Inside, a fire, a long table, and too many chairs."
+  },
+  "town_lm_mill": {
+   "title": "The Mill",
+   "text": "The wheel turns against the current. The water under it is black and clear at once, and very deep for so narrow a stream."
+  },
+  "town_lm_graveyard": {
+   "title": "Ashwick Churchyard",
+   "text": "The names on the stones are never the same twice. Some of them are names you know. One of them, once, was yours. It is gone now."
+  },
+  "town_lm_school": {
+   "title": "The Schoolhouse",
+   "text": "Thirty-one slates on thirty-one desks. The stove is warm. The window looks out onto the square, though the school faces the other way."
+  },
+  "town_lm_gate": {
+   "title": "The Town Gate",
+   "text": "Wheel ruts going in. Footprints going in. The gate opens onto the refuge road, and the refuge road opens onto Ashwick."
+  }
+ },
+ "landmarks": {
+  "fountain": {
+   "title": "The Dry Fountain",
+   "lore": "town_lm_fountain",
+   "lines": [
+    "Dry. Coins at the bottom, all heads up.",
+    "You lean in. Somewhere below, water is running.",
+    "A coin has been added since your last visit. It is yours. You still have it in your pocket."
+   ]
+  },
+  "clock": {
+   "title": "The Square Clock",
+   "lore": "town_lm_clock",
+   "lines": [
+    "Ten past three.",
+    "The pendulum swings. The hands do not.",
+    "You count the strokes it does not strike. You get to twelve."
+   ]
+  },
+  "chapel": {
+   "title": "St. Aldric's",
+   "lore": "town_lm_chapel",
+   "lines": [
+    "Twelve candles. %d of them are lit.",
+    "The pews face the door. Someone in the front row has just left; the wood is warm.",
+    "The hymn board reads 7. It always reads 7."
+   ]
+  },
+  "inn": {
+   "title": "The Last Lantern",
+   "lore": "town_lm_inn",
+   "lines": [
+    "The fire is lit. The chairs are pulled out, as if just left.",
+    "On the long table, a place has been laid for you.",
+    "Somebody upstairs is walking the length of room seven, and back."
+   ]
+  },
+  "mill": {
+   "title": "The Mill",
+   "lore": "town_lm_mill",
+   "lines": [
+    "The wheel turns against the current.",
+    "The water is black and perfectly clear. You can see the bottom. You can see something on the bottom looking up.",
+    "Flour on the sill, and in it, the print of a small hand."
+   ]
+  },
+  "graveyard": {
+   "title": "Ashwick Churchyard",
+   "lore": "town_lm_graveyard",
+   "lines": [
+    "The nearest stone reads: %s.",
+    "The nearest stone reads: %s. It read something else when you came in.",
+    "A fresh grave, filled in. The stone is blank."
+   ]
+  },
+  "school": {
+   "title": "The Schoolhouse",
+   "lore": "town_lm_school",
+   "lines": [
+    "Thirty-one slates. On each, in chalk: 12.",
+    "The stove is warm. Nobody is here. The register has been called.",
+    "On the board, in a child's hand: WELCOME BACK."
+   ]
+  },
+  "gate": {
+   "title": "The Town Gate",
+   "lore": "town_lm_gate",
+   "lines": [
+    "The road back to the refuge. The only road.",
+    "Wheel ruts, going in. None coming out."
+   ]
+  }
+ },
+ "grave_names": [
+  "ELIAS MORROW",
+  "ANNIS CROFT",
+  "THE STRANGER",
+  "JOHN NOBODY",
+  "WILLIAM HASK",
+  "AGNES BELL",
+  "RUTH ASHDOWN",
+  "SAMUEL VAIL",
+  "MARY WICK",
+  "EZRA PELL",
+  "GIDEON HALE",
+  "ONE UNKNOWN, CLEAN BOOTS",
+  "LITTLE MARGARET",
+  "THOMAS ASHDOWN",
+  "TOBIAS KNELL",
+  "HONOR GRUE"
+ ],
+ "bounties": {
+  "every": 7,
+  "epithets": [
+   "Hollowjaw",
+   "Mother Ruin",
+   "Long Tom",
+   "the Quiet Guest",
+   "Ninefinger",
+   "Candlethief",
+   "the Second Son",
+   "Black Agnes",
+   "Old Tallow",
+   "Grinning Abel",
+   "Saint Nobody",
+   "the Tithe",
+   "Widow's Debt",
+   "Lantern-Eye",
+   "the Late Bridegroom",
+   "Ten-Past-Three"
+  ],
+  "kinds": [
+   "elite",
+   "clear",
+   "dread"
+  ],
+  "dread": [
+   40,
+   55,
+   70
+  ],
+  "notice": [
+   "Wanted, by the parish. Payment on proof. Proof is not required; the board knows.",
+   "Posted at dawn. The nail is warm.",
+   "Reward offered. Signature smudged. All the signatures are smudged."
+  ]
+ }
+}

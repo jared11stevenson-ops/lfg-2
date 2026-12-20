@@ -57,7 +57,7 @@ func _setup_input() -> void:
 		"move_fwd": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN], "move_left": [KEY_A], "move_right": [KEY_D],
 		"dodge": [KEY_SPACE], "interact": [KEY_F], "inventory": [KEY_I, KEY_TAB], "tree": [KEY_P], "skills": [KEY_K],
 		"codex": [KEY_J], "map": [KEY_M], "flask1": [KEY_1], "flask2": [KEY_2], "flask3": [KEY_3],
-		"skill3": [KEY_Q], "skill4": [KEY_E], "skill5": [KEY_R], "pause": [KEY_ESCAPE], "lockon": [KEY_T], "char": [KEY_V], "flask_dummy": [],
+		"skill3": [KEY_Q], "skill4": [KEY_E], "skill5": [KEY_R], "pause": [KEY_ESCAPE], "lockon": [KEY_T], "char": [KEY_V], "quests": [KEY_L], "flask_dummy": [],
 	}
 	for a in map:
 		if not InputMap.has_action(a):
@@ -84,7 +84,9 @@ func new_profile() -> void:
 		"road_seed": randi(), "deaths": 0, "runs": 0, "meals": [], "graveyard": [], "ended": false, "total_kills": 0, "intro_seen": false,
 		"story": {},
 		"siege": {"count": 0, "wins": 0, "marks": 0, "next_in": 3, "rank": 0, "shaken": "", "shaken_roads": 0},
+		"quests": {"active": [], "done": [], "tracked": "", "bounties": {"seed": 0, "list": [], "refresh_in": 7}, "town_visits": 0},
 	}
+	Quests.ensure(profile)   # v0.7: first bounty week rolled from this profile's seed
 
 func new_character(class_id: String, cname: String, hardcore: bool) -> void:
 	var cl: Dictionary = Data.classes[class_id]
@@ -126,6 +128,7 @@ func load_game() -> bool:
 	_normalise_ints()
 	if typeof(profile.get("story")) != TYPE_DICTIONARY: profile["story"] = {}   # chapters arrive on old saves via Story.ensure()
 	ensure_siege()
+	Quests.ensure(profile)   # v0.7: quests, townsfolk and bounties (old saves: empty log, first bounty week)
 	if typeof(profile.get("char")) == TYPE_DICTIONARY and not profile.char.is_empty():
 		Mastery.ensure(profile.char)   # v0.6: old characters get an empty mastery table
 	Passives.build()

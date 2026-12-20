@@ -54,10 +54,12 @@ func build() -> void:
 	var wt = Game.btier("wall")
 	if wt >= 1: _palisade(wt)
 	_dressing()
+	_town_road()
 	_siege_dressing(wt)
 	# interactables
 	Interactable.new().setup("milepost", Vector3(0, 0, 18), {})
-	Interactable.new().setup("board", Vector3(-4, 0, 3), {})
+	var board_it = Interactable.new().setup("board", Vector3(-4, 0, 3), {})
+	board_it.prompt = "Read the Notice Board"   # v0.7: bounties (and the codex)
 	for sid in Game.profile.survivors:
 		_place_survivor(sid)
 	player = Player.new()
@@ -76,11 +78,13 @@ func _ground() -> void:
 	var pathv = PackedFloat32Array(); pathv.resize(n * n)
 	var fire = Vector2(0, 3)
 	var targets = [Vector2(0, 18), Vector2(0, -1.4), Vector2(-4, 3.5), Vector2(3, -1)]
+	targets.append(Vector2(cos(GATE_ANGLES[0]), sin(GATE_ANGLES[0])) * 20.5)   # v0.7: the Town Road to the east gate
 	for sid in Game.profile.survivors:
 		var b = Data.survivors[sid].building
 		if layout.has(b) and b != "lodge": targets.append(Vector2(layout[b].x, layout[b].z) * 0.85)
 	for t in targets: _stamp_path(pathv, n, fire, t, 1.25)
 	_stamp_path(pathv, n, Vector2(0, 18), Vector2(0, 30), 1.5)
+	_stamp_path(pathv, n, Vector2(cos(GATE_ANGLES[0]), sin(GATE_ANGLES[0])) * 20.0, Vector2(cos(GATE_ANGLES[0]), sin(GATE_ANGLES[0])) * 32.0, 1.6)
 	for y in n:
 		for x in n:
 			var wx = x - MASK_R + 0.5; var wz = y - MASK_R + 0.5
@@ -357,7 +361,12 @@ func on_interact(it: Interactable, p: Player) -> void:
 		"milepost": m.open_roads()
 		"stash": m.open_station("quartermaster")
 		"station": m.open_station(it.data.sid)
-		"board": m.open_codex()
+		"board":
+			if m.has_method("open_board"): m.open_board()   # v0.7: the notice board (bounties; it has a Codex button)
+			else: m.open_codex()
+		"town_gate":
+			if m.has_method("on_town_interact"): m.on_town_interact(it)
+			elif m.has_method("go_town"): m.go_town()
 
 func _physics_process(dt: float) -> void:
 	for n in npcs:
@@ -467,10 +476,17 @@ class Segment extends StaticBody3D:
 		var d = 1.0 - hp_frac
 		var st = 0 if d < 0.34 else (1 if d < 0.999 else 2)
 		broken = st == 2
-		shape.disabled = broken or not visible
-		if st == _state: return
-		_state = st
-		mesh.mesh = Props.mesh(base_name() + ("" if st == 0 else "_dmg%d" % st))
+		shape.disabled = broken or not visible or (opened and st == 0)
+		var key = st + (10 if opened and st == 0 else 0)
+		if key == _state: return
+		_state = key
+		mesh.mesh = Props.mesh("palisade_gate_open" if key == 10 else base_name() + ("" if st == 0 else "_dmg%d" % st))
+	## v0.7: the east gate stands open by day (the Town Road); barred whenever the refuge's day turns
+	var opened := false
+	func set_open(on: bool) -> void:
+		if not is_gate or on == opened: return
+		opened = on
+		_apply()
 	func set_standing(on: bool) -> void:
 		visible = on
 		shape.disabled = broken or not on
@@ -499,6 +515,7 @@ func set_time_of_day(t: float) -> void:
 		var lit = t > 0.15
 		for f in g.flames: f.visible = lit
 		if g.light: g.light.visible = lit
+	_set_town_gate(t <= 0.02)
 	if t > 0.55 and not _manned: man_posts(true)
 	elif t < 0.25 and _manned: man_posts(false)
 
@@ -741,3 +758,44 @@ void fragment() {
 
 func _exit_tree() -> void:
 	Props.night_glow(0.0)
+
+
+# ======================================================================== v0.7 The Town Road (townart)
+## The east siege gate doubles as the way into Ashwick proper: open by day, barred the moment dusk begins.
+## Beyond it, in the gate corridor, an iron arch lettered ASHWICK and the "town_gate" Interactable (main.on_town_interact).
+var _town_it: Interactable
+var _town_nodes: Array = []
+
+func _town_road() -> void:
+	var a: float = GATE_ANGLES[0]
+	var g = Vector3(cos(a), 0, sin(a)); var tn = Vector3(-g.z, 0, g.x)
+	var yaw = atan2(-g.x, -g.z)   # the arch's front (+z) faces back toward the fire
+	var ap = g * 30.0
+	Props.add(self, "town_arch", ap, yaw)
+	var lb = Label3D.new()
+	lb.text = "ASHWICK"; lb.font_size = 72; lb.pixel_size = 0.007; lb.outline_size = 8
+	lb.modulate = Color(0.78, 0.72, 0.6); lb.outline_modulate = Color(0.06, 0.05, 0.04)
+	lb.position = ap + Vector3(0, 3.56, 0) - g * 0.06; lb.rotation.y = yaw
+	add_child(lb)
+	var l = OmniLight3D.new(); l.light_color = Color(1.0, 0.72, 0.38); l.light_energy = 2.2; l.omni_range = 11.0
+	add_child(l); l.position = ap + Vector3(0, 2.8, 0) - g * 0.8
+	flicker.append([l, 2.2, 3.3])
+	var gl = OmniLight3D.new(); gl.light_color = Color(1.0, 0.7, 0.4); gl.light_energy = 1.1; gl.omni_range = 7.0   # a lantern on the open gate post
+	add_child(gl); gl.position = g * 21.6 + tn * 2.2 + Vector3(0, 2.6, 0)
+	flicker.append([gl, 1.1, 5.1])
+	Props.add(self, "town_signpost", g * 24.2 + tn * 2.6, yaw + PI / 2, 0.9)
+	_town_it = Interactable.new().setup("town_gate", g * 28.4, {})
+	_town_it.prompt = "Take the Town Road to Ashwick"
+	_town_it.radius = 3.0
+	_set_town_gate(tod <= 0.02)
+
+func _set_town_gate(open: bool) -> void:
+	for sg in segments:
+		if is_instance_valid(sg) and sg.is_gate and absf(angle_difference(sg.angle, GATE_ANGLES[0])) < 0.15:
+			sg.set_open(open)
+	if is_instance_valid(_town_it): _town_it.prompt = "Take the Town Road to Ashwick" if open else ""
+
+## Where the player stands when they come back from the town (just inside the east gate, facing the fire).
+func town_gate_point() -> Vector3:
+	var a: float = GATE_ANGLES[0]
+	return Vector3(cos(a), 0, sin(a)) * 20.0 + Vector3(0, 0.1, 0)

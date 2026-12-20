@@ -240,6 +240,11 @@ func pending_talk(sid: String) -> String:
 	if data.get("scenes", {}).has(u) and not seen(u): return u
 	return ""
 
+## v0.7: true when the live story step can only progress at the refuge (the HUD then shows the tracked quest on roads).
+func refuge_bound() -> bool:
+	var cur = _cur_step()
+	return cur.is_empty() or str(cur.get("check", {}).get("type", "")) in ["talk", "upgrades", "home_ended"]
+
 func _cur_step() -> Dictionary:
 	var s = st(); var chs = chapters()
 	if int(s.ch) >= chs.size(): return {}
@@ -260,6 +265,10 @@ func speaker(who: String) -> Dictionary:
 	if Data.survivors.has(who):
 		var sv: Dictionary = Data.survivors[who]
 		return {"name": sv.name, "role": sv.role, "color": Color.html(sv.color), "survivor": who}
+	var tf: Dictionary = Quests.folk()   # v0.7 townsfolk of Ashwick proper
+	if tf.has(who):
+		var t: Dictionary = tf[who]
+		return {"name": str(t.name), "role": str(t.role), "color": Color.html(str(t.get("color", "#c9a45a"))).lerp(UiTheme.BONE, 0.25), "townsfolk": who}
 	return {"name": who.capitalize(), "color": UiTheme.BONE}
 
 func play(id: String, then: Callable = Callable()) -> void:
@@ -331,6 +340,8 @@ func _process(dt: float) -> void:
 		var op: String = str(chs[int(s.ch)].opener)
 		if op != "" and not seen(op) and not (op in _queue) and (op != "intro" or bool(Game.profile.get("intro_seen", false))):
 			_queue.push_front(op)
+	_quest_tick()   # v0.7
+	if main and main.has_method("in_town") and main.in_town(): _update_town_markers()
 	if Game.world is Refuge:
 		_update_markers()
 		if not _queue.is_empty() and _safe(true):
@@ -366,3 +377,48 @@ func _update_markers() -> void:
 		elif is_instance_valid(l):
 			var tt = Time.get_ticks_msec() * 0.001
 			l.position.y = 2.55 + 0.08 * sin(tt * 2.6 + l.position.x)
+
+# ------------------------------------------------------------------ v0.7 quests: ready notes + townsfolk markers
+var _q_ready := {}
+var _q_profile = null
+var _tmarkers := {}
+var _tmarker_world = null
+
+## Read/give/siege quests become ready without an event of their own: say so once.
+func _quest_tick() -> void:
+	var first = _q_profile != Game.profile.get("quests")
+	if first:
+		_q_profile = Game.profile.get("quests"); _q_ready = {}
+	for d in Quests.active_defs():
+		if Quests.is_ready(d.id):
+			if not _q_ready.has(d.id):
+				_q_ready[d.id] = true
+				if not first and d.kind in ["read", "give", "siege"]:
+					Game.msg("%s — return to %s" % [d.title, Quests.first_name(d.npc)], UiTheme.GOLD)
+		else: _q_ready.erase(d.id)
+
+func _update_town_markers() -> void:
+	var w = Game.world
+	if _tmarker_world != w:
+		_tmarkers = {}; _tmarker_world = w
+	for n in get_tree().get_nodes_in_group("interactables"):
+		if not (n is Interactable) or n.kind != "townsfolk": continue
+		var id: String = str(n.data.get("id", ""))
+		var mk: String = "" if silent() else Quests.marker_for(id)
+		var l = _tmarkers.get(id)
+		if mk == "":
+			if l != null and is_instance_valid(l): l.visible = false
+			continue
+		if l == null or not is_instance_valid(l):
+			l = Label3D.new()
+			l.font = UiTheme.serif(); l.font_size = 200; l.pixel_size = 0.006
+			l.outline_modulate = Color(0.12, 0.05, 0.0, 0.9); l.outline_size = 28
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.shaded = false; l.double_sided = true
+			n.add_child(l)
+			_tmarkers[id] = l
+		l.visible = true
+		l.text = mk
+		l.modulate = UiTheme.TEAL if mk == "?" else UiTheme.GOLD
+		var h = 2.55 * float(Quests.folk().get(id, {}).get("height", 1.0))
+		l.position = Vector3(0, h + 0.08 * sin(Time.get_ticks_msec() * 0.0026 + float(id.length())), 0)
+

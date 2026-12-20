@@ -1894,6 +1894,9 @@ def build_id(cid):
         bk = {}
         if rig == 'blob' and d.get('scale', 1) > 2: bk = dict(grime=0.07, cav_k=0.7)   # no per-vertex speckle at boss scale
         export(m, cid, height=h, ao_dist=0.2 if rig != 'swarm' else 0.03, floor_ao=rig not in ('swarm', 'floater'), **bk)
+    elif cid.startswith('npc_town_'):
+        tid = cid[9:]
+        if tid in TOWN: export(town_npc(tid, TOWN[tid]), cid)
     elif cid.startswith('npc_'):
         sid = cid[4:]; s = SUR[sid]
         cl_ = npc_cloth(sid, s)    # survivors' identity colours, muted into the grimy world
@@ -1947,11 +1950,141 @@ def npc_style(sid, s):
     if sid == 'quartermaster': st.update(skirt=dict(bottom=.35, flare=.34), hair_long=True)
     return st
 
+# ================================================================== v0.7 townsfolk (townart): npc_town_<id> from data/townsfolk.json
+try:
+    TOWN = jl('townsfolk')
+except Exception:
+    TOWN = {}
+
+def town_npc(tid, t):
+    pal = t.get('palette', {})
+    P = lambda k, d: hexc(pal.get(k, d))
+    build = t.get('build', 'average')
+    fat = {'broad': 1.32, 'heavy': 1.38, 'child': 0.95}.get(build, 1.0)
+    thin = build in ('thin', 'slight', 'lean')
+    cloth = P('cloth', '#555555'); shirt = P('shirt', '#888888'); acc = P('accent', '#777777'); skin = P('skin', '#c8a888')
+    d = {"rig": "humanoid", "skin": pal.get('skin', '#c8a888'), "cloth": pal.get('cloth', '#555555'), "hair": pal.get('hair', '#3a2a1a'), "fat": fat, "thin": thin}
+    st = dict(head_tris=1000, hair_n=10, torso_tris=950, arm_tris=380, leg_tris=480, legs=dark(cloth, .35), boots=hexc('#2e241c'), collar=dark(cloth, .25), cuff=dark(cloth, .2))
+    w = 0.5 * fat * (0.7 if thin else 1.0)
+    hr = V(w / 2 + .04, .88, 0); hl = V(-(w / 2 + .04), .88, 0)
+    hy = HY
+    extra = []   # (part, shell)
+    zreg(shirt, Z_CLOTH); zreg(acc, Z_CLOTH)
+    if tid == 'innkeeper':
+        st.update(sleeve=shirt, fore=skin, cuff=dark(shirt, .15), collar=dark(shirt, .1), beard=hexc('#8a8a84'), beard_len=.11, no_hair=True, stubble=False,
+                  skirt=dict(bottom=.42, flare=.34, col=dark(LEATHER, .05)),
+                  torso_extra=[ell((0, 1.2, -.13 * fat), (.2 * fat, .22, .05), dark(LEATHER, .05), blend=.004), ell((0, 1.4, -.15 * fat), (.12, .08, .035), dark(LEATHER, .05), blend=.004)])
+        v, f = lathe([(0, 0), (.045, 0), (.05, .02), (.042, .1), (.048, .11), (0, .11)], 10)   # pewter cup
+        extra.append(('hand_r', hard(*xform((v, f), t=hr + V(0, -.08, -.05)), col=hexc('#8a8c90'), mat='metal', smooth_angle=None, gloss=.8)))
+        v, f = box(.1, .16, .05, (0, 0, 0))   # polishing rag
+        extra.append(('hand_l', hard(*xform((v, f), m=rot(rz=.3), t=hl + V(0, -.1, -.02)), col=hexc('#cfc6ae'), bevel=.01, subsurf=1, disp=[('CLOUDS', .05, .01)])))
+        v, f = lathe([(.0, -.05), (.04, -.05), (.04, .05), (.02, .07), (0, .075)], 8)   # the little brass lantern on his belt, always lit
+        extra.append(('torso', hard(*xform((v, f), t=V(w * .5, 1.0, -.08)), col=hexc('#ffb040'), mat='glow', smooth_angle=None)))
+        v, f = lathe([(.045, -.06), (.05, .055), (.025, .08)], 8)
+        extra.append(('torso', hard(*xform((v, f), t=V(w * .5, 1.0, -.08)), col=hexc('#c89a3a'), mat='metal', smooth_angle=None, solid=.004, gloss=.7)))
+    elif tid == 'bellringer':
+        st.update(skirt=dict(bottom=.2, flare=.3), collar=dark(cloth, .1), hands=acc, hair_long=True, hair_style='long', hair_n=12, stubble=True,
+                  torso_paint=lambda p, n, c: (dark(c, .5) if (n.z < -.5 and abs(p.x) < .012 and math.sin(p.y * 95) > .5) else c))
+        pts = []
+        for k in range(14):   # a coil of bell rope over the right shoulder, slung across the chest
+            a = k / 13 * math.tau
+            pts.append(V(.06 + math.cos(a) * .17, 1.36 + math.sin(a) * .26, -.0 + math.sin(a) * .06 - .02))
+        extra.append(('torso', tube(pts, .022, .022, ROPE, n=2, tris=260)))
+        extra.append(('torso', tube([V(.2, 1.56, -.08), V(.02, 1.3, -.17), V(-.2, 1.04, -.12)], .024, .024, dark(ROPE, .1), n=2, tris=120)))
+        for s_ in (-1, 1):   # wax plugs
+            extra.append(('head', hard(*uvsphere(.014, (s_ * .145, hy - .01, .0), seg=6, rings=4), col=hexc('#e0d0a0'), smooth_angle=None, gloss=.5)))
+    elif tid == 'widow':
+        st.update(skirt=dict(bottom=.04, flare=.36), collar=hexc('#121214'), cuff=hexc('#d8d4c8'), hair_long=False, hair_n=8, boots=hexc('#141214'))
+        v, f = lathe([(0, hy + .125), (.105, hy + .12), (.11, hy + .15), (.095, hy + .185), (0, hy + .19)], 14)   # a small black mourning hat
+        extra.append(('head', hard(*xform((v, f), m=rot(rx=-.12), t=V(0, -.045, .0)), col=hexc('#101012'), smooth_angle=None, gloss=.15)))
+        def wveil(u, v_):   # the veil: pinned at the hat, hanging over the face only (the bun shows behind)
+            a = -math.pi / 2 + (u - .5) * 2.1
+            r = .122 + .05 * math.sqrt(v_) + .004 * math.sin(u * 37.0) * v_
+            return (math.cos(a) * r, hy + .1 - v_ * .14, math.sin(a) * r + .015)   # a short veil: to the nose, the mouth shows
+        v_, f_ = sheet(1, 1, 16, 7, wveil)
+        extra.append(('head', hard(v_, f_, hexc('#141418'), solid=0.005, smooth_angle=None, gloss=.2,
+                                   painter=lambda p, n, c: (dark(skin, .5) if (math.sin(math.atan2(p.z, p.x) * 70.0) * math.sin(p.y * 260.0) > -.2 and p.z < -.08) else c))))   # a net veil: the face shows through
+        v, f = lathe([(0, 0), (.09, .0), (.11, .012), (.125, .022), (.12, .026), (.1, .016), (0, .014)], 18)   # the white plate held to her chest
+        extra.append(('torso', hard(*xform((v, f), m=rot(rx=-math.pi / 2 + .7), t=V(0, 1.24, -.2)), col=hexc('#dcd8ce'), smooth_angle=None, gloss=.6,
+                                   painter=lambda p, n, c: dark(c, .3) if abs(math.hypot(p.x, p.y - 1.24) - .085) < .006 else c)))
+        v, f = box(.13, .03, .1, (0, 0, 0))
+        extra.append(('torso', hard(*xform((v, f), m=rot(rx=.7), t=V(.03, 1.15, -.2)), col=hexc('#f0ece2'), bevel=.01, subsurf=1)))
+        extra.append(('head', hard(*uvsphere(.06, (0, hy + .05, .12)), col=hexc('#9a9894'), smooth_angle=None, disp=[('CLOUDS', .02, .006)])))   # bun
+    elif tid == 'treecounter':
+        st.update(sleeve=cloth, cuff=dark(cloth, .3), skirt=dict(bottom=.52, flare=.3), legs=shirt, boot_h=.22, hair_n=8, stubble=False,
+                  arm_extra=[])
+        for side, pn in ((-1, 'armL'), (1, 'armR')):   # chalk tallies down both sleeves
+            ap = V(m_piv_arm(w, side))
+            for k in range(7):
+                v, f = box(.006, .045, .012, (0, 0, 0))
+                extra.append((pn, hard(*xform((v, f), m=rot(rz=(.5 if k % 5 == 4 else 0) * side), t=ap + V(side * .055, -.18 - (k // 5) * .1 - 0.0, -.03 + (k % 5) * .014)), col=hexc('#e8e4d8'), smooth_angle=None)))
+        v, f = lathe([(0, 0), (.15, .0), (.16, .03), (.13, .06), (0, .07)], 14)   # flat cap with a peak
+        extra.append(('head', hard(*xform((v, f), t=V(0, hy + .1, .01)), col=dark(cloth, .2), smooth_angle=None, disp=[('CLOUDS', .05, .006)])))
+        v, f = box(.2, .015, .09, (0, 0, 0))
+        extra.append(('head', hard(*xform((v, f), m=rot(rx=.2), t=V(0, hy + .105, -.15)), col=dark(cloth, .3), bevel=.006)))
+        v, f = lathe([(.0, 0), (.012, 0), (.012, .05), (0, .05)], 6)   # chalk
+        extra.append(('hand_r', hard(*xform((v, f), m=rot(rx=math.pi / 2), t=hr + V(0, -.07, -.03)), col=hexc('#f4f2ea'), smooth_angle=None)))
+    elif tid == 'miller':
+        flour = lambda p, n, c: light(c, .25 + .15 * max(0.0, noise.noise(Vector((p.x * 20, p.y * 20, p.z * 20)))))
+        st.update(sleeve=cloth, fore=cloth, skirt=dict(bottom=.55, flare=.36, col=shirt), legs=light(cloth, .1), boots=hexc('#1a1814'), boot_h=.42, belt=hexc('#4a3a2a'),
+                  hair_n=6, stubble=True, torso_paint=flour)
+        v, f = uvsphere(.15, (0, 0, 0), seg=12, rings=7, sc=(1.05, .55, 1.1))   # soft floury cap
+        extra.append(('head', hard(*xform((v, f), t=V(0, hy + .1, .03)), col=light(cloth, .15), smooth_angle=None, disp=[('CLOUDS', .06, .01)])))
+        v, f = uvsphere(.2, (0, 0, 0), seg=12, rings=8, sc=(1.0, .75, 1.5))   # half-full sack over the left shoulder
+        extra.append(('torso', hard(*xform((v, f), m=rot(rx=.3, rz=-.5), t=V(-w * .45, 1.62, .06)), col=hexc('#c8c0ac'), smooth_angle=None, disp=[('CLOUDS', .08, .02)],
+                                   painter=lambda p, n, c: dark(c, .25) if abs(p.z - .06) < .015 else c)))
+    elif tid == 'apprentice':
+        mud = lambda p, n, c: (mix(c, hexc('#2e2418'), .7) if p.y < .55 else c)
+        st.update(skirt=dict(bottom=.58, flare=.34), legs=dark(cloth, .4), boots=hexc('#2e2418'), boot_h=.5, hair_n=9, stubble=False,
+                  torso_extra=[ell((0, 1.57, -.01), (.16, .06, .14), acc, blend=.006)])
+        extra.append(('torso', tube([V(.06, 1.56, -.12), V(.09, 1.4, -.15), V(.08, 1.15, -.15)], .04, .03, acc, n=2, tris=90)))
+        extra.append(('torso', tube([V(-.08, 1.56, .1), V(-.12, 1.42, .16), V(-.1, 1.2, .18)], .04, .03, dark(acc, .1), n=2, tris=90)))
+        # the spade, taller than its owner, planted at the right side and held near the top
+        extra.append(('hand_r', tube([hr + V(0, .45, -.02), hr + V(0, -.05, -.02), hr + V(0, -.55, -.02)], .018, .018, WOOD, n=1, tris=60)))
+        v, f = box(.04, .14, .04, (0, 0, 0))
+        extra.append(('hand_r', hard(*xform((v, f), m=rot(rz=math.pi / 2), t=hr + V(0, .47, -.02)), col=DWOOD, smooth_angle=None)))
+        v, f = box(.2, .26, .015, (0, 0, 0))
+        extra.append(('hand_r', hard(*xform((v, f), m=rot(ry=math.pi / 2), t=hr + V(0, -.68, -.02)), col=hexc('#5a5c60'), mat='metal', bevel=.006, gloss=.4,
+                                     painter=lambda p, n, c: mix(c, hexc('#3a2e20'), .6) if p.y < hr.y - .72 else c)))
+    elif tid == 'schoolmistress':
+        st.update(skirt=dict(bottom=.04, flare=.32), collar=hexc('#e8e4d8'), cuff=hexc('#d8d4c8'), hair_n=8, stubble=False,
+                  torso_paint=lambda p, n, c: (hexc('#1a1e30') if (n.z < -.5 and abs(p.x) < .01 and math.sin(p.y * 120) > .6) else c))
+        extra.append(('head', hard(*uvsphere(.065, (0, hy + .04, .13)), col=hexc('#4a3a2e'), smooth_angle=None, disp=[('CLOUDS', .02, .006)])))   # hard bun
+        for s_ in (-1, 1):   # round wire spectacles
+            pts = [V(s_ * .045 + math.cos(k / 8 * math.tau) * .026, hy + .005 + math.sin(k / 8 * math.tau) * .024, -.152) for k in range(9)]
+            extra.append(('head', tube(pts, .003, .003, hexc('#a8a8a0'), n=1, mat='metal', tris=48)))
+        extra.append(('head', tube([V(-.02, hy + .01, -.152), V(.02, hy + .01, -.152)], .003, .003, hexc('#a8a8a0'), n=1, mat='metal', tris=12)))
+        v, f = box(.22, .3, .02, (0, 0, 0))   # slate against her hip
+        extra.append(('hand_l', hard(*xform((v, f), m=rot(ry=math.pi / 2 - .2), t=hl + V(-.03, -.08, -.06)), col=hexc('#3a2a1c'), bevel=.004)))
+        v, f = box(.19, .26, .024, (0, 0, 0))
+        extra.append(('hand_l', hard(*xform((v, f), m=rot(ry=math.pi / 2 - .2), t=hl + V(-.03, -.08, -.06)), col=hexc('#202422'), smooth_angle=None)))
+        extra.append(('hand_r', tube([hr + V(0, .02, -.02), hr + V(.01, -.3, -.1), hr + V(.02, -.55, -.16)], .005, .003, hexc('#6a5a3a'), n=1, tris=30)))   # willow switch
+    elif tid == 'traveller':
+        st.update(skirt=dict(bottom=.22, flare=.38), collar=dark(cloth, .2), boots=hexc('#141210'), hair_n=8, stubble=True,
+                  torso_paint=lambda p, n, c: light(c, .08 * max(0.0, noise.noise(Vector((p.x * 9, p.y * 9, p.z * 9))))))
+        v, f = lathe(dyp([(0, 1.96), (.36, 1.955), (.37, 1.965), (.34, 1.975), (.13, 1.985), (.125, 2.09), (.1, 2.11), (0, 2.115)]), 24)   # wide brim
+        extra.append(('head', hard(v, f, hexc('#3a2e22'), smooth_angle=None, disp=[('CLOUDS', .1, .01)], gloss=.05,
+                                  painter=lambda p, n, c: dark(c, .35) if abs(p.y - 2.0 - DY) < .02 else c)))
+        v, f = box(.46, .32, .13, (0, 0, 0))   # suitcase
+        base = hr + V(.04, -.27, -.02)
+        extra.append(('hand_r', hard(*xform((v, f), m=rot(ry=math.pi / 2), t=base), col=hexc('#5a3a22'), bevel=.02, subsurf=1, disp=[('CLOUDS', .05, .004)], gloss=.25,
+                                     painter=lambda p, n, c: dark(c, .35) if abs(p.y - base.y) < .012 else c)))
+        v, f = box(.05, .07, .004, (0, 0, 0))
+        extra.append(('hand_r', hard(*xform((v, f), m=rot(rz=.3), t=base + V(.07, .13, -.12)), col=hexc('#e8dcc0'), smooth_angle=None)))
+        extra.append(('hand_r', tube([base + V(0, .14, -.06), base + V(0, .2, -.03), base + V(0, .14, .06)], .012, .012, dark(LEATHER, .3), n=2, tris=40)))
+    m = humanoid(d, st, 'npc_town_' + tid)
+    for part, sh in extra: m.add(part, sh)
+    return m
+
+def m_piv_arm(w, side):
+    return (side * (w / 2 + .04), 1.53, 0)
+
 GROUPS = {
     'classes': [c['id'] for c in CLS],
     'biome1': ['shambler', 'runner', 'carrion_rat', 'dire_wolf', 'thrall', 'bat_swarm'],
     'creatures': list(CRE.keys()), 'bosses': list(BOS.keys()),
     'npcs': ['npc_' + k for k in SUR.keys()] + ['shrine_statue'],
+    'townsfolk': ['npc_town_' + k for k in TOWN.keys()],
     'weapons': ['wp_' + v for v in ['club', 'maul', 'gate', 'sling', 'sword', 'greatsword', 'staff', 'rod', 'cross', 'mace', 'crossbow', 'pistol', 'musket', 'scythe', 'sickle', 'bow', 'shovel', 'axe']] +
                ['oh_' + v for v in ['shield_round', 'shield_tower', 'lantern', 'torch', 'book', 'spyglass', 'rosary', 'scales']],
     'eq': ['eq_%s_%s' % (s, f) for s in ('chest', 'head', 'hands', 'feet') for f in ('cloth', 'hide', 'mail', 'plate')],

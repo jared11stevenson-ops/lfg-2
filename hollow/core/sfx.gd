@@ -14,7 +14,8 @@ const CFG := "user://audio.cfg"
 const BUSES := ["Music", "SFX", "Ambience"]
 ## per-area room reverb on the World bus (3D sounds, footsteps, combat): [room_size, damping, wet]
 const ROOM := {"refuge": [0.35, 0.6, 0.05], "pines": [0.45, 0.7, 0.06], "crypt": [0.8, 0.35, 0.16],
-	"flesh": [0.45, 0.9, 0.08], "site": [0.7, 0.3, 0.14], "barrow": [0.75, 0.45, 0.14], "parish": [0.6, 0.45, 0.1]}
+	"flesh": [0.45, 0.9, 0.08], "site": [0.7, 0.3, 0.14], "barrow": [0.75, 0.45, 0.14], "parish": [0.6, 0.45, 0.1],
+	"town": [0.55, 0.5, 0.1]}
 
 ## id -> number of variants (1 = single file "<id>.ogg", n = "<id>_1..n.ogg")
 const SFX_FILES := {
@@ -34,6 +35,7 @@ const SFX_FILES := {
 	"dread_rise": 1, "extract_hum": 1, "bell": 1, "bell_small": 1, "heartbeat": 1, "paper": 2,
 	"siege_bell": 1, "knock": 3, "wave_horn": 2, "dawn_bell": 1,   # v0.5 Night Siege
 	"mastery_rank": 1, "branch_pick": 1, "relic_equip": 1, "fissure": 2, "echo": 2, "orbit": 1, "arc": 2,   # v0.6 relics + masteries
+	"town_bell": 1, "mill_creak": 3, "door_knock_none": 2, "clock_tick": 1,   # v0.7 Ashwick proper
 }
 ## per-biome: [music, [ambience layers], footstep surface]
 const BIOME := {
@@ -48,9 +50,9 @@ const BIOME := {
 const MUSIC_DB := {"mus_title": 0.0, "mus_refuge": 0.0, "mus_combat": -3.5, "mus_combat_2": -3.5, "mus_boss": -3.5,
 	"mus_pines": 1.5, "mus_crypt": 1.5, "mus_flesh": 1.0, "mus_site": 1.5, "mus_barrow": 1.5, "mus_parish": 1.5,
 	"sting_death": 0.0, "sting_victory": 0.0, "sting_rescue": -1.0, "sting_boss_defeat": 0.0,
-	"mus_siege": -2.0, "mus_knocker": -2.0}
+	"mus_siege": -2.0, "mus_knocker": -2.0, "mus_town": 0.5}
 const AMB_DB := {"amb_forest": -4.0, "amb_cave": -2.0, "amb_flesh": -4.0, "amb_campfire": -3.0, "amb_site": -5.0,
-	"amb_night_refuge": -3.0}
+	"amb_night_refuge": -3.0, "amb_town": -3.0}
 
 var bank := {}            # legacy synth streams (built lazily, fallback only)
 var pool: Array[AudioStreamPlayer] = []
@@ -725,6 +727,12 @@ func _update_state(force: bool) -> void:
 			ns = Game.profile.survivors.size()
 		_layer_to([-60.0, -14.0, -9.0, -5.0, -2.0, 0.0][mini(ns, 5)])
 		return
+	if w is Town:
+		# v0.7 Ashwick proper: the run-down waltz, empty streets, the stream far off
+		_room("town")
+		_set_music("mus_town", 3.0)
+		_set_amb(["amb_town"], 3.0)
+		return
 	if not (w is Dungeon): return
 	var biome: String = str(w.road.get("biome", "pines")) if w.road is Dictionary else "pines"
 	var cfg: Array = BIOME.get(biome, BIOME["pines"])
@@ -825,6 +833,7 @@ func _surface() -> String:
 	var w = Game.world
 	if w is Dungeon and w.road is Dictionary:
 		return BIOME.get(str(w.road.get("biome", "pines")), BIOME["pines"])[2]
+	if w is Town: return "stone"
 	return "dirt"
 
 func _footsteps(dt: float) -> void:

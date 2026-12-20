@@ -451,7 +451,7 @@ func _draw_refuge_card(W: float) -> void:
 	var pr = Game.profile
 	var card = Rect2(W - m.r - 420, m.t, 420, 150)
 	draw_style_box(UiTheme.panel_box(Color(0.04, 0.035, 0.04, 0.72), Color(UiTheme.GOLD_DIM, 0.45), 18, 2, 0, 10), card)
-	Widgets.text(self, card.position + Vector2(22, 44), "The Refuge", 30, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, serif, 5)
+	Widgets.text(self, card.position + Vector2(22, 44), ("The Refuge" if Game.world is Refuge else "Ashwick"), 30, UiTheme.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, serif, 5)
 	Icons.draw(self, "coin", card.position + Vector2(card.size.x - 150, 32), 15, UiTheme.GOLD)
 	Widgets.text(self, card.position + Vector2(card.size.x - 128, 43), str(pr.silver), 28, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
 	var mats = pr.mats
@@ -518,6 +518,9 @@ const ROMAN := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 func _draw_goal(W: float, w) -> void:
 	if story == null or Game.profile.is_empty(): return
 	var cur: Dictionary = story.current()
+	var qd: Dictionary = _quest_for_card(w, cur)   # v0.7: the tracked quest takes the card when no story step is live here
+	if not qd.is_empty():
+		_draw_quest_goal(W, w, qd); return
 	if cur.is_empty(): return
 	var cw = 600.0
 	var rc: Rect2
@@ -572,6 +575,52 @@ func _draw_goal(W: float, w) -> void:
 		var now = i == int(cur.step)
 		draw_circle(pc, 6 if now else 5, UiTheme.GOLD if (on or now) else Color(UiTheme.ASH, 0.7), true, -1.0, true)
 		if now: draw_arc(pc, 10, 0, TAU, 16, Color(UiTheme.GOLD, 0.5), 1.5, true)
+
+# ------------------------------------------------------------------ v0.7 tracked quest on the goal card
+## The tracked quest shows in Ashwick proper always, and on a road / at home only when the story has nothing
+## to do there (its step waits at the refuge, or the story is complete). Story steps keep priority.
+func _quest_for_card(w, cur: Dictionary) -> Dictionary:
+	var d: Dictionary = Quests.tracked_def()
+	if d.is_empty(): return {}
+	if w is Dungeon or w is Refuge:
+		if cur.is_empty() or cur.get("epilogue", false): return d
+		if w is Dungeon and story.refuge_bound(): return d
+		return {}
+	return d   # the town district (or any other world)
+
+func _draw_quest_goal(W: float, w, d: Dictionary) -> void:
+	var cw = 600.0
+	var rc: Rect2
+	if w is Dungeon:
+		if w.boss != null and is_instance_valid(w.boss) and w.boss.active and w.boss.alive: return
+		rc = Rect2(W - m.r - 300 - 18 - cw, m.t + (112 if Game.touch else 0), cw, 132)
+	else:
+		rc = Rect2(W - m.r - cw, m.t + 166, cw, 132)
+	goal_rect = rc
+	var col = Color.html(str(Quests.folk().get(d.npc, {}).get("color", "#c9a45a"))).lerp(UiTheme.GOLD, 0.45).lightened(0.15)
+	var ready = Quests.is_ready(d.id)
+	var sb = UiTheme.panel_box(Color(0.04, 0.035, 0.04, 0.74), Color(UiTheme.GOLD_DIM, 0.45), 18, 2, 0, 10)
+	sb.border_width_left = 6; sb.border_color = Color(col, 0.95)
+	draw_style_box(sb, rc)
+	var x = rc.position.x + 30
+	Widgets.text(self, Vector2(x, rc.position.y + 36), "QUEST  ·  " + Quests.folk_name(d.npc).to_upper(), 22, Color(col, 0.95), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+	Widgets.text(self, Vector2(x, rc.position.y + 36), "%d OF 3" % int(d.step), 22, Color(UiTheme.BONE_DIM, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, rc.size.x - 56, null, 4)
+	var dc = Vector2(x + 12, rc.position.y + 78)
+	var pulse = 0.5 + 0.5 * sin(_t * 3.0)
+	var dcol = UiTheme.TEAL if ready else col
+	draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -10), dc + Vector2(10, 0), dc + Vector2(0, 10), dc + Vector2(-10, 0)]), dcol)
+	draw_arc(dc, 15, 0, TAU, 20, Color(dcol, 0.25 + 0.35 * pulse), 2.0, true)
+	var gt = _fit(str(d.brief), rc.size.x - 80, 30)
+	Widgets.text(self, Vector2(x + 36, rc.position.y + 88), gt[0], gt[1], UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, serif, 5)
+	var pt = Quests.progress_text(d)
+	Widgets.text(self, Vector2(x + 36, rc.position.y + 118), pt, 21, UiTheme.TEAL if ready else Color(UiTheme.GOLD, 0.95), HORIZONTAL_ALIGNMENT_LEFT, rc.size.x - 76, null, 3)
+	var pg = Quests.progress(d)
+	if int(pg[1]) > 1:
+		var bw = 150.0
+		var br = Rect2(rc.end.x - 26 - bw, rc.position.y + 108, bw, 10)
+		draw_style_box(UiTheme.pill_box(Color(0, 0, 0, 0.55), Color(col, 0.35), 5, 0, 0), br)
+		var f = clampf(float(pg[0]) / float(pg[1]), 0.0, 1.0)
+		if f > 0.0: draw_style_box(UiTheme.pill_box(Color(dcol, 0.9), Color(0, 0, 0, 0), 5, 0, 0), Rect2(br.position + Vector2(1, 1), Vector2((bw - 2) * f, 8)))
 
 func _fit(t: String, maxw: float, size: int) -> Array:
 	var sz = size

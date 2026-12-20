@@ -29,6 +29,7 @@ var verbose := false
 var g_level := 0
 var g_tier := 0
 var siege_nights := 0
+var quests_on := true      # v0.7: visit Ashwick proper between roads (take / hand in quests, claim bounties); --noquests turns it off
 var s_wall := 1
 var s_from := 0
 var report := {"sieges": [], "runs": [], "stuck": [], "enemy_stuck": [], "ttk": {}, "dmg_src": {}, "events": [], "biomes": {}, "bosses": {}, "saveload": []}
@@ -52,6 +53,7 @@ func _ready() -> void:
 		elif a.begins_with("--runs="): runs_per_class = int(a.substr(7))
 		elif a.begins_with("--tag="): tag = a.substr(6)
 		elif a == "--shots": shots = true
+		elif a == "--noquests": quests_on = false
 		elif a == "--verbose": verbose = true
 		elif a == "--shots3d": shots = true; shots_3d = true
 		elif a.begins_with("--maxrun="): max_run = float(a.substr(9))
@@ -163,12 +165,64 @@ func _campaign(cls: String) -> void:
 	for i in runs_per_class:
 		if Game.profile.char.is_empty(): break
 		await _refuge_phase(cls, i)
+		await _town_phase(cls)
 		var road = Game.gen_roads()[0] if int(Game.profile.get("runs", 0)) == 0 else _pick_road()
 		await _walk_to_milepost()
 		main.go_run(road)
 		await _play_run(cls, i, road)
 		await _after_run(cls)
 	report[cls + "_final"] = {"level": Game.ch().get("level", 0), "tier_max": Game.profile.tier_max, "silver": Game.profile.silver, "deaths": Game.profile.deaths}
+	if quests_on and not Game.profile.is_empty():
+		var qs = Quests.st()
+		var act = {}
+		for d in Quests.active_defs(): act[d.id] = Quests.progress_text(d)
+		report[cls + "_quests"] = {"done": qs.done.duplicate(), "active": act, "bounties_claimed": Quests.bounties().filter(func(b): return b.claimed).size(), "town_visits": int(qs.town_visits)}
+		log_q("QUESTS %s %s" % [cls, JSON.stringify(report[cls + "_quests"])])
+
+## v0.7: walk into Ashwick proper, talk to every townsfolk (meet, run errands, hand in, accept), come back
+## through the gate and claim finished bounties at the board. Skipped when a siege is due (it starts at the refuge).
+func _town_phase(cls: String) -> void:
+	if not quests_on or Game.profile.char.is_empty() or Siege.due(): return
+	var before = Quests.st().done.size()
+	if ResourceLoader.exists("res://world/town.gd"):
+		main.go_town()
+		await frames(3)
+		var w = Game.world
+		for npc in Quests.folk():
+			var it: Interactable = null
+			for n in get_tree().get_nodes_in_group("interactables"):
+				if n is Interactable and n.kind == "townsfolk" and str(n.data.get("id", "")) == npc: it = n
+			if it and Game.player: Game.player.global_position = it.global_position + Vector3(0, 0.1, 1.6)
+			for k in 3:
+				if it: main.on_town_interact(it)
+				else: main.talk_townsfolk(npc)
+				await frames(2)
+				_close_panels()
+				await frames(1)
+		if shots: await shot("%s_town" % cls)
+		main.leave_town()
+		await frames(3)
+	else:   # no town scene in this build: the rules still run (talk straight to each townsfolk)
+		for npc in Quests.folk():
+			for k in 3:
+				main.talk_townsfolk(npc)
+				await frames(2)
+				_close_panels()
+				await frames(1)
+	var claims = 0
+	main.open_board()
+	await frames(2)
+	for guard in 6:
+		var cb = _find_button(main.panel, "Claim") if main.panel else null
+		if cb == null: break
+		cb.pressed.emit(); claims += 1
+		await frames(2)
+		var cont = _find_button(main.panel, "Continue") if main.panel else null
+		if cont: cont.pressed.emit()
+		await frames(2)
+	main._close_panel()
+	var qs = Quests.st()
+	ev("quests", "town: %d handed in this visit, %d active, %d done, %d bounties claimed" % [qs.done.size() - before, qs.active.size(), qs.done.size(), claims])
 
 func _pick_road() -> Dictionary:
 	var roads = Game.gen_roads()
@@ -740,7 +794,7 @@ func _next_interactable(p: Player) -> Interactable:
 		if it.used or it.prompt == "": continue
 		var d = p.global_position.distance_to(it.global_position)
 		match it.kind:
-			"chest", "cage", "note", "shrine":
+			"chest", "cage", "note", "shrine", "quest_item", "quest_mark":
 				if d > 22.0 or gauntlet_mode: continue
 			"altar_exit":
 				if not boss_done: continue

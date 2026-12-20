@@ -189,6 +189,9 @@ func _rig_for(sp: Dictionary) -> Rig:
 	if sp.has("survivor"):
 		var sv: Dictionary = Data.survivors[sp.survivor]
 		r = Models.build({"rig": "humanoid", "scale": 1.0, "skin": "#c8a888", "cloth": sv.color, "hair": "#3a2a1a", "eyes": "#201010"})
+	elif sp.has("townsfolk"):
+		var td: Dictionary = Town.npc_def(str(sp.townsfolk))
+		if not td.is_empty(): r = Models.build(td)
 	elif sp.has("player") and not Game.profile.is_empty():
 		r = Models.player_rig(str(sp.player), Game.ch().get("equip", {}))
 	if r == null: return null
@@ -198,7 +201,7 @@ func _rig_for(sp: Dictionary) -> Rig:
 	return r
 
 func _set_portrait(sp: Dictionary) -> void:
-	var want3d = sp.has("survivor") or sp.has("player")
+	var want3d = sp.has("survivor") or sp.has("player") or sp.has("townsfolk")
 	if not want3d:
 		if cur_rig: cur_rig.visible = false
 		cur_rig = null

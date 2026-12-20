@@ -291,25 +291,127 @@ func _icon_ctl(icon: String, col: Color, sz: float) -> Control:
 		Icons.draw(c, icon, Vector2(sz, sz) * 0.5, sz * 0.24, col.lightened(0.25)))
 	return c
 
-func go_refuge(first: bool = false) -> void:
+func go_refuge(first: bool = false, from_town: bool = false) -> void:
 	_clear_world(); _close_panel(); _free_backdrop()
 	if title_root: title_root.queue_free(); title_root = null
 	var r = Refuge.new()
 	add_child(r)
 	world = r
 	r.build()
+	# v0.7: back through the east gate from Ashwick proper
+	if from_town and Game.player and r.has_method("town_gate_point"):
+		Game.player.global_position = r.town_gate_point()
 	hud = Hud.new(); ui.add_child(hud)
 	_fade_from_black()
 	if story: story.on_refuge()
 	Game.save_game()
 	# v0.5: every third road from chapter III the bell rings and the night comes to the refuge
 	if Siege.due():
-		Siege.begin(r, self)
+		var sg = Siege.begin(r, self)
+		if sg:   # v0.7: siege quests (ward conditions are read as the night unfolds)
+			sg.phase_changed.connect(func(_ph): Quests.on_siege_phase(sg))
+			sg.ended.connect(func(won): Quests.on_siege_end(won, sg))
 		return
+	# v0.7: day follows the roads (visual only): morning after a short road, evening after a long one
+	var last_s = float(Quests.st().get("last_road_s", 0.0))
+	if last_s > 0.0 and "atmos" in r and r.atmos: r.atmos.set_tod(0.26, last_s < 540.0)
 	if first and not Game.profile.intro_seen:
 		Game.profile.intro_seen = true
 		if story and story.play_intro(): return
 		show_text("Ashwick", "You do not remember arriving.\n\nThe road out of town ends where it began. The woods are never the same woods twice, and whatever lives in them is not content to stay there.\n\nEleven candles burn in the lodge window. Walk to the milepost, pick a road, and come back alive. Bring back whoever you can.\n\n" + ("[color=#c9a45a]Left thumb[/color] moves · [color=#c9a45a]right thumb[/color] drags the camera · tap skills, DODGE and USE · the top-right icons open your bag, skills, tree and codex." if Game.touch else "[color=#c9a45a]Controls[/color]  WASD move · Space dodge · LMB/RMB/Q/E/R skills · 1/2 flasks · F interact · I bag · K skills · P passive tree · J codex"))
+
+# ------------------------------------------------------------------ v0.7 Ashwick proper (the town district)
+const TOWN_SCRIPT := "res://world/town.gd"
+
+func go_town() -> void:
+	if Siege.current != null and is_instance_valid(Siege.current) and Siege.current.busy():
+		Game.msg("The east gate is barred until dawn.", Color(1, 0.7, 0.5)); return
+	if not ResourceLoader.exists(TOWN_SCRIPT):
+		Game.msg("The east gate will not open. Not yet.", Color(1, 0.7, 0.5)); return
+	_clear_world(); _close_panel(); _free_backdrop()
+	if title_root: title_root.queue_free(); title_root = null
+	var t = load(TOWN_SCRIPT).new()
+	add_child(t)
+	world = t
+	t.build()
+	if Game.world == null: Game.world = t
+	hud = Hud.new(); ui.add_child(hud)
+	_fade_from_black()
+	Quests.on_town_visit()
+	Game.save_game()
+
+func leave_town() -> void:
+	go_refuge(false, true)
+
+func in_town() -> bool:
+	return world != null and is_instance_valid(world) and world.get_script() != null and str(world.get_script().resource_path) == TOWN_SCRIPT
+
+## Town.on_interact and Refuge.on_interact route these kinds here.
+func on_town_interact(it) -> void:
+	match str(it.kind):
+		"townsfolk": talk_townsfolk(str(it.data.get("id", "")))
+		"landmark": read_landmark(str(it.data.get("id", "")))
+		"town_gate", "gate", "exit":
+			if in_town(): leave_town()
+			else: go_town()
+		"board": open_board()
+
+## Plays lines through the story dialogue (portraits, tap to continue); silent tools skip straight to `then`.
+func _say(lines: Array, then: Callable = Callable()) -> void:
+	if story == null or story.silent() or lines.is_empty():
+		if then.is_valid(): then.call()
+		return
+	story.dialogue.play(lines, then)
+
+## One townsfolk conversation: first meeting, an errand delivered, a turn-in, an offer, or a few idle words.
+func talk_townsfolk(npc: String) -> void:
+	if not Quests.folk().has(npc) or (story and story.dialogue.active()): return
+	var s = Quests.st()
+	if not npc in s.met:
+		s.met.append(npc)
+		_say(Quests.intro_lines(npc), talk_townsfolk.bind(npc))
+		return
+	var errand: Array = Quests.errand_at(npc)
+	if not errand.is_empty():
+		Game.save_game()
+		_say(errand)
+		return
+	var rd: Dictionary = Quests.ready_for(npc)
+	if not rd.is_empty():
+		_say(rd.get("done", []), func():
+			var got = Quests.turn_in(rd.id)
+			if not got.is_empty(): QuestLog.reward(self, got))
+		return
+	var off: Dictionary = Quests.offer_for(npc)
+	if not off.is_empty():
+		_say(off.get("offer", []), func(): QuestLog.offer(self, off))
+		return
+	var lines: Array = [{"who": npc, "text": Quests.idle_line(npc)}]
+	var nx: Dictionary = Quests.next_for(npc)
+	if not nx.is_empty() and Quests.is_active(nx.id):
+		lines.append({"who": "ledger", "text": "%s · %s" % [nx.title, Quests.progress_text(nx)]})
+	elif not nx.is_empty():
+		match Quests.blocked(nx):
+			"tier": lines.append({"who": npc, "text": "Not yet. Walk the deeper roads first. Then ask me again."})
+			"chapter": lines.append({"who": npc, "text": "Not yet. When the dark has come to your fence, come back."})
+	_say(lines)
+
+func read_landmark(id: String) -> void:
+	var lm: Dictionary = Quests.landmark(id)
+	if lm.is_empty(): return
+	Quests.read_landmark(id)
+	var body = "[i]%s[/i]" % Quests.landmark_text(id)
+	if id == "gate":
+		confirm(str(lm.title), Quests.landmark_text(id) + "\n\nReturn to the refuge?", leave_town)
+		return
+	Sfx.play("paper", -4)
+	show_text(str(lm.title), body)
+
+func open_quests(tab: String = "active") -> void:
+	QuestLog.open(self, tab)
+
+func open_board() -> void:
+	QuestLog.open_board(self)
 
 func go_run(road: Dictionary) -> void:
 	_close_panel(); _clear_world(); _free_backdrop()
@@ -470,8 +572,15 @@ func _unhandled_input(e: InputEvent) -> void:
 		if panel: _close_panel()
 		else: _pause_menu()
 		get_viewport().set_input_as_handled(); return
-	if panel and not e.is_action_pressed("inventory") and not e.is_action_pressed("skills") and not e.is_action_pressed("tree") and not e.is_action_pressed("codex"): return
-	for pr in [["inventory", open_inventory], ["skills", open_skills], ["tree", open_tree], ["codex", open_codex]]:
+	# v0.7: tapping the goal card opens the Quest Log
+	if not panel and hud and is_instance_valid(hud) and hud.goal_rect.size.x > 0.0:
+		var tp = null
+		if e is InputEventScreenTouch and e.pressed: tp = e.position
+		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE: tp = e.position
+		if tp != null and hud.goal_rect.has_point(hud.get_global_transform_with_canvas().affine_inverse() * tp):
+			open_quests(); get_viewport().set_input_as_handled(); return
+	if panel and not e.is_action_pressed("inventory") and not e.is_action_pressed("skills") and not e.is_action_pressed("tree") and not e.is_action_pressed("codex") and not e.is_action_pressed("quests"): return
+	for pr in [["inventory", open_inventory], ["skills", open_skills], ["tree", open_tree], ["codex", open_codex], ["quests", open_quests]]:
 		if e.is_action_pressed(pr[0]):
 			if panel: _close_panel()
 			else: pr[1].call()
@@ -480,6 +589,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _pause_menu() -> void:
 	var v = _open_panel("Paused", Vector2(480, 300))
 	v.add_child(_menu_btn("Resume", _close_panel, true))
+	v.add_child(_menu_btn("Quest Log", open_quests))   # v0.7
 	v.add_child(_menu_btn("Save", func(): Game.save_game(); Game.msg("Saved.")))
 	v.add_child(_menu_btn("Settings", open_settings))
 	if Game.world is Dungeon:

@@ -767,6 +767,7 @@ func _populate() -> void:
 		var rr = rooms[rng.randi() % rooms.size()]
 		if rr.role not in ["boss", "start"]:
 			Interactable.new().setup("note", gen.cell_to_world(gen.random_floor_in(rr, 2)), {"id": _pick_note()})
+	Quests.populate(self)   # v0.7: quest items, marked places, quest letters, bounty elites
 
 ## The boss arena is staged: a broken ring of pillars/stones with candle clusters, laid out once (k == 0).
 func _spawn_notes_decor(c: Vector3, k: int) -> void:
@@ -901,6 +902,8 @@ func on_interact(it: Interactable, p: Player) -> void:
 			Game.run.rescued = sid
 			var sv = Data.survivors[sid]
 			_show_text(sv.name + " — " + sv.role, "\"" + sv.lines[0] + "\"\n\n" + sv.desc + "\n\nThey will be waiting at the refuge.")
+		"quest_item", "quest_mark":   # v0.7
+			Quests.on_interact(it, self)
 		"breaker":
 			it.mark_used()
 			if boss: boss.restore_light()
@@ -955,6 +958,7 @@ func on_enemy_killed(e: Enemy) -> void:
 	var run = Game.run
 	if run.is_empty(): return
 	run.kills += 1
+	Quests.on_kill(e)   # v0.7 kill quests / bounty elites
 	run.dread = minf(120.0, run.dread + 0.25)
 	var elite = "elite" in e.tags
 	Game.grant_xp(e.xp_value * (1.0 + 0.04 * (e.level - player.level)) * 1.0)
@@ -1014,6 +1018,7 @@ func _finish(ok: bool) -> void:
 	if finished: return
 	finished = true
 	Sfx.stop_drone()
+	Quests.on_run_finish(ok, Game.run)   # v0.7: carried quest items, bounties, bounty week
 	var summary = Game.end_run_success() if ok else Game.end_run_death()
 	summary["ok"] = ok
 	if done_cb.is_valid(): done_cb.call(summary)
