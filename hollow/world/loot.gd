@@ -14,6 +14,9 @@ var delay := 0.5
 var vel_y := 4.0
 var landed := false
 var fail_msg_t := 0.0
+var _label_y := 1.0           # target height of the name label (raised when labels would overlap)
+static var _labeled: Array = []
+static var _layout_frame := -1
 
 static func drop(pos: Vector3, k: String, data) -> Loot:
 	var l := Loot.new()
@@ -45,7 +48,7 @@ func _build() -> void:
 			_mesh.material_override = Models.mat(color, 0.3, 1.6)
 		"orb":
 			color = Color(0.9, 0.2, 0.3)
-			var o := SphereMesh.new(); o.radius = 0.16; o.height = 0.32
+			var o := SphereMesh.new(); o.radius = 0.16; o.height = 0.32; o.radial_segments = 12; o.rings = 6
 			_mesh.mesh = o
 			_mesh.material_override = Models.mat(color, 0.3, 2.0)
 	if _mesh.mesh == null:
@@ -74,7 +77,7 @@ func _build() -> void:
 	add_child(_mesh)
 	if kind == "item" and item.rarity != "normal":
 		var beam := MeshInstance3D.new()
-		var c := CylinderMesh.new(); c.top_radius = 0.04; c.bottom_radius = 0.07; c.height = 9.0 if rare else 4.0
+		var c := CylinderMesh.new(); c.radial_segments = 8; c.rings = 1; c.top_radius = 0.04; c.bottom_radius = 0.07; c.height = 9.0 if rare else 4.0
 		beam.mesh = c
 		beam.position.y = (9.0 if rare else 4.0) * 0.5
 		beam.material_override = Models.mat(Color(color, 0.5), 0.5, 2.5, 0.5)
@@ -95,6 +98,7 @@ func _build() -> void:
 		_label.outline_size = 12
 		_label.position.y = 1.0
 		add_child(_label)
+		_labeled.append(self)
 		if item.rarity == "unique" or item.rarity == "set":
 			Sfx.play("loot_rare")
 	elif kind == "orb" or kind == "silver" or kind == "mat":
@@ -102,8 +106,51 @@ func _build() -> void:
 		l2.light_color = color; l2.light_energy = 0.5; l2.omni_range = 2.5
 		add_child(l2)
 
+func _exit_tree() -> void:
+	_labeled.erase(self)
+
+## Labels of drops that land together would print on top of each other: stack them in screen space,
+## nearest drop lowest, each overlapping label lifted one row (checked a few times a second).
+static func _layout(cam: Camera3D) -> void:
+	var live: Array = []
+	for l in _labeled:
+		if is_instance_valid(l) and l._label: live.append(l)
+	_labeled = live
+	if live.size() < 2 or cam == null: return
+	var cp = cam.global_position
+	live.sort_custom(func(a, b): return a.global_position.distance_squared_to(cp) < b.global_position.distance_squared_to(cp))
+	var placed: Array = []   # Rect2 in screen px
+	var right = cam.global_transform.basis.x
+	for l in live:
+		var lab: Label3D = l._label
+		var h = lab.font_size * lab.pixel_size
+		var w = lab.text.length() * h * 0.56 + h
+		var slot = 0
+		var rect := Rect2()
+		while slot < 8:
+			var c = l.global_position + Vector3(0, 1.0 + slot * h * 1.2, 0)
+			if cam.is_position_behind(c): break
+			var sc = cam.unproject_position(c)
+			var sr = cam.unproject_position(c + right * w * 0.5)
+			var su = cam.unproject_position(c + Vector3(0, h * 0.5, 0))
+			var hw = absf(sr.x - sc.x); var hh = absf(sc.y - su.y)
+			rect = Rect2(sc - Vector2(hw, hh), Vector2(hw, hh) * 2.0)
+			var hit = false
+			for r in placed:
+				if r.intersects(rect): hit = true; break
+			if not hit: break
+			slot += 1
+		placed.append(rect)
+		l._label_y = 1.0 + slot * h * 1.2
+
 func _physics_process(dt: float) -> void:
 	_t += dt
+	if _label:
+		var f = Engine.get_physics_frames()
+		if f % 6 == 0 and _layout_frame != f:
+			_layout_frame = f
+			_layout(get_viewport().get_camera_3d())
+		_label.position.y = lerpf(_label.position.y, _label_y, clampf(dt * 10.0, 0, 1))
 	if not landed:
 		vel_y -= 14.0 * dt
 		global_position.y += vel_y * dt

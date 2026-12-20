@@ -25,7 +25,11 @@ static func vis_for(biome: Dictionary) -> Dictionary:
 
 func build(parent: Node3D, vis: Dictionary) -> Environment:
 	v = vis
+	Props.refresh_quality()
 	parent.add_child(self)
+	# phone budget: coarser LOD switching on lower quality (pixels of error allowed per LOD step)
+	var vp = parent.get_viewport()
+	if vp: vp.mesh_lod_threshold = Props.qv(4.0, 2.0, 1.0)
 	Props.set_globals(Color.html(v.moss), v.moss_amt, v.wet, v.wind)
 	env = Environment.new()
 	var outdoor: bool = v.get("sky", true)
@@ -49,7 +53,8 @@ func build(parent: Node3D, vis: Dictionary) -> Environment:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.html(v.ambient)
 	env.ambient_light_energy = v.ambient_energy
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if outdoor else Environment.REFLECTION_SOURCE_DISABLED
+	# indoors there is no sky: reflect the ambient colour so metal and wet stone are not black
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if outdoor else Environment.REFLECTION_SOURCE_BG
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = v.exposure
 	env.fog_enabled = true
@@ -81,8 +86,9 @@ func build(parent: Node3D, vis: Dictionary) -> Environment:
 	moon.light_color = Color.html(v.moonlight)
 	moon.light_energy = v.moonlight_energy
 	moon.shadow_enabled = true
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	moon.directional_shadow_max_distance = 45.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Props.quality == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = Props.qv(24.0, 34.0, 50.0)
+	moon.directional_shadow_fade_start = 0.75
 	moon.shadow_blur = 1.5
 	moon.light_angular_distance = 0.6
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
@@ -104,12 +110,12 @@ func _build_mist() -> void:
 	m.shader = load("res://shaders/world_mist.gdshader")
 	m.set_shader_parameter("noise_tex", Props.tex(Props.NOISE))
 	m.set_shader_parameter("mist_col", Color.html(v.mist))
-	for i in 3:
+	for i in Props.qv(1, 2, 3):
 		var mi = MeshInstance3D.new()
 		var pm = PlaneMesh.new(); pm.size = Vector2(110, 110)
 		mi.mesh = pm
 		var mm = m.duplicate()
-		mm.set_shader_parameter("density", v.mist_density * [1.0, 0.7, 0.45][i])
+		mm.set_shader_parameter("density", v.mist_density * [1.0, 0.7, 0.45][i] * Props.qv(1.6, 1.15, 1.0))
 		mm.set_shader_parameter("speed", 0.012 + i * 0.01)
 		mi.material_override = mm
 		mi.position.y = 0.25 + i * 0.55
@@ -158,6 +164,7 @@ func _build_particles(kind: String) -> void:
 	if kind == "fireflies":
 		var ac = Curve.new(); ac.add_point(Vector2(0, 0.2)); ac.add_point(Vector2(0.3, 1)); ac.add_point(Vector2(0.5, 0.1)); ac.add_point(Vector2(0.8, 1)); ac.add_point(Vector2(1, 0))
 		var ct = CurveTexture.new(); ct.curve = ac; pm.scale_curve = ct
+	parts.amount = maxi(16, int(parts.amount * Props.qv(0.4, 0.7, 1.0)))
 	parts.process_material = pm
 	var qm = QuadMesh.new(); qm.size = Vector2(size, size) * 2.0
 	var mat = StandardMaterial3D.new()

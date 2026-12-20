@@ -132,6 +132,20 @@ func _tick_humanoid(dt: float, mv: float) -> void:
 	var p = _anim_p()
 	if p >= 0.0:
 		_humanoid_attack(p, armR, armL, torso, head)
+	_tick_skirt()
+
+## Split skirt flaps (authored models): the front flap follows the leading thigh, the back flap the trailing one,
+## compensating the torso's own stoop/twist so a striding leg never pokes through the cloth.
+func _tick_skirt() -> void:
+	var f: Node3D = parts.get("skirtF"); var b: Node3D = parts.get("skirtB")
+	if f == null and b == null: return
+	var lx := 0.0; var rx := 0.0
+	if parts.has("legL"): lx = parts.legL.rotation.x
+	if parts.has("legR"): rx = parts.legR.rotation.x
+	var tr: Vector3 = parts.torso.rotation if parts.has("torso") else Vector3.ZERO
+	var fwd := maxf(maxf(lx, rx), 0.0); var bwd := minf(minf(lx, rx), 0.0)
+	if f: f.rotation = Vector3(fwd * 1.1 + 0.015 - tr.x, -tr.y * 0.8, 0)
+	if b: b.rotation = Vector3(bwd * 1.1 - 0.015 - tr.x, -tr.y * 0.8, 0)
 
 func _humanoid_attack(p: float, armR: Node3D, armL: Node3D, torso: Node3D, head: Node3D) -> void:
 	var w = anim_wind
@@ -207,6 +221,7 @@ func _tick_death(dt: float) -> void:
 			if parts.has("head"): parts.head.rotation = Vector3(-0.5 * buckle + 0.9 * fall, 0.3 * fall, 0.2 * fall)
 			if parts.has("armL"): parts.armL.rotation = Vector3(lerpf(-0.2, -2.6, fall), 0, 0.3 + 0.5 * fall)
 			if parts.has("armR"): parts.armR.rotation = Vector3(lerpf(-0.2, -2.2, fall), 0, -0.3 - 0.7 * fall)
+			_tick_skirt()
 		"quad":
 			var f2 := smoothstep(0.0, 0.55, tt)
 			rotation.z = PI / 2.0 * f2 * (1.0 if phase_seed > 3.0 else -1.0) * 0.95

@@ -18,6 +18,8 @@ uniform float brick_w = 0.9;
 uniform float brick_h = 0.42;
 uniform float bump = 1.0;
 uniform float glow = 0.0;
+uniform float fill = 0.0;          // faint sky/bounce fill so shadowed cliffs keep their shape on a phone
+uniform vec4 fill_col : source_color = vec4(0.6, 0.7, 0.8, 1.0);
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -38,14 +40,47 @@ void fragment() {
 	// horizontal coordinate along the wall face
 	float u = (bw.x > bw.z) ? wpos.z : wpos.x;
 	if (style == 0) {
-		float warp = (nL.r - 0.5) * 2.5 + (nM.g - 0.5) * 0.6;
-		float strata = sin((y + warp) * 3.1) * 0.5 + 0.5;
-		float band = smoothstep(0.2, 0.8, strata);
-		col = mix(col_b.rgb, col_a.rgb, band * 0.6 + nM.g * 0.5) * (0.8 + 0.4 * nH.b);
-		float crack = 1.0 - smoothstep(0.0, 0.06, nM.a);
-		col *= 1.0 - crack * 0.55;
-		hgt = band * 0.4 + nM.g * 0.35 + nH.b * 0.25 - crack * 0.5;
-	} else if (style == 1 || style == 2) {
+		// rock face: big planar facets, bedding seams, wandering vertical fractures, hanging roots
+		vec2 fc = vec2(u, y);
+		if (abs(n.y) > 0.7) fc = wpos.xz * 0.7;
+		float vert = 1.0 - abs(n.y);
+		vec4 fA = texture(noise_tex, fc * vec2(0.045, 0.11));            // facet field (stretched vertically)
+		vec4 fB = texture(noise_tex, fc * vec2(0.11, 0.035) + 0.37);      // fracture field
+		float ff = fA.r * 6.0 + nL.g * 1.5;
+		float facet = (floor(ff) + smoothstep(0.8, 1.0, fract(ff))) / 6.0;  // stepped planes of rock (soft risers: no bump spikes)
+		// bedding: gently dipping strata 1.8-3 m apart; a lit lip on top, a shadowed undercut below
+		float warp = u * 0.07 + (nL.r - 0.5) * 0.9 + facet * 0.35;
+		float sp = 0.34 + 0.18 * nL.b;
+		float sy = fract((y + warp) * sp);
+		float smask = smoothstep(0.3, 0.55, nM.r + (fB.b - 0.5) * 0.5);
+		float seam = (1.0 - smoothstep(0.0, 0.025, abs(sy - 0.5) - 0.0)) * vert * smask;
+		float under = smoothstep(0.32, 0.5, sy) * (1.0 - step(0.5, sy)) * vert * smask;   // overhang shadow under a lip
+		float ledge = smoothstep(0.5, 0.53, sy) * (1.0 - smoothstep(0.53, 0.6, sy)) * vert * smask;
+		float fw = max(fwidth(fB.g) * 1.5, 0.018);
+		float frac_ = (1.0 - smoothstep(0.0, fw, abs(fB.g - 0.5))) * smoothstep(0.35, 0.6, fB.r) * vert * clamp(0.018 / fw, 0.3, 1.0);
+		vec3 base = mix(col_b.rgb, col_a.rgb, 0.35 + facet * 0.55 + (nM.g - 0.5) * 0.35);
+		base *= 0.82 + 0.36 * nH.b;
+		base = mix(base, base * vec3(1.08, 1.0, 0.88), smoothstep(0.55, 0.8, nL.b) * 0.6);          // iron staining
+		base = mix(base, vec3(0.42, 0.44, 0.36), smoothstep(0.74, 0.8, nH.g) * smoothstep(0.55, 0.7, nM.b) * 0.3 * vert); // lichen
+		col = base * (0.86 + 0.28 * fract(facet * 9.7)) * (1.0 - under * 0.45) * (1.0 - seam * 0.7) * (1.0 - frac_ * 0.7) * (1.0 + ledge * 0.35);
+		hgt = facet * 0.7 + nM.g * 0.25 + nH.b * 0.12 - under * 0.3 + ledge * 0.15;
+		// roots hanging from the lip of the cliff
+		float topy = wall_h + 2.5;
+		float rx = u * 0.9 + sin(y * 1.7 + floor(u * 0.9) * 3.1) * 0.12 + (nM.r - 0.5) * 0.35;
+		float rid = floor(rx);
+		float rlen = 0.25 + 0.6 * hash12(vec2(rid, 7.0));
+		float rmask = step(0.45, hash12(vec2(rid, 3.0))) * smoothstep(topy * (1.0 - rlen), topy * (1.0 - rlen) + 0.8, y) * vert;
+		float rw = 0.035 + 0.05 * hash12(vec2(rid, 11.0));
+		float rfw = max(fwidth(rx), 0.01);
+		float root = (1.0 - smoothstep(rw, rw + rfw * 1.5, abs(fract(rx) - 0.5))) * rmask;
+		float rshade = smoothstep(rw, 0.0, abs(fract(rx) - 0.5) + 0.01);    // rounded: lit crown, dark flanks
+		col = mix(col, vec3(0.2, 0.15, 0.1) * (0.55 + 0.6 * rshade) * (0.8 + 0.4 * nH.g), root * 0.95);
+		col *= 1.0 - (1.0 - smoothstep(rw + rfw, rw + 0.05 + rfw, abs(fract(rx) - 0.5))) * rmask * (1.0 - root) * 0.35; // contact shadow
+		hgt += root * 0.12;
+		// moss settles on ledges and in the fractures
+		float mz = clamp(ledge * 0.8 + frac_ * 0.4, 0.0, 1.0) * smoothstep(0.35, 0.6, nM.b + 0.2);
+		col = mix(col, world_moss.rgb * (0.7 + 0.7 * nH.g), mz * moss_amt * world_moss.a * 1.4);
+		} else if (style == 1 || style == 2) {
 		float bwid = style == 1 ? brick_w : 2.4;
 		float bhei = style == 1 ? brick_h : 1.6;
 		vec2 g = vec2(u / bwid, y / bhei);
@@ -90,13 +125,15 @@ void fragment() {
 	wet = clamp(wet + st * 0.4, 0.0, 1.0);
 	// moss on up-facing and the top band, roots/grime at the bottom
 	float top = smoothstep(wall_h * 0.55, wall_h, y + (nM.r - 0.5) * 2.0);
-	float m = clamp(max(smoothstep(0.35, 0.8, n.y), top * 0.8) * moss_amt * smoothstep(0.3, 0.6, nM.g + nH.b * 0.3), 0.0, 1.0);
+	float m = clamp(max(smoothstep(0.35, 0.8, n.y), top * (style == 0 ? 0.3 : 0.8)) * moss_amt * smoothstep(0.3, 0.6, nM.g + nH.b * 0.3), 0.0, 1.0);
 	col = mix(col, world_moss.rgb * (0.6 + 0.7 * nH.g), m * world_moss.a);
 	hgt += m * 0.3;
 	float ao = mix(0.35, 1.0, smoothstep(0.0, 1.2, y + (nM.g - 0.5) * 0.4));
 	col *= ao;
 	ALBEDO = col;
 	ROUGHNESS = mix(rough, 0.25, wet * 0.75 * (1.0 - m));
+	RIM = 0.25; RIM_TINT = 0.6;
+	EMISSION += col * fill_col.rgb * fill * (0.45 + 0.55 * smoothstep(0.0, wall_h + 2.0, y)) * (0.6 + 0.4 * max(n.y, 0.0) + 0.4 * (1.0 - abs(n.y)));
 	SPECULAR = 0.3 + wet * 0.2;
 	NORMAL = bump_from_height(VERTEX, NORMAL, hgt, bump * 0.045);
 }

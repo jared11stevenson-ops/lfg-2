@@ -12,6 +12,13 @@ uniform float rim_power = 3.2;
 uniform float alpha_mul = 1.0;
 uniform float ghost_glow = 0.0;
 uniform vec4 flash : source_color = vec4(0.0);
+// hero readability: cool moon rim biased to upper edges + soft fill from the camera side
+uniform vec4 moon_rim : source_color = vec4(0.55, 0.68, 1.0, 1.0);
+uniform float moon_rim_strength = 0.22;
+uniform float cam_fill = 0.0;
+uniform float back_light = 0.6;
+uniform float rim_width = 2.4;
+uniform vec4 lift : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 varying float v_gloss;
 
 void vertex() {
@@ -27,7 +34,14 @@ void fragment() {
 	SPECULAR = 0.35 + 0.4 * g;
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float fres = pow(1.0 - ndv, rim_power);
-	EMISSION = rim_color.rgb * fres * rim_strength * (0.35 + 0.65 * dot(c, vec3(0.6))) + c * (ghost_glow + 0.045) + flash.rgb * flash.a;
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float up = clamp(wn.y * 0.6 + 0.55, 0.0, 1.0);
+	float frim = pow(1.0 - ndv, rim_width);
+	EMISSION = rim_color.rgb * fres * rim_strength * (0.35 + 0.65 * dot(c, vec3(0.6)))
+		+ moon_rim.rgb * frim * up * moon_rim_strength * (0.55 + 0.45 * dot(c, vec3(0.6)))
+		+ c * (ghost_glow + 0.045 + cam_fill * (0.35 + 0.65 * ndv) * (0.6 + 0.4 * up))
+		+ lift.rgb * (0.45 + 0.55 * up) * (0.6 + 0.4 * ndv)
+		+ flash.rgb * flash.a;
 #ifdef GHOST
 	ALPHA = alpha_mul * (0.35 + 0.65 * fres);
 #endif
@@ -47,5 +61,5 @@ void light() {
 	SPECULAR_LIGHT += lc * s * (shin + 8.0) / 24.0 * 0.6;
 	// back/edge light from the lantern: silhouettes catch light from behind
 	float back = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0) * clamp(dot(-VIEW, LIGHT) + 0.4, 0.0, 1.0);
-	DIFFUSE_LIGHT += lc * back * 0.6;
+	DIFFUSE_LIGHT += lc * back * back_light;
 }

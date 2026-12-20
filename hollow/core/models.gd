@@ -539,6 +539,10 @@ static func attach_authored(rig: Rig, sc: PackedScene, def: Dictionary) -> void:
 			# cape gets its own pivot at the shoulders so the rig can swing it
 			target = pivot(rig.parts.torso, Vector3(0, 0.57, 0.18))
 			rig.parts.cape = target
+		if target == null and nm.begins_with("skirt") and rig.parts.get("torso") is Node3D:
+			# split skirt flaps hinge at the waist; Rig swings front/back with the leading/trailing leg
+			target = pivot(rig.parts.torso, Vector3(0, 0.15, 0))
+			rig.parts[nm] = target
 		if target == null: target = rig
 		mi.get_parent().remove_child(mi)
 		mi.owner = null
@@ -584,6 +588,8 @@ static func player_rig(class_id: String, equip: Dictionary) -> Rig:
 	var def = {"rig": "humanoid", "scale": 1.0, "skin": "#c8a080", "cloth": o.chest, "hair": cl.hair, "hair_long": o.get("hair_long", false), "eyes": "#201010", "id": "class_" + class_id}
 	var rig = build(def)
 	rig.scale = Vector3.ONE
+	# heroic proportion: a slightly larger head reads better on a phone from the chase camera (gear scales with it)
+	if rig.get_meta("authored", false) and rig.parts.get("head") is Node3D: rig.parts.head.scale = Vector3.ONE * 1.08
 	dress(rig, class_id, equip)
 	return rig
 
@@ -721,3 +727,29 @@ static func dress(rig: Rig, class_id: String, equip: Dictionary) -> void:
 	if oh2 != null:
 		var n8: Node3D = eq.call(rig.parts.hand_l)
 		offhand(n8, oh2.vis)
+	_heroize(rig)
+
+# ------------------------------------------------------------------ hero readability (the player is on screen 100% of the time)
+## Visual layer for the player's meshes: the player's own lantern skips them as shadow casters (no giant self-shadow wedge).
+const HERO_LAYER := 1 << 19
+static var _hero_cache := {}
+
+## Player meshes get a stronger cool rim + camera-side fill so the silhouette reads against dark woods from the back camera.
+static func _heroize(rig: Rig) -> void:
+	for mi in rig.find_children("*", "MeshInstance3D", true, false):
+		mi.layers = HERO_LAYER
+		for i in (mi.mesh.get_surface_count() if mi.mesh else 0):
+			var m: Material = mi.get_surface_override_material(i)
+			if m == null: m = mi.material_override
+			if m is ShaderMaterial and (m as ShaderMaterial).shader == SH_CHAR:
+				if not _hero_cache.has(m):
+					var h: ShaderMaterial = m.duplicate()
+					h.set_shader_parameter("moon_rim_strength", 1.15)
+					h.set_shader_parameter("rim_width", 2.4)
+					h.set_shader_parameter("rim_strength", 0.7)
+					h.set_shader_parameter("cam_fill", 0.32)
+					h.set_shader_parameter("lift", Color(0.085, 0.095, 0.13))
+					h.set_shader_parameter("back_light", 0.9)
+					_hero_cache[m] = h
+				if mi.get_surface_override_material(i) != null: mi.set_surface_override_material(i, _hero_cache[m])
+				else: mi.material_override = _hero_cache[m]

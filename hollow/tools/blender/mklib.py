@@ -154,7 +154,7 @@ def _tex(kind, scale, extra=None):
     _texcache[key] = t
     return t
 
-def _apply_mods(o, disp=None, smooth_iter=0, tris=None, bevel=None, subsurf=0, solid=0.0, stretch=None, weld=False):
+def _apply_mods(o, disp=None, smooth_iter=0, tris=None, bevel=None, subsurf=0, solid=0.0, stretch=None, weld=False, sym=False):
     if weld:
         m = o.modifiers.new('wd', 'WELD'); m.merge_threshold = 0.0005
     if bevel:
@@ -184,8 +184,9 @@ def _apply_mods(o, disp=None, smooth_iter=0, tris=None, bevel=None, subsurf=0, s
         n = len(me.loop_triangles)
         if n > tris:
             m = o.modifiers.new('dc', 'DECIMATE'); m.ratio = tris / float(n); m.use_collapse_triangulate = True
+            if sym: m.use_symmetry = True; m.symmetry_axis = 'X'   # mirrored collapse: faces stay symmetric
 
-def organic(els, res=0.022, tris=1200, disp=None, smooth_iter=1, mat='body', stretch=None, threshold=0.6, painter=None, gloss=0.0):
+def organic(els, res=0.022, tris=1200, disp=None, smooth_iter=1, mat='body', stretch=None, threshold=0.6, painter=None, gloss=0.0, sym=False):
     """Fused organic shell from metaball elements; vertex colours from the nearest element."""
     mb = bpy.data.metaballs.new(_name('mbd'))
     mb.resolution = mb.render_resolution = res; mb.threshold = threshold
@@ -196,7 +197,7 @@ def organic(els, res=0.022, tris=1200, disp=None, smooth_iter=1, mat='body', str
     if len(me0.vertices) == 0:
         return None
     o = _link(bpy.data.objects.new(_name('om'), me0))
-    _apply_mods(o, disp=disp, smooth_iter=smooth_iter, tris=tris, stretch=stretch)
+    _apply_mods(o, disp=disp, smooth_iter=smooth_iter, tris=tris, stretch=stretch, sym=sym)
     me = _eval_mesh(o)
     bpy.data.objects.remove(o)
     s = _shell_from_mesh(me, mat)
@@ -458,3 +459,16 @@ def write_glb(path, nodes, linear=True):
 def cleanup():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
+
+def arc_lathe(profile, seg, a0, a1):
+    """Open lathe arc (no caps) from angle a0 to a1 around +Y. profile: [(radius, y), ...]."""
+    verts = []; faces = []; n = len(profile)
+    for (r, y) in profile:
+        for k in range(seg + 1):
+            a = a0 + (a1 - a0) * k / seg
+            verts.append((math.cos(a) * r, y, math.sin(a) * r))
+    for i in range(n - 1):
+        for k in range(seg):
+            a = i * (seg + 1) + k
+            faces.append((a, a + 1, a + seg + 2, a + seg + 1))
+    return verts, faces

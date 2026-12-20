@@ -98,8 +98,9 @@ func _ready() -> void:
 	lantern.light_energy = 3.4
 	lantern.omni_range = light_radius
 	lantern.shadow_enabled = true
-	lantern.position = Vector3(0.0, 2.3, 0.0)
-	lantern.omni_attenuation = 1.3
+	lantern.shadow_caster_mask = 0xFFFFFFFF & ~Models.HERO_LAYER   # the hero never shadows their own lantern
+	lantern.position = Vector3(-0.55, 1.25, -0.3)   # off-hand side, hip-high, a little ahead: lights face/torso, not the scalp
+	lantern.omni_attenuation = 1.1
 	add_child(lantern)
 	Game.player = self
 	recalc()
@@ -462,6 +463,7 @@ func _update_camera(dt: float) -> void:
 		var sn = 0.3 if _unlit > 0.0 else 1.0
 		lantern.light_energy = 3.4 * fl * lantern_dim * sn
 		lantern.omni_range = light_radius * lantern_dim * sn
+		if rig: lantern.position = Basis(Vector3.UP, rig.rotation.y) * Vector3(-0.55, 1.25, -0.3)
 
 # ------------------------------------------------------------------ casting
 func _handle_casting(dt: float) -> void:

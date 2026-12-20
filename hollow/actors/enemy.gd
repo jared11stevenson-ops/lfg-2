@@ -117,40 +117,52 @@ func setup(c: String, lvl: int, team_: String, pos: Vector3, opts: Dictionary = 
 	if def.get("move", "") == "averted":
 		pass
 
+const HPBAR_SHADER := preload("res://shaders/character_hpbar.gdshader")
+static var _hpbar_mat: ShaderMaterial
+var hp_lag := 1.0
+var hp_plate: Label3D
+
 func _build_hp_bar() -> void:
 	if is_boss or team == "player": return
 	hp_bar = Node3D.new()
 	hp_bar.position.y = 2.1 * def.get("model", {}).get("scale", 1.0) + 0.3
 	add_child(hp_bar)
-	var back = MeshInstance3D.new()
-	var q = QuadMesh.new(); q.size = Vector2(1.0, 0.1)
-	back.mesh = q
-	var bm = StandardMaterial3D.new()
-	bm.albedo_color = Color(0, 0, 0, 0.7); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.no_depth_test = true
-	back.material_override = bm
-	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hp_bar.add_child(back)
+	if _hpbar_mat == null:
+		_hpbar_mat = ShaderMaterial.new(); _hpbar_mat.shader = HPBAR_SHADER
+		_hpbar_mat.render_priority = 10
 	hp_fill = MeshInstance3D.new()
-	var q2 = QuadMesh.new(); q2.size = Vector2(0.96, 0.07)
-	hp_fill.mesh = q2
-	var fm = StandardMaterial3D.new()
-	fm.albedo_color = Color(0.8, 0.12, 0.1); fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; fm.no_depth_test = true
-	hp_fill.material_override = fm
+	var q = QuadMesh.new(); q.size = Vector2(1.04, 0.135)
+	hp_fill.mesh = q
+	hp_fill.material_override = _hpbar_mat
 	hp_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hp_fill.position.z = 0.01
 	hp_bar.add_child(hp_fill)
 	hp_bar.visible = false
 
 func _update_hp_bar() -> void:
 	if hp_bar == null: return
-	hp_bar.visible = alive and hp < max_hp and not disguised
-	if hp_bar.visible:
-		var f = clampf(hp / max_hp, 0.0, 1.0)
-		hp_fill.scale.x = maxf(f, 0.001)
-		hp_fill.position.x = -0.48 * (1.0 - f)
+	var elite := "elite" in tags
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var near := cam == null or cam.global_position.distance_to(global_position) < (30.0 if elite else 22.0)
+	hp_bar.visible = alive and (hp < max_hp or elite) and not disguised and near
+	if not hp_bar.visible: return
+	var f := clampf(hp / max_hp, 0.0, 1.0)
+	if hp_lag < f: hp_lag = f
+	else: hp_lag = lerpf(hp_lag, f, 1.0 - exp(-get_process_delta_time() * 2.2))
+	hp_fill.set_instance_shader_parameter("fill", f)
+	hp_fill.set_instance_shader_parameter("lag", hp_lag)
+	if elite and hp_plate == null:
+		hp_fill.set_instance_shader_parameter("elite", 1.0)
+		hp_fill.scale = Vector3(1.25, 1.2, 1.0)
+		hp_plate = Label3D.new()
+		hp_plate.text = name_str.strip_edges()
+		hp_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		hp_plate.no_depth_test = true; hp_plate.fixed_size = false
+		hp_plate.pixel_size = 0.005; hp_plate.font_size = 40; hp_plate.outline_size = 12
+		hp_plate.modulate = Color(1.0, 0.84, 0.45); hp_plate.outline_modulate = Color(0.06, 0.02, 0.02, 0.95)
+		hp_plate.render_priority = 11; hp_plate.outline_render_priority = 10
+		hp_plate.position.y = 0.2
+		hp_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hp_bar.add_child(hp_plate)
 
 func make_elite(mod_ids: Array) -> void:
 	elite_mods = mod_ids

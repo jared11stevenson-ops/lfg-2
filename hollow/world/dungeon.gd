@@ -42,10 +42,12 @@ func build(r: Dictionary) -> void:
 	_build_props()
 	player = Player.new()
 	add_child(player)
+	_collide_with_props(player)
 	player.global_position = gen.cell_to_world(gen.rooms[gen.start_room].c) + Vector3(2, 0.1, 2)
 	player.yaw = 0.0
 	_apply_road_mods()
 	_populate()
+	_weight_blocked_cells()   # again: the boss ring is staged during _populate
 	Sfx.start_drone(biome.drone / 55.0)
 	Game.msg("%s — %s" % [r.name, biome.name], Color(0.9, 0.85, 0.7))
 	Game.msg(biome.desc, Color(0.7, 0.7, 0.75))
@@ -83,6 +85,7 @@ func _wall_mat() -> ShaderMaterial:
 	return Props.shader_mat("res://shaders/world_wall.gdshader", {
 		"style": int(wv.get("style", 0)), "col_a": Color.html(wv.get("a", "#3a3834")), "col_b": Color.html(wv.get("b", "#16140f")),
 		"col_vein": Color.html(wv.get("vein", "#a01820")), "moss_amt": wv.get("moss", 0.5), "glow": wv.get("glow", 0.0),
+		"fill": wv.get("fill", 0.0), "fill_col": Color.html(vis.get("moonlight", "#8fa2c8")),
 		"wall_h": 5.0 if gen.layout == "rooms" else 6.0})
 
 func _build_geometry() -> void:
@@ -100,9 +103,13 @@ func _build_geometry() -> void:
 	# tiled so each tile gets its own light list (Mobile renderer: 8 omni lights per mesh instance)
 	var T = 18.0
 	var tpm = PlaneMesh.new(); tpm.size = Vector2(T, T); tpm.subdivide_width = 1; tpm.subdivide_depth = 1
+	var outdoor0: bool = vis.get("sky", false)
 	for ty in range(-2, int(ceil(H / T)) + 2):
 		for tx in range(-2, int(ceil(W / T)) + 2):
+			# only tiles someone can see: over/near walkable cells (indoors nothing past the wall line shows)
+			if not _tile_near_floor(tx, ty, T, 4 if outdoor0 else 1): continue
 			var fl = MeshInstance3D.new()
+			Props.fade(fl, 75.0 * Props.vis_scale())
 			fl.mesh = tpm
 			fl.material_override = ground_mat
 			fl.position = Vector3(tx * T + T / 2, 0, ty * T + T / 2)
@@ -119,6 +126,18 @@ func _build_geometry() -> void:
 	var outdoor: bool = vis.get("sky", false)
 	var vh_extra = 2.5 if (outdoor and cave) else 0.0
 	var wn = FastNoiseLite.new(); wn.seed = road.seed % 1000; wn.frequency = 0.22; wn.fractal_octaves = 3
+	var wchunk = 24.0 if cave else 16.0   # lit room layouts: smaller chunks keep each under the Mobile 8-light limit
+	# per-corner averaged wall normals so welded corners clamp identically on both faces
+	var cnrm := {}
+	for y in gen.h:
+		for x in gen.w:
+			if gen.grid[gen.idx(x, y)] == 0: continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if gen.is_floor(x + d.x, y + d.y): continue
+				var e = _edge(x, y, d)
+				for k in [e[0], e[1]]:
+					if not cnrm.has(k): cnrm[k] = []
+					if not e[2] in cnrm[k]: cnrm[k].append(e[2])
 	for y in gen.h:
 		for x in gen.w:
 			if gen.grid[gen.idx(x, y)] == 0: continue
@@ -138,8 +157,8 @@ func _build_geometry() -> void:
 				for v in [v0, v1, v2, v0, v2, v3]:
 					st.set_uv(Vector2(v.x, v.y) * 0.2); st.add_vertex(v)
 				# visual skin: 3 x 5 grid, displaced by a world-space noise field (shared corners stay welded)
-				var nu = 3; var nv = 5
-				var ck = Vector2i(int(floor(pa.x / 18.0)), int(floor(pa.y / 18.0)))
+				var nu = 4 if amp > 0.5 else 3; var nv = 6 if amp > 0.5 else 5   # finer skin where the rock bulges hardest
+				var ck = Vector2i(int(floor(pa.x / wchunk)), int(floor(pa.y / wchunk)))
 				if not vchunks.has(ck):
 					var nst = SurfaceTool.new(); nst.begin(Mesh.PRIMITIVE_TRIANGLES); vchunks[ck] = nst
 				var vs: SurfaceTool = vchunks[ck]
@@ -156,7 +175,22 @@ func _build_geometry() -> void:
 							var o = Vector3(wn.get_noise_3d(p.x, p.y, p.z), wn.get_noise_3d(p.x + 71.0, p.y, p.z) * 0.4, wn.get_noise_3d(p.x, p.y + 33.0, p.z - 17.0))
 							o += Vector3(wn.get_noise_3d(p.x * 3.1, p.y * 3.1, p.z * 3.1), 0, wn.get_noise_3d(p.x * 3.1 + 9.0, p.y * 3.1, p.z * 3.1)) * 0.35
 							var bulge = smoothstep(0.0, 0.45, fv) * (1.0 - fv * 0.35)
-							p += o * amp * 3.6 * bulge
+							var dsp = o * amp * 3.6 * bulge
+							# never let the rock skin hang over the walkway: at most 0.18 m in front of the collision plane
+							if i == 0 or i == nu:
+								# welded corner: same inputs from both faces, damped and clamped against every face meeting there
+								dsp = Vector3(dsp.x * 0.4, dsp.y, dsp.z * 0.4)
+								for cn in cnrm.get(a if i == 0 else b, [nrm]):
+									var al = dsp.dot(cn)
+									if al > 0.1: dsp -= cn * (al - 0.1)
+							else:
+								# slide along the face only a little (so nothing pokes round an outer corner)
+								var nd = nrm * dsp.dot(nrm)
+								var tg = dsp - nd - Vector3(0, dsp.y, 0)
+								dsp = Vector3(0, dsp.y, 0) + tg * 0.15 + nd
+								var along = dsp.dot(nrm)
+								if along > 0.1: dsp -= nrm * (along - 0.1)
+							p += dsp
 						row.append(p)
 					grid.append(row)
 				for j in nv:
@@ -174,6 +208,7 @@ func _build_geometry() -> void:
 		var wi = MeshInstance3D.new()
 		wi.mesh = vs.commit()
 		wi.material_override = wmat
+		Props.fade(wi, 85.0 * Props.vis_scale())
 		add_child(wi)
 	var body = StaticBody3D.new()
 	body.collision_layer = 1; body.collision_mask = 0
@@ -192,13 +227,32 @@ func _build_geometry() -> void:
 		var cp = PlaneMesh.new(); cp.size = Vector2(T, T)
 		for ty in range(-1, int(ceil(H / T)) + 1):
 			for tx in range(-1, int(ceil(W / T)) + 1):
+				if not _tile_near_floor(tx, ty, T, 1): continue
 				var cap = MeshInstance3D.new()
+				Props.fade(cap, 80.0 * Props.vis_scale())
 				cap.mesh = cp
 				cap.position = Vector3(tx * T + T / 2, wh - 0.05, ty * T + T / 2)
 				cap.material_override = wmat
 				cap.rotation.x = PI
 				cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(cap)
+
+## Wall edge of floor cell (x,y) toward non-floor neighbour d: [corner a, corner b, inward normal].
+func _edge(x: int, y: int, d: Vector2i) -> Array:
+	if d == Vector2i(1, 0): return [Vector2(x + 1, y + 1), Vector2(x + 1, y), Vector3(-1, 0, 0)]
+	elif d == Vector2i(-1, 0): return [Vector2(x, y), Vector2(x, y + 1), Vector3(1, 0, 0)]
+	elif d == Vector2i(0, 1): return [Vector2(x, y + 1), Vector2(x + 1, y + 1), Vector3(0, 0, -1)]
+	return [Vector2(x + 1, y), Vector2(x, y), Vector3(0, 0, 1)]
+
+## Does the T-sized ground tile (tx,ty) come within `margin` cells of a walkable cell?
+func _tile_near_floor(tx: int, ty: int, T: float, margin: int) -> bool:
+	var cs = DungeonGen.CELL
+	var x0 = int(floor(tx * T / cs)) - margin; var x1 = int(ceil((tx + 1) * T / cs)) + margin
+	var y0 = int(floor(ty * T / cs)) - margin; var y1 = int(ceil((ty + 1) * T / cs)) + margin
+	for y in range(maxi(y0, 0), mini(y1, gen.h)):
+		for x in range(maxi(x0, 0), mini(x1, gen.w)):
+			if gen.is_floor(x, y): return true
+	return false
 
 func _hash2(p: Vector2) -> float:
 	return fposmod(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453, 1.0)
@@ -300,26 +354,44 @@ func _build_props() -> void:
 	var deco: Array = []   # [name, xf]
 	var cave = gen.layout == "cave"
 	var cn = FastNoiseLite.new(); cn.seed = road.seed % 977; cn.frequency = 0.08
-	for y in gen.h:
-		for x in gen.w:
-			var f = gen.is_floor(x, y)
+	var fd = _floor_dist(6)
+	var tree_far := {}            # shadowless second-row trees
+	var card_items: Array = []    # far forest impostors
+	var outdoor: bool = vis.get("sky", false)
+	var p_near = Props.qv(0.42, 0.55, 0.7); var p_mid = Props.qv(0.14, 0.26, 0.4); var p_card = Props.qv(0.3, 0.45, 0.6)
+	var houses: Array = vis.get("houses", [])
+	for y in range(-6, gen.h + 6):
+		for x in range(-6, gen.w + 6):
+			var inside = x >= 0 and y >= 0 and x < gen.w and y < gen.h
+			var f = inside and gen.is_floor(x, y)
 			if not f:
-				var near = false
-				for dy in range(-2, 3):
-					for dx in range(-2, 3):
-						if gen.is_floor(x + dx, y + dy): near = true
-				var houses: Array = vis.get("houses", [])
-				if not houses.is_empty() and _far_ring(x, y) and pr.randf() < 0.18:
+				var d = fd.get(Vector2i(x, y), 99)
+				if d > 5: continue
+				if not houses.is_empty() and d == 3 and inside and _far_ring(x, y) and pr.randf() < 0.18:
 					var hn: String = houses[pr.randi() % houses.size()]
 					var hp = Vector3((x + 0.5) * cs, 0, (y + 0.5) * cs)
 					if not tree_x.has(hn): tree_x[hn] = []
 					tree_x[hn].append(_xf(hp, _face_floor(x, y), Vector3.ONE))
-				elif near and not trees.is_empty() and pr.randf() < 0.7:
+				elif trees.is_empty():
+					continue
+				elif d <= 2 and pr.randf() < (p_near if d == 1 else p_mid):
 					var nm: String = trees[pr.randi() % trees.size()]
-					var s = pr.randf_range(0.9, 1.5)
+					var s = pr.randf_range(0.9, 1.5) if d > 1 else pr.randf_range(0.85, 1.25)
 					var pos = Vector3((x + pr.randf()) * cs, -0.1, (y + pr.randf()) * cs)
-					if not tree_x.has(nm): tree_x[nm] = []
-					tree_x[nm].append(_xf(pos, pr.randf() * TAU, Vector3(s, s * pr.randf_range(0.95, 1.3), s)))
+					if d == 1:
+						# first-row trunks lean back from the walkway so boughs don't hang over the path
+						var away = Vector2.ZERO
+						for oy in range(-1, 2):
+							for ox in range(-1, 2):
+								if gen.is_floor(x + ox, y + oy): away -= Vector2(ox, oy)
+						away = away.normalized()
+						pos = Vector3((x + 0.5 + away.x * 0.4 + pr.randf_range(-0.15, 0.15)) * cs, -0.1, (y + 0.5 + away.y * 0.4 + pr.randf_range(-0.15, 0.15)) * cs)
+					var dst = tree_x if d == 1 else tree_far
+					if not dst.has(nm): dst[nm] = []
+					dst[nm].append(_xf(pos, pr.randf() * TAU, Vector3(s, s * pr.randf_range(0.95, 1.3), s)))
+				elif d >= 3 and outdoor and pr.randf() < p_card:
+					var nm2: String = trees[pr.randi() % trees.size()]
+					card_items.append([Vector3((x + pr.randf()) * cs, 0.0, (y + pr.randf()) * cs), Props.CARD_COL.get(nm2, 0), pr.randf_range(1.0, 1.5)])
 			else:
 				var pos3 = Vector3((x + pr.randf()) * cs, 0, (y + pr.randf()) * cs)
 				var r = pr.randf()
@@ -330,23 +402,28 @@ func _build_props() -> void:
 				elif r < 0.05 and biome.props.has("bones"):
 					bones.append(_xf(pos3, pr.randf() * TAU, Vector3.ONE * pr.randf_range(0.8, 1.2)))
 				if wd != Vector2i.ZERO and cave and pr.randf() < 0.22:
-					var bp = Vector3((x + 0.5 + wd.x * 0.55) * cs, -0.2, (y + 0.5 + wd.y * 0.55) * cs) + Vector3(pr.randf_range(-1, 1), 0, pr.randf_range(-1, 1))
+					# boulders sit on the wall line (centre just behind it), sliding only along the wall
+					var tng = Vector3(wd.y, 0, wd.x) * pr.randf_range(-1.0, 1.0)
+					var bp = Vector3((x + 0.5 + wd.x * 0.62) * cs, -0.2, (y + 0.5 + wd.y * 0.62) * cs) + tng
 					var bs2 = pr.randf_range(0.7, 1.5)
 					boulders.append(_xf(bp, pr.randf() * TAU, Vector3(bs2, bs2 * pr.randf_range(0.7, 1.3), bs2)))
 				# ground clutter, clustered by noise, never on the trodden path cells handled by the mask
 				var dens = cn.get_noise_2d(x * 3.0, y * 3.0) * 0.5 + 0.5
 				for k in clutter:
-					var want: float = clutter[k] * dens * 2.0
+					var want: float = clutter[k] * dens * 2.0 * Props.qv(0.4, 0.7, 1.0)
 					var n = int(want) + (1 if pr.randf() < fmod(want, 1.0) else 0)
 					for i in mini(n, 4):
 						var cp = Vector3((x + pr.randf()) * cs, 0, (y + pr.randf()) * cs)
 						var sc = pr.randf_range(0.7, 1.4)
 						cl[k].append(_xf(cp, pr.randf() * TAU, Vector3(sc, sc * pr.randf_range(0.8, 1.3), sc)))
-	for nm in tree_x: Props.multi(self, nm, tree_x[nm], 30.0, 72.0, true)
-	for nm in rocks: Props.multi(self, nm, rocks[nm], 24.0, 60.0, true)
-	Props.multi(self, "boulder", boulders, 24.0, 0.0, true)
-	Props.multi(self, "bones", bones, 24.0, 40.0, false)
-	for k in cl: Props.multi(self, k, cl[k], 16.0, 34.0, false)
+	for nm in tree_x: Props.multi(self, nm, tree_x[nm], 30.0, 80.0 if houses.has(nm) else 66.0, true)
+	for nm in tree_far: Props.multi(self, nm, tree_far[nm], 30.0, 60.0, false)
+	Props.cards(self, card_items, 40.0, 140.0)
+	for nm in rocks: Props.multi(self, nm, rocks[nm], 24.0, 50.0, Props.quality > 0)
+	Props.multi(self, "boulder", boulders, 24.0, 70.0, true)
+	for xf in boulders: _collide("boulder", xf, 0.55, 0.4)
+	Props.multi(self, "bones", bones, 24.0, 36.0, false)
+	for k in cl: Props.multi(self, k, cl[k], 16.0, 30.0 if k.begins_with("grass") else 34.0, false)
 	_biome_decor(pr)
 	# braziers in rooms (the lit places)
 	var lights = 0
@@ -354,7 +431,7 @@ func _build_props() -> void:
 		if r.role == "start": continue
 		var n = 2 if r.role in ["boss", "shrine", "treasure"] else 1
 		for i in n:
-			if lights > 22: break
+			if lights > Props.qv(10, 16, 22): break
 			lights += 1
 			var c = gen.cell_to_world(gen.random_floor_in(r, 1))
 			_brazier(c)
@@ -387,6 +464,7 @@ func _build_props() -> void:
 		var rp = gen.cell_to_world(gen.random_floor_in(r, 1))
 		if vis.get("sky", false): atmos.godray(self, rp, 16.0, 3.2, rcol, 0.1)
 		else: atmos.godray(self, rp, 5.0, 1.6, rcol, 0.14)
+	_weight_blocked_cells()
 	# pillars / statues with collision in rooms
 	if gen.layout == "rooms" or biome.props.has("statue"):
 		for r in gen.rooms:
@@ -397,7 +475,60 @@ func _build_props() -> void:
 				if r.role == "boss" and wp.distance_to(gen.cell_to_world(r.c)) < 5.0: continue
 				_pillar(wp)
 
-## Biome set-dressing hugging the walls (no collision; sits mostly in the wall band).
+## Chebyshev distance (in cells) from every cell within `maxd` of the walkable area to the nearest floor cell.
+func _floor_dist(maxd: int) -> Dictionary:
+	var out := {}
+	var q: Array = []
+	for y in gen.h:
+		for x in gen.w:
+			if gen.is_floor(x, y): out[Vector2i(x, y)] = 0; q.append(Vector2i(x, y))
+	var head = 0
+	while head < q.size():
+		var c: Vector2i = q[head]; head += 1
+		var dc: int = out[c]
+		if dc >= maxd: continue
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var n = c + Vector2i(dx, dy)
+				if not out.has(n): out[n] = dc + 1; q.append(n)
+	return out
+
+## Solid props block bodies on their own physics layer (PROP_LAYER) so the camera arm and
+## line-of-sight rays (mask 1) pass through them; player/enemies get the bit added on spawn.
+const PROP_LAYER := 16
+var prop_body: StaticBody3D
+
+func _collide(nm: String, xf: Transform3D, shrink: float = 0.8, min_h: float = 0.6) -> void:
+	if prop_body == null:
+		prop_body = StaticBody3D.new()
+		prop_body.collision_layer = PROP_LAYER; prop_body.collision_mask = 0
+		add_child(prop_body)
+	Props.add_collider(prop_body, nm, xf, shrink, min_h)
+
+## Cells whose centre a solid prop crowds get a high AStar cost, so chase paths route around props
+## instead of sliding along them (the cells stay walkable).
+func _weight_blocked_cells() -> void:
+	if prop_body == null: return
+	for cs in prop_body.get_children():
+		var bs: BoxShape3D = cs.shape
+		var r = maxf(bs.size.x, bs.size.z) * 0.5 + 0.5
+		var c0 = gen.world_to_cell(cs.global_position - Vector3(r, 0, r)); var c1 = gen.world_to_cell(cs.global_position + Vector3(r, 0, r))
+		for y in range(c0.y, c1.y + 1):
+			for x in range(c0.x, c1.x + 1):
+				if not gen.is_floor(x, y): continue
+				var lp = cs.global_transform.affine_inverse() * (gen.cell_to_world(Vector2i(x, y)) + Vector3(0, cs.global_position.y, 0))
+				if absf(lp.x) < bs.size.x * 0.5 + 0.45 and absf(lp.z) < bs.size.z * 0.5 + 0.45:
+					astar.set_point_weight_scale(Vector2i(x, y), 12.0)
+
+func _collide_with_props(a: CollisionObject3D) -> void:
+	if is_instance_valid(a): a.collision_mask |= PROP_LAYER
+
+## Props that read as solid get a collider; small litter (candles, bones, debris, rocks) stays walk-through.
+const SOLID_DECOR := ["tomb", "urn", "pillar_broken", "crate", "locker", "barrel", "pipe_run", "standing_stone",
+	"gravestone_0", "gravestone_1", "fence", "lamp_post", "stump", "dead_log", "flesh_sac", "tendril", "rock_1", "brazier", "pillar_concrete"]
+
+## Biome set-dressing hugging the walls (solid pieces collide; they sit between the wall line and the cell centre,
+## never on the cell centres the AStar corridors run through).
 func _biome_decor(pr: RandomNumberGenerator) -> void:
 	var cs = DungeonGen.CELL
 	var opts: Array = vis.get("decor", [])
@@ -409,12 +540,14 @@ func _biome_decor(pr: RandomNumberGenerator) -> void:
 			var wd = _near_wall_dir(x, y)
 			if wd == Vector2i.ZERO or pr.randf() > vis.get("decor_rate", 0.12): continue
 			var nm: String = opts[pr.randi() % opts.size()]
-			var p = Vector3((x + 0.5 + wd.x * 0.3) * cs, 0, (y + 0.5 + wd.y * 0.3) * cs)
+			var p = Vector3((x + 0.5 + wd.x * 0.36) * cs, 0, (y + 0.5 + wd.y * 0.36) * cs)
 			p += Vector3(wd.y, 0, wd.x) * pr.randf_range(-0.8, 0.8)
 			var yaw = atan2(float(-wd.x), float(-wd.y)) + pr.randf_range(-0.25, 0.25)
 			if not by.has(nm): by[nm] = []
-			by[nm].append(_xf(p, yaw, Vector3.ONE * pr.randf_range(0.85, 1.15)))
-	for nm in by: Props.multi(self, nm, by[nm], 24.0, 50.0, true)
+			var xf = _xf(p, yaw, Vector3.ONE * pr.randf_range(0.85, 1.15))
+			by[nm].append(xf)
+			if nm in SOLID_DECOR: _collide(nm, xf, 0.75)
+	for nm in by: Props.multi(self, nm, by[nm], 24.0, 46.0, Props.quality > 0 or nm in SOLID_DECOR)
 
 ## Sconces/lamps on straight walls (rooms layouts): emissive props everywhere, real lights on a spaced subset.
 func _wall_lights(pr: RandomNumberGenerator) -> void:
@@ -423,6 +556,8 @@ func _wall_lights(pr: RandomNumberGenerator) -> void:
 	var cs = DungeonGen.CELL
 	var placed: Array = []
 	var lit = 0
+	var max_lit = Props.qv(10, 18, 26)
+	var xfs: Array = []
 	var lc = Color.html(vis.get("wall_light_col", biome.light))
 	for y in gen.h:
 		for x in gen.w:
@@ -436,14 +571,17 @@ func _wall_lights(pr: RandomNumberGenerator) -> void:
 			if not ok: continue
 			placed.append(p)
 			var fwd = Vector3(-wd.x, 0, -wd.y)
-			Props.add(self, nm, p, atan2(fwd.x, fwd.z), 1.0, false)
-			if lit < 26:
+			xfs.append(_xf(p, atan2(fwd.x, fwd.z), Vector3.ONE))
+			# every other sconce carries a real light (fewer on low quality); the rest only glow
+			if lit < max_lit:
 				lit += 1
 				var l = OmniLight3D.new()
 				l.light_color = lc; l.light_energy = 1.5; l.omni_range = 8.0; l.omni_attenuation = 1.6
 				add_child(l)
 				l.position = p + fwd * 0.6 + Vector3(0, 2.6, 0)
+				Props.light_fade(l, 50.0)
 				if nm == "torch": flicker.append([l, l.light_energy, pr.randf() * 10.0])
+	Props.multi(self, nm, xfs, 14.0, 70.0, false)
 
 func _brazier(pos: Vector3) -> void:
 	var n = Node3D.new()
@@ -451,12 +589,14 @@ func _brazier(pos: Vector3) -> void:
 	n.global_position = pos
 	var lc = Color.html(biome.light)
 	var nm: String = vis.get("light_prop", "brazier")
-	Props.add(n, nm, Vector3.ZERO, randf() * TAU)
+	var bmi = Props.add(n, nm, Vector3.ZERO, randf() * TAU)
+	_collide(nm, Transform3D(bmi.basis, pos), 0.6)
 	if nm == "brazier":
 		var fl = Props.add(n, "flame", Vector3(0, 1.08, 0), randf() * TAU, 0.6, false)
 		flames.append(fl)
 	var l = OmniLight3D.new()
 	l.light_color = lc; l.light_energy = 1.9; l.omni_range = 12.0; l.position.y = 1.5; l.omni_attenuation = 1.4
+	Props.light_fade(l, 56.0)
 	n.add_child(l)
 	flicker.append([l, l.light_energy, randf() * 10.0])
 
@@ -470,13 +610,48 @@ func _pillar(pos: Vector3) -> void:
 	cs.shape = sh; cs.position.y = 2.5
 	sb.add_child(cs)
 	if biome.props.has("statue") and rng.randf() < 0.6:
-		var rg = Models.build({"rig": "humanoid", "scale": 1.15, "skin": "#8a8a86", "cloth": "#77777a", "stone": true, "eyes": "#222222"})
-		sb.add_child(rg)
-		rg.rotation.y = rng.randf() * TAU
+		# statues never move: the rig is baked once into one mesh (one surface per material, not 25+ part draws)
+		var smi = MeshInstance3D.new()
+		smi.mesh = _statue_mesh()
+		sb.add_child(smi)
+		smi.rotation.y = rng.randf() * TAU
+		Props.fade(smi, 70.0 * Props.vis_scale())
 		Props.add(sb, "plinth", Vector3.ZERO, 0.0)
 	else:
 		var nm: String = vis.get("pillar", "pillar")
 		Props.add(sb, nm, Vector3.ZERO, float(hash(pos)) * 0.001)
+
+static var _statue_cache: ArrayMesh
+
+static func _statue_mesh() -> ArrayMesh:
+	if _statue_cache: return _statue_cache
+	var rg = Models.build({"rig": "humanoid", "scale": 1.15, "skin": "#8a8a86", "cloth": "#77777a", "stone": true, "eyes": "#222222"})
+	var groups := {}
+	var order: Array = []
+	var stack: Array = [[rg, rg.transform]]
+	while not stack.is_empty():
+		var it = stack.pop_back()
+		var nd: Node = it[0]; var xf: Transform3D = it[1]
+		if nd is MeshInstance3D and nd.visible and nd.mesh:
+			for i in nd.mesh.get_surface_count():
+				var m: Material = nd.material_override
+				if m == null: m = nd.get_surface_override_material(i)
+				if m == null: m = nd.mesh.surface_get_material(i)
+				if not groups.has(m):
+					var st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+					groups[m] = st; order.append(m)
+				groups[m].append_from(nd.mesh, i, xf)
+		for c in nd.get_children():
+			if c is Node3D: stack.append([c, xf * c.transform])
+	# through ImporterMesh so the baked statue gets LODs like the imported props do
+	var im = ImporterMesh.new()
+	for m in order:
+		groups[m].index()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, groups[m].commit_to_arrays(), [], {}, m)
+	im.generate_lods(25.0, 60.0, [])
+	rg.free()
+	_statue_cache = im.get_mesh()
+	return _statue_cache
 
 func _process(dt: float) -> void:
 	var t = Time.get_ticks_msec() * 0.001
@@ -493,6 +668,7 @@ func spawn_creature(cid: String, pos: Vector3, lvl: int, team: String = "enemy")
 	var e = Enemy.new()
 	add_child(e)
 	e.setup(cid, lvl, team, clamp_to_floor(pos))
+	_collide_with_props(e)
 	return e
 
 func _pick_creature(pool: Dictionary) -> String:
@@ -582,6 +758,7 @@ func _populate() -> void:
 				boss = Boss.new()
 				add_child(boss)
 				boss.setup_boss(bid, area_lvl + 2, c)
+				_collide_with_props(boss)
 				for k in 3: _spawn_notes_decor(c, k)
 			"start":
 				exit_node = Interactable.new().setup("exit", c + Vector3(0, 0, -2), {})
@@ -601,7 +778,9 @@ func _spawn_notes_decor(c: Vector3, k: int) -> void:
 		var p = c + Vector3(cos(a), 0, sin(a)) * 10.5
 		var cc = gen.world_to_cell(p)
 		if not gen.is_floor(cc.x, cc.y) or _near_wall_dir(cc.x, cc.y) != Vector2i.ZERO: continue
-		if i % 2 == 0: Props.add(self, ring_prop, p, a + PI / 2, 0.75)
+		if i % 2 == 0:
+			var rmi = Props.add(self, ring_prop, p, a + PI / 2, 0.75)
+			_collide(ring_prop, rmi.transform, 0.7)
 		else: Props.add(self, "candles", p, a, 1.3, false)
 
 func _pick_note() -> String:

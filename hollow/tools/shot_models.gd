@@ -8,6 +8,8 @@ var root: Node3D
 var rigs: Array = []
 var ids: Array = []
 var high := false
+var close := false
+var face := false
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -16,6 +18,8 @@ func _ready() -> void:
 		if a == "--prim": Models.use_authored = false
 		if a.begins_with("--ids="): ids = a.substr(6).split(",")
 		if a == "--high": high = true
+		if a == "--close": close = true
+		if a == "--face": close = true; face = true
 	if group == "game":
 		await _game_shot(); return
 	Game.new_profile(); Game.new_character("judge", "Bot", false)
@@ -47,6 +51,14 @@ func _ready() -> void:
 	cam.fov = 40.0
 	cam.position = Vector3(0, maxh * (1.6 if high else 0.55), -dist)
 	cam.look_at(Vector3(0, maxh * 0.42, 0), Vector3.UP)
+	if close:   # head-and-shoulders portrait row (use with 2-5 --ids)
+		cam.fov = 17.0
+		cam.position = Vector3(0, 1.75, -maxf(total / 0.62, 3.5))
+		cam.look_at(Vector3(0, 1.62, 0), Vector3.UP)
+		if face:
+			cam.fov = 6.5
+			cam.position = Vector3(0, 1.86, -maxf(total / 0.24, 9.0))
+			cam.look_at(Vector3(0, 1.8, 0), Vector3.UP)
 	cam.make_current()
 	if group == "anim":
 		# 0 walk, 1 wind-up, 2 strike, 3 cast, 4 dying, 5 dead
@@ -61,7 +73,7 @@ func _ready() -> void:
 		if group == "anim": break
 		await get_tree().process_frame
 		for r in rigs: r.tick(1.0 / 60.0, 0.0)
-	get_viewport().get_texture().get_image().save_png("/tmp/models_%s%s.png" % [group, ("_prim" if not Models.use_authored else "") + ("_back" if absf(angle) > 1.6 else "")])
+	get_viewport().get_texture().get_image().save_png("/tmp/models_%s%s.png" % [group, ("_prim" if not Models.use_authored else "") + ("_back" if absf(angle) > 1.6 else "") + ("_close" if close else "")])
 	print("saved /tmp/models_%s.png" % group)
 	get_tree().quit()
 
@@ -154,6 +166,15 @@ func _game_shot() -> void:
 		if d < bd: bd = d; best = e
 	if best:
 		p.global_position = best.global_position + Vector3(0, 0.2, 4.0); p.yaw = 0.0
+	if "--hpbars" in OS.get_cmdline_user_args():
+		await get_tree().create_timer(0.3).timeout
+		var k := 0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.global_position.distance_to(p.global_position) > 14.0: continue
+			if k == 0 and not ("elite" in e.tags): e.make_elite(Data.mods.elite.keys().slice(0, 2))
+			e.hp = e.max_hp * (0.75 - 0.2 * k)
+			k += 1
+			if k >= 4: break
 	await get_tree().create_timer(1.4).timeout
 	get_viewport().get_texture().get_image().save_png("/tmp/models_game_%s.png" % cid)
 	print("saved /tmp/models_game_%s.png" % cid)

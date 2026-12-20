@@ -55,6 +55,8 @@ void fragment() {
 	SPECULAR = 0.4 + wet * 0.3;
 	float hgt = n2.g * 0.35 + n.g * 0.65 + moss * 0.5;
 	NORMAL = bump_from_height(VERTEX, NORMAL, hgt, bump * 0.025);
+	// torch/brazier rim so props keep a readable edge against the dark on a phone screen
+	RIM = 0.35; RIM_TINT = 0.5;
 	if (emission_v > 0.0) {
 		EMISSION = COLOR.rgb * emission_col.rgb * emission_v * (0.85 + 0.15 * sin(TIME * 7.0 + wpos.x * 3.0));
 	}

@@ -112,15 +112,37 @@ func _build_trees() -> void:
 	var r = RandomNumberGenerator.new(); r.seed = 5
 	var names = ["pine_0", "pine_1", "pine_2", "pine_0", "pine_1", "dead_tree_0", "dead_tree_1", "dead_tree_2"]
 	var xs := {}
+	var xf_far := {}
+	var cards: Array = []
 	for i in 190:
 		var a = r.randf() * TAU
 		var d = r.randf_range(27.0, 58.0)
 		if absf(a - PI / 2) < 0.12 and d < 40.0: continue   # the road south stays open
 		var s = r.randf_range(0.9, 1.6)
 		var nm: String = names[r.randi() % names.size()]
+		var xf = _xf(Vector3(cos(a) * d, -0.1, sin(a) * d), r.randf() * TAU, Vector3(s, s * r.randf_range(0.95, 1.3), s))
+		if d > 36.0 and d <= 40.0:
+			if not xf_far.has(nm): xf_far[nm] = []
+			xf_far[nm].append(xf)
+			continue
+		if d > 40.0:
+			# back rows: half as many real trees (no shadows), the rest as baked cards
+			if r.randf() < Props.qv(0.35, 0.5, 0.7):
+				if not xf_far.has(nm): xf_far[nm] = []
+				xf_far[nm].append(xf)
+			else: cards.append([xf.origin, Props.CARD_COL.get(nm, 0), s])
+			continue
 		if not xs.has(nm): xs[nm] = []
-		xs[nm].append(_xf(Vector3(cos(a) * d, -0.1, sin(a) * d), r.randf() * TAU, Vector3(s, s * r.randf_range(0.95, 1.3), s)))
-	for nm in xs: Props.multi(self, nm, xs[nm], 30.0, 0.0, true)
+		xs[nm].append(xf)
+	for nm in xs: Props.multi(self, nm, xs[nm], 20.0, 0.0, true)
+	for nm in xf_far: Props.multi(self, nm, xf_far[nm], 20.0, 0.0, false)
+	# a far ring of cards so the clearing sits inside a forest, not on an island
+	for i in Props.qv(90, 140, 200):
+		var a2 = r.randf() * TAU
+		var d2 = r.randf_range(58.0, 80.0)
+		var c2 = ["pine_0", "pine_1", "pine_2", "pine_0", "dead_tree_0"][r.randi() % 5]
+		cards.append([Vector3(cos(a2) * d2, 0, sin(a2) * d2), Props.CARD_COL[c2], r.randf_range(1.0, 1.6)])
+	Props.cards(self, cards, 40.0, 0.0)
 	# cleared ground: stumps where the refuge cut its timber, undergrowth at the treeline
 	var st = []; var rocks = []; var grass = []; var fern = []; var mush = []
 	for i in 40:
@@ -134,7 +156,7 @@ func _build_trees() -> void:
 		if _on_path(p): continue
 		var s2 = r.randf_range(0.3, 0.9)
 		rocks.append(_xf(p, r.randf() * TAU, Vector3(s2, s2 * 0.8, s2)))
-	for i in 1400:
+	for i in int(1400 * Props.qv(0.45, 0.75, 1.0)):
 		var a = r.randf() * TAU; var d = sqrt(r.randf()) * 36.0
 		var p = Vector3(cos(a) * d, 0, sin(a) * d)
 		if _on_path(p) or d < 6.0: continue
@@ -146,8 +168,8 @@ func _build_trees() -> void:
 		elif r.randf() < 0.03: mush.append(xf)
 		else: grass.append(xf)
 	Props.multi(self, "stump", st, 24.0, 0.0, true)
-	Props.multi(self, "rock_%d" % 0, rocks.slice(0, rocks.size() / 2), 24.0, 0.0, true)
-	Props.multi(self, "rock_%d" % 2, rocks.slice(rocks.size() / 2), 24.0, 0.0, true)
+	Props.multi(self, "rock_%d" % 0, rocks.slice(0, rocks.size() / 2), 24.0, 0.0, Props.quality == 2)
+	Props.multi(self, "rock_%d" % 2, rocks.slice(rocks.size() / 2), 24.0, 0.0, Props.quality == 2)
 	Props.multi(self, "grass", grass, 16.0, 40.0, false)
 	Props.multi(self, "fern", fern, 16.0, 40.0, false)
 	Props.multi(self, "mushrooms", mush, 16.0, 30.0, false)
@@ -162,13 +184,17 @@ func _campfire() -> void:
 	var f = Node3D.new(); add_child(f); f.position = Vector3(0, 0, 3)
 	Props.add(f, "campfire", Vector3.ZERO)
 	fire_flame = Props.add(f, "flame", Vector3(0, 0.05, 0), 0.0, 1.0, false)
-	var l = OmniLight3D.new(); l.light_color = Color(1, 0.62, 0.28); l.light_energy = 5.0; l.omni_range = 17.0; l.position.y = 1.4; l.shadow_enabled = true
+	var l = OmniLight3D.new(); l.light_color = Color(1, 0.62, 0.28); l.light_energy = 5.0; l.omni_range = 17.0; l.position.y = 1.4
+	# the fire's moving shadows are the hub's signature, but a cube shadow is 6 passes: 2 on medium, none on low
+	l.shadow_enabled = Props.quality > 0
+	l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE if Props.quality == 2 else OmniLight3D.SHADOW_DUAL_PARABOLOID
 	l.omni_attenuation = 1.3
 	f.add_child(l)
 	flicker.append([l, 5.0, 0.0])
 	var cp = CPUParticles3D.new(); cp.amount = 28; cp.lifetime = 2.2; cp.direction = Vector3.UP; cp.spread = 18; cp.initial_velocity_min = 1; cp.initial_velocity_max = 2.4; cp.gravity = Vector3(0.2, 0.6, 0)
 	cp.scale_amount_min = 0.5; cp.scale_amount_max = 1.2
-	var sm = SphereMesh.new(); sm.radius = 0.03; sm.height = 0.06; sm.material = Models.mat(Color(1, 0.6, 0.2), 0.5, 6.0); cp.mesh = sm; cp.position.y = 0.9
+	cp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sm = SphereMesh.new(); sm.radius = 0.03; sm.height = 0.06; sm.radial_segments = 6; sm.rings = 3; sm.material = Models.mat(Color(1, 0.6, 0.2), 0.5, 6.0); cp.mesh = sm; cp.position.y = 0.9
 	f.add_child(cp)
 
 func _build_lodge() -> void:

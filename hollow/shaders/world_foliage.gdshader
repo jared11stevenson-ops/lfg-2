@@ -13,6 +13,8 @@ uniform float sway_height = 10.0;
 uniform float backlight = 0.35;
 uniform float roughness_v = 0.8;
 uniform float emission_v = 0.0;
+uniform float near_fade = 3.2;
+uniform float fill = 0.35;        // faint sky fill: boughs in shadow stay green, not black paper   // screen-door fade of boughs that come between the camera and the player
 
 varying vec3 wpos;
 
@@ -29,6 +31,8 @@ void vertex() {
 }
 
 void fragment() {
+	float cd = length(VERTEX);
+	if (cd < near_fade && hash12(floor(FRAGCOORD.xy)) > smoothstep(near_fade * 0.35, near_fade, cd)) discard;
 	vec4 n = texture(noise_tex, wpos.xz * 0.21 + wpos.y * 0.07);
 	vec4 n2 = texture(noise_tex, wpos.xz * 1.7 + wpos.y * 0.9);
 	vec3 c = COLOR.rgb * tint.rgb * (0.7 + 0.6 * n.g) * (0.85 + 0.3 * n2.b);
@@ -38,5 +42,5 @@ void fragment() {
 	SPECULAR = 0.3;
 	BACKLIGHT = c * backlight;
 	NORMAL = bump_from_height(VERTEX, NORMAL, n2.b, 0.02);
-	if (emission_v > 0.0) EMISSION = c * emission_v;
+	EMISSION = c * (emission_v + fill * vec3(0.55, 0.7, 0.75) * (FRONT_FACING ? 1.0 : 0.6));
 }
