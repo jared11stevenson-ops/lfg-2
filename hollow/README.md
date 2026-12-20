@@ -8,3 +8,8 @@ Dying loses unsecured run loot. Rescued survivors unlock forge, infirmary, works
 Content is JSON in `data/`; art and audio are generated in code.
 
 Tests: `godot --headless --path . -- --autotest` (panel/boss/extraction smoke test).
+
+## Mobile
+Touch controls (floating stick, drag-to-look, skill/dodge/flask/use buttons, bag/skill/tree/pause) switch on automatically on touch devices; `-- --touch` forces them on desktop.
+Android: install Android build tools + Godot 4.7 export templates, then Project > Export > Android (preset included, arm64, landscape, GL Compatibility).
+Art pipeline: models are generated in code (`core/models.gd`) with capsule limbs, rim light and an ink outline. Loading authored Blender glTF meshes per creature is not implemented yet.

@@ -75,7 +75,7 @@ func _build_env() -> void:
 	env.fog_density = base_fog
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
+	env.glow_intensity = 0.35; env.glow_hdr_threshold = 1.5; env.glow_bloom = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.85
 	env.adjustment_contrast = 1.1

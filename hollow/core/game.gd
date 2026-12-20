@@ -17,6 +17,7 @@ var world: Node = null          # current Refuge or Dungeon scene
 var run: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var autotest := false
+var touch := false
 var paused_ui := false          # a UI panel is open
 
 func _ready() -> void:

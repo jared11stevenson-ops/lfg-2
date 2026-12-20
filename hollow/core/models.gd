@@ -11,6 +11,8 @@ static func mat(c: Color, rough: float = 0.85, emit: float = 0.0, alpha: float =
 	m.albedo_color = c
 	m.roughness = rough
 	m.metallic = metal
+	m.rim_enabled = true; m.rim = 0.45; m.rim_tint = 0.6          # cold rim light sells silhouettes in the dark
+	m.specular_mode = BaseMaterial3D.SPECULAR_TOON if rough > 0.6 else BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	if emit > 0.0:
 		m.emission_enabled = true
 		m.emission = c
@@ -23,15 +25,24 @@ static func mat(c: Color, rough: float = 0.85, emit: float = 0.0, alpha: float =
 
 static func part(parent: Node3D, shape: String, size: Vector3, pos: Vector3, color: Color, opts: Dictionary = {}) -> MeshInstance3D:
 	var mi = MeshInstance3D.new()
+	var tall = size.y >= maxf(size.x, size.z) * 1.15 and opts.get("metal", 0.0) < 0.1 and opts.get("emit", 0.0) <= 0.0 and not opts.get("sharp", false)
+	if shape == "box" and tall and _find_rig(parent) != null:
+		shape = "capsule_xz"
 	match shape:
+		"capsule_xz":   # soft organic limbs/torsos instead of crates: capsule squashed to the box footprint
+			var d = maxf(size.x, size.z)
+			var cp2 = CapsuleMesh.new(); cp2.radius = d * 0.5; cp2.height = size.y; cp2.radial_segments = 16; cp2.rings = 6; mi.mesh = cp2
+			mi.scale = Vector3(size.x / d, 1.0, size.z / d)
 		"box":
 			var b = BoxMesh.new(); b.size = size; mi.mesh = b
 		"sphere":
-			var s = SphereMesh.new(); s.radius = size.x * 0.5; s.height = size.y; s.radial_segments = 12; s.rings = 6; mi.mesh = s
+			var s = SphereMesh.new(); s.radius = size.x * 0.5; s.height = size.y; s.radial_segments = 20; s.rings = 10; mi.mesh = s
 		"cyl":
-			var c = CylinderMesh.new(); c.top_radius = size.x * 0.5 * opts.get("top", 1.0); c.bottom_radius = size.x * 0.5; c.height = size.y; c.radial_segments = 10; mi.mesh = c
+			var c = CylinderMesh.new(); c.top_radius = size.x * 0.5 * opts.get("top", 1.0); c.bottom_radius = size.x * 0.5; c.height = size.y; c.radial_segments = 16; mi.mesh = c
 		"cone":
-			var c2 = CylinderMesh.new(); c2.top_radius = 0.0; c2.bottom_radius = size.x * 0.5; c2.height = size.y; c2.radial_segments = 10; mi.mesh = c2
+			var c2 = CylinderMesh.new(); c2.top_radius = 0.0; c2.bottom_radius = size.x * 0.5; c2.height = size.y; c2.radial_segments = 16; mi.mesh = c2
+		"capsule":
+			var cp = CapsuleMesh.new(); cp.radius = size.x * 0.5; cp.height = maxf(size.y, size.x); cp.radial_segments = 16; cp.rings = 6; mi.mesh = cp
 		"prism":
 			var pr = PrismMesh.new(); pr.size = size; mi.mesh = pr
 	mi.position = pos
@@ -40,8 +51,26 @@ static func part(parent: Node3D, shape: String, size: Vector3, pos: Vector3, col
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if opts.get("noshadow", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
 	var rig = _find_rig(parent)
-	if rig: rig.meshes.append(mi)
+	if rig:
+		rig.meshes.append(mi)
+		if not opts.get("noout", false) and opts.get("alpha", 1.0) >= 1.0 and opts.get("emit", 0.0) < 1.0:
+			mi.material_override = _outlined(mi.material_override)
 	return mi
+
+static var _outline_mat: ShaderMaterial
+static var _outlined_cache := {}
+## Inverted-hull ink outline chained as next_pass: one extra cheap draw, keeps every creature readable in fog.
+static func _outlined(base: StandardMaterial3D) -> StandardMaterial3D:
+	var k = base.get_instance_id()
+	if _outlined_cache.has(k): return _outlined_cache[k]
+	if _outline_mat == null:
+		var sh = Shader.new()
+		sh.code = "shader_type spatial;\nrender_mode cull_front, unshaded, shadows_disabled;\nvoid vertex(){ VERTEX += NORMAL * 0.022; }\nvoid fragment(){ ALBEDO = vec3(0.01, 0.008, 0.012); }"
+		_outline_mat = ShaderMaterial.new(); _outline_mat.shader = sh
+	var m = base.duplicate() as StandardMaterial3D
+	m.next_pass = _outline_mat
+	_outlined_cache[k] = m
+	return m
 
 static func _find_rig(n: Node) -> Rig:
 	var c = n

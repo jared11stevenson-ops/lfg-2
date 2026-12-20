@@ -16,6 +16,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	ui = CanvasLayer.new(); ui.layer = 5
 	add_child(ui)
+	if TouchControls.wanted():
+		Game.touch = true
+		var tc = TouchControls.new(); tc.main = self; add_child(tc)
 	var args = OS.get_cmdline_user_args()
 	if "--autotest" in args:
 		autoplay = true
@@ -150,6 +153,7 @@ func _open_panel(title: String, sz: Vector2) -> VBoxContainer:
 	pc.position = -sz / 2.0
 	var sb = StyleBoxFlat.new(); sb.bg_color = Color(0.06, 0.05, 0.07, 0.96); sb.border_color = Color(0.5, 0.4, 0.25); sb.set_border_width_all(2); sb.set_content_margin_all(10)
 	pc.add_theme_stylebox_override("panel", sb)
+	if Game.touch: pc.theme = _touch_theme()
 	var v = VBoxContainer.new(); pc.add_child(v)
 	var top = HBoxContainer.new(); v.add_child(top)
 	var tl = _lbl(title, 24, Color(0.95, 0.8, 0.5)); tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(tl)
@@ -157,6 +161,16 @@ func _open_panel(title: String, sz: Vector2) -> VBoxContainer:
 	ui.add_child(pc)
 	panel = pc
 	return v
+
+func _touch_theme() -> Theme:
+	var t = Theme.new()
+	t.default_font_size = 20
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var b = StyleBoxFlat.new(); b.bg_color = Color(0.16, 0.13, 0.1) if st != "pressed" else Color(0.35, 0.25, 0.12)
+		b.set_corner_radius_all(6); b.content_margin_top = 12; b.content_margin_bottom = 12; b.content_margin_left = 12; b.content_margin_right = 12
+		t.set_stylebox(st, "Button", b)
+	t.set_constant("h_separation", "HFlowContainer", 10); t.set_constant("v_separation", "HFlowContainer", 10)
+	return t
 
 func _close_panel() -> void:
 	if panel and is_instance_valid(panel): panel.queue_free()
