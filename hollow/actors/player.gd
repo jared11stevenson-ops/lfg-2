@@ -271,7 +271,32 @@ func has_buff(id: String) -> bool:
 	return false
 
 func add_shake(a: float) -> void:
+	if Game.settings.get("reduced_motion", false): return   # v1.0 accessibility: no camera shake
 	shake = minf(shake + a, 0.8)
+
+## v1.0 haptics (Game.buzz checks the setting): hits taken buzz by weight, crits tick, at most one buzz per gap.
+var _buzz_until := 0
+func haptic(ms: int, amp: float = -1.0, gap_ms: int = 120) -> void:
+	if bot: return
+	var now = Time.get_ticks_msec()
+	if now < _buzz_until: return
+	_buzz_until = now + gap_ms
+	Game.buzz(ms, amp)
+
+## v1.0 hold-to-attack off: a tap on the attack button latches it (keeps attacking) until the next tap, a menu,
+## death, or 5 s without landing a hit.
+var attack_latch := false
+var _latch_idle := 0.0
+func _tick_latch(dt: float) -> void:
+	if Game.settings.get("hold_to_attack", true) or bot:
+		attack_latch = false; return
+	if not alive or Game.paused_ui or not input_enabled:
+		attack_latch = false; return
+	if _just_pressed(0):
+		attack_latch = not attack_latch; _latch_idle = 0.0
+	elif attack_latch:
+		_latch_idle += dt
+		if _latch_idle > 5.0: attack_latch = false
 
 func hitstop(t: float) -> void:
 	hitstop_t = maxf(hitstop_t, t)
@@ -300,6 +325,7 @@ var bot_dodge := false
 func _pressed(slot: int) -> bool:
 	if bot: return bot_cast[slot]
 	if Game.paused_ui: return false
+	if slot == 0 and attack_latch: return true
 	# touch: the on-screen buttons drive the actions; the mouse is never captured on a phone
 	if not Game.touch and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return false
 	return Input.is_action_pressed("skill%d" % (slot + 1))
@@ -337,6 +363,7 @@ func _physics_process(dt: float) -> void:
 	tick_status(dt)
 	_tick_timers(dt)
 	_update_aim()
+	_tick_latch(dt)
 	if input_enabled and not Game.paused_ui: _scan_buffer(dt)
 	var mv = _get_move_input() if (input_enabled and not Game.paused_ui) else Vector2.ZERO
 	var fwd = Vector3(-sin(yaw), 0, -cos(yaw))
@@ -731,6 +758,8 @@ func _tick_fx(dt: float) -> void:
 func on_dealt(target: Actor, hit: Dictionary, dealt: float, tmpl: Dictionary) -> void:
 	dmg_dealt_total += dealt
 	in_combat_t = 0.0
+	_latch_idle = 0.0
+	if hit.get("crit", false): haptic(14, 0.35, 300)
 	if has_meta("temper_hits"): Kindred.temper_hit(self, hit)   # v0.9 Osric's Temper: counts the crits it granted
 	Sfx.play_at("crit" if hit.get("crit", false) else "hit", target.global_position, -4)
 	var leech: float = stats.a("leech") + tmpl.get("leech", 0.0)
@@ -927,6 +956,7 @@ func _modify_incoming(total: float, hit: Dictionary) -> float:
 			if th > 0: src.take_hit({"dmg": {"holy" if stats.flag("thorns_holy") else "phys": th}, "src": self})
 	Sfx.play("hurt", -6)
 	add_shake(clampf(total / max_hp * 1.6, 0.05, 0.5))
+	haptic(clampi(int(28.0 + total / maxf(1.0, max_hp) * 220.0), 28, 110), clampf(0.35 + total / maxf(1.0, max_hp) * 2.0, 0.35, 1.0))
 	# v0.9 Kindred: Dr. Brandt pulls you back once per road
 	if total >= hp and Kindred.save_player(self): return 0.0
 	# last breath

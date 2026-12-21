@@ -322,7 +322,8 @@ static func respec_ui(main, body: VBoxContainer, refresh: Callable) -> void:
 			if not o.is_empty(): names.append(o.name)
 		var cost = Mastery.respec_cost(c, sid)
 		var s: String = sid
-		body.add_child(main._btn("Unlearn %s: %s — %d silver" % [Data.skills[sid].name, " / ".join(names), cost], func():
+		var shown = int(Endless.price({"silver": cost}).silver)   # v1.0: the label shows what Game.spend charges (Ledger of Debts)
+		body.add_child(main._btn("Unlearn %s: %s — %d silver" % [Data.skills[sid].name, " / ".join(names), shown], func():
 			if Game.spend({"silver": cost}):
 				Mastery.respec(c, s)
 				if Game.player: Game.player.recalc()

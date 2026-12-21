@@ -22,7 +22,7 @@ static func light_ok() -> bool:
 static func fx_light(parent: Node, color: Color, energy: float, range_: float) -> OmniLight3D:
 	if parent == null or not light_ok(): return null
 	var l = OmniLight3D.new()
-	l.light_color = color; l.light_energy = energy; l.omni_range = range_
+	l.light_color = color; l.light_energy = energy * (0.5 if reduced_motion() else 1.0); l.omni_range = range_
 	l.shadow_enabled = false
 	l.add_to_group("fx_light")
 	parent.add_child(l)
@@ -303,21 +303,85 @@ static func pillar(pos: Vector3, radius: float, color: Color, dur: float = 0.5, 
 	tw.tween_property(m, "transparency", 1.0, dur)
 	tw.chain().tween_callback(m.queue_free)
 
+# ------------------------------------------------------------------ v1.0 accessibility
+static func _setting(k: String, d = false):
+	var tree = Engine.get_main_loop() as SceneTree
+	if tree == null: return d
+	var g = tree.root.get_node_or_null("/root/Game")
+	if g == null: return d
+	return g.settings.get(k, d)
+
+static func colour_safe() -> bool:
+	return bool(_setting("colour_safe", false))
+
+static func reduced_motion() -> bool:
+	return bool(_setting("reduced_motion", false))
+
+## Colour-safe palette: warm danger (red, orange, pink, gold) reads as a strong orange, everything else (poison
+## green, frost, void purple) as blue, so no zone depends on telling red from green. Off: the colour as given.
+const SAFE_ORANGE := Color(1.0, 0.56, 0.04)
+const SAFE_BLUE := Color(0.18, 0.55, 1.0)
+static func danger_color(base: Color = Color(1, 0.2, 0.15)) -> Color:
+	if not colour_safe(): return base
+	var h = base.h
+	return SAFE_ORANGE if (h < 0.17 or h > 0.8 or base.s < 0.15) else SAFE_BLUE
+
+const SAFE_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec4 col : source_color = vec4(1.0, 0.56, 0.04, 1.0);
+uniform float alpha = 0.5;
+uniform int shape = 0;            // 0 disc (unit radius in mesh space), 1 box
+uniform vec2 half_size = vec2(1.0);
+uniform float rim_w = 0.16;       // metres (box) or fraction of the radius (disc)
+uniform float stripes = 1.0;      // 1 striped, 0 rim only
+varying vec3 lp;
+varying vec3 wp;
+void vertex() { lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float st = step(0.5, fract((wp.x + wp.z) * 1.35 - TIME * 0.6)) * stripes;
+	float edge;
+	if (shape == 0) edge = smoothstep(1.0 - rim_w, 1.0 - rim_w * 0.5, length(lp.xz));
+	else { vec2 d = half_size - abs(lp.xz); edge = 1.0 - smoothstep(rim_w * 0.5, rim_w, min(d.x, d.y)); }
+	vec3 c = mix(col.rgb, col.rgb * 0.18, st * 0.75);
+	ALBEDO = mix(c, vec3(1.0, 0.97, 0.9), edge * 0.85);
+	ALPHA = clamp(max(alpha * (1.0 - st * 0.35), edge * 0.95), 0.0, 1.0);
+}
+"""
+static var _safe_shader: Shader
+## The striped, rimmed material colour-safe telegraphs use (shape 0 = unit disc mesh, 1 = box of `half` extents).
+static func safe_pattern(color: Color = SAFE_ORANGE, alpha: float = 0.5, shape: int = 0, half: Vector2 = Vector2.ONE, striped: bool = true) -> ShaderMaterial:
+	if _safe_shader == null:
+		_safe_shader = Shader.new(); _safe_shader.code = SAFE_SHADER
+	var m = ShaderMaterial.new(); m.shader = _safe_shader
+	m.set_shader_parameter("col", color)
+	m.set_shader_parameter("alpha", alpha)
+	m.set_shader_parameter("shape", shape)
+	m.set_shader_parameter("half_size", half)
+	m.set_shader_parameter("rim_w", 0.14 if shape == 0 else 0.22)
+	m.set_shader_parameter("stripes", 1.0 if striped else 0.0)
+	return m
+
 ## Ground telegraph: returns the node; caller frees (or it self-frees after dur).
+## Colour-safe: the zone takes the blue-orange palette, the full area is striped with a bright rim, and the filling
+## disc gets its own rim so the timing reads without colour.
 static func telegraph_circle(pos: Vector3, radius: float, dur: float, color: Color = Color(1, 0.2, 0.15)) -> Node3D:
 	var r = root()
 	if r == null: return null
+	var safe = colour_safe()
+	color = danger_color(color)
 	var n = Node3D.new()
+	n.set_meta("colour_safe", safe)
 	var base = MeshInstance3D.new()
 	var c = CylinderMesh.new()
 	c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 0.04; c.radial_segments = 28
 	base.mesh = c
-	base.material_override = Models.mat(Color(color, 0.22), 0.5, 1.2, 0.22)
+	base.material_override = safe_pattern(color, 0.34, 0) if safe else Models.mat(Color(color, 0.22), 0.5, 1.2, 0.22)
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(base)
 	var fill = MeshInstance3D.new()
 	fill.mesh = c
-	fill.material_override = Models.mat(Color(color, 0.5), 0.5, 2.0, 0.5)
+	fill.material_override = safe_pattern(color, 0.42, 0, Vector2.ONE, false) if safe else Models.mat(Color(color, 0.5), 0.5, 2.0, 0.5)
 	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fill.position.y = 0.03
 	n.add_child(fill)
@@ -333,18 +397,21 @@ static func telegraph_circle(pos: Vector3, radius: float, dur: float, color: Col
 static func telegraph_line(pos: Vector3, dir: Vector3, length: float, width: float, dur: float, color: Color = Color(1, 0.2, 0.15)) -> Node3D:
 	var r = root()
 	if r == null: return null
+	var safe = colour_safe()
+	color = danger_color(color)
 	var n = Node3D.new()
+	n.set_meta("colour_safe", safe)
 	var base = MeshInstance3D.new()
 	var b = BoxMesh.new()
 	b.size = Vector3(width, 0.04, length)
 	base.mesh = b
 	base.position = Vector3(0, 0, -length / 2.0)
-	base.material_override = Models.mat(Color(color, 0.22), 0.5, 1.2, 0.22)
+	base.material_override = safe_pattern(color, 0.34, 1, Vector2(width, length) * 0.5) if safe else Models.mat(Color(color, 0.22), 0.5, 1.2, 0.22)
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(base)
 	var fill = MeshInstance3D.new()
 	fill.mesh = b
-	fill.material_override = Models.mat(Color(color, 0.5), 0.5, 2.0, 0.5)
+	fill.material_override = safe_pattern(color, 0.42, 1, Vector2(width, length) * 0.5, false) if safe else Models.mat(Color(color, 0.5), 0.5, 2.0, 0.5)
 	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fill.position = Vector3(0, 0.02, 0)
 	n.add_child(fill)
@@ -389,6 +456,7 @@ static func light_flash(pos: Vector3, color: Color, energy: float = 3.0, range_:
 	tw.tween_callback(l.queue_free)
 
 static func shake(amount: float) -> void:
+	if reduced_motion(): return
 	if Game.player and Game.player.has_method("add_shake"):
 		Game.player.add_shake(amount)
 

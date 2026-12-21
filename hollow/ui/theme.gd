@@ -51,6 +51,20 @@ static func bold() -> Font:
 		_sans_bold = fv
 	return _sans_bold
 
+## v1.0 accessibility: the player's text size (1.0 / 1.15 / 1.3). Game.apply_settings sets the window's content
+## scale to it, so every Control and the immediate-mode HUD grow together and lay out against the smaller canvas.
+## Code that draws into its own SubViewport or sizes text by hand can multiply by this.
+static func text_scale() -> float:
+	var tree = Engine.get_main_loop() as SceneTree
+	if tree == null: return 1.0
+	var g = tree.root.get_node_or_null("/root/Game")
+	return float(g.settings.get("text_scale", 1.0)) if g else 1.0
+
+## The in-run HUD grows half as much as menus (130% text -> 115% HUD): the immediate-mode HUD and the touch cluster
+## are laid out edge to edge for 2340x1080 and would overlap at the full factor. Hud and TouchControls counter-scale.
+static func hud_scale() -> float:
+	return 1.0 + (text_scale() - 1.0) * 0.5
+
 static func fs(old_size: int) -> int:
 	return int(round(old_size * FONT_K))
 
@@ -139,6 +153,14 @@ static func build() -> Theme:
 		var grh = gr.duplicate(); grh.bg_color = GOLD
 		t.set_stylebox("scroll", cls, sc); t.set_stylebox("grabber", cls, gr)
 		t.set_stylebox("grabber_highlight", cls, grh); t.set_stylebox("grabber_pressed", cls, grh)
+	# v1.0 sliders: a fat track and a thumb-sized grabber (volume rows in Settings)
+	var tr = StyleBoxFlat.new(); tr.bg_color = Color(0.02, 0.02, 0.02, 0.7); tr.set_corner_radius_all(8)
+	tr.content_margin_top = 7; tr.content_margin_bottom = 7; tr.border_color = Color(GOLD_DIM, 0.5); tr.set_border_width_all(1)
+	var ar = StyleBoxFlat.new(); ar.bg_color = Color(GOLD_DIM, 0.95); ar.set_corner_radius_all(8)
+	ar.content_margin_top = 7; ar.content_margin_bottom = 7
+	t.set_stylebox("slider", "HSlider", tr)
+	t.set_stylebox("grabber_area", "HSlider", ar); t.set_stylebox("grabber_area_highlight", "HSlider", ar)
+	t.set_icon("grabber", "HSlider", _knob(Color(0.95, 0.75, 0.4))); t.set_icon("grabber_highlight", "HSlider", _knob(Color(1, 0.88, 0.6)))
 	# popups (OptionButton lists) and tooltips
 	var pm = panel_box(Color(0.07, 0.06, 0.06, 0.98), Color(GOLD_DIM, 0.9), 14, 2, 12, 12)
 	t.set_stylebox("panel", "PopupMenu", pm)
@@ -164,6 +186,17 @@ static func install() -> void:
 		d.merge_with(t)
 		d.default_font_size = FS_BODY
 	ThemeDB.fallback_font_size = FS_BODY
+
+static func _knob(col: Color) -> Texture2D:
+	var n = 48
+	var img = Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d = Vector2(x - n * 0.5 + 0.5, y - n * 0.5 + 0.5).length()
+			var a = clampf(n * 0.5 - 1.0 - d, 0.0, 1.0)
+			var c = col if d < n * 0.5 - 5.0 else Color(0.1, 0.07, 0.05)
+			img.set_pixel(x, y, Color(c, a))
+	return ImageTexture.create_from_image(img)
 
 static func _check_icon(on: bool) -> Texture2D:
 	var n = 40

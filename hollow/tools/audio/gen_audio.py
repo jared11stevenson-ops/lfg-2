@@ -26,6 +26,7 @@ import relic_defs  # noqa: E402,F401  (v0.6 Relics and Masteries)
 import town_defs  # noqa: E402,F401  (v0.7 The Town Remembers)
 import woods_defs  # noqa: E402,F401  (v0.8 Deeper Woods)
 import kin_defs  # noqa: E402,F401  (v0.9 Kindred)
+import finale_defs  # noqa: E402,F401  (v1.0 Roads That Return: title, dawn road, ending)
 
 
 def main(argv):

@@ -88,6 +88,11 @@ func _ready() -> void:
 	await _end_dialogue(st); await _wait(0.5)
 	await _end_dialogue(st)
 	main._close_panel()
+	# v1.0: the finale opens chapter IX (the Dawn Road, tested in tools/finale_test.gd); walking it ends the chain
+	_ok(st.current().ch == 8 and st.dawn_open(), "finale opens chapter IX: the Dawn Road")
+	st.on_dawn_done()
+	await _wait(0.6)
+	await _end_dialogue(st)
 	_ok(st.is_complete() and st.current().get("epilogue", false), "chain complete -> epilogue card")
 	print("STORY TEST ", "OK" if fails == 0 else "FAILED %d" % fails)
 	get_tree().quit()

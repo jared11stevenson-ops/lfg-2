@@ -65,7 +65,8 @@ const MUSIC_DB := {"mus_title": 0.0, "mus_refuge": 0.0, "mus_combat": -3.5, "mus
 	"mus_pines": 1.5, "mus_crypt": 1.5, "mus_flesh": 1.0, "mus_site": 1.5, "mus_barrow": 1.5, "mus_parish": 1.5,
 	"sting_death": 0.0, "sting_victory": 0.0, "sting_rescue": -1.0, "sting_boss_defeat": 0.0,
 	"mus_siege": -2.0, "mus_knocker": -2.0, "mus_town": 0.5,
-	"mus_orchard": 1.5, "mus_mill": 1.5, "mus_orchardist": -3.5, "mus_millwife": -3.5}
+	"mus_orchard": 1.5, "mus_mill": 1.5, "mus_orchardist": -3.5, "mus_millwife": -3.5,
+	"mus_dawn": 0.5, "mus_ending": 0.0}   # v1.0 the Dawn Road, and the ending + credits cue
 const AMB_DB := {"amb_forest": -4.0, "amb_cave": -2.0, "amb_flesh": -4.0, "amb_campfire": -3.0, "amb_site": -5.0,
 	"amb_night_refuge": -3.0, "amb_town": -3.0, "amb_orchard": -4.0, "amb_mill": -3.0}
 

@@ -41,17 +41,21 @@ var goal_rect := Rect2()
 var _feat_id := ""
 var _feat_t := 0.0
 const FEAT_DUR := 4.6
+# v1.0 settings: boss phase (haptics), fps counter
+var _boss_phase := -1
+var _fps_s := 60.0
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
 uniform float danger = 0.0;
 uniform float hurt = 0.0;
 uniform float base = 0.3;
+uniform float motion = 1.0;   // v1.0 reduced motion: 0 = the danger edge holds steady instead of beating
 void fragment() {
 	vec2 q = (SCREEN_UV - 0.5) * vec2(1.55, 1.2);
 	float d = length(q);
 	float v = smoothstep(0.32, 0.9, d);
-	float beat = pow(0.5 + 0.5 * sin(TIME * 5.2), 3.0);
+	float beat = mix(0.35, pow(0.5 + 0.5 * sin(TIME * 5.2), 3.0), motion);
 	float red = clamp(danger * (0.65 + 0.55 * beat) + hurt, 0.0, 1.0);
 	vec3 col = mix(vec3(0.0, 0.0, 0.01), vec3(0.45, 0.0, 0.02), red);
 	float a = v * base + smoothstep(0.38, 0.95, d) * red * 0.7;
@@ -80,7 +84,7 @@ func _ready() -> void:
 	feel = FeelDirector.new(); add_child(feel)
 	banner_ctl = Control.new(); banner_ctl.set_anchors_preset(Control.PRESET_FULL_RECT); banner_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_ctl.draw.connect(func():
-		var vs = get_viewport_rect().size
+		var vs = size
 		if _banner_t > 0.0:
 			_draw_banner_on(banner_ctl, vs.x, vs.y)
 		if _ch_t > 0.0 and _ch_delay <= 0.0:
@@ -113,7 +117,7 @@ func _on_level(lv: int) -> void:
 func _on_toast(text: String, color: Color) -> void:
 	var pc = PanelContainer.new()
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb = UiTheme.panel_box(Color(0.05, 0.04, 0.045, 0.84), Color(color, 0.0), 14, 0, 14, 8)
+	var sb = UiTheme.panel_box(Color(0.05, 0.04, 0.045, 0.97 if Game.settings.get("subtitle_bg", false) else 0.84), Color(color, 0.0), 14, 0, 14, 8)
 	sb.border_width_left = 6; sb.border_color = Color(color, 0.95)
 	sb.content_margin_left = 24; sb.content_margin_right = 24; sb.content_margin_top = 10; sb.content_margin_bottom = 10
 	pc.add_theme_stylebox_override("panel", sb)
@@ -135,7 +139,10 @@ func _on_toast(text: String, color: Color) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
-	position = Vector2.ZERO; size = get_viewport_rect().size
+	# v1.0 text size: menus grow by the full factor (content scale), the HUD by half of it (UiTheme.hud_scale)
+	var hk = UiTheme.hud_scale() / maxf(0.5, UiTheme.text_scale())
+	scale = Vector2(hk, hk)
+	position = Vector2.ZERO; size = get_viewport_rect().size / hk
 	m = UiTheme.safe_margins(get_viewport(), 56.0)
 	toasts.position = Vector2(m.l, m.t + (384 if _comp() != null else 268))   # v0.9: below the companion plate
 	toasts.size = Vector2(800, 400)
@@ -149,7 +156,9 @@ func _process(dt: float) -> void:
 	_hurt = maxf(0.0, _hurt - dt * 1.4)
 	_life_lag = frac if frac > _life_lag else move_toward(_life_lag, frac, dt * 0.6)
 	_vmat.set_shader_parameter("danger", clampf((0.45 - frac) / 0.3, 0.0, 1.0) if p.alive else 0.6)
-	_vmat.set_shader_parameter("hurt", _hurt)
+	var calm = Game.settings.get("reduced_motion", false)
+	_vmat.set_shader_parameter("hurt", _hurt * (0.35 if calm else 1.0))
+	_vmat.set_shader_parameter("motion", 0.0 if calm else 1.0)
 	_banner_t = maxf(0.0, _banner_t - dt)
 	_feat_t = maxf(0.0, _feat_t - dt)
 	if _feat_t <= 0.0 and not Endless.toasts.is_empty():
@@ -176,6 +185,10 @@ func _process(dt: float) -> void:
 		if w.boss != null and is_instance_valid(w.boss) and w.boss.active and _boss_seen != w.boss:
 			_boss_seen = w.boss
 			_banner = str(w.boss.name_str).to_upper(); _banner_sub = str(w.boss.bdef.get("title", "")); _banner_col = Color(1, 0.4, 0.32); _banner_t = 2.6
+		if w.boss != null and is_instance_valid(w.boss) and w.boss.active:
+			# v1.0 haptics: a long buzz when the boss enters a new phase
+			if w.boss.phase_idx > 0 and w.boss.phase_idx != _boss_phase and _boss_phase >= 0: Game.buzz(160, 1.0)
+			_boss_phase = w.boss.phase_idx
 		if w.boss != null and is_instance_valid(w.boss):
 			var bf = clampf(w.boss.hp / maxf(1.0, w.boss.max_hp), 0, 1)
 			_boss_lag = bf if bf > _boss_lag else move_toward(_boss_lag, bf, dt * 0.25)
@@ -188,7 +201,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var p: Player = Game.player
 	if p == null or not is_instance_valid(p): return
-	var vs = get_viewport_rect().size
+	var vs = size
 	var W = vs.x; var H = vs.y
 	var c = Game.ch()
 	_draw_status(p, c)
@@ -216,6 +229,37 @@ func _draw() -> void:
 		_draw_skillbar(W, H, p)
 	if _prompt_a > 0.01: _draw_prompt(W, H)
 	if _feat_t > 0.0 and _feat_id != "": _draw_feat(W, H)
+	_draw_whisper_plate(W, H)
+	if Game.settings.get("fps_counter", false): _draw_fps(W, H)
+
+## v1.0 FPS counter (Settings > Performance): small, bottom centre, between the stick and the skill cluster.
+var fps_drawn := 0   # tests
+func _draw_fps(W: float, H: float) -> void:
+	fps_drawn += 1
+	_fps_s = lerpf(_fps_s, float(Engine.get_frames_per_second()), 0.1)
+	var f = int(round(_fps_s))
+	var cap = int(Game.PRESETS[clampi(int(Game.settings.get("preset", 1)), 0, 2)].fps)
+	var col = Color(0.55, 0.9, 0.6) if f >= cap - 4 else (UiTheme.GOLD if f >= cap * 0.7 else Color(1, 0.45, 0.35))
+	# touch: bottom-left under the stick's rest; desktop: bottom-right, clear of the skill bar and key hints
+	var pos = Vector2(m.l + 82, H - m.b + 4) if Game.touch else Vector2(W - m.r - 82, H - m.b + 4)
+	var rc = Rect2(pos.x - 78, pos.y - 30, 156, 40)
+	draw_style_box(UiTheme.pill_box(Color(0, 0, 0, 0.55), Color(col, 0.5), 20, 0, 0), rc)
+	Widgets.text(self, Vector2(rc.position.x, pos.y), "%d FPS" % f, 26, col, HORIZONTAL_ALIGNMENT_CENTER, rc.size.x, null, 3)
+
+## v1.0 subtitle backgrounds: a solid plate under the story's whisper (drawn by the dialogue layer above the HUD).
+func _draw_whisper_plate(W: float, H: float) -> void:
+	if not Game.settings.get("subtitle_bg", false) or story == null or story.dialogue == null: return
+	var d: Dialogue = story.dialogue
+	if d.w_t < 0.0 or d.active(): return
+	var a = clampf(minf(d.w_t / 0.8, (Dialogue.W_DUR - d.w_t) / 1.2), 0.0, 1.0)
+	# the dialogue layer draws in canvas units; this HUD may be counter-scaled, so map the plate into HUD space
+	var vp = get_viewport_rect().size
+	var tw = serif.get_string_size(d.w_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	var hw = maxf(tw * 0.5 + 70.0, 300.0)
+	var y = vp.y * 0.30
+	var r = Rect2(vp.x * 0.5 - hw, y - 84, hw * 2.0, 128)
+	r = Rect2(r.position / scale.x, r.size / scale.x)
+	draw_style_box(UiTheme.panel_box(Color(0.02, 0.02, 0.03, 0.88 * a), Color(0.62, 0.66, 0.82, 0.4 * a), 18, 2, 0, 12), r)
 
 ## v0.95: the curses in force as small seals, right-aligned under the run card, six to a row.
 func _draw_curses(top_right: Vector2, ids: Array) -> void:

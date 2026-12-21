@@ -36,7 +36,17 @@ func _ready() -> void:
 func active() -> bool:
 	return Game.player != null and is_instance_valid(Game.player) and not Game.paused_ui
 
+## v1.0 text size: the touch cluster keeps its 2340x1080 layout at every text size (it is already thumb-sized and
+## would overlap if it grew); the layer counter-scales the content scale and touches are mapped back.
+func _k() -> float:
+	return 1.0 / maxf(0.5, UiTheme.text_scale())
+
 func _layout() -> void:
+	var k = _k()
+	scale = Vector2(k, k)
+	draw.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	draw.position = Vector2.ZERO
+	draw.size = draw.get_viewport_rect().size / k
 	var sz = draw.size if draw.size.x > 10 else Vector2(2340, 1080)
 	var m = UiTheme.safe_margins(draw.get_viewport(), 56.0)
 	var W = sz.x; var H = sz.y
@@ -51,7 +61,7 @@ func _layout() -> void:
 	btns.append(["flask2", Vector2(A.x - 790, H - m.b - 72), 58.0, "flask", 2])
 	btns.append(["interact", Vector2(A.x - 470, H - m.b - 300), 70.0, "use", 0])
 	menu = []
-	var mx = W - m.r - (300.0 if Game.world is Dungeon else 420.0) - 76
+	var mx = W - m.r - (300.0 if Game.world is Dungeon else 420.0) * UiTheme.hud_scale() - 76   # clear of the HUD's minimap / run card
 	for i in MENU_ACTIONS.size():
 		var act = MENU_ACTIONS[MENU_ACTIONS.size() - 1 - i]
 		menu.append([act, Vector2(mx - i * 112, m.t + 52), 46.0])
@@ -80,7 +90,7 @@ func _hit(p: Vector2):
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
-		var p = e.position
+		var p = e.position / _k()
 		if not active(): return
 		if e.pressed:
 			var a = _hit(p)
@@ -99,13 +109,14 @@ func _input(e: InputEvent) -> void:
 			if e.index == stick_id: stick_id = -1; _set_move(Vector2.ZERO)
 			if e.index == look_id: look_id = -1
 	elif e is InputEventScreenDrag and active():
+		var ep = e.position / _k()
 		if e.index == stick_id:
-			stick_pos = e.position
+			stick_pos = ep
 			var v = (stick_pos - stick_origin)
 			if v.length() > STICK_R: stick_origin = stick_pos - v.normalized() * STICK_R; v = v.normalized() * STICK_R
 			_set_move(v / STICK_R)
 		elif e.index == look_id:
-			var d = e.position - look_last; look_last = e.position
+			var d = ep - look_last; look_last = ep
 			var pl: Player = Game.player
 			pl.yaw -= d.x * 0.0032
 			pl.pitch = clampf(pl.pitch - d.y * 0.0024, -1.1, 0.5)
@@ -118,9 +129,15 @@ func _draw() -> void:
 	var can_use = w != null and w.has_method("nearest_interactable") and w.nearest_interactable() != null
 	var t = Time.get_ticks_msec() * 0.001
 	for b in btns:
-		var pressed = b[0] in down
+		var latched = b[0] == "skill1" and p.get("attack_latch") == true   # v1.0 tap-to-attack
+		var pressed = b[0] in down or latched
 		match b[3]:
-			"skill": Widgets.skill_button(draw, b[1], b[2], b[4], pressed, "", b[4] == 0)
+			"skill":
+				Widgets.skill_button(draw, b[1], b[2], b[4], pressed, "", b[4] == 0)
+				if latched:
+					var lp = 0.5 + 0.5 * sin(t * 5.0)
+					draw.draw_arc(b[1], b[2] + 10, 0, TAU, 64, Color(UiTheme.EMBER, 0.55 + 0.35 * lp), 6.0, true)
+					Widgets.text_c(draw, b[1] + Vector2(0, b[2] + 34), "AUTO", 24, UiTheme.EMBER, null, 4)
 			"dodge":
 				var ready = p.dodge_cd <= 0.0
 				Widgets.icon_button(draw, b[1], b[2], "dodge", pressed, "DODGE", UiTheme.TEAL_DARK.lerp(UiTheme.TEAL, 0.7), 1.0 if ready else 0.55)

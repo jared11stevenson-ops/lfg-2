@@ -93,7 +93,7 @@ func current() -> Dictionary:
 	var c: Dictionary = chs[ci]
 	var si: int = clampi(int(s.step), 0, c.steps.size() - 1)
 	var sub: String = c.steps[si].get("sub", "")
-	if Game.world is Dungeon and str(c.steps[si].check.get("type", "")) in ["talk", "upgrades", "home_ended"]:
+	if Game.world is Dungeon and str(c.steps[si].check.get("type", "")) in ["talk", "upgrades", "home_ended", "dawn"]:
 		sub = "Waits at the refuge · extract to go home"
 	return {"ch": ci, "step": si, "steps": c.steps.size(), "title": c.title, "goal": c.steps[si].goal, "sub": sub}
 
@@ -151,6 +151,7 @@ func check(c: Dictionary) -> bool:
 		"walked": return id in s.get("walked", [])
 		"talk": return str(c.get("scene", "")) in s.get("seen", []) or (_migrating and c.get("skip_old", false))
 		"home_ended": return bool(p.get("ended", false)) and Game.world is Refuge
+		"dawn": return bool(s.get("dawn", false))   # v1.0: walked the Dawn Road and saw the ending through
 		"siege_wins": return typeof(p.get("siege")) == TYPE_DICTIONARY and int(p.siege.get("wins", 0)) >= n   # v0.5
 		"any":
 			for sub in c.get("of", []):
@@ -243,7 +244,7 @@ func pending_talk(sid: String) -> String:
 ## v0.7: true when the live story step can only progress at the refuge (the HUD then shows the tracked quest on roads).
 func refuge_bound() -> bool:
 	var cur = _cur_step()
-	return cur.is_empty() or str(cur.get("check", {}).get("type", "")) in ["talk", "upgrades", "home_ended"]
+	return cur.is_empty() or str(cur.get("check", {}).get("type", "")) in ["talk", "upgrades", "home_ended", "dawn"]
 
 func _cur_step() -> Dictionary:
 	var s = st(); var chs = chapters()
@@ -343,6 +344,7 @@ func _process(dt: float) -> void:
 	_quest_tick()   # v0.7
 	if main and main.has_method("in_town") and main.in_town(): _update_town_markers()
 	if Game.world is Refuge:
+		_dawn_tick()   # v1.0
 		_update_markers()
 		if not _queue.is_empty() and _safe(true):
 			var id = _queue.pop_front()
@@ -422,3 +424,75 @@ func _update_town_markers() -> void:
 		var h = 2.55 * float(Quests.folk().get(id, {}).get("height", 1.0))
 		l.position = Vector3(0, h + 0.08 * sin(Time.get_ticks_msec() * 0.0026 + float(id.length())), 0)
 
+
+# ------------------------------------------------------------------ v1.0 chapter IX: the Dawn Road, the ending, dawn at home
+var _gate: Node3D = null
+var _gate_world = null
+var _dawn_world = null
+
+## True while chapter IX's step waits (the lit gap behind the milepost is open).
+func dawn_open() -> bool:
+	var cur = _cur_step()
+	return not cur.is_empty() and str(cur.get("check", {}).get("type", "")) == "dawn"
+
+func dawn_walked() -> bool:
+	return not Game.profile.is_empty() and bool(st().get("dawn", false))
+
+func dawn_line(sid: String) -> String:
+	var d: Dictionary = data.get("dawn", {})
+	if sid == "watchers": return str(d.get("watchers", ""))
+	return str(d.get("lines", {}).get(sid, ""))
+
+## [{t, dur, text, who, ref}] for the ending's narration.
+func ending_lines() -> Array:
+	return data.get("ending", [])
+
+func _dawn_tick() -> void:
+	var w = Game.world
+	# the gate behind the milepost while chapter IX waits
+	if _gate_world != w:
+		_gate_world = w; _gate = null
+	var want := dawn_open()
+	if want and (_gate == null or not is_instance_valid(_gate)):
+		var g = DawnRoad.Gate.new()
+		g.on_use = _ask_dawn
+		g.setup("dawn_gate", Vector3(0, 0, 22.0), {})
+		_gate = g
+	elif not want and _gate != null and is_instance_valid(_gate):
+		_gate.queue_free(); _gate = null
+	# after the ending the refuge wakes at first light (unless the night has come for it)
+	if dawn_walked() and _dawn_world != w and "atmos" in w and w.atmos:
+		var night: bool = float(w.get("tod")) > 0.05 or (Siege.current != null and is_instance_valid(Siege.current) and Siege.current.busy())
+		if not night:
+			_dawn_world = w
+			w.atmos.set_tod(0.34, true)
+
+func _ask_dawn() -> void:
+	if main == null or dialogue.active(): return
+	main.confirm("The Dawn Road", "Everyone you brought home walks with you. Nothing on this road will lift a hand against you.\n\nThere is no turning back once you set out.", func(): start_dawn())
+
+## Leave the refuge for the Dawn Road (main's own scene swap, done from here so main's menus stay untouched).
+func start_dawn(auto: bool = false) -> DawnRoad:
+	if main == null: return null
+	if Game.world is Refuge: Game.save_game()
+	main._close_panel()
+	main._clear_world()
+	if main.has_method("_free_backdrop"): main._free_backdrop()
+	if main.title_root:
+		main.title_root.queue_free(); main.title_root = null
+	var d := DawnRoad.new()
+	d.main = main
+	d.autowalk = auto
+	main.add_child(d)
+	main.world = d
+	d.build()
+	if main.has_method("_fade_from_black"): main._fade_from_black()
+	return d
+
+## The credits have rolled: chapter IX is done, and someone has something to say by the fire.
+func on_dawn_done() -> void:
+	if Game.profile.is_empty(): return
+	var s = st()
+	s["dawn"] = true
+	if not seen("dawn_home") and not ("dawn_home" in _queue): _queue.append("dawn_home")
+	Game.save_game()

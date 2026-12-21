@@ -192,9 +192,10 @@ static func progress(d: Dictionary) -> Array:
 			return [n, d.pages.size()]
 		"give":
 			var have = 0; var need = 0
-			for k in d.cost:
-				need += int(d.cost[k])
-				have += mini(int(Game.profile.silver if k == "silver" else Game.profile.mats.get(k, 0)), int(d.cost[k]))
+			var pc: Dictionary = Endless.price(d.cost)   # v1.0: the Ledger of Debts price, as Game.spend charges it
+			for k in pc:
+				need += int(pc[k])
+				have += mini(int(Game.profile.silver if k == "silver" else Game.profile.mats.get(k, 0)), int(pc[k]))
 			return [have, need]
 		"siege":
 			var won_since = str(d.get("cond", "win")) == "win" and int(Game.profile.get("siege", {}).get("wins", 0)) > int(e.get("base", 0))

@@ -52,8 +52,10 @@ func show_title() -> void:
 	_clear_world(); _close_panel()
 	if title_root: title_root.queue_free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_ensure_backdrop().set_mode("title")
+	_free_backdrop()   # v1.0: the title is the campfire scene; the road backdrop stays for class select
 	title_root = _screen_root()
+	var camp = TitleCamp.new(); add_child(camp)
+	title_root.tree_exiting.connect(func(): if is_instance_valid(camp): camp.queue_free())
 	var m = UiTheme.safe_margins(get_viewport(), 60.0)
 	# left-side shade so the logo and menu read over the scene
 	var shade = TextureRect.new(); shade.set_anchors_preset(Control.PRESET_LEFT_WIDE); shade.offset_right = 1300
@@ -647,35 +649,104 @@ func _pause_menu() -> void:
 	v.add_child(_menu_btn("Save and quit to title", func(): Game.save_game(); show_title()))
 
 # ------------------------------------------------------------------ settings
+## v1.0: Performance presets (Battery / Balanced / Quality + FPS counter) and Sound on the left, Accessibility on the
+## right (text size, colour-safe warnings, vibration, reduced motion, attack button, subtitle plates), credits replay.
+## Every control is at least 88 px tall for thumbs; the body scrolls when large text makes it taller than the screen.
 func open_settings() -> void:
-	var on_title = Game.world == null
-	var v = _open_panel("Settings", Vector2(900, 640))
-	v.add_child(UiTheme.title_label("Graphics", 38, UiTheme.BONE))
-	var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 18); v.add_child(row)
-	var names = ["Low", "Medium", "High"]
+	var v = _open_panel("Settings", Vector2(1240, 680))
+	var sc = _scroll(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.custom_minimum_size = Vector2(0, minf(820.0, get_viewport().get_visible_rect().size.y - 330.0))
+	v.add_child(sc)
+	var cols = HBoxContainer.new(); cols.add_theme_constant_override("separation", 56); cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(cols)
+	var left = VBoxContainer.new(); left.size_flags_horizontal = Control.SIZE_EXPAND_FILL; left.add_theme_constant_override("separation", 16)
+	var right = VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 12)
+	cols.add_child(left); cols.add_child(right)
+	# --- performance
+	left.add_child(UiTheme.title_label("Performance", 38, UiTheme.BONE))
+	var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 14); left.add_child(row)
 	var btns: Array = []
-	for q in 3:
-		var b = Button.new(); b.text = names[q]; b.toggle_mode = true
-		b.custom_minimum_size = Vector2(250, 96); b.add_theme_font_size_override("font_size", 38)
-		b.button_pressed = Game.settings.quality == q
+	var note = UiTheme.label("", 24, UiTheme.BONE_DIM); note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(560, 0)
+	var notes = ["30 fps, lighter scenery: cooler phone, longest battery.", "60 fps, medium detail: the way the game is meant to run.", "60 fps, full detail and resolution: the best look, the most heat."]
+	for i in 3:
+		var pr: Dictionary = Game.PRESETS[i]
+		var b = Button.new(); b.text = "%s\n%d fps" % [pr.name, pr.fps]; b.toggle_mode = true; b.name = "preset_%d" % i
+		b.custom_minimum_size = Vector2(0, 112); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 32)
+		b.button_pressed = int(Game.settings.preset) == i and int(Game.settings.quality) == int(pr.quality)
 		btns.append(b); row.add_child(b)
 		b.pressed.connect(func():
 			Sfx.play("click")
-			Game.settings.quality = q; Game.save_settings(); Game.apply_settings()
-			for i in btns.size(): btns[i].button_pressed = i == q)
-	var note = Label.new(); note.text = "Low saves battery and runs smoothest. Scenery detail changes the next time you enter an area."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.add_theme_font_size_override("font_size", 26)
-	note.modulate = Color(1, 1, 1, 0.7); v.add_child(note)
-	v.add_child(_sep())
-	v.add_child(UiTheme.title_label("Sound", 38, UiTheme.BONE))
+			Game.set_preset(i)
+			note.text = notes[i] + " Scenery detail changes the next time you enter an area."
+			for k in btns.size(): btns[k].button_pressed = k == i)
+	note.text = notes[clampi(int(Game.settings.preset), 0, 2)]
+	left.add_child(note)
+	left.add_child(_opt_row("FPS counter", "Frame rate at the bottom of the screen.", "fps_counter"))
+	left.add_child(_sep())
+	# --- sound
+	left.add_child(UiTheme.title_label("Sound", 38, UiTheme.BONE))
+	var snd = VBoxContainer.new(); snd.add_theme_constant_override("separation", 0); left.add_child(snd)
 	for pr in [["Master", "Master"], ["Music", "Music"], ["Effects", "SFX"], ["Ambience", "Ambience"]]:
-		var h = HBoxContainer.new(); h.add_theme_constant_override("separation", 24); v.add_child(h)
-		var l = Label.new(); l.text = pr[0]; l.custom_minimum_size = Vector2(230, 0); l.add_theme_font_size_override("font_size", 34); h.add_child(l)
-		var sl = HSlider.new(); sl.min_value = 0.0; sl.max_value = 1.0; sl.step = 0.05
-		sl.value = Sfx.get_volume(pr[1]); sl.custom_minimum_size = Vector2(560, 70); sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var h = HBoxContainer.new(); h.add_theme_constant_override("separation", 24); snd.add_child(h)
+		var l = Label.new(); l.text = pr[0]; l.custom_minimum_size = Vector2(210, 0); l.add_theme_font_size_override("font_size", 32); h.add_child(l)
+		var sl = HSlider.new(); sl.min_value = 0.0; sl.max_value = 1.0; sl.step = 0.05; sl.name = "vol_" + pr[1]
+		sl.value = Sfx.get_volume(pr[1]); sl.custom_minimum_size = Vector2(380, 84); sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var bus: String = pr[1]
 		sl.value_changed.connect(func(x): Sfx.set_volume(bus, x))
 		h.add_child(sl)
+	# --- accessibility
+	right.add_child(UiTheme.title_label("Accessibility", 38, UiTheme.BONE))
+	var th = HBoxContainer.new(); th.add_theme_constant_override("separation", 14); right.add_child(th)
+	var tl = VBoxContainer.new(); tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tl.add_theme_constant_override("separation", 0); th.add_child(tl)
+	tl.add_child(UiTheme.label("Text size", 32, UiTheme.BONE))
+	tl.add_child(UiTheme.label("Menus and the HUD grow with it.", 22, UiTheme.BONE_DIM))
+	var tbs: Array = []
+	for i in Game.TEXT_SCALES.size():
+		var ts: float = Game.TEXT_SCALES[i]
+		var b = Button.new(); b.text = "%d%%" % int(round(ts * 100.0)); b.toggle_mode = true; b.name = "text_%d" % i
+		b.custom_minimum_size = Vector2(150, 92); b.add_theme_font_size_override("font_size", int(26 + 6 * i))
+		b.button_pressed = is_equal_approx(float(Game.settings.text_scale), ts)
+		tbs.append(b); th.add_child(b)
+		b.pressed.connect(func():
+			Sfx.play("click")
+			for k in tbs.size(): tbs[k].button_pressed = k == i
+			if is_equal_approx(float(Game.settings.text_scale), ts): return
+			Game.set_setting("text_scale", ts)
+			open_settings.call_deferred())   # the canvas changed size: lay the panel out again
+	right.add_child(_opt_row("Colour-safe warnings", "Danger zones turn blue and orange, striped with a bright rim.", "colour_safe"))
+	right.add_child(_opt_row("Vibration", "Buzz when you are hit, on critical hits and boss phases.", "haptics"))
+	right.add_child(_opt_row("Reduced motion", "No camera shake, softer flashes, no pulsing screen edges.", "reduced_motion"))
+	right.add_child(_opt_row("Attack button", "Hold to keep attacking, or tap once to start and again to stop.", "hold_to_attack", ["Tap", "Hold"]))
+	right.add_child(_opt_row("Subtitle backgrounds", "Solid plates behind whispers and companion lines.", "subtitle_bg"))
+	# finale's request: replay the credits (standalone roll with its own music cue and Skip)
+	var on_title = Game.world == null
+	var cb = _btn("Replay credits", func():
+		_close_panel()
+		Credits.roll(ui, func(): if on_title and Game.world == null: show_title()))
+	cb.name = "replay_credits"; cb.custom_minimum_size = Vector2(0, 92); cb.add_theme_font_size_override("font_size", 32)
+	right.add_child(cb)
+
+## One on/off setting: name and a one-line hint on the left, a big toggle on the right. `words` = [off, on] labels.
+func _opt_row(title: String, hint: String, key: String, words: Array = ["Off", "On"]) -> Control:
+	var h = HBoxContainer.new(); h.add_theme_constant_override("separation", 18); h.name = "row_" + key
+	var lv = VBoxContainer.new(); lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lv.add_theme_constant_override("separation", 0); h.add_child(lv)
+	lv.add_child(UiTheme.label(title, 32, UiTheme.BONE))
+	var hl = UiTheme.label(hint, 22, UiTheme.BONE_DIM); hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; hl.custom_minimum_size = Vector2(420, 0)
+	lv.add_child(hl)
+	var b = Button.new(); b.toggle_mode = true; b.name = "opt_" + key
+	b.custom_minimum_size = Vector2(190, 92); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 32)
+	var on: bool = bool(Game.settings.get(key, false))
+	b.button_pressed = on; b.text = str(words[1] if on else words[0])
+	b.pressed.connect(func():
+		Sfx.play("click")
+		var nv := not bool(Game.settings.get(key, false))
+		Game.set_setting(key, nv)
+		b.button_pressed = nv; b.text = str(words[1] if nv else words[0]))
+	h.add_child(b)
+	return h
 
 # ------------------------------------------------------------------ inventory
 func open_inventory() -> void:

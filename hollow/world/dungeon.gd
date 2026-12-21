@@ -678,7 +678,12 @@ static func _statue_mesh() -> ArrayMesh:
 	var im = ImporterMesh.new()
 	for m in order:
 		groups[m].index()
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, groups[m].commit_to_arrays(), [], {}, m)
+		# v1.0: since v0.95 a character is one skinned mesh; its bone/weight and custom channels made add_surface
+		# reject the arrays ("Invalid array format for surface") and crypt statues came out empty. A statue is static.
+		var arr: Array = groups[m].commit_to_arrays()
+		for ai in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+			arr[ai] = null
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m)
 	im.generate_lods(25.0, 60.0, [])
 	rg.free()
 	_statue_cache = im.get_mesh()

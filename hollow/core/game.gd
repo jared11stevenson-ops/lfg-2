@@ -20,8 +20,29 @@ var autotest := false
 var touch := false
 var paused_ui := false          # a UI panel is open
 
-var settings := {"quality": 1}   # 0 low, 1 medium, 2 high (graphics)
-const SETTINGS_PATH := "user://settings.cfg"
+## Settings (user://settings.cfg, separate from the save). v1.0: performance presets over the old quality row, and
+## accessibility options. `quality` is still the graphics detail the world reads (Props.quality); a preset sets it.
+const SETTING_DEFAULTS := {
+	"quality": 1,            # 0 low, 1 medium, 2 high (graphics detail)
+	"preset": 1,             # 0 Battery, 1 Balanced, 2 Quality (fps cap + render scale + quality)
+	"fps_counter": false,
+	"text_scale": 1.0,       # 1.0 / 1.15 / 1.3: every menu and the HUD grow (content scale)
+	"colour_safe": false,    # telegraphs: blue-orange palette with stripes and a rim instead of red-only
+	"haptics": true,         # vibrate on hits taken, crits, boss phase changes
+	"reduced_motion": false, # no camera shake, softer flashes, no screen-wide pulses
+	"hold_to_attack": true,  # true: hold the attack button to keep attacking; false: tap once to start / stop
+	"subtitle_bg": false,    # solid plates behind whispers and companion banter
+	"credits_seen": false,   # finale: the credits have rolled once (Settings can replay them)
+}
+## Battery / Balanced / Quality: [fps cap, render scale, graphics quality]
+const PRESETS := [
+	{"name": "Battery", "fps": 30, "scale": 0.7, "quality": 0},
+	{"name": "Balanced", "fps": 60, "scale": 0.85, "quality": 1},
+	{"name": "Quality", "fps": 60, "scale": 1.0, "quality": 2},
+]
+const TEXT_SCALES := [1.0, 1.15, 1.3]
+var settings := SETTING_DEFAULTS.duplicate()
+var settings_path := "user://settings.cfg"   # tests point this elsewhere
 
 func _ready() -> void:
 	rng.randomize()
@@ -29,28 +50,78 @@ func _ready() -> void:
 	load_settings()
 
 func load_settings() -> void:
+	settings = SETTING_DEFAULTS.duplicate()
 	var cf = ConfigFile.new()
-	if cf.load(SETTINGS_PATH) == OK:
+	if cf.load(settings_path) == OK:
 		settings.quality = clampi(int(cf.get_value("graphics", "quality", 1)), 0, 2)
+		# pre-1.0 files only hold the quality row: the matching preset keeps the same look
+		settings.preset = clampi(int(cf.get_value("graphics", "preset", settings.quality)), 0, 2)
+		settings.fps_counter = bool(cf.get_value("graphics", "fps_counter", false))
+		for k in ["colour_safe", "haptics", "reduced_motion", "hold_to_attack", "subtitle_bg", "credits_seen"]:
+			settings[k] = bool(cf.get_value("access", k, SETTING_DEFAULTS[k]))
+		settings.text_scale = _snap_text_scale(float(cf.get_value("access", "text_scale", 1.0)))
 	apply_settings()
 
 func save_settings() -> void:
 	var cf = ConfigFile.new()
 	cf.set_value("graphics", "quality", settings.quality)
-	cf.save(SETTINGS_PATH)
+	cf.set_value("graphics", "preset", settings.preset)
+	cf.set_value("graphics", "fps_counter", settings.fps_counter)
+	for k in ["text_scale", "colour_safe", "haptics", "reduced_motion", "hold_to_attack", "subtitle_bg", "credits_seen"]:
+		cf.set_value("access", k, settings[k])
+	cf.save(settings_path)
 
-## Render scale and upscaler per quality level; world detail follows Props.quality on the next world build.
+static func _snap_text_scale(v: float) -> float:
+	var best = 1.0
+	for t in TEXT_SCALES:
+		if absf(t - v) < absf(best - v): best = t
+	return best
+
+## Pick a performance preset: sets the fps cap, render scale and graphics quality together.
+func set_preset(i: int) -> void:
+	settings.preset = clampi(i, 0, 2)
+	settings.quality = int(PRESETS[settings.preset].quality)
+	save_settings(); apply_settings()
+
+## Change one setting, save and apply.
+func set_setting(k: String, v) -> void:
+	if k == "text_scale": v = _snap_text_scale(float(v))
+	settings[k] = v
+	save_settings(); apply_settings()
+
+## The render scale in force: the preset's, or the old per-quality one when a tool pinned `quality` by hand.
+func render_scale() -> float:
+	var pr: Dictionary = PRESETS[clampi(int(settings.get("preset", 1)), 0, 2)]
+	var q: int = settings.quality
+	if int(pr.quality) != q: return [0.67, 0.8, 1.0][q]
+	return float(pr.scale)
+
+## Render scale, upscaler and fps cap per preset; text scale; world detail follows Props.quality on the next world build.
 func apply_settings() -> void:
 	var vp = get_viewport()
 	if vp == null: return
 	var q: int = settings.quality
 	var fsr_ok = ProjectSettings.get_setting("rendering/renderer/rendering_method", "") == "forward_plus"
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (q < 2 and fsr_ok) else Viewport.SCALING_3D_MODE_BILINEAR
-	vp.scaling_3d_scale = [0.67, 0.8, 1.0][q]
+	var sc := render_scale()
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (sc < 0.99 and fsr_ok) else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = sc
 	vp.fsr_sharpness = 0.3
+	# tests and tools run unthrottled (--fixed-fps); a player's phone gets the preset's cap
+	if not "--fixed-fps" in OS.get_cmdline_args():
+		Engine.max_fps = int(PRESETS[clampi(int(settings.preset), 0, 2)].fps)
+	var root = get_tree().root if get_tree() else null
+	if root: root.content_scale_factor = float(settings.text_scale)
 	if player and is_instance_valid(player) and player.get("lantern"):
 		player.lantern.shadow_enabled = q == 2 or (q == 1 and not (world is Refuge))
 	Models.set_detail([0.0, 0.6, 1.0][q])
+
+## Haptics (Settings > haptics): a short buzz on phones; nothing on desktop.
+func buzz(ms: int, amp: float = -1.0) -> void:
+	if not settings.get("haptics", true): return
+	buzz_log.append(ms)
+	if buzz_log.size() > 20: buzz_log.pop_front()
+	if OS.has_feature("mobile") and not autotest: Input.vibrate_handheld(ms, amp)
+var buzz_log: Array = []   # tests: the buzzes asked for
 
 func _setup_input() -> void:
 	var map = {

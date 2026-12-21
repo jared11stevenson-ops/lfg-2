@@ -33,7 +33,36 @@
  {"id": "candle", "title": "The Twelfth Candle", "opener": "", "steps": [
   {"goal": "Come home", "sub": "The road home leads home", "check": {"type": "home_ended"}},
   {"goal": "Speak with Marta Quill", "sub": "She is at the lodge counter", "check": {"type": "talk", "id": "quartermaster", "scene": "finale"}}
+ ]},
+ {"id": "dawn", "title": "Roads That Return", "opener": "ch9_open", "steps": [
+  {"goal": "Walk the Dawn Road", "sub": "It begins behind the milepost · everyone comes", "check": {"type": "dawn"}}
  ]}
+],
+
+"dawn": {
+ "watchers": "Among the trees stand the ones that watched you all this while. They do not follow.",
+ "lines": {
+  "quartermaster": "I left the ledger open on the counter. Let it count the chairs for once.",
+  "scout": "No tracks ahead of us. Nobody has walked this road. Not even them.",
+  "blacksmith": "Ground's cold. Honest cold. Not the woods' kind.",
+  "physician": "Nobody is bleeding. I keep checking. Nobody is bleeding.",
+  "carpenter": "Count the doors out here. None. Just the one road. Lord, I could weep.",
+  "occultist": "The salt in my pocket is dry. It has not been dry in years.",
+  "researcher": "My instruments read nothing. Nothing at all. Loveliest number I know.",
+  "cook": "I banked the fire before we left. Somebody ought to come back to it warm."
+ }
+},
+
+"ending": [
+ {"t": 2.0, "dur": 5.5, "who": "ledger", "text": "And the road went out, and it did not turn back."},
+ {"t": 7.6, "dur": 5.0, "who": "ledger", "text": "Where the trees gave out there was a field, and over the field, a morning."},
+ {"t": 14.2, "dur": 8.0, "who": "ledger", "text": "The sign at the crossing said ASHWICK, both ways. For the first time, nobody read it as a sentence."},
+ {"t": 24.0, "dur": 6.0, "who": "ledger", "text": "Nobody spoke of the candles. Nobody spoke of the count."},
+ {"t": 30.4, "dur": 6.2, "who": "ledger", "text": "They stood in the wet grass and let the light find their faces, one by one."},
+ {"t": 38.2, "dur": 6.0, "who": "ledger", "text": "Behind them the woods kept their counsel. The watchers went in among the trees like dogs called home."},
+ {"t": 44.6, "dur": 5.0, "who": "ledger", "text": "Whatever wrote the names had stopped writing."},
+ {"t": 51.0, "dur": 7.0, "who": "voice", "ref": "Psalm 30:5", "text": "Weeping may endure for a night, but joy cometh in the morning."},
+ {"t": 58.6, "dur": 6.4, "who": "ledger", "text": "Somewhere behind them, a ledger closed. Somewhere ahead, a kettle was put on."}
 ],
 
 "epilogue": {"title": "The Count Goes On", "goal": "The roads return. Walk them again.", "sub": "Cycle %d · harder roads, older names"},
@@ -82,6 +111,19 @@
   {"who": "quartermaster", "text": "There's a new road on the milepost. It's ours. Our street. Our lodge. Our window. Nobody standing in any of it."},
   {"who": "voice", "text": "Every door is open. Come and be counted."},
   {"who": "quartermaster", "text": "Whatever's waiting there, don't let it write your name."}
+ ],
+ "ch9_open": [
+  {"who": "ledger", "text": "Morning. For once, it comes when it is called."},
+  {"who": "quartermaster", "text": "There's a road behind the milepost. I've stood at that post every day since I can remember. It was never there."},
+  {"who": "scout", "text": "Lanterns all the way down it. Nobody lit them. I asked."},
+  {"who": "quartermaster", "text": "Get everyone. If it goes wrong, we go wrong together. If it goes right... the same."},
+  {"who": "ledger", "text": "For the first time since you woke here, nobody hears the voice."}
+ ],
+ "dawn_home": [
+  {"who": "ledger", "text": "You came home by daylight. The fire was still warm."},
+  {"who": "quartermaster", "text": "Twelve candles in the window. I'm leaving them lit."},
+  {"who": "quartermaster", "text": "The roads will come back wrong. They always do. But now we know one of them goes somewhere."},
+  {"who": "ledger", "text": "The count goes on. You know the way out now."}
  ],
  "finale": [
   {"who": "ledger", "text": "The road home was only a road home."},
