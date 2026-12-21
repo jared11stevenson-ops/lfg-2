@@ -139,7 +139,7 @@ func _draw() -> void:
 		Widgets.icon_button(draw, mb[1], mb[2], icon, false, "", UiTheme.GOLD_DIM, 0.9)
 		var badge = 0
 		if mb[0] == "tree": badge = int(Game.ch().points)
-		elif mb[0] == "inventory": badge = Game.ch().bag.size() if Game.ch().bag.size() >= Game.BAG_SIZE - 3 else 0
+		elif mb[0] == "inventory": badge = Game.ch().bag.size() if Game.ch().bag.size() >= Game.bag_cap() - 3 else 0
 		elif mb[0] == "skills" and Mastery.any_pending(Game.ch()):
 			var gc = mb[1] + Vector2(mb[2] * 0.7, -mb[2] * 0.7)
 			draw.draw_circle(gc, 14 * (1.0 + 0.1 * sin(t * 5.0)), UiTheme.GOLD, true, -1.0, true)

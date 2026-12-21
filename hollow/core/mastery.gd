@@ -264,7 +264,7 @@ static func buy(ch: Dictionary, item_id: String, rng: RandomNumberGenerator) -> 
 	if marks() < int(it.marks): return "Not enough Siege Marks."
 	match it.kind:
 		"set":
-			if ch.bag.size() >= Game.BAG_SIZE: return "Bag is full."
+			if ch.bag.size() >= Game.bag_cap(): return "Bag is full."
 			var piece = Items.make_set_piece(item_id.substr(4), rng)
 			ch.bag.append(piece)
 			Game.bag_changed.emit()

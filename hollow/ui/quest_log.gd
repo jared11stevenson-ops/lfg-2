@@ -8,7 +8,7 @@ extends RefCounted
 const CARD_W := 1880.0
 
 static func _col(npc: String) -> Color:
-	return Color.html(str(Quests.folk().get(npc, {}).get("color", "#c9a45a"))).lerp(UiTheme.GOLD, 0.35).lightened(0.1)
+	return Color.html(str(Quests.folk().get(npc, Data.survivors.get(npc, {})).get("color", "#c9a45a"))).lerp(UiTheme.GOLD, 0.35).lightened(0.1)
 
 static func _wrap(l: Label, w: float) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -100,7 +100,7 @@ static func _active_list(main, body: VBoxContainer, list: VBoxContainer) -> void
 		row.add_child(cv)
 		var top = HBoxContainer.new(); cv.add_child(top)
 		var tl = UiTheme.title_label(d.title, 42, Color(0.95, 0.82, 0.56)); top.add_child(tl)
-		var who = UiTheme.label("   %s · %s" % [Quests.folk_name(d.npc), str(Quests.folk().get(d.npc, {}).get("role", ""))], 26, col.lerp(UiTheme.BONE_DIM, 0.5))
+		var who = UiTheme.label("   %s · %s" % [Quests.folk_name(d.npc), str(Quests.folk().get(d.npc, Data.survivors.get(d.npc, {})).get("role", ""))], 26, col.lerp(UiTheme.BONE_DIM, 0.5))
 		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(who)
 		cv.add_child(_wrap(UiTheme.label(str(d.brief), UiTheme.FS_BODY, UiTheme.BONE), 1350))
 		if str(d.get("sub", "")) != "": cv.add_child(UiTheme.label(str(d.sub), 26, UiTheme.BONE_DIM))
