@@ -12,5 +12,5 @@ Each version is built, tested (autotest, story test, playtest bot batches, scree
 | 0.7 | The Town Remembers | The refuge opens onto Ashwick proper: square, chapel, inn, mill, graveyard. Townsfolk with side quests and errands, a quest log, a notice board with weekly bounties, more found lore. |
 | 0.8 | Deeper Woods | Two new woods (The Orchard of Hands, The Drowned Mill with rising water), six new anomalies, two new bosses, tiers 5–6 and new road modifiers. |
 | 0.9 | Kindred | Rescued survivors can walk a road with you as companions with their own kit, bond ranks, banter and a personal quest each. |
-| 0.95 | The Endless Count | Endgame: cycles with stacking curses, seeded weekly "Tallied Road" challenge, ascension ranks, the collection book and achievements. |
+| 0.95 | The Endless Count (+ the Ashen look) | Endgame: cycles with stacking curses, seeded weekly "Tallied Road" challenge, ascension ranks, the collection book and achievements. |
 | 1.0 | Roads That Return | Final chapter and ending, credits, accessibility (text size, colour-safe telegraphs, haptics, reduced motion), real performance presets, launcher icons, balance sweep, showcase video. |

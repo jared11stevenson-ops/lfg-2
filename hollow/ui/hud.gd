@@ -37,6 +37,10 @@ var _ch_t := 0.0
 var _ch_delay := 0.0
 var _ch_idx := 0
 var goal_rect := Rect2()
+# v0.95 feat toast (Endless.toasts queue) and curse chips
+var _feat_id := ""
+var _feat_t := 0.0
+const FEAT_DUR := 4.6
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
@@ -147,6 +151,9 @@ func _process(dt: float) -> void:
 	_vmat.set_shader_parameter("danger", clampf((0.45 - frac) / 0.3, 0.0, 1.0) if p.alive else 0.6)
 	_vmat.set_shader_parameter("hurt", _hurt)
 	_banner_t = maxf(0.0, _banner_t - dt)
+	_feat_t = maxf(0.0, _feat_t - dt)
+	if _feat_t <= 0.0 and not Endless.toasts.is_empty():
+		_feat_id = str(Endless.toasts.pop_front()); _feat_t = FEAT_DUR
 	if _goal_flash > 0.0: _goal_flash = maxf(0.0, _goal_flash - dt / 1.9)
 	elif _goal_in < 1.0: _goal_in = minf(1.0, _goal_in + dt * 3.0)
 	if _ch_delay > 0.0: _ch_delay = maxf(0.0, _ch_delay - dt)
@@ -195,12 +202,46 @@ func _draw() -> void:
 		var cp = _comp()
 		if cp != null: _draw_companion(cp)
 		if w.extract_t >= 0.0: _draw_extract(W, H, w.extract_t / 3.5)
+		_draw_curses(Vector2(W - m.r, m.t + 450), Game.run.get("curses", []))
 	else:
 		_draw_refuge_card(W)
+		var rt = Endless.rank_text()
+		var ry = m.t + 330   # below the refuge card and the goal card
+		if rt != "":
+			Widgets.text(self, Vector2(W - m.r - 420, ry), rt, 26, Endless.candle_color().lerp(UiTheme.BONE, 0.35), HORIZONTAL_ALIGNMENT_RIGHT, 420, serif, 4)
+			ry += 30
+		_draw_curses(Vector2(W - m.r, ry + 6), Endless.curses())
 	_draw_goal(W, w)
 	if not Game.touch:
 		_draw_skillbar(W, H, p)
 	if _prompt_a > 0.01: _draw_prompt(W, H)
+	if _feat_t > 0.0 and _feat_id != "": _draw_feat(W, H)
+
+## v0.95: the curses in force as small seals, right-aligned under the run card, six to a row.
+func _draw_curses(top_right: Vector2, ids: Array) -> void:
+	if ids.is_empty(): return
+	var r = 24.0
+	for i in ids.size():
+		var c = top_right + Vector2(-r - 4 - (i % 6) * (r * 2 + 10), r + (i / 6) * (r * 2 + 10))
+		CollectionUi.draw_curse_chip(self, c, r, str(ids[i]), 0.92)
+
+## v0.95: a feat earned: a medal plate drops in at the top centre, holds, and fades.
+func _draw_feat(W: float, H: float) -> void:
+	var fd = Endless.feat(_feat_id)
+	if fd.is_empty(): return
+	var el = FEAT_DUR - _feat_t
+	var a = clampf(el / 0.25, 0.0, 1.0) * clampf(_feat_t / 0.6, 0.0, 1.0)
+	var drop = (1.0 - clampf(el / 0.35, 0.0, 1.0)) * -40.0
+	var rw = 820.0; var rh = 150.0
+	var rc = Rect2(W * 0.5 - rw * 0.5, H * 0.29 + drop, rw, rh)   # below the goal card
+	draw_style_box(UiTheme.panel_box(Color(0.06, 0.045, 0.035, 0.92 * a), Color(UiTheme.GOLD, 0.9 * a), 20, 3, 0, 16), rc)
+	var mc = rc.position + Vector2(86, rh * 0.5)
+	var pulse = 0.5 + 0.5 * sin(_t * 5.0)
+	draw_circle(mc, 64 + 6 * pulse, Color(UiTheme.GOLD, 0.12 * a), true, -1.0, true)
+	CollectionUi.draw_feat_medal(self, mc, 50, _feat_id, true, a)
+	Widgets.text(self, rc.position + Vector2(170, 44), "F E A T   E A R N E D", 22, Color(UiTheme.GOLD_DIM.lightened(0.3), a), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 3)
+	Widgets.text(self, rc.position + Vector2(170, 92), str(fd.name), 40, Color(1, 0.86, 0.55, a), HORIZONTAL_ALIGNMENT_LEFT, rw - 190, serif, 5)
+	Widgets.text(self, rc.position + Vector2(170, 130), str(fd.desc), 24, Color(UiTheme.BONE_DIM, a), HORIZONTAL_ALIGNMENT_LEFT, rw - 190, null, 3)
 
 func _draw_status(p: Player, c: Dictionary) -> void:
 	var oc = Vector2(m.l + 100, m.t + 100)

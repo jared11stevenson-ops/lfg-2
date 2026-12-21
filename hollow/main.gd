@@ -75,6 +75,11 @@ func show_title() -> void:
 			var cl = UiTheme.label(line, 22, Color(UiTheme.GOLD, 0.8)); cl.position = Vector2(0, 66); cl.size = Vector2(590, 30)
 			cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cb.add_child(cl)
+		var al = _saved_ascension_line()   # v0.95
+		if al != "":
+			var asl = UiTheme.label(al, 22, Color(1, 0.62, 0.5, 0.85)); asl.position = Vector2(0, 96 if line != "" else 66); asl.size = Vector2(590, 30)
+			asl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; asl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cb.add_child(asl)
 	v.add_child(_menu_btn("New Game", func(): Game.new_profile(); show_class_select(false), not Game.has_save()))
 	v.add_child(_menu_btn("Settings", open_settings))
 	v.add_child(_menu_btn("Quit", func(): get_tree().quit()))
@@ -91,6 +96,21 @@ func _saved_chapter_line() -> String:
 	if f == null: return ""
 	var p = JSON.parse_string(f.get_as_text())
 	return story.summary_for(p) if typeof(p) == TYPE_DICTIONARY and not p.get("char", {}).is_empty() else ""
+
+## v0.95: "Ascension III · 3 curses · 12 feats" under Continue, read from the save.
+func _saved_ascension_line() -> String:
+	var f = FileAccess.open(Game.SAVE_PATH, FileAccess.READ)
+	if f == null: return ""
+	var p = JSON.parse_string(f.get_as_text())
+	if typeof(p) != TYPE_DICTIONARY or typeof(p.get("endless")) != TYPE_DICTIONARY: return ""
+	var parts: Array = []
+	var rt = Endless.rank_text(p)
+	if rt != "": parts.append(rt)
+	var nc: int = p.endless.get("curses", []).size()
+	if nc > 0: parts.append("%d curse%s" % [nc, "" if nc == 1 else "s"])
+	var nf: int = p.endless.get("feats", {}).size()
+	if nf > 0: parts.append("%d feat%s" % [nf, "" if nf == 1 else "s"])
+	return "  ·  ".join(parts)
 
 func _draw_logo(c: Control) -> void:
 	var f = UiTheme.serif()
@@ -477,6 +497,9 @@ func _on_run_done(summary: Dictionary) -> void:
 		var ms = ", ".join(summary.mats.keys().map(func(k): return "%d %s" % [summary.mats[k], Data.items.materials[k].name]))
 		var ml = UiTheme.label("Materials: " + (ms if ms != "" else "none"), UiTheme.FS_BODY, UiTheme.BONE_DIM); ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; ml.custom_minimum_size = Vector2(1500, 0); v.add_child(ml)
+		if summary.has("weekly"):   # v0.95 the Tallied Road
+			var wl = UiTheme.title_label("Tallied: %d%s" % [summary.weekly, "  —  a new best for %s" % summary.get("week", "") if summary.get("best", false) else ""], 46, Color(1, 0.62, 0.5))
+			wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(wl)
 		if Game.profile.ended and Game.profile.cycle > 0 and Game.profile.bosses.get("tally_keeper", 0) > 0:
 			var el = UiTheme.label("The Keeper is silenced. The road leads home. A candle that was not lit before burns in the lodge window.\nThe roads return again — harder now (Cycle %d)." % Game.profile.cycle, UiTheme.FS_BODY, Color(1, 0.85, 0.5))
 			el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; el.custom_minimum_size = Vector2(1500, 0); v.add_child(el)
@@ -488,6 +511,13 @@ func _on_run_done(summary: Dictionary) -> void:
 		if kl2 != "":
 			var kl2l = UiTheme.label(kl2, UiTheme.FS_BODY, UiTheme.BONE_DIM); kl2l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			kl2l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; kl2l.custom_minimum_size = Vector2(1500, 0); v.add_child(kl2l)
+	if not ok and summary.has("weekly"):
+		var wl2 = UiTheme.title_label("Tallied: %d" % summary.weekly, 40, Color(0.85, 0.4, 0.35)); wl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(wl2)
+	var fts: Array = summary.get("feats", [])   # v0.95 feats earned on this road
+	if not fts.is_empty():
+		var fl = UiTheme.label("Feats earned: " + ", ".join(fts.map(func(x): return str(Endless.feat(x).get("name", x)))), UiTheme.FS_BODY, UiTheme.GOLD)
+		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; fl.custom_minimum_size = Vector2(1500, 0); v.add_child(fl)
+		Endless.toasts = Endless.toasts.filter(func(x): return not (x in fts))   # already shown here; no second toast at the refuge
 	var sp = Control.new(); sp.custom_minimum_size = Vector2(0, 30); v.add_child(sp)
 	var bt = _menu_btn("Return to the Refuge" if not hc else "Choose a new calling", func():
 		title_root.queue_free(); title_root = null
@@ -512,6 +542,10 @@ func _lbl(t: String, size: int, c: Color, center: bool = false) -> Label:
 	if t.length() > 50:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size = Vector2(1000, 0)
 	return l
+
+## v0.95: a silver price as the Ledger of Debts has it.
+func _sv(n: int) -> int:
+	return int(Endless.price({"silver": n}).silver)
 
 func _v(x: float, y: float) -> Vector2:
 	return Vector2(x * UiTheme.SIZE_K, y * 1.4)
@@ -863,39 +897,21 @@ func open_tree() -> void:
 	tv.info = info
 	tv._update_info()
 	tv.changed.connect(func(): panel_title.text = "The Tree — Points: %d" % Game.ch().points; tv._update_info())
-	bottom.add_child(_btn("Unbind all (%d silver)" % (Game.respec_cost() * (Game.ch().alloc.size() - 1) / 3), func(): _respec(); tv.queue_redraw()))
+	bottom.add_child(_btn("Unbind all (%d silver)" % _sv(Game.respec_cost() * (Game.ch().alloc.size() - 1) / 3), func(): _respec(); tv.queue_redraw()))
 
 # ------------------------------------------------------------------ codex
 func open_codex() -> void:
-	var v = _open_panel("Codex — %d of %d fragments" % [Game.profile.codex.size(), Data.codex.size()], Vector2(1100, 760))
-	var sc = _scroll(); sc.custom_minimum_size = Vector2(1800, 700); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(sc)
-	var vb = VBoxContainer.new(); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(vb)
-	for id in Data.codex_order:
-		if id in Game.profile.codex:
-			var e = Data.codex[id]
-			var card = PanelContainer.new(); card.add_theme_stylebox_override("panel", UiTheme.card_box(UiTheme.GOLD_DIM, false))
-			var cv = VBoxContainer.new(); cv.add_theme_constant_override("separation", 6); card.add_child(cv)
-			var hh = HBoxContainer.new(); cv.add_child(hh)
-			var tl = UiTheme.title_label(e.title, 38, Color(0.92, 0.78, 0.54)); tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hh.add_child(tl)
-			var bn = str(e.biome)
-			if Data.biomes.has(bn): bn = Data.biomes[bn].name
-			if bn != "any": hh.add_child(UiTheme.label(bn, 24, UiTheme.BONE_DIM))
-			var r = RichTextLabel.new(); r.bbcode_enabled = true; r.fit_content = true; r.custom_minimum_size = Vector2(1700, 0)
-			r.add_theme_font_size_override("normal_font_size", 29)
-			r.text = e.text
-			cv.add_child(r)
-			vb.add_child(card)
-	if Game.profile.codex.is_empty():
-		var el = UiTheme.label("Nothing found yet. The woods keep their notes.", UiTheme.FS_H2, UiTheme.BONE_DIM)
-		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; el.custom_minimum_size = Vector2(1700, 300); el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		vb.add_child(el)
+	CollectionUi.open(self)   # v0.95: the codex is now the first page of the collection book
 
 # ------------------------------------------------------------------ roads
 func open_roads() -> void:
 	if Siege.current != null and is_instance_valid(Siege.current) and Siege.current.busy():
 		Game.msg("The milepost is shut until dawn.", Color(1, 0.7, 0.5)); return
+	if Endless.pending_picks() > 0:   # v0.95: a new cycle asks for its curse before any road opens
+		CollectionUi.curse_picker(self, open_roads); return
 	var v = _open_panel("The Milepost — Choose a Road", Vector2(1260, 720))
 	var roads = Game.gen_roads()
+	var lw = 430 if Endless.weekly_unlocked() else 500   # v0.95: narrower cards make room for the Tallied Road
 	var row = HBoxContainer.new(); row.add_theme_constant_override("separation", 24); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(row)
 	for r in roads:
 		var b = Data.biomes[r.biome]
@@ -939,11 +955,11 @@ func open_roads() -> void:
 		mc.add_child(inner); vb.add_child(mc)
 		inner.add_child(UiTheme.title_label(r.name, 44, UiTheme.GOLD))
 		inner.add_child(UiTheme.label(b.name, UiTheme.FS_BODY, tint.lerp(UiTheme.BONE, 0.5)))
-		var d = UiTheme.label(b.desc, 26, UiTheme.BONE_DIM); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(500, 0); inner.add_child(d)
+		var d = UiTheme.label(b.desc, 26, UiTheme.BONE_DIM); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(lw, 0); inner.add_child(d)
 		var mods = VBoxContainer.new(); inner.add_child(mods)
 		if Game.btier("tower") >= 2 or r.mods.is_empty():
 			for m in r.mods:
-				var ml = UiTheme.label("◆ %s — %s" % [Data.mods.road[m].name, Data.mods.road[m].desc], 24, Color(1, 0.7, 0.5)); ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; ml.custom_minimum_size = Vector2(500, 0); mods.add_child(ml)
+				var ml = UiTheme.label("◆ %s — %s" % [Data.mods.road[m].name, Data.mods.road[m].desc], 24, Color(1, 0.7, 0.5)); ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; ml.custom_minimum_size = Vector2(lw, 0); mods.add_child(ml)
 		else: mods.add_child(UiTheme.label("◆ %d unknown modifier(s) — Watchtower II reveals" % r.mods.size(), 24, Color(1, 0.7, 0.5)))
 		if r.rumor != "" and Game.btier("tower") >= 2: mods.add_child(UiTheme.label("A voice is calling from this road…", 24, Color(0.5, 1, 0.7)))
 		if r.biome == "parish": mods.add_child(UiTheme.title_label("THE PARISH — the last road.", 32, Color(1, 0.4, 0.3)))
@@ -953,11 +969,15 @@ func open_roads() -> void:
 		go.custom_minimum_size = Vector2(0, 96)
 		inner.add_child(go)
 		row.add_child(pc)
+	CollectionUi.weekly_card(self, row)   # v0.95: the Tallied Road, from tier 3
 	KindredUi.picker(self, v)   # v0.9: who walks the next road with you
 	var h = HBoxContainer.new(); v.add_child(h)
-	if Game.has_survivor("scout"): h.add_child(_btn("Wren: reroll roads (40 silver)", func(): if Game.spend({"silver": 40}): Game.reroll_roads(); open_roads()))
+	if not Endless.curses().is_empty():   # v0.95: the curses you carry (tap for what they do)
+		h.add_child(UiTheme.label("Cycle %d" % Endless.cycle(), 26, Color(1, 0.6, 0.5)))
+		CollectionUi.curse_strip(self, h, 28.0)
+	if Game.has_survivor("scout"): h.add_child(_btn("Wren: reroll roads (%d silver)" % _sv(40), func(): if Game.spend({"silver": 40}): Game.reroll_roads(); open_roads()))
 	var note = UiTheme.label("Death costs unsecured loot gathered on the road. Extract at the stone where you began, or after the boss.", 24, UiTheme.BONE_DIM)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.size_flags_horizontal = Control.SIZE_EXPAND_FILL; note.custom_minimum_size = Vector2(1300, 0)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.size_flags_horizontal = Control.SIZE_EXPAND_FILL; note.custom_minimum_size = Vector2(900 if not Endless.curses().is_empty() else 1300, 0)
 	h.add_child(note)
 
 # ------------------------------------------------------------------ stations
@@ -991,8 +1011,8 @@ func open_station(sid: String) -> void:
 		"lab": _lab_ui(body)
 		"kitchen": _kitchen_ui(body)
 		"roads":
-			body.add_child(_lbl("Wren reads the roads. Reroll roads at the milepost for 40 silver. Upgrade the Watchtower (via Hob) to see modifiers and rumors.", 15, Color.WHITE))
-			body.add_child(_btn("Reroll roads now (40 silver)", func(): if Game.spend({"silver": 40}): Game.reroll_roads(); Game.msg("The roads shift.")))
+			body.add_child(_lbl("Wren reads the roads. Reroll roads at the milepost for %d silver." % _sv(40) + " Upgrade the Watchtower (via Hob) to see modifiers and rumors.", 15, Color.WHITE))
+			body.add_child(_btn("Reroll roads now (%d silver)" % _sv(40), func(): if Game.spend({"silver": 40}): Game.reroll_roads(); Game.msg("The roads shift.")))
 
 func _scroll() -> ScrollContainer:
 	var sc = ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1112,7 +1132,7 @@ func _infirmary_ui(body: VBoxContainer) -> void:
 	body.add_child(_lbl("Tonics hold %d charges (+%d%% potency). %s" % [3 + max(t - 1, 0), 25 * max(t - 1, 0), "Spirit Draught unlocked." if t >= 3 else ""], 15, Color.WHITE))
 	body.add_child(_btn("Rest — restore life, spirit and flasks", func(): var p = Game.player; p.hp = p.max_hp; p.spirit = p.max_spirit; p.flask_charges = p.flask_max; p.spirit_charges = p.spirit_max; Game.msg("You feel whole.")))
 	body.add_child(_lbl("\nIlse can also sell tonics for the road: buy a bandage poultice (heals a short while).", 13, Color(0.7, 0.7, 0.7)))
-	body.add_child(_btn("Buy extra tonic charge (cloth 2, silver 20)", func(): if Game.spend({"cloth": 2, "silver": 20}): Game.player.flask_charges = mini(Game.player.flask_charges + 1, Game.player.flask_max + 2)))
+	body.add_child(_btn("Buy extra tonic charge (cloth 2, silver %d)" % _sv(20), func(): if Game.spend({"cloth": 2, "silver": 20}): Game.player.flask_charges = mini(Game.player.flask_charges + 1, Game.player.flask_max + 2)))
 
 func _workshop_ui(body: VBoxContainer) -> void:
 	_clear(body)
@@ -1149,7 +1169,7 @@ func _ritual_ui(body: VBoxContainer) -> void:
 			if Game.spend(b[1]):
 				Game.profile.meals.append({"name": b[0], "mods": b[2], "roads": 1}); Game.player.recalc(); Game.msg("Bound: " + b[0], Color(0.8, 0.6, 1))
 			else: Game.msg("Cannot afford.", Color.ORANGE)))
-	body.add_child(_btn("Unbind the tree (respec) — %d silver" % (Game.respec_cost() * max(Game.ch().alloc.size() - 1, 0) / 3), func(): _respec()))
+	body.add_child(_btn("Unbind the tree (respec) — %d silver" % _sv(Game.respec_cost() * max(Game.ch().alloc.size() - 1, 0) / 3), func(): _respec()))
 	MasteryUi.respec_ui(self, body, func(): _ritual_ui(body))
 	if t >= 2:
 		body.add_child(_lbl("\nCursed Bargain: gamble the selected item for an extra affix (30% it shatters).", 13, Color(1, 0.6, 0.6)))

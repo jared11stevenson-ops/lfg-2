@@ -168,18 +168,19 @@ func _ensure_stage() -> void:
 	var env = WorldEnvironment.new(); var e = Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.3, 0.26, 0.28); e.ambient_light_energy = 0.3
+	e.ambient_light_color = Color(0.24, 0.3, 0.34); e.ambient_light_energy = 0.34   # v0.95 Ashen: cool blue-green shadow fill
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	Models.ashen_grade(e, null)
 	env.environment = e; stage.add_child(env)
-	var key = DirectionalLight3D.new(); key.light_color = Color(1.0, 0.92, 0.84); key.light_energy = 0.95
+	var key = DirectionalLight3D.new(); key.light_color = Color(1.0, 0.84, 0.66); key.light_energy = 1.0   # warm lantern key
 	key.rotation_degrees = Vector3(-28, 32, 0); stage.add_child(key)
-	var fill = OmniLight3D.new(); fill.light_color = Color(1.0, 0.62, 0.35); fill.light_energy = 0.35; fill.omni_range = 4.0
+	var fill = OmniLight3D.new(); fill.light_color = Color(0.55, 0.7, 0.78); fill.light_energy = 0.3; fill.omni_range = 4.0   # cool fill
 	fill.position = Vector3(-1.2, 1.1, 1.4); stage.add_child(fill)
 	rim = OmniLight3D.new(); rim.light_energy = 5.0; rim.omni_range = 4.5; rim.position = Vector3(-0.9, 2.2, -1.3)
 	stage.add_child(rim)
 	cam = Camera3D.new(); cam.fov = 19.0
-	cam.position = Vector3(0.1, 1.86, 2.6); stage.add_child(cam)
-	cam.look_at(Vector3(0.0, 1.68, 0))
+	cam.position = Vector3(0.1, 1.94, 2.75); stage.add_child(cam)
+	cam.look_at(Vector3(0, 1.76, 0))
 	port_tex.texture = svp.get_texture()
 
 func _rig_for(sp: Dictionary) -> Rig:

@@ -20,6 +20,7 @@ func build() -> void:
 	var at = Atmos.new()
 	atmos = at
 	env = at.build(self, Atmos.REFUGE.duplicate())
+	Models.ashen_grade(env, self)   # v0.95 Ashen colour grade (style)
 	_ground()
 	for gp in [Vector3(-9, 0, -14), Vector3(10, 0, -16), Vector3(-17, 0, 2), Vector3(18, 0, 5), Vector3(4, 0, -21)]:
 		at.godray(self, gp, 16.0, 3.5, Color(0.5, 0.58, 0.78), 0.09)
@@ -241,7 +242,7 @@ func _build_lodge() -> void:
 	# the eleven-and-one candles
 	for i in 12:
 		Models.part(sb, "cyl", Vector3(0.08, 0.3, 0.08), Vector3(-4.4 + i * 0.8, 4.19, 3.2), Color(0.9, 0.85, 0.7), {})
-		Models.part(sb, "sphere", Vector3(0.08, 0.12, 0.08), Vector3(-4.4 + i * 0.8, 4.44, 3.2), Color(1, 0.8, 0.4), {"emit": 3.0 + (3.0 if i == 11 and Game.profile.cycle > 0 else 0.0), "noshadow": true})
+		Models.part(sb, "sphere", Vector3(0.08, 0.12, 0.08), Vector3(-4.4 + i * 0.8, 4.44, 3.2), (Endless.candle_color() if i == 11 and Game.profile.cycle > 0 else Color(1, 0.8, 0.4)), {"emit": 3.0 + (3.0 if i == 11 and Game.profile.cycle > 0 else 0.0), "noshadow": true})
 
 func _palisade(tier: int) -> void:
 	var segs = 34

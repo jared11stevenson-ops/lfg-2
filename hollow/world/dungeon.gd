@@ -57,6 +57,7 @@ func build(r: Dictionary) -> void:
 	if WoodsVis.wants(str(r.biome)):   # v0.8 woodsart: orchard rows / mill wheels, flood sheet, landings
 		woods_vis = WoodsVis.new(); woods_vis.build(self)
 	_weight_blocked_cells()   # again: the boss ring is staged during _populate
+	Endless.apply_road(self)   # v0.95: curses (and a Tallied Road's own) after road mods, companion and Woods rules
 	Sfx.start_drone(biome.drone / 55.0)
 	Game.msg("%s — %s" % [r.name, biome.name], Color(0.9, 0.85, 0.7))
 	Game.msg(biome.desc, Color(0.7, 0.7, 0.75))
@@ -87,6 +88,7 @@ func _build_env() -> void:
 	_mod_vis()
 	atmos = Atmos.new()
 	env = atmos.build(self, vis)
+	Models.ashen_grade(env, self)   # v0.95 Ashen colour grade (style)
 	base_fog = vis.fog_density
 	amb_e = env.ambient_light_energy
 	amb_c = env.ambient_light_color
@@ -723,7 +725,7 @@ func _spawn_pack(room: Dictionary, count_mult: float = 1.0) -> void:
 	if "anomalous" in road.mods:
 		for k in ["weeping_statue", "averted_face", "doppel", "unlit"]: pool[k] = pool.get(k, 0) + 6
 	var cid = _pick_creature(pool)
-	var n = maxi(1, int(round(_pack_size(cid) * count_mult)))
+	var n = maxi(1, int(round(_pack_size(cid) * count_mult * Endless.pack_mult(road))))   # v0.95 Every Pew Full
 	if "blood_moon" in road.mods: n = int(ceil(n * 1.4))
 	var center = gen.cell_to_world(gen.random_floor_in(room, 2))
 	for i in n:
@@ -743,7 +745,7 @@ func _spawn_pack(room: Dictionary, count_mult: float = 1.0) -> void:
 func _elite_mult() -> float:
 	var m := 1.0
 	for rm in road.mods: m *= float(Data.mods.road.get(rm, {}).get("elite", 1.0))
-	return m
+	return m * Endless.elite_mult(road)   # v0.95 Crowns for the Wicked
 
 func _populate() -> void:
 	var rooms = gen.rooms
@@ -840,6 +842,7 @@ func _physics_process(dt: float) -> void:
 	run.elapsed = elapsed
 	run.dread = minf(120.0, run.dread + dt * 0.16 * float(run.get("dread_rate", 1.0)))
 	_sleep_and_triggers()
+	Endless.tick(self)   # v0.95: creatures seen for the book, blows taken in the boss fight
 	_reveal()
 	_dread_effects(dt)
 	_extract_tick(dt)
@@ -998,6 +1001,7 @@ func on_enemy_killed(e: Enemy) -> void:
 	Quests.on_kill(e)   # v0.7 kill quests / bounty elites
 	if woods: woods.on_enemy_killed(e)   # v0.8 Echoes
 	Kindred.on_enemy_killed(e, self)   # v0.9 bond XP, kill streaks, Pryce's samples
+	Endless.on_kill(e)   # v0.95 slain tallies for the book
 	run.dread = minf(120.0, run.dread + 0.25)
 	var elite = "elite" in e.tags
 	Game.grant_xp(e.xp_value * (1.0 + 0.04 * (e.level - player.level)) * 1.0)
@@ -1047,6 +1051,7 @@ func on_boss_killed(b: Boss) -> void:
 		Game.profile.ended = true
 		Game.msg("The road is open. It leads to the lodge. A new candle burns.", Color(1, 0.85, 0.5))
 	Game.msg("%s is defeated." % b.bdef.name, Color(1, 0.9, 0.6))
+	Endless.on_boss_killed(b, self)   # v0.95: book, no-hit feat, Ascension at a new cycle, feats
 
 # ------------------------------------------------------------------ end of run
 func on_player_death() -> void:
@@ -1060,8 +1065,11 @@ func _finish(ok: bool) -> void:
 	Quests.on_run_finish(ok, Game.run)   # v0.7: carried quest items, bounties, bounty week
 	if woods: woods.on_finish(ok)   # v0.8: Short Night bonus, pilgrim reward
 	Kindred.on_finish(ok)   # v0.9: Marta's ledger, shaken companions, bond XP (before the take is booked)
+	var en_info: Dictionary = Endless.on_finish(ok, self)   # v0.95: extraction tallies, Tallied Road score
 	var summary = Game.end_run_success() if ok else Game.end_run_death()
 	summary["ok"] = ok
+	summary.merge(en_info)
+	summary["feats"] = Endless.earned_log.duplicate()
 	if done_cb.is_valid(): done_cb.call(summary)
 
 ## v0.9 Pryce's field notes: the whole road is drawn on the map.

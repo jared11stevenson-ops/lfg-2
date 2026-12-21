@@ -88,6 +88,7 @@ func new_profile() -> void:
 		"kindred": {"bonds": {}, "away": "", "quests": {}, "pick": "", "seen": [], "lost": []},
 	}
 	Quests.ensure(profile)   # v0.7: first bounty week rolled from this profile's seed
+	Endless.ensure(profile)   # v0.95: curses, weekly road, feats, collection tallies
 
 func new_character(class_id: String, cname: String, hardcore: bool) -> void:
 	var cl: Dictionary = Data.classes[class_id]
@@ -108,12 +109,14 @@ func new_character(class_id: String, cname: String, hardcore: bool) -> void:
 	profile.char = ch
 	# class-specific starting tweaks
 	if class_id == "judge": ch.slots[3] = ""
+	Endless.sync_points()   # v0.95: one passive point per Ascension rank, for every new calling too
 	save_game()
 
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 func save_game() -> void:
+	if not profile.is_empty(): Endless.check()   # v0.95: feats are earned whenever the game is saved (and at boss kills)
 	if autotest: return
 	profile.version = VERSION
 	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -131,6 +134,7 @@ func load_game() -> bool:
 	ensure_siege()
 	Quests.ensure(profile)   # v0.7: quests, townsfolk and bounties (old saves: empty log, first bounty week)
 	Kindred.ensure(profile)   # v0.9: companions (old saves: no bonds, nobody away)
+	Endless.ensure(profile)   # v0.95: old saves owe a curse per cleared cycle, earn their feats silently, get rank points
 	if typeof(profile.get("char")) == TYPE_DICTIONARY and not profile.char.is_empty():
 		Mastery.ensure(profile.char)   # v0.6: old characters get an empty mastery table
 	Passives.build()
@@ -167,6 +171,7 @@ func add_item(it: Dictionary, in_run: bool = true) -> bool:
 	if in_run and not run.is_empty():
 		it.run = true
 	profile.char.bag.append(it)
+	Endless.record_item(it)   # v0.95 collection book: uniques, set pieces, verses found
 	bag_changed.emit()
 	return true
 
@@ -259,6 +264,7 @@ func respec_all() -> bool:
 
 # ------------------------------------------------------------------ economy
 func can_afford(cost: Dictionary) -> bool:
+	cost = Endless.price(cost)   # v0.95 Ledger of Debts
 	for k in cost:
 		if k == "silver":
 			if profile.silver < cost[k]: return false
@@ -268,6 +274,7 @@ func can_afford(cost: Dictionary) -> bool:
 
 func spend(cost: Dictionary) -> bool:
 	if not can_afford(cost): return false
+	cost = Endless.price(cost)   # v0.95 Ledger of Debts
 	for k in cost:
 		if k == "silver": profile.silver -= int(cost[k])
 		else: profile.mats[k] -= int(cost[k])
@@ -275,6 +282,7 @@ func spend(cost: Dictionary) -> bool:
 	return true
 
 func cost_text(cost: Dictionary) -> String:
+	cost = Endless.price(cost)   # v0.95 Ledger of Debts
 	var parts = []
 	for k in cost:
 		var have: int = profile.silver if k == "silver" else profile.mats.get(k, 0)
@@ -395,6 +403,7 @@ func begin_run(road: Dictionary) -> void:
 		if rm == "famine": run.nofill = true
 
 func end_run_success() -> Dictionary:
+	run.silver = int(float(run.silver) * Endless.silver_mult(run.get("road", {})))   # v0.95: every curse pays +10% silver
 	var summary = {"kills": run.kills, "silver": run.silver, "mats": run.mats.duplicate(), "items": 0, "died": false}
 	profile.silver += run.silver
 	add_mats(run.mats)

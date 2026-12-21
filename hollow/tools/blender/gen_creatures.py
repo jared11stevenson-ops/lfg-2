@@ -89,9 +89,10 @@ def sheet(w, h, nx, ny, fn):
 # ================================================================== hair, beards, beast heads
 def hair_paint(top):
     def f(p, n, c):
-        k = noise.noise(Vector((p.x * 110, p.y * 9, p.z * 110)))
-        c = tuple(clamp(x * (1.0 + 0.45 * k)) for x in c)
-        return dark(c, .35 * (1.0 - smooth(top - .2, top + .12, p.y)))   # roots/underside darker
+        k = noise.noise(Vector((p.x * 30, p.y * 4, p.z * 30)))
+        c = tuple(clamp(x * (1.0 + 0.18 * k)) for x in c)
+        if n.y > .35: c = light(c, .12 * smooth(.35, .9, n.y))                # painted top sheen on each lock
+        return dark(c, .3 * (1.0 - smooth(top - .2, top + .12, p.y)))   # roots/underside darker
     return f
 
 def strand(m, part, pts, r0, col, flat=0.55, n=2, tris=80, gloss=.15, taper=.85, painter=None, zone=Z_HAIR):
@@ -104,47 +105,52 @@ def strand(m, part, pts, r0, col, flat=0.55, n=2, tris=80, gloss=.15, taper=.85,
     return m.add(part, skin(P, edges, radii, col, subsurf=1, tris=tris, gloss=gloss, painter=painter, zone=zone))
 
 def hair_clumps(m, part, hy, hc, style='short', n=14, seed=1):
-    """Clumped locks over the hair cap: each lock leaves the scalp, follows the skull, then falls."""
+    """v0.95 Ashen: a few big chunky locks (3-7) over the hair cap, not strands. Each lock leaves the scalp,
+    follows the skull, then falls; big flat ribbons that read as painted hair clumps."""
+    if n <= 0: return
     rnd = random.Random(seed * 31 + 7)
     ctr = V(0, hy + .035, .03)
+    n = max(3, min(7, int(round(n / 2.4))))
     for i in range(n):
+        t = (i + .5) / n
         if style == 'short':
-            a = rnd.uniform(-2.9, 2.9); el = rnd.uniform(.35, 1.2)
+            a = -2.6 + 5.2 * t + rnd.uniform(-.25, .25); el = rnd.uniform(.55, 1.1)
         else:
-            a = rnd.uniform(-2.5, 2.5); el = rnd.uniform(.1, 1.15)
+            a = -2.3 + 4.6 * t + rnd.uniform(-.2, .2); el = rnd.uniform(.35, 1.0)
         front = abs(a) > 2.2
         if front: el = max(el, .95)
-        elif abs(a) > 1.7: el = max(el, .55 if style != 'short' else .75)   # temple locks start high: never across the cheek
+        elif abs(a) > 1.7: el = max(el, .65 if style != 'short' else .8)   # temple locks start high: never across the cheek
         dv = V(math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el))
-        start = ctr + V(dv.x * .128, dv.y * .118, dv.z * .14)
+        start = ctr + V(dv.x * .125, dv.y * .115, dv.z * .136)
         hz = V(dv.x, 0, dv.z)
         out = hz.normalized() if hz.length > 1e-3 else V(0, 0, 1)
         if style == 'short':
-            L = rnd.uniform(.05, .09) * (0.7 if front else 1.0)
+            L = rnd.uniform(.07, .1) * (0.75 if front else 1.0)
         elif style == 'wild':
-            L = rnd.uniform(.2, .38)
+            L = rnd.uniform(.24, .38)
         else:
-            L = rnd.uniform(.16, .36) * (0.55 if abs(a) > 1.6 else 1.0)
-        p1 = start + out * .028 + V(0, .005 if el > .8 else -.01, 0)
-        p2 = p1 + out * .018 + V(0, -L * .45, 0)
-        p3 = p2 + out * rnd.uniform(.0, .035) + V(rnd.uniform(-.02, .02), -L * .55, rnd.uniform(-.01, .02))
+            L = rnd.uniform(.2, .34) * (0.6 if abs(a) > 1.6 else 1.0)
+        p1 = start + out * .03 + V(0, .005 if el > .8 else -.01, 0)
+        p2 = p1 + out * .02 + V(0, -L * .45, 0)
+        p3 = p2 + out * rnd.uniform(.0, .03) + V(rnd.uniform(-.015, .015), -L * .55, rnd.uniform(-.01, .02))
         if style == 'short':   # short locks lie on the skull: tangent sweep back/down, tips barely lift
             tang = (V(0, -1, 0) if el < .8 else V(0, -.3, 1)).normalized()
-            p1 = start + out * .01 + tang * .03; p2 = p1 + out * .006 + tang * .03; p3 = p2 + out * .012 + tang * .02
-        col = dark(hc, rnd.uniform(-.12, .18))
-        strand(m, part, [start, p1, p2, p3], rnd.uniform(.022, .03), col, flat=.5, tris=44 if style == 'short' else 60, painter=hair_paint(hy))
+            p1 = start + out * .012 + tang * .035; p2 = p1 + out * .008 + tang * .035; p3 = p2 + out * .014 + tang * .025
+        col = dark(hc, rnd.uniform(-.1, .15))
+        strand(m, part, [start, p1, p2, p3], rnd.uniform(.048, .06), col, flat=.45, taper=.7, tris=70 if style == 'short' else 90, painter=hair_paint(hy))
 
 def beard_clumps(m, part, hy, bc, L, seed=1):
+    """v0.95 Ashen: 3-5 chunky beard locks."""
     rnd = random.Random(seed * 13 + 1)
-    k = 9 if L > .06 else 6
+    k = 5 if L > .06 else 3
     for i in range(k):
         t = (i / (k - 1) - .5) * 2.0
-        x = t * .06; z = -.1 + abs(t) * .045
+        x = t * .055; z = -.1 + abs(t) * .045
         start = V(x, hy - .085 - (1 - abs(t)) * .02, z)
-        ln = L * (1.0 - .45 * abs(t)) + .03
+        ln = L * (1.0 - .4 * abs(t)) + .035
         mid = start + V(x * .1, -ln * .5, -.025)
-        end = mid + V(rnd.uniform(-.012, .012) - x * .15, -ln * .5, .01)
-        strand(m, part, [start, mid, end], rnd.uniform(.02, .026), dark(bc, rnd.uniform(-.1, .15)), flat=.6, n=2, tris=36, painter=hair_paint(hy - .08))
+        end = mid + V(rnd.uniform(-.01, .01) - x * .12, -ln * .5, .012)
+        strand(m, part, [start, mid, end], rnd.uniform(.034, .042), dark(bc, rnd.uniform(-.08, .12)), flat=.62, taper=.8, n=2, tris=50, painter=hair_paint(hy - .08))
 
 def flat_cone(base, tip, r, col, flat=.45, seg=8, roll=0.0, gloss=.2, painter=None):
     base = V(base); tip = V(tip); d_ = tip - base; L = d_.length
@@ -196,27 +202,31 @@ def wolf_head(m, d, st, hy, sk, furp):
                rnd.uniform(.04, .055), dark(mane, rnd.uniform(-.1, .2)), flat=.5, tris=56)
 
 # ================================================================== hands (round 4): palm + four curled fingers + thumb
+HAND_S = 1.3   # v0.95 Ashen: big readable hands (gloves use the same scale so they still fit)
 def hand_shells(m, pn, side, ap, col, grip=False, inflate=0.0, mat='body', gloss=.15):
     """Low-poly hand hanging from the wrist: palm faces the thigh (-side x), fingers point down and curl inward.
-    grip=True closes the fingers further (weapon hand). ~420 tris per hand."""
-    hp = ap + V(side * .02, -.672, -.012)       # palm centre
+    grip=True closes the fingers further (weapon hand). Scaled HAND_S about the wrist. ~420 tris per hand."""
+    wr = ap + V(side * .02, -.6, -.01)
+    S = lambda q: wr + (V(q) - wr) * HAND_S
+    hp = ap + V(side * .02, -.672, -.012)       # palm centre (unscaled; S() places it)
     k_ = inflate
-    pal = [ell(hp, (.019 + k_, .042 + k_, .044 + k_), col), ell(hp + V(side * .004, .03, .0), (.02 + k_, .02 + k_, .04 + k_), col),
-           ell(hp + V(-side * .006, -.006, -.03), (.016 + k_, .03 + k_, .016 + k_), col)]          # thenar pad under the thumb
-    m.add(pn, organic(pal, res=.0065, tris=110, smooth_iter=2, disp=[('CLOUDS', .02, .0015)], mat=mat, gloss=gloss))
+    hs = HAND_S
+    pal = [ell(S(hp), ((.019 + k_) * hs, (.042 + k_) * hs, (.044 + k_) * hs), col), ell(S(hp + V(side * .004, .03, .0)), ((.02 + k_) * hs, (.02 + k_) * hs, (.04 + k_) * hs), col),
+           ell(S(hp + V(-side * .006, -.006, -.03)), ((.016 + k_) * hs, (.03 + k_) * hs, (.016 + k_) * hs), col)]          # thenar pad under the thumb
+    m.add(pn, organic(pal, res=.0075, tris=110, smooth_iter=2, mat=mat, gloss=gloss))
     cur = 1.0 if grip else .55
     for i in range(4):
         z = -.033 + i * .021
-        L = (.036, .04, .037, .03)[i]; r = (.0098, .0102, .0096, .0084)[i]
+        L = (.036, .04, .037, .03)[i]; r = (.0098, .0102, .0096, .0084)[i] * 1.1
         k0 = hp + V(side * .006, -.04, z)
         k1 = k0 + V(-side * .006 * cur, -L, z * .08)
         k2 = k1 + V(-side * .022 * cur, -L * (.62 - .25 * cur), 0)
         k3 = k2 + V(-side * .02 * cur, -L * .25 + .012 * cur, 0)
-        m.add(pn, tube([k0, k1, k2, k3], r + k_, r * .78 + k_, col, n=1, subsurf=1, tris=38, gloss=gloss, mat=mat))
+        m.add(pn, tube([S(k0), S(k1), S(k2), S(k3)], (r + k_) * hs, (r * .8 + k_) * hs, col, n=1, subsurf=1, tris=38, gloss=gloss, mat=mat))
     t0 = hp + V(-side * .012, .012, -.036)
     t1 = t0 + V(-side * .012, -.03, -.018)
     t2 = t1 + V(-side * (.012 + .01 * cur), -.026, .006 * cur)
-    m.add(pn, tube([t0, t1, t2], .0125 + k_, .0095 + k_, col, n=1, subsurf=1, tris=36, gloss=gloss, mat=mat))
+    m.add(pn, tube([S(t0), S(t1), S(t2)], (.0125 + k_) * hs, (.01 + k_) * hs, col, n=1, subsurf=1, tris=36, gloss=gloss, mat=mat))
 
 # ================================================================== HUMANOID
 def hum_piv(w):
@@ -233,6 +243,8 @@ def humanoid(d, st=None, name='x'):
     skin_c = hexc(d.get('skin', '#c8a080')); cloth = hexc(d.get('cloth', '#555555'))
     shade = d.get('shade', False); stone = d.get('stone', False)
     if shade: skin_c = (0.035, 0.035, 0.05); cloth = (0.03, 0.03, 0.045)
+    if (name in CRE or name in BOS) and not stone and not shade:   # v0.95 Ashen: creature flesh is ashen and a step darker, so eyes stay the brightest point
+        skin_c = mix(dark(skin_c, .2 + .25 * max(0.0, sum(skin_c) / 3 - .45)), (0.4, 0.42, 0.4), .22)   # pale flesh darkens most
     legs = st.get('legs', dark(cloth, 0.25)); boots = st.get('boots', dark(LEATHER, 0.1))
     sleeve = st.get('sleeve', cloth); fore = st.get('fore', sleeve)
     hands = st.get('hands', skin_c); belt = st.get('belt', dark(LEATHER, 0.2))
@@ -274,24 +286,25 @@ def humanoid(d, st=None, name='x'):
         return furp(p, n, c)
     T = []
     T.append(ell((0, 1.0, 0), (w * .42, .11, .14 * sx), legs))
-    T.append(ell((0, 1.15, -.012 * fat), (w * .42 * max(1, fat * .8), .13 + .04 * (fat - 1), .13 * fat), cloth))
-    T.append(ell((0, 1.37, -.005), (w * .56 * (0.9 if thin else 1), .17, .145 * min(fat, 1.3) * (0.85 if thin else 1)), cloth))
-    T.append(ell((0, 1.27, .025), (w * .5, .19, .125 * sx), cloth))
+    T.append(ell((0, 1.15, -.012 * fat), (w * .39 * max(1, fat * .8), .125 + .04 * (fat - 1), .122 * fat), cloth))   # v0.95: tapered waist
+    T.append(ell((0, 1.38, -.005), (w * .55 * (0.9 if thin else 1), .165, .135 * min(fat, 1.3) * (0.85 if thin else 1)), cloth))
+    T.append(ell((0, 1.27, .025), (w * .46, .18, .118 * sx), cloth))
     for s_ in (-1, 1):
-        T.append(ball((s_ * (w / 2 - .025), 1.47, 0), .064 * th ** .5, sleeve))
+        T.append(ell((s_ * (w / 2 - .018), 1.478, 0), (.084 * th ** .5, .066 * th ** .5, .076 * th ** .5), sleeve))   # v0.95: broad, squared shoulders
     T.append(ell((0, 1.545, .02), (w * .44, .065, .1), cloth))
     neck_top = HY - .07
     T.append(seg((0, 1.55, .01), (0, neck_top, -.012), .09 * (0.85 if thin else 1.0), st.get('neck', skin_c), r2=.078 * (0.85 if thin else 1.0), prio=-.012))
     for s_ in (-1, 1):   # trapezius slope: neck flows into the shoulders
-        T.append(seg((s_ * .045, 1.6, .03), (s_ * (w / 2 - .06), 1.5, .012), .06 * th ** .5, cloth))
+        T.append(seg((s_ * .045, 1.6, .03), (s_ * (w / 2 - .05), 1.5, .012), .068 * th ** .5, cloth))
     if st.get('collar'): T.append(ell((0, 1.6, .01), (.12, .06, .11), st['collar'], blend=0.006))
     if d.get('fur'):
         T.append(ell((0, 1.5, .04), (w * .6, .14, .2), dark(skin_c, .12), blend=0.03))
         T.append(ell((0, 1.36, .1), (w * .5, .18, .12), dark(skin_c, .12)))
     for e in st.get('torso_extra', []): T.append(e)
-    tdisp = st.get('torso_disp', [('CLOUDS', 0.06, 0.012)] if not furred else FURD)
+    tdisp = st.get('torso_disp', [('CLOUDS', 0.08, 0.004)] if not furred else FURD)   # v0.95: smooth painted forms, no lumps
     if stone: tdisp = [('VORONOI', 0.08, 0.02)]
-    m.add('torso', organic(T, res=0.02, stretch=(0.6, 2.0, 0.6) if furred else None, tris=st.get('torso_tris', 1100), disp=tdisp, painter=torso_paint, gloss=st.get('gloss', 0.1)))
+    tsh = m.add('torso', organic(T, res=0.02, stretch=(0.6, 2.0, 0.6) if furred else None, tris=st.get('torso_tris', 1100), disp=tdisp, painter=torso_paint, gloss=st.get('gloss', 0.1)))
+    if tsh is not None and not furred and not stone: tsh.cav_mul = .45; tsh.ao_mul = .8   # v0.95: garments read as cloth, not sculpted muscle
     # skirt / coat tails (torso shell, flares over the thighs)
     if st.get('skirt'):
         sk = st['skirt']; y1 = sk.get('bottom', 0.7); r0 = w * .44; r1 = sk.get('flare', w * .64)
@@ -339,71 +352,73 @@ def humanoid(d, st=None, name='x'):
     if wolf:
         wolf_head(m, d, st, hy, skin_c, furp)
     else:
-        H = [ell((0, hy + .028, .022), (.122, .128, .138), skin_c),        # cranium
-             ell((0, hy - .012, -.032), (.097, .112, .102), skin_c)]        # face mass
+        # v0.95 Ashen face: simple stylised planes, no realistic nose/lips. Strong brow shelf, deep sockets in shadow,
+        # a wedge nose, a painted mouth line, small dark bead eyes with one bright glint.
+        H = [ell((0, hy + .028, .022), (.122, .128, .138), skin_c),       # cranium
+             ell((0, hy - .01, -.03), (.1, .112, .1), skin_c)]            # face mass
         if not faceless:
-            H += [ell((0, hy - .084, -.064), (.076, .04, .07), skin_c),  # jaw
-                  ell((0, hy - .104, -.1), (.028, .022, .022), skin_c, blend=.02),    # chin
-                  ell((0, hy + .034, -.102), (.084, .015, .024), skin_c, blend=.02)]   # brow ridge (soft)
+            H += [ell((0, hy - .078, -.052), (.088, .048, .078), skin_c),   # jaw: broad, squarish
+                  ell((0, hy - .104, -.092), (.036, .024, .026), skin_c, blend=.02),   # chin block
+                  ell((0, hy + .03, -.094), (.08, .03, .034), skin_c)]                  # brow shelf (broad soft plane)
             for s in (-1, 1):
-                H += [ell((s * .062, hy - .02, -.082), (.036, .026, .03), skin_c, blend=.02),    # cheekbone (broad, soft)
-                      ell((s * .07, hy - .06, -.04), (.02, .026, .036), skin_c),   # jaw angle
-                      ell((s * .116, hy - .008, .014), (.017, .034, .025), skin_c),    # ear
-                      ball((s * .041, hy + .008, -.126), .0158, None, neg=True)]      # eye socket (shallow: eyes sit forward)
-            H += [seg((0, hy + .02, -.118), (0, hy - .033, -.15), .011, skin_c, r2=.015),    # nose bridge
-                  ball((0, hy - .038, -.148), .016, skin_c),                                  # nose tip
-                  ell((0, hy - .056, -.08), (.074, .046, .036), skin_c, blend=.02),          # muzzle: flat front, fills the mouth area
-                  ell((0, hy - .074, -.112), (.031, .0075, .0105), skin_c, blend=.02),       # upper lip (flatter: no pout)
-                  ell((0, hy - .085, -.109), (.027, .0075, .0095), skin_c, blend=.02)]       # lower lip
-            for s in (-1, 1): H.append(ball((s * .017, hy - .046, -.136), .011, skin_c))     # nostril wings
+                H += [ell((s * .064, hy - .022, -.084), (.034, .024, .028), skin_c, blend=.02),   # cheek plane
+                      ell((s * .074, hy - .062, -.04), (.022, .028, .038), skin_c),               # jaw angle
+                      ell((s * .116, hy - .006, .014), (.018, .034, .025), skin_c),               # ear
+                      ball((s * .04, hy + .004, -.127), .0185, None, neg=True)]                    # deep-set eye socket
+            H += [seg((0, hy + .022, -.116), (0, hy - .034, -.147), .01, skin_c, r2=.02),        # wedge nose
+                  ell((0, hy - .058, -.082), (.07, .044, .034), skin_c, blend=.02)]               # muzzle: flat front
         else:
             H.append(ell((0, hy - .01, -.07), (.1, .12, .08), light(skin_c, .1)))
         if st.get('gape'):
             H.append(ell((0, hy - .075, -.12), (.035, .028, .04), None, neg=True))
         for e in st.get('head_extra', []): H.append(e)
-        EL = V(-.041, hy + .004, -.11); ER = V(.041, hy + .004, -.11)
+        EL = V(-.04, hy + .002, -.11); ER = V(.04, hy + .002, -.11)
         _hc = d.get('hair') or st.get('hair') or st.get('beard')
-        brow_c = dark(hexc(_hc) if isinstance(_hc, str) else _hc, .15) if _hc else dark(skin_c, .5)
+        brow_c = dark(hexc(_hc) if isinstance(_hc, str) else _hc, .25) if _hc else dark(skin_c, .55)
+        sock_c = dark(mix(skin_c, (0.24, 0.22, 0.26), .4), .42)      # cool deep shadow in the sockets
         grime = st.get('grime', 0.55)
         def headp(p, n, c):
             if st.get('gape') and (p - V(0, hy - .075, -.12)).length < .05 and n.z > -.6: return (0.12, 0.02, 0.02)
             if not faceless:
                 de = min((p - EL).length, (p - ER).length)
-                if de < .03: c = mix(c, dark(mix(c, (0.35, 0.12, 0.12), .25), .3), (1 - de / .03) ** 2.0)
-                if abs(p.y - (hy - .0805)) < .0035 and abs(p.x) < .03 and n.z < -.45: c = dark(mix(c, (0.4, 0.1, 0.08), .5), .55)
-                elif abs(p.y - (hy - .08)) < .013 and abs(p.x) < .03 and p.z < -.108: c = mix(c, (0.42, 0.18, 0.15), .28)
+                if de < .036: c = mix(c, sock_c, smooth(.036, .016, de))
+                # painted mouth: one dark line with a slight downturn at the corners, a soft lower-lip shade under it
+                my = hy - .079 + (abs(p.x) / .026) ** 2 * .004
+                if abs(p.x) < .026 and p.z < -.1 and n.z < -.4:
+                    if abs(p.y - my) < .0065: c = mix(c, (0.1, 0.05, 0.045), .8 * smooth(.0065, .002, abs(p.y - my)) + .1)
+                    elif -.014 < p.y - my < -.0065: c = dark(c, .14)
                 if st.get('stubble') and p.y < hy - .05 and p.z < .02 and n.y < .5 and (p.y < hy - .092 or abs(p.x) > .05):
-                    c = mix(c, (0.16, 0.12, 0.1), .1 + .03 * noise.noise(p * 300))
-                if abs(p.x) < .03 and p.y > hy + .06 and p.z < -.05: c = light(c, .06)    # forehead catch
-                # eyebrows: a soft arch over each eye, hair-coloured
-                bx = abs(p.x) - .043
-                by = p.y - (hy + .03 - bx * bx * 6.0)
-                if abs(bx) < .026 and abs(by) < .0055 * (1.0 - abs(bx) / .03) and n.z < -.3 and p.z < -.09:
-                    c = mix(c, brow_c, .8)
+                    c = mix(c, (0.2, 0.17, 0.15), .3)
+                if abs(p.x) < .035 and p.y > hy + .045 and p.z < -.05 and n.y > -.2: c = light(c, .08)    # forehead catch
+                # painted planes: shadow under the brow shelf, under nose and jaw; warm cheeks
+                if n.y < -.35 and p.z < -.02: c = dark(mix(c, (0.3, 0.28, 0.32), .25), .22 * smooth(-.35, -.8, n.y))
+                ck = min((p - V(-.062, hy - .03, -.1)).length, (p - V(.062, hy - .03, -.1)).length)
+                if ck < .03: c = mix(c, mul(mix(c, (0.62, 0.3, 0.26), .5), 1.0), .16 * smooth(.03, .0, ck))
+                if p.z < -.14 and abs(p.x) < .012 and p.y > hy - .04: c = light(c, .06)                  # nose ridge catch
+                # eyebrows: a thick painted wedge along the brow shelf, hair-coloured
+                bx = abs(p.x) - .04
+                by = p.y - (hy + .036 + bx * 0.16)                      # level, slightly stern brows
+                if abs(bx) < .034 and abs(by) < .012 * (1.0 - abs(bx) / .04) and p.z < -.098 and n.y > -.5:
+                    c = mix(c, brow_c, .75)
             ps = V(abs(p.x), p.y, p.z)          # mirrored: grime must not read as a lopsided face
             nz = noise.noise(ps * 18 + V(4, 1, 7))
-            c = dark(c, max(0.0, nz) * .07 * grime)
+            c = dark(c, max(0.0, nz) * .05 * grime)
             return furp(p, n, c)
-        hsh = m.add('head', organic(H, res=st.get('head_res', 0.009), tris=st.get('head_tris', 1250), disp=hdisp, painter=headp, gloss=st.get('gloss', 0.18), smooth_iter=st.get('head_smooth', 6), sym=True))
+        hsh = m.add('head', organic(H, res=st.get('head_res', 0.009), tris=min(st.get('head_tris', 1250), 1150), disp=(hdisp if stone else None), painter=headp, gloss=st.get('gloss', 0.18), smooth_iter=st.get('head_smooth', 4), sym=True))
         if hsh is not None and not stone:   # faces: soft bake (cavity/grime blotches read as lumps up close)
-            hsh.cav_mul = .3; hsh.grime_mul = .35; hsh.ao_mul = .7
+            hsh.cav_mul = .25; hsh.grime_mul = .2; hsh.ao_mul = .55
         if not faceless and not st.get('faceless_eyes'):
             ec = hexc(d.get('eyes', '#101010'))
             glow = 'eyes' in d and not st.get('dark_eyes', False)
-            lid = dark(skin_c, .25)
             for s in (-1, 1):
-                c0 = V(s * .041, hy + .003, -.108)
+                c0 = V(s * .04, hy + .002, -.11)
                 if glow:
-                    m.add('head', hard(*uvsphere(.017, c0, seg=8, rings=5), col=ec, mat='glow', smooth_angle=None, gloss=.9))
+                    m.add('head', hard(*uvsphere(.0135, c0 + V(0, 0, -.004), seg=8, rings=5, sc=(1.15, .85, .6)), col=ec, mat='glow', smooth_angle=None, gloss=.9))
                 else:
-                    m.add('head', hard(*uvsphere(.0158, c0, seg=8, rings=5), col=(0.8, 0.76, 0.7), smooth_angle=None, gloss=.9, zone=Z_SMOOTH))
-                    ic = st.get('eye_col', (0.16, 0.1, 0.06))
-                    m.add('head', hard(*uvsphere(.0082, c0 + V(0, -.0005, -.0128), seg=8, rings=4, sc=(1, 1, .4)), col=ic, smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
-                    m.add('head', hard(*uvsphere(.0036, c0 + V(0, -.0005, -.0158), seg=6, rings=3, sc=(1, 1, .4)), col=(0.02, 0.015, 0.015), smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
-                # upper lid with a dark lash line on its lower rim, small lower lid
-                m.add('head', hard(*uvsphere(.0188, c0 + V(0, .0086, -.0012), seg=8, rings=4, sc=(1.1, .52, .9)), col=lid, smooth_angle=None, gloss=.2,
-                                   painter=lambda p, n, c: (0.05, 0.035, 0.03) if n.y < -.25 else c))
-                m.add('head', hard(*uvsphere(.0172, c0 + V(0, -.0099, .0008), seg=8, rings=3, sc=(1.05, .32, .85)), col=dark(skin_c, .12), smooth_angle=None, gloss=.25))
+                    ic = st.get('eye_col', (0.05, 0.035, 0.03))
+                    ic = dark(ic, .55)
+                    m.add('head', hard(*uvsphere(.0112, c0 + V(0, 0, -.002), seg=8, rings=5, sc=(1.0, 1.2, .6)), col=ic, smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
+                    m.add('head', hard(*uvsphere(.0023, c0 + V(-s * .0032, .004, -.0072), seg=6, rings=3), col=(0.86, 0.84, 0.78), smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
     if st.get('gape'):
         for k in range(4):
             x = (k - 1.5) * .014
@@ -507,13 +522,13 @@ def humanoid(d, st=None, name='x'):
     for side, pn in ((-1, 'armL'), (1, 'armR')):
         ap = V(m.piv[pn])
         el_ = ap + V(side * .015, -.31, .02); wr = ap + V(side * .02, -.6, -.01)
-        A = [ball(ap + V(0, -.025, 0), .078 * th ** .7, sleeve), seg(ap, el_, .064 * th * sx ** .5, sleeve, r2=.052 * th),
-             seg(el_, wr, .053 * th * sx ** .4, fore, r2=.04 * th)]
+        A = [ball(ap + V(0, -.025, 0), .086 * th ** .7, sleeve), seg(ap, el_, .07 * th * sx ** .5, sleeve, r2=.058 * th),
+             seg(el_, wr, .062 * th * sx ** .4, fore, r2=.048 * th)]   # v0.95: chunky forearms
         fingered = not d.get('claws') and not st.get('mitts')
         if not fingered:
-            A += [ell(ap + V(side * .02, -.69, -.012), (.04, .068, .055), hands), ell(ap + V(-side * .012, -.675, -.05), (.017, .032, .019), hands, rot=(0.4, 0, 0))]
+            A += [ell(ap + V(side * .02, -.69, -.012), (.052, .086, .07), hands), ell(ap + V(-side * .014, -.675, -.06), (.022, .04, .024), hands, rot=(0.4, 0, 0))]
         else:
-            A.append(ell(wr + V(0, -.02, -.002), (.034, .03, .042), hands))   # wrist into the palm
+            A.append(ell(wr + V(0, -.024, -.002), (.04, .036, .05), hands))   # wrist into the palm
         if st.get('cuff'):
             A.append(ell(wr + V(0, .03, 0), (.05, .03, .05), st['cuff']))
         if d.get('fur'):
@@ -552,8 +567,8 @@ def humanoid(d, st=None, name='x'):
             if p.y < bh and c is not skin_c: return boots if p.y < bh - .03 else dark(boots, .25)
             return c
         L = [ball(hp, .1 * sx ** .5, legs), seg(hp + V(0, -.03, 0), kn, .095 * th * sx ** .4, legs, r2=.066 * th),
-             seg(kn, an, .066 * th, legs, r2=.048 * th), ell((side * .123, .37, .03), (.056 * th, .11, .058 * th), legs),
-             ell((side * .12, .05, -.055), (.06, .05, .125), st.get('feet', boots)), ball((side * .12, .065, .03), .052, st.get('feet', boots))]
+             seg(kn, an, .07 * th, legs, r2=.056 * th), ell((side * .123, .37, .03), (.06 * th, .11, .062 * th), legs),
+             ell((side * .12, .055, -.06), (.07, .058, .14), st.get('feet', boots)), ball((side * .12, .07, .03), .062, st.get('feet', boots))]   # v0.95: big boots
         if st.get('bare_feet'): L[4]['col'] = skin_c; L[5]['col'] = skin_c
         m.add(pn, organic(L, res=0.016, tris=st.get('leg_tris', 560), disp=tdisp, painter=(legp if not st.get('bare_feet') and not shade else None), gloss=st.get('gloss', 0.1)))
     # ---------------- wings / tail
@@ -1260,14 +1275,14 @@ def eq_shells(slot, fam):
     elif slot == 'hands':
         for side, pn in ((-1, 'armL'), (1, 'armR')):
             ap = V(m.piv[pn])
-            E = [seg(ap + V(side * .02, -.5, -.01), ap + V(side * .02, -.62, -.01), .05, W, r2=.046), ell(ap + V(side * .02, -.63, -.012), (.04, .03, .05), W)]
-            if fam in ('mail', 'plate'): E.append(seg(ap + V(side * .02, -.36, 0), ap + V(side * .02, -.55, -.01), .054, W))
+            E = [seg(ap + V(side * .02, -.5, -.01), ap + V(side * .02, -.62, -.01), .058, W, r2=.054), ell(ap + V(side * .02, -.63, -.012), (.048, .038, .06), W)]
+            if fam in ('mail', 'plate'): E.append(seg(ap + V(side * .02, -.36, 0), ap + V(side * .02, -.55, -.01), .064, W))
             m.add(pn, organic(E, res=0.012, tris=240, mat=mat, painter=tex, gloss=gl))
             hand_shells(m, pn, side, ap, W, grip=(pn == 'armR'), inflate=.0035, mat=mat, gloss=gl)   # fingered glove over the fingered hand
     elif slot == 'feet':
         for side, pn in ((-1, 'legL'), (1, 'legR')):
-            E = [ell((side * .12, .05, -.05), (.06, .055, .125), W), ball((side * .12, .07, .03), .055, W), seg((side * .12, .1, .02), (side * .122, .34, .02), .056, W, r2=.06)]
-            if fam in ('mail', 'plate'): E.append(seg((side * .122, .34, .0), (side * .125, .5, -.02), .068, W))
+            E = [ell((side * .12, .055, -.06), (.074, .065, .148), W), ball((side * .12, .075, .03), .068, W), seg((side * .12, .1, .02), (side * .122, .34, .02), .064, W, r2=.068)]
+            if fam in ('mail', 'plate'): E.append(seg((side * .122, .34, .0), (side * .125, .5, -.02), .076, W))
             m.add(pn, organic(E, res=0.012, tris=320, mat=mat, painter=tex, gloss=gl))
     return m
 
@@ -1486,17 +1501,17 @@ def relic_shells(slot, sid):
     def gauntlet(col, cuff_r=.06, cuff_col=None, mat='body', gloss=.2, painter=None, long_=False, fingers=True, disp=None):
         for side, pn in arms:
             ap = V(m.piv[pn])
-            E = [seg(ap + V(side * .02, -.48 if not long_ else -.4, -.01), ap + V(side * .02, -.62, -.01), .052, col, r2=.046),
-                 ell(ap + V(side * .02, -.63, -.012), (.04, .03, .05), col)]
+            E = [seg(ap + V(side * .02, -.48 if not long_ else -.4, -.01), ap + V(side * .02, -.62, -.01), .06, col, r2=.054),
+                 ell(ap + V(side * .02, -.63, -.012), (.048, .038, .06), col)]
             m.add(pn, organic(E, res=.012, tris=240, mat=mat, gloss=gloss, painter=painter, disp=disp))
             c2 = cuff_col or col
-            v, f = lathe([(.05, 0), (cuff_r, .1), (cuff_r * 1.04, .115)], 12, cap=False)
+            v, f = lathe([(.058, 0), (max(cuff_r, .066), .1), (max(cuff_r, .066) * 1.04, .115)], 12, cap=False)
             m.add(pn, hard(*xform((v, f), t=ap + V(side * .02, -.56 if not long_ else -.52, -.01)), col=c2, mat=mat, solid=.008, smooth_angle=None, gloss=gloss, painter=painter))
             if fingers: hand_shells(m, pn, side, ap, col, grip=(pn == 'armR'), inflate=.0035, mat=mat, gloss=gloss)
     def boots(col, top=.34, cuff=None, mat='body', gloss=.15, painter=None, toe=1.0):
         for side, pn in legs_:
-            E = [ell((side * .12, .05, -.05 * toe), (.062, .057, .128 * toe), col), ball((side * .12, .07, .03), .057, col),
-                 seg((side * .12, .1, .02), (side * .122, top, .02), .058, col, r2=.062)]
+            E = [ell((side * .12, .055, -.06 * toe), (.075, .066, .148 * toe), col), ball((side * .12, .075, .03), .068, col),
+                 seg((side * .12, .1, .02), (side * .122, top, .02), .065, col, r2=.069)]
             m.add(pn, organic(E, res=.012, tris=320, mat=mat, gloss=gloss, painter=painter))
             if cuff is not None:
                 v, f = lathe([(.064, 0), (.078, .06), (.08, .075)], 12, cap=False)

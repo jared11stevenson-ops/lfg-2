@@ -121,7 +121,7 @@ func spawn_npc(id: String) -> Node3D:
 	rig.rotation.y = atan2(-d.x, -d.z)
 	var kind := str(t.get("idle", "stand"))
 	if str(t.get("build", "")) == "child" and rig.parts.get("head") is Node3D:
-		rig.parts.head.scale = Vector3.ONE * 1.22   # a child's head is big for the body
+		rig.parts.head.scale *= 1.12   # a child's head is big for the body
 	if kind == "listen": rig.stoop = 0.22
 	npcs[id] = rig
 	npc_pose[id] = kind

@@ -106,6 +106,14 @@ static func build(def: Dictionary) -> Rig:
 	_suppress = false
 	if sc != null:
 		attach_authored(rig, sc, def)
+		# v0.95 Ashen proportions: stylised head ~1/5.5 of the body (gear on the head pivot scales with it)
+		if rtype == "humanoid" and rig.parts.get("head") is Node3D:
+			rig.parts.head.scale = Vector3.ONE * HEAD_S
+			# creatures: exaggerated silhouettes (bigger heads, long dangling arms) so they read as not-human at a glance
+			if Data.creatures.has(mid) or Data.bosses.has(mid):
+				rig.parts.head.scale = Vector3.ONE * CREATURE_HEAD_S
+				for an in ["armL", "armR"]:
+					if rig.parts.get(an) is Node3D: rig.parts[an].scale = CREATURE_ARM_S
 		if merge_rigs and rtype != "swarm": _merge_rig(rig, mid, def)
 	rig.scale = Vector3.ONE * scale
 	return rig
@@ -444,6 +452,11 @@ static func offhand(parent: Node3D, vis: String) -> Node3D:
 ## Each glb holds one mesh per rig pivot, modelled in that pivot's local space, so a mesh drops straight under its pivot
 ## and the existing pivot animation drives it. Vertex colours carry the baked albedo/AO; alpha carries gloss.
 static var use_authored := true
+## v0.95 Ashen proportions: head scale on the head pivot of authored humanoids (hero a touch larger for the chase camera).
+const HEAD_S := 1.2
+const HERO_HEAD_S := 1.24
+const CREATURE_HEAD_S := 1.18
+const CREATURE_ARM_S := Vector3(1.1, 1.17, 1.1)
 static var _suppress := false
 static var _scene_cache := {}
 static var _id_by_hash := {}
@@ -612,7 +625,7 @@ static func player_rig(class_id: String, equip: Dictionary, looks: Dictionary = 
 	var rig = build(def)
 	rig.scale = Vector3.ONE
 	# heroic proportion: a slightly larger head reads better on a phone from the chase camera (gear scales with it)
-	if rig.get_meta("authored", false) and rig.parts.get("head") is Node3D: rig.parts.head.scale = Vector3.ONE * 1.08
+	if rig.get_meta("authored", false) and rig.parts.get("head") is Node3D: rig.parts.head.scale = Vector3.ONE * HERO_HEAD_S
 	dress(rig, class_id, equip, looks)
 	return rig
 
@@ -823,11 +836,11 @@ static func _heroize(rig: Rig) -> void:
 			if m is ShaderMaterial and (m as ShaderMaterial).shader == SH_CHAR:
 				if not _hero_cache.has(m):
 					var h: ShaderMaterial = m.duplicate()
-					h.set_shader_parameter("moon_rim_strength", 1.15)
+					h.set_shader_parameter("moon_rim_strength", 1.0)
 					h.set_shader_parameter("rim_width", 2.4)
 					h.set_shader_parameter("rim_strength", 0.7)
-					h.set_shader_parameter("cam_fill", 0.32)
-					h.set_shader_parameter("lift", Color(0.085, 0.095, 0.13))
+					h.set_shader_parameter("cam_fill", 0.22)
+					h.set_shader_parameter("lift", Color(0.06, 0.078, 0.09))
 					h.set_shader_parameter("back_light", 0.9)
 					_hero_cache[m] = h
 				if mi.get_surface_override_material(i) != null: mi.set_surface_override_material(i, _hero_cache[m])
@@ -1014,3 +1027,38 @@ static func _build_merged(rig: Rig, mis: Array) -> Dictionary:
 
 ## Mesh LODs for the merged rigs (meshoptimizer, once per model): far creatures draw ~1/4 of the triangles.
 static var merge_lods := true
+
+# ------------------------------------------------------------------ v0.95 "Ashen" global colour grade (style)
+## Lift-gamma-gain as per-channel curves in the tonemap pass (no extra pass): slightly lifted blacks pushed
+## blue-green, neutral mids, warm highlights; a gentle vignette on a canvas layer under the HUD.
+## Called by Refuge/Dungeon right after Atmos builds the environment. `grade_on = false` turns it off (A/B).
+static var grade_on := true
+static var _grade_tex: GradientTexture1D
+
+static func ashen_grade(env: Environment, parent: Node) -> void:
+	if not grade_on or env == null: return
+	if _grade_tex == null:
+		# per-channel curve: x = input level, colour = output (r, g, b) for that level
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.12, 0.5, 0.82, 1.0])
+		g.colors = PackedColorArray([Color(0.022, 0.036, 0.042), Color(0.105, 0.128, 0.13), Color(0.5, 0.5, 0.49),
+			Color(0.835, 0.818, 0.79), Color(1.0, 0.97, 0.9)])
+		_grade_tex = GradientTexture1D.new(); _grade_tex.gradient = g; _grade_tex.width = 256
+	env.adjustment_enabled = true
+	env.adjustment_color_correction = _grade_tex
+	env.adjustment_saturation *= 0.94
+	env.adjustment_contrast *= 1.04
+	if parent == null or parent.has_node("AshenVignette"): return
+	var cl := CanvasLayer.new(); cl.name = "AshenVignette"; cl.layer = -10
+	var tr := TextureRect.new()
+	var vg := Gradient.new()
+	vg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	vg.colors = PackedColorArray([Color(0.01, 0.02, 0.025, 0.0), Color(0.01, 0.02, 0.025, 0.08), Color(0.01, 0.02, 0.025, 0.5)])
+	var gt := GradientTexture2D.new(); gt.gradient = vg; gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.08, 1.08); gt.width = 128; gt.height = 64
+	tr.texture = gt
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cl.add_child(tr)
+	parent.add_child(cl)

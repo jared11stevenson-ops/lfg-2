@@ -418,11 +418,17 @@ def bake(shells, ao_dist=0.22, ao_k=0.8, cav_k=1.6, floor_ao=True, grime=0.18, s
             s.cav.append(clamp(0.5 + cv * 2.2 - occ * 0.5, 0.0, 1.0))   # shader: <.5 convex edge (wear), >.5 crease/occluded
             # grime: low-frequency noise + top-light gradient
             nz = noise.noise(p * 7.0 + Vector((seed, seed * 2, 0))) * 0.5 + noise.noise(p * 23.0) * 0.25
-            g = 1.0 + grime * getattr(s, 'grime_mul', 1.0) * nz
-            top = 0.93 + 0.1 * smooth(-0.4, 0.8, n.y) + 0.04 * smooth(0.0, height, p.y)
-            k = clamp(ao * cav * g * top, 0.18, 1.25)
+            g = 1.0 + grime * 0.4 * getattr(s, 'grime_mul', 1.0) * nz
+            # v0.95 Ashen painted look: vertical value gradient (dark feet -> lighter shoulders/head),
+            # brighter top-facing planes, painted highlight on convex top edges, cool-tinted occlusion.
+            grad = (0.68 + 0.38 * smooth(0.0, height * 0.85, p.y)) if floor_ao else (0.9 + 0.12 * smooth(-height * .5, height * .5, p.y))
+            top = grad * (0.93 + 0.09 * smooth(-0.4, 0.8, n.y))
+            if cv < 0.0 and n.y > 0.2:
+                top *= 1.0 + min(0.22, -cv * 2.2) * smooth(0.2, 0.9, n.y)
+            k = clamp(ao * cav * g * top, 0.16, 1.25)
             c = s.col[i]
-            newc.append(tuple(clamp(x * k) for x in c))
+            cool = clamp(occ * 1.4 + max(0.0, cv) * 1.5)
+            newc.append((clamp(c[0] * k * (1.0 - 0.1 * cool)), clamp(c[1] * k * (1.0 - 0.03 * cool)), clamp(c[2] * k * (1.0 + 0.05 * cool))))
         s.col = newc
 
 # ------------------------------------------------------------------ GLB writer
