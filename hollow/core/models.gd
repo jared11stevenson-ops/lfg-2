@@ -94,6 +94,8 @@ static func build(def: Dictionary) -> Rig:
 	var scale: float = def.get("scale", 1.0)
 	rig.scale_base = scale
 	var mid := resolve_id(def)
+	rig.model_id = mid
+	rig.gait = str(def.get("gait", ""))      # v1.0.3: a model may name its gait; "" = the rig picks from body type
 	var sc: PackedScene = model_scene(mid) if mid != "" and use_authored else null
 	_suppress = sc != null
 	match rtype:

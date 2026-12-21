@@ -19,3 +19,11 @@ Each version is built, tested (autotest, story test, playtest bot batches, scree
 game continues through the Endless Count (cycles, curses, the weekly Tallied Road); any later work is maintenance:
 balance from real play, device-specific performance (confirm the light/shadow budgets on the S25 with Godot's
 profiler), and bug fixes. Build instructions are in README.md; balance history in docs/BALANCE.md.
+
+## After 1.0
+
+| Version | Name | What it added |
+|---|---|---|
+| 1.0.1 | Playtest build | Android back gesture, save on app switch, touch test, version on title. |
+| 1.0.2 | Depth and models | Wayside encounters (20), the Forge (rework, sockets, 12 shards), better faces/clothing/creatures, Godot 4.7 project, 71 MB APK, shader warm-up, camera fix, balance round 6. |
+| 1.0.3 | Motion and Paths | Living animation (gaits, attack shapes, hit reactions, deaths), 14 calling Paths with capstones, shard and wayside marker models, balance round 7. |

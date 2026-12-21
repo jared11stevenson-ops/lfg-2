@@ -155,15 +155,18 @@ static func build_scene(root: Node3D, scene: String) -> Node3D:
 			fig = _fig(root, pm, Vector3(-0.9, 0, -0.6), PI * 0.5)
 			var f2 = _fig(root, pm, Vector3(0.4, 0, -0.75), PI * 0.5)
 			fig.set_meta("pair", f2)
+			_p(root, "ws_marker", Vector3(1.6, 0, -0.9), 0.4)   # v1.0.3 motion
 		"chandler":
 			fig = _fig(root, _npc("innkeeper"), Vector3(0, 0, -0.6), 0.0)
 			for i in 5: _glow(fig, Vector3(-0.28 + i * 0.14, 1.1, 0.32), Color(1.0, [0.7, 0.5, 0.85, 0.6, 0.75][i], [0.35, 0.9, 0.4, 0.3, 1.0][i]), 0.035)
 			_p(root, "candles", Vector3(1.0, 0, 0.3), 0.0, 0.6, false)
+			_p(root, "ws_marker", Vector3(-1.4, 0, -0.5), -0.3)   # v1.0.3 motion
 		"dogs":
 			var wd: Dictionary = Data.creatures.get("dire_wolf", {}).get("model", {"rig": "quad"}).duplicate()
 			wd["scale"] = 0.8
 			fig = _fig(root, wd, Vector3(-0.8, 0, -0.6), 0.4)
 			var d2 = _fig(root, wd, Vector3(0.9, 0, -0.5), -0.4)
+			_p(root, "ws_marker", Vector3(0.0, 0, -1.5), 0.2)   # v1.0.3 motion
 			fig.set_meta("pair", d2)
 			for q in [fig, d2]: Models.part(q, "sphere", Vector3(0.12, 0.13, 0.12), Vector3(0, 0.62, 0.55), Color(0.55, 0.42, 0.2), {"metal": 0.6, "rough": 0.4})
 		"sack":

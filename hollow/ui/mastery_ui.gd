@@ -29,7 +29,7 @@ static func strip(main, sid: String, refresh: Callable, compact: bool = false) -
 		row.add_child(pl)
 	var pend = Mastery.pending(c, sid)
 	if pend > 0:
-		var b = _pill_btn("Choose rank %s path" % ROMAN[pend], UiTheme.GOLD, true)
+		var b = _pill_btn("Choose rank %s form" % ROMAN[pend], UiTheme.GOLD, true)
 		b.pressed.connect(func(): Sfx.play("click"); open_branch(main, sid, pend))
 		row.add_child(b)
 	if int(c.get("mtomes", 0)) > 0 and int(e.rank) < Mastery.max_rank():
@@ -125,7 +125,7 @@ static func _branch_card(main, sid: String, tier: int, o: Dictionary, col: Color
 		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; cl.custom_minimum_size = Vector2(840, 0)
 		v.add_child(cl)
 	var sp = Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(sp)
-	var b = _pill_btn("Walk this path", UiTheme.GOLD, true)
+	var b = _pill_btn("Take this form", UiTheme.GOLD, true)
 	b.custom_minimum_size = Vector2(420, 92)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(func():
@@ -314,7 +314,7 @@ static func respec_ui(main, body: VBoxContainer, refresh: Callable) -> void:
 		var e = Mastery.entry(c, sid)
 		if e.branch3 == "" and e.branch5 == "": continue
 		if not any:
-			body.add_child(UiTheme.label("Unlearn a mastery path (the ranks stay; choose again on the Skills panel):", 26, Color(0.8, 0.6, 1)))
+			body.add_child(UiTheme.label("Unlearn a mastery form (the ranks stay; choose again on the Skills panel):", 26, Color(0.8, 0.6, 1)))
 			any = true
 		var names: Array = []
 		for t in [3, 5]:

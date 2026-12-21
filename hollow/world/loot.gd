@@ -39,6 +39,8 @@ func _build() -> void:
 			color = Items.rarity_color(item.rarity) if item.get("kind", "gear") == "gear" else Color(0.5, 0.7, 1.0) if item.kind == "verse" else Color(1.0, 0.85, 0.3)
 			_mesh.mesh = Props.mesh("loot_sack")
 			rare = item.rarity in ["rare", "unique", "set"]
+			if item.get("kind", "") == "shard":
+				_shard_look()
 		"silver":
 			color = Color(0.85, 0.85, 0.9)
 			_mesh.mesh = Props.mesh("coins")
@@ -101,6 +103,20 @@ func _build() -> void:
 			Sfx.play("loot_rare")
 	elif kind == "orb":
 		var l2 := Fx.fx_light(self, color, 0.5, 2.5)
+
+## v1.0.3: a relic shard is its own small glowing splinter (in its shard colour), held in a broken iron cap,
+## hovering a little lower and tilted, instead of the generic loot sack.
+func _shard_look() -> void:
+	var sm: Mesh = Props.mesh("shard")
+	if sm == null: return
+	color = Forge.shard_color(str(item.get("id", "")))
+	_mesh.mesh = sm
+	_mesh.scale = Vector3.ONE * 1.35
+	_mesh.rotation.z = 0.28
+	var emit_m: Material = Props.mat("emit")
+	for i in sm.get_surface_count():
+		if sm.surface_get_material(i) == emit_m:
+			_mesh.set_surface_override_material(i, Models.mat(color, 0.3, 1.5))
 
 func _exit_tree() -> void:
 	_labeled.erase(self)

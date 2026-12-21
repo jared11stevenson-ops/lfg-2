@@ -5,7 +5,7 @@ config/name="ASHWICK: Roads That Return"
 run/main_scene="res://main.tscn"
 config/icon="res://icon.png"
 config/quit_on_go_back=false
-config/version="1.0.2"
+config/version="1.0.3"
 config/features=PackedStringArray("4.7", "Mobile")
 
 [autoload]

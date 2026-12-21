@@ -1,5 +1,66 @@
 # Balance notes
 
+## Round 7 (v1.0.3 Paths): both Paths of every calling at tiers 3-5
+Goal from the v1.0.3 plan: with the level-12 Paths in, both Paths of each calling should be viable at tiers 3-5
+(neither under ~55% extracted, neither trivial). Same harness as round 6 (`balance_sweep6.gd`, whole roads, fair gear
+every road); new `--path=0|1` forces the calling's first or second Path (data order in `data/paths.json`), without it the
+bot alternates them by road. Tier-4/5 characters are level 14 and 18 (Path, no capstone yet); tier 3 runs at
+`--level=12` so the Path is there at all. The first class's second road in each process is the forced death and is
+left out.
+
+```
+godot --headless --path . --fixed-fps 60 -- --tool=res://tools/balance_sweep6.gd --touch --noquests --roads=parish --tier=5 --runs=4 --classes=nazarite,shepherd,judge,prophet,exorcist,watchman,horseman --path=1
+godot --headless --path . --fixed-fps 60 -- --tool=res://tools/balance_sweep6.gd --touch --noquests --roads=site --tier=3 --level=12 --runs=3 --classes=... --path=0
+```
+
+### What the bot found
+- **Stormborne was trivial**: the Whirlwind is a primary with no cooldown, and every cast left its own 3 s storm, so a
+  boss stood in five or six at once (Mother of Stone down in 5-22 s). Now there is one storm at a time; a new cast moves
+  it and restarts it. After the fix 18-69 s at tier 4, 19-46 s at tier 5 (Carmel 19-86 s): fast, like the Prophet
+  of round 6, not trivial.
+- **The Judge at tier 5** was again the weakest calling (Three Hundred 1/4, Bulwark 2/4; deaths are the Keeper of the
+  Tally's melee and slam). Torches in the Night now also makes Marked foes deal 20% less to you (they think they are
+  surrounded), and Shield Wall's brace lasts 4.5 s (was 4). On those rules: Three Hundred 4/6, Bulwark 5/6.
+- The Black Horse's 2/4 at tier 5 was noise: unchanged rules went 4/5 in the second batch (6/9 together).
+- Tier 3 at level 12: every Path extracted every road (41/41), boss fights 12-65 s, so the Paths don't make the first
+  Path roads trivial either (round 6 tier 3 with no Path: 22-139 s).
+
+### Changes
+| what | was | now | file |
+|---|---|---|---|
+| Stormborne: The Eye of It | a storm per cast | one storm; a new cast moves and restarts it | core/paths.gd |
+| Three Hundred: Torches in the Night | Marked 6 s + second ring | + Marked foes deal 20% less to you | data/paths.json, core/paths.gd |
+| Bulwark: Shield Wall | brace +1 s (4 s) | +1.5 s (4.5 s) | data/paths.json |
+
+### Results (extracted / valid roads)
+| calling | Path | tier 3 (lvl 12) | tier 4 | tier 5 |
+|---|---|---|---|---|
+| Nazarite | Unshorn | 2/2 | 3/3 | 3/3 |
+| | Jawbone | 2/2 | 3/3 | 3/3 |
+| Shepherd | Giantslayer | 3/3 | 4/4 | 4/4 |
+| | Hinds' Feet | 3/3 | 3/4 | 3/4 |
+| Judge | Bulwark | 3/3 | 4/4 | 5/6 (final rules; 2/4 before) |
+| | The Three Hundred | 3/3 | 3/4 | 4/6 (final rules; 1/4 before) |
+| Prophet | Stormborne | 3/3 | 4/4 (after the storm fix) | 4/4 |
+| | Carmel | 3/3 | 4/4 | 4/4 |
+| Exorcist | Binder | 3/3 | 3/4 | 4/4 |
+| | Driver of Swine | 3/3 | 3/4 | 4/4 |
+| Watchman | Sentinel | 3/3 | 4/4 | 4/4 |
+| | Hunter | 3/3 | 4/4 | 3/4 |
+| Horseman | Plaguebringer | 3/3 | 4/4 | 4/4, 4/5 |
+| | The Black Horse | 3/3 | 4/4 | 2/4, 4/5 |
+
+Every Path is at or above 60% at every tier on the final rules; no Path wins every road with trivial boss fights now
+that the storm is fixed. Boss fights: tier 4 10-77 s, tier 5 12-130 s. Records `/tmp/qa/r7*_t*.json`, logs
+`/tmp/paths_bal/r7*_t*.log`.
+
+### Still rough
+- Three to six roads per cell; one road is 15-25 points. The Judge stays the calling to watch at tier 5.
+- Capstones (level 24) were only checked by the rules test, not swept: tier 5 characters are level 18. A tier-6 sweep at
+  `--level=24` is the next check.
+- The bot never steps back into its own Binding Circle or Watch-Fire on purpose, so Binder's "From the Centre" and the
+  Sentinel's Watch-Fire bonus are under-used here: their numbers are a floor.
+
 ## Round 6 (v1.0.2 playtest pass, feel): tiers 4-5, larger samples
 
 Goal from the v1.0.2 plan: Watchman, Horseman and Judge were at about 50% at tiers 4-5 (round 5, 2-3 roads per cell);

@@ -3376,5 +3376,111 @@ def gen_kin_cos_quartermaster(name="kin_cos_quartermaster"):
 
 EXTRA += [gen_kin_cos_physician, gen_kin_cos_carpenter, gen_kin_cos_occultist, gen_kin_cos_researcher, gen_kin_cos_cook, gen_kin_cos_scout, gen_kin_cos_quartermaster]
 
+# ------------------------------------------------------------------ v1.0.3 motion pass: last model gaps
+def gen_shard(name="shard"):
+    """a relic shard: a splinter of glowing stone, bent and cracked, held at its foot by a broken iron reliquary
+    cap with three prongs and a bound cord (0.42 m, origin at the foot). The glowing splinter is the "emit"
+    surface, painted near-white so the game can tint it with the shard's own colour."""
+    objs = []
+    rnd = random.Random(23)
+    # the splinter: a six-sided bipyramid, long and thin, bent a little and chipped
+    bm = bmesh.new()
+    seg = 6
+    rings = [(0.02, 0.0), (0.05, 0.05), (0.11, 0.06), (0.19, 0.038), (0.26, 0.047), (0.35, 0.022), (0.45, 0.0)]
+    vs = []
+    for z, r in rings:
+        row = []
+        if r == 0.0:
+            row = [bm.verts.new((0.0, 0.0, z))]
+        else:
+            for k in range(seg):
+                a = k / seg * math.tau + (0.3 if len(vs) % 2 else 0.0)
+                rr = r * (0.8 + 0.4 * rnd.random())
+                row.append(bm.verts.new((math.cos(a) * rr, math.sin(a) * rr * 0.8, z)))
+        vs.append(row)
+    for i in range(len(vs) - 1):
+        a, b = vs[i], vs[i + 1]
+        if len(a) == 1:
+            for k in range(seg): bm.faces.new((a[0], b[(k + 1) % seg], b[k]))
+        elif len(b) == 1:
+            for k in range(seg): bm.faces.new((a[k], a[(k + 1) % seg], b[0]))
+        else:
+            for k in range(seg): bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for v in bm.verts:
+        v.co.x += 0.07 * (v.co.z / 0.45) ** 2          # a gentle bend: it was broken off something larger
+        v.co.y += 0.012 * math.sin(v.co.z * 31.0)      # and splintered along its length
+    sp = obj_from_bm(bm, "splinter", "emit")
+    paint(sp, lambda co, n, o: lin(mix((0.62, 0.6, 0.58), (1.0, 0.98, 0.95), 0.5 + 0.5 * nz(co, 18.0, 3.0))))
+    objs.append(sp)
+    # a dark crust over part of the splinter (it reads as glowing through cracks, not a plastic crystal)
+    for k in range(3):
+        z = 0.14 + k * 0.08
+        cr = ico(0.035, 1, loc=(0.01 + 0.06 * (z / 0.42) ** 2 + (0.03 if k % 2 else -0.03), (-0.035 if k != 1 else 0.035), z), name="crust")
+        cr.scale = Vector((0.9, 0.55, 1.6)); xform(cr)
+        displace(cr, 0.008, 9, k)
+        paint(cr, stone_paint((0.22, 0.2, 0.19), (0.06, 0.055, 0.05), 9.0, k, 0.0)); objs.append(cr)
+    # the broken reliquary cap: an iron collar with three prongs gripping the foot
+    col = cyl(0.085, 0.07, 0.07, 8, loc=(0, 0, 0.0), name="collar"); paint(col, iron_paint); set_mat(col, "metal"); objs.append(col)
+    rim = cyl(0.09, 0.09, 0.018, 8, loc=(0, 0, 0.065), name="rim"); paint(rim, iron_paint); set_mat(rim, "metal"); objs.append(rim)
+    for k in range(3):
+        a = k / 3 * math.tau + 0.4
+        pr = cyl(0.012, 0.006, 0.13, 4, loc=(0, 0, 0), name="prong")
+        place(pr, loc=(math.cos(a) * 0.07, math.sin(a) * 0.06, 0.07), rot=(-math.sin(a) * 0.45, math.cos(a) * 0.45, 0))
+        paint(pr, iron_paint); set_mat(pr, "metal"); objs.append(pr)
+    # bound cord with a loose end
+    for k in range(2):
+        cd = cyl(0.066, 0.066, 0.012, 8, loc=(0.004, 0, 0.1 + k * 0.022), name="cord"); cd.scale = Vector((1.0, 0.82, 1.0)); xform(cd)
+        paint(cd, lambda co, n, o: lin((0.42, 0.18, 0.12))); set_mat(cd, "cloth"); objs.append(cd)
+    tail = box(0.012, 0.006, 0.11, loc=(0.06, 0.0, 0.06), name="cordtail"); tail.rotation_euler = (0, 0.35, 0); xform(tail)
+    paint(tail, lambda co, n, o: lin((0.42, 0.18, 0.12))); set_mat(tail, "cloth"); objs.append(tail)
+    finish(objs, name, 420)
+
+def gen_ws_marker(name="ws_marker"):
+    """a wayside marker: a weathered post with a small roofed niche holding a candle, a pale rag tied on,
+    and a few stones heaped at its foot (1.25 m). Marks a wayside spot that has no prop of its own."""
+    objs = []
+    rnd = random.Random(31)
+    post = box(0.13, 0.13, 1.0, loc=(0, 0, 0.5), name="post", bevel=0.015)
+    for v in post.data.vertices: v.co.x += 0.03 * (v.co.z / 1.0) ** 2   # leaning a little, years of wind
+    paint(post, wood_paint((0.28, 0.22, 0.16), (0.09, 0.07, 0.05), 11.0, 2.0)); objs.append(post)
+    # the niche: back, floor, two sides and a little gabled roof
+    nz0 = 0.98
+    for (sx, sy, sz, x, y, z) in [(0.3, 0.03, 0.26, 0.03, 0.07, nz0 + 0.13), (0.3, 0.2, 0.03, 0.03, 0.0, nz0),
+                                  (0.03, 0.2, 0.26, -0.11, 0.0, nz0 + 0.13), (0.03, 0.2, 0.26, 0.17, 0.0, nz0 + 0.13)]:
+        b = box(sx, sy, sz, loc=(x, y, z), name="niche", bevel=0.005)
+        paint(b, wood_paint((0.26, 0.2, 0.15), (0.08, 0.06, 0.05), 13.0, x * 10)); objs.append(b)
+    for sgn in (-1, 1):
+        rf = box(0.2, 0.28, 0.025, loc=(0.03 + sgn * 0.08, 0.0, nz0 + 0.31), name="roof", bevel=0.004)
+        rf.rotation_euler = (0, sgn * 0.62, 0); xform(rf)
+        paint(rf, lambda co, n, o: lin(mix((0.1, 0.09, 0.08), (0.24, 0.23, 0.21), 0.5 + 0.5 * nz(co, 12.0, 1.0)))); objs.append(rf)
+    # the candle stub, a drip of wax and its flame (emit)
+    cd = cyl(0.025, 0.022, 0.07, 6, loc=(0.03, -0.01, nz0 + 0.015), name="candle"); paint(cd, lambda co, n, o: lin((0.82, 0.76, 0.6))); set_mat(cd, "wax"); objs.append(cd)
+    fl = ico(0.018, 1, loc=(0.03, -0.01, nz0 + 0.105), name="flame"); fl.scale = Vector((0.8, 0.8, 1.7)); xform(fl)
+    paint(fl, lambda co, n, o: lin((1.0, 0.72, 0.35))); set_mat(fl, "emit"); objs.append(fl)
+    # a pale rag knotted round the post, its loose end hanging and lifting in the wind
+    kn = cyl(0.085, 0.085, 0.04, 8, loc=(0.02, 0, 0.72), name="knot"); kn.scale = Vector((1.0, 1.0, 1.0)); xform(kn)
+    paint(kn, lambda co, n, o: lin((0.62, 0.58, 0.5))); set_mat(kn, "cloth"); objs.append(kn)
+    bm = bmesh.new(); pts = []
+    for i in range(6):
+        for j in range(2):
+            u = i / 5.0; v = j
+            pts.append(bm.verts.new((0.09 + u * 0.08, -0.03 + v * 0.06 + 0.02 * math.sin(u * 5.0), 0.72 - u * 0.36)))
+    for i in range(5):
+        a = i * 2
+        bm.faces.new((pts[a], pts[a + 2], pts[a + 3], pts[a + 1]))
+    rag = obj_from_bm(bm, "rag", "cloth"); m = rag.modifiers.new("s", "SOLIDIFY"); m.thickness = 0.006; apply_mods(rag)
+    paint(rag, lambda co, n, o: lin(mix((0.45, 0.42, 0.36), (0.7, 0.66, 0.58), 0.5 + 0.5 * nz(co, 10.0, 2.0)))); objs.append(rag)
+    # stones heaped at the foot
+    for k in range(6):
+        a = k / 6 * math.tau + rnd.random() * 0.5
+        r = 0.16 + rnd.random() * 0.08
+        st = ico(0.07 + rnd.random() * 0.04, 1, loc=(math.cos(a) * r, math.sin(a) * r, 0.04 + (0.05 if k % 3 == 0 else 0.0)), name="stone")
+        st.scale = Vector((1.0, 0.85, 0.7)); xform(st)
+        displace(st, 0.015, 5, k); paint(st, stone_paint(STONE, STONE_D, 4.0, k, 0.2)); objs.append(st)
+    finish(objs, name, 900)
+
+EXTRA += [gen_shard, gen_ws_marker]
+
 if __name__ == "__main__":
     main()

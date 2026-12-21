@@ -33,6 +33,7 @@ func _ready() -> void:
 		t.main = self
 		add_child(t)
 		return
+	PathsUi.attach(self)   # v1.0.3 paths: the choice card at level 12 (and for old saves above it)
 	show_title()
 
 # ------------------------------------------------------------------ flow
@@ -823,12 +824,14 @@ func _inv_refresh() -> void:
 		eg.add_child(b)
 	var p: Player = Game.player
 	var st = "[color=#e8b054]Life[/color] %d   [color=#7aa8ff]Spirit[/color] %d   [color=#bbb]Armor[/color] %d\n[color=#999]Resist[/color]  [color=#ff8a4a]Fire %d[/color]  [color=#9ad0ff]Light %d[/color]  [color=#f2e08a]Holy %d[/color]  [color=#c08aff]Void %d[/color]\n[color=#999]Move[/color] %.1f   [color=#999]Crit[/color] %.0f%% / %d%%   [color=#999]DPS[/color] %.1f" % [p.max_hp, p.max_spirit, p.armor, p.res.fire, p.res.light, p.res.holy, p.res.void, p.move_speed, 5 + p.stats.a("crit.chance"), 150 + p.stats.a("crit.mult"), Items.dps(c.equip.get("weapon", {})) if c.equip.has("weapon") else 0.0]
+	st += PathsUi.sheet_line()   # v1.0.3 paths
 	var stc = PanelContainer.new(); stc.add_theme_stylebox_override("panel", UiTheme.card_box(UiTheme.GOLD_DIM, false))
 	var sl = RichTextLabel.new(); sl.bbcode_enabled = true; sl.text = st; sl.fit_content = true; sl.custom_minimum_size = Vector2(560, 0)
 	sl.add_theme_font_size_override("normal_font_size", 25)
 	stc.add_child(sl); left.add_child(stc)
 	var fl = []
-	for fx in p.stats.flags: fl.append(str(fx).replace("_", " "))
+	for fx in p.stats.flags:
+		if not str(fx).begins_with("pt_"): fl.append(str(fx).replace("_", " "))   # v1.0.3: path flags show as the Path line
 	if not fl.is_empty():
 		var fx_l = UiTheme.label("Active: " + ", ".join(fl), 22, Color(1, 0.7, 0.4)); fx_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; fx_l.custom_minimum_size = Vector2(580, 0); left.add_child(fx_l)
 	var mid: VBoxContainer = inv_refs.mid
@@ -912,6 +915,7 @@ func _skills_refresh(v: VBoxContainer) -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
 	var list = VBoxContainer.new(); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(list)
+	list.add_child(PathsUi.strip(self, open_skills))   # v1.0.3 paths
 	var keys = ["LMB", "RMB", "Q", "E", "R"] if not Game.touch else ["ATTACK", "II", "III", "IV", "V"]
 	for i in 5:
 		var sid = c.slots[i]
@@ -940,6 +944,9 @@ func _skills_refresh(v: VBoxContainer) -> void:
 			var meta = UiTheme.label("   %s%s" % ["%d spirit" % int(sk.get("cost", 0)) if sk.get("cost", 0) > 0 else "free", ("  ·  %ss cooldown" % str(sk.get("cd"))) if sk.get("cd", 0) > 0 else ""], 24, Color(0.62, 0.78, 1.0))
 			top.add_child(meta)
 			var d = UiTheme.label("%s   [%s]" % [sk.desc, ", ".join(sk.tags)], 25, UiTheme.BONE_DIM); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(1100, 0); mid.add_child(d)
+			var pnote = PathsUi.skill_note(sid)   # v1.0.3 paths
+			if pnote != "":
+				var pn = UiTheme.label(pnote, 25, Color(1, 0.84, 0.5)); pn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; pn.custom_minimum_size = Vector2(1100, 0); mid.add_child(pn)
 			mid.add_child(MasteryUi.strip(self, sid, func(): _skills_refresh(v)))
 			var srow = HFlowContainer.new(); mid.add_child(srow)
 			var sup = Skills.supports_of(p, sid)

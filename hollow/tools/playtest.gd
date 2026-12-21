@@ -74,6 +74,7 @@ func _ready() -> void:
 		elif a.begins_with("--wall="): s_wall = int(a.substr(7))
 		elif a.begins_with("--siege_from="): s_from = int(a.substr(13))
 		elif a.begins_with("--kin="): kin_mode = a.substr(6)
+		elif a.begins_with("--path="): path_pick = int(a.substr(7))   # v1.0.3: 0 / 1 = always the calling's first / second Path
 	if classes.is_empty(): classes = Data.class_order.duplicate()
 	Skills.dmg_log_on = true
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -791,10 +792,12 @@ func _use_skills(p: Player, e: Enemy, d: float) -> void:
 	for i in 5:
 		var sid: String = slots[i]
 		if sid == "" or not Data.skills.has(sid) or p.cd[i] > 0.0: continue
-		var def: Dictionary = Data.skills[sid]
+		var def: Dictionary = Paths.eff(sid)   # v1.0.3: a Path can change a skill's shape
 		var r: float = def.get("range", 20.0)
 		var want = false
 		match def.kind:
+			"pt_boomerang": want = d <= float(def.get("throw_len", 11.0)) - 1.0
+			"pt_tether": want = d <= float(def.get("tether_r", 9.0))
 			"melee_arc", "grapple": want = d <= r + e.radius + 0.4
 			"projectile": want = d <= 22.0
 			"chain", "cone", "banish", "ground_aoe", "drain": want = d <= r + e.radius
@@ -922,6 +925,19 @@ func _next_room(p: Player) -> Vector3:
 
 # ======================================================================= refuge management
 var mastery_preset := 0
+var path_pick := -1
+
+## v1.0.3 Paths: the bot walks the first Path on even runs and the second on odd ones (or always --path=N),
+## and keeps it (a player changes Paths rarely). Logged.
+func _pick_path(idx: int) -> String:
+	var c = Game.ch()
+	if not Paths.pending(c): return ""
+	var ids: Array = Paths.for_calling(str(c["class"]))
+	if ids.is_empty(): return ""
+	var pid: String = ids[(path_pick if path_pick >= 0 else idx) % ids.size()]
+	Paths.choose(c, pid)
+	if Game.player: Game.player.recalc()
+	return "path -> " + pid
 
 func _refuge_phase(cls: String, idx: int) -> void:
 	var p: Player = Game.player
@@ -961,6 +977,8 @@ func _refuge_phase(cls: String, idx: int) -> void:
 		var me = Mastery.entry(c, sid)
 		if float(me.xp) > 0.0: mlog.append("%s M%d (%d xp)" % [sid, int(me.rank), int(me.xp)])
 	if not mlog.is_empty(): log_lines.append("mastery: " + ", ".join(mlog))
+	var pl = _pick_path(idx)
+	if pl != "": log_lines.append(pl)
 	# 4) salvage junk to keep bag space
 	var junk = 0
 	for it in Game.bag().duplicate():
@@ -1109,8 +1127,9 @@ func _gauntlet(cls: String, bid: String, road_k: int = 0) -> void:
 		var id = _best_passive(p)
 		if id < 0: break
 		Game.allocate(id)
+	var gpl = _pick_path(road_k)   # v1.0.3 paths
 	p.recalc()
-	log_q("GAUNTLET char: lvl %d hp %d dps %.1f ehp %.0f" % [c.level, p.max_hp, _power(p), _ehp(p)])
+	log_q("GAUNTLET char: lvl %d hp %d dps %.1f ehp %.0f path %s" % [c.level, p.max_hp, _power(p), _ehp(p), Paths.path_of(c) if gpl != "" or Paths.path_of(c) != "" else "-"])
 	var road = {"name": "QA Road", "biome": biome, "tier": tier, "mods": [], "seed": hash(bid) & 0xffffff, "rumor": ""}
 	if full_road:
 		road.seed = (hash(bid + cls) + road_k * 7919) & 0xffffff

@@ -211,6 +211,7 @@ func recalc() -> void:
 	stats.push_all(pm)
 	stats.push_all(Game.hearth_mods())
 	stats.push_all(Kindred.player_mods())   # v0.9: a companion's passive (Osric's field repairs)
+	Paths.apply_stats(self, ch)   # v1.0.3 paths: the level-24 capstone
 	for b in buffs:
 		stats.push_all(b.mods)
 		for f in b.flags: stats.flags[f] = stats.flags.get(f, 0) + 1
@@ -438,6 +439,7 @@ func _start_dodge(wish: Vector3) -> void:
 	cast_slot = -1
 	rig.roll(dodge_t)
 	Sfx.play("dodge")
+	Paths.on_dodge(self)   # v1.0.3 paths
 	if stats.flag("ghost_step"):
 		add_buff("ghost_step", 2.0, [["dmg", "more", 25.0]], [], Color(0.8, 0.9, 1))
 	if stats.flag("dodge_blast"):
@@ -488,6 +490,7 @@ func _tick_timers(dt: float) -> void:
 	if fury > 0.0:
 		in_combat_t += dt
 		if in_combat_t > 4.0: fury = maxf(0.0, fury - 8.0 * dt)
+	Paths.tick(self, dt)   # v1.0.3 paths
 	if bloodlust > 0:
 		bloodlust_t -= dt
 		if bloodlust_t <= 0: bloodlust = 0; recalc()
@@ -664,7 +667,7 @@ func try_cast(slot: int) -> bool:
 	if charge_max[slot] > 1:
 		if charges[slot] <= 0: return false
 	elif cd[slot] > 0.0: return false
-	var def: Dictionary = Mastery.eff(sid)
+	var def: Dictionary = Paths.eff(sid)   # v1.0.3 paths
 	var sup = Skills.supports_of(self, sid)
 	var cost = Skills.cost_of(self, sid, sup)
 	# Staff of Horeb: every 4th spell is free and 50% stronger
@@ -803,6 +806,7 @@ func on_dealt(target: Actor, hit: Dictionary, dealt: float, tmpl: Dictionary) ->
 
 func on_kill(e: Actor) -> void:
 	kill_count_total += 1
+	Paths.on_kill(self, e)   # v1.0.3 paths
 	if e.has_meta("mark_burst"):
 		var mb: Array = e.get_meta("mark_burst")
 		e.remove_meta("mark_burst")
@@ -857,7 +861,7 @@ var _free4_pending := false
 func _slot_cd(i: int) -> float:
 	var sid: String = Game.ch().slots[i]
 	if sid == "" or not Data.skills.has(sid): return 0.0
-	return float(Mastery.eff(sid).get("cd", 0.0))
+	return float(Paths.eff(sid).get("cd", 0.0))   # v1.0.3 paths
 
 ## Charge counts follow the slotted skills' transforms (called from recalc).
 func _refresh_charges() -> void:
@@ -865,7 +869,7 @@ func _refresh_charges() -> void:
 	for i in 5:
 		var sid: String = ch.slots[i] if i < ch.slots.size() else ""
 		var mx := 1
-		if sid != "" and Data.skills.has(sid): mx = maxi(1, int(Mastery.eff(sid).get("charges", 1)))
+		if sid != "" and Data.skills.has(sid): mx = maxi(1, int(Paths.eff(sid).get("charges", 1)))   # v1.0.3 paths
 		if mx != charge_max[i]:
 			charges[i] = mx if cd[i] <= 0.0 else mx - 1
 			charge_max[i] = mx
@@ -955,6 +959,7 @@ func _modify_incoming(total: float, hit: Dictionary) -> float:
 	in_combat_t = 0.0
 	if stats.flag("stand_firm") and still_time >= 1.0:
 		total *= 0.65
+	total = Paths.incoming(self, total, hit)   # v1.0.3 paths
 	if seals > 0 and not hit.get("is_dot", false) and total > 0.0:
 		seals -= 1
 		Fx.number(global_position + Vector3(0, 2.2, 0), "SEALED", Color(1, 0.9, 0.55), 0.012)
@@ -975,6 +980,7 @@ func _modify_incoming(total: float, hit: Dictionary) -> float:
 		Sfx.play("block")
 		if stats.flag("block_nova") or stats.flag("block_counter") or has_buff("raise_shield"):
 			_counter(hit.get("src"))
+		Paths.on_block(self, hit)   # v1.0.3 paths
 		if stats.flag("block_fury"):
 			add_buff("block_fury", 4.0, [["dmg.melee", "more", 25.0]], [], Color(0.75, 0.8, 0.95))
 			Mastery.mark("block_fury")
@@ -1021,4 +1027,5 @@ func _on_death(src: Actor) -> void:
 
 func heal(n: float) -> void:
 	if stats.flag("death_rides") and n > 0.0 and false: return
+	Paths.on_heal(self, n)   # v1.0.3 paths
 	super.heal(n)

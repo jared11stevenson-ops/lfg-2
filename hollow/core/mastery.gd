@@ -137,7 +137,7 @@ static func _on_rank_up(p, sid: String, r: int) -> void:
 	var nm: String = Data.skills[sid].name
 	var col = Color.html(Data.skills[sid].get("color", "#f0d080"))
 	var txt = "%s — Mastery %s" % [nm, ["", "I", "II", "III", "IV", "V"][r]]
-	if r == 3 or r == 5: txt += "  ·  a path opens (Skills)"
+	if r == 3 or r == 5: txt += "  ·  a form opens (Skills)"
 	Game.msg(txt, Color(1.0, 0.86, 0.45))
 	Sfx.play("mastery_rank", -2)
 	if p is Node3D and is_instance_valid(p):

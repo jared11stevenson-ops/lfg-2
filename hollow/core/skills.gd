@@ -36,14 +36,14 @@ static func supports_of(p: Player, skill_id: String) -> Dictionary:
 
 # ------------------------------------------------------------------ cost / timing
 static func cost_of(p: Player, skill_id: String, sup: Dictionary) -> float:
-	var def: Dictionary = Mastery.eff(skill_id)
+	var def: Dictionary = Paths.eff(skill_id)   # v1.0.3 paths: masteries + the calling's Path
 	var c: float = def.get("cost", 0.0)
 	c *= 1.0 + sup.cost_inc / 100.0
 	if p.stats.flag("echo"): c *= 1.3
 	return c
 
 static func cast_time(p: Player, skill_id: String, sup: Dictionary) -> float:
-	var def: Dictionary = Mastery.eff(skill_id)
+	var def: Dictionary = Paths.eff(skill_id)   # v1.0.3 paths: masteries + the calling's Path
 	var speed = 1.0 + p.stats.i("aspd") / 100.0
 	if "attack" in def.tags:
 		speed *= p.weapon_aps()
@@ -61,7 +61,7 @@ static func skill_tags(p: Player, def: Dictionary) -> Array:
 
 ## Build the per-cast damage template (before per-target crit & conditionals).
 static func build_template(p: Player, skill_id: String, sup: Dictionary, mult: float = 1.0) -> Dictionary:
-	var def: Dictionary = Mastery.eff(skill_id)
+	var def: Dictionary = Paths.eff(skill_id)   # v1.0.3 paths: masteries + the calling's Path
 	mult *= maxf(0.05, 1.0 + float(def.get("mmore", 0.0)) / 100.0)   # v0.6 mastery rank bonus + transforms
 	if p.fourth_cast_on and "spell" in def.get("tags", []): mult *= 1.5   # Staff of Horeb
 	var tags = skill_tags(p, def)
@@ -141,6 +141,8 @@ static func deliver(p: Player, tmpl: Dictionary, target: Actor, knock: float = 0
 	var md: Dictionary = tmpl.get("mdef", {})
 	var mf: Array = tmpl.get("mflags", [])
 	mult *= _relic_mult(p, tmpl, target, mf)
+	mult *= Paths.hit_mult(p, tmpl, target)   # v1.0.3 paths
+	if not crit and Paths.force_crit(p, tmpl, target): crit = true   # v1.0.3 paths
 	if S.flag("first_crit") and not tmpl.get("secondary", false) and not target.has_meta("pc_hit"):
 		target.set_meta("pc_hit", true)
 		crit = true
@@ -259,7 +261,7 @@ static func best_target(p: Player, max_range: float, cone_deg: float = 25.0) -> 
 
 # ------------------------------------------------------------------ execution
 static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -> void:
-	var def: Dictionary = Mastery.eff(skill_id)
+	var def: Dictionary = Paths.eff(skill_id)   # v1.0.3 paths: masteries + the calling's Path
 	var mf: Array = def.get("mflags", [])
 	var sup = supports_of(p, skill_id)
 	var area = 1.0 + (p.stats.i("area") + sup.area + float(def.get("marea", 0.0))) / 100.0
@@ -283,7 +285,9 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 			for k in def.get("nth_status", {}): tmpl.status[k] = (def.nth_status[k] as Array).duplicate()
 			if def.has("nth_heal"): p.heal(p.max_hp * float(def.nth_heal))
 			Fx.ring(p.global_position, 2.0 + float(def.get("range", 2.5)), col.lightened(0.3), 0.35)
-	match kind:
+	Paths.pre_cast(p, skill_id, def, tmpl, echo)   # v1.0.3 paths: spenders / stored charges scale the template
+	var pt_done := Paths.override(p, skill_id, def, tmpl, dir, col, echo, area)   # v1.0.3 paths: reworked shapes
+	match ("" if pt_done else kind):
 		"melee_arc":
 			var rng_ = (def.range + (p.weapon_range() - 2.6) * 0.5) * area
 			var arc: float = minf(def.arc * (1.0 + sup.area / 200.0) * (float(def.get("nth_arc", 1.0)) if nth_hit else 1.0), 360.0)
@@ -608,15 +612,19 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 				var tags_ok = false
 				for t in def.execute_tags:
 					if t in bt.tags: tags_ok = true
+				if Paths.branded(bt): tags_ok = true   # v1.0.3 paths (Driver of Swine)
 				if tags_ok and bt.hp <= bt.max_hp * def.execute and not bt.is_boss:
 					var hpb = bt.hp
 					bt.take_hit({"dmg": {"holy": bt.hp + 10.0}, "src": p, "crit": true})
 					Fx.number(bt.global_position + Vector3(0, 2.6, 0), "BANISHED", Color(1, 0.95, 0.6), 0.016)
 					Mastery.on_hit(p, tmpl, bt, not bt.alive)
 					if hpb > 0.0 and not bt.alive and "burst_kill" in mf: _burst(p, tmpl, bt, mf)
+					Paths.after_banish(p, tmpl, bt, hpb > 0.0 and not bt.alive)   # v1.0.3 paths
 				else:
+					var hpb2 = bt.hp
 					deliver(p, tmpl, bt, 2.0, 1.4 if tags_ok else 1.0)
 					bt.apply_status("fear", 2.5, 0.0, p)
+					Paths.after_banish(p, tmpl, bt, hpb2 > 0.0 and not bt.alive)   # v1.0.3 paths
 		"trap":
 			p.rig.play("stab", 0.3)
 			var z3 = Zone.new()
@@ -665,6 +673,7 @@ static func execute(p: Player, skill_id: String, slot: int, echo: float = 1.0) -
 				var zc: int = int(p.mcount.get(skill_id + "_z", 0)) + 1
 				p.mcount[skill_id + "_z"] = zc
 				if zc % 6 == 1: _zone(p, tmpl, hits2[0].global_position, def, col)
+	Paths.post_cast(p, skill_id, def, tmpl, dir, col, echo, area)   # v1.0.3 paths
 	if echo >= 1.0:
 		_after_cast(p, def, mf, skill_id, tmpl, col)
 	# echo
@@ -783,6 +792,7 @@ static func _after_hit(p: Player, tmpl: Dictionary, target: Actor, hit: Dictiona
 	var mf: Array = tmpl.get("mflags", [])
 	var md: Dictionary = tmpl.get("mdef", {})
 	var S = p.stats
+	Paths.after_hit(p, tmpl, target, hit, dealt, killed)   # v1.0.3 paths
 	if "heal_hit" in mf:
 		p.heal(p.max_hp * float(md.get("heal_hit", 0.03)))
 		Mastery.mark("heal_hit")

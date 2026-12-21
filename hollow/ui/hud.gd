@@ -112,7 +112,7 @@ func _on_chapter(ch: int) -> void:
 	_ch_idx = ch; _ch_delay = 1.4; _ch_t = 4.2
 
 func _on_level(lv: int) -> void:
-	_banner = "LEVEL %d" % lv; _banner_sub = "A point awaits on the Tree"; _banner_col = Color(1, 0.85, 0.5); _banner_t = 2.6
+	_banner = "LEVEL %d" % lv; _banner_sub = "A Path opens" if lv == 12 else "A point awaits on the Tree"; _banner_col = Color(1, 0.85, 0.5); _banner_t = 2.6
 
 func _on_toast(text: String, color: Color) -> void:
 	var pc = PanelContainer.new()
@@ -555,7 +555,7 @@ func _draw_minimap(W: float, w, p: Player) -> void:
 			if bi >= 0 and bi < w.explored.size() and w.explored[bi] == 1 and inner.grow(-8).has_point(bp):
 				Icons.draw(self, "skull", bp, 14, Color(1, 0.35, 0.3))
 		for n in get_tree().get_nodes_in_group("interactables"):
-			if not (n is Interactable) or n.prompt == "": continue
+			if not (n is Interactable) or (n.prompt == "" and n.kind != "wayside"): continue   # v1.0.3: wayside spots stay marked once seen
 			var ic = gen.world_to_cell(n.global_position)
 			var ii = gen.idx(ic.x, ic.y)
 			if ii < 0 or ii >= w.explored.size() or (w.explored[ii] != 1 and not Kindred.shows_on_map(str(n.kind))): continue   # v0.9 Wren
@@ -568,6 +568,7 @@ func _draw_minimap(W: float, w, p: Player) -> void:
 				"cage": draw_circle(ip, 8, UiTheme.TEAL, true, -1.0, true)
 				"chest": draw_rect(Rect2(ip - Vector2(7, 5), Vector2(14, 10)), Color(0.95, 0.75, 0.35))
 				"shrine": draw_circle(ip, 7, Color(0.75, 0.6, 1.0), true, -1.0, true)
+				"wayside": _draw_wayside_marker(ip, n.used)   # v1.0.3 paths helper: minimap marker
 				_: draw_circle(ip, 5, UiTheme.BONE_DIM, true, -1.0, true)
 		var cpn = _comp()   # v0.9: the companion as a dot in their colour
 		if cpn != null and cpn.visible:
@@ -590,6 +591,17 @@ func _draw_minimap(W: float, w, p: Player) -> void:
 		Widgets.text(self, card.position + Vector2(56, 84), str(run.kills), 26, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
 		Icons.draw(self, "coin", card.position + Vector2(170, 74), 15, UiTheme.GOLD)
 		Widgets.text(self, card.position + Vector2(192, 84), str(run.silver), 26, UiTheme.BONE, HORIZONTAL_ALIGNMENT_LEFT, -1, null, 4)
+
+## v1.0.3: a wayside encounter on the minimap: a small lantern (warm and pulsing until dealt with, dim after).
+func _draw_wayside_marker(ip: Vector2, used: bool) -> void:
+	var c := Color(1.0, 0.72, 0.4) if not used else Color(0.62, 0.55, 0.48, 0.75)
+	var a := 1.0 if used else 0.75 + 0.25 * sin(_t * 3.0)
+	draw_circle(ip, 13, Color(0.03, 0.02, 0.02, 0.85), true, -1.0, true)
+	draw_rect(Rect2(ip + Vector2(-6, -7), Vector2(12, 14)), Color(c, a), true)
+	draw_rect(Rect2(ip + Vector2(-7, -10), Vector2(14, 3)), Color(c.darkened(0.3), a), true)
+	draw_rect(Rect2(ip + Vector2(-7, 7), Vector2(14, 3)), Color(c.darkened(0.3), a), true)
+	draw_arc(ip + Vector2(0, -12), 4, PI, TAU, 8, Color(c, a), 2.0, true)
+	if not used: draw_arc(ip, 16, 0, TAU, 20, Color(c, 0.35 * a), 2.0, true)
 
 func _draw_refuge_card(W: float) -> void:
 	var pr = Game.profile

@@ -1,0 +1,148 @@
+{
+"_doc": "v1.0.3 Paths: at level 12 each calling chooses one of two Paths. A Path reworks two of the calling's own skills (a bundle in the mastery format: more / mul / add / set / remove / flags, applied on top of the skill's masteries; behaviour flags start with pt_ and live in core/paths.gd) and grants a capstone passive at level 24 (mods pushed into the player's stats plus pt_ flags). Change at the refuge for silver.",
+"unlock_level": 12,
+"capstone_level": 24,
+"change_cost": {"base": 60, "per_level": 6},
+"paths": {
+"unshorn": {
+	"calling": "nazarite", "name": "Unshorn", "icon": "grapple", "color": "#c8603a",
+	"line": "Rage is a vow kept in the body. Seize them, throw them, and let the roof come down.",
+	"verse": "\"Howbeit the hair of his head began to grow again.\" — Judges 16:22",
+	"skills": {
+		"wrestle": {"name": "Many Hands", "desc": "Wrestle seizes the target and up to two foes beside it and hurls them all. Every foe thrown gives 12 Fury.", "flags": ["pt_multigrab"], "set": {"grab_n": 3, "grab_fury": 12}},
+		"pillars_down": {"name": "The House Falls", "desc": "Pillars Down spends all your Fury: +1% damage per point. At 60 Fury or more the roof falls a second time.", "flags": ["pt_fury_spend"], "set": {"fury_per": 1.0, "fury_twice": 60, "twice_mult": 0.6}}
+	},
+	"capstone": {"name": "Seven Locks", "desc": "Fury never falls below 30, and every 10 Fury makes you take 3% less damage (up to 30%).", "mods": [], "flags": ["pt_locks"]}
+},
+"jawbone": {
+	"calling": "nazarite", "name": "Jawbone", "icon": "melee_arc", "color": "#d8b070",
+	"line": "Any bone is a weapon in the right hand. Count the dead and swing faster for each.",
+	"verse": "\"With the jawbone of an ass, heaps upon heaps.\" — Judges 15:16",
+	"skills": {
+		"jaw_cleave": {"name": "The Tally", "desc": "Kills with Jawbone Cleave add a Tally (up to 10, 8 s): +3% attack speed each. At 10 the next swing splits the ground ahead.", "flags": ["pt_tally"], "set": {"tally_max": 10, "tally_aspd": 3, "wave_mult": 1.2, "wave_range": 12.0}},
+		"wrestle": {"name": "Hurled Jawbone", "desc": "Wrestle becomes a throw: the jawbone flies through every foe in a line and comes back to your hand, striking again on the way.", "flags": ["pt_boomerang"], "set": {"kind": "pt_boomerang", "throw_len": 11.0, "stun": 0.4}, "mul": {"wmult": 0.75}}
+	},
+	"capstone": {"name": "Heaps Upon Heaps", "desc": "+15% more melee damage, and your melee hits deal 30% more to foes below 35% life.", "mods": [["dmg.melee", "more", 15]], "flags": ["pt_heaps"]}
+},
+"giantslayer": {
+	"calling": "shepherd", "name": "Giantslayer", "icon": "projectile", "color": "#c8d890",
+	"line": "One stone, one place. The bigger they stand, the harder they fall.",
+	"verse": "\"The stone sunk into his forehead; and he fell upon his face.\" — 1 Samuel 17:49",
+	"skills": {
+		"smooth_stone": {"name": "The Forehead", "desc": "Smooth Stone deals 35% more to elites and bosses, and its critical hits stagger them (once every 6 s each).", "flags": ["pt_stagger"], "set": {"big_more": 35, "stagger": 2.0, "stagger_cd": 6.0}},
+		"run_to_giant": {"name": "Run to Meet Him", "desc": "Your next Smooth Stone after the run is a certain critical hit with 50% more critical damage.", "flags": ["pt_sure"], "set": {"sure_dur": 3.5, "sure_crit": 50}}
+	},
+	"capstone": {"name": "Five Smooth Stones", "desc": "Your hits on elites and bosses deal 20% more, and every fifth Smooth Stone is a certain critical hit.", "mods": [], "flags": ["pt_five"]}
+},
+"hinds_feet": {
+	"calling": "shepherd", "name": "Hinds' Feet", "icon": "dash", "color": "#88c8a0",
+	"line": "Never where the blow lands. Stones from every side, and gone again.",
+	"verse": "\"He maketh my feet like hinds' feet, and setteth me upon my high places.\" — Psalm 18:33",
+	"skills": {
+		"scatter_stones": {"name": "Ring of Stones", "desc": "Five Stones becomes a ring: ten stones fly out around you in every direction.", "flags": ["pt_ring"], "set": {"count": 10, "spread": 324}, "mul": {"wmult": 0.9}},
+		"run_to_giant": {"name": "Over the Brook", "desc": "Two charges. Where you leave from, three stones fly at the nearest foes.", "flags": ["pt_volley"], "set": {"charges": 2, "volley_n": 3, "volley_mult": 0.7}}
+	},
+	"capstone": {"name": "Swift as Roes", "desc": "+12% move speed. After a dodge or a dash your next three stones deal 30% more.", "mods": [["move", "inc", 12]], "flags": ["pt_swift"]}
+},
+"bulwark": {
+	"calling": "judge", "name": "Bulwark", "icon": "shield", "color": "#a8b8d0",
+	"line": "Let them break on the shield. Every blow you turn aside is owed back.",
+	"verse": "\"The LORD is my rock, and my fortress, and my deliverer.\" — 2 Samuel 22:2",
+	"skills": {
+		"raise_shield": {"name": "Shield Wall", "desc": "Raising the shield shoves the foes in front of you back and stuns them for 1 s. The brace lasts 4.5 s.", "flags": ["pt_bash"], "add": {"dur": 1.5}, "set": {"bash_r": 3.8, "bash_arc": 110}},
+		"judgment_strike": {"name": "Stored Judgment", "desc": "Every blocked hit stores a Judgment (up to 3). Judgment Strike spends them: +40% damage each, and with any stored a wave runs on through the line.", "flags": ["pt_stored"], "set": {"stored_max": 3, "stored_more": 40, "wave_mult": 0.9, "wave_range": 10.0}}
+	},
+	"capstone": {"name": "Rock and Fortress", "desc": "+8% block chance. Blocked hits heal you for 3% of your life.", "mods": [["block", "add", 8]], "flags": ["pt_fortress"]}
+},
+"three_hundred": {
+	"calling": "judge", "name": "The Three Hundred", "icon": "nova", "color": "#e8c070",
+	"line": "Make the host believe it is surrounded. Torches, trumpets, and then the sword.",
+	"verse": "\"And the three companies blew the trumpets, and brake the pitchers.\" — Judges 7:20",
+	"skills": {
+		"pitchers_break": {"name": "Torches in the Night", "desc": "Foes caught are Marked for 6 s: they take 25% more damage and, thinking themselves surrounded, deal 20% less to you. A second ring of torches flares a moment later.", "flags": ["pt_rout"], "set": {"rout_mark": 6.0, "rout_mult": 0.5, "rout_delay": 0.8, "rout_weak": 20}},
+		"judgment_strike": {"name": "The Host Ran", "desc": "Kills with Judgment Strike terrify every foe within 6 m for 2.5 s.", "flags": ["pt_terror"], "set": {"terror_r": 6.0, "terror_dur": 2.5}}
+	},
+	"capstone": {"name": "The Host Fled", "desc": "Terrified and Marked foes take 20% more from you. +15% area of effect.", "mods": [["area", "inc", 15]], "flags": ["pt_host"]}
+},
+"stormborne": {
+	"calling": "prophet", "name": "Stormborne", "icon": "chain", "color": "#9ac8ff",
+	"line": "The storm does not ask the way. Ride it, and leave it spinning behind you.",
+	"verse": "\"And Elijah went up by a whirlwind into heaven.\" — 2 Kings 2:11",
+	"skills": {
+		"chain_lightning": {"name": "The Eye of It", "desc": "The last foe the Whirlwind strikes spins up a small storm that lashes everything near it for 3 s.", "flags": ["pt_cyclone"], "set": {"cyc_r": 2.6, "cyc_dur": 3.0, "cyc_mult": 0.22}},
+		"chariot_dash": {"name": "Chariot of Storm", "desc": "The chariot runs on lightning instead of fire: every foe along the path is struck and Shocked. No burning trail.", "flags": ["pt_storm_dash"], "remove": ["trail", "trail_dur"], "set": {"storm_mult": 1.1, "storm_w": 1.6}}
+	},
+	"capstone": {"name": "Mantle of Elijah", "desc": "Shocked foes take 15% more from your spells, and every fourth spell you cast calls lightning down on a foe nearby.", "mods": [], "flags": ["pt_mantle"]}
+},
+"carmel": {
+	"calling": "prophet", "name": "Carmel", "icon": "ground_aoe", "color": "#ff8a3a",
+	"line": "Build the altar, pour the water, and wait. When the fire falls it stays.",
+	"verse": "\"Then the fire of the LORD fell, and consumed the burnt sacrifice.\" — 1 Kings 18:38",
+	"skills": {
+		"call_fire": {"name": "The Altar", "desc": "Each pillar leaves an altar of embers for 4 s that burns foes on it. Your fire hits 20% harder while you stand within 6 m of an altar.", "flags": ["pt_altar"], "set": {"lingers": 4.0, "altar_r": 6.0, "altar_more": 20}},
+		"chain_lightning": {"name": "Fire Runs the Line", "desc": "The Whirlwind turns to fire: its bolts burn instead of shock and leap to two more foes.", "flags": ["pt_fire_chain"], "set": {"convert": {"light": "fire"}, "status": {"burn": [0.7, 4.0]}}, "add": {"chain": 2}, "remove_status": ["shock"]}
+	},
+	"capstone": {"name": "The Fire Consumed", "desc": "+30% damage from burning. Foes that die burning burst into flame for 20% of their life.", "mods": [["dmg.dot", "inc", 30]], "flags": ["pt_pyre"]}
+},
+"binder": {
+	"calling": "exorcist", "name": "Binder", "icon": "zone", "color": "#f0e8b0",
+	"line": "Draw the line and hold it. What dies inside the circle makes the circle wider.",
+	"verse": "\"Whatsoever ye shall bind on earth shall be bound in heaven.\" — Matthew 18:18",
+	"skills": {
+		"binding_circle": {"name": "The Widening Circle", "desc": "Each foe that dies in your circle widens it by 0.6 m and keeps it 1 s longer (up to twice its size).", "flags": ["pt_grow"], "set": {"grow_r": 0.6, "grow_t": 1.0}},
+		"rebuke": {"name": "From the Centre", "desc": "Spoken from inside your Binding Circle, Be Gone rings out in every direction and binds what it strikes for 1 s.", "flags": ["pt_centre"], "set": {"centre_r": 0.8, "centre_bind": 1.0}}
+	},
+	"capstone": {"name": "Bound in Heaven", "desc": "Bound and slowed foes take 25% more from you, and you heal 2% of your life each second while you stand in your circle.", "mods": [], "flags": ["pt_heaven"]}
+},
+"swine_driver": {
+	"calling": "exorcist", "name": "Driver of Swine", "icon": "banish", "color": "#c8a0e0",
+	"line": "Out of the man and into something that drowns. Name it, then cast it down the slope.",
+	"verse": "\"And the herd ran violently down a steep place into the sea.\" — Mark 5:13",
+	"skills": {
+		"rebuke": {"name": "Name It", "desc": "Be Gone brands what it strikes for 6 s. Cast Out executes any branded foe below 35% life, not only demons and the dead.", "flags": ["pt_brand"], "set": {"brand_dur": 6.0}},
+		"cast_out": {"name": "Into the Herd", "desc": "When Cast Out banishes or slays, the spirit leaps to the nearest foe, then once more, for 60% damage each.", "flags": ["pt_leap"], "set": {"leap_n": 2, "leap_mult": 0.6, "leap_r": 9.0}}
+	},
+	"capstone": {"name": "Come Out of Him", "desc": "+20% more holy damage. Foes you kill with holy damage give back 3 spirit.", "mods": [["dmg.holy", "more", 20]], "flags": ["pt_come_out"]}
+},
+"sentinel": {
+	"calling": "watchman", "name": "Sentinel", "icon": "trap", "color": "#9ab8c8",
+	"line": "Hold the ground and let it come to you. Every post you set keeps watch.",
+	"verse": "\"I have set watchmen upon thy walls, O Jerusalem.\" — Isaiah 62:6",
+	"skills": {
+		"bear_trap": {"name": "Armed Post", "desc": "A snare carries a small crossbow: while armed it looses a bolt at the nearest foe within 9 m every 1.5 s.", "flags": ["pt_sentry"], "set": {"sentry_r": 9.0, "sentry_t": 1.5, "sentry_mult": 0.35}},
+		"watchful_mark": {"name": "Watch-Fire", "desc": "Watchman's Eye plants a watch-fire: for its duration foes within 7 m of it are slowed by 35%, and you deal 20% more while you stand by it.", "flags": ["pt_post"], "set": {"post_r": 7.0, "post_slow": 0.35, "post_more": 20}}
+	},
+	"capstone": {"name": "Upon Thy Walls", "desc": "+25% trap damage. After standing still for a second you deal 15% more.", "mods": [["dmg.trap", "inc", 25]], "flags": ["pt_walls"]}
+},
+"hunter": {
+	"calling": "watchman", "name": "Hunter", "icon": "mark", "color": "#c8a060",
+	"line": "Pick one and follow it home. Pin it, mark it, and never miss twice.",
+	"verse": "\"He was a mighty hunter before the LORD.\" — Genesis 10:9",
+	"skills": {
+		"bolt_shot": {"name": "Pinning Bolt", "desc": "A bolt pins the foe it strikes to the ground for 0.8 s (once every 4 s each). Bolts against a pinned or bound foe are certain critical hits.", "flags": ["pt_pin"], "set": {"pin_dur": 0.8, "pin_cd": 4.0}},
+		"watchful_mark": {"name": "The Quarry", "desc": "Watchman's Eye also marks the three nearest foes. Each marked foe you kill takes 2 s off its cooldown.", "flags": ["pt_quarry"], "set": {"quarry_n": 3, "quarry_r": 22.0, "quarry_cdr": 2.0}}
+	},
+	"capstone": {"name": "Mighty Hunter", "desc": "+10% move speed. +20% critical chance against marked, bound or slowed foes.", "mods": [["move", "inc", 10]], "flags": ["pt_mighty"]}
+},
+"plaguebringer": {
+	"calling": "horseman", "name": "Plaguebringer", "icon": "ground_aoe", "color": "#a0b850",
+	"line": "Everything that breathes can carry it. Let the cloud go looking.",
+	"verse": "\"And Hell followed with him.\" — Revelation 6:8",
+	"skills": {
+		"pestilence": {"name": "It Goes Looking", "desc": "The plague cloud creeps after the nearest foe and lingers 3 s longer.", "flags": ["pt_drift"], "add": {"lingers": 3.0}, "set": {"drift_speed": 2.6}},
+		"reap": {"name": "Contagion", "desc": "Reap deals 30% more to poisoned or plagued foes and spreads their poison to every foe within 4 m.", "flags": ["pt_contagion"], "set": {"cont_more": 30, "cont_r": 4.0}}
+	},
+	"capstone": {"name": "The Fourth Seal", "desc": "+25% damage over time, and poisoned foes take 10% more from your hits.", "mods": [["dmg.dot", "inc", 25]], "flags": ["pt_seal"]}
+},
+"black_horse": {
+	"calling": "horseman", "name": "The Black Horse", "icon": "drain", "color": "#8a7a9a",
+	"line": "Take a little from everyone, and it adds up. The scales always tip your way.",
+	"verse": "\"A measure of wheat for a penny.\" — Revelation 6:6",
+	"skills": {
+		"famine_touch": {"name": "Three Measures", "desc": "Famine's Touch tethers up to three foes within 9 m wherever they stand, instead of a cone in front, and heals you twice as much.", "flags": ["pt_tether"], "set": {"kind": "pt_tether", "tether_n": 3, "tether_r": 9.0, "tether_heal": 2.0}},
+		"reap": {"name": "Harvest", "desc": "Kills with Reap gather Harvest (up to 5). At 5 your next Reap is a full circle that heals you for 8% of your life.", "flags": ["pt_harvest"], "set": {"harvest_max": 5, "harvest_heal": 0.08}}
+	},
+	"capstone": {"name": "Scales in His Hand", "desc": "+3% life leech on every hit. Healing past full life becomes a shield (up to 20% of your life).", "mods": [["leech", "add", 3]], "flags": ["pt_scales"]}
+}
+}
+}

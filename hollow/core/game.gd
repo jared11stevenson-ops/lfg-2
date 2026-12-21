@@ -172,7 +172,7 @@ func new_character(class_id: String, cname: String, hardcore: bool) -> void:
 		"alloc": [Passives.start_of[class_id]], "equip": {}, "bag": [],
 		"known": cl.skills.duplicate(), "slots": [cl.skills[0], cl.skills[1], cl.skills[2], "", ""], "sup": {},
 		"flask": {"life": 3, "spirit": 0, "charges": 3, "spirit_charges": 0}, "secured": [], "kills": 0, "unspent_stats": 0,
-		"mastery": {}, "looks": {}, "mtomes": 0,
+		"mastery": {}, "looks": {}, "mtomes": 0, "path": "",
 	}
 	var w = Items.make_base(cl.weapon, 1, r)
 	ch.equip["weapon"] = w
@@ -210,6 +210,7 @@ func load_game() -> bool:
 	Wayside.ensure(profile)   # v1.0.2 depth: old saves start with no wayside debts or visitors
 	if typeof(profile.get("char")) == TYPE_DICTIONARY and not profile.char.is_empty():
 		Mastery.ensure(profile.char)   # v0.6: old characters get an empty mastery table
+		Paths.ensure(profile.char)   # v1.0.3: no Path yet; characters at level 12+ get the choice card (ui/paths_ui.gd)
 	Passives.build()
 	if profile.char.has("alloc"):
 		var a = []
