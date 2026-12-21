@@ -85,7 +85,7 @@ func show_title() -> void:
 	v.add_child(_menu_btn("New Game", func(): Game.new_profile(); show_class_select(false), not Game.has_save()))
 	v.add_child(_menu_btn("Settings", open_settings))
 	v.add_child(_menu_btn("Quit", func(): get_tree().quit()))
-	var foot = UiTheme.label("A cursed town. Every road returns.", UiTheme.FS_SMALL, Color(UiTheme.BONE_DIM, 0.7))
+	var foot = UiTheme.label("A cursed town. Every road returns.   ·   v" + str(ProjectSettings.get_setting("application/config/version", "1.0")), UiTheme.FS_SMALL, Color(UiTheme.BONE_DIM, 0.7))
 	var vsz = get_viewport().get_visible_rect().size
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; foot.size = Vector2(900, 50)
 	foot.position = Vector2(vsz.x - m.r - 960, vsz.y - m.b - 60)
@@ -635,6 +635,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			if panel: _close_panel()
 			else: pr[1].call()
 			return
+
+# 1.0 playtest: Android back gesture and app switching. Back never quits the game: it closes the open panel,
+# or opens the pause menu during play. Leaving the app saves and pauses the road.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if panel: _close_panel()
+		elif not autoplay and Game.player != null and is_instance_valid(Game.player): _pause_menu()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if not Game.profile.is_empty() and not Game.autotest: Game.save_game()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if not autoplay and not panel and Game.player != null and is_instance_valid(Game.player) and Game.world is Dungeon: _pause_menu()
 
 func _pause_menu() -> void:
 	var v = _open_panel("Paused", Vector2(480, 300))

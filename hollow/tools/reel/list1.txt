@@ -1,0 +1,30 @@
+title title 200
+c_nazarite c_nazarite 150 --touch
+b_moon b_moon 210 --touch
+c_prophet c_prophet 150 --touch
+c_horseman c_horseman 150 --touch
+woods woods 150 --nohud
+refuge refuge 150 --nohud
+milepost milepost 90 --touch
+b_count b_count 200 --touch
+b_maw b_maw 200 --touch
+b_stone b_stone 200 --touch
+siege siege 180 --touch
+knocker knocker 180 --touch
+mastery mastery 150 --touch
+mastery_ui mastery_ui 90 --touch
+town town 150 --nohud
+questlog questlog 90 --touch
+orchard orchard 150 --touch
+mill_rise mill_rise 150 --touch
+b_orchardist b_orchardist 190 --touch
+b_millwife b_millwife 190 --touch
+kin_blacksmith kin_blacksmith 180 --touch
+kin_scout kin_scout 150 --touch
+picker picker 90 --touch
+weekly weekly 80 --touch
+book book 120 --touch
+endless_run endless_run 150 --touch
+dawn dawn 180 --nohud --at=84
+ending ending 180 --nohud --at=44
+endplate ending 150 --nohud --at=57

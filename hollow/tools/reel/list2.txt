@@ -1,0 +1,7 @@
+c_nazarite2 c_nazarite 150 --touch
+c_prophet2 c_prophet 150 --touch
+c_watchman c_watchman 150 --touch
+siege2 siege 180 --touch
+knocker2 knocker 180 --touch
+b_orchardist2 b_orchardist 190 --touch --seed=3
+kin_occultist kin_occultist 180 --touch

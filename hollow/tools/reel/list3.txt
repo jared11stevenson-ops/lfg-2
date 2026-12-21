@@ -1,0 +1,5 @@
+dawn2 dawn 190 --nohud --at=100
+c_exorcist c_exorcist 150 --touch
+c_shepherd c_shepherd 150 --touch
+siege3 siege 180 --touch
+knocker3 knocker 180 --touch
