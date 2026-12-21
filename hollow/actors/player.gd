@@ -574,13 +574,17 @@ const CAM_MIN := 0.6
 const CAM_EASE_OUT := 4.0
 var _cam_probe: PhysicsShapeQueryParameters3D
 var _arm_len := -1.0
+const CAM_LIFT_BELOW := 2.8   # v1.0.3: arm shorter than this tries the raised view
+const CAM_LIFT_ANG := 0.75    # how much higher the raised view looks down (radians)
+var _lift := 0.0
+var _lift_len := -1.0
 
-func _arm_free_length(want: float) -> float:
+func _arm_free_length(want: float, local_dir: Vector3 = Vector3(0, 0, 1)) -> float:
 	if not is_inside_tree() or _cam_probe == null: return want
 	var space := get_world_3d().direct_space_state
 	if space == null: return want
 	_cam_probe.transform = Transform3D(Basis(), cam_pivot.global_position)
-	_cam_probe.motion = cam_pivot.global_transform.basis.z * want
+	_cam_probe.motion = (cam_pivot.global_transform.basis * local_dir).normalized() * want
 	var r := space.cast_motion(_cam_probe)
 	if r.size() < 2 or r[0] >= 1.0: return want
 	return clampf(want * r[0] - CAM_MARGIN, CAM_MIN, want)
@@ -596,7 +600,24 @@ func _update_camera(dt: float) -> void:
 		_arm_len = free_len
 	else:
 		_arm_len = lerpf(_arm_len, free_len, 1.0 - exp(-CAM_EASE_OUT * dt))
-	cam.position = Vector3(0, 0, _arm_len)
+	# v1.0.3: backed against a wall, the camera rises over the hero (a steeper, higher view) instead of
+	# pressing into their back; it eases back down when there is room behind again.
+	var lift_target := 0.0
+	if _arm_len < CAM_LIFT_BELOW:
+		var alt_len := _arm_free_length(cam_arm.spring_length, Vector3(0, sin(CAM_LIFT_ANG), cos(CAM_LIFT_ANG)))
+		if alt_len > _arm_len + 0.8: lift_target = 1.0
+	_lift = lerpf(_lift, lift_target, 1.0 - exp(-5.0 * dt))
+	if _lift > 0.01:
+		var ang := CAM_LIFT_ANG * _lift
+		var alt := _arm_free_length(cam_arm.spring_length, Vector3(0, sin(ang), cos(ang)))
+		_lift_len = alt if _lift_len < 0.0 or alt < _lift_len else lerpf(_lift_len, alt, 1.0 - exp(-CAM_EASE_OUT * dt))
+		var L := lerpf(_arm_len, _lift_len, _lift)
+		cam.position = Vector3(0, sin(ang), cos(ang)) * L
+		cam.rotation = Vector3(-ang, 0, 0)
+	else:
+		_lift_len = -1.0
+		cam.position = Vector3(0, 0, _arm_len)
+		cam.rotation = Vector3.ZERO
 	if shake > 0.0:
 		shake = maxf(0.0, shake - dt * 1.5)
 		cam.h_offset = 0.7 + randf_range(-1, 1) * shake * 0.3
