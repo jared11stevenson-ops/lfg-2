@@ -71,6 +71,7 @@ func build() -> void:
 	player.refill_flasks()
 	Sfx.start_drone(0.7)
 	Game.msg("The Refuge. Every road leads back here.", Color(0.9, 0.85, 0.7))
+	Warmup.refuge(self)   # v1.0.2 tech: compile shaders/pipelines (kit, effects, siege creatures) behind a black cover
 
 ## Ground tiles + a painted mask: the clearing (R) and worn footpaths between the buildings (G).
 func _ground() -> void:

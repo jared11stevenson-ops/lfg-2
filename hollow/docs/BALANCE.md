@@ -1,5 +1,89 @@
 # Balance notes
 
+## Round 6 (v1.0.2 playtest pass, feel): tiers 4-5, larger samples
+
+Goal from the v1.0.2 plan: Watchman, Horseman and Judge were at about 50% at tiers 4-5 (round 5, 2-3 roads per cell);
+bring every class to roughly 60-75% there with at least 6 roads per class per tier, without making tiers 1-3 trivial.
+Same method as round 5 (whole roads, `--roads=barrow --tier=4` = Mother of Stone, `--roads=parish --tier=5` = Keeper
+of the Tally; in each process the first class's second road is the forced death and is left out).
+
+```
+godot --headless --path . --fixed-fps 60 -- --tool=res://tools/balance_sweep6.gd --touch --noquests --roads=barrow --tier=4 --runs=7 --classes=judge,watchman
+```
+
+### A second measuring fault: the gear went away after the first road
+`tools/balance_sweep.gd` hands each geared character its three area-level weapons once per character and tier, and
+they are gone after the first road (the bot's bag is rebuilt). Sheet dps at tier 4: Watchman 228-299 on its first road,
+75-109 on every road after it; Horseman 240-365 then 77-104. The first batches of this round (and round 5's later
+roads) measured the Watchman and Horseman with a level-1-ish weapon most of the time. New `tools/balance_sweep6.gd`
+(extends balance_sweep.gd) hands the three weapons out again at the start of every road and takes back last road's
+unused ones. Every number below from batch h onward uses it.
+
+### What the bot found
+- With fair gear the Watchman and Horseman are fine at tier 4 (5/6, 7/7 with the first buffs); their round-5 losses
+  were mostly the gear fault. The Judge was fine at tier 4 and the weakest cell at tier 5.
+- **Keeper of the Tally** killed by the slam: 1.15x/1.3x void with a 0.8 s stun, then a melee or a ring in the stun.
+  Shepherd, Exorcist and Horseman deaths at tier 5 were 70% slam -> follow-up. Shortening the stun (0.5 s) and a
+  slightly slower phase-4 windup fixed most of it without touching the Keeper's life.
+- The **Exorcist** had no damage bonus against the final boss (Rebuke's +60% is vs demons, undead and vampires; the
+  Keeper is an anomaly, which Cast Out already executes): tier 5 1-2 of 6 before, 4/5 after.
+- **Mother of Stone** was tried harder (life 1950-2200, dmg 25-26) because tier 4 read easy for most classes; the
+  Judge (melee, eats her phase-2 melee) fell to 2/5 and 2/6, so she stays at her v1.0.1 numbers.
+- Tiers 1 and 3 with the final rules (3 roads per class, sweep6): 33 of 34 roads extracted (one Watchman death to a
+  pack at tier 1); boss fights 5-32 s at tier 1, 22-139 s at tier 3, much as round 5 (geared characters).
+
+### Changes (data only)
+| what | was | now | file |
+|---|---|---|---|
+| Bolt (Watchman primary) | 1.5x weapon | 1.8x | data/skills.json |
+| Snare | 2.4x | 2.8x | |
+| Watchman's Eye | cd 16, +20% move | cd 12, +25% move | |
+| Reap (Horseman primary) | 1.4x, leech 8% | 1.5x, leech 11% | |
+| Pale Pestilence | 10-17 void | 11-19 | |
+| Famine's Touch | 6-10 void | 7-12 | |
+| Raise the Shield (Judge) | block +60 | block +65 | |
+| Smooth Stone (Shepherd primary) | 1.4x | 1.65x | |
+| Five Stones | 0.8x | 0.95x | |
+| Run Toward the Giant | cd 5, 0.45 s immune | cd 4, 0.55 s | |
+| Binding Circle ward | 30% less damage taken | 40% | |
+| Be Gone (Exorcist primary) | +60% vs demon, undead, vampire | + anomaly | |
+| Jawbone Cleave (Nazarite) | 1.2x | 1.12x | |
+| Fire From Heaven (Prophet) | 19-32 fire | 16-27 | |
+| Keeper of the Tally slam, phase 1 | 1.15x, stun 0.8 | 1.0x, stun 0.5 | data/bosses.json |
+| Keeper slam, phase 4 | radius 6, windup 0.9, 1.3x, stun 0.8 | radius 5.5, windup 1.0, 1.05x, stun 0.5 | |
+| Keeper ring (phase 4), verdict beams (phases 2 and 4) | 0.8x, 1.0x | 0.7x, 0.9x | |
+Judgment Strike was tried at 1.45x and 1.35x and is back at 1.3x; Mother of Stone and the Stone Widow are unchanged.
+
+### Results at tiers 4-5 (extracted / valid roads, balance_sweep6.gd)
+| batch | rules | Naz | Shep | Judge | Proph | Exor | Watch | Horse |
+|---|---|---|---|---|---|---|---|---|
+| a t4 (old harness) | first Bolt/Snare/Reap/Judge buffs | - | - | 5/6 | - | - | 3/7 | 4/7 |
+| a t5 (old harness) | | - | - | 6/6 | - | - | 3/7 | 6/7 |
+| h t4 | + Keeper slam/ring, Rebuke vs anomaly, Circle 40%, fair gear | 7/7 | 5/6 | 6/7 | 7/7 | 5/7 | 5/6 | 7/7 |
+| h t5 | | 2/2 | 2/6 | 5/7 | 7/7 | 6/7 | 5/6 | 4/7 |
+| i t5 | + Smooth Stone 1.55, Pestilence | - | 3/6 | - | 7/7 | - | 4/6 | 2/3 |
+| final t4 (n) | final rules | (h) 7/7 | (h) 5/6 | 4/6 | (h) 7/7 | 5/6 | 7/7 | 7/7 |
+| final t5 (l) | final rules | 6/6 | 4/6 | 5/7 | (i) 7/7 | 4/5 | 4/6 | 4/5 |
+
+On the final rules: tier 4 Nazarite 7/7, Shepherd 5/6, Judge 4/6, Prophet 7/7, Exorcist 5/6, Watchman 7/7, Horseman
+7/7; tier 5 Nazarite 6/6, Shepherd 4/6, Judge 5/7, Prophet 7/7, Exorcist 4/5, Watchman 4/6, Horseman 4/5.
+Boss fights at tier 4 15-112 s, at tier 5 41-153 s (Prophet 13-52 s). Every cell is at or above 60%; the Watchman,
+Horseman, Nazarite and Prophet win (nearly) every road at tier 4 with fair gear, so tier 4 reads easier than tier 5.
+Cells marked (h)/(i) come from that batch; the later Shepherd, Prophet and Horseman tweaks (Smooth Stone 1.65, Five
+Stones, Run Toward the Giant, Fire From Heaven 16-27, Reap leech 11%) came after it. A tier-4 Shepherd batch on Smooth
+Stone 1.55 went 6/6.
+Records: `/tmp/qa/r6*_t*.json`, logs `/tmp/feel/r6*_t*.log`.
+
+### Still rough
+- Six roads per cell is still a small sample: one road is 15-17 points. The Prophet and the Nazarite win every road at
+  tiers 4-5 with fast boss fights (Prophet 13-52 s); Fire From Heaven and Jawbone Cleave were trimmed, but a bigger cut
+  would risk the casters' first roads (round 4). If real play agrees, the next lever is the Prophet's Whirlwind.
+- The Judge and the Shepherd sit at the bottom of the band (4/6 at one tier each). Judge deaths are Mother of Stone's
+  phase-2 melee and Stone Widow bolts; Shepherd deaths the Keeper's verdict beams and the Vampire Noble's drain.
+- The bot never dodges on purpose; a human will, so these are a floor.
+
+---
+
 ## Round 5 (v1.0 polish): every class at tiers 1-5 and cycle 1
 
 Goal from the v1.0 plan: no class under 50% success at its tier, none trivial. Measured with whole roads walked by

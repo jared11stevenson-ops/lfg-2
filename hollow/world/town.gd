@@ -50,6 +50,7 @@ func build() -> void:
 	Props.refresh_quality()
 	atmos = Atmos.new()
 	env = atmos.build(self, Atmos.REFUGE.duplicate().merged(TOWN_VIS, true))
+	Models.ashen_grade(env, self)   # v1.0.2: the town gets the same grade as the refuge and roads
 	_solid = StaticBody3D.new(); _solid.collision_layer = 1; add_child(_solid)
 	_ground()
 	_bounds()

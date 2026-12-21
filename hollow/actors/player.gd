@@ -96,19 +96,24 @@ func _ready() -> void:
 	cam_pivot = Node3D.new()
 	cam_pivot.top_level = true
 	add_child(cam_pivot)
+	# v1.0.2: cam_arm only holds the wanted arm length (spring_length; tools and the mouse wheel set it).
+	# The camera hangs off the pivot and _update_camera() places it: walls and big occluders pull it in
+	# at once, small props and foliage never do, and it eases back out smoothly.
 	cam_arm = SpringArm3D.new()
 	cam_arm.spring_length = 5.2
-	cam_arm.collision_mask = 1 | 16   # also pull in in front of solid props so they never hide the hero
-	cam_arm.margin = 0.3
-	var sh = SphereShape3D.new(); sh.radius = 0.25
-	cam_arm.shape = sh
+	cam_arm.collision_mask = 0
 	cam_pivot.add_child(cam_arm)
+	_cam_probe = PhysicsShapeQueryParameters3D.new()
+	var sh = SphereShape3D.new(); sh.radius = 0.25
+	_cam_probe.shape = sh
+	_cam_probe.collision_mask = CAM_MASK
 	cam = Camera3D.new()
 	cam.fov = 68.0
 	cam.near = 0.1
 	cam.far = 160.0
 	cam.h_offset = 0.7
-	cam_arm.add_child(cam)
+	cam_pivot.add_child(cam)
+	cam.position = Vector3(0, 0, cam_arm.spring_length)
 	cam.current = true
 	lantern = OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.82, 0.55)
@@ -558,11 +563,37 @@ func _aim_assist() -> void:
 func aim_distance() -> float:
 	return Vector2(aim_point.x - global_position.x, aim_point.z - global_position.z).length()
 
+## v1.0.2 follow camera: walls (layer 1) and big occluders (Props.CAM_LAYER) shorten the arm; small props
+## and foliage are ignored. In: instant (never see through a wall). Out: eased (no snapping back).
+const CAM_MASK := 1 | Props.CAM_LAYER
+const CAM_MARGIN := 0.3
+const CAM_MIN := 0.6
+const CAM_EASE_OUT := 4.0
+var _cam_probe: PhysicsShapeQueryParameters3D
+var _arm_len := -1.0
+
+func _arm_free_length(want: float) -> float:
+	if not is_inside_tree() or _cam_probe == null: return want
+	var space := get_world_3d().direct_space_state
+	if space == null: return want
+	_cam_probe.transform = Transform3D(Basis(), cam_pivot.global_position)
+	_cam_probe.motion = cam_pivot.global_transform.basis.z * want
+	var r := space.cast_motion(_cam_probe)
+	if r.size() < 2 or r[0] >= 1.0: return want
+	return clampf(want * r[0] - CAM_MARGIN, CAM_MIN, want)
+
 func _update_camera(dt: float) -> void:
 	var base = global_position + Vector3(0, 1.6, 0)
-	cam_pivot.global_position = cam_pivot.global_position.lerp(base, clampf(dt * 14.0, 0, 1)) if cam_pivot.global_position.distance_to(base) < 5.0 else base
+	var snapped_pivot := cam_pivot.global_position.distance_to(base) >= 5.0
+	cam_pivot.global_position = base if snapped_pivot else cam_pivot.global_position.lerp(base, clampf(dt * 14.0, 0, 1))
 	if not bot:
 		cam_pivot.rotation = Vector3(pitch, yaw, 0)
+	var free_len := _arm_free_length(cam_arm.spring_length)
+	if _arm_len < 0.0 or snapped_pivot or free_len < _arm_len:
+		_arm_len = free_len
+	else:
+		_arm_len = lerpf(_arm_len, free_len, 1.0 - exp(-CAM_EASE_OUT * dt))
+	cam.position = Vector3(0, 0, _arm_len)
 	if shake > 0.0:
 		shake = maxf(0.0, shake - dt * 1.5)
 		cam.h_offset = 0.7 + randf_range(-1, 1) * shake * 0.3

@@ -61,6 +61,7 @@ func build(r: Dictionary) -> void:
 	Sfx.start_drone(biome.drone / 55.0)
 	Game.msg("%s — %s" % [r.name, biome.name], Color(0.9, 0.85, 0.7))
 	Game.msg(biome.desc, Color(0.7, 0.7, 0.75))
+	Warmup.road(self)   # v1.0.2 tech: compile every shader/pipeline the road uses now, behind a black cover
 
 func _apply_road_mods() -> void:
 	var run = Game.run
@@ -810,6 +811,7 @@ func _populate() -> void:
 		if rr.role not in ["boss", "start"]:
 			Interactable.new().setup("note", gen.cell_to_world(gen.random_floor_in(rr, 2)), {"id": _pick_note()})
 	Quests.populate(self)   # v0.7: quest items, marked places, quest letters, bounty elites
+	Wayside.populate(self)   # v1.0.2 depth: wayside encounters, relic shard drops, carried consequences
 
 ## The boss arena is staged: a broken ring of pillars/stones with candle clusters, laid out once (k == 0).
 func _spawn_notes_decor(c: Vector3, k: int) -> void:

@@ -1,12 +1,12 @@
 # ASHWICK: Roads That Return
-A 3D horror action-RPG roguelite for phones, made in Godot 4.8 (Mobile renderer). Version 1.0.
+A 3D horror action-RPG roguelite for phones, made in Godot 4.7+ (Mobile renderer; built with 4.8). To open it on your phone, see docs/OPEN_ON_PHONE.md. Version 1.0.
 
 A town nobody can leave; every road returns. Pick a road at the milepost, walk the procedural woods, fight, loot and
 rescue survivors, beat the road's boss and get back to the refuge alive. Seven KJV-inspired callings share one passive
 tree. The story runs nine chapters and ends on the Dawn Road; after the credits the Endless Count (cycles, curses,
 the weekly Tallied Road, ascension ranks) goes on.
 
-Open this folder in Godot 4.8 and press Play.
+Open this folder in Godot 4.7 or newer and press Play (on a phone: docs/OPEN_ON_PHONE.md).
 
 ## Controls
 - **Phone (Galaxy S25 landscape, 2340x1080):** floating stick (left), drag to look (right), attack + four skills on an

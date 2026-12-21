@@ -6,6 +6,9 @@ extends Node
 ##   face         close portraits: 3 classes + 2 survivors
 ##   creatures    a creature lineup (biome 1 + a few later ones)
 ##   bosses       the bosses
+##   bosses2      the humanoid bosses at one height, closer
+##   plate, mail  every class in a full set of that armour family
+##   faces        head-and-shoulders of the seven callings at 3/4 (faces_town: townsfolk and survivors)
 ##   townsfolk    the town NPCs + road variants of survivors
 ##   road         in-game road shot near a pack (seeded)
 ##   refuge       in-game refuge shot
@@ -34,6 +37,16 @@ func _ready() -> void:
 	_stage()
 	var rng := RandomNumberGenerator.new(); rng.seed = 3
 	match shot:
+		"plate", "mail":   # v1.0.2: every class in a full set of one armour family (plate lineup re-check)
+			var row := []
+			for cid in Data.class_order:
+				var cl: Dictionary = Data.classes[cid]
+				var eq := {"weapon": Items.make_base(cl.weapon, 1, rng)}
+				if cl.offhand != "": eq["offhand"] = Items.make_base(cl.offhand, 1, rng)
+				for slot in ["head", "chest", "hands", "feet"]: eq[slot] = Items.make_armor(slot, shot, 10, rng)
+				row.append(Models.player_rig(cid, eq))
+			_row(row, 0.35, 0.0, 0.7)
+			_cam(Vector3(0, 1.7, -8.2), Vector3(0, 1.0, 0), 40.0)
 		"classes", "classes34":
 			var row := []
 			for cid in Data.class_order: row.append(_class_rig(cid, rng))
@@ -51,6 +64,15 @@ func _ready() -> void:
 				row.append(Models.build({"rig": "humanoid", "scale": 1.0, "skin": "#c8a888", "cloth": Data.survivors[sid].color, "hair": "#3a2a1a", "eyes": "#201010"}))
 			_row(row, 0.3, 0.0, 0.0, 0.62)
 			_cam(Vector3(0, 1.86, -3.7), Vector3(0, 1.78, 0), 19.0)
+		"faces", "faces_town":   # v1.0.2: head-and-shoulders of all seven callings (or townsfolk), 3/4 view
+			var row := []
+			if shot == "faces":
+				for cid in Data.class_order: row.append(_class_rig(cid, rng))
+			else:
+				for id in ["npc_town_innkeeper", "npc_town_widow", "npc_town_miller", "npc_town_bellringer", "npc_scout", "npc_cook", "npc_occultist"]:
+					row.append(Models.build({"rig": "humanoid", "id": id, "scale": 1.0, "skin": "#c8a888", "cloth": "#555555"}))
+			_row(row, 0.45, 0.0, 0.0, 0.6)
+			_cam(Vector3(0, 1.9, -6.2), Vector3(0, 1.72, 0), 21.0)
 		"creatures":
 			var row := []
 			for id in ["shambler", "runner", "thrall", "carrion_rat", "dire_wolf", "werewolf", "wendigo", "harpy", "imp", "draugr"]:
@@ -62,6 +84,15 @@ func _ready() -> void:
 			for id in Data.bosses: row.append(Models.build(Data.bosses[id].model))
 			_row(row, 0.5, 0.0, 0.3)
 			_cam(Vector3(0, 3.5, -17.0), Vector3(0, 1.4, 0), 45.0)
+		"bosses2":   # v1.0.2: the humanoid bosses side by side at a common height (the blob/quad bosses hide them in "bosses")
+			var row := []
+			for id in ["moon_alpha", "pale_count", "mother_of_stone", "tally_keeper", "keeper_of_site", "orchardist", "millwife", "knocker"]:
+				if Data.bosses.has(id):
+					var r: Rig = Models.build(Data.bosses[id].model)
+					r.scale = Vector3.ONE * 1.25
+					row.append(r)
+			_row(row, 0.35, 0.0, 0.5, 1.15)
+			_cam(Vector3(0, 2.2, -10.5), Vector3(0, 1.45, 0), 42.0)
 		"townsfolk":
 			var row := []
 			for id in ["npc_town_innkeeper", "npc_town_widow", "npc_town_miller", "npc_town_bellringer", "npc_scout_road", "npc_cook_road5", "npc_physician_road"]:

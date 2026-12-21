@@ -277,6 +277,7 @@ static func all_mods(it: Dictionary) -> Array:
 	for m in it.get("mods", []):
 		out.append_array(m.mods)
 	out.append_array(it.get("uniq_mods", []))
+	if it.has("shards"): out.append_array(Forge.shard_mods(it))   # v1.0.2 depth: relic shards set in sockets
 	if it.get("armor", 0) > 0:
 		var q = 1.0 + float(it.get("q", 0)) / 100.0
 		out.append(["armor", "add", it.armor * q])
@@ -344,6 +345,9 @@ static func tooltip(it: Dictionary) -> String:
 			lines.append("[color=#9ab8ff]%s[/color]%s [color=#556]T%d[/color]" % [mod_text(m), lock, a.tier])
 	if it.has("fxdesc") and it.fxdesc != "":
 		lines.append("[color=#e8702a]%s[/color]" % it.fxdesc)
+	for i in int(it.get("sockets", 0)):   # v1.0.2 depth: sockets and the shards set in them
+		var sid: String = str(it.get("shards", [])[i]) if i < it.get("shards", []).size() else ""
+		lines.append(("◆ " + Forge.shard_text(sid)) if sid != "" else "[color=#776]◇ Empty socket[/color]")
 	if it.has("set"):
 		var S: Dictionary = Data.items.sets[it.set]
 		for n in S.bonus:
@@ -444,6 +448,9 @@ static func random_tome(rng: RandomNumberGenerator, known: Array) -> Dictionary:
 
 static func describe_other(it: Dictionary) -> String:
 	match it.kind:
+		"shard":   # v1.0.2 depth
+			var sd: Dictionary = Forge.shard_def(str(it.get("id", "")))
+			return "[b][color=#%s]%s[/color][/b]\n[color=#aaa]Relic shard. Set it into a socket at Osric's forge.[/color]\n%s\n[i][color=#777]%s[/color][/i]" % [Forge.shard_color(str(it.get("id", ""))).to_html(false), it.name, sd.get("desc", ""), sd.get("lore", "")]
 		"verse":
 			var v: Dictionary = Data.verses[it.id]
 			return "[b][color=#7a9cff]%s[/color][/b]\n[color=#aaa]Support verse. Socket into a skill.[/color]\n%s\nWorks with: %s" % [it.name, v.desc, ", ".join(v.req)]

@@ -334,6 +334,7 @@ func go_refuge(first: bool = false, from_town: bool = false) -> void:
 			sg.phase_changed.connect(func(_ph): Quests.on_siege_phase(sg))
 			sg.ended.connect(func(won): Quests.on_siege_end(won, sg))
 		return
+	Wayside.at_refuge(self)   # v1.0.2 depth: someone met by the wayside comes to the refuge
 	# v0.9: two survivors talk at the fire about whoever walked the last road with you
 	if not first and not from_town and not Kindred.run.is_empty() and not Kindred.run.get("fire_done", false):
 		Kindred.run["fire_done"] = true
@@ -1086,7 +1087,7 @@ func open_station(sid: String) -> void:
 	var body = VBoxContainer.new(); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(body)
 	match s.service:
 		"stash": _qm_tabs(body, "stash")
-		"forge": _forge_ui(body)
+		"forge": ForgeUi.open(self, body)   # v1.0.2 depth: craft / rework a line / sockets & shards
 		"infirmary": _infirmary_ui(body)
 		"workshop": _ws_tabs(body, "build")
 		"ritual": _ritual_ui(body)

@@ -160,6 +160,7 @@ func new_profile() -> void:
 	}
 	Quests.ensure(profile)   # v0.7: first bounty week rolled from this profile's seed
 	Endless.ensure(profile)   # v0.95: curses, weekly road, feats, collection tallies
+	Wayside.ensure(profile)   # v1.0.2 depth: wayside consequences
 
 func new_character(class_id: String, cname: String, hardcore: bool) -> void:
 	var cl: Dictionary = Data.classes[class_id]
@@ -206,6 +207,7 @@ func load_game() -> bool:
 	Quests.ensure(profile)   # v0.7: quests, townsfolk and bounties (old saves: empty log, first bounty week)
 	Kindred.ensure(profile)   # v0.9: companions (old saves: no bonds, nobody away)
 	Endless.ensure(profile)   # v0.95: old saves owe a curse per cleared cycle, earn their feats silently, get rank points
+	Wayside.ensure(profile)   # v1.0.2 depth: old saves start with no wayside debts or visitors
 	if typeof(profile.get("char")) == TYPE_DICTIONARY and not profile.char.is_empty():
 		Mastery.ensure(profile.char)   # v0.6: old characters get an empty mastery table
 	Passives.build()

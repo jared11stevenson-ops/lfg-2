@@ -15,6 +15,12 @@ TMP = "/tmp/ashaudio"
 
 REGISTRY = {}  # name -> dict(fn, variants, kind, loop, q, peak, rms)
 
+# v1.0.2 phone size pass (APK 93 MB -> under 70): Vorbis quality per kind. Music ~70 kbps stereo (this synth score
+# averages well under the nominal rate), layered stems that only ever play mixed under their base track
+# (biome dread layers, the refuge's hope layer) at q0 where the base masks them; ambience mono q2; sfx stay q4.
+MUSIC_Q = 1.5
+STEM_Q = 0
+
 
 def sound(name, variants=1, kind="sfx", loop=False, q=None, peak=-2.0, rms=None, loud=-14.0, norm=True, fmt="ogg"):
     """Register a generator. fn(rng, v) -> np.ndarray (mono or stereo).
@@ -23,7 +29,7 @@ def sound(name, variants=1, kind="sfx", loop=False, q=None, peak=-2.0, rms=None,
     """
     def deco(fn):
         REGISTRY[name] = dict(fn=fn, variants=variants, kind=kind, loop=loop,
-                              q=q if q is not None else {"sfx": 4, "music": 3, "amb": 2}[kind],
+                              q=q if q is not None else {"sfx": 4, "music": MUSIC_Q, "amb": 2}[kind],
                               peak=peak, rms=rms, loud=loud, norm=norm, fmt=fmt)
         return fn
     return deco
@@ -73,6 +79,15 @@ def sfx_level(x, loud_db, peak_db):
     return x
 
 
+def _seam(x):
+    """Step across the loop wrap / 99.9th-percentile in-file step (same measure as verify.py)."""
+    x = np.asarray(x, float)
+    if x.ndim == 1:
+        x = x[:, None]
+    d = np.abs(np.diff(x, axis=0)).max(1)
+    return float(np.abs(x[0] - x[-1]).max() / (np.percentile(d, 99.9) + 1e-9))
+
+
 def render(name, v, keep_wav=False):
     meta = REGISTRY[name]
     rng = np.random.default_rng(seed_for(name, v))
@@ -80,6 +95,8 @@ def render(name, v, keep_wav=False):
     x = np.asarray(x, float)
     if not np.all(np.isfinite(x)):
         raise ValueError("%s: non-finite samples" % name)
+    if meta["kind"] == "amb" and x.ndim == 2:
+        x = x.mean(1)  # v1.0.2: ambience ships mono (non-positional beds; half the size on the phone)
     if not meta["norm"]:
         x = x - x.mean(0)  # pre-scaled stem: keep its gain so stems still sum correctly
     elif meta["kind"] == "sfx":
@@ -112,16 +129,24 @@ def render(name, v, keep_wav=False):
         write_wav(path, x)
         return path, x
     wav = os.path.join(TMP, os.path.basename(path)[:-4] + ".wav")
-    for attempt in range(3):
+    q = meta["q"]
+    src_seam = _seam(x) if meta["loop"] else 0.0
+    for attempt in range(6):
         write_wav(wav, x)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis",
-                        "-q:a", str(meta["q"]), path], check=True)
+                        "-q:a", str(q), path], check=True)
         dec = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-f", "f32le", "-"],
                              capture_output=True, check=True).stdout
-        pk = 20 * np.log10(np.abs(np.frombuffer(dec, "<f4")).max() + 1e-12)
-        if pk <= -1.1:
-            break
-        x = x * 10 ** ((-1.4 - pk) / 20.0)  # lossy overshoot: pull down and re-encode
+        y = np.frombuffer(dec, "<f4")
+        pk = 20 * np.log10(np.abs(y).max() + 1e-12)
+        if pk > -1.1:
+            x = x * 10 ** ((-1.4 - pk) / 20.0)  # lossy overshoot: pull down and re-encode
+            continue
+        # v1.0.2: a low-rate encode can leave a step at the loop wrap (a tick every lap): raise the quality until it's gone
+        if meta["loop"] and q < 4 and _seam(y.reshape(-1, x.shape[1]) if x.ndim == 2 else y) > max(1.6, src_seam * 1.5):
+            q += 0.5
+            continue
+        break
     if not keep_wav:
         os.remove(wav)
     return path, x

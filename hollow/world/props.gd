@@ -135,6 +135,30 @@ static func light_fade(l: Light3D, begin: float) -> void:
 	l.distance_fade_length = 10.0
 	l.distance_fade_shadow = begin * 0.5
 
+## v1.0.2 camera: only walls (layer 1) and big occluders (CAM_LAYER) shorten the follow camera's arm.
+## A solid prop counts as a big occluder when it stands at least BIG_H tall and BIG_W wide; it then also
+## gets a camera-only copy of its box on a sibling body (layer CAM_LAYER, nothing collides with it).
+## Small props never pull the camera in: in a world whose prop body is on layer 1 (the town) they go to a
+## sibling body on layer 16 instead, which bodies and sight rays still hit (actors mask 1 | 16).
+const CAM_LAYER := 64
+const SMALL_LAYER := 16
+const BIG_H := 1.8
+const BIG_W := 1.0
+
+static func _sibling_body(body: StaticBody3D, key: String, layer: int) -> StaticBody3D:
+	if body.has_meta(key):
+		var b = body.get_meta(key)
+		if is_instance_valid(b): return b
+	var p := body.get_parent()
+	if p == null: return null
+	var sb := StaticBody3D.new()
+	sb.name = body.name + "_" + key
+	sb.collision_layer = layer; sb.collision_mask = 0
+	p.add_child(sb)
+	sb.transform = body.transform
+	body.set_meta(key, sb)
+	return sb
+
 ## Simple collider for a solid prop: a box from the mesh's footprint (shrunk so it never reaches
 ## further than the visible silhouette), added to a shared StaticBody3D.
 static func add_collider(body: StaticBody3D, name: String, xf: Transform3D, shrink: float = 0.8, min_h: float = 0.6) -> void:
@@ -149,7 +173,19 @@ static func add_collider(body: StaticBody3D, name: String, xf: Transform3D, shri
 	var ctr = bb.get_center(); ctr.y = maxf(bb.size.y, min_h) * 0.5 + bb.position.y
 	var rot = xf.basis.orthonormalized()
 	cs.transform = Transform3D(rot, xf.origin + rot * (ctr * sc))
-	body.add_child(cs)
+	var big: bool = bs.size.y >= BIG_H and maxf(bs.size.x, bs.size.z) >= BIG_W
+	var home := body
+	if not big and body.collision_layer & 1:
+		var small := _sibling_body(body, "small", SMALL_LAYER)
+		if small: home = small
+	home.add_child(cs)
+	if big and not (body.collision_layer & 1):
+		var cb := _sibling_body(body, "cam", CAM_LAYER)
+		if cb:
+			var cs2 := CollisionShape3D.new()
+			cs2.shape = bs
+			cs2.transform = cs.transform
+			cb.add_child(cs2)
 
 static func add(parent: Node, name: String, pos: Vector3, yaw: float = 0.0, s: float = 1.0, shadow: bool = true) -> MeshInstance3D:
 	var mi = MeshInstance3D.new()

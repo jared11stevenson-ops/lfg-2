@@ -3,7 +3,7 @@ wading, the sluice ratchet, the wheel's groan, pruning shears, two new creature 
 beds with dread stems, and a theme for each boss. All synthesised here."""
 import numpy as np
 
-from common import sound
+from common import sound, STEM_Q
 from dsp import *  # noqa: F401,F403
 from music_defs import Mix, irs, stems, strings, solo, choir, organ, music_box, glass, drone_bed, bowed_metal, taiko, tom, \
     brass, anvil, flute, gurdy, heartbeat, whisper_choir, _drums, CH, ROOT
@@ -258,7 +258,7 @@ def _reg8(b, root, rms):
     def dread(rng, v):
         return stems("woods8_" + b, fn, rms)["dread"]
     sound("mus_" + b, kind="music", loop=True, norm=False)(main)
-    sound("mus_%s_dread" % b, kind="music", loop=True, norm=False, q=2)(dread)
+    sound("mus_%s_dread" % b, kind="music", loop=True, norm=False, q=STEM_Q)(dread)
 
 
 _reg8("orchard", 30, -23)

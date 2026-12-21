@@ -7,7 +7,7 @@ breathy flutes. Loops are rendered circularly so their seams are sample-continuo
 """
 import numpy as np
 
-from common import sound
+from common import sound, STEM_Q
 from dsp import *  # noqa: F401,F403
 
 
@@ -384,7 +384,7 @@ def mus_refuge(rng, v):
     return stems("refuge", refuge_stems, -21)["main"]
 
 
-@sound("mus_refuge_hope", kind="music", loop=True, norm=False, q=2)
+@sound("mus_refuge_hope", kind="music", loop=True, norm=False, q=STEM_Q)
 def mus_refuge_hope(rng, v):
     return stems("refuge", refuge_stems, -21)["hope"]
 
@@ -515,7 +515,7 @@ def _reg_woods(b, root, rms):
     def dread(rng, v):
         return stems("woods_" + b, fn, rms)["dread"]
     sound("mus_" + b, kind="music", loop=True, norm=False)(main)
-    sound("mus_%s_dread" % b, kind="music", loop=True, norm=False, q=2)(dread)
+    sound("mus_%s_dread" % b, kind="music", loop=True, norm=False, q=STEM_Q)(dread)
 
 
 for _b, (_root, _rms) in WOODS.items():

@@ -37,8 +37,21 @@ class Model:
             self.parts.setdefault(part, []).append(shell)
         return shell
 
+def tame_whites(shells, lim=.5, keep=.3):
+    """v1.0.2: white and near-white fabric settles to muted linen (aprons, coats, flour, the drowned dress glared under
+    the lantern key). Only cloth-zone vertices; skin, bone, metal, glow and tint-base equipment are untouched."""
+    for s in shells:
+        if s.mat == 'glow': continue
+        for i, c in enumerate(s.col):
+            if i < len(s.zone) and s.zone[i] == Z_CLOTH:
+                L = (c[0] + c[1] + c[2]) / 3.0
+                if L > lim:
+                    k = (lim + (L - lim) * keep) / L
+                    s.col[i] = (c[0] * k, c[1] * k * .995, c[2] * k * .985)
+
 def export(m, name, height=2.0, ao_dist=0.2, **bk):
     shells = [s for ss in m.parts.values() for s in ss]
+    if not name.startswith(('eq_', 'wp_', 'oh_')): tame_whites(shells)
     bake(shells, ao_dist=ao_dist, height=height, **bk)
     nodes = [(p, ss, m.piv.get(p, V(0, 0, 0))) for p, ss in m.parts.items()]
     n = write_glb(os.path.join(OUT, name + '.glb'), nodes)
@@ -140,17 +153,21 @@ def hair_clumps(m, part, hy, hc, style='short', n=14, seed=1):
         strand(m, part, [start, p1, p2, p3], rnd.uniform(.048, .06), col, flat=.45, taper=.7, tris=70 if style == 'short' else 90, painter=hair_paint(hy))
 
 def beard_clumps(m, part, hy, bc, L, seed=1):
-    """v0.95 Ashen: 3-5 chunky beard locks."""
+    """v1.0.2: a fan of broad, blunt beard locks that hug the jaw (no icicle drips), and a moustache that frames the
+    mouth with two drooping ends, so the mouth still reads above the beard."""
     rnd = random.Random(seed * 13 + 1)
-    k = 5 if L > .06 else 3
+    k = 6 if L > .06 else 4
     for i in range(k):
         t = (i / (k - 1) - .5) * 2.0
-        x = t * .055; z = -.1 + abs(t) * .045
-        start = V(x, hy - .085 - (1 - abs(t)) * .02, z)
-        ln = L * (1.0 - .4 * abs(t)) + .035
-        mid = start + V(x * .1, -ln * .5, -.025)
-        end = mid + V(rnd.uniform(-.01, .01) - x * .12, -ln * .5, .012)
-        strand(m, part, [start, mid, end], rnd.uniform(.034, .042), dark(bc, rnd.uniform(-.08, .12)), flat=.62, taper=.8, n=2, tris=50, painter=hair_paint(hy - .08))
+        x = t * .062; z = -.098 + abs(t) * .05
+        start = V(x, hy - .078 - (1 - abs(t)) * .02, z)
+        ln = L * (1.0 - .45 * abs(t)) * .8 + .03
+        mid = start + V(x * .08, -ln * .55, -.018)
+        end = mid + V(rnd.uniform(-.006, .006) - x * .18, -ln * .45, .016)
+        strand(m, part, [start, mid, end], rnd.uniform(.04, .047), dark(bc, rnd.uniform(-.06, .14)), flat=.55, taper=.55, n=2, tris=50, painter=hair_paint(hy - .08))
+    for s in (-1, 1):   # moustache: from under the nose out past the mouth corners
+        p0 = V(s * .006, hy - .066, -.147); p1 = V(s * .03, hy - .072, -.143); p2 = V(s * .046, hy - .094, -.134)
+        strand(m, part, [p0, p1, p2], .0125, dark(bc, .08), flat=.6, taper=.45, n=2, tris=40, painter=hair_paint(hy - .06))
 
 def flat_cone(base, tip, r, col, flat=.45, seg=8, roll=0.0, gloss=.2, painter=None):
     base = V(base); tip = V(tip); d_ = tip - base; L = d_.length
@@ -242,7 +259,13 @@ def humanoid(d, st=None, name='x'):
     m = Model(hum_piv(w))
     skin_c = hexc(d.get('skin', '#c8a080')); cloth = hexc(d.get('cloth', '#555555'))
     shade = d.get('shade', False); stone = d.get('stone', False)
+    if st.get('skin'): skin_c = st['skin']                     # v1.0.2: per-style flesh override (thrall, wendigo)
+    if st.get('cloth'): cloth = st['cloth']
     if shade: skin_c = (0.035, 0.035, 0.05); cloth = (0.03, 0.03, 0.045)
+    human = name not in CRE and name not in BOS
+    if human and not stone and not shade and not d.get('fur'):   # v1.0.2: muted, slightly cool skin (never orange)
+        _g = sum(skin_c) / 3.0
+        skin_c = mix(skin_c, (_g * .96, _g * .97, _g * 1.04), .22)
     if (name in CRE or name in BOS) and not stone and not shade:   # v0.95 Ashen: creature flesh is ashen and a step darker, so eyes stay the brightest point
         skin_c = mix(dark(skin_c, .2 + .25 * max(0.0, sum(skin_c) / 3 - .45)), (0.4, 0.42, 0.4), .22)   # pale flesh darkens most
     legs = st.get('legs', dark(cloth, 0.25)); boots = st.get('boots', dark(LEATHER, 0.1))
@@ -311,6 +334,14 @@ def humanoid(d, st=None, name='x'):
         prof = [(r1, y1), (r0 * 1.06 + (r1 - r0) * .5, (y1 + 1.06) / 2), (r0 * 1.02, 1.07), (r0 * 0.95, 1.12)]
         prof = [(r1, y1), (r0 + (r1 - r0) * .66, y1 + (1.08 - y1) * .33), (r0 + (r1 - r0) * .3, y1 + (1.08 - y1) * .66), (r0 * 1.02, 1.08), (r0 * 0.9, 1.13)]
         colk = sk.get('col', cloth)
+        hem_c = st.get('hem_col')
+        if hem_c is not None:   # v1.0.2: rows at the hem so a trim band reads (layered garment)
+            dr = r1 - prof[1][0]; dy_ = prof[1][1] - y1
+            prof = [(r1, y1), (r1 - dr * .1, y1 + dy_ * .1), (r1 - dr * .18, y1 + dy_ * .18), (r1 - dr * .3, y1 + dy_ * .3)] + prof[1:]
+            zreg(hem_c, Z_CLOTH)
+        def skp(p, n, c, y1=y1, hem_c=hem_c):
+            if hem_c is not None and y1 + .018 < p.y < y1 + .052: return hem_c
+            return dark(c, 0.3) if p.y < y1 + 0.03 else (dark(c, .12) if noise.noise(p * 9) > .3 else c)
         m.piv['skirtF'] = V(0, 1.1, 0); m.piv['skirtB'] = V(0, 1.1, 0)   # torso-local (0, .15, 0) in Models.attach_authored
         for part_, a0, a1, rk in (('skirtF', math.pi - .3, math.tau + .3, 1.0), ('skirtB', -.24, math.pi + .24, 1.018)):
             v, f = arc_lathe(prof, 16, a0, a1)
@@ -320,7 +351,7 @@ def humanoid(d, st=None, name='x'):
                 k = (1.0 + 0.09 * t * math.sin(a * 9 + 1.3) + 0.04 * t * math.sin(a * 17)) * rk
                 v2.append((x * k, y, z * k * (0.15 * sx / (w * .42)) * 1.1))
             m.add(part_, hard(v2, f, colk, solid=0.012, disp=[('CLOUDS', 0.05, 0.012)], stretch=(0.35, 3.0, 0.35), smooth_angle=None, gloss=0.05,
-                              painter=lambda p, n, c: dark(c, 0.3) if p.y < y1 + 0.03 else (dark(c, .12) if noise.noise(p * 9) > .3 else c)))
+                              painter=skp))
     if d.get('cape') or st.get('cape'):
         cc = hexc(d['cape']) if d.get('cape') else st['cape']
         hem = st.get('cape_hem', 0.35)
@@ -329,8 +360,9 @@ def humanoid(d, st=None, name='x'):
             y = 1.52 - v * (1.52 - hem)
             z = 0.13 * sx + 0.05 + v * 0.16 + 0.03 * math.cos((u - 0.5) * 3.0) - 0.06 * (1 - v) * abs(u - 0.5) * 2
             y += 0.04 * math.sin(u * 19.0) * v * v
+            z += (0.022 * math.sin(u * 15.0 + 0.6) + 0.01 * math.sin(u * 31.0)) * (0.25 + v)   # v1.0.2: vertical folds that deepen toward the hem
             return (x, y, z)
-        v, f = sheet(1, 1, 10, 11, capefn)
+        v, f = sheet(1, 1, 16, 11, capefn)
         m.piv['cape'] = V(0, 1.52, 0.18)   # torso-local (0, .57, .18) in Models.attach_authored
         fur_ = st.get('cape_fur')
         m.add('cape', hard(v, f, cc, solid=0.014, disp=[('CLOUDS', 0.12, 0.03)] + ([('CLOUDS', 0.02, 0.025)] if fur_ else []), stretch=(0.3, 2.5, 0.3) if not fur_ else (0.25, 3.0, 0.25), smooth_angle=None, gloss=0.08,
@@ -364,7 +396,7 @@ def humanoid(d, st=None, name='x'):
                 H += [ell((s * .064, hy - .022, -.084), (.034, .024, .028), skin_c, blend=.02),   # cheek plane
                       ell((s * .074, hy - .062, -.04), (.022, .028, .038), skin_c),               # jaw angle
                       ell((s * .116, hy - .006, .014), (.018, .034, .025), skin_c),               # ear
-                      ball((s * .04, hy + .004, -.127), .0185, None, neg=True)]                    # deep-set eye socket
+                      ball((s * .04, hy + .006, -.125), .0175, None, neg=True, stiff=1.2)]          # deep-set eye socket (soft rim: no cheek crease)
             H += [seg((0, hy + .022, -.116), (0, hy - .034, -.147), .01, skin_c, r2=.02),        # wedge nose
                   ell((0, hy - .058, -.082), (.07, .044, .034), skin_c, blend=.02)]               # muzzle: flat front
         else:
@@ -381,12 +413,13 @@ def humanoid(d, st=None, name='x'):
             if st.get('gape') and (p - V(0, hy - .075, -.12)).length < .05 and n.z > -.6: return (0.12, 0.02, 0.02)
             if not faceless:
                 de = min((p - EL).length, (p - ER).length)
-                if de < .036: c = mix(c, sock_c, smooth(.036, .016, de))
+                if de < .03: c = mix(c, sock_c, .8 * smooth(.03, .013, de))
                 # painted mouth: one dark line with a slight downturn at the corners, a soft lower-lip shade under it
                 my = hy - .079 + (abs(p.x) / .026) ** 2 * .004
                 if abs(p.x) < .026 and p.z < -.1 and n.z < -.4:
-                    if abs(p.y - my) < .0065: c = mix(c, (0.1, 0.05, 0.045), .8 * smooth(.0065, .002, abs(p.y - my)) + .1)
-                    elif -.014 < p.y - my < -.0065: c = dark(c, .14)
+                    if abs(p.y - my) < .0055: c = mix(c, (0.07, 0.035, 0.035), .9 * smooth(.0055, .0015, abs(p.y - my)) + .08)
+                    elif -.015 < p.y - my < -.0055: c = light(mix(c, (0.52, 0.36, 0.36), .18), .06)   # lower lip catches the light
+                    elif .0055 < p.y - my < .011: c = dark(c, .1)                                     # upper lip in shade
                 if st.get('stubble') and p.y < hy - .05 and p.z < .02 and n.y < .5 and (p.y < hy - .092 or abs(p.x) > .05):
                     c = mix(c, (0.2, 0.17, 0.15), .3)
                 if abs(p.x) < .035 and p.y > hy + .045 and p.z < -.05 and n.y > -.2: c = light(c, .08)    # forehead catch
@@ -399,7 +432,7 @@ def humanoid(d, st=None, name='x'):
                 bx = abs(p.x) - .04
                 by = p.y - (hy + .036 + bx * 0.16)                      # level, slightly stern brows
                 if abs(bx) < .034 and abs(by) < .012 * (1.0 - abs(bx) / .04) and p.z < -.098 and n.y > -.5:
-                    c = mix(c, brow_c, .75)
+                    c = mix(c, brow_c, .35 if not st.get('no_brows') else .75)
             ps = V(abs(p.x), p.y, p.z)          # mirrored: grime must not read as a lopsided face
             nz = noise.noise(ps * 18 + V(4, 1, 7))
             c = dark(c, max(0.0, nz) * .05 * grime)
@@ -413,12 +446,25 @@ def humanoid(d, st=None, name='x'):
             for s in (-1, 1):
                 c0 = V(s * .04, hy + .002, -.11)
                 if glow:
-                    m.add('head', hard(*uvsphere(.0135, c0 + V(0, 0, -.004), seg=8, rings=5, sc=(1.15, .85, .6)), col=ec, mat='glow', smooth_angle=None, gloss=.9))
+                    m.add('head', hard(*uvsphere(.0135, c0 + V(0, 0, -.0095), seg=8, rings=5, sc=(1.15, .85, .6)), col=ec, mat='glow', smooth_angle=None, gloss=.9))   # v1.0.2: sits proud of the softer socket
                 else:
                     ic = st.get('eye_col', (0.05, 0.035, 0.03))
                     ic = dark(ic, .55)
-                    m.add('head', hard(*uvsphere(.0112, c0 + V(0, 0, -.002), seg=8, rings=5, sc=(1.0, 1.2, .6)), col=ic, smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
-                    m.add('head', hard(*uvsphere(.0023, c0 + V(-s * .0032, .004, -.0072), seg=6, rings=3), col=(0.86, 0.84, 0.78), smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
+                    # v1.0.2: a muted sclera sliver either side, a bigger dark iris, one glint, and an upper lid with a lash line
+                    m.add('head', hard(*uvsphere(.0118, c0 + V(0, -.0012, .0002), seg=8, rings=4, sc=(1.6, .85, .58)), col=(0.6, 0.58, 0.55), smooth_angle=None, gloss=.6, zone=Z_SMOOTH))
+                    m.add('head', hard(*uvsphere(.0136, c0 + V(0, -.0012, -.0024), seg=8, rings=5, sc=(1.0, 1.05, .6)), col=ic, smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
+                    m.add('head', hard(*uvsphere(.0028, c0 + V(-s * .0034, .0042, -.0088), seg=6, rings=3), col=(0.9, 0.88, 0.82), smooth_angle=None, gloss=1.0, zone=Z_SMOOTH))
+                    lv, lf = uvsphere(1.0, (0, 0, 0), seg=10, rings=4, sc=(.0205, .0048, .0122))
+                    m.add('head', hard(*xform((lv, lf), m=rot(rz=-s * .11), t=c0 + V(s * .0008, .0102, -.0036)), col=(0.07, 0.05, 0.05), smooth_angle=None, gloss=.3, zone=Z_SMOOTH))
+                    if s > 0 and not st.get('gape'):
+                        m.add('head', tube([(-.025, hy - .0806, -.1355), (-.012, hy - .0788, -.1405), (0, hy - .0784, -.1418), (.012, hy - .0788, -.1405), (.025, hy - .0806, -.1355)],
+                                           .003, .003, (0.1, 0.05, 0.05), n=2, subsurf=1, tris=60, gloss=.2, zone=Z_SKIN))
+                        lv2, lf2 = uvsphere(1.0, (0, 0, 0), seg=8, rings=4, sc=(.0145, .0046, .0052))
+                        m.add('head', hard(*xform((lv2, lf2), t=V(0, hy - .0878, -.1378)), col=mix(dark(skin_c, .08), (0.46, 0.32, 0.32), .14), smooth_angle=None, gloss=.25, zone=Z_SKIN))
+                    if not st.get('no_brows'):
+                        bc_ = brow_c if _hc else dark(skin_c, .6)
+                        bv, bf = uvsphere(1.0, (0, 0, 0), seg=8, rings=4, sc=(.028, .0074, .011))
+                        m.add('head', hard(*xform((bv, bf), m=rot(rz=s * st.get('brow_tilt', .07)), t=V(s * .043, hy + .037 - .004 * (st.get('brow_tilt', .07) - .07) / .13, -.1315)), col=bc_, smooth_angle=None, gloss=.1, zone=Z_SKIN))   # skin zone: fine ink line
     if st.get('gape'):
         for k in range(4):
             x = (k - 1.5) * .014
@@ -490,8 +536,8 @@ def humanoid(d, st=None, name='x'):
         for s_ in (-1, 1):   # two pale points where its eyes catch the light through the crepe
             m.add(gp, hard(*uvsphere(.0075, (s_ * .043, hy + .004, -.175), seg=6, rings=4), col=hexc(d.get('eyes', '#e8e0c0')), mat='glow', smooth_angle=None, gloss=.9))
     if d.get('horns'):
-        hcol = hexc('#d8ccb0') if not stone else dark(skin_c, .2)
         big = name in ('wendigo',)
+        hcol = (hexc('#d8ccb0') if not big else hexc('#a89c86')) if not stone else dark(skin_c, .2)
         for s in (-1, 1):
             if big:
                 pts = [(s * .06, hy + .1, 0), (s * .14, hy + .25, .02), (s * .3, hy + .38, .06), (s * .42, hy + .58, .02), (s * .38, hy + .78, -.05)]
@@ -593,8 +639,87 @@ def humanoid(d, st=None, name='x'):
         v, f = lathe([(.0, -.04), (.05, -.04), (.055, .02), (.05, .09), (0, .095)], 10)
         m.add('hand_l', hard(*xform((v, f), t=base), col=hexc('#ffb040'), mat='glow', smooth_angle=None))
         m.add('hand_l', tube([hp + V(0, -.02, 0), hp + V(0, -.04, -.04), base + V(0, .17, 0)], .006, .006, IRON, n=2))
+    layers(m, d, st, name, w, sx, fat, thin, skin_c, belt, cloth, shade, stone, furred)
     post_pass(m, stone=stone, blood=st.get('blood', 0.0), moss=st.get('moss', 0.0))
     return m
+
+def _band(m, part, y, rx, rz, h, th, col, mat='body', gloss=.15, seg=22, painter=None, zone=None):
+    """an elliptical band (belt, collar ring) around the body axis."""
+    v, f = lathe([(1.0, -h / 2), (1.0 + th, -h / 2 + th * .3), (1.0 + th, h / 2 - th * .3), (1.0, h / 2)], seg, cap=False)
+    v = [(x * rx, y + yy, z * rz) for x, yy, z in v]
+    return m.add(part, hard(v, f, col, mat=mat, smooth_angle=None, gloss=gloss, painter=painter, zone=zone))
+
+def layers(m, d, st, name, w, sx, fat, thin, skin_c, belt, cloth, shade, stone, furred):
+    """v1.0.2: layered clothing and anatomy that read at phone distance: a real belt with a buckle and a hip pouch on
+    clothed figures; ribs and a knobbed spine on starved creatures."""
+    human = name not in CRE and name not in BOS
+    if st.get('belt_on', True) and not (shade or stone or furred or d.get('snout')) and st.get('belt3d', True):
+        yb = st.get('belt_y', 1.055)
+        if st.get('skirt'):
+            rx = w * .44 * 1.03 + .012; rz = rx * (0.15 * sx / (w * .42)) * 1.1 + .006
+        else:
+            rx = w * .42 * .84 + .018; rz = .14 * sx * .84 + .016
+        rope = belt == ROPE
+        _band(m, 'torso', yb, rx, rz, .036 if rope else .046, .1 if rope else .07, belt, gloss=.2, zone=Z_LEATHER,
+              painter=(lambda p, n, c: dark(c, .3) if math.sin(math.atan2(p.z, p.x) * 60 + p.y * 120) > .5 else c) if rope else None)
+        if not rope:   # buckle: a dark iron frame with a pin
+            bk = st.get('buckle', IRON)
+            v, f = box(.05, .044, .012, (0, yb, -rz * 1.07 - .004))
+            m.add('torso', hard(v, f, bk, mat='metal', bevel=.004, gloss=.7))
+            v, f = box(.026, .022, .014, (0, yb, -rz * 1.07 - .005))
+            m.add('torso', hard(v, f, belt, bevel=.003, gloss=.2))
+        ps = st.get('pouch_side', 1)
+        if human and ps:
+            a = math.radians(st.get('pouch_ang', 58))
+            px = ps * math.sin(a) * rx * 1.06; pz = -math.cos(a) * rz * 1.06
+            ry_ = ps * a
+            pc = st.get('pouch_col', dark(LEATHER, .05))
+            v, f = box(.085, .095, .045, (0, -.05, -.018))
+            m.add('torso', hard(*xform((v, f), m=rot(ry=-ry_), t=V(px, yb, pz)), col=pc, bevel=.012, gloss=.12, zone=Z_LEATHER))
+            v, f = box(.092, .045, .05, (0, -.012, -.022))
+            m.add('torso', hard(*xform((v, f), m=rot(ry=-ry_, rx=.12), t=V(px, yb, pz)), col=dark(pc, .25), bevel=.01, gloss=.15, zone=Z_LEATHER))
+            v, f = uvsphere(.008, (0, -.03, -.05), seg=6, rings=4)
+            m.add('torso', hard(*xform((v, f), m=rot(ry=-ry_), t=V(px, yb, pz)), col=BRASS, mat='metal', smooth_angle=None, gloss=.8))
+    if st.get('high_collar') is not None:   # v1.0.2: a vampire's tall flared collar + a blood-gem clasp: a boss silhouette
+        hc = st['high_collar']
+        prof = [(.11, 1.53), (.15, 1.66), (.2, 1.8), (.25, 1.92), (.27, 1.96)]
+        v, f = arc_lathe(prof, 18, math.pi / 2 - 2.2, math.pi / 2 + 2.2)
+        v = [(x, 1.53 + (y - 1.53) * (0.35 + 0.65 * (0.5 + 0.5 * z / max(1e-4, math.hypot(x, z)))), z + .02) for x, y, z in v]
+        m.add('torso', hard(v, f, hc, solid=.012, smooth_angle=None, disp=[('CLOUDS', .05, .004)], gloss=.25,
+                            painter=lambda p, n, c: light(c, .12) if p.y > 1.86 else c))
+        v, f = uvsphere(.022, (0, 1.47, -.132), seg=10, rings=6, sc=(1, 1.2, .6))
+        m.add('torso', hard(v, f, hexc('#c01020'), mat='glow', smooth_angle=None))
+        v, f = lathe([(.026, -.006), (.03, 0), (.026, .006)], 12)
+        m.add('torso', hard(*xform((v, f), m=rot(rx=math.pi / 2), t=(0, 1.47, -.128)), col=BRASS, mat='metal', smooth_angle=None, gloss=.8))
+    if st.get('mantle') is not None:   # v1.0.2: a boss's layered shoulder mantle: two tiers with a ragged hem and a trim
+        mc = st['mantle']; zreg(mc, Z_CLOTH)
+        for tier, (y0, y1, r1, rag) in enumerate(((1.62, 1.22, w * .64 + .17, .05), (1.63, 1.38, w * .6 + .15, .03))):
+            prof = [(.13, y0), (.2 + tier * .01, y0 - .07), (r1 * .9, y0 - (y0 - y1) * .55), (r1, y1)]
+            v, f = lathe(prof, 26, cap=False)
+            v2 = []
+            for x, y, z in v:
+                a_ = math.atan2(z, x); tt = clamp((y0 - y) / (y0 - y1))
+                y += -rag * tt * tt * (0.5 + 0.5 * math.sin(a_ * 11 + tier * 1.3))
+                v2.append((x, y, z * (.72 if tier == 0 else .76) + .015))
+            m.add('torso', hard(v2, f, dark(mc, .12 * tier), solid=.012, smooth_angle=None, disp=[('CLOUDS', .08, .01)], gloss=.08,
+                                painter=lambda p, n, c, y1=y1, rag=rag: dark(c, .45) if p.y < y1 + .025 else c))
+    if st.get('ribs') and not stone:
+        rcol = st.get('rib_col', dark(mix(skin_c, (0.6, 0.56, 0.48), .35), .08))
+        zreg(rcol, Z_BONE)
+        rx0 = w * .55 * (0.9 if thin else 1); rz0 = .135 * min(fat, 1.3) * (0.85 if thin else 1)
+        for k, y in enumerate((1.25, 1.31, 1.37, 1.43)):
+            f_ = math.sqrt(max(0.0, 1 - ((y - 1.38) / .165) ** 2)) * 1.0 + .03
+            pts = []
+            for sd in (-1, 1):   # each rib leaves the breastbone and sweeps down round the flank (a gap at the sternum)
+                pts = []
+                for i in range(5):
+                    a = sd * (.16 + .82 * i / 4)
+                    pts.append(V(math.sin(a) * (rx0 * f_ * (1.0 - .04 * k) + .016), y - .06 * (i / 4) ** 1.4, -.005 - math.cos(a) * (rz0 * f_ + .02)))
+                m.add('torso', tube(pts, .0095, .006, rcol, n=1, subsurf=1, tris=44, gloss=.3, zone=Z_BONE))
+        for k in range(7):   # spine knobs down a hunched back
+            y = 1.62 - k * .075
+            v, f = uvsphere(.022 - k * .0012, (0, y, .15 + .03 * math.sin(k / 6 * math.pi) - (.0 if k < 4 else .01 * (k - 3))), seg=7, rings=5, sc=(1.1, .8, 1.0))
+            m.add('torso', hard(v, f, rcol, smooth_angle=None, gloss=.3, zone=Z_BONE))
 
 def post_pass(m, stone=False, blood=0.0, moss=0.0):
     if not (stone or blood or moss): return
@@ -628,19 +753,19 @@ def pauldron(side, ap, m):
 # ------------------------------------------------------------------ class styles
 def class_style(cid, cl):
     o = cl['outfit']; chest = hexc(o['chest']); legs = hexc(o['legs']); hair = hexc(cl['hair'])
-    st = dict(legs=legs, hair=hair, gear_part='head_gear', stubble=True, grime=.6, head_tris=1100, arm_tris=380)
+    st = dict(legs=legs, hair=hair, gear_part='head_gear', stubble=True, grime=.6, head_tris=1100, arm_tris=380, brow_tilt=.17)   # v1.0.2: the callings look resolute; townsfolk softer
     skin = hexc('#9a7458')
     if cid == 'nazarite':
         st.update(sleeve=skin, fore=skin, hair_long=True, hair_style='wild', hair_n=15, head_tris=900, beard=hair, beard_len=.1, belt=ROPE, cuff=LEATHER,
                   skirt=dict(bottom=.74, flare=.3), boots=hexc('#5a4028'), boot_h=0.16,
                   torso_paint=lambda p, n, c: (dark(c, .3) if math.sin(p.x * 40 + p.y * 30) > .85 else c),
-                  torso_extra=[ell((0, 1.47, -.05), (.17, .05, .1), chest)])
+                  torso_extra=[ell((0, 1.47, -.05), (.17, .05, .1), chest)], pouch_side=1, hem_col=dark(chest, .35))
     elif cid == 'shepherd':
         wool = hexc('#d6cbb0')
         st.update(collar=hexc('#d6cbb0'), sleeve=chest, fore=dark(chest, .1), stubble=False, hair_n=16, cuff=wool, skirt=dict(bottom=.7, flare=.32),
                   torso_extra=[ell((0, 1.5, .02), (.3, .1, .19), wool, blend=.02), ell((0, 1.42, .1), (.24, .12, .1), wool)],
                   torso_disp=[('VORONOI', 0.025, 0.01)],
-                  torso_paint=lambda p, n, c: LEATHER if abs((p.y - 1.05) - (p.x + .25) * 0.9) < .025 and n.z < 0.5 else c)
+                  torso_paint=lambda p, n, c: LEATHER if abs((p.y - 1.05) - (p.x + .25) * 0.9) < .025 and n.z < 0.5 else c, pouch_side=-1, hem_col=dark(chest, .3))
     elif cid == 'judge':
         tab = hexc('#7a2a24')
         def jp(p, n, c):
@@ -649,10 +774,10 @@ def class_style(cid, cl):
                 if math.sin(p.y * 70) > .6: return dark(c, .18)
             return c
         st.update(collar=dark(chest, .15), sleeve=chest, fore=dark(chest, .2), helm=True, helm_col=hexc('#80868e'), hands=LEATHER, cuff=LEATHER, no_hair=True, arm_shells=[pauldron],
-                  skirt=dict(bottom=.72, flare=.3, col=dark(chest, .1)), torso_paint=jp, boots=hexc('#3a2a1e'), boot_h=.4)
+                  skirt=dict(bottom=.72, flare=.3, col=dark(chest, .1)), torso_paint=jp, boots=hexc('#3a2a1e'), boot_h=.4, hem_col=hexc('#5a2420'), buckle=BRASS, pouch_side=1)
     elif cid == 'prophet':
         st.update(sleeve=chest, fore=chest, hood=dark(chest, .1), beard=hair, beard_len=.22, hair=hair, no_hair=True, hood_open=True, head_tris=760, arm_tris=340, skirt=dict(bottom=.42, flare=.34), cape=hexc('#5a4a36'), cape_hem=.4, cape_fur=True, stubble=False,
-                  belt=ROPE, boots=hexc('#3a2a1e'), boot_h=.14, cuff=dark(chest, .2))
+                  belt=ROPE, boots=hexc('#3a2a1e'), boot_h=.14, cuff=dark(chest, .2), pouch_side=-1, pouch_ang=75, hem_col=dark(chest, .3))
     elif cid == 'exorcist':
         stole = hexc('#5a2a5a'); collar = hexc('#e8e4dc')
         def ep(p, n, c):
@@ -660,7 +785,7 @@ def class_style(cid, cl):
             if p.y > 1.56 and p.y < 1.6: return collar
             return c
         st.update(sleeve=chest, fore=chest, hood=dark(chest, .05), skirt=dict(bottom=.5, flare=.3), torso_paint=ep, belt=dark(chest, .3),
-                  hands=hexc('#2a2a2a'), boots=hexc('#18161a'), boot_h=.3, arm_shells=[], stubble=False, no_hair=True)
+                  hands=hexc('#2a2a2a'), boots=hexc('#18161a'), boot_h=.3, arm_shells=[], stubble=False, no_hair=True, hem_col=hexc('#4a1e4e'), pouch_side=-1, pouch_ang=95)
     elif cid == 'watchman':
         def wp_(p, n, c):
             if abs((p.y - 1.1) + (p.x - .0) * 1.1) < .03 and n.z < .6: return LEATHER
@@ -668,11 +793,11 @@ def class_style(cid, cl):
             return c
         st.update(collar=dark(chest, .2), sleeve=chest, fore=chest, hat=True, hat_col=hexc('#2a2420'), skirt=dict(bottom=.42, flare=.36),
                   torso_extra=[ell((0, 1.58, .04), (.22, .08, .15), dark(chest, .15))], torso_paint=wp_, cuff=dark(chest, .3),
-                  boots=hexc('#2a1e16'), boot_h=.42, hands=LEATHER)
+                  boots=hexc('#2a1e16'), boot_h=.42, hands=LEATHER, pouch_side=1, pouch_ang=70, hem_col=dark(chest, .35))
     elif cid == 'horseman':
         shroud = hexc('#2a2a26')
         st.update(sleeve=chest, fore=dark(chest, .2), hood=shroud, cape=shroud, cape_hem=.25, skirt=dict(bottom=.55, flare=.3),
-                  hands=hexc('#2a2622'), boots=hexc('#1c1a16'), boot_h=.36, eye_col=(0.5, 0.45, 0.3), belt=hexc('#2a2a2a'), no_hair=True, head_tris=550, arm_tris=340)
+                  hands=hexc('#2a2622'), boots=hexc('#1c1a16'), boot_h=.36, eye_col=(0.5, 0.45, 0.3), belt=hexc('#2a2a2a'), no_hair=True, head_tris=550, arm_tris=340, pouch_side=-1, hem_col=dark(chest, .4))
     return st
 
 def build_class(cid, cl):
@@ -697,6 +822,25 @@ def build_class(cid, cl):
         v, f = lathe([(.075, -.2), (.08, -.17), (.08, .17), (.075, .2)], 12)
         m.add('torso', hard(*xform((v, f), m=rot(rz=math.pi / 2), t=(0, 1.47, .2)), col=hexc('#8a7a5a'), smooth_angle=None, disp=[('CLOUDS', .03, .006)],
                             painter=lambda p, n, c: dark(c, .4) if abs(abs(p.x) - .12) < .02 else c, gloss=.05))
+    if cid == 'watchman':   # v1.0.2: bandolier across the chest with three bolt cases
+        pts = _bandolier(m, dark(LEATHER, .15), front_z=-.175, back_z=.16)
+        for k in range(3):
+            q = pts[1].lerp(pts[2], .2 + k * .3)
+            v, f = box(.045, .06, .03, (0, 0, 0))
+            m.add('torso', hard(*xform((v, f), m=rot(rz=.75), t=q + V(0, 0, -.022)), col=dark(LEATHER, .3), bevel=.008, gloss=.2, zone=Z_LEATHER))
+            v, f = uvsphere(.006, (0, 0, 0), seg=6, rings=4)
+            m.add('torso', hard(*xform((v, f), t=q + V(0, .012, -.04)), col=BRASS, mat='metal', smooth_angle=None, gloss=.8))
+    if cid == 'nazarite':   # v1.0.2: a lion's hide over the left shoulder, knotted at the right hip
+        pelt = hexc('#3e3226'); zreg(pelt, Z_HAIR); zreg(dark(pelt, .3), Z_HAIR)
+        fur = lambda p, n, c: dark(c, .3) if noise.noise(Vector((p.x * 60, p.y * 14, p.z * 60))) > .35 else c
+        pts = [V(-.19, 1.6, -.03), V(-.12, 1.46, -.18), V(.0, 1.28, -.188), V(.13, 1.12, -.168), V(.2, 1.03, -.08), V(.2, 1.03, .07),
+               V(.08, 1.24, .17), V(-.06, 1.44, .16), V(-.19, 1.6, .05)]
+        strand(m, 'torso', pts, .085, pelt, flat=.3, taper=0.0, n=2, tris=320, painter=fur)
+        m.add('torso', organic([ell((-.21, 1.6, .01), (.11, .07, .13), pelt), ell((.19, 1.05, -.1), (.065, .06, .05), dark(pelt, .1))], res=.014, tris=260,
+                               disp=[('CLOUDS', .02, .01)], gloss=.08, painter=fur))
+        for k in range(2):   # paws hanging from the knot
+            b_ = V(.2 + k * .03, 1.05, -.12 + k * .05)
+            strand(m, 'torso', [b_, b_ + V(.01, -.09, -.01), b_ + V(.0, -.17, .0)], .03, dark(pelt, .15), flat=.6, taper=.3, tris=40)
     if cid == 'watchman':   # bolt quiver on the back
         v, f = lathe([(.045, -.17), (.05, .17)], 10)
         m.add('torso', hard(*xform((v, f), m=rot(rz=-.5), t=(.08, 1.35, .17)), col=LEATHER, smooth_angle=None, gloss=.2))
@@ -764,28 +908,30 @@ CREATURE_STYLE = {
                      torso_paint=lambda p, n, c: (hexc('#5a2018') if noise.noise(p * 9) > .35 else (hexc('#6a7a55') if noise.noise(p * 6 + V(3, 1, 0)) > .3 else c))),
     'runner': dict(gape=True, blood=.6, ribs=True, sleeve=hexc('#8a7a65'), fore=hexc('#8a7a65'), bare_feet=True, belt_on=False, legs=hexc('#3a2020'),
                    torso_paint=lambda p, n, c: (hexc('#6a1a14') if noise.noise(p * 11 + V(1, 2, 3)) > .2 else c)),
-    'thrall': dict(blood=.35, sleeve=hexc('#3a1018'), legs=hexc('#2a0c10'), skirt=dict(bottom=.6, flare=.3), bare_feet=True, belt=hexc('#1a0608'), gloss=0.2),
+    'thrall': dict(blood=.35, sleeve=hexc('#3a1018'), legs=hexc('#2a0c10'), skirt=dict(bottom=.6, flare=.3), bare_feet=True, belt=hexc('#1a0608'), gloss=0.2,
+                   skin=hexc('#7a7478'), hair=hexc('#16121a'), hair_long=True, hair_n=10, grime=1.0, hem_col=hexc('#1e070c')),   # v1.0.2: grey, not an egg
     'gravedigger': dict(moss=.3, hat=True, hat_col=hexc('#2a2622'), sleeve=hexc('#2a2a28'), boots=hexc('#2a2018'), boot_h=.45, skirt=dict(bottom=.55, flare=.34),
                         torso_extra=[ell((.06, 1.6, .16), (.2, .2, .14), hexc('#2a2a28'))]),   # hunch
     'bloater': dict(gape=True, belt_on=False, sleeve=hexc('#8a9a60'), fore=hexc('#8a9a60'), bare_feet=True, gloss=0.45,
                     torso_paint=lambda p, n, c: (hexc('#b0a050') if noise.noise(p * 14) > .4 else (dark(c, .3) if math.sin(p.x * 30 + p.y * 20) > .9 else c))),
     'werewolf': dict(belt_on=False, sleeve=hexc('#4a3a30'), fore=hexc('#4a3a30'), legs=hexc('#3a2c24'), bare_feet=True, hair=None,
                      torso_extra=[ell((0, 1.5, .1), (.32, .2, .2), hexc('#3e3028')), ell((0, 1.64, .02), (.22, .12, .19), hexc('#3e3028'))]),
-    'vampire_noble': dict(hair_n=5, torso_tris=760, head_tris=640, belt=hexc('#c8a040'), legs=hexc('#1a0a0e'), boots=hexc('#0e0a0a'), boot_h=.45, cuff=hexc('#e8e0d0'), skirt=dict(bottom=.55, flare=.3)),
-    'pale_count': dict(belt=hexc('#c8a040'), legs=hexc('#1a0a0e'), boots=hexc('#0e0a0a'), boot_h=.45, cuff=hexc('#e8e0d0'), skirt=dict(bottom=.45, flare=.33)),
+    'vampire_noble': dict(high_collar=hexc('#2a0610'), hair_n=5, torso_tris=760, head_tris=640, belt=hexc('#c8a040'), legs=hexc('#1a0a0e'), boots=hexc('#0e0a0a'), boot_h=.45, cuff=hexc('#e8e0d0'), skirt=dict(bottom=.55, flare=.3)),
+    'pale_count': dict(high_collar=hexc('#220410'), belt=hexc('#c8a040'), legs=hexc('#1a0a0e'), boots=hexc('#0e0a0a'), boot_h=.45, cuff=hexc('#e8e0d0'), skirt=dict(bottom=.45, flare=.33)),
     'draugr': dict(gape=True, moss=.5, sleeve=hexc('#3a4a50'), legs=hexc('#2a343a'), boots=hexc('#2a2a28'), beard=hexc('#9aa4a0'), beard_len=.12, cuff=IRON),
     'hexfiend': dict(torso_tris=800, skirt=dict(bottom=.3, flare=.36), legs=hexc('#1a0a24'), bare_feet=True),
     'hellbrute': dict(belt=hexc('#3a2a20'), sleeve=hexc('#702018'), fore=hexc('#702018'), bare_feet=True, legs=hexc('#3a1810')),
     'imp': dict(sleeve=hexc('#a03020'), fore=hexc('#a03020'), bare_feet=True, legs=hexc('#701c12'), belt_on=False),
-    'wendigo': dict(blood=.45, head_extra=[ell((0, 1.805, -.17), (.06, .07, .13), hexc('#e8e2d0')), ell((0, 1.875, -.02), (.12, .11, .13), hexc('#e8e2d0'))], ribs=True, sleeve=hexc('#d8d2c4'), fore=hexc('#d8d2c4'), bare_feet=True, belt_on=False, legs=hexc('#c8c0b0'),
+    'wendigo': dict(blood=.45, head_extra=[ell((0, 1.805, -.17), (.06, .07, .13), hexc('#a49c8c')), ell((0, 1.875, -.02), (.12, .11, .13), hexc('#a49c8c'))], ribs=True, sleeve=hexc('#7c766c'), fore=hexc('#6e685e'), bare_feet=True, belt_on=False, legs=hexc('#6a645a'),
+                    skin=hexc('#8e887c'), rib_col=hexc('#b4ac9a'), cloth=hexc('#5e584e'),   # v1.0.2: bone-grey hide, ribs and spine stand out
                     torso_paint=lambda p, n, c: (hexc('#7a2a20') if noise.noise(p * 12) > .45 else c)),
     'stone_widow': dict(head_tris=520, torso_tris=760, skirt=dict(bottom=.25, flare=.38), bare_feet=True, no_hair=True),
-    'mother_of_stone': dict(skirt=dict(bottom=.25, flare=.38), bare_feet=True, no_hair=True),
+    'mother_of_stone': dict(skirt=dict(bottom=.25, flare=.38), bare_feet=True, no_hair=True, mantle=hexc('#3a463a'), hem_col=hexc('#1e261e')),
     'weeping_statue': dict(skirt=dict(bottom=.2, flare=.34), bare_feet=True, dark_eyes=True),
     'averted_face': dict(skirt=dict(bottom=.3, flare=.3), bare_feet=True, belt_on=False),
     'doppel': dict(belt_on=False),
     'tallyman': dict(skirt=dict(bottom=.3, flare=.33), boots=hexc('#1a1410'), cuff=hexc('#d8d0b8')),
-    'tally_keeper': dict(skirt=dict(bottom=.3, flare=.33), boots=hexc('#1a1410'), cuff=hexc('#d8d0b8')),
+    'tally_keeper': dict(skirt=dict(bottom=.3, flare=.33), boots=hexc('#1a1410'), cuff=hexc('#d8d0b8'), mantle=hexc('#1c1712'), high_collar=None, hem_col=hexc('#5a4a2a')),
     'moon_alpha': dict(belt_on=False, sleeve=hexc('#2a2a30'), fore=hexc('#2a2a30'), legs=hexc('#22222a'), bare_feet=True, hair=None,
                      torso_extra=[ell((0, 1.5, .1), (.32, .2, .2), hexc('#24242a')), ell((0, 1.64, .02), (.22, .12, .19), hexc('#24242a'))]),
     'keeper_of_site': dict(skirt=dict(bottom=.3, flare=.32), bare_feet=True, belt=hexc('#3a3e44')),
@@ -1233,6 +1379,8 @@ def export_simple(name, node, shells, ao=0.08):
 # ================================================================== equipment overlays (tinted in-engine: vertex colour is near-white detail)
 def eq_shells(slot, fam):
     W = (0.92, 0.92, 0.92); w = 0.5
+    if fam == 'plate': W = (0.7, 0.7, 0.71)      # v1.0.2: tinted steel no longer glares white under the lantern
+    if fam == 'mail': W = (0.78, 0.78, 0.78)
     m = Model(hum_piv(w), {'cloth': Z_CLOTH, 'hide': Z_LEATHER, 'mail': Z_METAL, 'plate': Z_METAL}[fam])
     def tex(p, n, c):
         if fam == 'mail' and math.sin(p.y * 260) * math.sin(p.x * 260 + p.z * 260) > .3: return dark(c, .35)
@@ -1240,7 +1388,7 @@ def eq_shells(slot, fam):
         if fam == 'cloth' and math.sin(p.y * 80) > .7: return dark(c, .15)
         return c
     mat = 'metal' if fam in ('mail', 'plate') else 'cloth'
-    gl = {'cloth': .0, 'hide': .2, 'mail': .6, 'plate': .85}[fam]
+    gl = {'cloth': .0, 'hide': .2, 'mail': .6, 'plate': .72}[fam]
     if slot == 'chest':
         E = [ell((0, 1.37, -.005), (w * .61, .185, .165), W), ell((0, 1.15, -.012), (w * .47, .145, .15), W), ell((0, 1.27, .025), (w * .55, .205, .145), W),
              ell((0, 1.0, 0), (w * .46, .085, .16), W), ell((0, 1.545, .02), (w * .48, .07, .115), W)]
@@ -1248,12 +1396,25 @@ def eq_shells(slot, fam):
             E = [ell((0, 1.38, -.01), (w * .63, .19, .18), W), ell((0, 1.15, -.015), (w * .49, .14, .16), W), ell((0, 1.27, .025), (w * .57, .21, .15), W),
                  ell((0, 1.55, .02), (w * .5, .07, .12), W)]
         m.add('torso', organic(E, res=0.02, tris=900, disp=[('CLOUDS', .05, .006)] if fam != 'plate' else None, mat=mat, painter=tex, gloss=gl))
+        if fam == 'plate':   # v1.0.2: gorget ring and a fauld of three riveted lames over the hips
+            _band(m, 'torso', 1.6, .145, .13, .05, .1, dark(W, .05), mat=mat, gloss=gl, seg=18)
+            for k in range(3):
+                yb = 1.03 - k * .055; rx = w * .5 + .012 + k * .014; rz = .185 + k * .012
+                _band(m, 'torso', yb, rx, rz, .058, .07, dark(W, .05 + .05 * k), mat=mat, gloss=gl, seg=22,
+                      painter=lambda p, n, c, yb=yb: dark(c, .35) if p.y < yb - .022 else c)
+                for s_ in (-1, 1):
+                    m.add('torso', hard(*uvsphere(.009, (s_ * rx * .55, yb + .01, -rz * .86 - .012), seg=6, rings=4), col=dark(W, .35), mat=mat, smooth_angle=None, gloss=.9))
         if fam in ('mail', 'plate', 'hide'):
             for side, pn in ((-1, 'armL'), (1, 'armR')):
                 ap = V(m.piv[pn])
-                if fam == 'plate':
-                    v, f = uvsphere(.11, ap + V(side * .02, .02, 0), seg=14, rings=8, sc=(1, .8, 1))
-                    m.add(pn, hard(v, f, W, mat=mat, smooth_angle=None, gloss=gl))
+                if fam == 'plate':   # v1.0.2: a pauldron of three overlapping lames with a rolled edge and a rivet
+                    for k in range(3):
+                        r = .13 - k * .014
+                        v, f = lathe([(r, -.045), (r * .94, .02), (r * .5, .066), (0, .072)], 14, cap=False)
+                        v, f = xform((v, f), m=rot(rz=-side * (0.5 + k * .16)), t=ap + V(side * (.03 + k * .012), .03 - k * .05, .0))
+                        m.add(pn, hard(v, f, W if k == 0 else dark(W, .08 * k), mat=mat, solid=.008, smooth_angle=None, gloss=gl,
+                                       painter=lambda p, n, c: light(c, .12) if n.y < -.55 else c))
+                    m.add(pn, hard(*uvsphere(.012, ap + V(side * .11, .07, -.05)), col=dark(W, .3), mat=mat, smooth_angle=None, gloss=.9))
                 else:
                     m.add(pn, organic([ell(ap + V(side * .01, -.02, 0), (.095, .08, .095), W)], res=0.016, tris=200, mat=mat, painter=tex, gloss=gl))
     elif slot == 'head':
@@ -1281,8 +1442,8 @@ def eq_shells(slot, fam):
             hand_shells(m, pn, side, ap, W, grip=(pn == 'armR'), inflate=.0035, mat=mat, gloss=gl)   # fingered glove over the fingered hand
     elif slot == 'feet':
         for side, pn in ((-1, 'legL'), (1, 'legR')):
-            E = [ell((side * .12, .055, -.06), (.074, .065, .148), W), ball((side * .12, .075, .03), .068, W), seg((side * .12, .1, .02), (side * .122, .34, .02), .064, W, r2=.068)]
-            if fam in ('mail', 'plate'): E.append(seg((side * .122, .34, .0), (side * .125, .5, -.02), .076, W))
+            E = [ell((side * .12, .055, -.06), (.074, .065, .148), W), ball((side * .12, .075, .03), .068, W), seg((side * .12, .1, .012), (side * .122, .34, -.002), .07, W, r2=.08)]
+            if fam in ('mail', 'plate'): E.append(seg((side * .122, .34, -.004), (side * .125, .5, -.018), .086, W))   # v1.0.2: covers the calf (no shin show-through)
             m.add(pn, organic(E, res=0.012, tris=320, mat=mat, painter=tex, gloss=gl))
     return m
 
@@ -2055,7 +2216,7 @@ def v08_extras(m, d, cid):
         # the millstone rope: wound round and round her wedding dress, trailing from both wrists
         _rope_helix(m, 'torso', .3, 1.1, .47, .25, 3.2, rr=.025)
         # the bridal veil: a long sheet from a wire crown, open at the face, hanging down her back to the knees
-        vc = hexc('#d0cec2'); verts = []; faces = []
+        vc = hexc('#8a887e'); verts = []; faces = []
         NA, NY = 12, 10
         for j in range(NY + 1):
             t = j / NY; y = hy + .16 - t * 1.25
@@ -2215,8 +2376,8 @@ V08_STYLE = {
     'orchardist': dict(skirt=dict(bottom=.35, flare=.34, col=hexc('#5a4630')), legs=hexc('#2a2218'), boots=hexc('#1a1410'), boot_h=.5, belt=hexc('#1a120c'),
                        no_hair=True, hair_n=0, gape=True, collar=hexc('#2a2218'),
                        torso_paint=lambda p, n, c: (hexc('#5a4630') if (n.z < -.2 and abs(p.x) < .17 and p.y < 1.45) else c)),
-    'millwife': dict(skirt=dict(bottom=.04, flare=.56, col=hexc('#aeac9e')), sleeve=hexc('#bab8aa'), fore=hexc('#9aaaa8'), legs=hexc('#aeac9e'), bare_feet=True,
-                     belt_on=False, gloss=.3, hair_long=True, hair_n=10, collar=hexc('#e0ded2'),
+    'millwife': dict(skirt=dict(bottom=.04, flare=.56, col=hexc('#86857a')), sleeve=hexc('#8e8c80'), fore=hexc('#8a9896'), legs=hexc('#86857a'), bare_feet=True,
+                     belt_on=False, gloss=.3, hair_long=True, hair_n=10, collar=hexc('#a8a69a'), cloth=hexc('#8e8c80'),   # v1.0.2: drowned grey, not a white glare
                      torso_paint=lambda p, n, c: (mix(c, hexc('#4a5a4a'), .55) if (p.y < .5 and noise.noise(p * 6) > -.2) or noise.noise(p * 9) > .45 else c)),
 }
 
@@ -2279,7 +2440,8 @@ def build_id(cid):
     print("  %s %.1fs" % (cid, time.time() - t0))
 
 # tan identity colours read as bare skin on a shirt-shaped torso: give those survivors real fabric colours
-NPC_CLOTH = {'blacksmith': '#4c4842', 'carpenter': '#5e5a44', 'cook': '#4e4640', 'quartermaster': '#5a4232'}
+NPC_CLOTH = {'blacksmith': '#4c4842', 'carpenter': '#5e5a44', 'cook': '#4e4640', 'quartermaster': '#5a4232', 'physician': '#5c5a56'}
+APRON = hexc('#8a8272')   # v1.0.2: the cook's linen apron, a step down so it no longer glares
 def npc_cloth(sid, s):
     if sid in NPC_CLOTH: return hexc(NPC_CLOTH[sid])
     c0 = hexc(s['color']); g_ = sum(c0) / 3.0
@@ -2297,9 +2459,9 @@ def npc_style(sid, s):
         shirt = hexc('#4c4842')
         st.update(sleeve=shirt, fore=hexc('#a8846a'), cuff=dark(shirt, .15), collar=dark(shirt, .1), skirt=dict(bottom=.6, flare=.3, col=LEATHER), beard=hexc('#3a2a1a'), beard_len=.1,
                   torso_extra=[ell((0, 1.17, -.115), (.185, .2, .05), dark(LEATHER, .1), blend=.004), ell((0, 1.36, -.135), (.11, .07, .035), dark(LEATHER, .1), blend=.004)])
-    if sid == 'physician': st.update(skirt=dict(bottom=.45, flare=.32), hat=True, hat_col=hexc('#1a1a1a'))
+    if sid == 'physician': st.update(skirt=dict(bottom=.45, flare=.32), hat=True, hat_col=hexc('#1a1a1a'), hem_col=dark(c, .35))
     if sid == 'occultist': st.update(hood=dark(c, .2), skirt=dict(bottom=.25, flare=.34))
-    if sid == 'cook': st.update(skirt=dict(bottom=.5, flare=.36, col=LINEN), torso_extra=[ell((0, 1.17, -.05), (.24, .17, .17), c), ell((0, 1.24, -.1), (.17, .2, .06), LINEN)])
+    if sid == 'cook': st.update(skirt=dict(bottom=.5, flare=.36, col=APRON), torso_extra=[ell((0, 1.17, -.05), (.24, .17, .17), c), ell((0, 1.24, -.1), (.17, .2, .06), APRON)], pouch_side=-1)
     if sid == 'scout': st.update(hood=dark(c, .2), cape=dark(c, .3), cape_hem=.6)
     if sid == 'researcher': st.update(skirt=dict(bottom=.5, flare=.3), hands=hexc('#2a2a2a'))
     if sid == 'carpenter': st.update(sleeve=dark(c, .1), beard=hexc('#5a4030'), beard_len=.05)

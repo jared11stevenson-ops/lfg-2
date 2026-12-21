@@ -33,6 +33,7 @@ func _ready() -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.9
 	env.glow_bloom = 0.12
+	Models.ashen_grade(env, self)   # v1.0.2: the house Ashen grade (cool muted skin, not warm orange)
 	we.environment = env
 	add_child(we)
 	# moon
