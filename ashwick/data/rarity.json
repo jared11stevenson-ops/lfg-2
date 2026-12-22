@@ -1,0 +1,38 @@
+{
+ "0": {
+  "name": "Common",
+  "col": "b8b4a8",
+  "mult": 1,
+  "traits": 1
+ },
+ "1": {
+  "name": "Uncommon",
+  "col": "6fbf5f",
+  "mult": 1.25,
+  "traits": 1
+ },
+ "2": {
+  "name": "Rare",
+  "col": "5a9cff",
+  "mult": 1.6,
+  "traits": 2
+ },
+ "3": {
+  "name": "Epic",
+  "col": "b06aff",
+  "mult": 2.1,
+  "traits": 3
+ },
+ "4": {
+  "name": "Legendary",
+  "col": "ffa52e",
+  "mult": 2.8,
+  "traits": 4
+ },
+ "5": {
+  "name": "Relic",
+  "col": "ff4a5a",
+  "mult": 3.6,
+  "traits": 4
+ }
+}

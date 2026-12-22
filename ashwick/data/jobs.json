@@ -1,0 +1,62 @@
+{
+ "farmer": {
+  "name": "Farmer",
+  "desc": "Grows food"
+ },
+ "water": {
+  "name": "Water hauler",
+  "desc": "Draws water"
+ },
+ "cook": {
+  "name": "Cook",
+  "desc": "Stretches food"
+ },
+ "hunter": {
+  "name": "Hunter",
+  "desc": "Brings meat"
+ },
+ "healer": {
+  "name": "Healer",
+  "desc": "Treats the sick"
+ },
+ "smith": {
+  "name": "Smith",
+  "desc": "Better, cheaper gear"
+ },
+ "crafter": {
+  "name": "Crafter",
+  "desc": "Makes medicine"
+ },
+ "guard": {
+  "name": "Guard",
+  "desc": "Safety and siege defence"
+ },
+ "preacher": {
+  "name": "Preacher",
+  "desc": "Sanity, slows cults"
+ },
+ "brewer": {
+  "name": "Brewer",
+  "desc": "Sanity, costs food"
+ },
+ "gravedigger": {
+  "name": "Gravedigger",
+  "desc": "Buries the dead"
+ },
+ "musician": {
+  "name": "Musician",
+  "desc": "Night music"
+ },
+ "scholar": {
+  "name": "Scholar",
+  "desc": "XP and lore"
+ },
+ "scout": {
+  "name": "Scout",
+  "desc": "More loot and survivors"
+ },
+ "idle": {
+  "name": "Idle",
+  "desc": "Resting"
+ }
+}

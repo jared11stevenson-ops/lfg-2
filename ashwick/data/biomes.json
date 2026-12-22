@@ -1,0 +1,135 @@
+{
+ "pines": {
+  "name": "Hollow Pines",
+  "desc": "The first road out. The trees are hollow and something knocks from inside.",
+  "level": 1,
+  "town": 1,
+  "boss": "pale",
+  "music": "m_pines",
+  "fodder": [
+   "shambler",
+   "ghoul",
+   "bats",
+   "wolf"
+  ],
+  "elites": [
+   "thrall",
+   "werewolf"
+  ],
+  "trees": [
+   "pine0",
+   "pine1"
+  ],
+  "c0": "1d2822",
+  "c1": "405240",
+  "path": "6a5a46",
+  "water": "1c3648",
+  "fog": "3a4a5c",
+  "sky": "26323f",
+  "sun": "a8c4ff",
+  "sun_e": 1.25,
+  "amb": "848c9c",
+  "amb_e": 0.75,
+  "fogd": 0.021,
+  "ember": 0,
+  "tint": "ffffff",
+  "nodes": [
+   "berries",
+   "mushroom",
+   "seeds",
+   "wood",
+   "stone",
+   "cloth",
+   "iron"
+  ]
+ },
+ "marsh": {
+  "name": "Weeping Marsh",
+  "desc": "The road sinks here. So did the people who walked it.",
+  "level": 6,
+  "town": 2,
+  "boss": "mire",
+  "music": "m_marsh",
+  "fodder": [
+   "shambler",
+   "crawler",
+   "bats",
+   "ghoul"
+  ],
+  "elites": [
+   "witch",
+   "golem"
+  ],
+  "trees": [
+   "willow0",
+   "willow1"
+  ],
+  "c0": "222c1e",
+  "c1": "4a5636",
+  "path": "5e513a",
+  "water": "22403a",
+  "fog": "46584a",
+  "sky": "2c3a30",
+  "sun": "c8e0a8",
+  "sun_e": 1.1,
+  "amb": "84907e",
+  "amb_e": 0.8,
+  "fogd": 0.027,
+  "ember": 0,
+  "tint": "ffffff",
+  "nodes": [
+   "mushroom",
+   "herbs",
+   "fish",
+   "seeds",
+   "bone",
+   "salt",
+   "cloth"
+  ]
+ },
+ "ashen": {
+  "name": "Ashen Grove",
+  "desc": "It has been burning since before the town had a name.",
+  "level": 12,
+  "town": 3,
+  "boss": "stag",
+  "music": "m_ashen",
+  "fodder": [
+   "imp",
+   "ghoul",
+   "wolf",
+   "shambler"
+  ],
+  "elites": [
+   "demon",
+   "golem",
+   "werewolf"
+  ],
+  "trees": [
+   "ash0",
+   "ash1"
+  ],
+  "c0": "262021",
+  "c1": "4a403c",
+  "path": "3a3032",
+  "water": "5a1c0a",
+  "fog": "5a3a30",
+  "sky": "3a2420",
+  "sun": "ffb080",
+  "sun_e": 1.3,
+  "amb": "a08078",
+  "amb_e": 0.7,
+  "fogd": 0.023,
+  "ember": 1,
+  "tint": "ffffff",
+  "nodes": [
+   "wood",
+   "iron",
+   "salt",
+   "bone",
+   "herbs",
+   "stone",
+   "seeds"
+  ]
+ }
+}

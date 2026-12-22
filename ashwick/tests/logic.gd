@@ -1,0 +1,59 @@
+extends Node
+## Rules tests. godot --headless res://tests/logic.tscn
+var bad := 0; var n := 0
+func ok(c: bool, m: String) -> void: n += 1; if not c: bad += 1; print("FAIL ", m)
+func _ready() -> void:
+	Game.save_path = "user://logic.save"; Game.new_game(); var T := Db.t
+	# content counts from the spec
+	ok(T.classes.size() == 7, "7 classes"); ok(T.traits.size() >= 30, "30 traits"); ok(T.survivor_skills.size() >= 40, "40 skills"); ok(T.flaws.size() >= 25, "25 flaws"); ok(T.secrets.size() >= 25, "25 secrets"); ok(T.buildings.size() == 15, "15 buildings"); ok(T.bosses.size() == 3 and T.biomes.size() == 3, "3 biomes+bosses"); ok(T.trees.mastery.size() == 30, "mastery 30")
+	for c in T.classes: ok(T.trees[c].size() == 40, c + " tree"); ok(T.classes[c].weapons.size() == 3 and T.classes[c].skills.size() == 3 and T.classes[c].paths.size() == 2, c + " kit"); for s in T.classes[c].skills + [T.classes[c].ult]: ok(T.skills.has(s), s)
+	for e in T.enemies: ok(ResourceLoader.exists(Models.path(T.enemies[e].model)), "model " + e); ok(T.enemies[e].tier != "fodder" or Models.mesh(T.enemies[e].model).get_faces().size() / 3 < 1000, "fodder tris " + e)
+	for b in T.biomes: for x in T.biomes[b].fodder + T.biomes[b].elites: ok(T.enemies.has(x), b + " " + x)
+	for b in T.bosses: ok(T.bosses[b].phases.size() == 3 and T.resources.has(T.bosses[b].unique), "boss " + b)
+	for b in T.nodes: ok(ResourceLoader.exists(Models.path(b)), "node " + b)
+	# example pack
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.0.1", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	# heroes
+	for c in T.classes:
+		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 29, "points"); var k := 0
+		for i in 60: for nd in T.trees[c]: if Game.learn(c, nd): k += 1
+		ok(k == h.nodes.size() and Game.points() == 0, "learn " + c); ok(Game.stats().power > p0, "power grows"); Game.s.res.gold = 9999; Game.s.res.herbs = 99; ok(Game.respec() and h.nodes.is_empty(), "respec")
+		for i in 40: var it := Game.make_item(20, i % 6, c); ok(it.traits.size() == int(T.rarity[str(i % 6)].traits), "traits"); Game.give(it); if it.slot != "weapon" or it.base in Game.cls().weapons: Game.equip(it)
+		var st := Game.stats(); ok(is_finite(st.power) and st.max_hp > 100, "stats " + c)
+	ok(Game.s.inv.size() <= 121, "pack cap"); h_xp()
+	# save round trip and old versions
+	TownSim.start(); Game.save(); var before := JSON.stringify(Game.s.town); ok(Game.load_game() and JSON.parse_string(before) == JSON.parse_string(JSON.stringify(Game.s.town)), "save round trip"); ok(Game.equip_ok(), "equip after load")
+	var old := {"v": 1, "cls": "judge", "heroes": {"judge": {"level": 3, "xp": 0, "nodes": ["gone_node"], "path": -1, "equip": {}}}, "inv": [], "res": {"food": 5}, "future_key": 7}; var m := Game.migrate(old); ok(m.v == Game.V and m.has("town") and m.has("codex") and m.heroes.judge.nodes.is_empty() and m.future_key == 7, "migrate v1")
+	var f := FileAccess.open(Game.save_path, FileAccess.WRITE); f.store_string("{broken"); f.close(); ok(Game.load_game(), "falls back to backup")
+	town(); print("LOGIC %d checks, %d failed" % [n, bad]); get_tree().quit(bad)
+func h_xp() -> void: Game.pick_class("nazarite"); var h := Game.hero(); h.level = 1; h.xp = 0; Game.gain_xp(1e7); ok(h.level == Game.CAP, "level cap")
+func town() -> void:
+	# managed town grows; neglected town collapses into cults, rogues, rivals
+	var stat := {"rivals": 0, "cults": 0, "end_pop": 0, "min_san": 100.0}
+	for run in 6:
+		Game.new_game(); Game.pick_class("judge"); TownSim.start(); var t: Dictionary = Game.s.town
+		for d in 60:
+			if P_count() < 24:
+				TownSim.add_survivor(); if d % 2 == 0: TownSim.add_survivor()
+			for k in ["wood", "stone", "iron", "cloth", "herbs", "gold", "food", "water", "seeds"]: Game.add(k, 22)
+			var jobs := ["farmer", "water", "preacher", "healer", "farmer", "brewer", "hunter", "gravedigger", "farmer", "guard", "water", "musician", "cook"]; var P := TownSim.ppl(); for i in P.size(): P[i].job = jobs[i % jobs.size()]
+			for b in T_order(): TownSim.build(b)
+			if t.cult.found:
+				for v in TownSim.ppl().filter(func(v): return v.cult): TownSim.deal(v, "convert")
+			TownSim.end_day(); inv(t)
+		ok(t.sanity > 45 and P_count() > 14, "managed town thrives: sanity %d pop %d day %d" % [t.sanity, P_count(), t.day]); print("managed: sanity %d pop %d level %d rivals %d" % [t.sanity, P_count(), t.level, t.rivals.size()]); ok(t.level >= 4, "town level %d" % t.level)
+		Game.new_game(); Game.pick_class("judge"); TownSim.start(); t = Game.s.town
+		for i in 16: TownSim.add_survivor()
+		for d in 30: TownSim.end_day(); inv(t); stat.min_san = minf(stat.min_san, t.sanity); if t.cult.on: stat.cults += 1
+		stat.rivals += t.rivals.size(); stat.end_pop += P_count()
+	ok(stat.rivals > 0, "rogues found towns"); ok(stat.cults > 0, "cults appear"); ok(stat.min_san < 15, "neglect breaks the town"); print("neglected x6: ", stat)
+	Game.new_game(); Game.pick_class("judge"); TownSim.start(); for i in 6: TownSim.add_survivor()
+	var v: Dictionary = TownSim.ppl()[0]; v.cult = true; for h in ["convert", "execute", "exile"]: TownSim.deal(TownSim.ppl()[0], h)
+	var R: Array = Game.s.town.rivals; ok(R.size() == 1, "exile founds a town"); Game.s.res.food = 50; Game.s.res.gold = 200; var g: float = R[0].grudge; TownSim.rival_act(R[0], "gift"); ok(R[0].grudge < g, "gift lowers grudge"); TownSim.rival_act(R[0], "trade"); var pc := P_count(); TownSim.rival_act(R[0], "rejoin"); ok(R.is_empty() and P_count() > pc, "rejoin")
+	for s in Db.t.secrets: var o := TownSim.make(); o.secret = s; TownSim.ppl().append(o); TownSim.reveal(o); ok(o.known, "secret " + s)
+	TownSim.siege_result(true); TownSim.siege_result(false); inv(Game.s.town)
+func T_order() -> Array: return ["bunkhouse", "well", "farm", "storehouse", "chapel", "tavern", "graveyard", "infirmary", "walls", "stage", "kitchen"]
+func P_count() -> int: return TownSim.ppl().size()
+func inv(t: Dictionary) -> void:
+	ok(t.sanity >= 0 and t.sanity <= 100 and t.bodies >= 0, "town bounds"); for k in Game.s.res: ok(Game.s.res[k] >= 0, "res " + k)
+	for v in TownSim.ppl(): ok(v.sanity >= 0 and v.sanity <= 100 and v.health <= 100, "person bounds %s %s" % [v.sanity, v.health])

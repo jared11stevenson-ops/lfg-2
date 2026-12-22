@@ -1,0 +1,185 @@
+{
+ "l01": {
+  "name": "A Traveller's Page",
+  "cat": "The Road",
+  "text": "I left by the north road at dawn. I kept the sun on my right hand all day. At dusk I came to a gate and thought, how like home. It was home. My own lamp was still burning.",
+  "src": "relic"
+ },
+ "l02": {
+  "name": "Survey Notes, First",
+  "cat": "The Road",
+  "text": "Measured the east road with chain and stake. Four miles, dead straight. The four-mile stake is standing in the town square. I did not put it there.",
+  "src": "relic"
+ },
+ "l03": {
+  "name": "Carved Lintel",
+  "cat": "The Town",
+  "text": "THE GATE WAS HERE BEFORE THE TOWN. Beneath, in a different hand: so what was it keeping in?",
+  "src": "relic"
+ },
+ "l04": {
+  "name": "Letter, Unsent",
+  "cat": "The People",
+  "text": "Dear Mother, do not come for me. I mean this kindly. The road will let you in.",
+  "src": "relic"
+ },
+ "l05": {
+  "name": "Wooden Idol, Sheep-headed",
+  "cat": "The Pale Shepherd",
+  "text": "There were ninety-nine of us in the fold. He would not sleep for the hundredth. He is still not asleep.",
+  "src": "relic"
+ },
+ "l06": {
+  "name": "Parish Ledger",
+  "cat": "The Town",
+  "text": "Baptisms: 41. Burials: 41. Same names, same day, one year apart. The vicar has signed both columns and drawn a small bell beside each.",
+  "src": "relic"
+ },
+ "l07": {
+  "name": "Bell-founder's Mark",
+  "cat": "The Bell",
+  "text": "Cast in one piece from what the town gave: rings, hinges, a child's spoon. It has no clapper. It was never meant to be rung from this side.",
+  "src": "relic"
+ },
+ "l08": {
+  "name": "Marsh Lullaby",
+  "cat": "The Mother",
+  "text": "Come down, come down, the water's warm / I've sewn your winter shirt / and nobody who sinks to me / has ever once been hurt.",
+  "src": "relic"
+ },
+ "l09": {
+  "name": "Hunter's Tally",
+  "cat": "The Forest",
+  "text": "Shot the stag at the split oak. Shot it again on Tuesday. Same scar. On Friday it was waiting at the split oak, and it was on fire, and it bowed.",
+  "src": "relic"
+ },
+ "l10": {
+  "name": "Child's Drawing",
+  "cat": "The Road",
+  "text": "A town, a gate, a road going round like the rim of a plate. In the middle of the plate, coloured very hard in black, an eye. Or a well.",
+  "src": "relic"
+ },
+ "l11": {
+  "name": "Torn Sermon",
+  "cat": "The Town",
+  "text": "...and we agreed, brothers and sisters, all of us, by raised hand, that no one should ever have to leave. God forgive us, I counted the hands myself.",
+  "src": "relic"
+ },
+ "l12": {
+  "name": "Salt Merchant's Diary",
+  "cat": "The Road",
+  "text": "Sold forty sacks to Ashwick in the spring. They line the roads with it, both sides. I asked what they feared would come in. They looked at me with such pity.",
+  "src": "relic"
+ },
+ "l13": {
+  "name": "Iron Nail in Wax",
+  "cat": "The Bell",
+  "text": "One of seven. Each held a hand up. Do not count the hands of those who tell you there were six.",
+  "src": "relic"
+ },
+ "l14": {
+  "name": "Watch Log",
+  "cat": "The Town",
+  "text": "Third bell. Saw a lantern on the west road, a man walking toward us. Fourth bell, he is still walking. He has been the same size all night.",
+  "src": "relic"
+ },
+ "l15": {
+  "name": "Judge's Docket",
+  "cat": "The People",
+  "text": "The Town of Ashwick v. The Road. Charge: abandonment. Verdict: guilty. Sentence: to return.",
+  "src": "relic"
+ },
+ "l16": {
+  "name": "Burned Hymnal",
+  "cat": "The Forest",
+  "text": "Only one line can be read: and the wood shall keep what the wood was given.",
+  "src": "relic"
+ },
+ "l17": {
+  "name": "Midwife's Note",
+  "cat": "The People",
+  "text": "No child has been born inside the walls since the vote. They come to us only from the forest, already walking.",
+  "src": "relic"
+ },
+ "l18": {
+  "name": "Map with a Hole",
+  "cat": "The Road",
+  "text": "Every road on it ends at the same burn mark. On the back: it is not a circle. It is a spiral. We are closer in than last year.",
+  "src": "relic"
+ },
+ "l19": {
+  "name": "The Shepherd's Crook",
+  "cat": "The Pale Shepherd",
+  "text": "He was the vicar's brother. When the vote was called he was in the hills with the flock, and no one thought to tell him why the road brought him back to an empty church.",
+  "src": "boss",
+  "boss": "pale"
+ },
+ "l20": {
+  "name": "A Small Winter Shirt",
+  "cat": "The Mother",
+  "text": "The stitching is perfect. There are forty-one of them, folded, dry, at the bottom of the marsh.",
+  "src": "boss",
+  "boss": "mire"
+ },
+ "l21": {
+  "name": "Antler, Still Warm",
+  "cat": "The Forest",
+  "text": "The forest offered a king to be hunted, if the town would open the gate one day a year. The town took the king and kept the gate shut.",
+  "src": "boss",
+  "boss": "stag"
+ },
+ "l22": {
+  "name": "What the Preacher Knew",
+  "cat": "Survivor Stories",
+  "text": "\"I have given the same sermon every Sunday. Yesterday I found it in the archive in my own hand. The ink was two hundred years dry.\"",
+  "src": "secret"
+ },
+ "l23": {
+  "name": "What the Digger Knew",
+  "cat": "Survivor Stories",
+  "text": "\"The graves are shallow because there is a floor. Six feet down, planks. And someone below, knocking when I knock.\"",
+  "src": "secret"
+ },
+ "l24": {
+  "name": "What the Scout Knew",
+  "cat": "Survivor Stories",
+  "text": "\"There is another Ashwick on the ridge. I saw a scout on its wall, looking at me. When I waved, I felt my own arm go up late.\"",
+  "src": "secret"
+ },
+ "l25": {
+  "name": "What the Child Knew",
+  "cat": "Survivor Stories",
+  "text": "\"The lady in the well says you are doing it right this time.\"",
+  "src": "secret"
+ },
+ "l26": {
+  "name": "What the Mason Knew",
+  "cat": "Survivor Stories",
+  "text": "\"I have repaired that wall for years. All the damage is on the inside.\"",
+  "src": "secret"
+ },
+ "l27": {
+  "name": "A Rogue's Manifesto",
+  "cat": "Rival Towns",
+  "text": "They call us exiles. We walked nine days to found a place of our own and woke within sight of the gates. If we cannot leave Ashwick, then Ashwick must be made to leave us.",
+  "src": "rival"
+ },
+ "l28": {
+  "name": "Whisperer's Candle",
+  "cat": "Cults",
+  "text": "The whisper is always the same six words. Most hear it as a threat. IT IS ALMOST DONE COUNTING YOU.",
+  "src": "cult"
+ },
+ "l29": {
+  "name": "Siege-Drum Skin",
+  "cat": "The Forest",
+  "text": "They do not come to eat us. Watch them. They come to the gate, and put their hands on it, and push it shut.",
+  "src": "siege"
+ },
+ "l30": {
+  "name": "The Raised Hand",
+  "cat": "The Bell",
+  "text": "A plaster cast of a hand, held up to vote. The palm has your scar on it.",
+  "src": "boss"
+ }
+}

@@ -1,0 +1,47 @@
+# Lore bible (spoilers: the whole truth)
+
+## The question players ask
+Why does every road out of Ashwick loop back to its gates?
+
+## The full truth
+1. **The leaving.** A century or more ago (the count has made dates unreliable) Ashwick was dying of departures. Every spring the young took the road. Forty-one children left in one year.
+2. **The Tally.** Under the well there is something older than the town. It is not evil. It counts. Whatever it has counted cannot be lost: it always comes back. The gate was built before the town, by people who knew, to keep the count *in*.
+3. **The vote.** The town met in the chapel and voted, by raised hands, that no one should ever have to leave. Seven people carried the vote down the well. Each held a hand against the new bell while an iron nail was driven through it. The bell was cast from what the town gave: rings, hinges, a child's spoon. It has no clapper, because it is rung from *below*, once per counted soul.
+4. **The bargain's price.** Nothing counted can leave, including the dead. They return as what the forest is full of. No child has been born inside the walls since; people only arrive, "already walking". The forty-one children were called home by the road and drowned in the marsh on the way.
+5. **The road is a spiral, not a circle.** Each return is a recount, and each recount is a little closer to the centre. When the count is complete there will be nothing outside it. The whisper in the cults is simply the truth: *It is almost done counting you.*
+6. **The forest is the jailer, not the enemy.** The horde does not come to eat Ashwick. It comes to push the gate shut from outside, because the Tally is inside. Every siege the player "wins" keeps the gate open one more night.
+7. **The seven hands are the seven classes.** The Nazarite, Shepherd, Judge, Prophet, Exorcist, Watchman and Horseman are the seven who carried the vote. They have been returned so many times they no longer recognise their own scars. The player is not trapped by the bargain. The player *made* it.
+8. **Rival towns are other counts.** Each new town is Ashwick again, one turn further in. The scout on the ridge is waving at himself.
+9. **There is no last page.** The count can be slowed, confused, miscounted, shared or inherited. It cannot be finished without ending everyone in it, so no update "wins". Each one changes what the count is.
+
+## The three lords
+| Lord | Who they were | What they want |
+|---|---|---|
+| The Pale Shepherd | The vicar's brother, in the hills with his flock when the vote was called. No one told him. Came home to an empty church. | The hundredth sheep: the one person missing from his count (the player) |
+| Mother of the Mire | Midwife of Ashwick, mother to several of the forty-one. Sewed a winter shirt for each. | Her children home and dry |
+| The Cinder Stag | The forest's own king, offered to be hunted one day a year if the gate would be opened that day. The town took the king and kept the gate shut. | The debt paid |
+
+## What launch reveals
+The road loops and the measurements are impossible (l01, l02, l10, l14). The gate predates the town (l03). There was a vote, by raised hands (l11, l13, l30). A bell with no clapper (l07). Baptisms equal burials (l06, l17). Who the three lords were (l19 to l21). It is a spiral (l18). Sieges push the gate *shut* (l29). The final launch fragment gives the player the plaster hand with their own scar, and no explanation.
+
+**Never state at launch:** the word "Tally", what is under the well, that the seven are the classes, that rivals are other counts.
+
+## Held back: planned reveals
+| Update | Theme | Reveal | New survivor who carries it |
+|---|---|---|---|
+| 1. The Lamplighters | Lantern Husks (seeded by the example pack) | The town sent people to mark a way out. They are still marking it. | A lamplighter who has not gone out |
+| 2. Under the Tavern | Cellar biome | The planks beneath the graves are a floor. There is a street below. | A cooper who hears barrels answer |
+| 3. The Salt Road | Merchant caravans | Salt keeps the count from noticing you. The merchants knew, and pitied us. | A salt merchant's last apprentice |
+| 4. Forty-One | School ruins, a new lord | The children's names. One is a current survivor's. | A child who arrives already walking |
+| 5. The Other Wall | Mirror Ashwick, rival overhaul | Rival towns are other counts. | A scout who has met themselves |
+| 6. The Sixth Nail | Relic questline | One of the seven lied: only six nails went in. The seventh hand is why the player can still act freely. | A smith who forged the nails |
+| 7. What Rings Below | Bell-founder, level cap raise | The bell is rung from below, once per soul. Players learn how many times it has rung for them. | A bell-ringer who is deaf by choice |
+| 8. The Hunt Day | Seasonal event | Open the gate for one day, as promised. The Stag kneels. The road runs straight until dusk. | A huntsman who missed on purpose |
+| 9. The Vote | Town-wide choice | The word *Tally*. The town may vote again. Each result changes the next season. | The vicar |
+| 10. Miscounted | New class: the Uncounted | Someone has arrived who was never in the count, and so could leave. They stay. | The Uncounted |
+
+## Rules for writers
+- Every new kind of survivor brings one piece of the mystery.
+- Fragments are found objects: short, specific, one hard image. No narrator explains them.
+- Characters may be wrong. Fragments may contradict each other, but never this page.
+- The horror is hospitality: the town did this out of love.

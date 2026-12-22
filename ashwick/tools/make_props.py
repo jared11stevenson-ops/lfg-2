@@ -1,0 +1,249 @@
+"""Props, trees, buildings and weapons (static GLBs). usage: python3 make_props.py [name ...]"""
+import sys, numpy as np
+from multiprocessing import Pool
+from make_models import S, glb, hx, rotm
+class P:
+    def __init__(s,seed=0): s.V=[];s.N=[];s.C=[];s.r=np.random.default_rng(seed)
+    def tri(s,a,b,c,col,em=0,grad=1.):
+        n=np.cross(np.subtract(b,a),np.subtract(c,a)); n=n/(np.linalg.norm(n)+1e-9)
+        for v in (a,b,c): s.V.append(v); s.N.append(n); s.C.append([*np.clip(col*(1 if em else grad*(.55+.45*min(1,max(0,v[1])/1.2+.15))),0,1),1-em])
+    def quad(s,a,b,c,d,col,em=0): j=1+s.r.uniform(-.12,.12); s.tri(a,b,c,col,em,j); s.tri(a,c,d,col,em,j)
+    def box(s,c,h,col,rot=(0,0,0),em=0,tap=1.,jit=0):
+        c,h=np.array(c,float),np.array(h,float); R=rotm(rot); k=hx(col)
+        q=[np.array([x,y,z],float)*h*(tap if y>0 else 1)**np.array([1,0,1]) for y in(-1,1) for x,z in((-1,-1),(1,-1),(1,1),(-1,1))]
+        q=[c+R@(v+s.r.uniform(-jit,jit,3)) for v in q]
+        for f in((0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)): s.quad(*[q[i] for i in f],k,em)
+        return s
+    def cyl(s,a,b,ra,rb,col,n=8,em=0,cap=1,jit=0):
+        a,b=np.array(a,float),np.array(b,float); d=(b-a)/np.linalg.norm(b-a); u=np.cross(d,[0,0,1] if abs(d[2])<.9 else [1,0,0]); u/=np.linalg.norm(u); w=np.cross(d,u); k=hx(col)
+        A=[a+(u*np.cos(t)+w*np.sin(t))*ra*(1+s.r.uniform(-jit,jit)) for t in np.arange(n)*2*np.pi/n]; B=[b+(u*np.cos(t)+w*np.sin(t))*rb*(1+s.r.uniform(-jit,jit)) for t in np.arange(n)*2*np.pi/n]
+        for i in range(n):
+            j=(i+1)%n
+            if rb>1e-3: s.quad(A[i],A[j],B[j],B[i],k,em)
+            else: s.tri(A[i],A[j],b,k,em,1+s.r.uniform(-.12,.12))
+            if cap: 
+                if rb>1e-3: s.tri(B[i],B[j],b,k,em)
+                s.tri(A[j],A[i],a,k,em)
+        return s
+    def roof(s,c,w,d,h,col,over=.25,rows=5):
+        """gabled shingle roof: ridge along z"""
+        x0,y0,z0=c; k=hx(col); W=w+over; D=d+over
+        for sd in(-1,1):
+            for i in range(rows):
+                t0,t1=i/rows,(i+1)/rows; xa,xb=W*(1-t0),W*(1-t1); ya,yb=y0+h*t0+.07,y0+h*t1+.02; m=6
+                for j in range(m):
+                    za,zb=z0-D+2*D*j/m,z0-D+2*D*(j+1)/m; dy=s.r.uniform(-.03,.03); q=[(x0+sd*xa,ya+dy-.1,za),(x0+sd*xa,ya+dy-.1,zb),(x0+sd*xb,yb+dy,zb),(x0+sd*xb,yb+dy,za)]
+                    s.quad(*(q if sd<0 else q[::-1]),k*s.r.uniform(.75,1.2)); s.quad(*(q[::-1] if sd<0 else q),k*.35)
+        for z in(z0-d,z0+d):
+            a,b,cc=(x0-w,y0,z),(x0+w,y0,z),(x0,y0+h,z); s.tri(*((a,b,cc) if z>z0 else (b,a,cc)),hx('6b6252')*.8)
+        return s
+    def house(s,w=2,d=2.4,h=2.4,wall='7a6f5c',roof='3a2c30',rh=1.7,win=1,door=1,chim=1,x=0,z=0):
+        s.box((x,.25,z),(w+.1,.25,d+.1),'4a4a50',jit=.03); s.box((x,h/2+.4,z),(w,h/2,d),wall)
+        T='2b2019'
+        for a in(-1,1):
+            for b in(-1,1): s.box((x+a*w,h/2+.4,z+b*d),(.11,h/2+.05,.11),T)
+            s.box((x+a*w,h+.35,z),(.09,.1,d),T); s.box((x,h+.35,z+a*d),(w,.1,.09),T); s.box((x+a*w*.55,h/2+.4,z+d+.02),(.06,h/2,.05),T,rot=(0,0,a*14)); s.box((x+a*(w+.02),h/2+.4,z),(.05,h/2,.06),T,rot=(16,0,0))
+        s.roof((x,h+.4,z),w,d,rh,roof)
+        if door: s.box((x,1.05,z+d+.04),(.45,.85,.05),'3a2618'); s.box((x,1.95,z+d+.06),(.55,.08,.08),T)
+        if win:
+            for a in(-1,1):
+                s.box((x+a*w*.66,1.65,z+d+.05),(.24,.3,.03),'ffb24a',em=.9); s.box((x+a*w*.66,1.65,z+d+.09),(.02,.3,.02),T); s.box((x+a*w*.66,1.65,z+d+.09),(.24,.02,.02),T)
+                for b in(-.5,.5): s.box((x+a*(w+.03),1.7,z+b*d),(.03,.3,.24),'ffb24a',em=.9); s.box((x+a*(w+.07),1.7,z+b*d),(.02,.02,.24),T)
+        if chim: s.box((x+w*.55,h+1.5,z-d*.5),(.25,1.1,.25),'55555c',jit=.03)
+        return s
+    def out(s,n): V=np.array(s.V); glb(n,V,np.arange(len(V)).reshape(-1,3),np.array(s.N),np.array(s.C))
+def tree(n,seed,kind):
+    r=np.random.default_rng(seed); s=S(); col={'pine':'3a2f2a','willow':'2f3328','ash':'1f1b1c'}[kind]; H={'pine':7.5,'willow':5.,'ash':5.5}[kind]
+    top=np.array([r.uniform(-.5,.5),H*(.95 if kind=='pine' else .55),r.uniform(-.5,.5)]); mid=top*.5+np.array([r.uniform(-.3,.3),0,r.uniform(-.3,.3)])
+    s.path([(0,-.1,0),mid,top],.34,.12 if kind!='pine' else .05,'x',col,.1); tips=[]
+    for i in range(5): a=i*1.26+r.uniform(-.3,.3); s.path([(0,.45,0),(.45*np.cos(a),.12,.45*np.sin(a)),(.95*np.cos(a),-.1,.95*np.sin(a))],.17,.05,'x',col,.12)
+    if kind!='pine':
+        for i in range(6):
+            a=i*1.05+r.uniform(-.4,.4); t=r.uniform(.55,1); b=top*t if t<1 else top; L=r.uniform(1.3,2.3); e=b+np.array([np.cos(a)*L,r.uniform(.6,1.7),np.sin(a)*L]); m=(b+e)/2+np.array([0,-.2 if kind=='ash' else .4,0]); s.path([b,m,e],.13,.03,'x',col,.05); tips+= [m,e]
+            q=e+np.array([np.cos(a+1)*.8,r.uniform(-.1,.8),np.sin(a+1)*.8]); s.path([m,q],.06,.02,'x',col,.03); tips.append(q)
+        if kind=='ash':
+            for i in range(4): a=i*1.6; s.path([(.3*np.cos(a),.4+.2*i,.3*np.sin(a)),(.27*np.cos(a+.2),1.+.2*i,.27*np.sin(a+.2)),(.24*np.cos(a),1.5+.2*i,.24*np.sin(a))],.045,.015,'x','ff5a14',.02,em=.95)
+    V,F,N,C,D=s.mesh((-3.6,-.05,-3.6),(3.6,H+1.2,3.6),.09,620,.2,seed); p=P(seed)
+    if kind=='pine':
+        for i in range(7):
+            y=2.+i*.85; R=2.15*(1-i/7.6); m=9; c=mid*2*(y/H)*.5; k=hx('22352f')*(.7+.09*i)
+            for j in range(m):
+                a0,a1=j*2*np.pi/m+i,(j+1)*2*np.pi/m+i; am=(a0+a1)/2; rr=R*r.uniform(.75,1.15); ap=c+np.array([0,y+1.15,0]); q=lambda a,rad,dy:c+np.array([np.cos(a)*rad,y+dy,np.sin(a)*rad])
+                p.tri(ap,q(a1,R*.62,.25),q(am,rr,-.35),k,0,1.1); p.tri(ap,q(am,rr,-.35),q(a0,R*.62,.25),k,0,.85); p.tri(q(a1,R*.62,.25),q(a0,R*.62,.25),q(am,rr,-.35),k,0,.3)
+    if kind=='willow':
+        for t in tips:
+            for j in range(7): a=r.uniform(0,6.28); o=np.array([np.cos(a),0,np.sin(a)])*r.uniform(.1,.6); L=r.uniform(1.,2.6); w=np.array([np.cos(a+1.5),0,np.sin(a+1.5)])*.09; k=hx('4a5a3a')*r.uniform(.6,1.2); a0,b=t+o,t+o*1.3-[0,min(L,t[1]-.3),0]; p.tri(a0-w,a0+w,b,k); p.tri(a0+w,a0-w,b,k)
+        for t in tips[1::3]: p.cyl(t-[0,.1,0],t+[0,.35,0],.75,.0,'3d4c32',6,jit=.3)
+    if p.V: n0=len(V); V=np.r_[V,p.V]; N=np.r_[N,p.N]; C=np.r_[C,p.C]; F=np.r_[F,np.arange(len(p.V)).reshape(-1,3)+n0]
+    glb(n,V,F,N,C)
+def rock(n,seed,col='4d4f55',moss='3d4a36'):
+    r=np.random.default_rng(seed); s=S()
+    for i in range(4): s.ell((r.uniform(-.5,.5),r.uniform(.1,.6),r.uniform(-.5,.5)),r.uniform(.35,.75,3),'x',col,.12,rot=r.uniform(-40,40,3),fur=.02)
+    s.ell((0,.85,0),(.5,.2,.5),'x',moss,.1,fur=.03); V,F,N,C,D=s.mesh((-1.5,-.05,-1.5),(1.5,1.6,1.5),.07,260,.25,seed); glb(n,V,F,N,C)
+B={}
+def b(f): B[f.__name__]=f; return f
+@b
+def grass(p):
+    for i in range(16):
+        a=p.r.uniform(0,6.28); o=p.r.uniform(-.45,.45,3)*[1,0,1]; h=p.r.uniform(.25,.65); d=np.array([np.cos(a),0,np.sin(a)])*.035; t=o+np.array([p.r.uniform(-.2,.2),h,p.r.uniform(-.2,.2)]); k=hx('7d8468')*p.r.uniform(.6,1.1); p.tri(o-d,o+d,t,k); p.tri(o+d,o-d,t,k)
+@b
+def bush(p):
+    for i in range(9): c=p.r.uniform(-.6,.6,3)*[1,0,1]+[0,.1,0]; p.cyl(c,c+p.r.uniform(-.3,.3,3)*[1,0,1]+[0,p.r.uniform(.6,1.1),0],.35,0,'2f3d30',5,jit=.4)
+@b
+def ruin(p):
+    for i in range(7):
+        h=p.r.uniform(.6,3.2) if i not in(2,) else .5; p.box((i*.9-2.7,h/2,0),(.46,h/2,.35),'55565e',rot=(0,p.r.uniform(-3,3),0),jit=.06)
+    p.box((-3.1,1.9,0),(.5,1.9,.5),'60616a',jit=.05); p.box((-3.1,3.9,0),(.62,.14,.62),'60616a'); 
+    for i in range(6): p.box((p.r.uniform(-3,3),.15,p.r.uniform(.6,1.6)),(.25,.2,.2),'55565e',rot=p.r.uniform(-60,60,3),jit=.05)
+@b
+def pillar(p): p.box((0,.2,0),(.6,.2,.6),'60616a',jit=.03); p.cyl((0,.4,0),(0,3.4,0),.4,.34,'6a6b74',9,jit=.05); p.box((.1,3.5,0),(.5,.12,.5),'60616a',rot=(0,10,6)); p.box((1.2,.3,.3),(.35,.9,.35),'60616a',rot=(85,20,0))
+@b
+def shrine(p):
+    for i in range(3): p.cyl((0,i*.22,0),(0,i*.22+.22,0),2.6-i*.6,2.5-i*.6,'5a5b64',10)
+    for a in(-1,1): p.box((a*.95,2.1,0),(.13,1.5,.13),'2b2019',rot=(0,0,a*4)); p.box((a*.95,.95,.0),(.2,.3,.2),'5a5b64')
+    p.box((0,3.6,0),(1.35,.12,.16),'2b2019'); p.roof((0,3.7,0),.9,.4,.6,'3a2c30',.3,3); p.cyl((0,3.35,0),(0,3.5,0),.05,.05,'2b2019'); p.cyl((0,2.75,0),(0,3.35,0),.42,.2,'c9a04a',10); p.cyl((0,2.7,0),(0,2.76,0),.48,.44,'a37f35',10); p.cyl((0,2.55,0),(0,2.75,0),.07,.07,'4a3a20')
+    for i in range(6): a=i*1.05+.5; p.cyl((1.7*np.cos(a),.44,1.7*np.sin(a)),(1.7*np.cos(a),.62+.05*(i%3),1.7*np.sin(a)),.06,.06,'d8cfb8',6); p.cyl((1.7*np.cos(a),.66+.05*(i%3),1.7*np.sin(a)),(1.7*np.cos(a),.82+.05*(i%3),1.7*np.sin(a)),.035,0,'ffb24a',5,em=1)
+@b
+def cabin(p): p.house(1.9,2.1,2.1,'4a3a2c','2a2426',1.5,win=1); p.box((1.2,.4,2.6),(.5,.35,.3),'4a3726',rot=(0,20,0))
+@b
+def cage(p):
+    p.box((0,.1,0),(.9,.1,.9),'3a2a1c'); p.box((0,2.1,0),(.9,.08,.9),'3a2a1c'); p.cyl((0,2.15,0),(0,3.2,0),.04,.04,'5a5a60')
+    for i in range(6):
+        t=-.82+i*.328
+        for q in((t,.82),(t,-.82),(.82,t),(-.82,t)): p.cyl((q[0],.1,q[1]),(q[0],2.1,q[1]),.035,.035,'5a5a60',5)
+@b
+def camp(p):
+    for a in(-1,1): p.quad((a*1.1,0,-1.4-1.5),(a*1.1,0,1.4-1.5),(0,1.6,1.4-1.5),(0,1.6,-1.4-1.5),hx('6b5f48')); p.quad((0,1.6,-1.4-1.5),(0,1.6,1.4-1.5),(a*1.1,0,1.4-1.5),(a*1.1,0,-1.4-1.5),hx('3b3428'))
+    fire(p,0,1.2); p.box((1.5,.2,1.4),(.8,.18,.18),'3a2a1c',rot=(0,70,0)); p.box((-1.4,.3,.6),(.3,.3,.3),'5a4430')
+def fire(p,x,z):
+    for i in range(7): a=i*.9; p.box((x+.45*np.cos(a),.1,z+.45*np.sin(a)),(.14,.12,.12),'4a4a50',jit=.03)
+    for i in range(4): a=i*1.57; p.cyl((x+.3*np.cos(a),.08,z+.3*np.sin(a)),(x,.4,z),.06,.05,'2b1d14',5)
+    p.cyl((x,.15,z),(x+.03,.95,z),.2,0,'ff7a1e',6,em=1); p.cyl((x+.05,.15,z),(x,.6,z),.13,0,'ffd86a',5,em=1)
+@b
+def bonfire(p): fire(p,0,0); p.cyl((0,.2,0),(0,1.7,0),.4,0,'ff6a1a',7,em=1,jit=.2)
+@b
+def chest(p): 
+    p.box((0,.3,0),(.55,.28,.36),'5a3822'); p.cyl((-.56,.58,0),(.56,.58,0),.36,.36,'6b4429',10)
+    for x in(-.4,0,.4): p.box((x,.45,0),(.05,.5,.39),'c9a04a')
+    p.box((0,.55,.4),(.1,.12,.04),'ffd86a',em=.6)
+@b
+def berries(p):
+    bush(p); 
+    for i in range(16): a=p.r.uniform(0,6.28); h=p.r.uniform(.3,.8); r=.55*(1.2-h*.6); c=np.array([r*np.cos(a),h,r*np.sin(a)]); p.box(c,(.05,.05,.05),'d8203a',em=.5)
+@b
+def mushroom(p):
+    for i in range(6): x,z=p.r.uniform(-.4,.4,2); h=p.r.uniform(.2,.5); p.cyl((x,0,z),(x,h,z),.05,.04,'d8cfb8',6); p.cyl((x,h,z),(x,h+.14,z),.17,.02,'c8603a',7,em=.35)
+@b
+def fish(p): p.cyl((0,.02,0),(0,.05,0),1.3,1.25,'2f5f80',14,em=.35); p.cyl((.2,.15,.1),(.5,.4,.2),.08,.05,'a8c8d8',6); p.cyl((-.5,.1,-.3),(-.3,.3,-.5),.07,.04,'a8c8d8',6)
+@b
+def seeds(p): p.cyl((0,0,0),(0,.4,0),.28,.22,'8a7348',8); p.cyl((0,.4,0),(0,.55,0),.1,.2,'8a7348',8); p.box((0,.5,0),(.1,.05,.1),'b8e05a',em=.6)
+@b
+def wood(p): [p.cyl((-.8,.18+.3*(i//3),-.35+.36*(i%3)+.18*(i//3)),(.8,.18+.3*(i//3),-.35+.36*(i%3)+.18*(i//3)),.17,.17,'6b4a2c',7) for i in range(5)]
+@b
+def stone(p): [p.box((p.r.uniform(-.5,.5),.25,p.r.uniform(-.5,.5)),(.3,.28,.28),'8a8c96',rot=p.r.uniform(-30,30,3),jit=.08) for i in range(5)]
+@b
+def iron(p): [p.box((p.r.uniform(-.5,.5),.22,p.r.uniform(-.5,.5)),(.28,.06+.1*(i%3),.1),'7a5a4a' if i%2 else '9aa0ac',rot=p.r.uniform(-50,50,3),jit=.03) for i in range(8)]
+@b
+def cloth(p): p.box((0,.18,0),(.4,.16,.3),'8e3a3a'); p.box((.05,.4,0),(.33,.08,.26),'5a6a8e'); p.box((0,.52,0),(.3,.06,.24),'b8a888')
+@b
+def herbs(p): grass(p); [p.box((x,.55+.1*i,z),(.06,.06,.06),'9a7aff',em=.7) for i,(x,z) in enumerate(((.1,.2),(-.3,0),(.3,-.2),(-.1,-.3)))]
+@b
+def bone(p): p.cyl((-.5,.1,0),(.5,.15,.1),.05,.05,'d8cba6',6); p.cyl((-.3,.1,-.4),(.2,.12,.5),.05,.05,'d8cba6',6); [p.cyl((.05+.12*i,.05,-.3),(.05+.12*i,.5,-.15),.03,.015,'d8cba6',5) for i in range(4)]; p.box((-.35,.17,.25),(.14,.15,.17),'d8cba6',jit=.03)
+@b
+def salt(p): [p.cyl((x,0,z),(x*1.4,h,z*1.4),.16,.02,'dce6f2',5,em=.25) for x,z,h in((0,0,.9),(.3,.1,.6),(-.3,.15,.5),(.1,-.3,.7))]
+@b
+def relic(p): p.box((0,.4,0),(.3,.4,.3),'5a5b64',jit=.04); p.box((0,.98,0),(.16,.2,.03),'9fc8ff',rot=(15,25,0),em=.9)
+@b
+def grave(p): p.box((0,.5,0),(.35,.5,.1),'5a5b64',rot=(4,0,3)); p.cyl((0,.98,-.1),(0,.98,.1),.35,.35,'5a5b64',10); p.box((0,.08,.8),(.4,.1,.75),'3a3028',jit=.05)
+@b
+def lamp(p): p.cyl((0,0,0),(0,2.7,0),.08,.06,'2b2019',6); p.box((.25,2.65,0),(.3,.04,.04),'2b2019'); p.box((.5,2.35,0),(.13,.17,.13),'ffb24a',em=1); p.box((.5,2.55,0),(.17,.04,.17),'2b2019')
+@b
+def fence(p): 
+    for x in(-1.4,0,1.4): p.box((x,.6,0),(.08,.6,.08),'4a3726',jit=.03)
+    p.box((0,.5,0),(1.5,.06,.04),'4a3726',rot=(0,0,2)); p.box((0,.9,0),(1.5,.06,.04),'4a3726',rot=(0,0,-2))
+@b
+def cart(p): 
+    p.box((0,.8,0),(.8,.08,1.3),'5a4430'); [p.box((a*.8,1.05,0),(.05,.25,1.3),'5a4430') for a in(-1,1)]; [p.cyl((a*.9,.5,0),(a*1.0,.5,0),.5,.5,'3a2a1c',10) for a in(-1,1)]; p.box((0,.7,1.9),(.06,.05,.8),'3a2a1c')
+@b
+def b_farm(p):
+    for i in range(5):
+        p.box((-3+i*1.5,.1,0),(.5,.12,2.8),'3a2a1e',jit=.03)
+        for j in range(6): z=-2.4+j*.95; p.cyl((-3+i*1.5,.2,z),(-3+i*1.5,.85,z),.28,0,'5a7a34' if i%2 else 'a08a3a',5,jit=.3)
+    p.box((3.6,1.,2.2),(.05,1.,.05),'4a3726'); p.box((3.6,1.5,2.2),(.6,.05,.05),'4a3726'); p.box((3.6,1.35,2.2),(.25,.35,.15),'6b3a2a'); p.box((3.6,1.95,2.2),(.2,.2,.2),'c8a868')
+@b
+def b_well(p): p.cyl((0,0,0),(0,.9,0),1.1,1.05,'62636c',10,jit=.03); p.cyl((0,.88,0),(0,.92,0),.85,.85,'2f5f80',10,em=.3); [p.box((a*.95,1.6,0),(.09,1.,.09),'3a2a1c') for a in(-1,1)]; p.cyl((-.95,2.2,0),(.95,2.2,0),.1,.1,'4a3726'); p.roof((0,2.5,0),1.2,.8,.8,'3a2c30'); p.cyl((.2,1.3,0),(.2,1.65,0),.17,.2,'5a4430')
+@b
+def b_kitchen(p): p.house(2.1,2.2,2.2,'84745a','4a2e26'); p.cyl((3,.5,1.5),(3,1.1,1.5),.5,.55,'2a2a2e',9); p.cyl((3,.1,1.5),(3,.6,1.5),.3,0,'ff7a1e',6,em=1); p.cyl((3,1.08,1.5),(3,1.12,1.5),.48,.48,'a8703a',9)
+@b
+def b_bunkhouse(p): p.house(2.3,3.6,2.5,'6f6656','2f3440',2.); p.box((0,3.1,3.75),(.7,.1,.4),'2f3440',rot=(20,0,0))
+@b
+def b_infirmary(p): p.house(2.1,2.6,2.4,'9a9484','36424a'); p.box((0,3.3,2.7),(.12,.42,.04),'b0202a',em=.4); p.box((0,3.4,2.7),(.34,.11,.04),'b0202a',em=.4)
+@b
+def b_smithy(p):
+    p.house(2.1,2.,2.3,'5a5a60','2a2426',win=0); p.box((0,1.2,2.05),(1.1,.75,.1),'ff6a1a',em=.9); p.box((0,.7,3.2),(.45,.15,.22),'3a3a42'); p.box((0,.35,3.2),(.2,.3,.18),'4a3726'); p.box((2.7,1.6,-.6),(.45,1.6,.5),'44444a',tap=.7,jit=.03); p.cyl((2.7,3.2,-.6),(2.7,3.6,-.6),.22,.1,'ff6a1a',6,em=1)
+@b
+def b_workshop(p): p.house(2.3,2.2,2.2,'7a5f42','4a3a28'); p.box((-3.1,.8,1.),(.5,.06,1.1),'6b4a2c'); p.cyl((-3.1,.9,1),(-3.05,.9,1),.45,.45,'9aa0ac',12); [p.box((3.,.15+.22*i,0),(.35,.09,1.5),'8a6a42') for i in range(4)]
+@b
+def b_storehouse(p): p.house(2.5,2.6,2.9,'6b4a34','33302c',2.,win=0,chim=0); [p.cyl((3.2,0,z),(3.2,.95,z),.36,.36,'5a4028',9) for z in(-1,0,1)]; p.box((0,3.6,2.65),(.4,.4,.04),'2b2019'); [p.box((-3.1,.35,z),(.35,.35,.35),'7a6040') for z in(.2,1.1)]
+@b
+def b_walls(p):
+    for i in range(9): h=2.7+.3*((i*7)%3)/2; p.cyl((-2+i*.5,0,0),(-2+i*.5,h,0),.26,.24,'4a3726',6); p.cyl((-2+i*.5,h,0),(-2+i*.5,h+.55,0),.24,0,'5a4430',6)
+    p.box((0,.9,.3),(2.25,.1,.08),'2b2019'); p.box((0,2.1,.3),(2.25,.1,.08),'2b2019')
+@b
+def b_watchtower(p):
+    for a in(-1,1):
+        for c in(-1,1): p.box((a*1.1,2.6,c*1.1),(.14,2.7,.14),'3a2a1c',rot=(c*3,0,-a*3))
+    for y in(1.2,3.): [p.box((0,y,c*1.15),(1.5,.07,.07),'3a2a1c',rot=(0,0,c*35)) for c in(-1,1)]; [p.box((c*1.15,y,0),(.07,.07,1.5),'3a2a1c',rot=(c*35,0,0)) for c in(-1,1)]
+    p.box((0,5.2,0),(1.6,.1,1.6),'5a4430'); [p.box((a*1.55*(k==0),5.6,a*1.55*(k==1)),(1.6 if k else .06,.35,.06 if k else 1.6),'4a3726') for a in(-1,1) for k in(0,1)]; [p.box((a*1.4,6.2,c*1.4),(.08,1.,.08),'3a2a1c') for a in(-1,1) for c in(-1,1)]; p.cyl((0,7.1,0),(0,8.4,0),2.5,0,'3a2c30',4); p.box((0,6.1,0),(.2,.25,.2),'ffb24a',em=1)
+@b
+def b_chapel(p):
+    p.house(2.1,3.4,3.,'74747e','2a2c38',2.8,win=0,chim=0); p.box((0,3.2,3.7),(1.,3.2,1.),'6a6a74',jit=.03); p.cyl((0,6.4,3.7),(0,9.6,3.7),1.5,0,'2a2c38',4); p.box((0,10.1,3.7),(.05,.6,.05),'c9a04a'); p.box((0,10.2,3.7),(.28,.05,.05),'c9a04a'); p.box((0,1.05,4.72),(.5,1.,.05),'3a2618'); p.cyl((0,3.9,4.7),(0,3.9,4.76),.5,.5,'7aa8ff',10,em=.8)
+    for a in(-1,1): [p.box((a*2.13,2.,z),(.04,.75,.25),'ffb24a' if z else '7aa8ff',em=.8) for z in(-2,0,2)]
+@b
+def b_tavern(p): p.house(2.6,2.8,2.4,'7d6a4c','5a2a22',2.1); p.house(1.4,1.6,2.,'7d6a4c','5a2a22',1.3,x=-3.4,z=-.6,door=0,chim=0); p.box((1.3,2.6,3.3),(.04,.04,.5),'2b2019'); p.box((1.3,2.2,3.6),(.05,.32,.28),'c9a04a',em=.3); [p.cyl((3.2,0,z),(3.2,.9,z),.34,.34,'5a4028',9) for z in(1,1.9)]
+@b
+def b_graveyard(p):
+    for i in range(9): x,z=(i%3-1)*1.9,(i//3-1)*1.9; p.box((x,.45,z),(.3,.45,.08),'666773',rot=(p.r.uniform(-6,6),p.r.uniform(-9,9),p.r.uniform(-6,6))); p.box((x,.08,z+.7),(.33,.1,.6),'3a3028',jit=.04)
+    for a in(-1,1): [p.box((a*3.2,.6,z),(.06,.6,.06),'2a2a30') for z in np.linspace(-3,3,7)]; p.box((a*3.2,1.,0),(.04,.04,3.),'2a2a30')
+    p.box((0,1.3,-3.2),(.12,1.3,.12),'666773'); p.box((0,1.9,-3.2),(.55,.12,.12),'666773')
+@b
+def b_stage(p): p.box((0,.4,0),(2.8,.4,1.9),'5a4430'); [p.box((a*2.7,2.2,-1.7),(.1,1.9,.1),'3a2a1c') for a in(-1,1)]; p.box((0,2.4,-1.75),(2.6,1.5,.05),'6e1a22'); p.box((0,4.1,-1.),(2.9,.08,1.),'3a2c30',rot=(12,0,0)); [p.box((-2.4+i*.8,3.7,-.1),(.08,.1,.08),'ffb24a',em=1) for i in range(7)]; p.cyl((1.4,.8,-.6),(1.4,1.5,-.6),.4,.4,'8a4a2a',9); p.cyl((1.4,1.5,-.6),(1.4,1.53,-.6),.38,.38,'d8cfb8',9)
+@b
+def b_archive(p): p.cyl((0,0,0),(0,4.6,0),2.1,1.9,'5f606c',10,jit=.02); p.cyl((0,4.6,0),(0,7.6,0),2.5,0,'262c44',10); p.box((0,1.1,2.02),(.5,1.,.1),'3a2618'); [p.box((1.98*np.sin(a),3.2,1.98*np.cos(a)),(.22,.5,.08),'7aa8ff',rot=(0,np.degrees(a),0),em=.9) for a in np.arange(6)*1.047]; p.box((0,7.9,0),(.2,.2,.2),'9fc8ff',rot=(45,45,0),em=1)
+@b
+def gate(p): [p.box((a*2.3,2.3,0),(.5,2.3,.6),'4a4a52',jit=.05) for a in(-1,1)]; p.box((0,4.8,0),(3.1,.25,.5),'2b2019'); p.box((0,5.2,0),(1.1,.32,.1),'5a4430'); [p.box((a*2.3,4.9,.0),(.2,.3,.2),'ffb24a',em=1) for a in(-1,1)]; [p.box((a*1.55,1.9,-.9),(.05,1.8,.85),'4a3726',rot=(0,a*12,0)) for a in(-1,1)]
+W='6b4a2c'; M='a8aebc'; G='c9a04a'
+@b
+def w_jawbone(p): [p.cyl(a,b,.05,.05,'e0d4b0',7) for a,b in(((0,0,-.1),(0,0,.45)),((0,0,.45),(0,.12,.75)),((0,.12,.75),(0,.32,.82)))]; [p.cyl((0,.05,.2+.08*i),(0,.15,.22+.08*i),.035,.012,'f4ecd4',5) for i in range(6)]; p.cyl((0,0,-.1),(0,0,.12),.06,.06,'8e1f1a',7)
+@b
+def w_staff(p): p.cyl((0,0,-.8),(0,0,.95),.035,.04,W,7); pts=[(0,.0,.95),(0,.12,1.12),(0,.3,1.12),(0,.38,.98),(0,.3,.88)]; [p.cyl(a,b,.04,.035,W,6) for a,b in zip(pts,pts[1:])]; p.box((0,.22,1.0),(.05,.05,.05),'8ac8ff',em=1)
+@b
+def w_gavel(p): p.cyl((0,0,-.4),(0,0,1.),.04,.04,W,7); p.cyl((0,-.34,1.),(0,.34,1.),.19,.19,'4c4c58',8); [p.cyl((0,a*.3,1.),(0,a*.38,1.),.22,.22,G,8) for a in(-1,1)]
+@b
+def w_brazier(p): p.cyl((0,0,-.6),(0,0,.8),.035,.035,'4a3a2a',7); p.cyl((0,0,.8),(0,0,.95),.07,.2,'3a3a42',8); p.cyl((0,0,.92),(0,.1,1.35),.15,0,'ff8a2a',7,em=1); p.cyl((0,0,.92),(0,.05,1.15),.09,0,'ffe08a',5,em=1)
+@b
+def w_cross(p): p.box((0,0,.45),(.045,.045,.65),'b8bcc8'); p.box((0,0,.75),(.045,.3,.05),'b8bcc8'); p.box((0,0,.75),(.055,.07,.07),'ffe08a',em=1); p.cyl((0,0,-.2),(0,0,.1),.05,.05,'3a1a1a',7)
+@b
+def w_bow(p):
+    pts=[(0,0,-.75),(0,.0,-.6),(0,-.18,-.3),(0,-.2,0),(0,-.18,.3),(0,0,.6),(0,.0,.75)]; pts=[(x,y+.2,z) for x,y,z in pts]; [p.cyl(a,b,.03,.03,W,6) for a,b in zip(pts,pts[1:])]; p.cyl(pts[0],pts[-1],.007,.007,'d8d4ca',4)
+@b
+def w_lance(p): p.cyl((0,0,-.6),(0,0,1.7),.05,.03,'3a2a2a',7); p.cyl((0,0,1.7),(0,0,2.3),.09,0,M,6); p.cyl((0,0,.25),(0,0,.4),.16,.05,'5a5a66',8); p.box((0,.15,1.45),(.01,.15,.2),'a3181a')
+@b
+def w_sword(p): p.box((0,0,.62),(.012,.045,.5),M); p.cyl((0,0,1.12),(0,0,1.27),.045,0,M,4); p.box((0,0,.12),(.03,.16,.03),G); p.cyl((0,0,-.12),(0,0,.1),.027,.027,'3a1a1a',6); p.box((0,0,-.15),(.04,.04,.04),G)
+@b
+def w_axe(p): p.cyl((0,0,-.3),(0,0,.95),.032,.032,W,6); p.box((0,.18,.8),(.02,.17,.1),M,tap=1.); p.box((0,.34,.8),(.012,.05,.2),M); p.box((0,-.08,.8),(.03,.07,.06),M)
+@b
+def w_spear(p): p.cyl((0,0,-.7),(0,0,1.3),.028,.028,W,6); p.cyl((0,0,1.3),(0,0,1.65),.06,0,M,4); p.cyl((0,0,1.2),(0,0,1.32),.045,.045,'8e1f1a',6)
+@b
+def w_hammer(p): p.cyl((0,0,-.35),(0,0,.9),.035,.035,W,6); p.box((0,0,.9),(.12,.26,.12),'5a5a66',jit=.01); p.box((0,.28,.9),(.14,.04,.14),M)
+@b
+def w_sling(p): p.cyl((0,0,0),(0,-.1,.5),.014,.014,'8a6a42',5); p.cyl((0,.05,0),(0,-.06,.5),.014,.014,'8a6a42',5); p.box((0,-.08,.55),(.05,.03,.08),'5a3a22'); p.box((0,-.05,.55),(.045,.045,.045),'b8bcc8')
+@b
+def w_crossbow(p): p.box((0,0,.2),(.04,.05,.42),W); p.cyl((-.4,.02,.42),(0,.02,.58),.025,.03,M,5); p.cyl((.4,.02,.42),(0,.02,.58),.025,.03,M,5); p.cyl((-.4,.02,.42),(0,.02,.15),.006,.006,'d8d4ca',4); p.cyl((.4,.02,.42),(0,.02,.15),.006,.006,'d8d4ca',4); p.cyl((0,.06,.1),(0,.06,.7),.012,.012,G,4)
+T={'pine0':(1,'pine'),'pine1':(2,'pine'),'willow0':(3,'willow'),'willow1':(4,'willow'),'ash0':(5,'ash'),'ash1':(6,'ash')}
+def job(n):
+    if n in T: tree(n,*T[n])
+    elif n.startswith('rock'): rock(n,int(n[-1])+10)
+    else: p=P(7); B[n](p); p.out(n)
+if __name__=='__main__':
+    with Pool(4) as q: q.map(job,sys.argv[1:] or [*T,'rock0','rock1',*B],1)

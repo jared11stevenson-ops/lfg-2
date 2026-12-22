@@ -1,0 +1,126 @@
+class_name Forest extends Node3D
+## Seeded forest: 3x3 zones of 80 m, joined by paths, wrapped at the edges (every road returns).
+const Z := 80.0; const HALF := 120.0; const TC := 4.0; const TN := 64; const MS := 260.0
+var rng := RandomNumberGenerator.new(); var b: Dictionary; var grid := {}; var mask: Image; var noise_tex: NoiseTexture2D; var zones := []; var nodes: Array = []; var bell := Vector3.ZERO; var density := 1.0; var env: Environment; var sun: DirectionalLight3D; var clear := []
+func build(biome: Dictionary, sd: int, kind := "forest") -> void:
+	b = biome; rng.seed = sd; density = [0.6, 0.85, 1.0][int(Game.setting("gfx", 1))]; mask = Image.create(260, 260, false, Image.FORMAT_RGB8)
+	var kinds := ["camp", "ruins", "cabins", "graves", "water", "stones", "deep", "camp", "cabins"]; for i in range(kinds.size() - 1, 0, -1): var j := rng.randi() % (i + 1); var tmp = kinds[i]; kinds[i] = kinds[j]; kinds[j] = tmp
+	for i in 9: zones.append({"c": Vector3((i % 3 - 1) * Z + (0.0 if i == 4 else rng.randf_range(-14, 14)), 0, (i / 3 - 1) * Z + (0.0 if i == 4 else rng.randf_range(-14, 14))), "kind": "arena" if i == 4 else kinds[i]})
+	for i in 9: # paths: grid edges, a few dropped
+		if i % 3 < 2: _path(zones[i].c, zones[i + 1].c)
+		if i < 6 and (rng.randf() < 0.8 or i in [1, 3, 4]): _path(zones[i].c, zones[i + 3].c)
+	for i in [1, 3, 5, 7]: _path(zones[i].c, zones[i].c + (zones[i].c - zones[4].c).normalized() * 60)
+	_blob(Vector3.ZERO, 21, 2)
+	for z in zones: if z.kind != "arena": _blob(z.c, 12, 2); if z.kind == "water" or (b.name.contains("Marsh") and rng.randf() < 0.6): z.w = z.c + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(12, 18)); _blob(z.w, 8, 1)
+	_ground(); _atmos()
+	if kind == "forest": _landmarks()
+	elif kind == "raid": _raid()
+	else: _siege()
+	_scatter()
+func _path(a: Vector3, c: Vector3) -> void:
+	var m := (a + c) * 0.5 + Vector3(rng.randf_range(-12, 12), 0, rng.randf_range(-12, 12)); var L := int(a.distance_to(c) / 1.2)
+	for i in L + 1: var t := float(i) / L; _dab(a.lerp(m, t).lerp(m.lerp(c, t), t), 3.2, 0)
+func _blob(c: Vector3, r: float, ch: int) -> void: for i in 7: var a := i * 0.9; _dab(c + Vector3(cos(a), 0, sin(a)) * r * 0.35, r * rng.randf_range(0.6, 0.85), ch)
+func _dab(c: Vector3, r: float, ch: int) -> void:
+	for y in range(int(c.z - r), int(c.z + r) + 1): for x in range(int(c.x - r), int(c.x + r) + 1):
+		var u := x + 130; var v := y + 130; if u < 0 or v < 0 or u >= 260 or v >= 260: continue
+		var k := clampf(1.4 - Vector2(x - c.x, y - c.z).length() / r * 1.0, 0, 1); var q := mask.get_pixel(u, v); q[ch] = maxf(q[ch], k); mask.set_pixel(u, v, q)
+func at(x: float, z: float) -> Color: return mask.get_pixel(clampi(int(x + 130), 0, 259), clampi(int(z + 130), 0, 259))
+func _ground() -> void:
+	noise_tex = NoiseTexture2D.new(); noise_tex.width = 256; noise_tex.height = 256; noise_tex.seamless = true; noise_tex.generate_mipmaps = true; var fn := FastNoiseLite.new(); fn.frequency = 0.016; fn.fractal_octaves = 5; fn.seed = 5; noise_tex.noise = fn
+	var pm := PlaneMesh.new(); pm.size = Vector2(420, 420); var mi := MeshInstance3D.new(); mi.mesh = pm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("noise", noise_tex); m.set_shader_parameter("mask", ImageTexture.create_from_image(mask)); m.set_shader_parameter("ember", float(b.ember))
+	for k in ["c0", "c1", "path", "water"]: m.set_shader_parameter(k, Color(b[k]))
+	mi.material_override = m; add_child(mi)
+func _atmos() -> void:
+	var we := WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we); var dusk := rng.randf(); var fogc := Color(b.fog).lerp(Color("5a4048"), dusk * 0.35)
+	env.background_mode = Environment.BG_COLOR; env.background_color = fogc * 0.75; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(b.amb); env.ambient_light_energy = b.amb_e * lerpf(1.1, 0.85, dusk)
+	env.fog_enabled = true; env.fog_light_color = fogc; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_density = 1.0; env.fog_depth_begin = 17.0; env.fog_depth_end = 1.15 / b.fogd; env.fog_depth_curve = 0.9; env.fog_sky_affect = 1.0; env.fog_light_energy = 0.75; env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = 1.25; env.glow_enabled = Game.setting("gfx", 1) >= 1; env.glow_intensity = 0.55; env.glow_bloom = 0.04; env.adjustment_enabled = true; env.adjustment_saturation = 0.92; env.adjustment_contrast = 1.06
+	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-46 + dusk * 16, 40 + rng.randf() * 60, 0); sun.light_color = Color(b.sun).lerp(Color("ffa878"), dusk * 0.5); sun.light_energy = b.sun_e; sun.shadow_enabled = Game.setting("gfx", 1) >= 1; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 42; sun.shadow_opacity = 0.8; add_child(sun)
+	for i in 2 if Game.setting("gfx", 1) >= 1 else 1: # drifting ground mist
+		var mm := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(300, 300); mm.mesh = pm; mm.position.y = 0.5 + i * 0.7; mm.material_override = _mist(Color(fogc.lightened(0.15), 0.2)); mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mm)
+	if Game.setting("gfx", 1) >= 1: # fake volumetric shafts
+		var q := QuadMesh.new(); q.size = Vector2(3.2, 17); var sm := _mist(Color(sun.light_color, 0.075)); sm.set_shader_parameter("shaft", 1.0)
+		for i in 46: var s := MeshInstance3D.new(); s.mesh = q; s.material_override = sm; s.position = Vector3(rng.randf_range(-115, 115), 7.0, rng.randf_range(-115, 115)); s.rotation_degrees = Vector3(0, 0, 24); s.scale.x = rng.randf_range(0.5, 1.6); s.visibility_range_end = 45; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s)
+func _mist(c: Color) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/mist.gdshader"); m.set_shader_parameter("col", c); m.set_shader_parameter("noise", noise_tex); return m
+func prop(n: String, p: Vector3, r := 0.0, rad := 0.0, s := 1.0) -> Node3D:
+	var o := Models.inst(n); o.position = p; o.rotation.y = r; o.scale = Vector3.ONE * s; add_child(o); if rad > 0: block(p.x, p.z, rad); clear.append(Vector3(p.x, p.z, maxf(rad, 0.8) + 1.5))
+	for m: MeshInstance3D in Models.meshes(o): m.visibility_range_end = 62
+	return o
+func block(x: float, z: float, r: float) -> void:
+	for gx in range(int(floor((x - r - 0.5) / TC)), int(floor((x + r + 0.5) / TC)) + 1): for gz in range(int(floor((z - r - 0.5) / TC)), int(floor((z + r + 0.5) / TC)) + 1):
+		var k := gx * 1000 + gz; if not grid.has(k): grid[k] = PackedFloat32Array()
+		grid[k].append_array(PackedFloat32Array([x, z, r]))
+func push(x: float, z: float, r: float) -> Vector2:
+	var c = grid.get(int(floor(x / TC)) * 1000 + int(floor(z / TC)))
+	if c != null:
+		var i := 0
+		while i < c.size():
+			var dx: float = x - c[i]; var dz: float = z - c[i + 1]; var R: float = c[i + 2] + r; var q := dx * dx + dz * dz
+			if q < R * R: q = sqrt(q) + 0.0001; x = c[i] + dx / q * R; z = c[i + 1] + dz / q * R
+			i += 3
+	return Vector2(x, z)
+func _landmarks() -> void:
+	prop("shrine", Vector3(0, 0, -7), 0, 2.2); bell = Vector3(0, 0, -7); for i in 6: var a := i * TAU / 6 + 0.3; prop("pillar", Vector3(cos(a), 0, sin(a)) * 21.5, a, 0.6)
+	for z in zones:
+		var c: Vector3 = z.c
+		match z.kind:
+			"camp": prop("camp", c + Vector3(3, 0, 0), rng.randf() * TAU, 1.0); prop("cart", c + Vector3(-5, 0, 4), rng.randf() * TAU, 1.0); prop("camp", c + Vector3(-4, 0, -5), rng.randf() * TAU, 1.0)
+			"ruins": for i in 5: var a := i * 1.25 + rng.randf(); prop("ruin", c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(6, 10), -a + PI / 2, 1.6); prop("pillar", c + Vector3(cos(a + 0.6), 0, sin(a + 0.6)) * 6, a, 0.6)
+			"cabins": for i in 2: var a := i * PI + rng.randf(); var p := c + Vector3(cos(a), 0, sin(a)) * 8; prop("cabin", p, atan2(c.x - p.x, c.z - p.z), 2.3)
+			"graves": for i in 11: prop("grave", c + Vector3((i % 4 - 1.5) * 3.2, 0, (i / 4 - 1) * 3.6), rng.randf_range(-0.2, 0.2), 0.4)
+			"stones": for i in 8: var a := i * TAU / 8; prop("rock0", c + Vector3(cos(a), 0, sin(a)) * 8, a, 1.0, rng.randf_range(1.2, 1.9))
+	# loot nodes
+	var pool: Array = b.nodes
+	for i in 46:
+		var p := _free(8); var k: String = pool[rng.randi() % pool.size()]
+		if k != "fish": _node(k, p)
+	for z in zones: if z.has("w"): for i in 2: _node("fish", z.w + Vector3(i * 4 - 2, 0, rng.randf_range(-2, 2)))
+	for i in 5: _node("deer", _free(20))
+	for i in 5: _node("relic", _free(20))
+	for i in 5: _node("chest", zones[[0, 1, 2, 3, 5, 6, 7, 8][rng.randi() % 8]].c + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6)))
+	var ns := 2 + (1 if rng.randf() < 0.5 + TownSim.crew("scout") * 0.3 else 0) + (1 if rng.randf() < 0.25 else 0)
+	for z in zones: if z.kind == "cabins" and ns > 0: ns -= 1; nodes.append({"k": "cabin", "p": z.c + Vector3(0, 0, 0), "done": false, "node": prop("cage", z.c, 0, 1.1)})
+	for i in ns: _node("cage", _free(25))
+func _free(m: float) -> Vector3:
+	for t in 30: var p := Vector3(rng.randf_range(-112, 112), 0, rng.randf_range(-112, 112)); var q := at(p.x, p.z); if q.g < 0.3 and p.length() > 24 and push(p.x, p.z, 1.2).distance_to(Vector2(p.x, p.z)) < 0.01 and nodes.all(func(o): return o.p.distance_to(p) > m * 0.6): return p
+	return Vector3(rng.randf_range(-100, 100), 0, 30)
+func _node(k: String, p: Vector3) -> void:
+	var o: Node3D
+	if k == "deer":
+		var ac := Actor.new(); add_child(ac); ac.setup("deer", 0.95); ac.position = p; ac.rotation.y = rng.randf() * TAU; o = ac
+		for m: MeshInstance3D in ac.parts: m.visibility_range_end = 60
+	else: o = prop(k, p, rng.randf() * TAU, 1.0 if k == "cage" else 0.0)
+	nodes.append({"k": k, "p": p, "done": false, "node": o})
+func _raid() -> void:
+	for i in 7: var a := i * TAU / 7; prop(["camp", "b_storehouse", "camp", "b_bunkhouse", "camp", "b_workshop", "cart"][i], Vector3(cos(a), 0, sin(a)) * 17, atan2(-cos(a), -sin(a)), 2.4)
+	prop("bonfire", Vector3.ZERO, 0, 0.8); for i in 6: _node(["wood", "iron", "cloth", "chest", "salt", "chest"][i], Vector3(cos(i * 1.05), 0, sin(i * 1.05)) * 9)
+func _siege() -> void:
+	for i in range(-6, 7): if i != 0: prop("b_walls", Vector3(i * 4.6, 0, -14), 0, 0.0); for k in 3: block(i * 4.6 + (k - 1) * 1.6, -14, 1.0)
+	prop("gate", Vector3(0, 0, -14), 0, 0); for k in 3: block((k - 1) * 1.7, -14.2, 1.1)
+	prop("b_chapel", Vector3(-9, 0, -27), 0); prop("b_tavern", Vector3(9, 0, -26), 0); prop("b_bunkhouse", Vector3(22, 0, -25), 0); for x in [-14.0, 14.0]: if TownSim.lvl("watchtower") > 0: prop("b_watchtower", Vector3(x, 0, -17), 0, 1.4)
+	for x in [-16.0, -6.0, 6.0, 16.0]: prop("bonfire", Vector3(x, 0, -9), 0, 0.6)
+func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass drops out early (LOD)
+	var ch := {}
+	var put := func(n: String, p: Vector3, s: float):
+		var k := "%s|%d|%d" % [n, floori(p.x / 40), floori(p.z / 40)]
+		if not ch.has(k): ch[k] = []
+		ch[k].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.85, 1.2), s)), p))
+	var fn := FastNoiseLite.new(); fn.seed = rng.randi(); fn.frequency = 0.022; var g := 5.2; var cnt := int(290 / g)
+	for i in cnt: for j in cnt:
+		var p := Vector3(-145 + i * g + rng.randf_range(-1.9, 1.9), 0, -145 + j * g + rng.randf_range(-1.9, 1.9)); var out := absf(p.x) > HALF or absf(p.z) > HALF; var m := at(p.x, p.z) if not out else Color.BLACK
+		if m.r > 0.25 or m.g > 0.2 or m.b > 0.15 or not _open(p): continue
+		var v := fn.get_noise_2d(p.x, p.z)
+		if out or v > -0.05: if out or rng.randf() < 0.72: var s := rng.randf_range(0.8, 1.35); put.call(b.trees[rng.randi() % b.trees.size()], p, s); block(p.x, p.z, 0.42 * s)
+		if not out and v < 0.1 and rng.randf() < 0.16: var s := rng.randf_range(0.5, 1.2); put.call(["rock0", "rock1", "bush", "bush"][rng.randi() % 4], p + Vector3(1.6, 0, 1), s)
+	for i in int(3400 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: put.call("grass", p, rng.randf_range(0.8, 1.7))
+	var mats := {}
+	for k: String in ch:
+		var n: String = k.split("|")[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(n); mm.instance_count = ch[k].size(); for i in ch[k].size(): mm.set_instance_transform(i, ch[k][i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var tree: bool = n in b.trees
+		if not mats.has(n):
+			var m := ShaderMaterial.new(); m.shader = load("res://shaders/foliage.gdshader"); m.set_shader_parameter("fade", 1.0 if tree else 0.0); m.set_shader_parameter("sway", 0.05 if tree else (1.2 if n == "grass" else 0.0)); mats[n] = m
+			if n in ["grass", "bush"]: m.set_shader_parameter("tint", Color(b.c1).lightened(0.35) * 1.5)
+		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (44 if n == "grass" else 58); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+func _open(p: Vector3) -> bool:
+	for c: Vector3 in clear: if Vector2(p.x - c.x, p.z - c.y).length_squared() < c.z * c.z: return false
+	return true

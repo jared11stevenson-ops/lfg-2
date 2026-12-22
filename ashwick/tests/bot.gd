@@ -1,0 +1,34 @@
+extends Node
+## Headless play-through. godot --headless res://tests/bot.tscn -- class biome [mode] [level]
+var r: Run
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args(); Game.save_path = "user://bot_%s_%s.save" % [a[0], a[1]]; Game.new_game(); Game.pick_class(a[0]); TownSim.start(); var mode: String = a[2] if a.size() > 2 else "forest"; Game.hero().level = int(a[3]) if a.size() > 3 else 1
+	for k in Db.t.trees[a[0]]: if Game.points() > 0: Game.learn(a[0], k)
+	if Game.hero().level >= 12: Game.hero().path = randi() % 2
+	var L: int = Game.hero().level
+	if L > 3: Game.hero().equip.weapon = Game.make_weapon(Game.cls().weapons[0], mini(3, 1 + L / 8), L)
+	for q in Game.SLOTS: if q != "weapon" and L > 3: Game.hero().equip[q] = Game.make_armor(q, mini(3, L / 6), L)
+	var cfg := {"biome": a[1], "mode": mode, "seed": 5}
+	if mode == "raid": TownSim.go_rogue(TownSim.add_survivor()); cfg.rival = Game.s.town.rivals[0]
+	r = Run.new(); add_child(r); r.start(cfg); r.paused = true; r.auto = true; r.finished.connect(func(x): print("END ", a[0], " ", a[1], " ", mode, " win=", x.win, " dead=", x.get("dead", false), " kills=", x.kills, " elites=", x.elites, " t=%.0f" % x.time, " lvl=", Game.hero().level, " items=", x.loot.items.size(), " res=", x.loot.res, " surv=", x.loot.surv.size(), " lore=", x.loot.lore.size()))
+	var worst := 0.0; var tot := 0.0; var c := 0; var pt := 0.0; var pc := 0; var ph := 0; var peak := 0; var hurt := r.hero.hp; var log := []
+	var T0 := Time.get_ticks_msec(); print("started")
+	for i in 60 * 420:
+		if r.over or Time.get_ticks_msec() - T0 > 45000: break
+		bot(); var t0 := Time.get_ticks_usec(); r.step(1 / 60.0, 1 / 60.0); var dt := (Time.get_ticks_usec() - t0) / 1000.0; tot += dt; c += 1; worst = maxf(worst, dt); peak = maxi(peak, r.crowd.alive); if r.crowd.alive >= 200: pt += dt; pc += 1
+		if ph != r.phase: log.append("%s@%.0fs hp%d%%" % [Run.P.keys()[r.phase], r.time, 100 * r.hero.hp / r.hero.st.max_hp]); ph = r.phase
+	print("PERF ", a[0], " avg %.2fms" % (tot / maxi(1, c)), " at200+ %.2fms (%d frames)" % [pt / maxi(1, pc), pc], " worst %.1fms" % worst, " peak ", peak, "  ", log, " over=", r.over); get_tree().quit()
+func bot() -> void:
+	var h := r.hero; h.in_atk = true; var d := h.target_dir() if r.crowd.alive + r.foes.size() > 0 else Vector3.ZERO; var keep: bool = h.weapon.combo[0].has("shot")
+	if r.phase == Run.P.LOOT:
+		var best := Vector3.INF
+		for n in r.forest.nodes: if not n.done and n.p.distance_to(h.pos) < best.distance_to(h.pos): best = n.p
+		for n in r.forest.nodes: if not n.done and n.k in ["cage", "cabin"] and r.mode == "forest": best = n.p
+		if r.timer < 90 or best == Vector3.INF: best = r.forest.bell
+		d = best - h.pos; h.in_move = Vector2(d.x, d.z).normalized() if d.length() > 1.6 else Vector2.ZERO
+		if r.mode == "raid" and best == r.forest.bell: h.in_move = Vector2.ZERO
+		return
+	if keep and h.mech != "vigil": d = d.rotated(Vector3.UP, 1.4)
+	h.in_move = Vector2(d.x, d.z) * (0.9 if h.mech != "vigil" else 0.0) if sin(r.time * 0.9) > -0.5 else Vector2(-d.x, -d.z)
+	if r.foes.any(func(f): return not f.cur.is_empty() and f.pos.distance_to(h.pos) < 9 and f.tele < 0.3): h.dodge()
+	for i in 4: h.skill(i)

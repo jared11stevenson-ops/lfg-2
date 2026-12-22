@@ -1,0 +1,62 @@
+{
+ "food": {
+  "name": "Food",
+  "col": "c87a4a"
+ },
+ "water": {
+  "name": "Water",
+  "col": "5aa8e0"
+ },
+ "wood": {
+  "name": "Wood",
+  "col": "9a6a3a"
+ },
+ "stone": {
+  "name": "Stone",
+  "col": "9a9ca6"
+ },
+ "iron": {
+  "name": "Iron scrap",
+  "col": "b0b8c8"
+ },
+ "cloth": {
+  "name": "Cloth",
+  "col": "b05050"
+ },
+ "herbs": {
+  "name": "Herbs",
+  "col": "9a7aff"
+ },
+ "bone": {
+  "name": "Bone",
+  "col": "d8cba6"
+ },
+ "salt": {
+  "name": "Salt",
+  "col": "dce6f2"
+ },
+ "seeds": {
+  "name": "Seeds",
+  "col": "b8e05a"
+ },
+ "gold": {
+  "name": "Gold",
+  "col": "ffc04a"
+ },
+ "medicine": {
+  "name": "Medicine",
+  "col": "6ae0a0"
+ },
+ "pale_wool": {
+  "name": "Pale Wool",
+  "col": "f0f0ff"
+ },
+ "mire_heart": {
+  "name": "Mire Heart",
+  "col": "8aff5a"
+ },
+ "cinder_antler": {
+  "name": "Cinder Antler",
+  "col": "ff7a22"
+ }
+}

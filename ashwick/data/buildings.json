@@ -1,0 +1,240 @@
+{
+ "farm": {
+  "name": "Farm",
+  "model": "b_farm",
+  "town": 1,
+  "cost": {
+   "wood": 15,
+   "seeds": 3
+  },
+  "job": "farmer",
+  "desc": "Grows food. Each seed sown feeds the town.",
+  "eff": [
+   "+6 food per farmer",
+   "+9",
+   "+13"
+  ]
+ },
+ "well": {
+  "name": "Well",
+  "model": "b_well",
+  "town": 1,
+  "cost": {
+   "stone": 15
+  },
+  "job": "water",
+  "desc": "Water, if someone will haul it.",
+  "eff": [
+   "+8 water, +8 per hauler",
+   "+14, +11",
+   "+22, +14"
+  ]
+ },
+ "kitchen": {
+  "name": "Kitchen",
+  "model": "b_kitchen",
+  "town": 1,
+  "cost": {
+   "wood": 20,
+   "stone": 10
+  },
+  "job": "cook",
+  "desc": "Stretches food and lifts spirits.",
+  "eff": [
+   "Food use -10%",
+   "-20%",
+   "-30%"
+  ]
+ },
+ "bunkhouse": {
+  "name": "Bunkhouse",
+  "model": "b_bunkhouse",
+  "town": 1,
+  "cost": {
+   "wood": 25,
+   "cloth": 5
+  },
+  "job": "",
+  "desc": "Beds.",
+  "eff": [
+   "6 beds",
+   "12 beds",
+   "20 beds"
+  ]
+ },
+ "infirmary": {
+  "name": "Infirmary",
+  "model": "b_infirmary",
+  "town": 1,
+  "cost": {
+   "wood": 20,
+   "cloth": 10,
+   "herbs": 5
+  },
+  "job": "healer",
+  "desc": "Stops sickness from spreading.",
+  "eff": [
+   "Heals 2 a day",
+   "4",
+   "7"
+  ]
+ },
+ "smithy": {
+  "name": "Smithy",
+  "model": "b_smithy",
+  "town": 1,
+  "cost": {
+   "stone": 25,
+   "iron": 10
+  },
+  "job": "smith",
+  "desc": "Forge, upgrade and reroll gear.",
+  "eff": [
+   "Up to Rare",
+   "Up to Epic",
+   "Up to Legendary"
+  ]
+ },
+ "workshop": {
+  "name": "Workshop",
+  "model": "b_workshop",
+  "town": 2,
+  "cost": {
+   "wood": 30,
+   "iron": 8
+  },
+  "job": "crafter",
+  "desc": "Medicine, purifiers and salvage.",
+  "eff": [
+   "Basic recipes",
+   "Cheaper upgrades",
+   "Relic work"
+  ]
+ },
+ "storehouse": {
+  "name": "Storehouse",
+  "model": "b_storehouse",
+  "town": 1,
+  "cost": {
+   "wood": 30
+  },
+  "job": "",
+  "desc": "Stores more and spoils less.",
+  "eff": [
+   "Cap 200",
+   "Cap 400",
+   "Cap 800"
+  ]
+ },
+ "walls": {
+  "name": "Walls",
+  "model": "b_walls",
+  "town": 1,
+  "cost": {
+   "wood": 30,
+   "stone": 15
+  },
+  "job": "guard",
+  "desc": "Holds the forest back at night.",
+  "eff": [
+   "Safety +15",
+   "+30",
+   "+50"
+  ]
+ },
+ "watchtower": {
+  "name": "Watchtower",
+  "model": "b_watchtower",
+  "town": 2,
+  "cost": {
+   "wood": 30,
+   "stone": 10
+  },
+  "job": "guard",
+  "desc": "Archers join the defence.",
+  "eff": [
+   "1 arbalest",
+   "2",
+   "4"
+  ]
+ },
+ "chapel": {
+  "name": "Chapel",
+  "model": "b_chapel",
+  "town": 2,
+  "cost": {
+   "stone": 35,
+   "wood": 15
+  },
+  "job": "preacher",
+  "desc": "Sanity, and a door to shut on whispers.",
+  "eff": [
+   "+3 sanity a day",
+   "+5",
+   "+8"
+  ]
+ },
+ "tavern": {
+  "name": "Tavern",
+  "model": "b_tavern",
+  "town": 2,
+  "cost": {
+   "wood": 35,
+   "food": 20
+  },
+  "job": "brewer",
+  "desc": "Forgetting, by the mug.",
+  "eff": [
+   "+3 sanity a day",
+   "+5",
+   "+8"
+  ]
+ },
+ "graveyard": {
+  "name": "Graveyard",
+  "model": "b_graveyard",
+  "town": 1,
+  "cost": {
+   "stone": 12
+  },
+  "job": "gravedigger",
+  "desc": "The unburied weigh on everyone.",
+  "eff": [
+   "Buries 2 a day",
+   "4",
+   "8"
+  ]
+ },
+ "stage": {
+  "name": "Music Stage",
+  "model": "b_stage",
+  "town": 2,
+  "cost": {
+   "wood": 25,
+   "cloth": 8
+  },
+  "job": "musician",
+  "desc": "Music at night.",
+  "eff": [
+   "+2 sanity a night",
+   "+4",
+   "+6"
+  ]
+ },
+ "archive": {
+  "name": "Lore Archive",
+  "model": "b_archive",
+  "town": 3,
+  "cost": {
+   "stone": 40,
+   "cloth": 10
+  },
+  "job": "scholar",
+  "desc": "Reads relics. Remembers for you.",
+  "eff": [
+   "+10% XP",
+   "+20%, finds lore",
+   "+30%"
+  ]
+ }
+}

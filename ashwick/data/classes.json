@@ -1,0 +1,319 @@
+{
+ "nazarite": {
+  "name": "Nazarite",
+  "title": "The Unshorn",
+  "model": "nazarite",
+  "res": {
+   "name": "Vow",
+   "max": 100,
+   "col": "d8283a"
+  },
+  "weapons": [
+   "w_jawbone",
+   "w_axe",
+   "w_hammer"
+  ],
+  "hp": 170,
+  "dmg": 13,
+  "speed": 6.4,
+  "armor": 14,
+  "skills": [
+   "naz_charge",
+   "naz_gates",
+   "naz_roar"
+  ],
+  "ult": "naz_ult",
+  "paths": [
+   {
+    "name": "Berserker",
+    "desc": "Vow burns hotter and never fades, but you take 20% more damage.",
+    "flag": "vow_rage",
+    "stats": {
+     "res_power": 0.6,
+     "armor": -10
+    }
+   },
+   {
+    "name": "Unbroken",
+    "desc": "Vow also hardens you, and every tenth kill heals.",
+    "flag": "vow_armor",
+    "stats": {
+     "hp": 0.25
+    }
+   }
+  ],
+  "mech": "vow",
+  "desc": "Unstoppable brawler. Every kill stacks Vow; Vow is strength. The hair is never cut."
+ },
+ "shepherd": {
+  "name": "Shepherd",
+  "title": "Keeper of the Fold",
+  "model": "shepherd",
+  "res": {
+   "name": "Flock",
+   "max": 100,
+   "col": "6ab0ff"
+  },
+  "weapons": [
+   "w_staff",
+   "w_sling",
+   "w_spear"
+  ],
+  "hp": 145,
+  "dmg": 11,
+  "speed": 6.1,
+  "armor": 12,
+  "skills": [
+   "she_fold",
+   "she_dogs",
+   "she_sling"
+  ],
+  "ult": "she_ult",
+  "paths": [
+   {
+    "name": "Packmaster",
+    "desc": "Dogs hunt in threes and spirit sheep burst when they fade.",
+    "flag": "sheep_boom",
+    "stats": {
+     "s2_dmg": 0.35
+    }
+   },
+   {
+    "name": "Good Shepherd",
+    "desc": "Each living spirit heals you and thickens your guard.",
+    "flag": "flock_heal",
+    "stats": {
+     "hp": 0.15,
+     "armor": 10
+    }
+   }
+  ],
+  "mech": "flock",
+  "desc": "Protector. Kills fill the Flock, and the Flock walks as spirits that stand between you and the dark."
+ },
+ "judge": {
+  "name": "Judge",
+  "title": "The Last Magistrate",
+  "model": "judge",
+  "res": {
+   "name": "Verdict",
+   "max": 60,
+   "col": "b06aff"
+  },
+  "weapons": [
+   "w_gavel",
+   "w_sword",
+   "w_hammer"
+  ],
+  "hp": 155,
+  "dmg": 14,
+  "speed": 5.6,
+  "armor": 18,
+  "skills": [
+   "jud_summons",
+   "jud_gavel",
+   "jud_sentence"
+  ],
+  "ult": "jud_ult",
+  "paths": [
+   {
+    "name": "Executioner",
+    "desc": "Sentences kill outright anything under 30% health.",
+    "flag": "exec_sentence",
+    "stats": {
+     "s3_dmg": 0.25
+    }
+   },
+   {
+    "name": "Arbiter",
+    "desc": "Marks leap to neighbours when the marked die.",
+    "flag": "mark_spread",
+    "stats": {
+     "res_gain": 0.3
+    }
+   }
+  ],
+  "mech": "verdict",
+  "desc": "Heavy hitter. Blows mark the guilty; one sentence falls on all of them at once."
+ },
+ "prophet": {
+  "name": "Prophet",
+  "title": "Voice in the Ash",
+  "model": "prophet",
+  "res": {
+   "name": "Fervor",
+   "max": 100,
+   "col": "ff7a22"
+  },
+  "weapons": [
+   "w_brazier",
+   "w_staff",
+   "w_cross"
+  ],
+  "hp": 110,
+  "dmg": 15,
+  "speed": 5.9,
+  "armor": 6,
+  "skills": [
+   "pro_hail",
+   "pro_locust",
+   "pro_pillar"
+  ],
+  "ult": "pro_ult",
+  "paths": [
+   {
+    "name": "Firebrand",
+    "desc": "Burning enemies ignite their neighbours when they die.",
+    "flag": "wildfire",
+    "stats": {
+     "burn": 0.15
+    }
+   },
+   {
+    "name": "Stormcaller",
+    "desc": "Skills have a 35% chance to answer twice.",
+    "flag": "skill_echo",
+    "stats": {
+     "area": 0.1
+    }
+   }
+  ],
+  "mech": "fervor",
+  "desc": "Caster. Fervor swells as you strike and wanes as you call. The fuller it is, the wider the ruin."
+ },
+ "exorcist": {
+  "name": "Exorcist",
+  "title": "Bearer of the Rite",
+  "model": "exorcist",
+  "res": {
+   "name": "Faith",
+   "max": 100,
+   "col": "ffc04a"
+  },
+  "weapons": [
+   "w_cross",
+   "w_sword",
+   "w_crossbow"
+  ],
+  "hp": 130,
+  "dmg": 12,
+  "speed": 6.1,
+  "armor": 10,
+  "skills": [
+   "exo_banish",
+   "exo_salt",
+   "exo_turn"
+  ],
+  "ult": "exo_ult",
+  "paths": [
+   {
+    "name": "Binder",
+    "desc": "The possessed last twice as long and hit harder.",
+    "flag": "long_possess",
+    "stats": {
+     "s3_dmg": 0.4
+    }
+   },
+   {
+    "name": "Purifier",
+    "desc": "Banished enemies erupt in light and return Faith.",
+    "flag": "purify",
+    "stats": {
+     "s1_area": 0.25
+    }
+   }
+  ],
+  "mech": "faith",
+  "desc": "Anti-demon specialist. Banish the weak, turn the strong, and let Legion eat Legion."
+ },
+ "watchman": {
+  "name": "Watchman",
+  "title": "Horn of the Gate",
+  "model": "watchman",
+  "res": {
+   "name": "Vigil",
+   "max": 100,
+   "col": "6ab0ff"
+  },
+  "weapons": [
+   "w_bow",
+   "w_crossbow",
+   "w_spear"
+  ],
+  "hp": 120,
+  "dmg": 13,
+  "speed": 6.3,
+  "armor": 8,
+  "skills": [
+   "wat_turret",
+   "wat_trap",
+   "wat_long"
+  ],
+  "ult": "wat_ult",
+  "paths": [
+   {
+    "name": "Sentinel",
+    "desc": "You may keep twice as many posts, and they pierce.",
+    "flag": "twin_turret",
+    "stats": {
+     "s1_dmg": 0.3
+    }
+   },
+   {
+    "name": "Deadeye",
+    "desc": "Vigil no longer fades when you move, and shots split.",
+    "flag": "moving_vigil",
+    "stats": {
+     "crit": 0.1
+    }
+   }
+  ],
+  "mech": "vigil",
+  "desc": "Ranged guardian. Standing watch builds Vigil: reach, precision, and patience made lethal."
+ },
+ "horseman": {
+  "name": "Horseman",
+  "title": "The Fifth Rider",
+  "model": "horseman",
+  "res": {
+   "name": "Charge",
+   "max": 100,
+   "col": "d8283a"
+  },
+  "weapons": [
+   "w_lance",
+   "w_spear",
+   "w_axe"
+  ],
+  "hp": 150,
+  "dmg": 13,
+  "speed": 7.6,
+  "armor": 12,
+  "skills": [
+   "hor_trample",
+   "hor_lance",
+   "hor_spur"
+  ],
+  "ult": "hor_ult",
+  "paths": [
+   {
+    "name": "Conqueror",
+    "desc": "At full Charge your trample shakes the earth.",
+    "flag": "trample_plus",
+    "stats": {
+     "res_gain": 0.35
+    }
+   },
+   {
+    "name": "Pale Rider",
+    "desc": "The trampled may rise as spectral riders for you.",
+    "flag": "pale_rider",
+    "stats": {
+     "bleed": 0.15
+    }
+   }
+  ],
+  "mech": "charge",
+  "desc": "Mounted rider. Keep moving: Charge builds with every stride and the crowd goes under the hooves."
+ }
+}

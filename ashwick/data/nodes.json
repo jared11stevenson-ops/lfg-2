@@ -1,0 +1,98 @@
+{
+ "berries": {
+  "res": "food",
+  "n": [
+   4,
+   8
+  ]
+ },
+ "mushroom": {
+  "res": "food",
+  "n": [
+   3,
+   7
+  ]
+ },
+ "deer": {
+  "res": "food",
+  "n": [
+   12,
+   20
+  ]
+ },
+ "fish": {
+  "res": "food",
+  "n": [
+   8,
+   14
+  ]
+ },
+ "seeds": {
+  "res": "seeds",
+  "n": [
+   2,
+   4
+  ]
+ },
+ "wood": {
+  "res": "wood",
+  "n": [
+   6,
+   12
+  ]
+ },
+ "stone": {
+  "res": "stone",
+  "n": [
+   5,
+   10
+  ]
+ },
+ "iron": {
+  "res": "iron",
+  "n": [
+   3,
+   7
+  ]
+ },
+ "cloth": {
+  "res": "cloth",
+  "n": [
+   3,
+   6
+  ]
+ },
+ "herbs": {
+  "res": "herbs",
+  "n": [
+   3,
+   6
+  ]
+ },
+ "bone": {
+  "res": "bone",
+  "n": [
+   3,
+   6
+  ]
+ },
+ "salt": {
+  "res": "salt",
+  "n": [
+   2,
+   5
+  ]
+ },
+ "relic": {
+  "lore": 1
+ },
+ "chest": {
+  "gear": 2
+ },
+ "cage": {
+  "survivor": 1
+ },
+ "cabin": {
+  "survivor": 1
+ }
+}

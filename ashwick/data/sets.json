@@ -1,0 +1,139 @@
+{
+ "unshorn": {
+  "name": "Unshorn",
+  "cls": "nazarite",
+  "two": {
+   "dmg": 0.12
+  },
+  "two_desc": "+12% damage",
+  "four": {
+   "res_power": 0.4,
+   "arc": 0.2
+  },
+  "four_desc": "Vow is 40% stronger, wider arcs",
+  "flag": ""
+ },
+ "fold": {
+  "name": "Wool and Crook",
+  "cls": "shepherd",
+  "two": {
+   "hp": 0.15
+  },
+  "two_desc": "+15% health",
+  "four": {
+   "s1_dmg": 0.6,
+   "s2_dmg": 0.6
+  },
+  "four_desc": "Spirits hit 60% harder",
+  "flag": ""
+ },
+ "bench": {
+  "name": "The Empty Bench",
+  "cls": "judge",
+  "two": {
+   "crit": 0.08
+  },
+  "two_desc": "+8% crit",
+  "four": {
+   "s3_dmg": 0.5,
+   "s4_dmg": 0.3
+  },
+  "four_desc": "Sentences 50% stronger",
+  "flag": ""
+ },
+ "ember": {
+  "name": "Ember Tongue",
+  "cls": "prophet",
+  "two": {
+   "area": 0.12
+  },
+  "two_desc": "+12% area",
+  "four": {
+   "burn": 0.25,
+   "s4_dmg": 0.4
+  },
+  "four_desc": "Everything burns",
+  "flag": ""
+ },
+ "rite": {
+  "name": "The Long Rite",
+  "cls": "exorcist",
+  "two": {
+   "cdr": 0.08
+  },
+  "two_desc": "+8% cooldown reduction",
+  "four": {
+   "s3_dmg": 0.5,
+   "elite_dmg": 0.25
+  },
+  "four_desc": "The turned hit harder",
+  "flag": ""
+ },
+ "gatewatch": {
+  "name": "Gatewatch",
+  "cls": "watchman",
+  "two": {
+   "reach": 0.12
+  },
+  "two_desc": "+12% reach",
+  "four": {
+   "extra_proj": 2
+  },
+  "four_desc": "+2 projectiles",
+  "flag": ""
+ },
+ "fifth": {
+  "name": "Fifth Seal",
+  "cls": "horseman",
+  "two": {
+   "speed": 0.06
+  },
+  "two_desc": "+6% speed",
+  "four": {
+   "s1_dmg": 0.5,
+   "res_gain": 0.4
+  },
+  "four_desc": "Trample 50% harder",
+  "flag": ""
+ },
+ "pale": {
+  "name": "Pale Fleece",
+  "cls": "",
+  "two": {
+   "lifesteal": 0.02
+  },
+  "two_desc": "+2% life steal",
+  "four": {
+   "nova_kill": 0.08
+  },
+  "four_desc": "Kills may explode in moonlight",
+  "flag": ""
+ },
+ "drowned": {
+  "name": "Drowned Silt",
+  "cls": "",
+  "two": {
+   "regen": 2
+  },
+  "two_desc": "+2 health/s",
+  "four": {
+   "freeze": 0.15
+  },
+  "four_desc": "+15% freeze",
+  "flag": ""
+ },
+ "cinder": {
+  "name": "Cinderhide",
+  "cls": "",
+  "two": {
+   "burn": 0.12
+  },
+  "two_desc": "+12% burn",
+  "four": {
+   "speed": 0.06,
+   "dmg": 0.15
+  },
+  "four_desc": "+15% damage, +6% speed",
+  "flag": ""
+ }
+}

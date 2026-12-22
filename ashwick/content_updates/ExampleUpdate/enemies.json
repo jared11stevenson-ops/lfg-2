@@ -1,0 +1,1 @@
+{ "husk": { "name": "Lantern Husk", "tier": "fodder", "model": "husk", "hp": 40, "dmg": 9, "speed": 2.0, "behavior": "ranged", "radius": 0.45, "scale": 1.05, "xp": 4, "drop": "salt", "loot": { "res": 0.12, "gear": 0.03, "rare": 0.01 } } }

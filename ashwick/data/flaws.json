@@ -1,0 +1,132 @@
+{
+ "drunk": {
+  "name": "Drunk",
+  "desc": "Drinks the stores dry. Oddly inspired work.",
+  "food": 1,
+  "work": 0.15
+ },
+ "coward": {
+  "name": "Coward",
+  "desc": "Useless on the wall.",
+  "safety": -3
+ },
+ "thief": {
+  "name": "Thief",
+  "desc": "Things go missing.",
+  "steal": 4
+ },
+ "paranoid": {
+  "name": "Paranoid",
+  "desc": "Trusts no one, loudly.",
+  "sanity": -1.2
+ },
+ "glutton": {
+  "name": "Glutton",
+  "desc": "Eats for two.",
+  "food": 1.2
+ },
+ "violent": {
+  "name": "Violent",
+  "desc": "First to swing.",
+  "fight": 0.12
+ },
+ "lazy": {
+  "name": "Lazy",
+  "desc": "Half a day's work.",
+  "work": -0.35
+ },
+ "insomniac": {
+  "name": "Insomniac",
+  "desc": "Walks at night. Wakes others.",
+  "sanity": -0.8
+ },
+ "zealot": {
+  "name": "Zealot",
+  "desc": "Sees sin everywhere.",
+  "cult": 0.05
+ },
+ "gossip": {
+  "name": "Gossip",
+  "desc": "Every fear travels faster.",
+  "town": -0.5
+ },
+ "sickly": {
+  "name": "Sickly",
+  "desc": "Always coughing.",
+  "sick": 0.12
+ },
+ "grieving": {
+  "name": "Grieving",
+  "desc": "Lost someone on the road.",
+  "sanity": -1
+ },
+ "liar": {
+  "name": "Liar",
+  "desc": "Even about small things.",
+  "town": -0.3
+ },
+ "gambler": {
+  "name": "Gambler",
+  "desc": "Owes people.",
+  "steal": 2,
+  "town": -0.2
+ },
+ "hoarder": {
+  "name": "Hoarder",
+  "desc": "Keeps food under the bed.",
+  "food": 0.6
+ },
+ "proud": {
+  "name": "Proud",
+  "desc": "Will not take orders.",
+  "work": -0.15
+ },
+ "nightmares": {
+  "name": "Night Terrors",
+  "desc": "Screams at the third bell.",
+  "town": -0.6
+ },
+ "jealous": {
+  "name": "Jealous",
+  "desc": "Counts what others have.",
+  "fight": 0.06
+ },
+ "reckless": {
+  "name": "Reckless",
+  "desc": "Gets hurt.",
+  "sick": 0.06
+ },
+ "bitter": {
+  "name": "Bitter",
+  "desc": "Blames the town.",
+  "rogue": 0.1
+ },
+ "frail": {
+  "name": "Frail",
+  "desc": "Tires quickly.",
+  "work": -0.2
+ },
+ "superstitious": {
+  "name": "Superstitious",
+  "desc": "Salts every doorway.",
+  "cult": 0.03,
+  "town": -0.1
+ },
+ "loud": {
+  "name": "Loud",
+  "desc": "The forest hears.",
+  "safety": -2
+ },
+ "forgetful": {
+  "name": "Forgetful",
+  "desc": "Leaves the gate open.",
+  "safety": -2,
+  "work": -0.1
+ },
+ "vengeful": {
+  "name": "Vengeful",
+  "desc": "Never lets it go.",
+  "rogue": 0.08,
+  "fight": 0.05
+ }
+}

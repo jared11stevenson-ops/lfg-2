@@ -1,0 +1,202 @@
+{
+ "blacksmith": {
+  "name": "Blacksmith",
+  "job": "smith",
+  "mult": 1.5
+ },
+ "farrier": {
+  "name": "Farrier",
+  "job": "smith",
+  "mult": 1.25
+ },
+ "armourer": {
+  "name": "Armourer",
+  "job": "smith",
+  "mult": 1.4
+ },
+ "farmer": {
+  "name": "Farmer",
+  "job": "farmer",
+  "mult": 1.5
+ },
+ "orchardist": {
+  "name": "Orchardist",
+  "job": "farmer",
+  "mult": 1.3
+ },
+ "beekeeper": {
+  "name": "Beekeeper",
+  "job": "farmer",
+  "mult": 1.25
+ },
+ "goatherd": {
+  "name": "Goatherd",
+  "job": "farmer",
+  "mult": 1.3
+ },
+ "miller": {
+  "name": "Miller",
+  "job": "cook",
+  "mult": 1.25
+ },
+ "baker": {
+  "name": "Baker",
+  "job": "cook",
+  "mult": 1.4
+ },
+ "cook": {
+  "name": "Cook",
+  "job": "cook",
+  "mult": 1.5
+ },
+ "butcher": {
+  "name": "Butcher",
+  "job": "cook",
+  "mult": 1.2
+ },
+ "healer": {
+  "name": "Healer",
+  "job": "healer",
+  "mult": 1.5
+ },
+ "midwife": {
+  "name": "Midwife",
+  "job": "healer",
+  "mult": 1.4
+ },
+ "herbalist": {
+  "name": "Herbalist",
+  "job": "healer",
+  "mult": 1.35
+ },
+ "barber-surgeon": {
+  "name": "Barber Surgeon",
+  "job": "healer",
+  "mult": 1.25
+ },
+ "hunter": {
+  "name": "Hunter",
+  "job": "hunter",
+  "mult": 1.5
+ },
+ "trapper": {
+  "name": "Trapper",
+  "job": "hunter",
+  "mult": 1.35
+ },
+ "fisher": {
+  "name": "Fisher",
+  "job": "hunter",
+  "mult": 1.4
+ },
+ "poacher": {
+  "name": "Poacher",
+  "job": "hunter",
+  "mult": 1.3
+ },
+ "preacher": {
+  "name": "Preacher",
+  "job": "preacher",
+  "mult": 1.5
+ },
+ "deacon": {
+  "name": "Deacon",
+  "job": "preacher",
+  "mult": 1.3
+ },
+ "bell-ringer": {
+  "name": "Bell Ringer",
+  "job": "preacher",
+  "mult": 1.25
+ },
+ "carpenter": {
+  "name": "Carpenter",
+  "job": "crafter",
+  "mult": 1.5
+ },
+ "tinker": {
+  "name": "Tinker",
+  "job": "crafter",
+  "mult": 1.35
+ },
+ "tailor": {
+  "name": "Tailor",
+  "job": "crafter",
+  "mult": 1.3
+ },
+ "potter": {
+  "name": "Potter",
+  "job": "crafter",
+  "mult": 1.25
+ },
+ "glassblower": {
+  "name": "Glassblower",
+  "job": "crafter",
+  "mult": 1.25
+ },
+ "mason": {
+  "name": "Mason",
+  "job": "crafter",
+  "mult": 1.35
+ },
+ "scout": {
+  "name": "Scout",
+  "job": "scout",
+  "mult": 1.5
+ },
+ "mapmaker": {
+  "name": "Mapmaker",
+  "job": "scout",
+  "mult": 1.4
+ },
+ "courier": {
+  "name": "Courier",
+  "job": "scout",
+  "mult": 1.3
+ },
+ "musician": {
+  "name": "Musician",
+  "job": "musician",
+  "mult": 1.5
+ },
+ "fiddler": {
+  "name": "Fiddler",
+  "job": "musician",
+  "mult": 1.4
+ },
+ "brewer": {
+  "name": "Brewer",
+  "job": "brewer",
+  "mult": 1.5
+ },
+ "innkeeper": {
+  "name": "Innkeeper",
+  "job": "brewer",
+  "mult": 1.35
+ },
+ "soldier": {
+  "name": "Soldier",
+  "job": "guard",
+  "mult": 1.5
+ },
+ "bailiff": {
+  "name": "Bailiff",
+  "job": "guard",
+  "mult": 1.35
+ },
+ "well-digger": {
+  "name": "Well Digger",
+  "job": "water",
+  "mult": 1.5
+ },
+ "gravedigger": {
+  "name": "Gravedigger",
+  "job": "gravedigger",
+  "mult": 1.5
+ },
+ "schoolteacher": {
+  "name": "Schoolteacher",
+  "job": "scholar",
+  "mult": 1.5
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "head": {
+  "name": "Head",
+  "stat": "hp",
+  "base": 0.05,
+  "names": [
+   "Hood",
+   "Helm",
+   "Circlet"
+  ]
+ },
+ "chest": {
+  "name": "Chest",
+  "stat": "armor",
+  "base": 9,
+  "names": [
+   "Coat",
+   "Cuirass",
+   "Vestment"
+  ]
+ },
+ "hands": {
+  "name": "Hands",
+  "stat": "dmg",
+  "base": 0.05,
+  "names": [
+   "Wraps",
+   "Gauntlets",
+   "Gloves"
+  ]
+ },
+ "legs": {
+  "name": "Legs",
+  "stat": "armor",
+  "base": 6,
+  "names": [
+   "Greaves",
+   "Trousers",
+   "Tassets"
+  ]
+ },
+ "feet": {
+  "name": "Feet",
+  "stat": "speed",
+  "base": 0.03,
+  "names": [
+   "Boots",
+   "Sabatons",
+   "Sandals"
+  ]
+ },
+ "trinket": {
+  "name": "Trinket",
+  "stat": "crit",
+  "base": 0.03,
+  "names": [
+   "Ring",
+   "Charm",
+   "Locket"
+  ]
+ },
+ "relic": {
+  "name": "Relic",
+  "stat": "cdr",
+  "base": 0.04,
+  "names": [
+   "Icon",
+   "Reliquary",
+   "Finger Bone"
+  ]
+ }
+}

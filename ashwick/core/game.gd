@@ -1,0 +1,135 @@
+extends Node
+## Save state, items, hero stats and progression.
+const SAVE := "user://ashwick.save"; const V := 3; const CAP := 30
+const SLOTS := ["weapon", "head", "chest", "hands", "legs", "feet", "trinket", "relic"]
+var s := {}; var run_cfg := {}; var last_run := {}; var save_path := SAVE; var rng := RandomNumberGenerator.new()
+func _ready() -> void: rng.randomize(); if not load_game(): new_game()
+func setting(k: String, d: Variant) -> Variant: return s.get("settings", {}).get(k, d)
+func new_game() -> void:
+	var keep: Dictionary = s.get("settings", {}); s = {"v": V, "cls": "", "heroes": {}, "inv": [], "uid": 1, "res": {"food": 30, "water": 20, "wood": 40, "stone": 30, "iron": 6, "cloth": 6, "herbs": 4, "seeds": 6, "gold": 50}, "codex": {}, "settings": keep, "seen": "", "stats": {"runs": 0, "kills": 0, "deaths": 0, "bosses": 0}, "town": TownSim.fresh()}
+func pick_class(c: String) -> void:
+	s.cls = c
+	if not s.heroes.has(c):
+		s.heroes[c] = {"level": 1, "xp": 0, "nodes": [], "path": -1, "equip": {}}; var w: String = Db.t.classes[c].weapons[0]; var it := make_weapon(w, 0, 1); s.heroes[c].equip.weapon = it
+	save()
+func hero() -> Dictionary: return s.heroes.get(s.cls, {})
+func cls() -> Dictionary: return Db.t.classes[s.cls]
+# --- save. Older versions are upgraded one step at a time; unknown keys are always kept.
+func save() -> void:
+	s.v = V; s.saved = Time.get_unix_time_from_system(); var f := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
+	if f == null: push_error("Save failed: %s" % FileAccess.get_open_error()); return
+	f.store_string(JSON.stringify(s)); f.close()
+	if FileAccess.file_exists(save_path): DirAccess.copy_absolute(save_path, save_path + ".bak")
+	DirAccess.rename_absolute(save_path + ".tmp", save_path)
+func load_game() -> bool:
+	for p in [save_path, save_path + ".bak"]:
+		if not FileAccess.file_exists(p): continue
+		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if d is Dictionary and d.has("v"): s = migrate(d); return true
+	return false
+func migrate(d: Dictionary) -> Dictionary:
+	if d.v < 2: d.codex = d.get("codex", {}); d.stats = d.get("stats", {"runs": 0, "kills": 0, "deaths": 0, "bosses": 0}); d.v = 2
+	if d.v < 3: d.town = d.get("town", TownSim.fresh()); d.town.rivals = d.town.get("rivals", []); d.v = 3
+	for k in ["heroes", "res", "settings"]: if not d.has(k): d[k] = {}
+	var f := TownSim.fresh(); for k in f: if not d.town.has(k): d.town[k] = f[k]
+	for c in d.heroes: # drop references to content that no longer exists
+		d.heroes[c].nodes = d.heroes[c].nodes.filter(func(n): return Db.t.trees.mastery.has(n) or Db.t.trees.get(c, {}).has(n))
+	return d
+# --- resources
+func res(k: String) -> int: return int(s.res.get(k, 0))
+func cap(k: String) -> int: return 99999 if k in ["gold", "medicine"] or k in ["pale_wool", "mire_heart", "cinder_antler"] else [100, 200, 400, 800][TownSim.lvl("storehouse")]
+func add(k: String, n: int) -> void: s.res[k] = clampi(res(k) + n, 0, maxi(cap(k), res(k)))
+func can(c: Dictionary) -> bool:
+	for k in c: if res(k) < c[k]: return false
+	return true
+func pay(c: Dictionary) -> bool:
+	if not can(c): return false
+	for k in c: s.res[k] = res(k) - int(c[k])
+	return true
+func cost_str(c: Dictionary) -> String: return "  ".join(c.keys().map(func(k): return "%d %s" % [c[k], Db.g("resources", k).get("name", k)]))
+# --- items
+func roll_rarity(luck := 0.0, minimum := 0) -> int:
+	var r := rng.randf() / (1.0 + luck); var q := 0
+	for th in [0.42, 0.16, 0.05, 0.012, 0.003]: if r < th: q += 1
+	return maxi(q, minimum)
+func _traits(r: int) -> Dictionary:
+	var o := {}; var ks: Array = Db.t.traits.keys()
+	while o.size() < int(Db.t.rarity[str(r)].traits): add_trait(o, ks[rng.randi() % ks.size()], r)
+	return o
+func add_trait(o: Dictionary, k: String, r: int) -> void:
+	var tr: Dictionary = Db.t.traits[k]; var v := lerpf(tr.min, tr.max, clampf(rng.randf() * 0.5 + r * 0.1, 0, 1)); o[k] = roundf(v) if k == "multi" else snappedf(v, 0.01)
+func _uid() -> int: s.uid = int(s.get("uid", 1)) + 1; return s.uid
+func make_weapon(b: String, r: int, lv: int) -> Dictionary:
+	var w: Dictionary = Db.t.weapons[b]; return {"uid": _uid(), "slot": "weapon", "base": b, "rar": r, "lvl": lv, "up": 0, "name": _name(w.name, r), "stats": {"wdmg": snappedf(w.dmg * (1 + 0.09 * (lv - 1)) * lerpf(1, Db.t.rarity[str(r)].mult, 0.55), 0.1)}, "traits": _traits(r)}
+func make_armor(slot: String, r: int, lv: int, set_id := "") -> Dictionary:
+	var a: Dictionary = Db.t.armor[slot]; var v: float = a.base * Db.t.rarity[str(r)].mult * (1 + 0.04 * (lv - 1)); var it := {"uid": _uid(), "slot": slot, "base": slot, "rar": r, "lvl": lv, "up": 0, "stats": {a.stat: snappedf(v, 0.01)}, "traits": _traits(r), "set": set_id}
+	it.stats["armor"] = snappedf(it.stats.get("armor", 0.0) + 2 + r + lv * 0.2, 0.1); var bn: String = a.names[rng.randi() % a.names.size()]; it.name = "%s %s" % [Db.t.sets[set_id].name, bn] if set_id != "" else _name(bn, r); return it
+func _name(b: String, r: int) -> String:
+	var pre := ["Worn", "Sturdy", "Moonlit", "Bell-marked", "Gate-forged", "Ninety-ninth"]; return "%s %s" % [pre[mini(r, 5)], b]
+func make_item(lv: int, r: int, c := "") -> Dictionary: ## c = class whose gear should be favoured
+	if rng.randf() < 0.32 or (c != "" and rng.randf() < 0.2):
+		var ws: Array = Db.t.classes[c if c != "" else s.cls].weapons; return make_weapon(ws[0] if c != "" and rng.randf() < 0.6 else ws[rng.randi() % ws.size()], r, lv)
+	var sid := ""
+	if r >= 2 and rng.randf() < (0.9 if c != "" else 0.3):
+		var ss: Array = Db.t.sets.keys().filter(func(k): return Db.t.sets[k].cls == c if c != "" else Db.t.sets[k].cls in ["", s.cls]); if ss.size() > 0: sid = ss[rng.randi() % ss.size()]
+	return make_armor(SLOTS[1 + rng.randi() % 7], r, lv, sid)
+func make_unique(id: String, lv: int) -> Dictionary: var u: Dictionary = Db.t.items[id]; return {"uid": _uid(), "slot": u.slot, "base": u.get("base", u.slot), "rar": int(u.rarity), "lvl": lv, "up": 0, "name": u.name, "stats": u.stats.duplicate(), "traits": u.traits.duplicate(), "set": u.get("set", ""), "unique": id}
+func give(it: Dictionary) -> void:
+	s.inv.append(it)
+	if s.inv.size() > 120: # salvage the weakest rather than lose the newest
+		s.inv.sort_custom(func(a, b): return power(a) > power(b)); salvage(s.inv.back())
+func power(it: Dictionary) -> float: return (1 + it.rar) * 10 + it.lvl * 3 + it.up * 6 + it.traits.size() * 4
+func salvage(it: Dictionary) -> void: s.inv.erase(it); add("iron", 1 + int(it.rar)); add("gold", 4 + int(it.rar) * 8)
+func equip(it: Dictionary) -> void:
+	if not it in s.inv or it.slot == "weapon" and not it.base in cls().weapons: return
+	var e: Dictionary = hero().equip; if e.has(it.slot): s.inv.append(e[it.slot])
+	e[it.slot] = it; s.inv.erase(it); save()
+func trait_text(k: String, v: float) -> String: var tr: Dictionary = Db.t.traits[k]; return "%s: +%s %s" % [tr.name, ("%d%%" % roundi(v * 100)) if tr.pct else str(snappedf(v, 0.1)), tr.desc]
+func item_text(it: Dictionary) -> String:
+	var o := "[color=#%s]%s%s[/color]\n%s, level %d\n" % [Db.t.rarity[str(int(it.rar))].col, it.name, " +%d" % it.up if it.up > 0 else "", Db.t.rarity[str(int(it.rar))].name + " " + it.slot, it.lvl]
+	for k in it.stats: var v: float = it.stats[k] * (1 + 0.08 * it.up); o += "\n%s" % ("Weapon damage %.1f" % v if k == "wdmg" else "%s %s" % [stat_name(k), ("+%.0f" % v) if k in ["armor", "regen"] else "+%.0f%%" % (v * 100)])
+	for k in it.traits: o += "\n[color=#c8b88a]%s[/color]" % trait_text(k, it.traits[k])
+	if it.get("set", "") != "": var st: Dictionary = Db.t.sets[it.set]; o += "\n\n[color=#8ab4ff]%s set[/color]\n2: %s\n4: %s" % [st.name, st.two_desc, st.four_desc]
+	if it.has("unique"): o += "\n\n[i]%s[/i]" % Db.g("items", it.unique).get("flavor", "")
+	return o
+func stat_name(k: String) -> String: return {"hp": "Health", "dmg": "Damage", "armor": "Armor", "speed": "Speed", "crit": "Crit", "cdr": "Cooldown reduction"}.get(k, k.capitalize())
+# --- stats
+func stats() -> Dictionary:
+	var c := cls(); var h := hero(); var o := {"crit": 0.06, "critd": 0.6, "flags": {}, "wdmg": 8.0}
+	var put := func(d: Dictionary, m := 1.0): for k in d: o[k] = o.get(k, 0.0) + d[k] * m
+	var sc := {}
+	for sl in h.equip:
+		var it: Dictionary = h.equip[sl]
+		for k in it.stats:
+			if k == "wdmg": o.wdmg = it.stats[k] * (1 + 0.08 * it.up)
+			else: put.call({k: it.stats[k]}, 1 + 0.08 * it.up)
+		for k in it.traits: if Db.t.traits.has(k): put.call({Db.t.traits[k].stat: it.traits[k]})
+		if it.get("set", "") != "": sc[it.set] = sc.get(it.set, 0) + 1
+	for k in sc:
+		if not Db.t.sets.has(k): continue
+		if sc[k] >= 2: put.call(Db.t.sets[k].two)
+		if sc[k] >= 4: put.call(Db.t.sets[k].four)
+	for n in h.nodes:
+		var nd: Dictionary = Db.t.trees[s.cls].get(n, Db.t.trees.mastery.get(n, {})); put.call(nd.get("stats", {})); if nd.get("flag", "") != "": o.flags[nd.flag] = true
+	if h.path >= 0: var p: Dictionary = c.paths[h.path]; put.call(p.stats); o.flags[p.flag] = true
+	var lv: int = h.level; o.max_hp = (c.hp + 11.0 * lv) * (1 + o.get("hp", 0.0)); o.power = (c.dmg + o.wdmg) * (1 + 0.07 * (lv - 1)) * (1 + o.get("dmg", 0.0)); o.move = c.speed * (1 + minf(o.get("speed", 0.0), 0.5)); o.armor_t = c.armor + o.get("armor", 0.0); o.res_cap = c.res.max + o.get("res_max", 0.0)
+	return o
+func xp_need(l: int) -> int: return int(90 + 55 * l + 14 * l * l)
+func gain_xp(n: float) -> int:
+	var h := hero(); if h.level >= CAP: return 0
+	h.xp += n * (1 + 0.1 * TownSim.lvl("archive")); var up := 0
+	while h.level < CAP and h.xp >= xp_need(h.level): h.xp -= xp_need(h.level); h.level += 1; up += 1
+	return up
+func points() -> int: var h := hero(); return int(h.level) - 1 + int(h.level) / 5 + int(s.town.level) - 1 - h.nodes.size()
+func learn(tree: String, n: String) -> bool:
+	var nd: Dictionary = Db.t.trees[tree][n]; var h := hero()
+	if points() < 1 or n in h.nodes or (nd.req != "" and not nd.req in h.nodes): return false
+	h.nodes.append(n); save(); return true
+func respec_cost() -> Dictionary: return {"gold": 20 + 5 * hero().nodes.size(), "herbs": 3}
+func respec() -> bool:
+	if hero().nodes.is_empty() or not pay(respec_cost()): return false
+	hero().nodes = []; hero().path = -1; save(); return true
+func unlock_lore(src: String, boss := "") -> String:
+	var ks: Array = Db.t.lore.keys().filter(func(k): return not s.codex.has(k) and Db.t.lore[k].src == src and (boss == "" or Db.t.lore[k].get("boss", boss) == boss)); if ks.is_empty(): return ""
+	var k: String = ks[rng.randi() % ks.size()] if src != "relic" else ks[rng.randi() % mini(4, ks.size())]; s.codex[k] = int(s.town.day); return k
+func equip_ok() -> bool: return hero().equip.has("weapon") and stats().power > 0

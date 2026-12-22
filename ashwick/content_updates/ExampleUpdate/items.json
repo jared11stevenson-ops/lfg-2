@@ -1,0 +1,1 @@
+{ "wickkeeper": { "name": "The Wickkeeper's Lantern", "slot": "trinket", "rarity": 4, "stats": { "crit": 0.08 }, "traits": { "burn": 0.2, "xp": 0.15, "magnet": 0.8 }, "flavor": "It is lit from the inside by someone who will not say who.", "drop_from": ["husk", "pale"], "drop_rate": 0.02 } }

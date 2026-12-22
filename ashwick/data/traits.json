@@ -1,0 +1,242 @@
+{
+ "leech": {
+  "name": "Leeching",
+  "stat": "lifesteal",
+  "min": 0.01,
+  "max": 0.04,
+  "desc": "of damage returns as health",
+  "pct": 1
+ },
+ "chain": {
+  "name": "Stormstruck",
+  "stat": "chain",
+  "min": 0.15,
+  "max": 0.5,
+  "desc": "chance on crit to arc lightning",
+  "pct": 1
+ },
+ "wide": {
+  "name": "Sweeping",
+  "stat": "arc",
+  "min": 0.08,
+  "max": 0.3,
+  "desc": "bigger cleave arc",
+  "pct": 1
+ },
+ "reach": {
+  "name": "Long-Armed",
+  "stat": "reach",
+  "min": 0.05,
+  "max": 0.2,
+  "desc": "attack reach",
+  "pct": 1
+ },
+ "multi": {
+  "name": "Splitting",
+  "stat": "extra_proj",
+  "min": 1,
+  "max": 2,
+  "desc": "extra projectiles",
+  "pct": 0
+ },
+ "zeal": {
+  "name": "Zealous",
+  "stat": "ult_gain",
+  "min": 0.1,
+  "max": 0.4,
+  "desc": "ultimate charge on kill",
+  "pct": 1
+ },
+ "burn": {
+  "name": "Smouldering",
+  "stat": "burn",
+  "min": 0.08,
+  "max": 0.3,
+  "desc": "chance to burn",
+  "pct": 1
+ },
+ "freeze": {
+  "name": "Rimed",
+  "stat": "freeze",
+  "min": 0.05,
+  "max": 0.2,
+  "desc": "chance to freeze",
+  "pct": 1
+ },
+ "bleed": {
+  "name": "Barbed",
+  "stat": "bleed",
+  "min": 0.08,
+  "max": 0.3,
+  "desc": "chance to bleed",
+  "pct": 1
+ },
+ "stun": {
+  "name": "Concussive",
+  "stat": "stun",
+  "min": 0.04,
+  "max": 0.15,
+  "desc": "chance to stun",
+  "pct": 1
+ },
+ "crit": {
+  "name": "Keen",
+  "stat": "crit",
+  "min": 0.03,
+  "max": 0.12,
+  "desc": "critical chance",
+  "pct": 1
+ },
+ "critd": {
+  "name": "Cruel",
+  "stat": "critd",
+  "min": 0.1,
+  "max": 0.5,
+  "desc": "critical damage",
+  "pct": 1
+ },
+ "might": {
+  "name": "Mighty",
+  "stat": "dmg",
+  "min": 0.05,
+  "max": 0.2,
+  "desc": "damage",
+  "pct": 1
+ },
+ "swift": {
+  "name": "Quick",
+  "stat": "aspd",
+  "min": 0.05,
+  "max": 0.18,
+  "desc": "attack speed",
+  "pct": 1
+ },
+ "fleet": {
+  "name": "Fleet",
+  "stat": "speed",
+  "min": 0.03,
+  "max": 0.1,
+  "desc": "movement speed",
+  "pct": 1
+ },
+ "stout": {
+  "name": "Stout",
+  "stat": "hp",
+  "min": 0.05,
+  "max": 0.2,
+  "desc": "maximum health",
+  "pct": 1
+ },
+ "iron": {
+  "name": "Ironclad",
+  "stat": "armor",
+  "min": 4,
+  "max": 18,
+  "desc": "armor",
+  "pct": 0
+ },
+ "regen": {
+  "name": "Mending",
+  "stat": "regen",
+  "min": 0.5,
+  "max": 3,
+  "desc": "health per second",
+  "pct": 0
+ },
+ "thorns": {
+  "name": "Thorned",
+  "stat": "thorns",
+  "min": 0.3,
+  "max": 1.2,
+  "desc": "of damage taken returned nearby",
+  "pct": 1
+ },
+ "haste": {
+  "name": "Fervid",
+  "stat": "cdr",
+  "min": 0.04,
+  "max": 0.15,
+  "desc": "cooldown reduction",
+  "pct": 1
+ },
+ "area": {
+  "name": "Vast",
+  "stat": "area",
+  "min": 0.05,
+  "max": 0.2,
+  "desc": "skill area",
+  "pct": 1
+ },
+ "well": {
+  "name": "Devout",
+  "stat": "res_gain",
+  "min": 0.1,
+  "max": 0.35,
+  "desc": "class resource gain",
+  "pct": 1
+ },
+ "magnet": {
+  "name": "Grasping",
+  "stat": "magnet",
+  "min": 0.3,
+  "max": 1.2,
+  "desc": "pickup radius",
+  "pct": 1
+ },
+ "luck": {
+  "name": "Fortunate",
+  "stat": "loot",
+  "min": 0.05,
+  "max": 0.25,
+  "desc": "drop chance",
+  "pct": 1
+ },
+ "lore": {
+  "name": "Learned",
+  "stat": "xp",
+  "min": 0.05,
+  "max": 0.2,
+  "desc": "experience",
+  "pct": 1
+ },
+ "slayer": {
+  "name": "Giantbane",
+  "stat": "elite_dmg",
+  "min": 0.1,
+  "max": 0.35,
+  "desc": "damage to elites and bosses",
+  "pct": 1
+ },
+ "mow": {
+  "name": "Reaping",
+  "stat": "fodder_dmg",
+  "min": 0.1,
+  "max": 0.35,
+  "desc": "damage to the horde",
+  "pct": 1
+ },
+ "burst": {
+  "name": "Volatile",
+  "stat": "nova_kill",
+  "min": 0.03,
+  "max": 0.12,
+  "desc": "chance on kill to explode",
+  "pct": 1
+ },
+ "ward": {
+  "name": "Warding",
+  "stat": "shield_kill",
+  "min": 0.03,
+  "max": 0.1,
+  "desc": "chance on kill to gain a shield",
+  "pct": 1
+ },
+ "roll": {
+  "name": "Slippery",
+  "stat": "dodge_cd",
+  "min": 0.1,
+  "max": 0.35,
+  "desc": "faster dodge recovery",
+  "pct": 1
+ }
+}

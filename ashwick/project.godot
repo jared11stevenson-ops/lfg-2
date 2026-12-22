@@ -1,0 +1,42 @@
+config_version=5
+
+[application]
+config/name="Ashwick: Roads That Return"
+config/version="1.0.0"
+run/main_scene="res://core/main.tscn"
+config/features=PackedStringArray("4.5", "Mobile")
+boot_splash/bg_color=Color(0.02, 0.02, 0.03, 1)
+boot_splash/image="res://assets/splash.png"
+boot_splash/fullsize=false
+config/icon="res://assets/icon.png"
+
+[autoload]
+Db="*res://core/db.gd"
+Game="*res://core/game.gd"
+Sfx="*res://core/sfx.gd"
+
+[display]
+window/size/viewport_width=1560
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+common/physics_ticks_per_second=30
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.03, 0.035, 0.045, 1)
+
+[shader_globals]
+fx_time={"type": "float", "value": 0.0}
+player_pos={"type": "vec3", "value": Vector3(0, 0, 0)}
