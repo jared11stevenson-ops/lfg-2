@@ -82,6 +82,8 @@ func town() -> void:
 		var line := TownEvents.choose(c, i); ok(line != "" and not line.contains("{"), "event %s option %d says something" % [id, i]); ok(not Game.s.town.has("pending"), "event cleared"); inv(Game.s.town)
 	Game.new_game(); Game.pick_class("judge"); TownSim.start(); for d in 60:
 		for q in ["food", "water"]: Game.s.res[q] = 90
+		for c in TownWork.open().slice(0, 3): TownWork.perform(c)
+		if P_count() < 6: TownSim.add_survivor()
 		TownSim.end_day(); var c: Dictionary = Game.s.town.get("pending", {}); if not c.is_empty(): ok(TownEvents.valid(c), "rolled event valid"); seen[c.id] = 1; TownEvents.choose(c, Game.rng.randi() % Db.t.town_events[c.id].opts.size())
 		for q in TownSim.ppl(): ok(TownEvents.talk(q) != "", "talk")
 	ok(seen.size() >= 9, "events vary (%d kinds in 60 days)" % seen.size()); print("events seen in 60 days: ", seen.keys())
