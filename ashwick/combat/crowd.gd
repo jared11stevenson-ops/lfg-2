@@ -5,6 +5,7 @@ var run: Run; var n := 0; var alive := 0; var frame := 0
 var px := PackedFloat32Array(); var pz := PackedFloat32Array(); var py := PackedFloat32Array(); var vx := PackedFloat32Array(); var vz := PackedFloat32Array(); var vy := PackedFloat32Array(); var hp := PackedFloat32Array(); var ph := PackedFloat32Array(); var fl := PackedFloat32Array(); var yaw := PackedFloat32Array(); var stun := PackedFloat32Array(); var frz := PackedFloat32Array(); var burn := PackedFloat32Array(); var bleed := PackedFloat32Array(); var dot := PackedFloat32Array(); var poss := PackedFloat32Array(); var cd := PackedFloat32Array(); var atk := PackedFloat32Array(); var dying := PackedFloat32Array(); var tilt := PackedFloat32Array(); var sx := PackedFloat32Array(); var sz := PackedFloat32Array(); var sc := PackedFloat32Array()
 var ty := PackedInt32Array(); var st := PackedByteArray(); var mark := PackedByteArray(); var fade := PackedByteArray(); var tgt := PackedInt32Array(); var head := PackedInt32Array(); var nxt := PackedInt32Array()
 var types: Array = []; var ids := {}; var mms: Array = []; var bufs: Array = []; var hpmul := 1.0; var dmgmul := 1.0; var flee := false
+var blobs: Array[MultiMesh] = []
 func setup(r: Run, pool: Array) -> void:
 	run = r
 	for a in ["px", "pz", "py", "vx", "vz", "vy", "hp", "ph", "fl", "yaw", "stun", "frz", "burn", "bleed", "dot", "poss", "cd", "atk", "dying", "tilt", "sx", "sz", "sc", "ty", "st", "mark", "fade", "tgt", "nxt"]: var arr = get(a); arr.resize(CAP); set(a, arr)
@@ -16,7 +17,10 @@ func _type(id: String) -> int:
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.custom_aabb = AABB(Vector3(-400, -10, -400), Vector3(800, 40, 800)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Game.setting("gfx", 1) >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/crowd.gdshader"); if d.model in ["wolf", "crawler", "bats"]: mat.set_shader_parameter("lean", 0.0)
 	if d.model in ["ghoul", "imp", "rogue"]: mat.set_shader_parameter("arm_base", 0.75)
-	mi.material_override = mat; add_child(mi); mms.append(m); var b := PackedFloat32Array(); b.resize(CAP * 16); bufs.append(b); return ids[id]
+	mi.material_override = mat; add_child(mi); mms.append(m); var b := PackedFloat32Array(); b.resize(CAP * 16); bufs.append(b)
+	if Game.setting("gfx", 1) < 2: # real crowd shadows are High only
+		var sm := MultiMesh.new(); sm.transform_format = MultiMesh.TRANSFORM_3D; sm.use_custom_data = true; var pm := PlaneMesh.new(); pm.size = Vector2(1.7, 1.7); sm.mesh = pm; sm.instance_count = CAP; sm.visible_instance_count = 0; var si := MultiMeshInstance3D.new(); si.multimesh = sm; si.custom_aabb = mi.custom_aabb; si.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var bm := ShaderMaterial.new(); bm.shader = load("res://shaders/blob.gdshader"); si.material_override = bm; add_child(si); blobs.append(sm)
+	return ids[id]
 func spawn(id: String, x: float, z: float) -> int:
 	if alive >= CAP: return -1
 	var k := _type(id); var i := -1
@@ -113,7 +117,7 @@ func _draw() -> void:
 			var s := sc[i]; var cy := cos(yaw[i]) * s; var sy := sin(yaw[i]) * s; var ct := cos(tilt[i]); var sn := sin(tilt[i])
 			b[o] = cy; b[o + 1] = -sy * sn; b[o + 2] = sy * ct; b[o + 3] = px[i]; b[o + 4] = 0; b[o + 5] = s * ct; b[o + 6] = s * sn; b[o + 7] = py[i] + 0.15 * tilt[i]; b[o + 8] = -sy; b[o + 9] = -cy * sn; b[o + 10] = cy * ct; b[o + 11] = pz[i]
 			b[o + 12] = ph[i]; b[o + 13] = atk[i]; b[o + 14] = maxf(fl[i], 0.35 if poss[i] > 0 else (0.18 if mark[i] else 0.0)); b[o + 15] = dying[i]; o += 16
-		bufs[k] = b; mms[k].buffer = b; mms[k].visible_instance_count = o / 16
+		bufs[k] = b; mms[k].buffer = b; mms[k].visible_instance_count = o / 16; if k < blobs.size(): blobs[k].buffer = b; blobs[k].visible_instance_count = o / 16
 func hurt(i: int, dmg: float, kx := 0.0, kz := 0.0, col := Color(1, 0.85, 0.6), launch := 0.0) -> bool: ## true if killed
 	if st[i] != 1: return false
 	hp[i] -= dmg; fl[i] = 1.0; vx[i] += kx; vz[i] += kz; if launch > 0 and types[ty[i]].speed > 0: vy[i] = launch; py[i] = maxf(py[i], 0.05)

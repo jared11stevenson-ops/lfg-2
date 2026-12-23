@@ -8,10 +8,22 @@ static func _font(w: String) -> Font: ## lining figures: numbers must read at a 
 	var f := FontVariation.new(); f.base_font = load("res://assets/fonts/EBGaramond12-%s.otf" % w); f.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}; return f
 static func box(bg: Color, edge := EDGE, w := 1, r := 4, m := 14) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new(); b.bg_color = bg; b.border_color = edge; b.set_border_width_all(w); b.set_corner_radius_all(r); b.set_content_margin_all(m); return b
+static func lit(bg: Color, edge: Color, w := 1) -> StyleBoxFlat: ## raised plate: heavier foot, soft drop shadow
+	var b := box(bg, edge, w, 5); b.border_width_bottom = w + 2; b.shadow_color = Color(0, 0, 0, 0.35); b.shadow_size = 3; b.shadow_offset = Vector2(0, 2); return b
+static func inset() -> float: ## camera cut-out and rounded corners, in canvas units
+	if not OS.has_feature("mobile"): return 0.0
+	var w := DisplayServer.window_get_size(); var a := DisplayServer.get_display_safe_area(); var m := maxi(a.position.x, w.x - a.end.x); return clampf(m * 720.0 / maxf(1, w.y), 0, 110)
+static func vignette(a := 0.55) -> TextureRect:
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.55, 1.0]); g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.01, 0.01, 0.03, a)]); var x := GradientTexture2D.new(); x.gradient = g; x.fill = GradientTexture2D.FILL_RADIAL; x.fill_from = Vector2(0.5, 0.5); x.fill_to = Vector2(1.08, 1.0); x.width = 128; x.height = 64
+	var r := TextureRect.new(); r.texture = x; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; fill(r); return r
+static func rule(col := GOLD) -> Control: ## ornament line with a diamond
+	var c := Control.new(); c.custom_minimum_size = Vector2(0, 12); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.draw.connect(func(): var y := 6.0; var m := c.size.x / 2; c.draw_line(Vector2(0, y), Vector2(m - 12, y), Color(col, 0.35), 1.5); c.draw_line(Vector2(m + 12, y), Vector2(c.size.x, y), Color(col, 0.35), 1.5); c.draw_colored_polygon(PackedVector2Array([Vector2(m - 6, y), Vector2(m, y - 6), Vector2(m + 6, y), Vector2(m, y + 6)]), Color(col, 0.8))); return c
+static func strip(b: Button, col: Color) -> void: ## rarity stripe on a list row
+	for k in ["normal", "hover"]: var s: StyleBoxFlat = (b.get_theme_stylebox(k) if b.has_theme_stylebox_override(k) else theme().get_stylebox(k, "Button")).duplicate(); s.border_width_left = 7; s.border_color = col.darkened(0.15); s.content_margin_left = 20; b.add_theme_stylebox_override(k, s)
 static func theme() -> Theme:
 	if _theme: return _theme
 	var t := Theme.new(); t.default_font = body; t.default_font_size = 23; t.set_color("font_color", "Label", TEXT); t.set_color("default_color", "RichTextLabel", TEXT); t.set_font("bold_font", "RichTextLabel", bold); t.set_font("normal_font", "RichTextLabel", body); t.set_font_size("normal_font_size", "RichTextLabel", 22); t.set_font_size("bold_font_size", "RichTextLabel", 22)
-	t.set_stylebox("normal", "Button", box(Color("23252e"), Color("4a4740"))); t.set_stylebox("hover", "Button", box(Color("2b2e39"), Color("6a6250"))); t.set_stylebox("pressed", "Button", box(Color("3a2a22"), GOLD)); t.set_stylebox("disabled", "Button", box(Color("16171c"), Color("2a2a2c"))); t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_stylebox("normal", "Button", lit(Color("22242d"), Color("4a4740"))); t.set_stylebox("hover", "Button", lit(Color("282b36"), Color("6a6250"))); t.set_stylebox("pressed", "Button", box(Color("3a2a22"), GOLD)); t.set_stylebox("disabled", "Button", box(Color("16171c"), Color("2a2a2c"))); t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_color("font_color", "Button", TEXT); t.set_color("font_hover_color", "Button", Color.WHITE); t.set_color("font_pressed_color", "Button", GOLD); t.set_color("font_disabled_color", "Button", Color("5e5b54")); t.set_font("font", "Button", bold); t.set_font_size("font_size", "Button", 22)
 	t.set_stylebox("panel", "PanelContainer", box(PANEL)); var sb := box(Color("4a4740"), EDGE, 0, 3, 5); t.set_stylebox("grabber", "VScrollBar", sb); t.set_stylebox("scroll", "VScrollBar", box(Color("121317"), EDGE, 0, 3, 5)); t.set_constant("separation", "VBoxContainer", 10); t.set_constant("separation", "HBoxContainer", 10)
 	_theme = t; return t
@@ -22,7 +34,8 @@ static func wrap(s: String, size := 22, col := TEXT) -> Label: var l := label(s,
 static func rich(s: String) -> RichTextLabel: var l := RichTextLabel.new(); l.bbcode_enabled = true; l.fit_content = true; l.text = s; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.mouse_filter = Control.MOUSE_FILTER_PASS; return l
 static func button(s: String, f: Callable, minw := 0, primary := false) -> Button:
 	var b := Button.new(); b.text = s; b.custom_minimum_size = Vector2(minw, 62); b.pressed.connect(func(): Sfx.play("ui"); f.call()); b.mouse_filter = Control.MOUSE_FILTER_PASS
-	if primary: b.add_theme_stylebox_override("normal", box(Color("5c1a20"), GOLD, 2)); b.add_theme_stylebox_override("hover", box(Color("74222a"), GOLD, 2)); b.add_theme_color_override("font_color", Color("ffe9c0"))
+	b.button_down.connect(func(): b.pivot_offset = b.size / 2; b.create_tween().tween_property(b, "scale", Vector2(0.97, 0.94), 0.05)); b.button_up.connect(func(): b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	if primary: b.add_theme_stylebox_override("normal", lit(Color("5c1a20"), Color("c79c4a"), 1)); b.add_theme_stylebox_override("hover", lit(Color("6c2028"), GOLD, 1)); b.add_theme_color_override("font_color", Color("ffe9c0"))
 	return b
 static func row(a: Array, sep := 10) -> HBoxContainer: var h := HBoxContainer.new(); h.add_theme_constant_override("separation", sep); _all(h, a); return h
 static func col(a: Array, sep := 10) -> VBoxContainer: var h := VBoxContainer.new(); h.add_theme_constant_override("separation", sep); _all(h, a); return h

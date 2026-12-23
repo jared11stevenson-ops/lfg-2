@@ -200,7 +200,7 @@ def body(s,skin=SK,top='4a4038',leg='33302c',boot='1e1a17',bulk=1.,arm=None,legs
         s.cap((.1,.94,0),(.12,.52,.01),.088*b,.062*b,'thighL',leg,.03,1); s.cap((.12,.5,.01),(.12,.12,-.01),.062*b,.044*b,'shinL',boot,.02,1); s.ell((.12,.05,.05),(.05,.05,.115),'shinL',boot,.03,1)
     if head:
         s.ell((0,1.65,.01),(.088,.115,.1),'head',skin,.03); s.ell((0,1.585,.045),(.06,.05,.055),'head',skin,.03); s.cap((0,1.66,.1),(0,1.63,.122),.012,.018,'head',skin,.015)
-        s.ell((.036,1.665,.092),(.017,.011,.012),'head',eye or '0c0a09',0,1,em=1 if eye else 0); s.cap((.012,1.69,.1),(.06,1.692,.085),.012,.009,'head',skin,.012,1)
+        s.ell((.036,1.665,.092),(.017,.011,.012),'head',eye or skin,0,1,em=1 if eye else 0); s.cap((.012,1.69,.1),(.06,1.692,.085),.012,.009,'head',skin,.012,1)
 def robe(s,col,r=.3,y=.06,k=.04,rip=.02,bone='hips'):
     s.cap((0,1.05,0),(0,y+r*.2,0),.15,r,bone,col,k,rip=rip); return s
 def cloak(s,col,w=.24,bot=.35):
@@ -337,11 +337,37 @@ def crawler(s):
     for z,b in ((.25,'thighL'),(-.05,'upArmL'),(-.32,'thighL')): s.path([(.22,.4,z),(.5,.58,z+.02),(.62,.03,z+.05)],.05,.02,b,'323a24',.03,1)
     for i in range(4): s.ell((.1*(i%2*2-1),.56,-.25+.14*i),(.06,.05,.06),'chest','6f8a3a',.02)
 def wolf(s): wolfq(s)
+def face(s,V,F,N,C,ix,w,hb):
+    """crisp features laid on the sculpt after decimation, skipped wherever hair, beard or a hood covers the skin"""
+    def hit(x,y):
+        z=np.arange(.3,-.05,-.002); P=np.stack([np.full_like(z,x),np.full_like(z,y),z],-1); k=np.argmax(s.d(P)<0); q=P[k:k+1]; return z[k],tuple(s.p[int(s.raw(q).argmin(1)[0])][2])
+    skin=hit(.05,1.632)[1]; vs,fs,cs=[],[],[]
+    def poly(pts,col,off,sh=1.,em=0):
+        h=[hit(*q) for q in pts]
+        if not em and any(c!=skin for _,c in h): return
+        b=len(V)+len(vs); zc=[z for z,_ in h]; vs.extend([[x,y,z+off] for (x,y),z in zip(pts,zc)]); cs.extend([[*(hx(col) if isinstance(col,str) else np.array(col))*sh,1-em]]*len(pts))
+        fs.extend([[b,b+i,b+i+1] for i in range(1,len(pts)-1)])
+    def oval(cx,cy,rx,ry,n=10,sq=1.): return [(cx+rx*np.cos(a),cy+ry*np.sin(a)*(1 if np.sin(a)>0 else sq)) for a in np.arange(n)*2*np.pi/n]
+    glow=any(p[4] and p[1]=='head' for p in s.p) and hit(.036,1.665)[1]!=skin; lit=hit(.036,1.665)[1]
+    for sd in(1,-1):
+        if glow: poly(oval(sd*.036,1.664,.017,.0095),lit,.004,1.,1)
+        poly(oval(sd*.037,1.664,.0215,.0135),skin,.0015,.5); poly(oval(sd*.037,1.663,.017,.0085,sq=.8),'d9d0bd',.003); poly(oval(sd*.036,1.6635,.0075,.0078,8),'1a120c',.0045)
+        q=[(sd*.014,1.681),(sd*.034,1.6865),(sd*.06,1.681),(sd*.06,1.6865),(sd*.034,1.695),(sd*.014,1.6885)]; poly(q if sd>0 else q[::-1],'2a1c14',.004)
+    poly(oval(0,1.592,.027,.0048,10,1.3),'5a2a22',.003); poly(oval(0,1.583,.018,.003,8),skin,.003,.72)
+    z=[hit(0,1.67),hit(.015,1.622),hit(0,1.628),hit(0,1.616)]
+    if all(c==skin for _,c in z):
+        b=len(V)+len(vs); t=z[2][0]+.013; vs.extend([[0,1.672,z[0][0]+.004],[.0165,1.622,z[1][0]+.002],[0,1.627,t],[-.0165,1.622,z[1][0]+.002],[0,1.615,z[3][0]+.002]]); cs.extend([[*np.array(skin)*k,1] for k in(1.05,.8,1.15,.8,.5)]); fs.extend([[b,b+2,b+1],[b,b+3,b+2],[b+1,b+2,b+4],[b+2,b+3,b+4]])
+    if not vs: return V,F,N,C,ix,w
+    vs=np.array(vs,float); f=np.array(fs); a=vs-0; g=lambda i:a[f[:,i]-len(V)]; nn=np.cross(g(1)-g(0),g(2)-g(0)); f[nn[:,2]<0]=f[nn[:,2]<0][:,::-1]
+    n=vs-np.array([0,1.65,-.03]); n/=np.linalg.norm(n,axis=1,keepdims=True); I=np.zeros((len(vs),4),ix.dtype); I[:,0]=hb; W=np.zeros((len(vs),4)); W[:,0]=1
+    return np.r_[V,vs],np.r_[F,f],np.r_[N,n],np.r_[C,np.clip(np.array(cs),0,1)],np.r_[ix,I],np.r_[w,W]
 HERO=dict(nazarite=nazarite,shepherd=shepherd,judge=judge,prophet=prophet,exorcist=exorcist,watchman=watchman)
 def job(n):
     s=S(); H=((-.95,-.02,-.75),(.95,2.35,.75))
     def hum(fn,style,tris,vox=.0155,lo=H[0],hi=H[1]):
-        fn(s); V,F,N,C,D=s.mesh(lo,hi,vox,tris); nm,pa,po=rig(HB); ix,w=s.weights(D,nm); glb(n,V,F,N,C,(nm,pa,po,ix,w),hum_anims(style))
+        fn(s); V,F,N,C,D=s.mesh(lo,hi,vox,tris); nm,pa,po=rig(HB); ix,w=s.weights(D,nm)
+        if n in HERO or n.startswith('villager'): V,F,N,C,ix,w=face(s,V,F,N,C,ix,w,nm.index('head'))
+        glb(n,V,F,N,C,(nm,pa,po,ix,w),hum_anims(style))
     def qd(fn,B,tris,rider=False,vox=.019): 
         fn(s); V,F,N,C,D=s.mesh((-.7,-.02,-1.15),(.7,2.65,1.2),vox,tris); nm,pa,po=rig(B); ix,w=s.weights(D,nm,.045); glb(n,V,F,N,C,(nm,pa,po,ix,w),quad_anims(rider))
     def fod(fn,tris,rg=HB,kind=0):
@@ -359,7 +385,7 @@ def job(n):
         glb(n,V,F,N,C,uv=uv,uv2=uv2)
     if n in HERO: hum(HERO[n],'hero',9000)
     elif n=='horseman': qd(horseman,XB,11000,True)
-    elif n.startswith('villager'): i=int(n[-1]); hum(lambda q:villager(q,**[dict(),dict(dress=1,a='6b4a42',b='54382f',hair='5a3218'),dict(hat=1,a='46503c',skin='8d6446'),dict(dress=1,a='3f4a5a',b='2f3846',hair='8a8278',skin='c9a184')][i]),'hero',2600)
+    elif n.startswith('villager'): i=int(n[-1]); hum(lambda q:villager(q,**[dict(),dict(dress=1,a='6b4a42',b='54382f',hair='5a3218'),dict(hat=1,a='46503c',skin='8d6446'),dict(dress=1,a='3f4a5a',b='2f3846',hair='8a8278',skin='c9a184')][i]),'hero',3600)
     elif n in('thrall','werewolf','witch','golem','demon'): hum(globals()[n],dict(thrall='hero',werewolf='beast',witch='float',golem='brute',demon='brute')[n],5000)
     elif n in('pale','mire'): hum(globals()[n],'float',10000)
     elif n=='stag': qd(stag,QB,10000)

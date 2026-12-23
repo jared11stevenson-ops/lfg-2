@@ -12,7 +12,7 @@ func _ready() -> void:
 	for b in T.bosses: ok(T.bosses[b].phases.size() == 3 and T.resources.has(T.bosses[b].unique), "boss " + b)
 	for b in T.nodes: ok(ResourceLoader.exists(Models.path(b)), "node " + b)
 	# example pack
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.0.1", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.1.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
 		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 29, "points"); var k := 0
@@ -25,7 +25,14 @@ func _ready() -> void:
 	TownSim.start(); Game.save(); var before := JSON.stringify(Game.s.town); ok(Game.load_game() and JSON.parse_string(before) == JSON.parse_string(JSON.stringify(Game.s.town)), "save round trip"); ok(Game.equip_ok(), "equip after load")
 	var old := {"v": 1, "cls": "judge", "heroes": {"judge": {"level": 3, "xp": 0, "nodes": ["gone_node"], "path": -1, "equip": {}}}, "inv": [], "res": {"food": 5}, "future_key": 7}; var m := Game.migrate(old); ok(m.v == Game.V and m.has("town") and m.has("codex") and m.heroes.judge.nodes.is_empty() and m.future_key == 7, "migrate v1")
 	var f := FileAccess.open(Game.save_path, FileAccess.WRITE); f.store_string("{broken"); f.close(); ok(Game.load_game(), "falls back to backup")
+	quality(); Game.pick_class("judge"); for i in 20: Game.give(Game.make_item(10, i % 5, "judge"))
+	Game.wear_best(); ok(Game.wear_best() == 0 and Game.equip_ok(), "wear best settles")
 	town(); print("LOGIC %d checks, %d failed" % [n, bad]); get_tree().quit(bad)
+func quality() -> void: # the resolution tuner must drop, recover and settle
+	var M := preload("res://core/main.gd"); var q := [1.0, 0, 1.0]; for i in 10: q = M.tune(30, q[0], q[1], q[2])
+	ok(is_equal_approx(q[0], 0.6), "tuner floor"); for i in 200: q = M.tune(60, q[0], q[1], q[2])
+	ok(is_equal_approx(q[0], q[2]), "tuner recovers"); q = [1.0, 0, 1.0]; var flips := 0; for i in 400: var o: float = q[0]; q = M.tune(60.0 if q[0] <= 0.8 else 45.0, q[0], q[1], q[2]); if i > 200 and o != q[0]: flips += 1
+	ok(flips == 0, "tuner settles, %d flips" % flips)
 func h_xp() -> void: Game.pick_class("nazarite"); var h := Game.hero(); h.level = 1; h.xp = 0; Game.gain_xp(1e7); ok(h.level == Game.CAP, "level cap")
 func town() -> void:
 	# managed town grows; neglected town collapses into cults, rogues, rivals

@@ -114,7 +114,7 @@ func skill(i: int) -> bool:
 	if i == 3 and ult < 100: return false
 	if i < 3:
 		cds[i] = s.cd * (1.0 - minf(0.5, S("cdr"))) * (1.0 - minf(0.5, S("s%d_cd" % (i + 1)))); res -= s.cost
-	else: ult = 25.0 if flag("ult_refund") else 0.0; run.fx.add_shake(0.9); run.flash = 0.35; run.slow = 0.35; iframe = maxf(iframe, 0.8); Sfx.play("bell", -6)
+	else: ult = 25.0 if flag("ult_refund") else 0.0; run.fx.add_shake(0.9); run.flash = 0.28; Game.buzz(120, 1.0); run.slow = 0.35; iframe = maxf(iframe, 0.8); Sfx.play("bell", -6)
 	if i == 3: run.say(s.name)
 	Skills.cast(self, s, i + 1); if i < 3 and flag("skill_echo") and randf() < 0.35: run.later(0.45, func(): Skills.cast(self, s, i + 1))
 	return true
@@ -124,7 +124,7 @@ func hurt(v: float, from: Vector3, fodder := false) -> void:
 	else: iframe = 0.3
 	var arm: float = st.armor_t + S("armor") - st.get("armor", 0.0) + (rp() * 40 if flag("vow_armor") else 0.0) + (25 if flag("still") and still > 1 else 0); v *= 100.0 / (100.0 + arm * 1.6) * (1.2 if flag("vow_rage") else 1.0) * (0.6 if not dash.is_empty() else 1.0)
 	if shield > 0: var q := minf(shield, v); shield -= q; v -= q
-	hp -= v; run.hud_hurt = 1.0; ac.hit_flash(Color(1, 0.2, 0.15)); Sfx.play("hurt", -3); if S("thorns") > 0: run.hit_area(pos, 3, v * S("thorns") * 3, {"kb": 3, "proc": true})
+	hp -= v; run.hud_hurt = 1.0; Game.buzz(35, 0.8); ac.hit_flash(Color(1, 0.2, 0.15)); Sfx.play("hurt", -3); if S("thorns") > 0: run.hit_area(pos, 3, v * S("thorns") * 3, {"kb": 3, "proc": true})
 	if not fodder: kb += (pos - from).normalized() * 9; run.fx.add_shake(0.5); if act_t <= 0: ac.act("hit", 0.25)
 	if hp <= 0:
 		if flag("second_wind") and not used_wind: used_wind = true; hp = st.max_hp * 0.4; iframe = 2.0; run.fx.ring(pos, 10, Color(c.res.col), 0.8); run.hit_area(pos, 10, power() * 3, {"kb": 14}); run.say("Not yet."); return

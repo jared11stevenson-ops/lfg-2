@@ -7,5 +7,15 @@
    "Ashwick: survivors, buildings, sanity, cults and the towns your exiles found",
    "Night sieges, rival raids and a Codex of thirty fragments"
   ]
+ },
+ "1.1.0": {
+  "title": "Sharper Edges",
+  "notes": [
+   "Smooth frame rate: the game lowers 3D resolution by itself when a phone struggles",
+   "Real flames, chiselled rock, leaf litter, contact shadows and cleaner sparks and slashes",
+   "Arrows point to bosses, survivors and the shrine bell when they are off screen",
+   "Tips for new players, cooldown sweeps, vibration and a frame rate counter",
+   "Wear best: one tap puts on your strongest gear"
+  ]
  }
 }

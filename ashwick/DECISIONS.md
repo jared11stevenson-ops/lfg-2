@@ -64,7 +64,18 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 
 Frame rate is capped at 60.
 
+**Smooth frame rate** (phones, on by default): below 50 fps the 3D resolution drops 10% at a time, to 60% of the preset at most. It climbs back 5% at a time after 4 s at 58 fps or better, and remembers a level that proved too slow. The interface stays sharp.
+
+Low and Medium use soft blob shadows under the crowd instead of real ones.
+
+## Comfort
+- Tips appear one at a time, 7 s each, once per save.
+- Vibration: 12 to 35 ms for hits, 120 ms for an Ultimate, 220 ms for a boss kill, never more than 12 pulses a second.
+- The HUD shifts inward by the phone's camera cut-out on both sides.
+- "Wear best" compares item power: rarity, level, upgrades and number of traits. It does not judge whether traits suit a build.
+- Android back: closes a panel, then town to title, then title exits. In a run it pauses.
+
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 1.0.0, code 1. The example pack raises the displayed content version to 1.0.1.
+- Package `com.ashwick.roadsthatreturn`, version 1.1.0, code 2. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.

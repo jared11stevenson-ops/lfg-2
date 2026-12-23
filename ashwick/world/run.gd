@@ -22,7 +22,8 @@ func say(t: String) -> void: msg = t; msg_t = 3.2
 func later(t: float, f: Callable) -> void: q.append([t, f])
 func impact(k: int, big: bool) -> void:
 	if k <= 0: return
-	fx.add_shake(minf(0.75, 0.12 + k * 0.02 + (0.2 if big else 0.0))); hs = maxf(hs, minf(0.09, 0.022 + k * 0.002 + (0.03 if big else 0.0))); if big: Sfx.play("heavy", -1)
+	fx.add_shake(minf(0.75, 0.12 + k * 0.02 + (0.2 if big else 0.0))); hs = maxf(hs, minf(0.09, 0.022 + k * 0.002 + (0.03 if big else 0.0))); if big: Sfx.play("heavy", -1); Game.buzz(28, 0.6)
+	elif k > 9: Game.buzz(12, 0.3)
 func _process(rd: float) -> void:
 	if paused: return
 	rd = minf(rd, 0.05); var d := rd
@@ -170,7 +171,7 @@ func on_foe_dead(f: Foe) -> void:
 	if f == leader: _finish_raid()
 	elif phase == P.HORDE: _meter()
 func _boss_dead(f: Foe) -> void: # 5-8 items, 3+ class items, 1+ epic, unique resource
-	phase = P.DONE; Game.s.stats.bosses += 1; slow = 1.0; crowd.flee = true; hazards.clear(); waves.clear(); eshots.clear(); var n := 5 + randi() % 4
+	phase = P.DONE; Game.buzz(220, 1.0); Game.s.stats.bosses += 1; slow = 1.0; crowd.flee = true; hazards.clear(); waves.clear(); eshots.clear(); var n := 5 + randi() % 4
 	for i in n: _gear(f.pos, Game.roll_rarity(0.8, 3 if i == 0 else 1), Game.s.cls if i < 4 else "")
 	for i in 3 + lvl / 8: drops.append({"p": f.pos + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), "k": f.d.unique, "n": 1, "t": 0.0})
 	for u in Db.t.items: if f.id in Db.t.items[u].get("drop_from", []) and randf() < Db.t.items[u].drop_rate * 5: drops.append({"p": f.pos, "item": Game.make_unique(u, lvl), "t": 0.0})

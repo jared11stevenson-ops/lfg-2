@@ -9,14 +9,20 @@ static func mat() -> ShaderMaterial:
 	return char_mat
 static var prop_mat: ShaderMaterial
 static func pmat() -> ShaderMaterial:
-	if prop_mat == null: prop_mat = ShaderMaterial.new(); prop_mat.shader = load("res://shaders/character.gdshader"); prop_mat.set_shader_parameter("rim_str", 0.0)
+	if prop_mat == null: prop_mat = ShaderMaterial.new(); prop_mat.shader = load("res://shaders/character.gdshader"); prop_mat.set_shader_parameter("rim_str", 0.0); prop_mat.set_shader_parameter("occlude", 1.0)
 	return prop_mat
 static func path(n: String) -> String: return "res://assets/models/%s.glb" % n
 static func scene(n: String) -> PackedScene:
 	if not _scene.has(n): _scene[n] = load(path(n))
 	return _scene[n]
 static func inst(n: String) -> Node3D:
-	var r: Node3D = scene(n).instantiate(); r.name = n; paint(r); return r
+	var r: Node3D = scene(n).instantiate(); r.name = n; paint(r); if FIRES.has(n): r.add_child(flame(FIRES[n][0], FIRES[n][1]))
+	return r
+const FIRES := {"bonfire": [Vector3(0, 0.12, 0), 1.9], "camp": [Vector3(0, 0.12, 1.2), 1.15]}
+static var fire_mat: ShaderMaterial
+static func flame(p: Vector3, s: float) -> MeshInstance3D:
+	if fire_mat == null: fire_mat = ShaderMaterial.new(); fire_mat.shader = load("res://shaders/flame.gdshader")
+	var m := MeshInstance3D.new(); var q := QuadMesh.new(); m.mesh = q; m.material_override = fire_mat; m.position = p; m.scale = Vector3.ONE * s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 2.0; return m
 static func paint(r: Node) -> void:
 	for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
 		var sm := m.mesh.surface_get_material(0)

@@ -2,7 +2,7 @@ extends Node
 ## Pooled sound effects and crossfading music.
 var pool: Array[AudioStreamPlayer] = []; var ix := 0; var lib := {}; var last := {}; var mus: Array[AudioStreamPlayer] = []; var cur := ""; var side := 0
 func _ready() -> void:
-	process_mode = PROCESS_MODE_ALWAYS
+	process_mode = PROCESS_MODE_ALWAYS; var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -0.8; AudioServer.add_bus_effect(0, lim) # 300 hits at once must not clip
 	for i in 14: var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
 	for i in 2: var p := AudioStreamPlayer.new(); add_child(p); mus.append(p)
 func _get_stream(n: String) -> AudioStream:

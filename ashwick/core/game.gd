@@ -78,6 +78,16 @@ func give(it: Dictionary) -> void:
 	s.inv.append(it)
 	if s.inv.size() > 120: # salvage the weakest rather than lose the newest
 		s.inv.sort_custom(func(a, b): return power(a) > power(b)); salvage(s.inv.back())
+func buzz(ms: int, amp := 0.5) -> void: ## haptics, phones only, never more than 12 a second
+	var now := Time.get_ticks_msec(); if now < _bz or not OS.has_feature("mobile") or not setting("buzz", true): return
+	_bz = now + 80; Input.vibrate_handheld(ms, amp)
+var _bz := 0
+func wear_best() -> int: ## fill every slot with the strongest item this class can use
+	var n := 0; for sl in SLOTS:
+		var e = hero().equip.get(sl); var best = null; var bp: float = power(e) if e else -1.0
+		for it in s.inv: if it.slot == sl and (sl != "weapon" or it.base in cls().weapons) and power(it) > bp: best = it; bp = power(it)
+		if best: equip(best); n += 1
+	return n
 func power(it: Dictionary) -> float: return (1 + it.rar) * 10 + it.lvl * 3 + it.up * 6 + it.traits.size() * 4
 func salvage(it: Dictionary) -> void: s.inv.erase(it); add("iron", 1 + int(it.rar)); add("gold", 4 + int(it.rar) * 8)
 func equip(it: Dictionary) -> void:

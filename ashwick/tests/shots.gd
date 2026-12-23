@@ -2,13 +2,14 @@ extends Node
 ## Visual check: xvfb-run godot res://tests/shots.tscn -- outdir what...
 var out := ""
 func _ready() -> void:
-	var a := OS.get_cmdline_user_args(); out = a[0]; Game.save_path = "user://shots_%s.save" % a[1].replace(":", "_"); Game.new_game(); Game.s.seen = Db.version(); Game.s.settings.gfx = 2
+	var a := OS.get_cmdline_user_args(); out = a[0]; Game.save_path = "user://shots_%s.save" % a[1].replace(":", "_"); Game.new_game(); Game.s.seen = Db.version(); Game.s.settings.gfx = int(OS.get_environment("GFX")) if OS.has_environment("GFX") else 2
 	for w in a.slice(1):
 		var q: PackedStringArray = w.split(":")
 		if q[0] == "run": await run(q[1], q[2], int(q[3]), q[4])
 		else: await ui(q)
 	get_tree().quit()
 func save(n: String) -> void:
+	await get_tree().create_timer(0.5).timeout
 	for i in 3: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 func run(cls: String, bio: String, lvl: int, stage: String) -> void:

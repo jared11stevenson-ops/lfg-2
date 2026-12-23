@@ -29,12 +29,12 @@ func rebuild() -> void:
 func people() -> void:
 	for f in folk: f.a.queue_free()
 	folk.clear(); var P := TownSim.ppl(); for i in mini(P.size(), 28):
-		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.22, 1.0)); var w: String = {"farmer": "farm", "water": "well", "cook": "kitchen", "healer": "infirmary", "smith": "smithy", "crafter": "workshop", "guard": "watchtower", "preacher": "chapel", "brewer": "tavern", "gravedigger": "graveyard", "musician": "stage", "scholar": "archive"}.get(v.job, "")
+		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0)); var w: String = {"farmer": "farm", "water": "well", "cook": "kitchen", "healer": "infirmary", "smith": "smithy", "crafter": "workshop", "guard": "watchtower", "preacher": "chapel", "brewer": "tavern", "gravedigger": "graveyard", "musician": "stage", "scholar": "archive"}.get(v.job, "")
 		var home := Vector3(randf_range(-9, 9), 0, randf_range(-3, 9)); if w != "" and TownSim.lvl(w) > 0: home = Vector3(SLOTS[w][0], 0, SLOTS[w][1]) * 0.78 + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
 		a.position = home; folk.append({"a": a, "home": home, "goal": home, "w": randf() * 5, "v": v})
 func _process(d: float) -> void:
 	d = minf(d, 0.05); t += d; RenderingServer.global_shader_parameter_set("fx_time", t); hero.tick(d); var v := Vector3(mv.x, 0, mv.y); pos += v * 6.2 * d; pos = pos.limit_length(34); var c := forest.push(pos.x, pos.z, 0.5); pos = Vector3(c.x, 0, c.y); hero.position = pos; hero.move(v.length() > 0.1, v.length()); if v.length() > 0.1: yaw = lerp_angle(yaw, atan2(v.x, v.z), d * 12)
-	hero.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos); cp = cp.lerp(pos, minf(1, d * 5)); cam.position = cp + Vector3(0, 16.0, 13.0); cam.rotation_degrees = Vector3(-49, 0, 0)
+	hero.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos); cp = cp.lerp(pos, minf(1, d * 5)); cam.position = cp + Vector3(0, 17.5, 13.6); cam.rotation_degrees = Vector3(-49, 0, 0)
 	for f in folk:
 		f.a.tick(d); var to: Vector3 = f.goal - f.a.position; to.y = 0
 		if to.length() > 0.3: var q := forest.push(f.a.position.x + to.normalized().x * 1.7 * d, f.a.position.z + to.normalized().z * 1.7 * d, 0.3); f.a.position = Vector3(q.x, 0, q.y); f.a.rotation.y = lerp_angle(f.a.rotation.y, atan2(to.x, to.z), d * 6); f.a.move(true, 0.42); f.w -= d * 0.3

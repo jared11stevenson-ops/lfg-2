@@ -76,10 +76,13 @@ def tree(n,seed,kind):
         for t in tips[1::3]: p.cyl(t-[0,.1,0],t+[0,.35,0],.75,.0,'3d4c32',6,jit=.3)
     if p.V: n0=len(V); V=np.r_[V,p.V]; N=np.r_[N,p.N]; C=np.r_[C,p.C]; F=np.r_[F,np.arange(len(p.V)).reshape(-1,3)+n0]
     glb(n,V,F,N,C)
-def rock(n,seed,col='4d4f55',moss='3d4a36'):
+def rock(n,seed,col='5c5850',moss='46502f'):
     r=np.random.default_rng(seed); s=S()
     for i in range(4): s.ell((r.uniform(-.5,.5),r.uniform(.1,.6),r.uniform(-.5,.5)),r.uniform(.35,.75,3),'x',col,.12,rot=r.uniform(-40,40,3),fur=.02)
-    s.ell((0,.85,0),(.5,.2,.5),'x',moss,.1,fur=.03); V,F,N,C,D=s.mesh((-1.5,-.05,-1.5),(1.5,1.6,1.5),.07,260,.25,seed); glb(n,V,F,N,C)
+    s.ell((0,.85,0),(.5,.2,.5),'x',moss,.1,fur=.03); V,F,N,C,D=s.mesh((-1.5,-.05,-1.5),(1.5,1.6,1.5),.07,220,.25,seed)
+    T=np.asarray(V)[np.asarray(F)]; n3=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); n3/=np.linalg.norm(n3,axis=1,keepdims=True)+1e-9; s0=np.sign((n3*np.asarray(N)[np.asarray(F)].mean(1)).sum(1))[:,None]; n3*=np.where(s0==0,1,s0) # split faces: chiselled, not blobby
+    c3=np.asarray(C)[np.asarray(F)].mean(1); c3[:,:3]*=r.uniform(.82,1.18,(len(c3),1)); mo=np.clip((n3[:,1:2]-.55)*2.2,0,.75); c3[:,:3]=c3[:,:3]*(1-mo)+hx(moss)*mo
+    glb(n,T.reshape(-1,3),np.arange(len(T)*3).reshape(-1,3),np.repeat(n3,3,0),np.repeat(np.clip(c3,0,1),3,0))
 B={}
 def b(f): B[f.__name__]=f; return f
 @b
@@ -118,9 +121,9 @@ def camp(p):
 def fire(p,x,z):
     for i in range(7): a=i*.9; p.box((x+.45*np.cos(a),.1,z+.45*np.sin(a)),(.14,.12,.12),'4a4a50',jit=.03)
     for i in range(4): a=i*1.57; p.cyl((x+.3*np.cos(a),.08,z+.3*np.sin(a)),(x,.4,z),.06,.05,'2b1d14',5)
-    p.cyl((x,.15,z),(x+.03,.95,z),.2,0,'ff7a1e',6,em=1); p.cyl((x+.05,.15,z),(x,.6,z),.13,0,'ffd86a',5,em=1)
+    p.box((x,.09,z),(.22,.05,.22),'c23a0c',em=1,jit=.05) # embers; the flame itself is shaders/flame.gdshader
 @b
-def bonfire(p): fire(p,0,0); p.cyl((0,.2,0),(0,1.7,0),.4,0,'ff6a1a',7,em=1,jit=.2)
+def bonfire(p): fire(p,0,0); [p.cyl((.5*np.cos(i*1.05),.05,.5*np.sin(i*1.05)),(-.1*np.cos(i*1.05),.75,-.1*np.sin(i*1.05)),.08,.05,'33221a',5) for i in range(6)]
 @b
 def chest(p): 
     p.box((0,.3,0),(.55,.28,.36),'5a3822'); p.cyl((-.56,.58,0),(.56,.58,0),.36,.36,'6b4429',10)
