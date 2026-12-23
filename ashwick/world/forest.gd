@@ -33,7 +33,10 @@ func _ground() -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("noise", noise_tex); m.set_shader_parameter("mask", ImageTexture.create_from_image(mask)); m.set_shader_parameter("ember", float(b.ember)); m.set_shader_parameter("tex", load("res://assets/tex/ground_%s.webp" % b.get("ground", "pines")))
 	for k in ["c0", "c1", "path", "water"]: m.set_shader_parameter(k, Color(b[k]))
 	gmat = m; var pm := PlaneMesh.new(); pm.size = Vector2(16, 16) # in pieces, because one mesh can only be lit by eight lamps
-	for x in 24: for z in 24: var mi := MeshInstance3D.new(); mi.mesh = pm; mi.material_override = m; mi.position = Vector3(x * 16 - 184, 0, z * 16 - 184); mi.visibility_range_end = 95; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	var small := PlaneMesh.new(); small.size = Vector2(8, 8); var town: bool = b.get("ground", "") == "town"
+	for x in 24: for z in 24: # smaller still where the street lamps stand close together
+		var c := Vector3(x * 16 - 184, 0, z * 16 - 184); var fine := town and c.length() < 42
+		for k in 4 if fine else 1: var mi := MeshInstance3D.new(); mi.mesh = small if fine else pm; mi.material_override = m; mi.position = c + (Vector3((k % 2) * 8 - 4, 0, (k / 2) * 8 - 4) if fine else Vector3.ZERO); mi.visibility_range_end = 95; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 var air: Air
 func _atmos() -> void: air = Air.new(); add_child(air); air.setup(self); env = air.env; sun = air.sun
 func prop(n: String, p: Vector3, r := 0.0, rad := 0.0, s := 1.0) -> Node3D:

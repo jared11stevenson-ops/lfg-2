@@ -23,8 +23,8 @@ func rebuild() -> void:
 			var g := Models.inst("gate"); root.add_child(g); continue
 		var m := Models.inst(Db.t.buildings[k].model); root.add_child(m); m.rotation.y = face if k != "farm" else 0.0; m.scale = Vector3.ONE * (0.9 + 0.12 * l); smoke(m, k); if k in ["farm", "graveyard"]: pass
 		else: forest.block(p.x, p.z, {"well": 1.4, "stage": 2.6, "watchtower": 1.7}.get(k, 3.1))
-		for i in l: var lp := Models.inst("lamp"); root.add_child(lp); lp.position = (Vector3(sin(face), 0, cos(face)) * 4.6 + Vector3(cos(face), 0, -sin(face)) * (i * 3.4 - (l - 1) * 1.7)) if k != "well" else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.2
-		if k in ["tavern", "smithy", "chapel", "well", "kitchen"]: var li := OmniLight3D.new(); li.light_color = Color("ffb060"); li.omni_range = 9; li.light_energy = 1.6; li.position = Vector3(sin(face), 0.6, cos(face)) * 4 + Vector3.UP; root.add_child(li)
+		for i in l: var lp := Models.inst("lamp"); root.add_child(lp); if i % 2 == 1: Flicker.off(lp)
+		for i in l: var lp: Node3D = root.get_child(root.get_child_count() - l + i); lp.position = (Vector3(sin(face), 0, cos(face)) * 4.6 + Vector3(cos(face), 0, -sin(face)) * (i * 3.4 - (l - 1) * 1.7)) if k != "well" else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.2
 	var hp := Vector3(SLOTS.house[0], 0, SLOTS.house[1]); var hr := Node3D.new(); add_child(hr); hr.position = hp; blds.house = hr; var hm := Models.inst("b_house" if House.lv() > 0 else "b_ruin"); hr.add_child(hm); hm.rotation.y = atan2(-hp.x, -hp.z); hm.scale = Vector3.ONE * (0.85 + 0.1 * House.lv()); forest.block(hp.x, hp.z, 3.0)
 	if House.lv() > 0: smoke(hm, "kitchen"); var wl := OmniLight3D.new(); wl.light_color = Color("ffb060"); wl.omni_range = 9; wl.light_energy = 1.2 + 0.4 * House.lv(); wl.position = Vector3(-hp.x, 0, -hp.z).normalized() * 4 + Vector3.UP * 1.6; hr.add_child(wl)
 	var br := Node3D.new(); add_child(br); br.position = Vector3(-4.6, 0, 4.0); br.add_child(Models.inst("board")); br.rotation.y = 0.35; forest.block(-4.6, 4.0, 0.9); blds.board = br
