@@ -1,0 +1,66 @@
+{
+ "barricade": {
+  "name": "Spiked Barricade",
+  "desc": "Stops a lane and cuts whatever chews on it.",
+  "model": "d_barricade",
+  "cost": {
+   "wood": 14
+  },
+  "hp": 60,
+  "town": 1,
+  "block": 1,
+  "man": "Someone behind it keeps mending it."
+ },
+ "pit": {
+  "name": "Spike Pit",
+  "desc": "Tears at everything that crosses it, and slows it.",
+  "model": "d_pit",
+  "cost": {
+   "wood": 10,
+   "bone": 4
+  },
+  "hp": 60,
+  "town": 1,
+  "block": 0,
+  "man": "Someone beside it shoots what gets stuck."
+ },
+ "salt": {
+  "name": "Salt Line",
+  "desc": "The dead walk slowly over salt. Demons burn on it.",
+  "model": "d_salt",
+  "cost": {
+   "salt": 6,
+   "stone": 4
+  },
+  "hp": 50,
+  "town": 1,
+  "block": 0,
+  "man": "Someone beside it shoots what slows."
+ },
+ "trench": {
+  "name": "Fire Trench",
+  "desc": "Lights itself when a crowd is on top of it. Needs time to fill again.",
+  "model": "d_trench",
+  "cost": {
+   "wood": 12,
+   "cloth": 4
+  },
+  "hp": 60,
+  "town": 2,
+  "block": 0,
+  "man": "Someone beside it refills it faster."
+ },
+ "ballista": {
+  "name": "Ballista",
+  "desc": "One bolt goes through a whole line. Slow and clumsy with nobody on it.",
+  "model": "d_ballista",
+  "cost": {
+   "wood": 22,
+   "iron": 10
+  },
+  "hp": 42,
+  "town": 2,
+  "block": 1,
+  "man": "It needs a hand on it to shoot fast."
+ }
+}

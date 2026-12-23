@@ -85,5 +85,18 @@
  ],
  "sickly": [
   "Never better."
+ ],
+ "tired": [
+  "I shut my eyes and it was tomorrow.",
+  "My hands are still working. I have stopped.",
+  "Ask me after I sleep."
+ ],
+ "scared": [
+  "Did you hear that? Say you heard that.",
+  "I am not going back up on that wall.",
+  "They know which door is mine."
+ ],
+ "rested": [
+  "I slept. A whole night. Nothing knocked."
  ]
 }

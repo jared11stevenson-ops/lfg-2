@@ -268,5 +268,23 @@
   "cat": "The Bell",
   "text": "A plaster cast of a hand, held up to vote. The palm has your scar on it.",
   "src": "boss"
+ },
+ "l48": {
+  "name": "The Same First Morning",
+  "cat": "Ashwick, Before",
+  "text": "There is a wall under this wall, and it is burned. There is a square under this square, and the well is in the same place. You are not the first to stand here. You may not be the first you.",
+  "src": "fall"
+ },
+ "l49": {
+  "name": "Names Under the Whitewash",
+  "cat": "Ashwick, Before",
+  "text": "Scrape the chapel wall and there are names. Everyone you lost is here. The paint over them is a hundred years old.",
+  "src": "fall"
+ },
+ "l50": {
+  "name": "What the Gate Keeps",
+  "cat": "Ashwick, Before",
+  "text": "When the town falls the gate is still standing. It has never once been touched. It is not there for us.",
+  "src": "fall"
  }
 }

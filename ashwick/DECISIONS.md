@@ -14,9 +14,9 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 ## Horde
 | Value | Setting |
 |---|---|
-| Opening crowd | 150 (80 in siege or raid) |
+| Opening crowd | 150 (80 in a raid, 45 in a siege) |
 | Active target | 170 rising to 290 over 30 s, hard cap 300 |
-| Spawn rate | 16 rising to 34 per second over 30 s (55 in siege or raid) |
+| Spawn rate | 16 rising to 34 per second over 30 s (55 in a raid; sieges have their own table) |
 | Elites | one per 62 kills (170 in siege or raid) |
 | Fodder health | table value x 28 x level scale, rising to about double by 300 kills (x 5 in siege or raid) |
 | Level scale | 1 + 0.15(L-1) + 0.012(L-1)² |
@@ -28,7 +28,7 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 | Midnight run | +4 enemy levels, better loot |
 
 ## Run
-- Loot timer 180 s. Siege lasts 100 s with a 100-point wall.
+- Loot timer 180 s.
 - Siege and raid: XP x 0.3, drops x 0.2.
 - Leaving early: allowed from pause, treated as a defeat.
 - Camera height 12.2 m, 14.7 m for bosses.
@@ -80,12 +80,36 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 - **Breakdown** at 50 / 30 / 15 as specified. Chance of an incident each day: 60% / 65% / 60% murder and 70% someone going rogue. At most one party leaves per day.
 - **Cult:** 22% daily chance under 45 sanity, 42% under 30, plus flaws. Found with 40% daily chance.
 - **Secrets:** 16% daily chance to surface after 3 days.
-- **Sieges:** from day 4, 22% + 1% per day (up to 42%).
+- **Sieges:** never before day 5, at least five days apart, always announced two nights ahead (one for a raid by a rival).
 - If fewer than two people remain, a stranger arrives, so a save can never be stuck.
 
 - **Daily decisions:** 80% chance a day, none of the last eight repeated. Walking away counts as the last option.
 - **Speaking** with someone: +5 sanity to them, once a day each.
 - **Streets:** boards and litter below 50 sanity; fires and a brawl below 30; the unburied lie in the square; candles gather at the well while a cult lives.
+
+## Sieges and defenses (1.5)
+N is the number of sieges already held.
+
+| Value | Setting |
+|---|---|
+| Length | 75 s for the first, 90 s for the next two, then 105 s |
+| Attackers at once | 105 + 22N, up to 230 |
+| Reinforcements | 10 + 4N a second, up to 46. Slow enough that killing brings relief |
+| Who they want | three in five go for the wall or whatever stands in their lane; the rest go for the hero |
+| Field | 9 lanes x 3 rows; 4 + 3 per wall level + half the town level defenses; 2 + wall level posts on the wall |
+| Wall falls, or the hero falls at the wall | one last stand in the square: 45 to 60 s, hero back at 55-70% health with a full Ultimate and an omen |
+| Square held | two buildings damaged, sanity -8, fear +22 |
+| Square lost | **everything is erased except the Lore Codex and settings**. No other way of dying does this |
+
+- **Reminders of the stakes:** the rule is stated when the drums start and again before the siege begins.
+- **Closing the app during a siege** starts that siege again from the beginning. A phone call should not end a town, and the cost is that a losing siege can be restarted this way.
+- **Tuning:** with no defenses, the test player holds the first two sieges and loses the wall around the fourth. With defenses to match, the wall holds.
+
+## Duties and people (1.5)
+- Three hours a day, four duties. One always has to wait; each further one ignored costs a little sanity as well as its own price.
+- Short rations: a third less food. Full: a third more. Long days: a quarter more work, and people tire.
+- Practice makes ranks at 5, 13 and 26 days in a trade. Night shifts add safety, tire people faster and get less done.
+- Tired or frightened people work worse and hold a post worse.
 
 ## Graphics
 | | Low | Medium (default) | High |

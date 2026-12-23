@@ -20,6 +20,9 @@ Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to
 - Settings: graphics, automatic frame rate, frame rate counter, vibration, sound, button size, left-handed mode.
 - Desktop testing keys: WASD, J attack, K dodge, 1 to 3 skills, U ultimate, L lock-on, Esc pause.
 
+- **The day:** you have three hours. Spend them on duties (gold signs in town) or by lending a hand at a building.
+- **Sieges:** drums give two nights' notice. Build on the field before the wall in Defenses and give people posts. If the wall falls there is one last stand in the square. **Lose the square and everything is erased except the Lore Codex.**
+
 If you die you lose half of that run's resources and any survivors you found. Gear and XP stay.
 
 ## Build

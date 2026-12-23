@@ -1,0 +1,434 @@
+{
+ "haul": {
+  "name": "Haul water",
+  "text": "The barrels are low and the well is slow. Another pair of hands would help.",
+  "where": "well",
+  "pic": "i_water",
+  "when": {
+   "water_lt": 45
+  },
+  "done": {
+   "log": "You hauled water until your palms split.",
+   "res": {
+    "water": 16
+   }
+  },
+  "miss": {
+   "log": "Nobody hauled the extra water.",
+   "mood": -0.4
+  },
+  "need": {},
+  "prio": 1,
+  "warn": "The town goes thirsty sooner"
+ },
+ "rope": {
+  "name": "Mend the well rope",
+  "text": "The rope is down to three strands.",
+  "where": "well",
+  "pic": "i_water",
+  "when": {},
+  "done": {
+   "log": "A new rope. It will outlast the bucket.",
+   "mood": 1
+  },
+  "miss": {
+   "log": "The well rope snapped. Half a day of water went with it.",
+   "res": {
+    "water": -6
+   }
+  },
+  "need": {
+   "cloth": 2
+  },
+  "prio": 0,
+  "warn": "The rope will snap: lose water"
+ },
+ "dispute": {
+  "name": "Settle a dispute",
+  "text": "{a} and {b} are shouting in the square, and people are choosing sides.",
+  "where": "square",
+  "pic": "b_tavern",
+  "when": {
+   "mood_lt": 80
+  },
+  "done": {
+   "log": "You sat {a} and {b} down until they were bored of being angry.",
+   "bond": 2,
+   "mood": 2
+  },
+  "miss": {
+   "log": "{a} and {b} came to blows with nobody to stop them.",
+   "bond": -2,
+   "mood": -1.2,
+   "b": {
+    "health": -14
+   }
+  },
+  "need": {},
+  "prio": 1,
+  "warn": "It will come to blows"
+ },
+ "sick": {
+  "name": "Sit with the sick",
+  "text": "{a} is burning up and asking for you by name.",
+  "where": "infirmary",
+  "pic": "i_medicine",
+  "when": {
+   "sick": 1
+  },
+  "done": {
+   "log": "{a} slept with your hand in theirs, and woke cooler.",
+   "a": {
+    "health": 30,
+    "sanity": 12,
+    "cure": 1
+   }
+  },
+  "miss": {
+   "log": "{a} called for you all night.",
+   "a": {
+    "health": -16,
+    "sanity": -10
+   }
+  },
+  "need": {},
+  "prio": 2,
+  "warn": "{a} gets worse"
+ },
+ "bury": {
+  "name": "Bury the dead",
+  "text": "There are bodies in the square. Somebody has to begin.",
+  "where": "graveyard",
+  "pic": "b_graveyard",
+  "when": {
+   "bodies": 1
+  },
+  "done": {
+   "log": "You dug until it was done. People came out to stand with you.",
+   "bodies": -3,
+   "mood": 5
+  },
+  "miss": {
+   "log": "The dead lay out another night.",
+   "mood": -1
+  },
+  "need": {},
+  "prio": 2,
+  "warn": "The town loses heart"
+ },
+ "roof": {
+  "name": "Patch the store roof",
+  "text": "Rain is getting into the grain.",
+  "where": "storehouse",
+  "pic": "b_storehouse",
+  "when": {},
+  "done": {
+   "log": "The roof is tight again.",
+   "mood": 1
+  },
+  "miss": {
+   "log": "The grain got wet. Some of it is already green.",
+   "res": {
+    "food": -5
+   }
+  },
+  "need": {
+   "wood": 5
+  },
+  "prio": 0,
+  "warn": "Food will spoil"
+ },
+ "rats": {
+  "name": "Clear out the rats",
+  "text": "Something has been at the sacks, and it left teeth marks in the wood.",
+  "where": "kitchen",
+  "pic": "berries",
+  "when": {},
+  "done": {
+   "log": "Eleven rats and one thing that was not a rat.",
+   "res": {
+    "food": 6
+   }
+  },
+  "miss": {
+   "log": "The rats ate better than we did.",
+   "res": {
+    "food": -5
+   }
+  },
+  "need": {},
+  "prio": 0,
+  "warn": "Food will be eaten"
+ },
+ "lamps": {
+  "name": "Light the lamps",
+  "text": "The lamplighter has not come back. It is getting dark.",
+  "where": "square",
+  "pic": "hollow",
+  "when": {},
+  "done": {
+   "log": "Every window on the square is lit.",
+   "mood": 2,
+   "fear": -6
+  },
+  "miss": {
+   "log": "The lamps stayed out. Nobody slept.",
+   "fear": 6
+  },
+  "need": {},
+  "prio": 0,
+  "warn": "People will be afraid"
+ },
+ "train": {
+  "name": "Teach {a} your trade",
+  "text": "{a} wants to learn to hold a line. You have something to teach them.",
+  "where": "watchtower",
+  "pic": "w_sword",
+  "when": {},
+  "done": {
+   "log": "{a} is quicker than they were this morning.",
+   "a": {
+    "guard": 4,
+    "sanity": 8
+   }
+  },
+  "miss": {},
+  "need": {},
+  "prio": 0,
+  "warn": ""
+ },
+ "comfort": {
+  "name": "Talk {a} down",
+  "text": "{a} is on the chapel wall, looking at the road.",
+  "where": "chapel",
+  "pic": "b_chapel",
+  "when": {
+   "low": 1
+  },
+  "done": {
+   "log": "You talked about nothing for an hour. {a} came down.",
+   "a": {
+    "sanity": 26
+   }
+  },
+  "miss": {
+   "log": "{a} walked the wall all night, muttering.",
+   "a": {
+    "sanity": -12
+   },
+   "mood": -0.8
+  },
+  "need": {},
+  "prio": 2,
+  "warn": "{a} may break"
+ },
+ "tired": {
+  "name": "Send {a} to bed",
+  "text": "{a} is asleep standing up, still holding the tools.",
+  "where": "bunkhouse",
+  "pic": "b_bunkhouse",
+  "when": {
+   "tired": 1
+  },
+  "done": {
+   "log": "You took the tools out of {a}'s hands and did the work yourself.",
+   "a": {
+    "tired": -60,
+    "sanity": 6
+   }
+  },
+  "miss": {
+   "log": "{a} worked until they fell.",
+   "a": {
+    "health": -22
+   }
+  },
+  "need": {},
+  "prio": 1,
+  "warn": "{a} will get hurt"
+ },
+ "fear": {
+  "name": "Walk the wall with them",
+  "text": "They keep looking at the trees. Walk with them a while.",
+  "where": "watchtower",
+  "pic": "b_watchtower",
+  "when": {
+   "scared": 1
+  },
+  "done": {
+   "log": "You walked the wall and named every post on it.",
+   "fear": -18,
+   "mood": 1
+  },
+  "miss": {
+   "log": "Someone screamed at a branch. Then everyone did.",
+   "fear": 6
+  },
+  "need": {},
+  "prio": 1,
+  "warn": "Fear will spread"
+ },
+ "mend": {
+  "name": "Mend the defenses",
+  "text": "The field took a beating. There is still time to put it right.",
+  "where": "walls",
+  "pic": "d_barricade",
+  "when": {
+   "worn": 1
+  },
+  "done": {
+   "log": "Spikes straight, pits clear, ropes tight.",
+   "mend": 0.6
+  },
+  "miss": {},
+  "need": {
+   "wood": 6
+  },
+  "prio": 1,
+  "warn": "They face the next siege as they are"
+ },
+ "watch": {
+  "name": "Stand the night watch",
+  "text": "One pair of eyes short on the wall tonight.",
+  "where": "watchtower",
+  "pic": "b_watchtower",
+  "when": {},
+  "done": {
+   "log": "You stood the watch. Something stood across from you, and left first.",
+   "safe": 18,
+   "fear": -4
+  },
+  "miss": {
+   "log": "The watch was one short, and everyone knew it.",
+   "fear": 4
+  },
+  "need": {},
+  "prio": 0,
+  "warn": "A restless night"
+ },
+ "drill": {
+  "name": "Drill the wall",
+  "text": "The drums are close. Make them do it again, faster.",
+  "where": "walls",
+  "pic": "w_spear",
+  "when": {
+   "drums": 1
+  },
+  "done": {
+   "log": "They can do it in the dark now. They may have to.",
+   "fear": -14,
+   "a": {
+    "guard": 3
+   },
+   "b": {
+    "guard": 3
+   }
+  },
+  "miss": {
+   "log": "Nobody drilled. Everybody noticed.",
+   "fear": 6
+  },
+  "need": {},
+  "prio": 2,
+  "warn": "They meet the siege afraid"
+ },
+ "thief": {
+  "name": "Watch the stores",
+  "text": "Count the sacks. Count them again. Someone is taking.",
+  "where": "storehouse",
+  "pic": "seeds",
+  "when": {
+   "food_lt": 70
+  },
+  "done": {
+   "log": "You sat in the dark until a hand came through the boards. It has not been back.",
+   "res": {
+    "food": 4
+   },
+   "mood": 1
+  },
+  "miss": {
+   "log": "The count was short again.",
+   "res": {
+    "food": -4
+   }
+  },
+  "need": {},
+  "prio": 0,
+  "warn": "The stealing goes on"
+ },
+ "snares": {
+  "name": "Walk the snares",
+  "text": "Yesterday's snares are still out past the gate.",
+  "where": "gate",
+  "pic": "bone",
+  "when": {},
+  "done": {
+   "log": "Two hares and something's foot.",
+   "res": {
+    "food": 9,
+    "bone": 2
+   }
+  },
+  "miss": {},
+  "need": {},
+  "prio": 0,
+  "warn": ""
+ },
+ "forage": {
+  "name": "Gather herbs by the ditch",
+  "text": "The good ones only open for an hour.",
+  "where": "gate",
+  "pic": "herbs",
+  "when": {},
+  "done": {
+   "log": "A basket of green, and dirt to the elbows.",
+   "res": {
+    "herbs": 5
+   }
+  },
+  "miss": {},
+  "need": {},
+  "prio": 0,
+  "warn": ""
+ },
+ "story": {
+  "name": "Tell them about the road",
+  "text": "They want to hear what is out there. Some of it.",
+  "where": "tavern",
+  "pic": "b_tavern",
+  "when": {},
+  "done": {
+   "log": "You told them the parts that ended well.",
+   "mood": 3,
+   "a": {
+    "sanity": 6
+   }
+  },
+  "miss": {},
+  "need": {},
+  "prio": 0,
+  "warn": ""
+ },
+ "leak": {
+  "name": "Quiet the bell rope",
+  "text": "The bell is moving with nobody on the rope.",
+  "where": "chapel",
+  "pic": "b_chapel",
+  "when": {
+   "day": 6
+  },
+  "done": {
+   "log": "You held the rope until it stopped pulling back.",
+   "mood": 1,
+   "fear": -6
+  },
+  "miss": {
+   "log": "The bell moved all night and made no sound.",
+   "fear": 6
+  },
+  "need": {},
+  "prio": 0,
+  "warn": "People will be afraid"
+ }
+}

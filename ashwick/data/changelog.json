@@ -1,4 +1,17 @@
 {
+ "1.5.0": {
+  "title": "The Last Wall",
+  "notes": [
+   "If the town is overrun, everything is lost: hero, gear and Ashwick itself. Only the Lore Codex survives",
+   "You now hear the drums two nights before a siege. If the wall falls, there is one last stand in the square",
+   "Build your own defenses before the wall: barricades, spike pits, salt lines, fire trenches and ballistae",
+   "Give survivors a post on the field or the wall. They fight beside you, and they can die there",
+   "Every day has duties and you have three hours. Whatever you leave undone has a cost",
+   "Set rations and working hours, and give people day, night or rest shifts",
+   "Survivors get better at their work, get tired, get scared, and keep a daily routine you can watch",
+   "Fixed: night never fell in town after the game was restarted"
+  ]
+ },
  "1.4.0": {
   "title": "The Hollow Trees",
   "notes": [

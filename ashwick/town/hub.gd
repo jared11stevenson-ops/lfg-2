@@ -2,9 +2,9 @@ class_name Hub extends Node3D
 ## Walkable town. Buildings, lights and people appear as Ashwick grows.
 signal open(what: String)
 const SLOTS := {"well": [0, 0], "farm": [-20, 11], "kitchen": [-10, -6], "bunkhouse": [-19, -4], "infirmary": [10, -6], "smithy": [11, 5], "workshop": [20, 9], "storehouse": [20, -4], "walls": [0, 24], "watchtower": [-9, 21], "chapel": [0, -17], "tavern": [-11, 5], "graveyard": [15, -18], "stage": [10, 14], "archive": [-14, -18]}
-var hero: Actor; var pos := Vector3(0, 0, 4.5); var mv := Vector2.ZERO; var cam: Camera3D; var folk: Array = []; var near := ""; var blds := {}; var t := 0.0; var yaw := 0.0; var beside := {}; var says := 6.0; var brawl: Array = []; var forest: Forest; var cp := Vector3.ZERO
+var hero: Actor; var pos := Vector3(0, 0, 4.5); var mv := Vector2.ZERO; var cam: Camera3D; var folk: Array = []; var near := ""; var blds := {}; var t := 0.0; var yaw := 0.0; var beside := {}; var says := 6.0; var brawl: Array = []; var forest: Forest; var cp := Vector3.ZERO; var marks: Array = []; var duty := {}; var night := false
 func _ready() -> void:
-	forest = Forest.new(); add_child(forest); var b: Dictionary = Db.t.biomes.pines.duplicate(); var night: bool = Game.s.town.day % 2 == 0; b.fogd = 0.011; b.sun_e = 1.0 if night else 1.5; b.sun = "8fb0f0" if night else "ffc890"; b.amb = "6a78a8" if night else "a08a80"; b.fog = "2c3850" if night else "6a5450"; b.path = "57493a"; b.ember = 0; b.c0 = "20241e"; b.c1 = "39402f"; b.ground = "town"
+	forest = Forest.new(); add_child(forest); var b: Dictionary = Db.t.biomes.pines.duplicate(); night = int(Game.s.town.day) % 2 == 0; b.fogd = 0.011; b.sun_e = 1.0 if night else 1.5; b.sun = "8fb0f0" if night else "ffc890"; b.amb = "6a78a8" if night else "a08a80"; b.fog = "2c3850" if night else "6a5450"; b.path = "57493a"; b.ember = 0; b.c0 = "20241e"; b.c1 = "39402f"; b.ground = "town"
 	forest.b = b; forest.rng.seed = 77; forest.mask = Image.create(260, 260, false, Image.FORMAT_RGB8); forest._blob(Vector3.ZERO, 11, 0); for k in SLOTS: forest._path(Vector3.ZERO, Vector3(SLOTS[k][0], 0, SLOTS[k][1]))
 	forest._path(Vector3.ZERO, Vector3(0, 0, 70)); forest._blob(Vector3.ZERO, 40, 2); forest._ground(); forest._atmos(); rebuild(); forest._scatter()
 	hero = Actor.new(); add_child(hero); hero.setup(Game.cls().model, 1.1); hero.weapon(Game.hero().equip.weapon.base); cam = Camera3D.new(); cam.fov = 46; cam.far = 140; add_child(cam); forest.motes(cam); _dress(); cam.make_current(); cp = pos; people(); Sfx.music("m_night" if night else "m_town")
@@ -25,7 +25,9 @@ func rebuild() -> void:
 		else: forest.block(p.x, p.z, {"well": 1.4, "stage": 2.6, "watchtower": 1.7}.get(k, 3.1))
 		for i in l: var lp := Models.inst("lamp"); root.add_child(lp); lp.position = (Vector3(sin(face), 0, cos(face)) * 4.6 + Vector3(cos(face), 0, -sin(face)) * (i * 3.4 - (l - 1) * 1.7)) if k != "well" else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.2
 		if k in ["tavern", "smithy", "chapel", "well", "kitchen"]: var li := OmniLight3D.new(); li.light_color = Color("ffb060"); li.omni_range = 9; li.light_energy = 1.6; li.position = Vector3(sin(face), 0.6, cos(face)) * 4 + Vector3.UP; root.add_child(li)
-	_mood()
+	for k: String in Game.s.town.defs: # the field beyond the gate
+		var d: Dictionary = Game.s.town.defs[k]; var sp := Siege.spot(k); var o := Models.inst(Db.t.defenses[d.k].model); blds.walls.add_child(o); o.position = Vector3(sp.x, 0, 3.4 + int(k.split(",")[1]) * 2.9); if d.hp < 0.35: o.rotation.z = 0.25
+	_mood(); mark()
 	if TownSim.lvl("walls") == 0: var g := Models.inst("gate"); blds.walls.add_child(g)
 func _dress() -> void: ## small things that make it lived in; they stay whatever is built
 	var r := RandomNumberGenerator.new(); r.seed = 41
@@ -65,13 +67,36 @@ func speak(f: Dictionary, s: String, dur := 3.6) -> void:
 	if f.get("say") and is_instance_valid(f.say): f.say.queue_free()
 	var l := Label3D.new(); l.text = s; l.font = Kit.body; l.font_size = 44; l.pixel_size = 0.0145; l.outline_size = 14; l.outline_modulate = Color(0.02, 0.02, 0.04, 0.9); l.modulate = Color("f0e6cc"); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.width = 480; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.position.y = 2.7; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; f.a.add_child(l); f.say = l
 	f.w = maxf(f.w, dur); f.goal = f.a.position; var tw := l.create_tween(); tw.tween_interval(dur); tw.tween_property(l, "modulate:a", 0.0, 0.3); tw.tween_callback(l.queue_free)
+func at(k: String) -> Vector3: ## somewhere to stand near a building, or a named spot
+	if k == "gate": return Vector3(randf_range(-3, 3), 0, 20)
+	if k == "walls": return Vector3(randf_range(-20, 20), 0, 21)
+	if not SLOTS.has(k) or TownSim.lvl(k) == 0: return Vector3(randf_range(-7, 7), 0, randf_range(2, 9))
+	var p := Vector3(SLOTS[k][0], 0, SLOTS[k][1]); return (p + Vector3(randf_range(-3, 3), 0, randf_range(-2.4, 2.4))) if k in ["farm", "graveyard"] else (p * 0.74 + Vector3(randf_range(-1.8, 1.8), 0, randf_range(-1.8, 1.8)) if k != "well" else Vector3([-2.3, 2.3].pick_random(), 0, randf_range(-1, 1.6)))
+const ROUTE := {"farmer": ["farm", "farm", "storehouse"], "water": ["well", "kitchen", "well", "farm"], "cook": ["kitchen", "storehouse", "kitchen"], "hunter": ["gate", "kitchen"], "healer": ["infirmary"], "smith": ["smithy", "storehouse", "smithy"], "crafter": ["workshop", "walls", "storehouse"], "guard": ["walls", "watchtower", "gate", "walls"], "preacher": ["chapel", "graveyard"], "brewer": ["tavern", "well"], "gravedigger": ["graveyard"], "musician": ["stage", "tavern"], "scholar": ["archive", "chapel"], "scout": ["gate", "watchtower"]}
+func next_spot(f: Dictionary) -> Array: ## [where, what they do there]: work, a meal, company, bed
+	var v: Dictionary = f.v; f.leg = int(f.get("leg", randi() % 4)) + 1; var on: bool = v.job != "idle" and v.shift == ("night" if night else "day")
+	if v.post != "" and TownSim.nights() >= 0 and f.leg % 2 == 0: return [at("walls"), "work"] # the drums are close: they look over their post
+	if v.sick: return [at("infirmary"), "idle"]
+	if not on: return [[at("bunkhouse"), "idle"], [at("tavern"), "idle"], [at("square"), "idle"], [at("chapel"), "idle"]][f.leg % (2 if v.shift == "rest" or v.tired > 65 else 4)]
+	if f.leg % 5 == 4: return [at("kitchen" if TownSim.lvl("kitchen") > 0 else "square"), "idle"]
+	var R: Array = ROUTE.get(v.job, ["square"]); return [at(R[f.leg % R.size()]), "work"]
+func mark() -> void: ## a floating sign over every duty still open
+	for m in marks: m.n.queue_free()
+	marks.clear(); duty = {}; var used := {}
+	for c in TownWork.open():
+		var d: Dictionary = TownWork.def(c); var p := Vector3(3.4, 0, 6.5); if SLOTS.has(d.where): p = Vector3(SLOTS[d.where][0], 0, SLOTS[d.where][1]) * (0.68 if not d.where in ["walls", "well"] else 0.86); if d.where == "well": p = Vector3(-3.4, 0, 1.6)
+		if d.where == "gate": p = Vector3(-4, 0, 18.5)
+		var pk := Vector2i(p.x, p.z); if used.has(pk): p += Vector3(3.2, 0, 1.6)
+		used[pk] = 1; var n := Node3D.new(); add_child(n); n.position = p
+		for q in [["glow", 0.022, 0], ["medal", 0.0068, 1], [d.pic, 0.0072, 2]]:
+			var sp := Sprite3D.new(); sp.texture = Kit.tex(q[0]); sp.pixel_size = q[1]; sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.no_depth_test = true; sp.render_priority = 10 + q[2]; sp.position.y = 3.1; n.add_child(sp); if q[0] == "glow": sp.modulate = Color(1, 0.72, 0.35, 0.7)
+		marks.append({"n": n, "c": c, "p": p})
 func people() -> void:
 	for f in folk: f.a.queue_free()
 	folk.clear(); beside = {}; brawl.clear(); var P := TownSim.ppl(); for i in mini(P.size(), 28):
-		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0)); var w: String = {"farmer": "farm", "water": "well", "cook": "kitchen", "healer": "infirmary", "smith": "smithy", "crafter": "workshop", "guard": "watchtower", "preacher": "chapel", "brewer": "tavern", "gravedigger": "graveyard", "musician": "stage", "scholar": "archive"}.get(v.job, "")
-		var home := Vector3(randf_range(-9, 9), 0, randf_range(-3, 9)); if w != "" and TownSim.lvl(w) > 0: home = Vector3(SLOTS[w][0], 0, SLOTS[w][1]) * 0.78 + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
-		if w == "well": home = Vector3([-2.2, 2.2].pick_random(), 0, randf_range(-1, 1.5))
-		a.position = home; folk.append({"a": a, "home": home, "goal": home, "w": randf() * 5, "v": v})
+		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0))
+		var f := {"a": a, "home": Vector3.ZERO, "goal": Vector3.ZERO, "w": randf_range(3, 14), "v": v, "do": "idle"}; var n := next_spot(f); f.home = n[0]; f.goal = n[0]; f.do = n[1]; a.position = n[0]; folk.append(f)
+		for m in marks: if m.c.get("a") == v.id and "{a}" in TownWork.def(m.c).text: f.home = m.p + Vector3(0.9, 0, -0.6); f.goal = f.home; a.position = f.home; f.do = "idle"; f.w = 1e9
 	if Game.s.town.sanity < 30 and folk.size() > 4: brawl = [folk[1], folk[3]]
 func _process(d: float) -> void:
 	d = minf(d, 0.05); t += d; RenderingServer.global_shader_parameter_set("fx_time", t); hero.tick(d); var v := Vector3(mv.x, 0, mv.y); pos += v * 6.2 * d; pos = pos.limit_length(34); var c := forest.push(pos.x, pos.z, 0.5); pos = Vector3(c.x, 0, c.y); hero.position = pos; hero.move(v.length() > 0.1, v.length()); if v.length() > 0.1: yaw = lerp_angle(yaw, atan2(v.x, v.z), d * 12)
@@ -79,13 +104,15 @@ func _process(d: float) -> void:
 	for f in folk:
 		f.a.tick(d); var to: Vector3 = f.goal - f.a.position; to.y = 0
 		if to.length() > 0.3: var q := forest.push(f.a.position.x + to.normalized().x * 1.7 * d, f.a.position.z + to.normalized().z * 1.7 * d, 0.3); f.a.position = Vector3(q.x, 0, q.y); f.a.rotation.y = lerp_angle(f.a.rotation.y, atan2(to.x, to.z), d * 6); f.a.move(true, 0.42); f.w -= d * 0.3
-		else: f.w -= d; if f.a.moving: f.a.moving = false; f.a.play("work" if f.v.job != "idle" and f.goal == f.home else "idle")
-		if f.w <= 0: f.w = randf_range(4, 9); f.goal = f.home if randf() < 0.55 else Vector3(randf_range(-10, 10), 0, randf_range(-4, 12))
+		else: f.w -= d; if f.a.moving: f.a.moving = false; f.a.play(f.do)
+		if f.w <= 0: var n := next_spot(f); f.w = randf_range(9, 20); f.goal = n[0]; f.do = n[1]
 	if brawl.size() == 2: # two of them, going at it in the square
 		for i in 2: var f: Dictionary = brawl[i]; var c2 := Vector3(-3, 0, 9); f.goal = c2 + Vector3(0.65 * (1 - 2 * i), 0, 0); f.w = 3; if f.a.position.distance_to(f.goal) < 0.5 and f.a.busy <= 0: f.a.rotation.y = -PI / 2 if i == 0 else PI / 2; f.a.act(["atk1", "atk2", "hit"].pick_random(), randf_range(0.45, 0.9))
 	says -= d; if says <= 0 and folk.size() > 0: says = randf_range(4, 8); var f: Dictionary = folk.pick_random(); if f.a.position.distance_to(pos) < 16: speak(f, TownEvents.bark(f.v))
 	beside = {}; var fd := 2.1
 	for f in folk: var q: float = f.a.position.distance_to(pos); if q < fd: fd = q; beside = f
+	duty = {}; var dd := 3.4
+	for m in marks: m.n.position.y = sin(t * 2.2 + m.p.x) * 0.12; var q: float = m.p.distance_to(pos); if q < dd: dd = q; duty = m.c
 	near = ""; var bd := 6.0
 	for k in blds: var p: Vector3 = blds[k].position; var l := Vector2(p.x - pos.x, p.z - pos.z).length() - (1.0 if TownSim.lvl(k) > 0 else 0.0); if l < bd and (TownSim.lvl(k) > 0 or blds[k].get_child_count() > 0): bd = l; near = k
 	if pos.z > 20 and absf(pos.x) < 5: near = "gate"

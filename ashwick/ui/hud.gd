@@ -58,7 +58,7 @@ func _mid(l: Label) -> Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENT
 func show_pause() -> void:
 	if pause or run.over: return
 	run.paused = true; pause = ColorRect.new(); pause.color = Color(0, 0, 0, 0.72); add_child(pause); Kit.fill(pause); pause.mouse_filter = MOUSE_FILTER_STOP; var c := CenterContainer.new(); pause.add_child(c); Kit.fill(c)
-	c.add_child(Kit.col([Kit.label("Paused", 44, Kit.GOLD, true), Kit.button("Resume", _resume, 380, true), Kit.button("Abandon run (half of loot lost)", func(): _resume(); run.hero.dead = true; run._end({"win": false, "dead": true}), 380)], 16))
+	c.add_child(Kit.col([Kit.label("Paused", 44, Kit.GOLD, true), Kit.button("Resume", _resume, 380, true), Kit.button("Abandon run (half of loot lost)", func(): _resume(); run.hero.dead = true; run._end({"win": false, "dead": true}), 380) if run.sg == null else (Kit.button("Give up the wall, hold the square", func(): _resume(); run.sg.breach(false), 380) if run.sg.stage == 0 else Kit.label("There is nowhere left to fall back to", 22, Color("ff8a6a")))], 16))
 func _resume() -> void: if pause: pause.queue_free(); pause = null; run.paused = false
 func _notification(w: int) -> void: if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_GO_BACK_REQUEST: show_pause()
 func _process(d: float) -> void:
@@ -78,9 +78,9 @@ func _hints(d: float) -> void: ## one short tip at a time, each shown once per s
 		return
 	for k in TIPS:
 		if seen.has(k): continue
-		var ok: bool = {"move": true, "atk": run.phase == Run.P.HORDE, "heavy": run.kills > 45, "charge": run.phase == Run.P.HORDE and run.kills > 130, "skill": run.kills > 90, "ult": h.ult >= 100, "dodge": h.hp < h.st.max_hp * 0.75, "loot": run.phase == Run.P.LOOT, "hollow": run.phase == Run.P.LOOT and run.timer < 165 and not run.dv.inside(), "deep": run.dv.inside(), "trouble": run.phase == Run.P.LOOT and run.timer < 150 and not run.ev.busy(), "perfect": run.phase == Run.P.BOSS and run.time > 20, "boss": run.phase == Run.P.BOSS}[k]
+		var ok: bool = {"move": true, "atk": run.phase == Run.P.HORDE, "heavy": run.kills > 45, "charge": run.phase == Run.P.HORDE and run.kills > 130, "skill": run.kills > 90, "ult": h.ult >= 100, "dodge": h.hp < h.st.max_hp * 0.75, "loot": run.phase == Run.P.LOOT, "wall": run.sg != null and run.time > 4, "hollow": run.phase == Run.P.LOOT and run.timer < 165 and not run.dv.inside(), "deep": run.dv.inside(), "trouble": run.phase == Run.P.LOOT and run.timer < 150 and not run.ev.busy(), "perfect": run.phase == Run.P.BOSS and run.time > 20, "boss": run.phase == Run.P.BOSS}[k]
 		if ok: hint = k; hint_t = 7.0; return
-const TIPS := {"hollow": "Violet on the map is a hollow tree. Better loot inside, but the clock keeps running", "deep": "Leave any time by the way you came in", "trouble": "Orange on the map is trouble. It pays well", "perfect": "Dodge just as a blow lands: time slows and you hit harder", "charge": "Tap 2, 3 or 4 times, then hold: each ends in a different heavy", "move": "Drag anywhere on this side to move", "atk": "Tap Attack. Keep tapping for a combo", "heavy": "Hold Attack for a heavy blow", "skill": "Skills spend the coloured bar. Kills refill it", "ult": "Your Ultimate is ready", "dodge": "Dodge slips through anything", "loot": "Dots on the map are loot. Green means someone is alive out there", "boss": "Red ground is about to hurt. Move or dodge"}
+const TIPS := {"wall": "Most of them want the wall, not you. A red arrow shows where it is being torn down", "hollow": "Violet on the map is a hollow tree. Better loot inside, but the clock keeps running", "deep": "Leave any time by the way you came in", "trouble": "Orange on the map is trouble. It pays well", "perfect": "Dodge just as a blow lands: time slows and you hit harder", "charge": "Tap 2, 3 or 4 times, then hold: each ends in a different heavy", "move": "Drag anywhere on this side to move", "atk": "Tap Attack. Keep tapping for a combo", "heavy": "Hold Attack for a heavy blow", "skill": "Skills spend the coloured bar. Kills refill it", "ult": "Your Ultimate is ready", "dodge": "Dodge slips through anything", "loot": "Dots on the map are loot. Green means someone is alive out there", "boss": "Red ground is about to hurt. Move or dodge"}
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_echo(): return
 	var k: String = {KEY_J: "atk", KEY_K: "dodge", KEY_1: "s0", KEY_2: "s1", KEY_3: "s2", KEY_U: "ult", KEY_L: "lock", KEY_ESCAPE: "pause"}.get(e.physical_keycode, ""); if k == "": return
@@ -97,7 +97,7 @@ func _bar(r: Rect2, v: float, c: Color, bg := Color(0, 0, 0, 0.6), lag := 0.0) -
 	draw_rect(r, bg); if lag > v: draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(lag, 0, 1), r.size.y)), Color(0.95, 0.85, 0.65, 0.55))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v, 0, 1), r.size.y)), c); draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v, 0, 1), r.size.y * 0.35)), Color(1, 1, 1, 0.14))
 func _draw() -> void:
-	var h := run.hero; if h == null: return
+	var h := run.hero; if h == null or Game.s.cls == "": return
 	var s := size; var rc := Color(h.c.res.col); var hc := rc.lightened(0.2)
 	var low: bool = h.hp < h.st.max_hp * 0.3; red.modulate.a = maxf(minf(1, run.hud_hurt) * 0.75, 0.45 + 0.2 * sin(run.time * 5) if low else 0.0); red.visible = red.modulate.a > 0.01
 	if run.flash > 0: draw_rect(Rect2(Vector2(-ins, 0), s + Vector2(ins * 2, 0)), Color(1, 0.95, 0.85, run.flash * 0.9))
@@ -118,15 +118,16 @@ func _draw() -> void:
 		_t(b.d.title, Vector2(cx - w / 2, 94), 18, Kit.DIM, HORIZONTAL_ALIGNMENT_CENTER, w)
 	elif run.phase == Run.P.HORDE:
 		var w := 460.0; _bar(Rect2(cx - w / 2, 30, w, 14), run.meter, Kit.GOLD); _t("%d slain" % run.kills if run.mode != "siege" else "Dawn in %d" % maxi(0, int(run.timer)), Vector2(cx - w / 2, 72), 25, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, w)
-		if run.mode == "siege": _bar(Rect2(cx - w / 2, 84, w, 10), run.wall / 100.0, Color("8a6a42")); _t("The wall", Vector2(cx - w / 2, 114), 18, Kit.DIM, HORIZONTAL_ALIGNMENT_CENTER, w)
+		if run.mode == "siege": _bar(Rect2(cx - w / 2, 86, w, 14), run.wall / 100.0, Color("8a6a42") if run.wall > 35 else Color("c8402a")); _t("The wall" if run.sg.stage == 0 else "The square. Lose it and Ashwick is gone", Vector2(cx - w / 2, 123), 20, Color("cdc6b4") if run.sg.stage == 0 else Color("ffb8a4"), HORIZONTAL_ALIGNMENT_CENTER, w)
 	elif run.dv.chief and not run.dv.chief.dead: # a mini boss, with the clock still running over its head
 		var b: Foe = run.dv.chief; var w := 460.0; var tm := int(maxf(0, run.timer)); _t(b.d.name, Vector2(cx - w / 2, 36), 26, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, w); _bar(Rect2(cx - w / 2, 48, w, 15), b.hp / b.max_hp, Color(b.d.col).darkened(0.15)); draw_rect(Rect2(cx - 1.5, 45, 3, 21), Kit.TEXT); _t("%d:%02d until it comes" % [tm / 60, tm % 60], Vector2(cx - w / 2, 92), 22, Kit.DIM if tm > 30 else Color("ff5a4a"), HORIZONTAL_ALIGNMENT_CENTER, w)
 	elif run.phase == Run.P.LOOT and run.mode == "forest": var tm := int(maxf(0, run.timer)); _t("%d:%02d" % [tm / 60, tm % 60], Vector2(cx - 200, 56), 44, Kit.TEXT if tm > 30 else Color("ff5a4a"), HORIZONTAL_ALIGNMENT_CENTER, 400); _t(run.dv.status() if run.dv.inside() else "until it comes. Loot, or ring the shrine bell." if not run.ev.busy() else run.ev.status(), Vector2(cx - 300, 86), 21 if not run.ev.busy() else 27, Color("cdc6b4") if not run.ev.busy() else Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 600)
-	var sy := 168.0 if run.mode == "siege" or (run.boss and not run.boss.dead) else 128.0; if run.streak > 14: _t("%d" % run.streak, Vector2(cx - 100, sy), 34 + mini(run.streak / 8, 24), Color(Kit.GOLD, minf(1, run.streak_t)), HORIZONTAL_ALIGNMENT_CENTER, 200); _t("onslaught" if run.streak < 60 else ("slaughter" if run.streak < 150 else "wrath of the road"), Vector2(cx - 150, sy + 26), 20, Color(Kit.TEXT, minf(0.85, run.streak_t)), HORIZONTAL_ALIGNMENT_CENTER, 300)
+	var sy := 176.0 if run.mode == "siege" or (run.boss and not run.boss.dead) else 128.0; if run.streak > 14: _t("%d" % run.streak, Vector2(cx - 100, sy), 34 + mini(run.streak / 8, 24), Color(Kit.GOLD, minf(1, run.streak_t)), HORIZONTAL_ALIGNMENT_CENTER, 200); _t("onslaught" if run.streak < 60 else ("slaughter" if run.streak < 150 else "wrath of the road"), Vector2(cx - 150, sy + 26), 20, Color(Kit.TEXT, minf(0.85, run.streak_t)), HORIZONTAL_ALIGNMENT_CENTER, 300)
 	if run.msg_t > 0: _t(run.msg, Vector2(0, s.y * 0.34), 50, Color(Kit.TEXT, minf(1, run.msg_t)), HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	for i in toasts.size(): _t(toasts[i][0], Vector2(28, 330 + i * 27), 21, Color(toasts[i][1], minf(1, toasts[i][2])))
 	_map(Vector2(s.x - 178, 116), 88)
 	if run.phase == Run.P.LOOT and run.mode == "forest" and not run.dv.inside(): _arrow(run.forest.bell, Color("ff7a5a"), 34)
+	if run.sg and run.phase == Run.P.HORDE: if run.sg.hot != Vector3.INF: _arrow(run.sg.hot, Color("ff5a3a"), 36)
 	if run.dv.inside() and run.crowd.alive + run.foes.size() == 0: var g: Vector3 = run.dv.goal(); if g != Vector3.INF: _arrow(g, Color("ffc070"), 34)
 	if run.phase == Run.P.LOOT and not run.ev.busy(): for n in run.forest.nodes: if not n.done and n.k == "hollow" and n.p.distance_squared_to(h.pos) < 8100: _arrow(n.p, Color("c89aff"), 28)
 	for f in run.foes: _arrow(f.pos, Color("ff8a2a"), 34)
@@ -174,5 +175,10 @@ func _map(c: Vector2, r: float) -> void:
 		for n in run.forest.nodes: if not n.done: var q: Vector2 = to.call(n.p); var sv: bool = n.k in ["cage", "cabin"]; var big: bool = sv or n.k in ["relic", "chest"] or n.k.begins_with("ev_"); if q.length() < r - 4 or sv: q = q.limit_length(r - 5); draw_circle(c + q, 5.0 if big else 3.0, Color("7fe0a0") if sv else Color("ff9a4a") if n.k.begins_with("ev_") else (Color("9fc8ff") if n.k == "relic" else (Kit.GOLD if n.k == "chest" else Color(0.8, 0.75, 0.6, 0.8))))
 		for n in run.forest.nodes: if not n.done and n.k == "hollow": var q: Vector2 = (to.call(n.p) as Vector2).limit_length(r - 6); draw_circle(c + q, 7, Color.BLACK); draw_circle(c + q, 5.5, Color("c89aff"))
 		if not run.dv.inside(): var bq: Vector2 = to.call(run.forest.bell); bq = bq.limit_length(r - 5); draw_circle(c + bq, 6, Color("ff7a5a"))
+	if run.sg:
+		var wc := Color("8a6a42") if run.sg.stage == 0 else Color("5aa8e0"); var wq: Vector2 = to.call(Vector3(0, 0, Siege.WALL_Z)) if run.sg.stage == 0 else to.call(Vector3.ZERO); if run.sg.stage > 0: draw_circle(c + wq.limit_length(r - 6), 6, wc)
+		elif absf(wq.y) < r - 4: var hw := sqrt(r * r - wq.y * wq.y); draw_line(c + Vector2(maxf(-hw, wq.x - 28 * sc), wq.y), c + Vector2(minf(hw, wq.x + 28 * sc), wq.y), wc, 4)
+		for o in run.sg.defs: var q: Vector2 = to.call(o.p); if not o.dead and q.length() < r - 5: draw_rect(Rect2(c + q - Vector2(4, 3), Vector2(8, 6)), Color("d8b070"))
+		for o in run.sg.folk: var q: Vector2 = to.call(o.p); if q.length() < r - 4: draw_circle(c + q, 3.5, Color("7fe0a0") if o.hp > 45 else Color("ff9a4a"))
 	for f in run.foes: var q: Vector2 = to.call(f.pos); draw_circle(c + q.limit_length(r - 4), 5, Color("ff8a2a"))
 	draw_colored_polygon(PackedVector2Array([c + Vector2(sin(h.yaw), cos(h.yaw)) * 9, c + Vector2(sin(h.yaw + 2.5), cos(h.yaw + 2.5)) * 7, c + Vector2(sin(h.yaw - 2.5), cos(h.yaw - 2.5)) * 7]), Color.WHITE)

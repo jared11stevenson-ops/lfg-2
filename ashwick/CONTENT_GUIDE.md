@@ -27,7 +27,9 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 | `classes.json`, `skills.json`, `trees.json` | Classes | See below |
 | `survivor_skills.json`, `flaws.json`, `secrets.json`, `names.json` | Survivors | Flaw keys: `food`, `work`, `safety`, `steal`, `sanity`, `town`, `fight`, `cult`, `sick`, `rogue` |
 | `buildings.json`, `jobs.json` | Town | A new building appears on a spare plot automatically. A new *effect* needs a line in `town_sim.gd` |
-| `lore.json` | Codex | `cat`, `text`, `src` (relic, boss, secret, rival, cult, siege, lamp) |
+| `lore.json` | Codex | `cat`, `text`, `src` (relic, boss, secret, rival, cult, siege, lamp, fall) |
+| `defenses.json` | Things built on the siege field | `cost`, `hp`, `block` (stops a lane), `man` (what a person there adds), `model`. A new kind also needs a branch in `world/siege.gd` `_work` |
+| `duties.json` | Daily duties | `where` (building, square, gate, walls), `when` (as town events), `need`, `done` and `miss` effects, `prio`, `warn` |
 
 **Mini bosses** are `enemies.json` entries with `mini`: 1, `title`, `tint`, `attacks` and `attacks2` (used below half health). List them in a biome's `minis`. Lore with `src` `hollow` is found inside hollow trees.
 

@@ -37,6 +37,8 @@ func bot() -> void:
 		d = best - h.pos; h.in_move = Vector2(d.x, d.z).normalized() if d.length() > 1.6 else Vector2.ZERO
 		if r.mode == "raid" and best == r.forest.bell: h.in_move = Vector2.ZERO
 		return
+	if r.sg and r.sg.hot != Vector3.INF and r.sg.hot.distance_to(h.pos) > 5.0: d = (r.sg.hot - h.pos).normalized(); h.in_move = Vector2(d.x, d.z); for i in 4: h.skill(i)
+	if r.sg and r.sg.hot != Vector3.INF and r.sg.hot.distance_to(h.pos) > 5.0: return
 	if keep and h.mech != "vigil": d = d.rotated(Vector3.UP, 1.4)
 	h.in_move = Vector2(d.x, d.z) * (0.9 if h.mech != "vigil" else 0.0) if sin(r.time * 0.9) > -0.5 else Vector2(-d.x, -d.z)
 	if r.phase == Run.P.BOSS and r.arn: var g := r.arn.hint(); if g != Vector3.INF and g.distance_to(h.pos) > (2.4 if r.arn.kind == "flock" else 1.2): h.in_move = Vector2(g.x - h.pos.x, g.z - h.pos.z).normalized()

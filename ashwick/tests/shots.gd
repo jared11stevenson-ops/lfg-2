@@ -13,13 +13,20 @@ func save(n: String) -> void:
 	for i in 3: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 func run(cls: String, bio: String, lvl: int, stage: String) -> void:
-	Game.pick_class(cls); Game.hero().level = lvl; TownSim.start(); Game.s.town.siege = stage == "siege"; var r := Run.new(); add_child(r); var bo := stage if Db.t.bosses.has(stage) else ""; r.start({"biome": bio, "seed": 9, "mode": stage if stage in ["siege", "raid"] else "forest", "boss": bo}); r.paused = true; r.auto = true; r.hero.hp = 99999; r.hero.st.max_hp = 99999; var b = load("res://tests/bot.gd").new(); b.r = r
+	Game.pick_class(cls); Game.hero().level = lvl; TownSim.start(); Game.s.town.siege = stage in ["siege", "square"]
+	if Game.s.town.siege: for i in 7: TownSim.add_survivor()
+	if Game.s.town.siege: for k in ["bunkhouse", "chapel", "smithy", "kitchen", "tavern"]: Game.s.town.buildings[k] = 1
+	if Game.s.town.siege: var ks := ["4,1", "2,1", "6,1", "3,0", "5,0", "4,2", "3,1", "5,1"]; var kk := ["trench", "barricade", "barricade", "ballista", "ballista", "pit", "salt", "barricade"]; Game.s.town.buildings.walls = 2; for i in 8: Game.s.town.defs[ks[i]] = {"k": kk[i], "lv": 2, "hp": 1.0}; TownSim.ppl()[i].post = ks[i] if i < 5 else "w%d" % (i - 5)
+	var r := Run.new(); add_child(r); var bo := stage if Db.t.bosses.has(stage) else ""; r.start({"biome": bio, "seed": 9, "mode": "siege" if stage == "square" else (stage if stage in ["siege", "raid"] else "forest"), "boss": bo}); r.paused = true; r.auto = true; r.hero.hp = 99999; r.hero.st.max_hp = 99999; var b = load("res://tests/bot.gd").new(); b.r = r
 	var n: int = {"horde": 330, "ult": 400, "siege": 400, "raid": 400}.get(stage, 120)
 	if stage == "loot": r.kills = 400; r._cleared(); n = 420
 	if stage == "boss" or bo != "": r.phase = Run.P.LOOT; r.ring_bell(); n = 420
 	if bo != "": r.crowd.clear_all(); r.arn.t = 4.2; r.boss.hp = 1e9; r.boss.max_hp = 1e9; r.boss.warded = false; n = 480 if bo in ["ferry", "oldwick", "mire"] else 400
 	if stage == "lamps": r.kills = 400; r._cleared(); r.ev.start({"k": "ev_lamps", "p": r.hero.pos}); n = 60
 	if stage == "omen": r.auto = false
+	if stage == "siege": n = 700
+	if stage == "square": for i in 60: r.step(1 / 60.0, 1 / 60.0)
+	if stage == "square": r.sg.breach(false); n = 330
 	if stage.begins_with("in_"): r.kills = 400; r._cleared(); r.dv.enter({"in": stage.substr(3).trim_suffix("3"), "p": Vector3(30, 0, 0)}); n = 150
 	if stage == "in_lair3": r.dv.h.open = 2; r.dv.room = 2; r.hero.pos = r.dv.h.rooms[2].c; r.cam_p = r.hero.pos; r.dv.h.plugs.map(func(g): g.queue_free()); n = 200
 	if stage == "tree": r.kills = 400; r._cleared(); r.auto = true; r.crowd.clear_all(); for q in r.forest.nodes: if q.k == "hollow": r.hero.pos = q.p + Vector3(1, 0, 2.5); r.cam_p = r.hero.pos; n = 30
@@ -29,6 +36,7 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 		r.step(1 / 60.0, 1 / 60.0)
 	if stage == "omen": for k in ["teeth", "frost", "teeth"]: r.omens.take(r.omens.card(k))
 	if stage == "omen": r.offer(); for i in 25: await get_tree().process_frame
+	if stage == "siege": r.hero.pos = Vector3(1, 0, -4.5); r.cam_p = r.hero.pos
 	r.fx.shake = 0; r.hero.hp = r.hero.st.max_hp * 0.7; r._camera(0.0); await save("%s_%s" % [cls, stage]); print(stage, " alive ", r.crowd.alive, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k vram ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, "MB"); b.free(); r.queue_free(); await get_tree().process_frame
 func ui(q: PackedStringArray) -> void:
 	Game.pick_class("judge"); Game.hero().level = 14; TownSim.start(); var t: Dictionary = Game.s.town; t.level = 5
@@ -55,6 +63,10 @@ func ui(q: PackedStringArray) -> void:
 			"event": t.sanity = 60.0; m.town(true); m.event_popup({"id": "r_gate", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id, "r": t.rivals[0].name})
 			"event2": m.town(true); m.event_popup({"id": "bread", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id})
 			"roads": m.town(); m.roads()
+			"defend": var ks := ["4,1", "2,1", "6,1", "3,0", "5,0", "4,2"]; var kk := ["barricade", "ballista", "barricade", "pit", "salt", "trench"]; for i in 6: t.defs[ks[i]] = {"k": kk[i], "lv": 1 + i % 2, "hp": 1.0 - 0.15 * i}; if i < 3: TownSim.ppl()[i].post = ks[i]
+			"defend2": m.sel = "7,1"; m.tab = "defend"; m.town_panel("defend")
+			"fall": m.fallen({"fall": {"day": 34, "souls": TownSim.ppl().map(func(v): return v.name), "cls": "judge", "level": 17, "won": 4, "codex": 12}})
+			"drums": m.town(true); TownSim.call_siege("", 2); m.drums()
 			"cmp": m.town(); m.slot = "weapon"; m.sel = Game.s.inv.filter(func(i): return i.slot == "weapon" and Game.fits(i))[0]; m.tab = "gear"; m.town_panel("gear")
 			"won2": m.results({"mode": "forest", "win": true, "kills": 412, "elites": 5, "time": 233.0, "omens": ["Storm Bell", "Grave Frost"], "loot": {"res": {"food": 22, "wood": 14, "iron": 9, "gold": 160, "pale_wool": 3}, "items": Game.s.inv.slice(0, 11), "surv": [TownSim.make()], "lore": ["l40"], "xp": 100, "levels": 2}})
 			_: if m.hub == null: m.town()

@@ -45,7 +45,7 @@ func step(d: float) -> void:
 	frame += 1; var hero := run.hero; var hx := hero.pos.x; var hz := hero.pos.z; var blk := run.allies.blockers; var bn := blk.size(); var cf := 0.55 if run.mode != "" else 0.5
 	head.fill(-1)
 	for i in n: if st[i] == 1: var c := _cell(px[i], pz[i]); nxt[i] = head[c]; head[c] = i
-	var par := frame & 1; var forest := run.forest
+	var par := frame & 1; var forest := run.forest; var sg := run.sg
 	for i in n:
 		var s := st[i]
 		if s == 0: continue
@@ -77,6 +77,8 @@ func step(d: float) -> void:
 		else:
 			cd[i] -= d; var beh: int = t.beh; var stop := 1.15 + (0.6 if hero.mounted else 0.0)
 			if beh == 2: stop = 7.5
+			var gn := false
+			if sg and dist > 5.0 and i % 5 < sg.share: var a := sg.aim(x, z); tx = a.x - x; tz = a.z - z; dist = sqrt(tx * tx + tz * tz) + 0.001; gn = true; stop = sg.stop if beh != 2 else 8.0
 			for b in bn: # spirit sheep and dogs draw the front rank
 				var bp: Vector3 = blk[b]; var bx := bp.x - x; var bz := bp.z - z; var bl := bx * bx + bz * bz
 				if bl < 7.0 and bl < dist * dist: tx = bx; tz = bz; dist = sqrt(bl) + 0.001; stop = 1.2; if cd[i] <= 0 and dist < 1.6: cd[i] = 1.0; atk[i] = 1; run.allies.bite(b, t.dmg * dmgmul)
@@ -85,8 +87,12 @@ func step(d: float) -> void:
 			if beh == 1: var w := sin(run.time * 3.0 + i) * 0.9; wx = (ux - uz * w) * spd; wz = (uz + ux * w) * spd
 			elif dist > stop: wx = ux * spd; wz = uz * spd; if beh == 3 and dist < 6.5 and cd[i] <= 0: cd[i] = 3.0; vx[i] = ux * 11; vz[i] = uz * 11; atk[i] = 1
 			if dist <= stop + 0.35 and cd[i] <= 0 and py[i] <= 0:
-				if beh == 4: hp[i] = 0; kill(i, 0, 0); continue
-				if beh == 2: cd[i] = randf_range(2.4, 4.0); atk[i] = 1; run.enemy_shot(Vector3(x, 1, z), Vector3(ux, 0, uz), 9.0, t.dmg * dmgmul, Color(1, 0.5, 0.15))
+				if gn: # besiegers go for the wood, not the hero
+					cd[i] = randf_range(1.1, 1.7); atk[i] = 1; sg.gnaw(x, z, t.dmg / 7.0 * (3.0 if beh == 4 else 1.0), i); if beh == 4: hp[i] = 0; kill(i, 0, 0)
+					if st[i] != 1: continue
+				elif beh == 4: hp[i] = 0; kill(i, 0, 0); continue
+				if gn: pass
+				elif beh == 2: cd[i] = randf_range(2.4, 4.0); atk[i] = 1; run.enemy_shot(Vector3(x, 1, z), Vector3(ux, 0, uz), 9.0, t.dmg * dmgmul, Color(1, 0.5, 0.15))
 				else: cd[i] = randf_range(1.1, 1.9); atk[i] = 1; if tx * tx + tz * tz < 6.5: hero.hurt(t.dmg * dmgmul, Vector3(x, 0, z), true)
 		atk[i] = maxf(0, atk[i] - d * 2.6)
 		if (i & 1) == par: # separation on alternate frames
@@ -103,7 +109,9 @@ func step(d: float) -> void:
 		px[i] = x; pz[i] = z; ph[i] += d * (2.0 + (absf(wx) + absf(wz)) * 1.9)
 		if dist > 46 and not flee: _recycle(i, hx, hz)
 	_draw()
-func _recycle(i: int, hx: float, hz: float) -> void: var a := randf() * TAU; px[i] = hx + cos(a) * 27; pz[i] = hz + sin(a) * 27; vx[i] = 0; vz[i] = 0
+func _recycle(i: int, hx: float, hz: float) -> void:
+	if run.sg: var p := run.sg.edge(); px[i] = p.x; pz[i] = p.z; vx[i] = 0; vz[i] = 0; return
+	var a := randf() * TAU; px[i] = hx + cos(a) * 27; pz[i] = hz + sin(a) * 27; vx[i] = 0; vz[i] = 0
 func _seek(i: int) -> int:
 	var best := -1; var bd := 400.0
 	for q in 24: var j := randi() % maxi(1, n); if st[j] == 1 and poss[j] <= 0 and j != i: var dx := px[j] - px[i]; var dz := pz[j] - pz[i]; var e := dx * dx + dz * dz; if e < bd: bd = e; best = j

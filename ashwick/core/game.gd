@@ -1,6 +1,6 @@
 extends Node
 ## Save state, items, hero stats and progression.
-const SAVE := "user://ashwick.save"; const V := 4; const CAP := 30
+const SAVE := "user://ashwick.save"; const V := 5; const CAP := 30
 const SLOTS := ["weapon", "head", "chest", "hands", "legs", "feet", "trinket", "relic"]
 var s := {}; var run_cfg := {}; var last_run := {}; var save_path := SAVE; var rng := RandomNumberGenerator.new()
 func _ready() -> void: rng.randomize(); if not load_game(): new_game()
@@ -12,6 +12,9 @@ func pick_class(c: String) -> void:
 	if not s.heroes.has(c):
 		s.heroes[c] = {"level": 1, "xp": 0, "nodes": {}, "path": -1, "equip": {}}; var w: String = Db.t.classes[c].weapons[0]; var it := make_weapon(w, 0, 1); s.heroes[c].equip.weapon = it
 	save()
+func fall() -> Dictionary: ## the town is overrun: everything goes but the Codex (and the phone's own settings). Returns what there was
+	unlock_lore("fall"); var o := {"day": int(s.town.day), "souls": s.town.survivors.map(func(v): return v.name), "cls": s.cls, "level": int(hero().level), "won": int(s.town.won), "codex": s.codex.size()}; var keep := {"codex": s.codex, "seen": s.seen, "fell": int(s.get("fell", 0)) + 1}
+	new_game(); s.merge(keep, true); save(); save(); return o # twice, so the backup copy forgets as well
 func hero() -> Dictionary: return s.heroes.get(s.cls, {})
 func cls() -> Dictionary: return Db.t.classes[s.cls]
 # --- save. Older versions are upgraded one step at a time; unknown keys are always kept.
@@ -34,8 +37,19 @@ func migrate(d: Dictionary) -> Dictionary:
 		for c in d.get("heroes", {}): if not d.heroes[c].get("nodes", []).is_empty(): d.refund = true
 		for c in d.get("heroes", {}): d.heroes[c].nodes = {}
 		d.v = 4
+	if d.v < 5: # 1.5: a siege is now announced, and losing one is final. Nobody loads into one unwarned.
+		if d.town.get("siege", false): d.town.siege = false; d.town.siege_day = int(d.town.day) + 2; d.town.last_siege = int(d.town.day)
+		d.v = 5
 	for k in ["heroes", "res", "settings"]: if not d.has(k): d[k] = {}
 	var f := TownSim.fresh(); for k in f: if not d.town.has(k): d.town[k] = f[k]
+	for k in f: if f[k] is int: d.town[k] = int(d.town[k]) # JSON hands every number back as a float
+	for k in d.town.buildings: d.town.buildings[k] = int(d.town.buildings[k])
+	for k in d.town.defs: d.town.defs[k].lv = int(d.town.defs[k].lv)
+	for v in d.town.survivors: v.id = int(v.id) if v.get("id") is float else v.get("id"); v.look = int(v.get("look", 0))
+	for c in d.heroes: d.heroes[c].level = int(d.heroes[c].get("level", 1)); d.heroes[c].path = int(d.heroes[c].get("path", -1))
+	for v in d.town.survivors + d.town.rivals.map(func(r): return r.leader): for k in {"tired": 20.0, "fear": 10.0, "craft": {}, "shift": "day", "post": ""}: if not v.has(k): v[k] = {"tired": 20.0, "fear": 10.0, "craft": {}, "shift": "day", "post": ""}[k]
+	for k in d.town.defs.keys(): if not Db.t.defenses.has(d.town.defs[k].k): d.town.defs.erase(k)
+	d.town.duties = d.town.duties.filter(func(c): return Db.t.duties.has(c.id))
 	if not Db.t.town_events.has(d.town.get("pending", {}).get("id", "")): d.town.erase("pending")
 	var all: Array = d.get("inv", []).duplicate(); for c in d.heroes: all.append_array(d.heroes[c].get("equip", {}).values())
 	for it in all:

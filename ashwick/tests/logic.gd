@@ -15,7 +15,7 @@ func _ready() -> void:
 	pacing(); looks()
 	for b in T.nodes: if not T.nodes[b].has("event"): ok(ResourceLoader.exists(Models.path(b)), "node " + b)
 	# example pack
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.4.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.5.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
 		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 58, "points"); var k := 0
@@ -48,8 +48,8 @@ func looks() -> void: # every picture the menus ask for exists
 func h_xp() -> void: Game.pick_class("nazarite"); var h := Game.hero(); h.level = 1; h.xp = 0; Game.gain_xp(1e7); ok(h.level == Game.CAP, "level cap")
 func town() -> void:
 	# managed town grows; neglected town collapses into cults, rogues, rivals
-	var stat := {"rivals": 0, "cults": 0, "end_pop": 0, "min_san": 100.0}
-	for run in 6:
+	var stat := {"rivals": 0, "cults": 0, "end_pop": 0, "min_san": 100.0}; var idle := []
+	for run in 8:
 		Game.new_game(); Game.pick_class("judge"); TownSim.start(); var t: Dictionary = Game.s.town
 		for d in 60:
 			if P_count() < 24:
@@ -59,13 +59,15 @@ func town() -> void:
 			for b in T_order(): TownSim.build(b)
 			if t.cult.found:
 				for v in TownSim.ppl().filter(func(v): return v.cult): TownSim.deal(v, "convert")
+			if run < 6: for c in TownWork.open().slice(0, 3): TownWork.perform(c)
 			TownSim.end_day(); inv(t)
+		if run >= 6: idle.append(int(t.sanity)); ok(P_count() >= 2, "a town whose keeper skips every duty for 60 days suffers but is not wiped out: sanity %d pop %d" % [t.sanity, P_count()]); continue
 		ok(t.sanity > 45 and P_count() > 14, "managed town thrives: sanity %d pop %d day %d" % [t.sanity, P_count(), t.day]); print("managed: sanity %d pop %d level %d rivals %d" % [t.sanity, P_count(), t.level, t.rivals.size()]); ok(t.level >= 4, "town level %d" % t.level)
 		Game.new_game(); Game.pick_class("judge"); TownSim.start(); t = Game.s.town
 		for i in 16: TownSim.add_survivor()
 		for d in 30: TownSim.end_day(); inv(t); stat.min_san = minf(stat.min_san, t.sanity); if t.cult.on: stat.cults += 1
 		stat.rivals += t.rivals.size(); stat.end_pop += P_count()
-	ok(stat.rivals > 0, "rogues found towns"); ok(stat.cults > 0, "cults appear"); ok(stat.min_san < 15, "neglect breaks the town"); print("neglected x6: ", stat)
+	ok(stat.rivals > 0, "rogues found towns"); ok(stat.cults > 0, "cults appear"); ok(stat.min_san < 15, "neglect breaks the town"); print("neglected x6: ", stat, " no duties done: ", idle)
 	Game.new_game(); Game.pick_class("judge"); TownSim.start(); for i in 6: TownSim.add_survivor()
 	var v: Dictionary = TownSim.ppl()[0]; v.cult = true; for h in ["convert", "execute", "exile"]: TownSim.deal(TownSim.ppl()[0], h)
 	var R: Array = Game.s.town.rivals; ok(R.size() == 1, "exile founds a town"); Game.s.res.food = 50; Game.s.res.gold = 200; var g: float = R[0].grudge; TownSim.rival_act(R[0], "gift"); ok(R[0].grudge < g, "gift lowers grudge"); TownSim.rival_act(R[0], "trade"); var pc := P_count(); TownSim.rival_act(R[0], "rejoin"); ok(R.is_empty() and P_count() > pc, "rejoin")

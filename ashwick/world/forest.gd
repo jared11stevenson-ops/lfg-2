@@ -15,6 +15,7 @@ func build(biome: Dictionary, sd: int, kind := "forest") -> void:
 	_ground(); _atmos()
 	if kind == "forest": _landmarks()
 	elif kind == "raid": _raid()
+	elif kind == "square": _square()
 	else: _siege()
 	_scatter()
 func _path(a: Vector3, c: Vector3) -> void:
@@ -50,6 +51,10 @@ func block(x: float, z: float, r: float) -> void:
 	for gx in range(int(floor((x - r - 0.5) / TC)), int(floor((x + r + 0.5) / TC)) + 1): for gz in range(int(floor((z - r - 0.5) / TC)), int(floor((z + r + 0.5) / TC)) + 1):
 		var k := gx * 1000 + gz; if not grid.has(k): grid[k] = PackedFloat32Array()
 		grid[k].append_array(PackedFloat32Array([x, z, r]))
+func unblock(x: float, z: float) -> void: ## forget whatever was solid at exactly this spot
+	for k in grid:
+		var a: PackedFloat32Array = grid[k]; var o := PackedFloat32Array(); for i in range(0, a.size(), 3): if absf(a[i] - x) > 0.01 or absf(a[i + 1] - z) > 0.01: o.append_array(a.slice(i, i + 3))
+		grid[k] = o
 func push(x: float, z: float, r: float) -> Vector2:
 	var c = grid.get(int(floor(x / TC)) * 1000 + int(floor(z / TC)))
 	if c != null:
@@ -131,7 +136,11 @@ func _siege() -> void:
 	for i in range(-6, 7): if i != 0: prop("b_walls", Vector3(i * 4.6, 0, -14), 0, 0.0); for k in 3: block(i * 4.6 + (k - 1) * 1.6, -14, 1.0)
 	prop("gate", Vector3(0, 0, -14), 0, 0); for k in 3: block((k - 1) * 1.7, -14.2, 1.1)
 	prop("b_chapel", Vector3(-9, 0, -27), 0); prop("b_tavern", Vector3(9, 0, -26), 0); prop("b_bunkhouse", Vector3(22, 0, -25), 0); for x in [-14.0, 14.0]: if TownSim.lvl("watchtower") > 0: prop("b_watchtower", Vector3(x, 0, -17), 0, 1.4)
-	for x in [-16.0, -6.0, 6.0, 16.0]: prop("bonfire", Vector3(x, 0, -9), 0, 0.6)
+	for x in [-17.5, -7.5, 7.5, 17.5]: prop("bonfire", Vector3(x, 0, -12), 0, 0.5)
+func _square() -> void: ## the middle of Ashwick, as the player has built it, on its last night
+	_blob(Vector3.ZERO, 40, 2); prop("b_well", Vector3.ZERO, 0, 1.4, 1.05)
+	for k: String in Hub.SLOTS: if TownSim.lvl(k) > 0 and not k in ["well", "farm", "walls", "graveyard"]: var p := Vector3(Hub.SLOTS[k][0], 0, Hub.SLOTS[k][1]) * 1.12; prop(Db.t.buildings[k].model, p, atan2(-p.x, -p.z), {"stage": 2.6, "watchtower": 1.7}.get(k, 3.1), 0.9 + 0.12 * TownSim.lvl(k))
+	for q in [["cart", 6, 6, 1.0], ["barrel", 4.6, -4.2, 0.5], ["crate", -5.4, -3.6, 0.6], ["crate", -6.2, 5.2, 0.6], ["cart", -8, 1, 1.0], ["barrel", 7.8, 0.6, 0.5], ["bonfire", 3.5, 8.5, 0.6], ["bonfire", -3.2, -7.2, 0.6], ["statue", 0, -9.5, 0.8]]: prop(q[0], Vector3(q[1], 0, q[2]), q[1] * 0.7, q[3])
 const SMALL := ["rock0", "rock1", "bush", "bush", "stump", "fern"]; const BIG := ["rock2", "rock3", "log", "roots", "stump"]
 func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass drops out early (LOD)
 	var ch := {}

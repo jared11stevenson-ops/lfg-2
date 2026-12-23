@@ -4,7 +4,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons"); var jobs := []
 	for f in DirAccess.get_files_at("res://assets/models"):
 		if not f.ends_with(".glb"): continue
-		var n := f.get_basename(); if n.begins_with("w_") or n.begins_with("i_") or n.begins_with("b_") or n in ["wood", "stone", "iron", "cloth", "herbs", "bone", "salt", "seeds", "berries", "hollow"]: jobs.append(n)
+		var n := f.get_basename(); if n.begins_with("w_") or n.begins_with("i_") or n.begins_with("b_") or n.begins_with("d_") or n in ["wood", "stone", "iron", "cloth", "herbs", "bone", "salt", "seeds", "berries", "hollow"]: jobs.append(n)
 	for c in Db.t.classes: jobs.append("h_" + Db.t.classes[c].model)
 	for b in Db.t.bosses: jobs.append("h_" + Db.t.bosses[b].model)
 	for n: String in jobs: await shoot(n)

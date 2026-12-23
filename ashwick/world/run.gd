@@ -6,7 +6,7 @@ const CLEAR := 300.0; const LOOT_T := 180.0
 var mode := "forest"; var biome: Dictionary; var bid := ""; var phase := P.HORDE; var forest: Forest; var crowd: Crowd; var fx: Fx; var hero: Hero; var allies: Allies; var hud: Control; var cam: Camera3D
 var foes: Array[Foe] = []; var shots: Array = []; var eshots: Array = []; var hazards: Array = []; var zones: Array = []; var waves: Array = []; var drops: Array = []; var q: Array = []; var buf := PackedInt32Array(); var buf2 := PackedInt32Array()
 var time := 0.0; var kills := 0; var elites := 0; var meter := 0.0; var timer := LOOT_T; var hits := 0; var hide_dist := 34.0; var near_n := 0; var marked := 0; var hs := 0.0; var slow := 0.0; var flash := 0.0; var hud_hurt := 0.0; var msg := ""; var msg_t := 0.0; var lvl := 1; var boss: Foe = null; var next_elite := 45; var spawn_acc := 0.0; var drum := 0.0; var act_node := {}; var act_t := 0.0; var wall := 100.0; var arena := false; var fader := 0.0; var streak := 0; var streak_t := 0.0; var rival := {}
-var loot := {"res": {}, "items": [], "surv": [], "lore": [], "xp": 0.0, "levels": 0}; var run_boss := ""; var over := false; var paused := false; var auto := false; var danger := 0; var cam_p := Vector3.ZERO; var leader: Foe = null; var omens: Omens; var cine := 0.0; var arn: Arena; var ev: Events; var dv: Delve; var hp0 := 1.0; var salt := randi() % 9999
+var loot := {"res": {}, "items": [], "surv": [], "lore": [], "xp": 0.0, "levels": 0}; var run_boss := ""; var over := false; var paused := false; var auto := false; var danger := 0; var cam_p := Vector3.ZERO; var leader: Foe = null; var omens: Omens; var cine := 0.0; var arn: Arena; var ev: Events; var dv: Delve; var sg: Siege = null; var hp0 := 1.0; var salt := randi() % 9999
 func start(cfg: Dictionary) -> void:
 	mode = cfg.get("mode", "forest"); bid = cfg.get("biome", "pines"); biome = Db.t.biomes[bid].duplicate(true); run_boss = cfg.get("boss", ""); rival = cfg.get("rival", {}); danger = int(cfg.get("danger", 0)); var hl: int = Game.hero().level; lvl = maxi(int(biome.level), int(hl * 0.85)) + int(cfg.get("danger", 0)) * 4
 	if mode == "raid": biome.fodder = ["rogue", "rogue", "rogue", "rogue", "rogue", "rogue_archer"]; biome.elites = ["captain"]; lvl = maxi(lvl, int(rival.get("strength", 1)) * 3)
@@ -15,8 +15,9 @@ func start(cfg: Dictionary) -> void:
 	crowd = Crowd.new(); add_child(crowd); crowd.setup(self, biome.fodder + (["bats", "ghoul", "shambler", "crawler", "imp"] if mode == "forest" else [])); crowd.hpmul = (28.0 if mode == "forest" else 5.0) * scale_hp(); crowd.dmgmul = (lerpf(0.5, 1.05, minf(1, (lvl - 1) / 12.0)) if mode == "forest" else 1.0) * (1.0 + 0.07 * (lvl - 1))
 	hp0 = crowd.hpmul; for bk in biome.get("bosses", []): for ph in Db.t.bosses[bk].phases: for at in ph: if at.has("who"): crowd._type(at.who)
 	dv = Delve.new(); dv.run = self; ev = Events.new(); ev.run = self; omens = Omens.new(); omens.run = self; allies = Allies.new(); allies.run = self; add_child(allies); hero = Hero.new(); add_child(hero); var p0: Vector3 = forest.zones[7].c if mode == "forest" else Vector3(0, 0, 11 if mode == "raid" else 0); hero.setup(self, p0); cam = Camera3D.new(); cam.fov = 48; cam.far = 130; add_child(cam); forest.motes(cam); cam.make_current(); cam_p = p0
+	if mode == "siege": sg = Siege.new(); sg.setup(self)
 	_warm(); hud = load("res://ui/hud.gd").new(); hud.run = self; var cl := CanvasLayer.new(); add_child(cl); cl.add_child(hud)
-	Sfx.music("m_horde"); say({"forest": biome.name, "siege": "Hold the wall", "raid": rival.get("name", "Raid")}[mode]); for i in (150 if mode == "forest" else 80): _spawn()
+	Sfx.music("m_horde"); say({"forest": biome.name, "siege": "Hold the wall", "raid": rival.get("name", "Raid")}[mode]); for i in (150 if mode == "forest" else (80 if mode == "raid" else 45)): _spawn()
 func _warm() -> void: ## load everything this road can throw at you now, not in the middle of the fight
 	for k in biome.elites + (biome.minis if mode == "forest" else []): var e: Dictionary = Db.t.enemies[k]; Models.scene(e.model); if e.get("weapon", "") != "": Models.scene(e.weapon)
 	if mode == "forest":
@@ -60,7 +61,7 @@ func _camera(d: float) -> void:
 func bound(h: Hero) -> void:
 	if dv.inside(): return
 	if arena or mode != "forest":
-		var c := Vector3.ZERO; var R := 20.5 if mode != "siege" else 34.0; if h.pos.distance_to(c) > R: h.pos = c + (h.pos - c).normalized() * R
+		var c := Vector3.ZERO; var R := 20.5 if mode != "siege" or sg.stage > 0 else 34.0; if h.pos.distance_to(c) > R: h.pos = c + (h.pos - c).normalized() * R
 		return
 	var p := h.pos; var H := Forest.HALF # every road returns
 	if absf(p.x) > H or absf(p.z) > H:
@@ -201,26 +202,22 @@ func _boss_dead(f: Foe) -> void: # 5-8 items, 3+ class items, 1+ epic, unique re
 # --- director
 func _spawn() -> void:
 	var a := randf() * TAU; var r := randf_range(17, 26); var p := hero.pos + Vector3(cos(a), 0, sin(a)) * r
-	if mode == "siege": p = Vector3(randf_range(-32, 32), 0, randf_range(16, 30))
+	if sg: p = sg.edge()
 	elif mode == "raid": p = Vector3(cos(a), 0, sin(a)) * randf_range(12, 22)
 	crowd.spawn(biome.fodder[randi() % biome.fodder.size()], p.x, p.z)
 func _elite() -> void:
 	if foes.size() >= 4: return
-	var a := randf() * TAU; var p := hero.pos + Vector3(cos(a), 0, sin(a)) * 15; if mode == "siege": p = Vector3(randf_range(-15, 15), 0, 24)
+	var a := randf() * TAU; var p := hero.pos + Vector3(cos(a), 0, sin(a)) * 15; if sg: p = sg.edge()
 	foes.append(_foe(biome.elites[randi() % biome.elites.size()], p))
 func _foe(id: String, p: Vector3) -> Foe: var f := Foe.new(); add_child(f); return f.setup(self, id, p, scale_hp() * (1.5 if Db.t.bosses.has(id) else 2.0 if Db.t.enemies[id].has("mini") else 2.4), dm() * (0.82 if Db.t.bosses.has(id) else 0.8))
 func _director(d: float) -> void:
 	Sfx.heat({P.HORDE: crowd.alive / 330.0 + minf(0.35, streak / 160.0) + (0.25 if foes.size() > 0 else 0.0), P.BOSS: 0.4 + 0.3 * boss.phase + (0.3 if boss.vuln > 1.1 else 0.0) if boss else 0.4}.get(phase, 0.0), d * 0.7)
 	match phase:
+		P.HORDE when mode == "siege": sg.tick(d)
 		P.HORDE:
 			var want := lerpf(170, 290, minf(1, time / 30.0)) if mode == "forest" else lerpf(60, 220, minf(1, time / 60.0)); spawn_acc += d * (lerpf(16, 34, minf(1, time / 30.0)) if mode == "forest" else 55.0); crowd.hpmul = hp0 * (1.0 + minf(1.6, kills / 300.0) * (1.1 if mode == "forest" else 0.7))
 			while spawn_acc > 1: spawn_acc -= 1; if crowd.alive < want: _spawn()
 			if kills >= next_elite: next_elite += 62 if mode == "forest" else 170; _elite()
-			if mode == "siege":
-				var n := 0; for i in crowd.n: if crowd.st[i] == 1 and crowd.pz[i] < -9.5: n += 1
-				wall -= n * d * 0.22 * (1.0 - TownSim.safety() / 160.0); timer = 100.0 - time; meter = clampf(time / 100.0, 0, 1); if int(time * 60) % maxi(8, 60 - TownSim.lvl("watchtower") * 14) == 0 and TownSim.lvl("watchtower") > 0: var j := randi() % maxi(1, crowd.n); if crowd.st[j] == 1: fx.beam(crowd.pos(j), 0.2, 6, Color(1, 0.8, 0.4), 0.25); hit_area(crowd.pos(j), 2.0, hero.st.power * 1.5, {"kb": 4, "proc": true, "quiet": true})
-				if wall <= 0: _end({"win": false})
-				elif time >= 100: phase = P.DONE; crowd.flee = true; say("The wall held"); Sfx.play("bell"); later(4.0, func(): _end({"win": true}))
 		P.LOOT:
 			timer -= d if not ev.busy() else 0.0; ev.tick(d); dv.tick(d); _interact(d); drum -= d
 			if drum <= 0 and timer < 75: drum = clampf(timer / 28.0, 0.32, 2.6); Sfx.play("drum", lerpf(4, -12, clampf(timer / 75.0, 0, 1)), 0.05); fx.add_shake(0.08)
@@ -274,7 +271,9 @@ func _collect(n: Dictionary) -> void:
 	if t.has("lore"): var l := Game.unlock_lore("relic"); if l != "": loot.lore.append(l); hud.toast("Codex: " + Db.t.lore[l].name, Color("9fc8ff")); Sfx.play("holy")
 	if t.has("survivor"): var v := TownSim.make(); loot.surv.append(v); say("%s will come home with you" % v.name); Sfx.play("holy"); var a := Actor.new(); add_child(a); a.setup("villager%d" % v.look, 1.0); a.position = n.p + Vector3(1.2, 0, 1); later(3.0, a.queue_free)
 	if n.node and not n.k in ["cabin", "cage"]: n.node.queue_free()
-func on_death() -> void: phase = P.DEAD; slow = 1.6; say("The road takes you"); Sfx.play("roar"); later(2.4, func(): _end({"win": false, "dead": true}))
+func on_death() -> void:
+	if sg and sg.stage == 0: slow = 1.0; say("You fall. Hands drag you back."); Sfx.play("roar", -4); later(1.6, sg.breach.bind(true)); return
+	phase = P.DEAD; slow = 1.6; say("The road takes you"); Sfx.play("roar"); later(2.4, func(): _end({"win": false, "dead": true}))
 func _end(r: Dictionary) -> void:
 	if over: return
 	over = true; paused = true; Game.s.stats.runs += 1; Game.s.stats.kills += kills; r.mode = mode; r.kills = kills; r.elites = elites; r.time = time; r.boss = phase == P.DONE and mode == "forest"; r.loot = loot; r.omens = omens.picked; r.lost = {}
@@ -283,6 +282,7 @@ func _end(r: Dictionary) -> void:
 	for k in loot.res: Game.add(k, loot.res[k])
 	for i in loot.items: Game.give(i)
 	for v in loot.surv: TownSim.add_survivor(v)
-	if mode == "siege": TownSim.siege_result(r.win)
+	if mode == "siege":
+		r.dead = false; r.breach = sg.stage > 0; r.fallen = sg.lost.map(func(v): return v.name); sg.keep(); TownSim.siege_result(r.win, r.breach, sg.lost); if not r.win: r.fall = Game.fall()
 	if mode == "raid" and not rival.is_empty(): rival.grudge = minf(100, rival.grudge + 25); if r.win and phase == P.LOOT: rival.pop = int(rival.pop / 2); TownSim.log_("Ashwick raided %s." % rival.name); if rival.pop < 3: Game.s.town.rivals.erase(rival); TownSim.log_("%s is empty now." % rival.name)
 	Game.last_run = r; Game.save(); finished.emit(r)

@@ -84,3 +84,42 @@ func hollow() -> void: ## every kind of hollow tree, every mini boss, and every 
 	fresh("nazarite"); r._cleared(); r.got("wood", 10); r.dv.enter({"in": "lair", "p": Vector3(30, 0, 0), "done": false}); run_for(1.0); r.hero.hp = 1; r.hero.iframe = 0; r.hero.pd = 0; r.hero.dodge_t = 0; r.hero.hurt(1e9, Vector3.ZERO); for i in 400: if not r.over: r.step(0.016, 0.016)
 	ok(r.over and Game.last_run.dead, "dying inside ends the run")
 	for i in 40: fresh("judge", {"seed": i}) if i < 6 else null; if i < 6: var hs := r.forest.nodes.filter(func(n): return n.k == "hollow"); ok(hs.size() == 3 and hs[0]["in"] == "lair", "three trees, one lair"); for n in hs: ok(r.forest.push(n.p.x, n.p.z, 0.45).distance_to(Vector2(n.p.x, n.p.z)) < 1.6, "tree can be reached")
+var tally := []
+func one_siege(cls: String, lvl: int, won: int, build: int, skill: float) -> Dictionary: ## skill 1 fights like the test player; 0.5 is slow, never dodges and rarely uses skills; 0 stands still
+	kit = true; Game.new_game(); if r: r.free(); r = null
+	seed(sd); Game.pick_class(cls); TownSim.start(); Game.hero().level = lvl; geared(cls, lvl); for i in 5 + won * 2: TownSim.add_survivor()
+	var t: Dictionary = Game.s.town; t.won = won; t.day = 8 + won * 6; t.siege = true; t.defs = {}
+	if build > 0: t.buildings.walls = mini(3, build); var ks := ["4,1", "2,1", "6,1", "3,0", "5,0", "1,1", "7,1", "4,2", "2,2", "6,2"]; var kinds := ["barricade", "ballista", "barricade", "pit", "salt", "barricade", "trench", "pit", "trench", "pit"]; for i in build * 3: t.defs[ks[i]] = {"k": kinds[i], "lv": build, "hp": 1.0}; if i < TownSim.ppl().size() - 2: TownSim.ppl()[i].post = ks[i]
+	r = Run.new(); add_child(r); r.start({"mode": "siege", "seed": 5}); r.paused = true; r.auto = true; var b = load("res://tests/bot.gd").new(); b.r = r; var fell := -1.0; var why := ""; var lasthp := 0.0; var lastw := 0.0; var lastf := 0; var end := {}; r.finished.connect(func(x): end.merge(x))
+	for i in 60 * 260:
+		if r.over: break
+		b.bot(); if skill < 1.0: r.hero.in_atk = fmod(r.time, 2.2) < 1.1 if skill > 0 else false; r.hero.in_move *= 0.55 if skill > 0 else 0.0
+		if r.sg.stage == 1 and fell < 0: fell = r.time; why = "hero %d%% wall %d foes %d" % [100 * lasthp / r.hero.st.max_hp, lastw, lastf]
+		lasthp = r.hero.hp; lastw = r.wall; lastf = r.foes.size()
+		var gd := 1 / 60.0; r.step(gd, gd)
+	b.free(); return {"win": end.get("win", false), "breach": int(fell), "why": why, "wall": int(r.wall), "lost": r.sg.lost.size(), "kills": r.kills, "t": int(r.time), "gone": end.has("fall"), "over": r.over}
+func siege_rules() -> void:
+	Game.new_game(); Game.pick_class("judge"); TownSim.start(); for i in 8: TownSim.add_survivor()
+	var t: Dictionary = Game.s.town; var kinds := ["barricade", "pit", "salt", "trench", "ballista"]
+	for i in 5: t.defs["%d,1" % (i + 2)] = {"k": kinds[i], "lv": 2, "hp": 1.0}; TownSim.ppl()[i].post = "%d,1" % (i + 2)
+	TownSim.ppl()[5].post = "w0"; r = Run.new(); add_child(r); r.start({"mode": "siege", "seed": 3}); r.paused = true; r.auto = true; var sg = r.sg
+	ok(sg.defs.size() == 5 and sg.folk.size() == 6, "the field and its people are there"); ok(sg.defs.all(func(o): return not o.man.is_empty()), "every manned defense knows who mans it")
+	for o in sg.defs: # each kind hurts or slows what is on it
+		r.crowd.clear_all(); r.shots.clear(); for i in 9: r.crowd.spawn("shambler", o.p.x + (i % 3 - 1) * 0.8, o.p.z + (i / 3 - 1) * 0.7 + (8.0 if o.k == "ballista" else 0.0))
+		r.crowd.step(0.001); r.crowd.step(0.001)
+		var h0 := 0.0; for i in r.crowd.n: h0 += r.crowd.hp[i]
+		o.cd = 0.0; for i in 40: sg._work(o, 1 / 60.0)
+		if o.k == "barricade": for i in r.crowd.n: if r.crowd.st[i] == 1: sg.gnaw(o.p.x, o.p.z + 1, 0.1, i)
+		var h1 := 0.0; for i in r.crowd.n: h1 += maxf(0, r.crowd.hp[i])
+		if h1 >= h0: print("gd: ", o.k, " ", h0, " ", h1, " n ", r.crowd.n, " unit ", sg.unit, " solid ", sg.solid[2].size(), " p ", o.p, " dead ", o.dead, " st ", r.crowd.st.slice(0, 9))
+		ok(h1 < h0 or not r.shots.is_empty(), "%s does its work" % o.k)
+	var b: Dictionary = sg.defs[0]; var p0: Vector2 = r.forest.push(b.p.x, b.p.z, 0.4); sg._wear(b, 1e6); var p1: Vector2 = r.forest.push(b.p.x, b.p.z, 0.4); ok(p0 != p1 or p0 == Vector2(b.p.x, b.p.z), "a broken barricade no longer blocks"); ok(p1.distance_to(Vector2(b.p.x, b.p.z)) < 0.01, "the lane is open")
+	var man: Dictionary = sg.folk[0]; man.hp = 0.0; sg._fight(man, 0.01); ok(sg.lost.size() == 1, "people can die at their post")
+	r.hero.iframe = 0; r.hero.pd = 0; r.hero.dodge_t = 0; r.hero.hurt(1e9, Vector3.ZERO); for i in 400: if sg.stage == 0: r.step(1 / 60.0, 1 / 60.0)
+	ok(sg.stage == 1 and not r.over and not r.hero.dead, "falling at the wall leads to the square, not the end"); ok(t.defs["2,1"].hp == 0.0 and t.defs["6,1"].hp > 0.0, "damage is carried home")
+	Game.s.codex.append("l1") if Game.s.codex is Array else Game.s.codex.set("l1", 1); Game.give(Game.make_item(5, 2, "judge")); var end := {}; r.finished.connect(func(x): end.merge(x)); r.wall = 0.0; for i in 60: if not r.over: r.step(1 / 60.0, 1 / 60.0)
+	ok(end.has("fall") and not end.win, "losing the square ends Ashwick"); ok(Game.s.inv.is_empty() and Game.s.cls == "" and Game.s.town.survivors.is_empty(), "everything is gone"); ok(Game.s.codex.has("l1"), "the Codex survives"); var c0: int = Game.s.codex.size(); Game.load_game(); ok(Game.s.codex.size() == c0 and Game.s.cls == "", "and stays that way after a restart"); r.free(); r = null
+func siege() -> void:
+	siege_rules()
+	for q in [["judge", 5, 0, 0, 0.5], ["judge", 5, 0, 0, 1.0], ["shepherd", 9, 1, 1, 0.5], ["watchman", 14, 3, 2, 0.5], ["prophet", 14, 3, 0, 0.5], ["nazarite", 22, 6, 3, 0.5]] if sd < 20 else [["judge", 5, 0, 0, 0.0], ["judge", 12, 3, 2, 0.0], ["horseman", 20, 7, 0, 0.5], ["exorcist", 7, 1, 0, 0.5], ["watchman", 5, 0, 1, 0.5], ["shepherd", 28, 10, 3, 0.5]]:
+		var o := one_siege(q[0], q[1], q[2], q[3], q[4]); print("SIEGE %s %s" % [q, o]); ok(o.over, "a siege always ends")
