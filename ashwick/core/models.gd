@@ -5,12 +5,26 @@ static var _scene := {}
 static var char_mat: ShaderMaterial
 static func mat() -> ShaderMaterial:
 	if char_mat == null:
-		char_mat = ShaderMaterial.new(); char_mat.shader = load("res://shaders/character.gdshader")
+		char_mat = ShaderMaterial.new(); char_mat.shader = load("res://shaders/character.gdshader"); char_mat.set_shader_parameter("detail", detail())
 	return char_mat
 static var prop_mat: ShaderMaterial
 static func pmat() -> ShaderMaterial:
-	if prop_mat == null: prop_mat = ShaderMaterial.new(); prop_mat.shader = load("res://shaders/character.gdshader"); prop_mat.set_shader_parameter("rim_str", 0.0); prop_mat.set_shader_parameter("occlude", 1.0)
+	if prop_mat == null: prop_mat = surface({"occlude": 1.0, "sway": 0.6})
 	return prop_mat
+static var _hand: ShaderMaterial
+static func hand() -> ShaderMaterial: ## things people hold: never sway, never fade out
+	if _hand == null: _hand = surface()
+	return _hand
+static func detail() -> Texture2DArray: return load("res://assets/tex/detail.webp")
+static func surface(p := {}) -> ShaderMaterial: ## the material every static thing uses
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/prop.gdshader"); m.set_shader_parameter("detail", detail()); m.set_shader_parameter("leaf", load("res://assets/tex/leaf.webp"))
+	for k in p: m.set_shader_parameter(k, p[k])
+	return m
+static var _scan := {}
+static func scan_tex(n: String) -> Texture2D: var q := "res://assets/tex/scan_%s.webp" % n; return load(q) if ResourceLoader.exists(q) else null
+static func scan(n: String) -> ShaderMaterial:
+	if not _scan.has(n): _scan[n] = surface({"occlude": 1.0, "scan": scan_tex(n)})
+	return _scan[n]
 static func path(n: String) -> String: return "res://assets/models/%s.glb" % n
 static func scene(n: String) -> PackedScene:
 	if not _scene.has(n): _scene[n] = load(path(n))
@@ -26,7 +40,8 @@ static func flame(p: Vector3, s: float) -> MeshInstance3D:
 static func paint(r: Node) -> void:
 	for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
 		var sm := m.mesh.surface_get_material(0)
-		if sm == null or sm.resource_name == "ashwick_vc": m.material_override = mat() if m.skin else pmat() # custom GLBs keep their own materials
+		if sm and sm.resource_name == "ashwick_scan": m.material_override = scan(r.name)
+		elif sm == null or sm.resource_name == "ashwick_vc": m.material_override = mat() if m.skin else (hand() if String(r.name).begins_with("w_") else pmat()) # custom GLBs keep their own materials
 static func meshes(r: Node) -> Array[Node]: return r.find_children("*", "MeshInstance3D", true, false)
 static func mesh(n: String) -> Mesh:
 	if not _mesh.has(n):

@@ -28,7 +28,7 @@ func _dab(c: Vector3, r: float, ch: int) -> void:
 func at(x: float, z: float) -> Color: return mask.get_pixel(clampi(int(x + 130), 0, 259), clampi(int(z + 130), 0, 259))
 func _ground() -> void:
 	noise_tex = NoiseTexture2D.new(); noise_tex.width = 256; noise_tex.height = 256; noise_tex.seamless = true; noise_tex.generate_mipmaps = true; var fn := FastNoiseLite.new(); fn.frequency = 0.016; fn.fractal_octaves = 5; fn.seed = 5; noise_tex.noise = fn
-	var pm := PlaneMesh.new(); pm.size = Vector2(420, 420); var mi := MeshInstance3D.new(); mi.mesh = pm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("noise", noise_tex); m.set_shader_parameter("mask", ImageTexture.create_from_image(mask)); m.set_shader_parameter("ember", float(b.ember))
+	var pm := PlaneMesh.new(); pm.size = Vector2(420, 420); var mi := MeshInstance3D.new(); mi.mesh = pm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("noise", noise_tex); m.set_shader_parameter("mask", ImageTexture.create_from_image(mask)); m.set_shader_parameter("ember", float(b.ember)); m.set_shader_parameter("tex", load("res://assets/tex/ground_%s.webp" % b.get("ground", "pines")))
 	for k in ["c0", "c1", "path", "water"]: m.set_shader_parameter(k, Color(b[k]))
 	mi.material_override = m; add_child(mi)
 func _atmos() -> void:
@@ -64,11 +64,19 @@ func _landmarks() -> void:
 	for z in zones:
 		var c: Vector3 = z.c
 		match z.kind:
-			"camp": prop("camp", c + Vector3(3, 0, 0), rng.randf() * TAU, 1.0); prop("cart", c + Vector3(-5, 0, 4), rng.randf() * TAU, 1.0); prop("camp", c + Vector3(-4, 0, -5), rng.randf() * TAU, 1.0)
-			"ruins": for i in 5: var a := i * 1.25 + rng.randf(); prop("ruin", c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(6, 10), -a + PI / 2, 1.6); prop("pillar", c + Vector3(cos(a + 0.6), 0, sin(a + 0.6)) * 6, a, 0.6)
-			"cabins": for i in 2: var a := i * PI + rng.randf(); var p := c + Vector3(cos(a), 0, sin(a)) * 8; prop("cabin", p, atan2(c.x - p.x, c.z - p.z), 2.3)
-			"graves": for i in 11: prop("grave", c + Vector3((i % 4 - 1.5) * 3.2, 0, (i / 4 - 1) * 3.6), rng.randf_range(-0.2, 0.2), 0.4)
+			"camp": litter(c, ["crate", "barrel", "crate", "bucket", "lantern", "barrel", "log"], 5, 9); prop("camp", c + Vector3(3, 0, 0), rng.randf() * TAU, 1.0); prop("cart", c + Vector3(-5, 0, 4), rng.randf() * TAU, 1.0); prop("camp", c + Vector3(-4, 0, -5), rng.randf() * TAU, 1.0)
+			"ruins":
+				prop("statue", c, rng.randf() * TAU, 1.1, 1.2); litter(c, ["rock0", "rock1", "roots", "barrel"], 8, 11)
+				for i in 5: var a := i * 1.25 + rng.randf(); prop("ruin", c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(6, 10), -a + PI / 2, 1.6); prop("pillar", c + Vector3(cos(a + 0.6), 0, sin(a + 0.6)) * 6, a, 0.6)
+			"cabins":
+				litter(c, ["barrel", "crate", "bucket", "stump", "log", "crate", "fence", "fence"], 5, 10)
+				for i in 2: var a := i * PI + rng.randf(); var p := c + Vector3(cos(a), 0, sin(a)) * 8; prop("cabin", p, atan2(c.x - p.x, c.z - p.z), 2.3)
+			"graves":
+				prop("statue", c + Vector3(0, 0, -7), 0, 1.0, 1.35); litter(c, ["lantern", "lantern", "stump", "fence", "fence", "fence"], 7, 10)
+				for i in 11: prop("grave", c + Vector3((i % 4 - 1.5) * 3.2, 0, (i / 4 - 1) * 3.6), rng.randf_range(-0.2, 0.2), 0.4)
 			"stones": for i in 8: var a := i * TAU / 8; prop("rock0", c + Vector3(cos(a), 0, sin(a)) * 8, a, 1.0, rng.randf_range(1.2, 1.9))
+			"deep": litter(c, ["log", "roots", "stump", "stump", "rock2", "rock3"], 4, 10)
+			"water": litter(c, ["log", "bucket", "cart", "rock1"], 6, 10)
 	# loot nodes
 	var pool: Array = b.nodes
 	for i in 46:
@@ -89,6 +97,20 @@ func _events() -> void: ## three of the five kinds of trouble
 		var p := _free(30); nodes.append({"k": E[i], "p": p, "done": false, "node": null}); var n := prop(M[E[i]], p + Vector3(0, 0, -1.3), 0, 0.8)
 		if E[i] == "ev_chest": n.scale = Vector3.ONE * 1.6
 		if E[i] in ["ev_shrine", "ev_lamps"]: var l := OmniLight3D.new(); l.light_color = Color(1, 0.12, 0.1) if E[i] == "ev_shrine" else Color(0.4, 0.55, 1); l.light_energy = 3.0; l.omni_range = 7; l.position.y = 1.6; n.add_child(l)
+func litter(c: Vector3, what: Array, r0: float, r1: float) -> void: ## the clutter people and time leave round a place
+	for i in what.size():
+		var a: float = i * TAU / what.size() + rng.randf_range(-0.3, 0.3); var p := c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(r0, r1); if at(p.x, p.z).g > 0.3 or push(p.x, p.z, 0.8).distance_to(Vector2(p.x, p.z)) > 0.01: continue
+		var n: String = what[i]; prop(n, p, rng.randf() * TAU if n != "fence" else -a + PI / 2, {"crate": 0.5, "barrel": 0.5, "stump": 0.7, "log": 0.5, "rock2": 1.4, "rock3": 1.4, "roots": 1.1, "rock0": 0.9, "rock1": 0.9, "cart": 1.0}.get(n, 0.0))
+		if n == "lantern": lantern_light(p)
+func lantern_light(p: Vector3) -> void: var l := OmniLight3D.new(); l.light_color = Color("ffb060"); l.light_energy = 1.4; l.omni_range = 5; l.position = p + Vector3.UP * 0.5; l.distance_fade_enabled = true; l.distance_fade_begin = 24; l.distance_fade_length = 8; add_child(l)
+func motes(cam: Node3D) -> void: ## embers, fireflies or dust that travel with the camera
+	if Game.setting("gfx", 1) < 1 and not b.ember: return
+	var g := GPUParticles3D.new(); g.amount = 90 if b.ember else 44; g.lifetime = 7; g.preprocess = 7; g.local_coords = false; g.visibility_aabb = AABB(Vector3(-20, -14, -24), Vector3(40, 28, 40)); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(15, 2.5, 11); pm.gravity = Vector3(0.25, 0.32, 0) if b.ember else Vector3(0.05, 0.02, 0); pm.initial_velocity_min = 0.1; pm.initial_velocity_max = 0.5; pm.spread = 180; pm.turbulence_enabled = true; pm.turbulence_noise_strength = 0.6; pm.turbulence_noise_scale = 3.0; pm.scale_min = 0.4; pm.scale_max = 1.2
+	var c := Color("ff7a2a") if b.ember else Color(b.get("mote", "cfe08a")); var gr := Gradient.new(); gr.offsets = [0.0, 0.2, 0.45, 0.6, 0.8, 1.0]; gr.colors = [Color(c, 0), c, Color(c, 0.25), c, Color(c, 0.4), Color(c, 0)]; var gt := GradientTexture1D.new(); gt.gradient = gr; pm.color_ramp = gt; g.process_material = pm
+	var q := QuadMesh.new(); q.size = Vector2.ONE * (0.075 if b.ember else 0.09); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mt.billboard_keep_scale = true; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.vertex_color_use_as_albedo = true; mt.disable_fog = true
+	var rt := GradientTexture2D.new(); rt.width = 32; rt.height = 32; rt.fill = GradientTexture2D.FILL_RADIAL; rt.fill_from = Vector2(0.5, 0.5); rt.fill_to = Vector2(0.5, 0.0); var g2 := Gradient.new(); g2.colors = [Color.WHITE, Color(1, 1, 1, 0)]; rt.gradient = g2; mt.albedo_texture = rt; q.material = mt; g.draw_pass_1 = q
+	cam.add_child(g); g.position = Vector3(0, -1.5, -13)
 func _free(m: float) -> Vector3:
 	for t in 30: var p := Vector3(rng.randf_range(-112, 112), 0, rng.randf_range(-112, 112)); var q := at(p.x, p.z); if q.g < 0.3 and p.length() > 24 and push(p.x, p.z, 1.2).distance_to(Vector2(p.x, p.z)) < 0.01 and nodes.all(func(o): return o.p.distance_to(p) > m * 0.6): return p
 	return Vector3(rng.randf_range(-100, 100), 0, 30)
@@ -107,6 +129,7 @@ func _siege() -> void:
 	prop("gate", Vector3(0, 0, -14), 0, 0); for k in 3: block((k - 1) * 1.7, -14.2, 1.1)
 	prop("b_chapel", Vector3(-9, 0, -27), 0); prop("b_tavern", Vector3(9, 0, -26), 0); prop("b_bunkhouse", Vector3(22, 0, -25), 0); for x in [-14.0, 14.0]: if TownSim.lvl("watchtower") > 0: prop("b_watchtower", Vector3(x, 0, -17), 0, 1.4)
 	for x in [-16.0, -6.0, 6.0, 16.0]: prop("bonfire", Vector3(x, 0, -9), 0, 0.6)
+const SMALL := ["rock0", "rock1", "bush", "bush", "stump", "fern"]; const BIG := ["rock2", "rock3", "log", "roots", "stump"]
 func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass drops out early (LOD)
 	var ch := {}
 	var put := func(n: String, p: Vector3, s: float):
@@ -119,17 +142,20 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 		if m.r > 0.25 or m.g > 0.2 or m.b > 0.15 or not _open(p): continue
 		var v := fn.get_noise_2d(p.x, p.z)
 		if out or v > -0.05: if out or rng.randf() < 0.72: var s := rng.randf_range(0.8, 1.35); put.call(b.trees[rng.randi() % b.trees.size()], p, s); block(p.x, p.z, 0.42 * s)
-		if not out and v < 0.1 and rng.randf() < 0.16: var s := rng.randf_range(0.5, 1.2); put.call(["rock0", "rock1", "bush", "bush"][rng.randi() % 4], p + Vector3(1.6, 0, 1), s)
-	for i in int(3400 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: put.call("grass", p, rng.randf_range(0.8, 1.7))
+		if not out and v < 0.1 and rng.randf() < 0.16: var s := rng.randf_range(0.5, 1.2); put.call(SMALL[rng.randi() % SMALL.size()], p + Vector3(1.6, 0, 1), s)
+		elif not out and rng.randf() < 0.05: var n: String = BIG[rng.randi() % BIG.size()]; var s := rng.randf_range(0.8, 1.25); put.call(n, p, s); block(p.x, p.z, {"log": 0.5, "roots": 0.9, "stump": 0.7}.get(n, 1.3) * s)
+	for i in int(3400 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: put.call("fern" if rng.randf() < b.get("ferns", 0.1) else "grass", p, rng.randf_range(0.7, 1.35))
 	var mats := {}
 	for k: String in ch:
 		var n: String = k.split("|")[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(n); mm.instance_count = ch[k].size(); for i in ch[k].size(): mm.set_instance_transform(i, ch[k][i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var tree: bool = n in b.trees
 		if not mats.has(n):
-			var m := ShaderMaterial.new(); m.shader = load("res://shaders/foliage.gdshader"); m.set_shader_parameter("fade", 1.0 if tree else 0.0); m.set_shader_parameter("sway", 0.05 if tree else (1.2 if n == "grass" else 0.0)); mats[n] = m
-			if n in ["grass", "bush"]: m.set_shader_parameter("tint", Color(b.c1).lightened(0.35) * 1.5)
-		if n.begins_with("rock"): mats[n].set_shader_parameter("dull", 0.8); mats[n].set_shader_parameter("tint", Color.WHITE.lerp(Color(b.c1) * 2.6, 0.75))
-		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (44 if n == "grass" else 58); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+			var soft: bool = n in ["grass", "bush", "fern"]; var m := Models.surface({"occlude": 1.0 if tree or n in BIG else 0.0, "sway": 1.0 if tree or soft else 0.0, "scan": Models.scan_tex(n), "moss": 0.0 if b.ember else 0.85})
+			if soft: m.set_shader_parameter("dull", b.get("dry", 0.35)); m.set_shader_parameter("hue", Color(b.get("leaf", "b8c4a8")))
+			elif tree: m.set_shader_parameter("dull", 0.25); m.set_shader_parameter("hue", Color(b.get("bough", "ffffff")))
+			else: m.set_shader_parameter("dull", 0.35); m.set_shader_parameter("hue", Color(b.get("stone", "ffffff")))
+			mats[n] = m
+		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (44 if n in ["grass", "fern"] else 58); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree or n in BIG else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 func _open(p: Vector3) -> bool:
 	for c: Vector3 in clear: if Vector2(p.x - c.x, p.z - c.y).length_squared() < c.z * c.z: return false
 	return true

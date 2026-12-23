@@ -14,10 +14,22 @@ def quat(r):
     if x>1e-4: return [x,(m[0,1]+m[1,0])/(4*x),(m[0,2]+m[2,0])/(4*x),0]
     return [0,1,0,0]
 # ---------- SDF sculpting ----------
+MT=dict(skin=0,cloth=1,leather=2,metal=3,fur=4,wood=5,block=6,slate=7,plaster=8,bark=9,rock=10,bone=11)
+STEEL=set('5a5a66 4a4656 4c4c58 46464f 7a7a86 9c9ca4 8a8c96 c8ccd8 c4c8d6 2a2a30 3b3b44 3a3844 6b6670 dfe3ee e6e8f0 d8dae4 c29a3d d9b04c c9a04a d8b85a b08a3c 5a5a60 9aa0ac 3a3a42 b8bcc8 a37f35 a8aebc 44444a 7d7768 34343c 5a5a68'.split())
+def matof(h,fur=0,rip=0,bone=''): # which detail layer a painted colour belongs to
+    r,g,b=(int(h[i:i+2],16)/255 for i in(0,2,4)); v=max(r,g,b); sat=(v-min(r,g,b))/(v+1e-9)
+    if fur or bone in('hair','tail'): return 4
+    if rip or bone=='cape': return 1
+    if h in STEEL: return 3
+    if v>.72 and sat<.32: return 11
+    if r>g>b and sat>.25 and v<.5 and (r-g)/(r-b+1e-9)<.75: return 2
+    return 1
 class S:
-    def __init__(s): s.p=[]
-    def add(s,f,bone,col,k,em,m):
-        s.p.append((f,bone,hx(col),k,em))
+    skins=(); fine=False
+    def __init__(s): s.p=[]; s.m=[]
+    def add(s,f,bone,col,k,em,m,mt=None):
+        if mt is None: mt=0 if em or col in s.skins else matof(col,bone=bone)
+        s.m+=[mt]*(2 if m else 1); s.p.append((f,bone,hx(col),k,em))
         if m:
             g=lambda P,f=f:f(P*np.array([-1,1,1])); b=bone[:-1]+'R' if bone.endswith('L') else bone
             s.p.append((g,b,hx(col),k,em))
@@ -29,7 +41,7 @@ class S:
             d=np.linalg.norm(q,axis=-1)-(ra+(rb-ra)*h)
             if rip: d=d+rip*np.sin(np.arctan2(q[...,0],q[...,2])*n+h*3)*h
             return d
-        return s.add(f,bone,col,k,em,m)
+        return s.add(f,bone,col,k,em,m,1 if rip and col not in s.skins else None)
     def ell(s,c,r,bone,col,k=.03,m=0,em=0,rot=(0,0,0),fur=0):
         c,r=np.array(c,float),np.array(r,float); R=rotm(rot)
         def f(P):
@@ -37,7 +49,7 @@ class S:
             d=k0*(k0-1)/k1
             if fur: d=d+fur*np.sin(P[...,0]*70+P[...,1]*30)*np.sin(P[...,1]*45+P[...,2]*50)
             return d
-        return s.add(f,bone,col,k,em,m)
+        return s.add(f,bone,col,k,em,m,4 if fur else None)
     def box(s,c,h,bone,col,k=0,m=0,em=0,rot=(0,0,0),r=.012):
         c,h=np.array(c,float),np.array(h,float)-r; R=rotm(rot)
         def f(P):
@@ -79,7 +91,9 @@ class S:
         for i,p in enumerate(s.p): W[:,bones.index(p[1])]=np.maximum(W[:,bones.index(p[1])],np.exp(-(D[:,i]-D.min(1))/sig))
         ix=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,ix,1); return ix,w/w.sum(1,keepdims=True)
 # ---------- GLB ----------
-def glb(name,V,F,N,C,skin=None,anims=None,uv=None,uv2=None):
+def rest(V,D,s): # rest position and material for the detail shader: UV=(x,y) UV2=(z,material)
+    m=np.r_[np.array(s.m)[D.argmin(1)],np.zeros(len(V)-len(D))]; return dict(uv=V[:,:2],uv2=np.c_[V[:,2],m])
+def glb(name,V,F,N,C,skin=None,anims=None,uv=None,uv2=None,mat='ashwick_vc'):
     bv,acc,buf=[],[],bytearray()
     def a(x,ct,ty,mm=False,tgt=None):
         x=np.ascontiguousarray(x); b=x.tobytes()
@@ -92,7 +106,7 @@ def glb(name,V,F,N,C,skin=None,anims=None,uv=None,uv2=None):
     f=lambda x:np.asarray(x,np.float32)
     at={'POSITION':a(f(V),5126,'VEC3',True,34962),'NORMAL':a(f(N),5126,'VEC3',False,34962),'COLOR_0':a(f(C),5126,'VEC4',False,34962)}
     if uv is not None: at['TEXCOORD_0']=a(f(uv),5126,'VEC2',False,34962); at['TEXCOORD_1']=a(f(uv2),5126,'VEC2',False,34962)
-    g={'asset':{'version':'2.0','generator':'ashwick'},'scene':0,'materials':[{'name':'ashwick_vc','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.85}}]}
+    g={'asset':{'version':'2.0','generator':'ashwick'},'scene':0,'materials':[{'name':mat,'pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.85}}]}
     nodes=[]
     if skin:
         names,par,pos,ix,w=skin
@@ -195,12 +209,16 @@ def quad_anims(rider=False):
 # ---------- body parts ----------
 SK='b98d6c'
 def body(s,skin=SK,top='4a4038',leg='33302c',boot='1e1a17',bulk=1.,arm=None,legs=1,head=1,eye=None,hand=None):
-    b=bulk; arm=arm or top; hand=hand or skin
+    b=bulk; arm=arm or top; hand=hand or skin; s.skins=(*s.skins,skin)
     s.ell((0,1.0,0),(.15*b,.12,.115*b),'hips',leg,.05); s.ell((0,1.13,0),(.14*b,.13,.105*b),'spine',top,.06); s.ell((0,1.32,.0),(.185*b,.16,.13*b),'chest',top,.06)
     s.ell((.085*b,1.36,.075*b),(.09*b,.075,.06*b),'chest',top,.03,1)
     s.cap((0,1.44,0),(0,1.55,.01),.058*b,.052*b,'head',skin,.03)
     s.ell((.2*b,1.42,0),(.075*b,.075*b,.075*b),'upArmL',arm,.04,1); s.cap((.215*b,1.4,0),(.29,1.18,0),.06*b,.047*b,'upArmL',arm,.03,1); s.cap((.29,1.17,0),(.345,.97,.015),.05*b,.036*b,'foreL',arm,.025,1)
     s.ell((.36,.9,.025),(.032*b,.055,.04*b),'handL',hand,.015,1)
+    if s.fine:
+        s.ell((.247,1.31,.018),(.05*b,.085,.05*b),'upArmL',arm,.03,1); s.ell((.31,1.1,.004),(.046*b,.075,.046*b),'foreL',arm,.02,1); s.cap((.05,1.49,-.02),(.17*b,1.45,-.01),.045*b,.035*b,'chest',top,.04,1)
+        s.cap((.352,.895,.05),(.35,.85,.078),.016,.012,'handL',hand,.01,1); s.box((.364,.845,.032),(.016,.035,.034),'handL',hand,.02,1,rot=(8,0,4)); s.ell((.36,.795,.045),(.017,.028,.034),'handL',hand,.02,1)
+        if legs: s.ell((.122,.38,-.022),(.056*b,.11,.055*b),'shinL',boot,.03,1); s.cap((.12,.475,.005),(.12,.435,.004),.074*b,.07*b,'shinL',boot,.006,1); s.ell((.112,.72,.022),(.075*b,.15,.07*b),'thighL',leg,.04,1)
     if legs:
         s.cap((.1,.94,0),(.12,.52,.01),.088*b,.062*b,'thighL',leg,.03,1); s.cap((.12,.5,.01),(.12,.12,-.01),.062*b,.044*b,'shinL',boot,.02,1); s.ell((.12,.05,.05),(.05,.05,.115),'shinL',boot,.03,1)
     if head:
@@ -237,6 +255,11 @@ def nazarite(s):
     for i in range(6): x=(i-2.5)/2.5; s.path([(x*.08,1.72,-.07),(x*.12,1.5,-.16),(x*.15+.02*(i%2),1.22,-.2),(x*.1,1.0+.05*(i%3),-.2)],.045,.012,'hair',H,.03)
     beard(s,H,.2); s.cap((0,1.03,0),(0,.68,0),.17,.215,'hips','5a2f1f',.03,rip=.02); belt(s,'8e1f1a','c9a04a'); s.box((.03,.8,.2),(.05,.17,.012),'hips','8e1f1a',.01)
     s.cap((.31,1.1,.005),(.34,.99,.015),.064,.054,'foreL','d8cba6',0,1); s.path([(-.2,1.44,.1),(0,1.28,.17),(.16,1.12,.13)],.022,.022,'chest','3a2a20',.01)
+    L='9a7340'; M_='5a3618'; s.ell((.2,1.46,-.01),(.15,.075,.15),'upArmL',L,.03,fur=.006); s.path([(.12,1.5,-.1),(.05,1.3,-.2),(.0,1.0,-.235),(.03,.75,-.25)],.075,.06,'cape',L,.06); s.ell((.24,1.5,.09),(.075,.06,.085),'upArmL',L,.03); s.ell((.245,1.48,.165),(.04,.032,.04),'upArmL',L,.02); s.ell((.247,1.487,.203),(.016,.011,.01),'upArmL','1a100c',0)
+    for a in(-1,1): s.ell((.245+a*.032,1.525,.15),(.011,.009,.01),'upArmL','ffb040',0,em=.8); s.ell((.245+a*.06,1.555,.07),(.022,.026,.014),'upArmL',M_,.01)
+    for i in range(7): a=i*.9; s.ell((.225+.085*s_(a),1.5+.055*c_(a),.045),(.035,.034,.03),'upArmL',M_,.02,fur=.006)
+    for y in(.16,.24,.32): s.cap((.12,y,-.01),(.12,y+.03,-.008),.062+.02*(y-.1),.064+.02*(y-.1),'shinL','b8a27c',.004,1)
+    for y in(1.02,1.07,1.12): s.cap((.33-.27*(y-1.02),y,.01),(.325-.27*(y-1.02),y+.02,.01),.062,.063,'foreL','3a2a20',0)
 def shepherd(s):
     body(s,top='6a5538',leg='4a3c2a',boot='2c231a'); robe(s,'6f5a3c',.25,.2); cloak(s,'3d3424',.25,.3); hood(s,'4a3f2b'); s.ell((0,1.47,.0),(.2,.075,.155),'chest','d9d0ba',.03,fur=.012); s.ell((.2,1.44,0),(.09,.06,.09),'upArmL','d9d0ba',.02,1,fur=.012); beard(s,'6b5a45',.13); belt(s,'2c2118','b08a3c'); s.ell((.17,.95,.06),(.06,.075,.05),'hips','8a6a42',.01)
 def judge(s):
@@ -245,7 +268,9 @@ def judge(s):
     s.ell((.225,1.47,0),(.125,.07,.12),'upArmL','4c4c58',0,1,rot=(0,0,-20)); s.ell((.23,1.5,0),(.09,.05,.09),'upArmL','c29a3d',0,1,rot=(0,0,-20)); s.cap((.3,1.12,0),(.34,.99,.01),.064,.056,'foreL','4c4c58',0,1)
     s.ell((0,1.71,-.02),(.112,.1,.118),'head','d8d4ca',.02); 
     for i in range(4): s.ell((.115,1.68-.055*i,-.005),(.03,.032,.05),'head','d8d4ca',.01,1)
-    s.box((0,1.775,.02),(.11,.014,.12),'head','c29a3d',.01)
+    s.box((0,1.775,.02),(.11,.014,.12),'head','c29a3d',.01); [s.box((x,1.81,.12-abs(x)*.5),(.012,.03,.01),'head','c29a3d',0) for x in(-.08,-.04,0,.04,.08)]
+    s.path([(.17,1.46,.1),(.1,1.33,.165),(0,1.25,.18)],.014,.014,'chest','c29a3d',0,1); s.ell((0,1.22,.18),(.05,.05,.014),'chest','c29a3d',0); s.ell((0,1.22,.195),(.02,.02,.01),'chest','b0202a',0,em=.5)
+    s.cap((.07,1.5,-.07),(.12,1.62,-.1),.05,.03,'chest','5a1116',.03,1); belt(s,'2a2a30','c29a3d'); s.box((-.17,.93,.08),(.035,.09,.02),'hips','5a2a1a',.005); s.box((-.17,.93,.1),(.028,.08,.012),'hips','d8cdb0',.003)
 def prophet(s):
     body(s,skin='8d6446',top='8a7f6c',leg='6b6252',boot='4a4236',eye='ffb13d'); robe(s,'8f846f',.27,.12,rip=.03); s.cap((.31,1.12,0),(.35,.98,.01),.055,.1,'foreL','8f846f',.02,1,rip=.01); cloak(s,'5c5344',.2,.45); beard(s,'d6d2c8',.38)
     s.ell((0,1.72,-.03),(.104,.09,.112),'head','d6d2c8',.02); s.path([(.03,1.7,-.1),(.09,1.45,-.15),(.1,1.25,-.15)],.05,.015,'hair','d6d2c8',.03,1); belt(s,'6d2418','c29a3d'); s.box((0,1.3,.125),(.03,.22,.015),'chest','6d2418',.01)
@@ -254,16 +279,17 @@ def prophet(s):
 def exorcist(s):
     body(s,skin='c7a98f',top='17171b',leg='17171b',boot='0d0d10',hand='2a2024'); s.cap((0,1.05,-.01),(0,.35,-.03),.155,.235,'hips','1a1a20',.03,rip=.018); cloak(s,'141419',.22,.3); s.box((0,1.5,.055),(.03,.022,.03),'chest','e8e4da',0)
     s.cap((0,1.785,0),(0,1.775,0),.18,.19,'head','131316',0) if 0 else s.ell((0,1.755,0),(.235,.018,.235),'head','131316',.01); s.ell((0,1.82,-.01),(.105,.09,.11),'head','131316',.02); s.ell((0,1.775,-.01),(.11,.018,.115),'head','7c1616',0)
-    s.box((0,1.25,.145),(.012,.07,.01),'chest','d9b04c',em=.4); s.box((0,1.275,.145),(.04,.012,.01),'chest','d9b04c',em=.4); s.path([(.1,1.48,.09),(.03,1.32,.14)],.008,.008,'chest','d9b04c',0,1); s.box((.2,1.0,.03),(.03,.08,.06),'hips','5a2a1a'); belt(s,'33241c','9c9ca4'); s.cap((.12,1.53,.03),(.17,1.5,-.03),.035,.03,'chest','1a1a20',.03,1)
+    s.box((0,1.25,.145),(.012,.07,.01),'chest','d9b04c',em=.4); s.box((0,1.275,.145),(.04,.012,.01),'chest','d9b04c',em=.4); s.path([(.1,1.48,.09),(.03,1.32,.14)],.008,.008,'chest','d9b04c',0,1); s.box((.2,1.0,.03),(.03,.08,.06),'hips','5a2a1a'); belt(s,'33241c','9c9ca4'); [(s.box((a*.075,1.2,.142),(.03,.26,.012),'chest','4a2458',.004,rot=(4,0,0)),s.box((a*.085,.82,.2),(.034,.16,.012),'hips','4a2458',.004,rot=(-13,0,0)),s.box((a*.088,.75,.228),(.012,.035,.008),'hips','d9b04c',0,rot=(-13,0,0)),s.box((a*.088,.76,.226),(.026,.011,.008),'hips','d9b04c',0,rot=(-13,0,0))) for a in(-1,1)]; s.cap((.12,1.53,.03),(.17,1.5,-.03),.035,.03,'chest','1a1a20',.03,1)
 def watchman(s):
     body(s,top='3b4654',leg='2b2f36',boot='1f1b18',arm='2b3440'); s.ell((0,1.3,.02),(.195,.17,.135),'chest','4e3b2a',.02); s.cap((0,1.03,0),(0,.72,0),.165,.21,'hips','33445c',.02,rip=.02); cloak(s,'27405f',.25,.25); hood(s,'2c4769'); belt(s,'4e3b2a','c9a04a')
     s.cap((.1,1.55,-.2),(-.08,1.0,-.22),.055,.045,'chest','5b3d26',.01)
     for i in range(4): s.cap((.1+.025*(i-1.5),1.56,-.2),(.14+.025*(i-1.5),1.74,-.2),.008,.014,'chest','d8d4ca',0)
-    s.path([(.19,1.06,.05),(.24,.98,.1),(.24,.9,.17),(.21,.86,.25)],.018,.05,'hips','d8c48a',.02); s.cap((.31,1.12,.005),(.34,.99,.015),.058,.05,'foreL','6b4a30',0,1)
+    s.path([(.19,1.06,.05),(.24,.98,.1),(.24,.9,.17),(.21,.86,.25)],.018,.05,'hips','d8c48a',.02); s.cap((.31,1.12,.005),(.34,.99,.015),.058,.05,'foreL','6b4a30',0,1); s.ell((.23,1.46,0),(.1,.07,.11),'upArmL','4e3b2a',0,1,rot=(0,0,-22)); s.cap((-.19,1.02,.07),(-.2,.98,.08),.008,.008,'hips','c9a04a',0); s.box((-.205,.92,.085),(.028,.045,.028),'hips','ffb84a',.006,em=1); s.box((-.205,.975,.085),(.036,.01,.036),'hips','2a2a30',.003); s.box((-.205,.868,.085),(.036,.01,.036),'hips','2a2a30',.003); s.box((.0,1.3,.155),(.03,.12,.01),'chest','3a2a20',.004,rot=(0,0,35))
 def horseman(s):
     horse(s,'201b22'); r=RIDE; t=S(); body(t,skin='14090a',top='46464f',leg='46464f',boot='2a2a30',legs=0,head=0,hand='2a2a30',bulk=1.08)
     t.ell((0,1.65,0),(.105,.13,.12),'head','5a5a66',.02); t.box((0,1.64,.1),(.065,.012,.03),'head','ff3018',em=1); t.box((0,1.58,.11),(.012,.06,.02),'head','2a2a30',.01)
     t.path([(0,1.77,.06),(0,1.86,-.02),(0,1.8,-.16),(0,1.6,-.24)],.03,.05,'hair','a3181a',.03); t.ell((.22,1.47,0),(.115,.075,.115),'upArmL','5a5a66',0,1,rot=(0,0,-22)); cloak(t,'5e1014',.3,.7); t.box((0,1.3,.13),(.1,.1,.03),'chest','5a5a66',.02)
+    s.m+=t.m
     for f,b,c,k,e in t.p: b2='body' if b in('hips',) else b; s.p.append((lambda P,f=f:f(P-np.array([0,r,0])),b2,c,k,e))
     s.cap((.12,1.33,0),(.27,.98,.16),.1,.075,'body','46464f',.03,1); s.cap((.27,.97,.16),(.27,.6,.06),.07,.05,'body','2a2a30',.02,1); s.ell((.27,.55,.12),(.05,.045,.11),'body','2a2a30',.02,1)
     s.ell((0,1.05,-.1),(.215,.25,.3),'body','5e1014',.01); s.box((0,1.62,.86),(.04,.08,.07),'qhead','5a5a66',.02,rot=(35,0,0)); s.ell((0,1.05,.4),(.225,.2,.22),'body','5a5a66',.02)
@@ -321,17 +347,26 @@ def sheep(s):
     quadbody(s,'8fa8c0','6f88a8',.8,neck=0,head=0); s.ell((0,1.05,-.05),(.3,.29,.5),'body','dbe9f7',.05,fur=.03); s.ell((0,1.3,.6),(.09,.11,.14),'qhead','8fa8c0',.03); s.ell((0,1.38,.52),(.12,.09,.1),'qhead','dbe9f7',.03,fur=.02); s.cap((.08,1.35,.55),(.18,1.3,.54),.03,.012,'qhead','8fa8c0',.02,1); s.ell((.06,1.33,.7),(.014,.014,.014),'qhead','ffffff',0,1,em=1)
 def deer(s): quadbody(s,'7a5a3c','4a3626',.85); s.path([(.05,1.7,.68),(.14,1.9,.62),(.2,2.05,.68)],.018,.005,'qhead','b8a888',.01,1); s.ell((0,1.1,-.62),(.05,.08,.05),'body','d8d0c0',.02)
 # fodder: posed low-poly, limbs encoded in UVs for the crowd vertex shader
-def shambler(s):
-    body(s,skin='6f7d62',top='4a4438',leg='2e2b28',boot='6f7d62',eye='e8ff8a',bulk=1.05); s.cap((0,1.04,0),(0,.75,0),.16,.19,'hips','4a4438',.02,rip=.03); s.ell((-.05,1.25,.1),(.05,.06,.05),'spine','7a1a16',.01); s.ell((0,1.72,-.03),(.095,.08,.105),'head','2b2620',.02)
-def ghoul(s): 
-    body(s,skin='8f8a92',top='8f8a92',leg='6b6670',boot='6b6670',eye='ff3a2a',bulk=.9); s.ell((0,1.62,.12),(.05,.03,.05),'head','4a0d14',.01)
-    for i in range(3): s.cap((.35+.02*(i-1),.87,.03),(.36+.025*(i-1),.72,.07),.014,.003,'handL','d8cba6',.01,1)
+def shambler(s): # a parishioner, opened
+    K='76856a'; body(s,skin=K,top='4c4238',leg='332e2a',boot='5d6a54',eye='d8e890',bulk=.98,arm='4c4238',hand='5d6a54'); s.cap((0,1.06,0),(.02,.62,0),.155,.225,'hips','4c4238',.02,rip=.045,n=7); s.cap((.295,1.16,0),(.345,.97,.015),.042,.034,'foreL',K,.01,1); s.ell((0,1.72,-.04),(.1,.075,.11),'head','241c18',.02)
+    s.path([(-.07,1.72,-.06),(-.11,1.55,-.07),(-.1,1.42,-.05)],.035,.012,'head','241c18',.02); s.ell((0,1.575,.105),(.036,.045,.03),'head','2a0c0e',.004); s.ell((.07,1.26,.115),(.075,.1,.05),'chest','4a1216',.004)
+    for i in range(3): s.cap((.02,1.32-.055*i,.15),(.13,1.3-.055*i,.115),.012,.012,'chest','c8bc98',0)
+def ghoul(s): # long arms, a spine like a saw
+    K='6e6672'; D='4a4450'; body(s,skin=K,top=K,leg=D,boot=D,eye='ff3a2a',bulk=.86,hand=D); s.ell((0,1.36,-.09),(.16,.12,.1),'chest',D,.05); s.cap((0,1.03,0),(0,.74,.02),.135,.17,'hips','3a2a26',.01,rip=.045,n=6)
+    s.ell((0,1.6,.11),(.055,.05,.05),'head','2a080c',.004); s.cap((-.035,1.625,.15),(-.035,1.59,.155),.01,.003,'head','d8cba6',0,1); s.cap((.09,1.7,-.01),(.17,1.78,-.06),.028,.006,'head',K,.02,1)
+    for i in range(4): s.cap((0,1.5-.12*i,-.13-.03*(i in(1,2))),(0,1.56-.12*i,-.24-.03*(i in(1,2))),.032,.006,'chest','a89a84',.01)
+    for i in range(3): s.cap((.35+.025*(i-1),.87,.03),(.37+.045*(i-1),.64,.11),.018,.004,'handL','b8aa88',.01,1); s.cap((.05,1.3-.06*i,.115),(.13,1.27-.06*i,.08),.012,.01,'chest','8a808c',.01,1)
 def imp(s):
-    body(s,skin='54443e',top='54443e',leg='3a2e2a',boot='241a18',eye='ffb02e',bulk=1.0); horns(s,'1a1210',.15); s.ell((0,1.28,.1),(.05,.08,.05),'chest','ff6a1a',.0,em=1); s.path([(.05,1.4,-.1),(.3,1.65,-.25),(.42,1.35,-.25)],.03,.02,'cape','241a18',.03,1)
+    K='5a3c34'; D='2a1a18'; body(s,skin=K,top=K,leg='3a2622',boot=D,eye='ffb02e',bulk=.95,hand=D); horns(s,D,.24); s.ell((0,1.27,.09),(.05,.09,.05),'chest','ff6a1a',.0,em=1); s.ell((.07,1.17,.085),(.018,.05,.03),'spine','ff5a14',0,1,em=1); s.ell((0,1.6,.1),(.045,.02,.03),'head','ff7a22',0,em=1)
+    s.path([(.05,1.42,-.1),(.34,1.8,-.22),(.62,1.6,-.28)],.03,.014,'cape',D,.02,1)
+    for t in(0,1,2): s.path([(.34+.09*t,1.78-.05*t,-.22),(.3+.12*t,1.45-.05*t,-.25),(.24+.13*t,1.1+.05*t,-.22)],.034,.008,'cape','6a241c',.05,1)
+    s.path([(0,1.,-.1),(0,.7,-.3),(.06,.5,-.5),(.02,.62,-.66)],.035,.012,'hips',D,.03); s.cap((.02,.62,-.66),(.02,.72,-.72),.035,.004,'hips','ff6a1a',.0,em=.7)
+    for i in range(3): s.cap((.35+.025*(i-1),.87,.03),(.37+.035*(i-1),.74,.09),.015,.003,'handL','ffb070',0,1)
 def husk(s):
     body(s,skin='3a3630',top='2e2a26',leg='242220',eye='ffd27a',bulk=.95); hood(s,'2a2622'); s.box((0,1.2,.14),(.06,.09,.05),'spine','ffb040',em=1); s.cap((0,1.04,0),(0,.5,0),.15,.22,'hips','2e2a26',.02,rip=.03)
 def rogue(s):
-    body(s,top='4a3a30',leg='2e2a2c',boot='1a1614',bulk=1.02); hood(s,'3a2020'); s.box((0,1.6,.1),(.07,.03,.03),'head','1a1010',.02); s.cap((0,1.04,0),(0,.78,0),.16,.18,'hips','4a3a30',.02); s.cap((-.36,.9,.03),(-.36,.95,.65),.02,.035,'handR','8a8c96',.0)
+    body(s,top='54382c',leg='2e2a2c',boot='1a1614',bulk=1.02,arm='3a322e',hand='2a211a'); hood(s,'5a2422'); s.box((0,1.595,.095),(.075,.045,.035),'head','2a1414',.02); s.cap((0,1.04,0),(0,.74,0),.16,.2,'hips','54382c',.02,rip=.03); s.path([(.05,1.46,-.12),(.08,1.1,-.2),(.12,.62,-.26)],.1,.07,'chest','4a1c1c',.06,1)
+    s.path([(-.16,1.45,.1),(.02,1.28,.14),(.15,1.1,.12)],.024,.024,'chest','241a14',.004); s.ell((.21,1.47,0),(.1,.055,.1),'upArmL','4a4a54',0,1); s.box((-.36,.93,.36),(.012,.045,.3),'handR','a8aebc',.0); s.box((-.36,.92,.08),(.03,.06,.02),'handR','3a2a1c',0); s.box((.13,1.0,.12),(.04,.05,.03),'hips','3a2a1c',.01)
 def bats(s):
     for x,y,z in ((0,1.5,0),(.55,1.9,-.3),(-.5,1.2,-.25)):
         s.ell((x,y,z),(.07,.08,.12),'chest','2a2028',.02); s.ell((x,y+.05,z+.11),(.05,.05,.05),'chest','2a2028',.02); s.ell((x,y+.065,z+.155),(.028,.012,.012),'chest','ff2a2a',0,em=1)
@@ -341,14 +376,25 @@ def crawler(s):
     G='4f5a38'; s.ell((0,.38,0),(.3,.2,.42),'chest',G,.05,fur=.02); s.ell((0,.4,.42),(.17,.13,.16),'head',G,.05); s.box((0,.33,.55),(.1,.02,.05),'head','1a1410',.01); s.ell((.08,.49,.5),(.035,.035,.03),'head','c8ff5a',0,1,em=1)
     for z,b in ((.25,'thighL'),(-.05,'upArmL'),(-.32,'thighL')): s.path([(.22,.4,z),(.5,.58,z+.02),(.62,.03,z+.05)],.05,.02,b,'323a24',.03,1)
     for i in range(4): s.ell((.1*(i%2*2-1),.56,-.25+.14*i),(.06,.05,.06),'chest','6f8a3a',.02)
-def wolf(s): wolfq(s)
-def hound(s): wolfq(s,'3a1f18','1c1210','ff8a1e'); [s.path([(.15,1.15-.02*i,.3-.2*i),(.2,1.0,.25-.2*i)],.02,.008,'body','ff6a1a',0,1,em=1) for i in range(4)]
-def wickling(s): # a walking candle with a fuse
-    W='d8cdb0'; body(s,skin=W,top=W,leg='b8a98a',boot='b8a98a',bulk=.95,head=0); s.cap((0,1.5,0),(0,1.82,0),.13,.1,'head',W,.05); s.path([(.1,1.7,.05),(.12,1.5,.09),(.1,1.36,.13)],.03,.02,'chest',W,.03); s.cap((0,1.82,0),(.01,1.9,0),.015,.012,'head','2a1a12',0); s.ell((.01,2.0,0),(.055,.12,.055),'head','ffae3a',0,em=1); s.ell((.05,1.68,.1),(.025,.035,.02),'head','2a1208',0,1); s.ell((0,1.57,.115),(.035,.045,.02),'head','2a1208',0); s.ell((0,1.28,.11),(.07,.09,.05),'chest','ff7a22',0,em=1)
+def wolf(s): mane(s,'4a4a50','2c2c32'); wolfq(s)
+def mane(s,c,d): # hackles up, tail low
+    for i in range(5): s.cap((0,1.2-.012*i,.32-.16*i),(0,1.36-.03*i,.2-.17*i),.07-.006*i,.01,'body',d,.04)
+    s.ell((0,1.1,.36),(.17,.2,.17),'body',c,.06,fur=.02)
+def hound(s): mane(s,'3a1f18','ff7a22' if 0 else '1c1210'); wolfq(s,'3a1f18','1c1210','ff8a1e'); [s.path([(.15,1.15-.02*i,.3-.2*i),(.2,1.0,.25-.2*i)],.02,.008,'body','ff6a1a',0,1,em=1) for i in range(4)]
+def wickling(s): # a walking candle, half melted, with a fuse
+    W='8a744a'; D='5e4c2e'; body(s,skin=W,top=W,leg=D,boot=D,bulk=.9,head=0); s.cap((0,1.05,0),(0,.16,0),.15,.25,'hips',W,.04,rip=.05,n=8); s.cap((0,1.46,0),(0,1.8,0),.15,.1,'head',W,.05); s.ell((0,1.79,0),(.115,.03,.115),'head','a88f58',.01)
+    for a,L in((.4,.34),(1.5,.2),(2.5,.42),(3.7,.26),(5.2,.38)): s.path([(.1*s_(a),1.79,.1*c_(a)),(.14*s_(a),1.6,.14*c_(a)),(.15*s_(a),1.6-L,.15*c_(a))],.03,.022,'chest','a08850',.02)
+    s.cap((0,1.8,0),(.01,1.88,0),.015,.012,'head','2a1a12',0); s.ell((.01,1.97,0),(.045,.11,.045),'head','ff9a2a',0,em=1); s.ell((.045,1.67,.105),(.028,.038,.025),'head','2a1208',0,1); s.ell((0,1.55,.13),(.036,.055,.025),'head','2a1208',0); s.ell((0,1.26,.115),(.05,.07,.045),'chest','ff6a1a',0,em=1)
 def hanged(s): # big, slow, still wearing the rope
-    body(s,skin='7a7466',top='3a3630',leg='2c2926',boot='7a7466',bulk=1.4); s.ell((.03,1.64,.03),(.115,.14,.125),'head','a8987a',.02); s.cap((.0,1.52,0),(.0,1.5,0),.13,.13,'head','8a6f42',.02); s.path([(.08,1.52,-.08),(.12,1.3,-.2),(.1,.95,-.22)],.025,.025,'chest','8a6f42',.01); s.cap((0,1.05,0),(0,.75,0),.2,.24,'hips','3a3630',.03,rip=.03); s.box((.05,1.66,.15),(.012,.03,.01),'head','14100c'); s.box((-.05,1.66,.14),(.03,.01,.01),'head','14100c')
+    R='8a6f42'; body(s,skin='6a6458',top='3a3630',leg='2c2926',boot='4a4640',bulk=1.4,arm='3a3630',hand='6a6458'); s.ell((.03,1.64,.03),(.125,.15,.135),'head','8a7c60',.02); s.cap((.03,1.53,.02),(.03,1.5,.02),.135,.15,'head',R,.01); s.path([(.1,1.52,-.08),(.17,1.68,-.16),(.14,1.95,-.12),(.2,2.12,-.06)],.028,.026,'head',R,.01)
+    s.path([(.08,1.52,-.1),(.13,1.3,-.24),(.1,.9,-.26)],.026,.026,'chest',R,.01); s.cap((0,1.05,0),(0,.62,0),.2,.27,'hips','3a3630',.03,rip=.05,n=7); s.box((.075,1.66,.155),(.012,.032,.012),'head','14100c',rot=(0,0,45)); s.box((.075,1.66,.155),(.012,.032,.012),'head','14100c',rot=(0,0,-45)); s.box((-.02,1.66,.16),(.035,.012,.012),'head','14100c'); s.box((.03,1.58,.165),(.06,.008,.01),'head','14100c')
+    for i in range(3): s.cap((-.16,1.3-.1*i,.175),(.16,1.36-.1*i,.175),.018,.018,'chest',R,0)
+    s.cap((.33,1.02,.012),(.335,.99,.013),.068,.066,'foreL',R,0,1)
 def drowned(s):
-    body(s,skin='6a8a86',top='2f4442',leg='26383a',boot='6a8a86',eye='bff6ff',bulk=1.05); s.cap((0,1.05,0),(0,.5,0),.165,.24,'hips','2f4442',.03,rip=.04); [s.path([(x,1.74,0),(x*1.5,1.5,.02),(x*1.6,1.25,.05)],.04,.012,'head','1a2a26',.03) for x in(-.09,-.04,.04,.09)]; s.ell((.12,1.35,.1),(.06,.05,.04),'chest','7fa04a',.02)
+    K='5a7a76'; W='5a7034'; H='16241f'; body(s,skin=K,top='2f4442',leg='26383a',boot='4a6660',eye='bff6ff',bulk=1.05,arm='2f4442',hand=K); s.cap((0,1.05,0),(0,.42,0),.165,.26,'hips','2f4442',.03,rip=.05,n=7); s.cap((.31,1.1,.005),(.36,.86,.02),.055,.085,'foreL','263a38',.02,1,rip=.02); s.ell((0,1.73,-.02),(.1,.075,.11),'head',H,.02)
+    for x in(-.09,.09): s.path([(x*.6,1.74,.03),(x*1.25,1.55,.05),(x*1.5,1.2,.09)],.04,.014,'head',H,.03)
+    s.path([(0,1.75,-.08),(.02,1.4,-.17),(.04,1.0,-.2)],.08,.03,'chest',H,.04); s.ell((0,1.575,.1),(.028,.04,.02),'head','0a1414',.002)
+    s.path([(-.2,1.5,.06),(-.05,1.36,.16),(.1,1.2,.15),(.14,.9,.2)],.04,.02,'chest',W,.02); s.path([(.2,1.5,.02),(.22,1.3,.1),(.2,1.1,.12)],.035,.014,'chest',W,.02)
 def leech(s):
     G='4a2430'; s.path([(0,.16,-.75),(0,.24,-.35),(0,.3,.1),(0,.36,.5)],.07,.17,'chest',G,.05); s.ell((0,.38,.62),(.15,.15,.06),'head','8a3a4a',.02); s.ell((0,.38,.67),(.08,.08,.04),'head','1a0a0e',.01)
     for i in range(6): a=i*np.pi/3; s.cap((.1*s_(a),.38+.1*c_(a),.67),(.07*s_(a),.38+.07*c_(a),.73),.014,.003,'head','e8dcc0',0)
@@ -408,11 +454,11 @@ HERO=dict(nazarite=nazarite,shepherd=shepherd,judge=judge,prophet=prophet,exorci
 def job(n):
     s=S(); H=((-.95,-.02,-.75),(.95,2.35,.75))
     def hum(fn,style,tris,vox=.0155,lo=H[0],hi=H[1]):
-        fn(s); V,F,N,C,D=s.mesh(lo,hi,vox,tris); nm,pa,po=rig(HB); ix,w=s.weights(D,nm)
+        s.fine=True; fn(s); V,F,N,C,D=s.mesh(lo,hi,vox,tris); nm,pa,po=rig(HB); ix,w=s.weights(D,nm)
         if n in HERO or n.startswith('villager'): V,F,N,C,ix,w=face(s,V,F,N,C,ix,w,nm.index('head'))
-        glb(n,V,F,N,C,(nm,pa,po,ix,w),hum_anims(style))
+        glb(n,V,F,N,C,(nm,pa,po,ix,w),hum_anims(style),**rest(V,D,s))
     def qd(fn,B,tris,rider=False,vox=.019): 
-        fn(s); V,F,N,C,D=s.mesh((-.7,-.02,-1.15),(.7,2.65,1.2),vox,tris); nm,pa,po=rig(B); ix,w=s.weights(D,nm,.045); glb(n,V,F,N,C,(nm,pa,po,ix,w),quad_anims(rider))
+        fn(s); V,F,N,C,D=s.mesh((-.7,-.02,-1.15),(.7,2.65,1.2),vox,tris); nm,pa,po=rig(B); ix,w=s.weights(D,nm,.045); glb(n,V,F,N,C,(nm,pa,po,ix,w),quad_anims(rider),**rest(V,D,s))
     def fod(fn,tris,rg=HB,kind=0):
         fn(s); V,F,N,C,D=s.mesh((-1.1,-.02,-1.15),(1.1,2.25,1.15),.026,tris); nm,pa,po=rig(rg); ix,w=s.weights(D,nm,.02); dom=[nm[i] for i in ix[:,0]]; po=dict(zip(nm,po)); uv=np.zeros((len(V),2)); uv2=np.zeros((len(V),2))
         for i,b in enumerate(dom):
@@ -425,9 +471,9 @@ def job(n):
                 if kind==1: cx=min(((0,1.5),(.55,1.9),(-.5,1.2)),key=lambda c:abs(V[i,0]-sg*.2-c[0])); uv[i]=(sg*min(1,abs(V[i,0]-cx[0])/.1),cx[1]); uv2[i]=(cx[0],2)
                 elif kind==2: uv[i]=(-sg,.4); uv2[i]=(0,0)
                 else: uv[i]=(sg,1.42); uv2[i]=(0,1)
-        glb(n,V,F,N,C,uv=uv,uv2=uv2)
-    if n in HERO: hum(HERO[n],'hero',9000)
-    elif n=='horseman': qd(horseman,XB,11000,True)
+        uv2[:,1]+=4*np.array(s.m)[D.argmin(1)]; glb(n,V,F,N,C,uv=uv,uv2=uv2)
+    if n in HERO: hum(HERO[n],'hero',12000)
+    elif n=='horseman': qd(horseman,XB,14000,True)
     elif n.startswith('villager'): i=int(n[-1]); hum(lambda q:villager(q,**[dict(),dict(dress=1,a='6b4a42',b='54382f',hair='5a3218'),dict(hat=1,a='46503c',skin='8d6446'),dict(dress=1,a='3f4a5a',b='2f3846',hair='8a8278',skin='c9a184')][i]),'hero',3600)
     elif n in('warden','doctor','widow'): hum(globals()[n],dict(warden='hero',doctor='hero',widow='float')[n],5000)
     elif n in('choir','ferry','oldwick'): hum(globals()[n],dict(oldwick='hero').get(n,'float'),10000,hi=(.95,2.45,.75))
@@ -435,10 +481,10 @@ def job(n):
     elif n in('pale','mire'): hum(globals()[n],'float',10000)
     elif n=='stag': qd(stag,QB,10000)
     elif n in('dog','sheep','deer'): qd(globals()[n],QB,1600,vox=.024)
-    elif n in('wolf','hound'): fod(globals()[n],780,QB)
+    elif n in('wolf','hound'): fod(globals()[n],920,QB)
     elif n=='bats': fod(bats,900,kind=1)
     elif n in('crawler','leech'): fod(globals()[n],800,kind=2)
-    else: fod(globals()[n],820)
+    else: fod(globals()[n],960)
 ALL=['choir','ferry','oldwick','warden','doctor','widow','wickling','hanged','drowned','leech','hound','horseman',*HERO,'pale','mire','stag','thrall','werewolf','witch','golem','demon','villager0','villager1','villager2','villager3','dog','sheep','deer','shambler','ghoul','imp','husk','rogue','bats','crawler','wolf']
 if __name__=='__main__':
     os.makedirs(OUT,exist_ok=True); L=sys.argv[1:] or ALL

@@ -26,7 +26,7 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 		r.step(1 / 60.0, 1 / 60.0)
 	if stage == "omen": for k in ["teeth", "frost", "teeth"]: r.omens.take(r.omens.card(k))
 	if stage == "omen": r.offer(); for i in 25: await get_tree().process_frame
-	r.fx.shake = 0; r.hero.hp = r.hero.st.max_hp * 0.7; r._camera(0.0); await save("%s_%s" % [cls, stage]); print(stage, " alive ", r.crowd.alive); b.free(); r.queue_free(); await get_tree().process_frame
+	r.fx.shake = 0; r.hero.hp = r.hero.st.max_hp * 0.7; r._camera(0.0); await save("%s_%s" % [cls, stage]); print(stage, " alive ", r.crowd.alive, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k vram ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, "MB"); b.free(); r.queue_free(); await get_tree().process_frame
 func ui(q: PackedStringArray) -> void:
 	Game.pick_class("judge"); Game.hero().level = 14; TownSim.start(); var t: Dictionary = Game.s.town; t.level = 5
 	for i in 9: TownSim.add_survivor()

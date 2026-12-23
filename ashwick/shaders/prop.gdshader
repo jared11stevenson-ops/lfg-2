@@ -1,0 +1,40 @@
+shader_type spatial;
+render_mode diffuse_lambert, specular_schlick_ggx, cull_disabled;
+// Buildings, props, trees, rocks, undergrowth. UV2.x = material, or -1 foliage card, -2 scanned texture. UV2.y = grain direction, or sway for cards.
+#include "res://shaders/surface.gdshaderinc"
+uniform sampler2D leaf : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D scan : source_color, filter_linear_mipmap;
+instance uniform vec4 tint : source_color = vec4(1.0);
+uniform vec3 hue : source_color = vec3(1.0);
+uniform float dull = 0.0; // 0 own colour, 1 grey (then hue)
+uniform float occlude = 0.0;
+uniform float sway = 0.0;
+uniform float moss = 0.0;
+varying vec3 op; varying vec3 on; varying vec3 wp; varying flat int id; varying flat int ori; varying float up;
+void vertex() {
+	id = int(round(UV2.x)); ori = int(round(UV2.y)); op = VERTEX; on = NORMAL; vec3 o = MODEL_MATRIX[3].xyz;
+	if (sway > 0.0) {
+		float t = fx_time * 1.1 + o.x * 0.3 + o.z * 0.2; float k = id == -1 ? UV2.y * sway : VERTEX.y * VERTEX.y * sway * 0.006;
+		VERTEX += vec3(sin(t + VERTEX.y) , sin(t * 1.7 + VERTEX.x * 2.0) * 0.4, cos(t * 0.8 + VERTEX.x)) * k * 0.12;
+		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 a = w0 - player_pos; float d = length(a.xz); if (id == -1 && VERTEX.y < 1.4) VERTEX.xz += normalize(a.xz + vec2(0.001)) * max(0.0, 1.0 - d) * 0.35 * UV2.y; // undergrowth parts round the hero
+	}
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
+}
+void fragment() {
+	if (occlude > 0.5 && wp.y > 1.2 && distance(wp, player_pos) > 2.0 && hidden_by_hero(wp, CAMERA_POSITION_WORLD, FRAGCOORD.xy, 1.8, 5.0)) discard;
+	float em = 1.0 - COLOR.a; vec3 c; float rough = 0.95; float sp = 0.08; vec3 nn = NORMAL; vec3 add = vec3(0.0);
+	if (id == -1) {
+		vec4 t = texture(leaf, UV); float lod = textureQueryLod(leaf, UV).x; if (t.a * (1.0 + max(0.0, lod) * 0.35) < 0.45) discard;
+		c = t.rgb * COLOR.rgb; nn = FRONT_FACING ? NORMAL : -NORMAL; BACKLIGHT = c * 0.5;
+	} else if (id == -2) {
+		c = texture(scan, UV).rgb * COLOR.rgb; float l = dot(c, vec3(0.33)); nn = bump(VERTEX, nn, l * 0.05); rough = 0.88; sp = 0.2;
+		c = mix(c, vec3(0.16, 0.2, 0.09) * (0.3 + l * 2.2), moss * smoothstep(0.45, 0.8, up + l * 0.4));
+	} else {
+		vec3 s = surf(op, on, id, ori); float k = 1.0 + (s.r - 0.5) * 2.0 * GAIN[id]; c = COLOR.rgb * 1.3 * mix(k, 1.0, em); rough = s.b; if (em < 0.5) nn = bump(VERTEX, nn, s.g * DEEP[id]);
+		if (id == 3) { sp = 0.8; add = sheen(nn, VIEW, INV_VIEW_MATRIX, s.b) * (0.08 + COLOR.rgb * 1.4) * k; }
+		c = mix(c, vec3(0.12, 0.15, 0.07) * k, moss * (1.0 - em) * smoothstep(0.5, 0.95, up + (s.r - 0.5)) * step(5.5, float(id)));
+		c *= mix(0.6, 1.0, smoothstep(0.0, 0.7, wp.y + (s.r - 0.5) * 0.8)); // damp at the foot
+	}
+	c = mix(c, vec3(dot(c, vec3(0.4, 0.45, 0.15))), dull * (1.0 - em)) * mix(tint.rgb * hue, vec3(1.0), em);
+	NORMAL = nn; ALBEDO = c; ROUGHNESS = rough; SPECULAR = sp; EMISSION = COLOR.rgb * em * 2.2 + add;
+}

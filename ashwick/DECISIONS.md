@@ -92,6 +92,14 @@ Frame rate is capped at 60.
 
 Low and Medium use soft blob shadows under the crowd instead of real ones.
 
+## Surfaces (1.3)
+- Scanned textures and props come from Poly Haven. They are CC0: free to use, sell and change, no credit required.
+- Hero, enemy and building shapes are still sculpted by `tools/`. A 12-layer texture array gives them their material, chosen from the painted colour. Emissive parts take none.
+- Array 512 px per layer, ground 1024 px, scans 256 or 512 px, all compressed for phones.
+- Fodder stays under 1,000 triangles as specified. Heroes up to 12,000, the Horseman 14,000.
+- Fireflies are off on Low. Embers in the Ashen Grove are always on. Chimney smoke needs Medium.
+- Same view, Medium, 192 enemies, against 1.2: draw calls 196 to 206, triangles 52k to 66k, video memory 208 to 232 MB. Per-pixel cost is also higher; that part can only be measured on a phone.
+
 ## Comfort
 - Tips appear one at a time, 7 s each, once per save.
 - Vibration: 12 to 35 ms for hits, 120 ms for an Ultimate, 220 ms for a boss kill, never more than 12 pulses a second.
@@ -101,5 +109,5 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 1.2.0, code 3. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 1.3.0, code 4. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.

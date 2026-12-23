@@ -44,6 +44,10 @@ func popup(a: Array, w := 700, close := "Close", cb := Callable(), prim := true)
 		for b in ([x] if x is Button else x.find_children("*", "Button", true, false)): b.pressed.connect(r.queue_free)
 	var c := CenterContainer.new(); r.add_child(c); Kit.fill(c); r.modulate.a = 0; r.create_tween().tween_property(r, "modulate:a", 1.0, 0.16); if a.size() > 1: a.insert(1, Kit.rule())
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.box(Kit.PANEL, Color("6a5a3a"), 1, 6, 26)); c.add_child(p); var v := Kit.col(a, 8); v.custom_minimum_size.x = w; var s := Kit.scroll(v); s.custom_minimum_size = Vector2(w, 430); p.add_child(Kit.col([s, Kit.button(close, func(): r.queue_free(); if cb.is_valid(): cb.call(), 0, prim)], 14))
+	for i in 2: # shrink to the text once it has wrapped
+		await get_tree().process_frame
+		if not is_instance_valid(s): return
+		s.custom_minimum_size.y = clampf(v.get_combined_minimum_size().y + 6, 120, 430)
 # --- class select
 func classes() -> void:
 	var ks: Array = Db.t.classes.keys(); if sel == null or not sel in ks: sel = Game.s.cls if Game.s.cls != "" else ks[0]

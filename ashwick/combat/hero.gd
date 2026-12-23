@@ -7,7 +7,7 @@ var chain := 0; var pd := 0.0; var focus := 0.0
 var in_move := Vector2.ZERO; var in_atk := false
 func setup(r: Run, p: Vector3) -> Hero:
 	run = r; c = Game.cls(); st = Game.stats(); mech = c.mech; pos = p; mounted = mech == "charge"; hp = st.max_hp; weapon = Db.t.weapons[Game.hero().equip.weapon.base]; ac = Actor.new(); add_child(ac); ac.setup(c.model, 1.12 if not mounted else 1.05); ac.weapon(Game.hero().equip.weapon.base)
-	lamp = OmniLight3D.new(); lamp.light_color = Color("ffc890"); lamp.omni_range = 13; lamp.light_energy = 2.6; lamp.position = Vector3(0, 3, 0.6); add_child(lamp); res = 100.0 if mech == "faith" else 0.0; return self
+	lamp = OmniLight3D.new(); lamp.light_color = Color("ffc890"); lamp.omni_range = 13; lamp.light_energy = 1.7; lamp.position = Vector3(0, 3, 0.6); add_child(lamp); res = 100.0 if mech == "faith" else 0.0; return self
 func flag(f: String) -> bool: return st.flags.has(f) or run.omens.flags.has(f)
 func S(k: String) -> float:
 	var v: float = st.get(k, 0.0)

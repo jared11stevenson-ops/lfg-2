@@ -1,21 +1,39 @@
 """Props, trees, buildings and weapons (static GLBs). usage: python3 make_props.py [name ...]"""
 import sys, numpy as np
 from multiprocessing import Pool
-from make_models import S, glb, hx, rotm
+from make_models import S, glb, hx, rotm, STEEL, MT
+def matof(h): # painted colour -> detail layer (see MT in make_models.py)
+    r,g,b=(int(h[i:i+2],16)/255 for i in(0,2,4)); v=max(r,g,b); sat=(v-min(r,g,b))/(v+1e-9)
+    if h in STEEL: return 3
+    if v>.7 and sat<.35: return 11
+    if sat<.17: return 10
+    if r>g>b and .12<(g-b)/(r-b+1e-9)<.75: return 5
+    return 1
+LEAF=dict(firA=(0,0,.5,.5),firB=(.5,0,1,.5),strandA=(0,.5,.125,1),strandB=(.125,.5,.25,1),spray=(.25,.5,.5,1),grassA=(.505,.505,1,.75),grassB=(.505,.755,.745,1),fern=(.755,.755,.88,1))
 class P:
-    def __init__(s,seed=0): s.V=[];s.N=[];s.C=[];s.r=np.random.default_rng(seed)
+    mt=None; ori=0; cm=1
+    def card(s,base,tip,side,cell,col=(1,1,1),nrm=None,flip=0,sway=1.):
+        """one foliage card: stem at base, growing to tip, side = half width"""
+        b,t,d=(np.array(x,float) for x in(base,tip,side)); u0,v0,u1,v1=LEAF[cell]
+        if flip: u0,u1=u1,u0
+        n=np.cross(t-b,d) if nrm is None else np.array(nrm,float); n=n/(np.linalg.norm(n)+1e-9)
+        q=[(b-d,(u0,v1)),(b+d,(u1,v1)),(t+d,(u1,v0)),(t-d,(u0,v0))]
+        for i in(0,1,2,0,2,3): s.V.append(q[i][0]); s.N.append(n); s.C.append([*np.clip(np.array(col)*(.62 if i<2 else 1),0,1),1]); s.U.append(q[i][1]); s.M.append((-1,0 if i<2 else sway))
+    def __init__(s,seed=0): s.V=[];s.N=[];s.C=[];s.U=[];s.M=[];s.seen=set();s.r=np.random.default_rng(seed)
     def tri(s,a,b,c,col,em=0,grad=1.):
-        n=np.cross(np.subtract(b,a),np.subtract(c,a)); n=n/(np.linalg.norm(n)+1e-9)
-        for v in (a,b,c): s.V.append(v); s.N.append(n); s.C.append([*np.clip(col*(1 if em else grad*(.55+.45*min(1,max(0,v[1])/1.2+.15))),0,1),1-em])
+        key=frozenset(tuple(np.round(v,4)) for v in(a,b,c))
+        if key in s.seen: return # the shader draws both sides, so a second copy would only flicker
+        s.seen.add(key); n=np.cross(np.subtract(b,a),np.subtract(c,a)); n=n/(np.linalg.norm(n)+1e-9)
+        for v in (a,b,c): s.V.append(v); s.N.append(n); s.C.append([*np.clip(col*(1 if em else grad*(.55+.45*min(1,max(0,v[1])/1.2+.15))),0,1),1-em]); s.U.append((0,0)); s.M.append((0 if em else (s.mt if s.mt is not None else s.cm),s.ori))
     def quad(s,a,b,c,d,col,em=0): j=1+s.r.uniform(-.12,.12); s.tri(a,b,c,col,em,j); s.tri(a,c,d,col,em,j)
     def box(s,c,h,col,rot=(0,0,0),em=0,tap=1.,jit=0):
-        c,h=np.array(c,float),np.array(h,float); R=rotm(rot); k=hx(col)
+        c,h=np.array(c,float),np.array(h,float); R=rotm(rot); k=hx(col); s.cm=matof(col); s.ori=0 if s.cm not in(5,3) else (0,1,2)[(1,0,2).index(int(np.argmax(np.abs(R[:,int(np.argmax(h))]))))]
         q=[np.array([x,y,z],float)*h*(tap if y>0 else 1)**np.array([1,0,1]) for y in(-1,1) for x,z in((-1,-1),(1,-1),(1,1),(-1,1))]
         q=[c+R@(v+s.r.uniform(-jit,jit,3)) for v in q]
         for f in((0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)): s.quad(*[q[i] for i in f],k,em)
         return s
     def cyl(s,a,b,ra,rb,col,n=8,em=0,cap=1,jit=0):
-        a,b=np.array(a,float),np.array(b,float); d=(b-a)/np.linalg.norm(b-a); u=np.cross(d,[0,0,1] if abs(d[2])<.9 else [1,0,0]); u/=np.linalg.norm(u); w=np.cross(d,u); k=hx(col)
+        a,b=np.array(a,float),np.array(b,float); d=(b-a)/np.linalg.norm(b-a); u=np.cross(d,[0,0,1] if abs(d[2])<.9 else [1,0,0]); u/=np.linalg.norm(u); w=np.cross(d,u); k=hx(col); s.cm=matof(col); s.ori=(1,0,2)[int(np.argmax(np.abs(d)))]
         A=[a+(u*np.cos(t)+w*np.sin(t))*ra*(1+s.r.uniform(-jit,jit)) for t in np.arange(n)*2*np.pi/n]; B=[b+(u*np.cos(t)+w*np.sin(t))*rb*(1+s.r.uniform(-jit,jit)) for t in np.arange(n)*2*np.pi/n]
         for i in range(n):
             j=(i+1)%n
@@ -27,7 +45,7 @@ class P:
         return s
     def roof(s,c,w,d,h,col,over=.25,rows=5):
         """gabled shingle roof: ridge along z"""
-        x0,y0,z0=c; k=hx(col); W=w+over; D=d+over
+        x0,y0,z0=c; k=hx(col)*1.9; W=w+over; D=d+over; s.cm=7; s.ori=0; old=s.mt; s.mt=None
         for sd in(-1,1):
             for i in range(rows):
                 t0,t1=i/rows,(i+1)/rows; xa,xb=W*(1-t0),W*(1-t1); ya,yb=y0+h*t0+.07,y0+h*t1+.02; m=6
@@ -36,22 +54,32 @@ class P:
                     s.quad(*(q if sd<0 else q[::-1]),k*s.r.uniform(.75,1.2)); s.quad(*(q[::-1] if sd<0 else q),k*.35)
         for z in(z0-d,z0+d):
             a,b,cc=(x0-w,y0,z),(x0+w,y0,z),(x0,y0+h,z); s.tri(*((a,b,cc) if z>z0 else (b,a,cc)),hx('6b6252')*.8)
+        s.cm=5; s.ori=2; s.mt=old; s.box((x0,y0+h+.05,z0),(.11,.09,D+.05),'2b2019')
+        for z in(z0-D,z0+D): # barge boards
+            for sd in(-1,1): a=np.array([x0+sd*(W+.05),y0-.08,z]); e=np.array([x0,y0+h+.1,z]); s.cm=5; s.ori=1; dn=np.array([0,-.2,0]); s.quad(a,e,e+dn,a+dn,hx('2b2019')); s.quad(e,a,a+dn,e+dn,hx('2b2019'))
         return s
-    def house(s,w=2,d=2.4,h=2.4,wall='7a6f5c',roof='3a2c30',rh=1.7,win=1,door=1,chim=1,x=0,z=0):
-        s.box((x,.25,z),(w+.1,.25,d+.1),'4a4a50',jit=.03); s.box((x,h/2+.4,z),(w,h/2,d),wall)
+    def house(s,w=2,d=2.4,h=2.4,wall='7a6f5c',roof='3a2c30',rh=1.7,win=1,door=1,chim=1,x=0,z=0,wm=8,sh='3f4a3c'):
+        s.mt=6; s.box((x,.28,z),(w+.14,.28,d+.14),'6a6a70',jit=.03); s.mt=wm; s.box((x,h/2+.4,z),(w,h/2,d),wall); s.mt=None
         T='2b2019'
         for a in(-1,1):
-            for b in(-1,1): s.box((x+a*w,h/2+.4,z+b*d),(.11,h/2+.05,.11),T)
-            s.box((x+a*w,h+.35,z),(.09,.1,d),T); s.box((x,h+.35,z+a*d),(w,.1,.09),T); s.box((x+a*w*.55,h/2+.4,z+d+.02),(.06,h/2,.05),T,rot=(0,0,a*14)); s.box((x+a*(w+.02),h/2+.4,z),(.05,h/2,.06),T,rot=(16,0,0))
+            for b in(-1,1): s.box((x+a*w,h/2+.4,z+b*d),(.12,h/2+.05,.12),T,rot=(0,a*b*2,0))
+            s.box((x+a*w,h+.35,z),(.1,.11,d),T); s.box((x,h+.35,z+a*d),(w,.11,.1),T); s.box((x+a*w*.55,h/2+.4,z+d+.02),(.06,h/2,.05),T,rot=(0,0,a*14)); s.box((x+a*(w+.02),h/2+.4,z),(.05,h/2,.06),T,rot=(16,0,0)); s.box((x,.62,z+a*(d+.03)),(w,.07,.05),T)
+        for i in range(4): s.box((x-w*.75+i*w*.5,h+.3,z+d+.16),(.06,.07,.2),T)
         s.roof((x,h+.4,z),w,d,rh,roof)
-        if door: s.box((x,1.05,z+d+.04),(.45,.85,.05),'3a2618'); s.box((x,1.95,z+d+.06),(.55,.08,.08),T)
+        if door:
+            for i in(-1,0,1): s.box((x+i*.29,1.05,z+d+.05),(.135,.85,.05),'4a3020',jit=.008)
+            s.box((x,1.97,z+d+.08),(.58,.09,.1),T); [s.box((x+a*.5,1.1,z+d+.07),(.07,.88,.09),T) for a in(-1,1)]; [s.box((x-.05,y,z+d+.11),(.36,.035,.015),'2a2a30') for y in(.65,1.5)]; s.box((x+.27,1.05,z+d+.13),(.04,.05,.04),'c9a04a'); s.mt=10; s.box((x,.12,z+d+.42),(.7,.12,.3),'6a6a70',jit=.03); s.mt=None
+        def pane(c,ax):
+            f=lambda u,v,o,hu,hv,ho,col,em=0:s.box((c[0]+u,c[1]+v,c[2]+o*c[3]) if ax else (c[0]+o*c[3],c[1]+v,c[2]+u),(hu,hv,ho) if ax else (ho,hv,hu),col,em=em)
+            f(0,0,0,.26,.32,.03,'ffb24a',.9); f(0,0,.05,.018,.32,.015,T); f(0,.05,.05,.26,.018,.015,T); f(0,-.36,.08,.36,.045,.1,T); f(0,.36,.05,.34,.045,.06,T)
+            for a in(-1,1): f(a*.4,0,.05,.12,.34,.02,sh); f(a*.4,.2,.075,.12,.02,.01,T); f(a*.4,-.2,.075,.12,.02,.01,T)
         if win:
             for a in(-1,1):
-                s.box((x+a*w*.66,1.65,z+d+.05),(.24,.3,.03),'ffb24a',em=.9); s.box((x+a*w*.66,1.65,z+d+.09),(.02,.3,.02),T); s.box((x+a*w*.66,1.65,z+d+.09),(.24,.02,.02),T)
-                for b in(-.5,.5): s.box((x+a*(w+.03),1.7,z+b*d),(.03,.3,.24),'ffb24a',em=.9); s.box((x+a*(w+.07),1.7,z+b*d),(.02,.02,.24),T)
-        if chim: s.box((x+w*.55,h+1.5,z-d*.5),(.25,1.1,.25),'55555c',jit=.03)
+                if door or 1: pane((x+a*w*.64,1.6,z+d+.04,1),1)
+                for b in(-.5,.5): pane((x+a*(w+.03),1.7,z+b*d,a),0)
+        if chim: s.mt=6; s.box((x+w*.55,h+1.5,z-d*.5),(.28,1.15,.28),'6a6a70',jit=.03); s.mt=10; s.box((x+w*.55,h+2.65,z-d*.5),(.36,.08,.36),'55555c',jit=.02); s.mt=None; [s.cyl((x+w*.55+a*.12,h+2.7,z-d*.5),(x+w*.55+a*.12,h+2.95,z-d*.5),.09,.075,'6b3a2a',6) for a in(-1,1)]
         return s
-    def out(s,n): V=np.array(s.V); glb(n,V,np.arange(len(V)).reshape(-1,3),np.array(s.N),np.array(s.C))
+    def out(s,n): V=np.array(s.V); glb(n,V,np.arange(len(V)).reshape(-1,3),np.array(s.N),np.array(s.C),uv=np.array(s.U,float),uv2=np.array(s.M,float))
 def tree(n,seed,kind):
     r=np.random.default_rng(seed); s=S(); col={'pine':'3a2f2a','willow':'2f3328','ash':'1f1b1c'}[kind]; H={'pine':7.5,'willow':5.,'ash':5.5}[kind]
     top=np.array([r.uniform(-.5,.5),H*(.95 if kind=='pine' else .55),r.uniform(-.5,.5)]); mid=top*.5+np.array([r.uniform(-.3,.3),0,r.uniform(-.3,.3)])
@@ -63,46 +91,51 @@ def tree(n,seed,kind):
             q=e+np.array([np.cos(a+1)*.8,r.uniform(-.1,.8),np.sin(a+1)*.8]); s.path([m,q],.06,.02,'x',col,.03); tips.append(q)
         if kind=='ash':
             for i in range(4): a=i*1.6; s.path([(.3*np.cos(a),.4+.2*i,.3*np.sin(a)),(.27*np.cos(a+.2),1.+.2*i,.27*np.sin(a+.2)),(.24*np.cos(a),1.5+.2*i,.24*np.sin(a))],.045,.015,'x','ff5a14',.02,em=.95)
-    V,F,N,C,D=s.mesh((-3.6,-.05,-3.6),(3.6,H+1.2,3.6),.09,620,.2,seed); p=P(seed)
-    if kind=='pine':
-        for i in range(7):
-            y=2.+i*.85; R=2.15*(1-i/7.6); m=9; c=mid*2*(y/H)*.5; k=hx('22352f')*(.7+.09*i)
+    V,F,N,C,D=s.mesh((-3.6,-.05,-3.6),(3.6,H+1.2,3.6),.09,560,.2,seed); p=P(seed); C[:,:3]*=np.where(C[:,3:]>.5,1.5,1.); up=np.array([0,.55,0])
+    if kind=='pine': # tiers of real fir boughs, drooping, thinning to a point
+        for i in range(11):
+            t=i/10; y=1.7+t*(H-1.5); R=2.5*(1-t)**.8+.35; m=int(round(7-3.4*t)); ax=mid*min(1,2*y/H)*.6; c=np.array([ax[0],y,ax[2]])
             for j in range(m):
-                a0,a1=j*2*np.pi/m+i,(j+1)*2*np.pi/m+i; am=(a0+a1)/2; rr=R*r.uniform(.75,1.15); ap=c+np.array([0,y+1.15,0]); q=lambda a,rad,dy:c+np.array([np.cos(a)*rad,y+dy,np.sin(a)*rad])
-                p.tri(ap,q(a1,R*.62,.25),q(am,rr,-.35),k,0,1.1); p.tri(ap,q(am,rr,-.35),q(a0,R*.62,.25),k,0,.85); p.tri(q(a1,R*.62,.25),q(a0,R*.62,.25),q(am,rr,-.35),k,0,.3)
-    if kind=='willow':
+                a=j*6.283/m+i*2.4+r.uniform(-.3,.3); d=np.array([np.cos(a),0,np.sin(a)]); sd=np.array([-d[2],r.uniform(-.25,.25),d[0]]); L=R*r.uniform(.8,1.15); k=np.array([.62,.72,.74])*(.55+.45*t)*r.uniform(.8,1.12)
+                p.card(c+d*.05,c+d*L+[0,L*r.uniform(-.42,-.18),0],sd*L*.5,('firA','firB')[int(r.integers(2))],k,d*.6+up,int(r.integers(2)))
+        for j in range(3): a=j*2.09; p.card((ax[0],H-1.1,ax[2]),(ax[0],H+.75,ax[2]),np.array([np.cos(a),0,np.sin(a)])*.42,'firB',(.62,.72,.74),(np.cos(a),.6,np.sin(a)))
+    if kind=='willow': # curtains of leaves off every branch tip
         for t in tips:
-            for j in range(7): a=r.uniform(0,6.28); o=np.array([np.cos(a),0,np.sin(a)])*r.uniform(.1,.6); L=r.uniform(1.,2.6); w=np.array([np.cos(a+1.5),0,np.sin(a+1.5)])*.09; k=hx('4a5a3a')*r.uniform(.6,1.2); a0,b=t+o,t+o*1.3-[0,min(L,t[1]-.3),0]; p.tri(a0-w,a0+w,b,k); p.tri(a0+w,a0-w,b,k)
-        for t in tips[1::3]: p.cyl(t-[0,.1,0],t+[0,.35,0],.75,.0,'3d4c32',6,jit=.3)
-    if p.V: n0=len(V); V=np.r_[V,p.V]; N=np.r_[N,p.N]; C=np.r_[C,p.C]; F=np.r_[F,np.arange(len(p.V)).reshape(-1,3)+n0]
-    glb(n,V,F,N,C)
-def rock(n,seed,col='5c5850',moss='46502f'):
-    r=np.random.default_rng(seed); s=S()
-    for i in range(4): s.ell((r.uniform(-.5,.5),r.uniform(.1,.6),r.uniform(-.5,.5)),r.uniform(.35,.75,3),'x',col,.12,rot=r.uniform(-40,40,3),fur=.02)
-    s.ell((0,.85,0),(.5,.2,.5),'x',moss,.1,fur=.03); V,F,N,C,D=s.mesh((-1.5,-.05,-1.5),(1.5,1.6,1.5),.07,220,.25,seed)
-    T=np.asarray(V)[np.asarray(F)]; n3=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); n3/=np.linalg.norm(n3,axis=1,keepdims=True)+1e-9; s0=np.sign((n3*np.asarray(N)[np.asarray(F)].mean(1)).sum(1))[:,None]; n3*=np.where(s0==0,1,s0) # split faces: chiselled, not blobby
-    c3=np.asarray(C)[np.asarray(F)].mean(1); c3[:,:3]*=r.uniform(.82,1.18,(len(c3),1)); mo=np.clip((n3[:,1:2]-.55)*2.2,0,.75); c3[:,:3]=c3[:,:3]*(1-mo)+hx(moss)*mo
-    glb(n,T.reshape(-1,3),np.arange(len(T)*3).reshape(-1,3),np.repeat(n3,3,0),np.repeat(np.clip(c3,0,1),3,0))
+            for j in range(7): a=r.uniform(0,6.28); o=np.array([np.cos(a),0,np.sin(a)]); b0=t+o*r.uniform(.05,.75)+[0,r.uniform(-.1,.25),0]; Ln=min(r.uniform(1.4,3.),b0[1]-.35); p.card(b0+o*.25-[0,Ln,0],b0,np.array([-o[2],0,o[0]])*.2,('strandA','strandB')[j%2],np.array([.62,.72,.48])*r.uniform(.65,1.1),o+up)
+            for j in range(3): a=j*2.09+r.uniform(0,1); o=np.array([np.cos(a),.35,np.sin(a)]); p.card(t,t+o*1.15,np.array([-o[2],0,o[0]])*.42,'spray',np.array([.55,.65,.42])*r.uniform(.7,1.1),o+up)
+    n1=len(V); mt=np.where(C[:,3]<.5,0,9); uv=np.zeros((n1,2)); uv2=np.c_[mt,np.zeros(n1)]
+    if p.V: V=np.r_[V,p.V]; N=np.r_[N,p.N]; C=np.r_[C,p.C]; F=np.r_[F,np.arange(len(p.V)).reshape(-1,3)+n1]; uv=np.r_[uv,p.U]; uv2=np.r_[uv2,p.M]
+    glb(n,V,F,N,C,uv=uv,uv2=uv2)
 B={}
 def b(f): B[f.__name__]=f; return f
+def tuft(p,n,cell,h,w,col,lean=.25,sp=.3):
+    for i in range(n): a=i*np.pi/n*(2 if n>3 else 1)+p.r.uniform(-.3,.3); d=np.array([np.cos(a),0,np.sin(a)]); o=np.array([p.r.uniform(-sp,sp),-.03,p.r.uniform(-sp,sp)]); q=h*p.r.uniform(.8,1.15); p.card(o,o+[d[2]*lean*q,q,-d[0]*lean*q],d*w,cell,np.array(col)*p.r.uniform(.85,1.1),(d[2]*.3,1,-d[0]*.3),i%2)
 @b
-def grass(p):
-    for i in range(16):
-        a=p.r.uniform(0,6.28); o=p.r.uniform(-.45,.45,3)*[1,0,1]; h=p.r.uniform(.25,.65); d=np.array([np.cos(a),0,np.sin(a)])*.035; t=o+np.array([p.r.uniform(-.2,.2),h,p.r.uniform(-.2,.2)]); k=hx('7d8468')*p.r.uniform(.6,1.1); p.tri(o-d,o+d,t,k); p.tri(o+d,o-d,t,k)
+def grass(p): tuft(p,3,'grassA',.62,.62,(1,1,1)); tuft(p,1,'grassB',.8,.4,(1,1,.9))
+def tufts(p,o,k): # one crop plant: cabbagey leaves or standing corn
+    for i in range(3): a=i*1.05+p.r.uniform(-.3,.3); d=np.array([np.cos(a),0,np.sin(a)]); q=np.array(o,float); h=p.r.uniform(.5,.7) if k else p.r.uniform(.85,1.15); p.card(q,q+[d[2]*.1,h,-d[0]*.1],d*(.34 if k else .3),'spray' if k else 'grassB',(.7,.9,.55) if k else (1.5,1.2,.6),(0,1,0),i%2)
 @b
-def bush(p):
-    for i in range(15): # brambles: arching stems with leaves down each side
-        a=p.r.uniform(0,6.28); d=np.array([np.cos(a),0,np.sin(a)]); L=p.r.uniform(.6,1.15); h=p.r.uniform(.45,.95); q=[d*L*t+np.array([0,h*4*t*(1-t*.72),0]) for t in(0,.3,.6,.9)]; c=hx(['2f3d30','3a4632','283428'][i%3]); s=np.array([-d[2],0,d[0]])
-        for u,v in zip(q,q[1:]): w=s*.018; p.tri(u-w,u+w,v,c*.6); p.tri(v,u+w,u-w,c*.6)
-        for j in range(7):
-            t=.18+.11*j; o=d*L*t+np.array([0,h*4*t*(1-t*.72),0]); sg=1 if j%2 else -1; l=p.r.uniform(.14,.24); tip=o+s*sg*l+d*l*.6+[0,p.r.uniform(-.05,.09),0]; m=(o+tip)/2; w=(d-s*sg*.5)*l*.32+[0,.03,0]; k=c*p.r.uniform(.8,1.35)
-            p.tri(o,m+w,tip,k); p.tri(tip,m+w,o,k); p.tri(o,tip,m-w,k*.85); p.tri(m-w,tip,o,k*.85)
+def shroud(p): # the unburied, wrapped and tied; lies along z
+    L='8d8674'; q=[(-.88,.07,.11),(-.7,.13,.16),(-.1,.15,.2),(.35,.17,.24),(.6,.14,.17),(.74,.15,.15),(.92,.09,.08)]
+    p.mt=1
+    for a,c in zip(q,q[1:]): p.cyl((0,a[1],a[0]),(0,c[1],c[0]),a[2],c[2],L,9,cap=0,jit=.06)
+    p.box((0,.09,-.9),(.1,.08,.03),L); p.box((0,.1,.94),(.06,.05,.03),L)
+    for z,r in((-.62,.17),(-.1,.215),(.36,.25),(.63,.17)): p.cyl((0,.15,z-.02),(0,.15,z+.02),r,r,'4a3a2a',9,cap=0)
+    p.mt=None
+@b
+def fern(p): 
+    for i in range(9): a=i*.7+p.r.uniform(-.2,.2); d=np.array([np.cos(a),0,np.sin(a)]); L=p.r.uniform(.75,1.05); s=np.array([-d[2],0,d[0]])*.2; m=d*L*.5+[0,L*.55,0]; p.card((0,0,0),m,s*.8,'fern',(.75,.85,.7),d*.3+[0,1,0]); p.card(m*.98,d*L*1.1+[0,L*.42,0],s,'fern',(.95,1.05,.85),d*.3+[0,1,0])
+@b
+def bush(p): 
+    for i in range(13): a=i*2.4; d=np.array([np.cos(a),0,np.sin(a)]); e=p.r.uniform(.25,1.2); L=p.r.uniform(.8,1.15); t=d*L*np.cos(e)+[0,L*np.sin(e),0]; p.card(d*.08,t,np.array([-d[2],0,d[0]])*L*.3,'spray',np.array([.62,.72,.55])*p.r.uniform(.7,1.1),d*.6+[0,.8,0],i%2)
 @b
 def ruin(p):
-    for i in range(7):
-        h=p.r.uniform(.6,3.2) if i not in(2,) else .5; p.box((i*.9-2.7,h/2,0),(.46,h/2,.35),'55565e',rot=(0,p.r.uniform(-3,3),0),jit=.06)
-    p.box((-3.1,1.9,0),(.5,1.9,.5),'60616a',jit=.05); p.box((-3.1,3.9,0),(.62,.14,.62),'60616a'); 
-    for i in range(6): p.box((p.r.uniform(-3,3),.15,p.r.uniform(.6,1.6)),(.25,.2,.2),'55565e',rot=p.r.uniform(-60,60,3),jit=.05)
+    p.mt=6; hs=[3.1,2.7,2.9,1.2,.5,1.5,2.2]
+    for i,h in enumerate(hs): h*=p.r.uniform(.85,1.1); p.box((i*.86-2.6,h/2,0),(.44,h/2,.33),'74757f',jit=.04); p.mt=10; p.box((i*.86-2.6,h+.06,0),(.3,.12,.26),'6a6b74',rot=(0,p.r.uniform(-20,20),p.r.uniform(-8,8)),jit=.07); p.mt=6
+    p.box((-3.2,1.95,0),(.5,1.95,.5),'7c7d86',jit=.03); p.mt=10; p.box((-3.2,3.95,0),(.64,.14,.64),'70717a',jit=.02); p.box((-3.2,4.2,0),(.4,.14,.4),'70717a',jit=.05)
+    for i in range(9): z=p.r.uniform(.6,2.); p.box((p.r.uniform(-3,3),.13,z),(p.r.uniform(.14,.34),.16,.2),'6a6b74',rot=p.r.uniform(-60,60,3),jit=.05)
+    p.mt=None
+    for i in range(5): x=p.r.uniform(-2.8,2); p.card((x,.1,.37),(x+.1,p.r.uniform(1.2,2.),.38),(.34,0,0),'spray',(.5,.62,.42),(0,.4,1),i%2) # ivy
 @b
 def pillar(p): p.box((0,.2,0),(.6,.2,.6),'60616a',jit=.03); p.cyl((0,.4,0),(0,3.4,0),.4,.34,'6a6b74',9,jit=.05); p.box((.1,3.5,0),(.5,.12,.5),'60616a',rot=(0,10,6)); p.box((1.2,.3,.3),(.35,.9,.35),'60616a',rot=(85,20,0))
 @b
@@ -112,7 +145,7 @@ def shrine(p):
     p.box((0,3.6,0),(1.35,.12,.16),'2b2019'); p.roof((0,3.7,0),.9,.4,.6,'3a2c30',.3,3); p.cyl((0,3.35,0),(0,3.5,0),.05,.05,'2b2019'); p.cyl((0,2.75,0),(0,3.35,0),.42,.2,'c9a04a',10); p.cyl((0,2.7,0),(0,2.76,0),.48,.44,'a37f35',10); p.cyl((0,2.55,0),(0,2.75,0),.07,.07,'4a3a20')
     for i in range(6): a=i*1.05+.5; p.cyl((1.7*np.cos(a),.44,1.7*np.sin(a)),(1.7*np.cos(a),.62+.05*(i%3),1.7*np.sin(a)),.06,.06,'d8cfb8',6); p.cyl((1.7*np.cos(a),.66+.05*(i%3),1.7*np.sin(a)),(1.7*np.cos(a),.82+.05*(i%3),1.7*np.sin(a)),.035,0,'ffb24a',5,em=1)
 @b
-def cabin(p): p.house(1.9,2.1,2.1,'4a3a2c','2a2426',1.5,win=1); p.box((1.2,.4,2.6),(.5,.35,.3),'4a3726',rot=(0,20,0))
+def cabin(p): p.house(1.9,2.1,2.1,'5a4634','2a2426',1.5,win=1,wm=5); p.box((1.2,.4,2.6),(.5,.35,.3),'4a3726',rot=(0,20,0))
 @b
 def cage(p):
     p.box((0,.1,0),(.9,.1,.9),'3a2a1c'); p.box((0,2.1,0),(.9,.08,.9),'3a2a1c'); p.cyl((0,2.15,0),(0,3.2,0),.04,.04,'5a5a60')
@@ -121,6 +154,7 @@ def cage(p):
         for q in((t,.82),(t,-.82),(.82,t),(-.82,t)): p.cyl((q[0],.1,q[1]),(q[0],2.1,q[1]),.035,.035,'5a5a60',5)
 @b
 def camp(p):
+    p.cm=1; p.ori=0
     for a in(-1,1): p.quad((a*1.1,0,-1.4-1.5),(a*1.1,0,1.4-1.5),(0,1.6,1.4-1.5),(0,1.6,-1.4-1.5),hx('6b5f48')); p.quad((0,1.6,-1.4-1.5),(0,1.6,1.4-1.5),(a*1.1,0,1.4-1.5),(a*1.1,0,-1.4-1.5),hx('3b3428'))
     fire(p,0,1.2); p.box((1.5,.2,1.4),(.8,.18,.18),'3a2a1c',rot=(0,70,0)); p.box((-1.4,.3,.6),(.3,.3,.3),'5a4430')
 def fire(p,x,z):
@@ -176,10 +210,10 @@ def cart(p):
 def b_farm(p):
     for i in range(5):
         p.box((-3+i*1.5,.1,0),(.5,.12,2.8),'3a2a1e',jit=.03)
-        for j in range(6): z=-2.4+j*.95; p.cyl((-3+i*1.5,.2,z),(-3+i*1.5,.85,z),.28,0,'5a7a34' if i%2 else 'a08a3a',5,jit=.3)
+        for j in range(6): z=-2.4+j*.95; tufts(p,(-3+i*1.5,.15,z),i%2)
     p.box((3.6,1.,2.2),(.05,1.,.05),'4a3726'); p.box((3.6,1.5,2.2),(.6,.05,.05),'4a3726'); p.box((3.6,1.35,2.2),(.25,.35,.15),'6b3a2a'); p.box((3.6,1.95,2.2),(.2,.2,.2),'c8a868')
 @b
-def b_well(p): p.cyl((0,0,0),(0,.9,0),1.1,1.05,'62636c',10,jit=.03); p.cyl((0,.88,0),(0,.92,0),.85,.85,'2f5f80',10,em=.3); [p.box((a*.95,1.6,0),(.09,1.,.09),'3a2a1c') for a in(-1,1)]; p.cyl((-.95,2.2,0),(.95,2.2,0),.1,.1,'4a3726'); p.roof((0,2.5,0),1.2,.8,.8,'3a2c30'); p.cyl((.2,1.3,0),(.2,1.65,0),.17,.2,'5a4430')
+def b_well(p): p.mt=6; p.cyl((0,0,0),(0,.9,0),1.1,1.05,'74757f',12,jit=.03); p.mt=None; p.cyl((0,.88,0),(0,.92,0),.85,.85,'24465e',10,em=.16); [p.box((a*.95,1.6,0),(.09,1.,.09),'3a2a1c') for a in(-1,1)]; p.cyl((-.95,2.2,0),(.95,2.2,0),.1,.1,'4a3726'); p.roof((0,2.5,0),1.2,.8,.8,'3a2c30'); p.cyl((.2,1.3,0),(.2,1.65,0),.17,.2,'5a4430')
 @b
 def b_kitchen(p): p.house(2.1,2.2,2.2,'84745a','4a2e26'); p.cyl((3,.5,1.5),(3,1.1,1.5),.5,.55,'2a2a2e',9); p.cyl((3,.1,1.5),(3,.6,1.5),.3,0,'ff7a1e',6,em=1); p.cyl((3,1.08,1.5),(3,1.12,1.5),.48,.48,'a8703a',9)
 @b
@@ -188,11 +222,11 @@ def b_bunkhouse(p): p.house(2.3,3.6,2.5,'6f6656','2f3440',2.); p.box((0,3.1,3.75
 def b_infirmary(p): p.house(2.1,2.6,2.4,'9a9484','36424a'); p.box((0,3.3,2.7),(.12,.42,.04),'b0202a',em=.4); p.box((0,3.4,2.7),(.34,.11,.04),'b0202a',em=.4)
 @b
 def b_smithy(p):
-    p.house(2.1,2.,2.3,'5a5a60','2a2426',win=0); p.box((0,1.2,2.05),(1.1,.75,.1),'ff6a1a',em=.9); p.box((0,.7,3.2),(.45,.15,.22),'3a3a42'); p.box((0,.35,3.2),(.2,.3,.18),'4a3726'); p.box((2.7,1.6,-.6),(.45,1.6,.5),'44444a',tap=.7,jit=.03); p.cyl((2.7,3.2,-.6),(2.7,3.6,-.6),.22,.1,'ff6a1a',6,em=1)
+    p.house(2.1,2.,2.3,'6a6a70','2a2426',win=0,door=0,wm=6); p.box((0,1.2,2.05),(1.1,.75,.1),'ff6a1a',em=.9); p.box((0,.7,3.2),(.45,.15,.22),'3a3a42'); p.box((0,.35,3.2),(.2,.3,.18),'4a3726'); p.box((2.7,1.6,-.6),(.45,1.6,.5),'44444a',tap=.7,jit=.03); p.cyl((2.7,3.2,-.6),(2.7,3.6,-.6),.22,.1,'ff6a1a',6,em=1)
 @b
 def b_workshop(p): p.house(2.3,2.2,2.2,'7a5f42','4a3a28'); p.box((-3.1,.8,1.),(.5,.06,1.1),'6b4a2c'); p.cyl((-3.1,.9,1),(-3.05,.9,1),.45,.45,'9aa0ac',12); [p.box((3.,.15+.22*i,0),(.35,.09,1.5),'8a6a42') for i in range(4)]
 @b
-def b_storehouse(p): p.house(2.5,2.6,2.9,'6b4a34','33302c',2.,win=0,chim=0); [p.cyl((3.2,0,z),(3.2,.95,z),.36,.36,'5a4028',9) for z in(-1,0,1)]; p.box((0,3.6,2.65),(.4,.4,.04),'2b2019'); [p.box((-3.1,.35,z),(.35,.35,.35),'7a6040') for z in(.2,1.1)]
+def b_storehouse(p): p.house(2.5,2.6,2.9,'6b4a34','33302c',2.,win=0,chim=0,wm=5); [p.cyl((3.2,0,z),(3.2,.95,z),.36,.36,'5a4028',9) for z in(-1,0,1)]; p.box((0,3.6,2.65),(.4,.4,.04),'2b2019'); [p.box((-3.1,.35,z),(.35,.35,.35),'7a6040') for z in(.2,1.1)]
 @b
 def b_walls(p):
     for i in range(9): h=2.7+.3*((i*7)%3)/2; p.cyl((-2+i*.5,0,0),(-2+i*.5,h,0),.26,.24,'4a3726',6); p.cyl((-2+i*.5,h,0),(-2+i*.5,h+.55,0),.24,0,'5a4430',6)
@@ -202,10 +236,10 @@ def b_watchtower(p):
     for a in(-1,1):
         for c in(-1,1): p.box((a*1.1,2.6,c*1.1),(.14,2.7,.14),'3a2a1c',rot=(c*3,0,-a*3))
     for y in(1.2,3.): [p.box((0,y,c*1.15),(1.5,.07,.07),'3a2a1c',rot=(0,0,c*35)) for c in(-1,1)]; [p.box((c*1.15,y,0),(.07,.07,1.5),'3a2a1c',rot=(c*35,0,0)) for c in(-1,1)]
-    p.box((0,5.2,0),(1.6,.1,1.6),'5a4430'); [p.box((a*1.55*(k==0),5.6,a*1.55*(k==1)),(1.6 if k else .06,.35,.06 if k else 1.6),'4a3726') for a in(-1,1) for k in(0,1)]; [p.box((a*1.4,6.2,c*1.4),(.08,1.,.08),'3a2a1c') for a in(-1,1) for c in(-1,1)]; p.cyl((0,7.1,0),(0,8.4,0),2.5,0,'3a2c30',4); p.box((0,6.1,0),(.2,.25,.2),'ffb24a',em=1)
+    p.box((0,5.2,0),(1.6,.1,1.6),'5a4430'); [p.box((a*1.55*(k==0),5.6,a*1.55*(k==1)),(1.6 if k else .06,.35,.06 if k else 1.6),'4a3726') for a in(-1,1) for k in(0,1)]; [p.box((a*1.4,6.2,c*1.4),(.08,1.,.08),'3a2a1c') for a in(-1,1) for c in(-1,1)]; p.mt=7; p.cyl((0,7.1,0),(0,8.4,0),2.5,0,'4a3c40',4); p.mt=None; p.box((0,6.1,0),(.2,.25,.2),'ffb24a',em=1)
 @b
 def b_chapel(p):
-    p.house(2.1,3.4,3.,'74747e','2a2c38',2.8,win=0,chim=0); p.box((0,3.2,3.7),(1.,3.2,1.),'6a6a74',jit=.03); p.cyl((0,6.4,3.7),(0,9.6,3.7),1.5,0,'2a2c38',4); p.box((0,10.1,3.7),(.05,.6,.05),'c9a04a'); p.box((0,10.2,3.7),(.28,.05,.05),'c9a04a'); p.box((0,1.05,4.72),(.5,1.,.05),'3a2618'); p.cyl((0,3.9,4.7),(0,3.9,4.76),.5,.5,'7aa8ff',10,em=.8)
+    p.house(2.1,3.4,3.,'84848e','2a2c38',2.8,win=0,chim=0,door=0,wm=6); p.mt=6; p.box((0,3.2,3.7),(1.,3.2,1.),'7c7c86',jit=.03); p.mt=None; p.mt=7; p.cyl((0,6.4,3.7),(0,9.6,3.7),1.5,0,'3a3e50',4); p.mt=None; p.box((0,10.1,3.7),(.05,.6,.05),'c9a04a'); p.box((0,10.2,3.7),(.28,.05,.05),'c9a04a'); p.box((0,1.05,4.72),(.5,1.,.05),'3a2618'); p.cyl((0,3.9,4.7),(0,3.9,4.76),.5,.5,'7aa8ff',10,em=.8)
     for a in(-1,1): [p.box((a*2.13,2.,z),(.04,.75,.25),'ffb24a' if z else '7aa8ff',em=.8) for z in(-2,0,2)]
 @b
 def b_tavern(p): p.house(2.6,2.8,2.4,'7d6a4c','5a2a22',2.1); p.house(1.4,1.6,2.,'7d6a4c','5a2a22',1.3,x=-3.4,z=-.6,door=0,chim=0); p.box((1.3,2.6,3.3),(.04,.04,.5),'2b2019'); p.box((1.3,2.2,3.6),(.05,.32,.28),'c9a04a',em=.3); [p.cyl((3.2,0,z),(3.2,.9,z),.34,.34,'5a4028',9) for z in(1,1.9)]
@@ -217,9 +251,9 @@ def b_graveyard(p):
 @b
 def b_stage(p): p.box((0,.4,0),(2.8,.4,1.9),'5a4430'); [p.box((a*2.7,2.2,-1.7),(.1,1.9,.1),'3a2a1c') for a in(-1,1)]; p.box((0,2.4,-1.75),(2.6,1.5,.05),'6e1a22'); p.box((0,4.1,-1.),(2.9,.08,1.),'3a2c30',rot=(12,0,0)); [p.box((-2.4+i*.8,3.7,-.1),(.08,.1,.08),'ffb24a',em=1) for i in range(7)]; p.cyl((1.4,.8,-.6),(1.4,1.5,-.6),.4,.4,'8a4a2a',9); p.cyl((1.4,1.5,-.6),(1.4,1.53,-.6),.38,.38,'d8cfb8',9)
 @b
-def b_archive(p): p.cyl((0,0,0),(0,4.6,0),2.1,1.9,'5f606c',10,jit=.02); p.cyl((0,4.6,0),(0,7.6,0),2.5,0,'262c44',10); p.box((0,1.1,2.02),(.5,1.,.1),'3a2618'); [p.box((1.98*np.sin(a),3.2,1.98*np.cos(a)),(.22,.5,.08),'7aa8ff',rot=(0,np.degrees(a),0),em=.9) for a in np.arange(6)*1.047]; p.box((0,7.9,0),(.2,.2,.2),'9fc8ff',rot=(45,45,0),em=1)
+def b_archive(p): p.mt=6; p.cyl((0,0,0),(0,4.6,0),2.1,1.9,'74757f',12,jit=.02); p.mt=None; p.mt=7; p.cyl((0,4.6,0),(0,7.6,0),2.5,0,'36405e',12); p.mt=None; p.box((0,1.1,2.02),(.5,1.,.1),'3a2618'); [p.box((1.98*np.sin(a),3.2,1.98*np.cos(a)),(.22,.5,.08),'7aa8ff',rot=(0,np.degrees(a),0),em=.9) for a in np.arange(6)*1.047]; p.box((0,7.9,0),(.2,.2,.2),'9fc8ff',rot=(45,45,0),em=1)
 @b
-def gate(p): [p.box((a*2.3,2.3,0),(.5,2.3,.6),'4a4a52',jit=.05) for a in(-1,1)]; p.box((0,4.8,0),(3.1,.25,.5),'2b2019'); p.box((0,5.2,0),(1.1,.32,.1),'5a4430'); [p.box((a*2.3,4.9,.0),(.2,.3,.2),'ffb24a',em=1) for a in(-1,1)]; [p.box((a*1.55,1.9,-.9),(.05,1.8,.85),'4a3726',rot=(0,a*12,0)) for a in(-1,1)]
+def gate(p): p.mt=6; [p.box((a*2.3,2.3,0),(.5,2.3,.6),'6a6a72',jit=.05) for a in(-1,1)]; p.mt=None; p.box((0,4.8,0),(3.1,.25,.5),'2b2019'); p.box((0,5.2,0),(1.1,.32,.1),'5a4430'); [p.box((a*2.3,4.9,.0),(.2,.3,.2),'ffb24a',em=1) for a in(-1,1)]; [p.box((a*1.55,1.9,-.9),(.05,1.8,.85),'4a3726',rot=(0,a*12,0)) for a in(-1,1)]
 W='6b4a2c'; M='a8aebc'; G='c9a04a'
 @b
 def w_jawbone(p): [p.cyl(a,b,.05,.05,'e0d4b0',7) for a,b in(((0,0,-.1),(0,0,.45)),((0,0,.45),(0,.12,.75)),((0,.12,.75),(0,.32,.82)))]; [p.cyl((0,.05,.2+.08*i),(0,.15,.22+.08*i),.035,.012,'f4ecd4',5) for i in range(6)]; p.cyl((0,0,-.1),(0,0,.12),.06,.06,'8e1f1a',7)
@@ -251,7 +285,6 @@ def w_crossbow(p): p.box((0,0,.2),(.04,.05,.42),W); p.cyl((-.4,.02,.42),(0,.02,.
 T={'pine0':(1,'pine'),'pine1':(2,'pine'),'willow0':(3,'willow'),'willow1':(4,'willow'),'ash0':(5,'ash'),'ash1':(6,'ash')}
 def job(n):
     if n in T: tree(n,*T[n])
-    elif n.startswith('rock'): rock(n,int(n[-1])+10)
     else: p=P(7); B[n](p); p.out(n)
 if __name__=='__main__':
-    with Pool(4) as q: q.map(job,sys.argv[1:] or [*T,'rock0','rock1',*B],1)
+    with Pool(4) as q: q.map(job,sys.argv[1:] or [*T,*(k for k in B if k!='chest')],1)

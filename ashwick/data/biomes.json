@@ -1,5 +1,12 @@
 {
  "pines": {
+  "ground": "pines",
+  "mote": "d8d890",
+  "ferns": 0.22,
+  "leaf": "aab8a4",
+  "dry": 0.3,
+  "bough": "d8e4ec",
+  "stone": "c4ccd8",
   "name": "Hollow Pines",
   "desc": "The first road out. The trees are hollow and something knocks from inside.",
   "level": 1,
@@ -53,6 +60,13 @@
   ]
  },
  "marsh": {
+  "ground": "marsh",
+  "mote": "a8f0a0",
+  "ferns": 0.3,
+  "leaf": "b4b890",
+  "dry": 0.25,
+  "bough": "e8ecc8",
+  "stone": "b8c0a8",
   "name": "Weeping Marsh",
   "desc": "The road sinks here. So did the people who walked it.",
   "level": 6,
@@ -106,6 +120,12 @@
   ]
  },
  "ashen": {
+  "ground": "ashen",
+  "ferns": 0,
+  "leaf": "8a7468",
+  "dry": 0.9,
+  "bough": "c8b8b0",
+  "stone": "a8948c",
   "name": "Ashen Grove",
   "desc": "It has been burning since before the town had a name.",
   "level": 12,

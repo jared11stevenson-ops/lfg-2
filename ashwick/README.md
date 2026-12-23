@@ -31,6 +31,11 @@ godot --headless --export-release Android build/ashwick.apk
 ```
 Updates must be signed with the **same keystore**, or phones will refuse to install over the old version. It is deliberately not in this repository.
 
+## Remaking the art
+`tools/make_textures.py` and `tools/make_scans.py` download from Poly Haven (cached in `tools/.cache`) and need `numpy scipy pillow`. Scans also need `npm i @gltf-transform/cli`, with `GT` set to its path. `make_models.py` and `make_props.py` also need `scikit-image fast-simplification`.
+
+Textures and scanned props: [Poly Haven](https://polyhaven.com), CC0.
+
 ## Layout
 | Folder | Holds |
 |---|---|

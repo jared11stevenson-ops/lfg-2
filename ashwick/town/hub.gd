@@ -4,10 +4,10 @@ signal open(what: String)
 const SLOTS := {"well": [0, 0], "farm": [-20, 11], "kitchen": [-10, -6], "bunkhouse": [-19, -4], "infirmary": [10, -6], "smithy": [11, 5], "workshop": [20, 9], "storehouse": [20, -4], "walls": [0, 24], "watchtower": [-9, 21], "chapel": [0, -17], "tavern": [-11, 5], "graveyard": [15, -18], "stage": [10, 14], "archive": [-14, -18]}
 var hero: Actor; var pos := Vector3(0, 0, 4.5); var mv := Vector2.ZERO; var cam: Camera3D; var folk: Array = []; var near := ""; var blds := {}; var t := 0.0; var yaw := 0.0; var beside := {}; var says := 6.0; var brawl: Array = []; var forest: Forest; var cp := Vector3.ZERO
 func _ready() -> void:
-	forest = Forest.new(); add_child(forest); var b: Dictionary = Db.t.biomes.pines.duplicate(); var night: bool = Game.s.town.day % 2 == 0; b.fogd = 0.011; b.sun_e = 1.0 if night else 1.5; b.sun = "8fb0f0" if night else "ffc890"; b.amb = "6a78a8" if night else "a08a80"; b.fog = "2c3850" if night else "6a5450"; b.path = "57493a"; b.ember = 0; b.c0 = "20241e"; b.c1 = "39402f"
+	forest = Forest.new(); add_child(forest); var b: Dictionary = Db.t.biomes.pines.duplicate(); var night: bool = Game.s.town.day % 2 == 0; b.fogd = 0.011; b.sun_e = 1.0 if night else 1.5; b.sun = "8fb0f0" if night else "ffc890"; b.amb = "6a78a8" if night else "a08a80"; b.fog = "2c3850" if night else "6a5450"; b.path = "57493a"; b.ember = 0; b.c0 = "20241e"; b.c1 = "39402f"; b.ground = "town"
 	forest.b = b; forest.rng.seed = 77; forest.mask = Image.create(260, 260, false, Image.FORMAT_RGB8); forest._blob(Vector3.ZERO, 11, 0); for k in SLOTS: forest._path(Vector3.ZERO, Vector3(SLOTS[k][0], 0, SLOTS[k][1]))
 	forest._path(Vector3.ZERO, Vector3(0, 0, 70)); forest._blob(Vector3.ZERO, 40, 2); forest._ground(); forest._atmos(); rebuild(); forest._scatter()
-	hero = Actor.new(); add_child(hero); hero.setup(Game.cls().model, 1.1); hero.weapon(Game.hero().equip.weapon.base); cam = Camera3D.new(); cam.fov = 46; cam.far = 140; add_child(cam); cam.make_current(); cp = pos; people(); Sfx.music("m_night" if night else "m_town")
+	hero = Actor.new(); add_child(hero); hero.setup(Game.cls().model, 1.1); hero.weapon(Game.hero().equip.weapon.base); cam = Camera3D.new(); cam.fov = 46; cam.far = 140; add_child(cam); forest.motes(cam); _dress(); cam.make_current(); cp = pos; people(); Sfx.music("m_night" if night else "m_town")
 func rebuild() -> void:
 	for k in blds: blds[k].queue_free()
 	blds.clear(); forest.grid.clear()
@@ -21,18 +21,38 @@ func rebuild() -> void:
 		if k == "walls":
 			for i in range(-7, 8): if i != 0: var w := Models.inst("b_walls"); root.add_child(w); w.position = Vector3(i * 4.6, 0, 0); w.scale.y = 0.8 + 0.2 * l; forest.block(p.x + i * 4.6, p.z, 1.6)
 			var g := Models.inst("gate"); root.add_child(g); continue
-		var m := Models.inst(Db.t.buildings[k].model); root.add_child(m); m.rotation.y = face if k != "farm" else 0.0; m.scale = Vector3.ONE * (0.9 + 0.12 * l); if k in ["farm", "graveyard"]: pass
+		var m := Models.inst(Db.t.buildings[k].model); root.add_child(m); m.rotation.y = face if k != "farm" else 0.0; m.scale = Vector3.ONE * (0.9 + 0.12 * l); smoke(m, k); if k in ["farm", "graveyard"]: pass
 		else: forest.block(p.x, p.z, {"well": 1.4, "stage": 2.6, "watchtower": 1.7}.get(k, 3.1))
 		for i in l: var lp := Models.inst("lamp"); root.add_child(lp); lp.position = (Vector3(sin(face), 0, cos(face)) * 4.6 + Vector3(cos(face), 0, -sin(face)) * (i * 3.4 - (l - 1) * 1.7)) if k != "well" else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.2
 		if k in ["tavern", "smithy", "chapel", "well", "kitchen"]: var li := OmniLight3D.new(); li.light_color = Color("ffb060"); li.omni_range = 9; li.light_energy = 1.6; li.position = Vector3(sin(face), 0.6, cos(face)) * 4 + Vector3.UP; root.add_child(li)
 	_mood()
 	if TownSim.lvl("walls") == 0: var g := Models.inst("gate"); blds.walls.add_child(g)
+func _dress() -> void: ## small things that make it lived in; they stay whatever is built
+	var r := RandomNumberGenerator.new(); r.seed = 41
+	for q in [["barrel", 4.2, -2.6], ["barrel", 5.0, -2.1], ["crate", 4.7, -3.3], ["bucket", 1.9, 1.6], ["crate", -5.2, 8.6], ["barrel", -5.9, 7.9], ["log", -14.5, 17.5], ["stump", -13, 16], ["stump", 26, 3], ["log", 27, 0], ["rock2", -27, 3], ["rock3", 28, -13], ["roots", -27, -13], ["statue", 0, -8.5], ["cart", 6.5, 9.5], ["wood", 14.5, 9.8], ["wood", 24.5, 9], ["crate", 16, -1], ["barrel", 16.2, -7.5], ["rock0", 25, 17], ["rock1", -25, 18], ["bucket", -15.4, 8], ["fence", -25.6, 8], ["fence", -25.6, 11.2], ["fence", -25.6, 14.4]]:
+		var n: String = q[0]; var o := Models.inst(n); add_child(o); o.position = Vector3(q[1], 0, q[2]); o.rotation.y = PI / 2 if n == "fence" else (0.0 if n == "statue" else r.randf() * TAU)
+	for i in 46: # ring of firs beyond the wall, and tufts where nobody walks
+		var a := r.randf() * TAU; var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(27, 36); if absf(p.x) < 7 and p.z > 0 or p.z > 20: continue
+		if i % 3 == 0: var o := Models.inst(["pine0", "pine1"][i % 2]); add_child(o); o.position = p; o.rotation.y = a * 3; o.scale = Vector3.ONE * r.randf_range(0.7, 1.05)
+	for i in 90:
+		var a := r.randf() * TAU; var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(9, 30); if forest.at(p.x, p.z).r > 0.25 or forest.push(p.x, p.z, 0.4).distance_to(Vector2(p.x, p.z)) > 0.01: continue
+		var o := Models.inst("fern" if i % 5 == 0 else ("bush" if i % 11 == 0 else "grass")); add_child(o); o.position = p; o.rotation.y = a * 7; o.scale = Vector3.ONE * r.randf_range(0.6, 1.0)
+const CHIMNEY := {"kitchen": [2.1, 2.2, 2.2], "bunkhouse": [2.3, 3.6, 2.5], "infirmary": [2.1, 2.6, 2.4], "smithy": [2.1, 2.0, 2.3], "workshop": [2.3, 2.2, 2.2], "tavern": [2.6, 2.8, 2.4]}
+static var _smoke: ParticleProcessMaterial; static var _puff: QuadMesh
+func smoke(on: Node3D, k: String) -> void:
+	if not CHIMNEY.has(k) or Game.setting("gfx", 1) < 1: return
+	if _smoke == null:
+		_smoke = ParticleProcessMaterial.new(); _smoke.direction = Vector3.UP; _smoke.spread = 8; _smoke.gravity = Vector3(0.35, 0.25, 0.1); _smoke.initial_velocity_min = 0.7; _smoke.initial_velocity_max = 1.1; _smoke.angle_max = 360; var cu := Curve.new(); cu.add_point(Vector2(0, 0.25)); cu.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = cu; _smoke.scale_curve = ct
+		var gr := Gradient.new(); gr.offsets = [0.0, 0.15, 1.0]; gr.colors = [Color(0.5, 0.5, 0.55, 0), Color(0.5, 0.5, 0.56, 0.3), Color(0.6, 0.62, 0.7, 0)]; var gt := GradientTexture1D.new(); gt.gradient = gr; _smoke.color_ramp = gt
+		_puff = QuadMesh.new(); _puff.size = Vector2(1.7, 1.7); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.vertex_color_use_as_albedo = true
+		var rt := GradientTexture2D.new(); rt.width = 64; rt.height = 64; rt.fill = GradientTexture2D.FILL_RADIAL; rt.fill_from = Vector2(0.5, 0.5); rt.fill_to = Vector2(0.5, 0.0); var g2 := Gradient.new(); g2.colors = [Color.WHITE, Color(1, 1, 1, 0)]; rt.gradient = g2; mt.albedo_texture = rt; _puff.material = mt
+	var g := GPUParticles3D.new(); g.amount = 14; g.lifetime = 5; g.preprocess = 5; g.process_material = _smoke; g.draw_pass_1 = _puff; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var c: Array = CHIMNEY[k]; on.add_child(g); g.position = Vector3(c[0] * 0.55, c[1] + 2.95, -c[2] * 0.5)
 func _mood() -> void: ## what the town looks like when it is losing its mind
 	if blds.has("mood"): blds.mood.queue_free()
 	var root := Node3D.new(); add_child(root); blds.mood = root; var T: Dictionary = Game.s.town; var S: float = T.sanity; seed(int(T.day))
 	var put := func(n: String, p: Vector3, r := Vector3.ZERO, s := Vector3.ONE) -> Node3D: var o := Models.inst(n); root.add_child(o); o.position = p; o.rotation = r; o.scale = s; return o
 	for i in mini(int(T.bodies), 8): # the unburied, wrapped, in the square
-		var m := MeshInstance3D.new(); var cm := CapsuleMesh.new(); cm.radius = 0.24; cm.height = 1.75; m.mesh = cm; var mt := StandardMaterial3D.new(); mt.albedo_color = Color("8d8674"); m.material_override = mt; m.rotation = Vector3(PI / 2, 0.12 * (i % 3 - 1), 0); m.position = Vector3(3.6 + i % 4 * 0.75, 0.2, 7.6 + i / 4 * 2.1); root.add_child(m)
+		put.call("shroud", Vector3(3.6 + i % 4 * 0.75, 0, 7.6 + i / 4 * 2.1), Vector3(0, 0.12 * (i % 3 - 1), 0))
 	if S < 50: # boarded doors and things left in the street
 		for k: String in SLOTS: if TownSim.lvl(k) > 0 and not k in ["well", "farm", "walls", "watchtower", "graveyard", "stage"] and (S < 30 or randf() < 0.6): var p := Vector3(SLOTS[k][0], 0, SLOTS[k][1]); var f := atan2(-p.x, -p.z); var d := Vector3(sin(f), 0, cos(f)); for j in 3: put.call("fence", p + d * 3.0 + Vector3(0, 0.35 + 0.55 * j, 0), Vector3(0, f, 0.22 * (1 if j % 2 else -1)), Vector3(0.6, 0.35, 1))
 		for i in 5: put.call(["cart", "wood", "cloth", "bone", "stone"][i], Vector3(randf_range(-9, 9), 0, randf_range(5, 13)), Vector3(0, randf() * TAU, 0.25 if i == 0 else 0.0))
@@ -50,6 +70,7 @@ func people() -> void:
 	folk.clear(); beside = {}; brawl.clear(); var P := TownSim.ppl(); for i in mini(P.size(), 28):
 		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0)); var w: String = {"farmer": "farm", "water": "well", "cook": "kitchen", "healer": "infirmary", "smith": "smithy", "crafter": "workshop", "guard": "watchtower", "preacher": "chapel", "brewer": "tavern", "gravedigger": "graveyard", "musician": "stage", "scholar": "archive"}.get(v.job, "")
 		var home := Vector3(randf_range(-9, 9), 0, randf_range(-3, 9)); if w != "" and TownSim.lvl(w) > 0: home = Vector3(SLOTS[w][0], 0, SLOTS[w][1]) * 0.78 + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
+		if w == "well": home = Vector3([-2.2, 2.2].pick_random(), 0, randf_range(-1, 1.5))
 		a.position = home; folk.append({"a": a, "home": home, "goal": home, "w": randf() * 5, "v": v})
 	if Game.s.town.sanity < 30 and folk.size() > 4: brawl = [folk[1], folk[3]]
 func _process(d: float) -> void:

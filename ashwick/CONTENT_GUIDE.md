@@ -41,6 +41,11 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 
 **Music layers:** add `m_name_2.ogg` and `m_name_3.ogg` of the same length and they fade in as the fight heats up.
 
+## Surfaces
+A biome sets `ground` (pines, marsh, ashen, town), `ferns` (0 to 1), `leaf`, `bough` and `stone` (colour washes), `dry` (0 green, 1 grey) and `mote` (firefly colour). For a new ground, add three textures to `G` in `tools/make_textures.py`.
+
+Your own GLB keeps its own materials. To use the shared ones, name the material `ashwick_vc` and set the second UV as described at the top of `shaders/prop.gdshader`.
+
 ## Swapping models
 Replace any file in `assets/models/` with a GLB of the same name. No code changes.
 - Heroes, elites, bosses: skeleton with a `handR` bone (weapon), animations `idle run atk1 atk2 atk3 heavy cast shoot ult dodge hit death` (villagers also `work`). Missing ones fall back to `atk1`. Lower-body bones should start with one of the prefixes in `core/actor.gd` (`LOW`), so running and attacking can blend.

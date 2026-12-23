@@ -2,3 +2,4 @@
 build/
 *.import
 __pycache__/
+tools/.cache/
