@@ -89,7 +89,10 @@ func _landmarks() -> void:
 	var ns := 2 + (1 if rng.randf() < 0.5 + TownSim.crew("scout") * 0.3 else 0) + (1 if rng.randf() < 0.25 else 0)
 	for z in zones: if z.kind == "cabins" and ns > 0: ns -= 1; nodes.append({"k": "cabin", "p": z.c + Vector3(0, 0, 0), "done": false, "node": prop("cage", z.c, 0, 1.1)})
 	for i in ns: _node("cage", _free(25))
-	_events()
+	_hollows(); _events()
+func _hollows() -> void: ## three trees with doors in them. One is always a lair
+	var K: Array = ["lair", "lair" if rng.randf() < 0.5 else "portal", ["place", "place", "portal", "lair"][rng.randi() % 4]]
+	for k in K: var p := _free(46); nodes.append({"k": "hollow", "in": k, "p": p + Vector3(0, 0, 1.4), "done": false, "node": null}); var n := prop("hollow", p, 0, 1.7); var l := OmniLight3D.new(); l.light_color = Color("ffa050"); l.light_energy = 3.2; l.omni_range = 8; l.position = Vector3(0, 1.6, 2.0); l.distance_fade_enabled = true; l.distance_fade_begin = 40; l.distance_fade_length = 10; n.add_child(l)
 func _events() -> void: ## three of the five kinds of trouble
 	var E := ["ev_shrine", "ev_caravan", "ev_hunt", "ev_chest", "ev_lamps"]; var M := {"ev_shrine": "pillar", "ev_caravan": "cart", "ev_hunt": "camp", "ev_chest": "chest", "ev_lamps": "lamp"}
 	for i in range(4, 0, -1): var j := rng.randi() % (i + 1); var x = E[i]; E[i] = E[j]; E[j] = x

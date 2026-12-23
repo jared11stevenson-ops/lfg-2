@@ -282,9 +282,75 @@ def w_hammer(p): p.cyl((0,0,-.35),(0,0,.9),.035,.035,W,6); p.box((0,0,.9),(.12,.
 def w_sling(p): p.cyl((0,0,0),(0,-.1,.5),.014,.014,'8a6a42',5); p.cyl((0,.05,0),(0,-.06,.5),.014,.014,'8a6a42',5); p.box((0,-.08,.55),(.05,.03,.08),'5a3a22'); p.box((0,-.05,.55),(.045,.045,.045),'b8bcc8')
 @b
 def w_crossbow(p): p.box((0,0,.2),(.04,.05,.42),W); p.cyl((-.4,.02,.42),(0,.02,.58),.025,.03,M,5); p.cyl((.4,.02,.42),(0,.02,.58),.025,.03,M,5); p.cyl((-.4,.02,.42),(0,.02,.15),.006,.006,'d8d4ca',4); p.cyl((.4,.02,.42),(0,.02,.15),.006,.006,'d8d4ca',4); p.cyl((0,.06,.1),(0,.06,.7),.012,.012,G,4)
+# --- pictures for the menus: rendered to assets/icons by tests/icons.tscn, never shipped as models
+def lathe(p,prof,col,n=14,o=(0,0,0),em=0):
+    for (r0,y0),(r1,y1) in zip(prof,prof[1:]): p.cyl((o[0],o[1]+y0,o[2]),(o[0],o[1]+y1,o[2]),max(r0,.012),max(r1,.012),col,n,em=em,cap=0)
+def ball(p,c,r,col,n=10,em=0): lathe(p,[(r*np.sin(a),-r*np.cos(a)) for a in np.linspace(0,np.pi,7)],col,n,c,em)
+@b
+def i_head(p): lathe(p,[(.5,0),(.52,.12),(.52,.4),(.47,.62),(.34,.8),(.15,.9),(.02,.93)],M); lathe(p,[(.54,.3),(.56,.36),(.54,.42)],G); p.box((0,.16,.52),(.05,.24,.03),G); [p.box((s_*.24,.2,.47),(.13,.05,.04),'0a0a0c',rot=(0,s_*26,0)) for s_ in(-1,1)]; p.box((0,.72,0),(.03,.2,.44),G); [p.box((s_*.43,-.03,.2),(.06,.2,.15),M,rot=(0,s_*20,0)) for s_ in(-1,1)]
+@b
+def i_chest(p):
+    lathe(p,[(.4,-.62),(.44,-.5),(.4,-.3),(.5,0),(.6,.3),(.56,.52),(.3,.64),(.24,.6)],M,16); lathe(p,[(.45,-.42),(.47,-.36),(.45,-.3)],G,16); p.V=[np.array(v)*(1,1,.62) for v in p.V]; p.seen=set()
+    p.box((0,.1,.37),(.02,.34,.02),G); p.box((0,.22,.37),(.17,.02,.02),G)
+    for s_ in(-1,1): ball(p,(s_*.62,.42,0),.24,M); lathe(p,[(.25,-.02),(.26,.03),(.24,.07)],G,12,(s_*.62,.36,0)); p.box((s_*.24,-.72,.12),(.17,.16,.05),'5a3a22'); p.box((0,-.74,.16),(.12,.18,.05),'5a3a22')
+@b
+def i_hands(p):
+    lathe(p,[(.36,-.75),(.3,-.5),(.23,-.15),(.24,0)],M,12); lathe(p,[(.37,-.76),(.39,-.7),(.36,-.64)],G,12); p.box((0,.18,0),(.25,.2,.12),'5a3a22'); p.box((0,.2,.12),(.22,.17,.04),M,jit=.01)
+    for i in range(4): x=-.19+i*.127; h=[.2,.25,.24,.17][i]; p.box((x,.4+h*.5,.02),(.052,h*.5,.07),M); p.box((x,.46+h,.05),(.047,.09,.06),'5a3a22')
+    p.box((.32,.18,.05),(.06,.17,.07),M,rot=(0,0,-32))
+@b
+def i_legs(p):
+    for s_ in(-1,1): x=s_*.25; lathe(p,[(.23,.75),(.25,.5),(.2,.15)],'5a3a22',10,(x,0,0)); lathe(p,[(.19,-.75),(.21,-.4),(.23,-.1),(.2,.05)],M,10,(x,0,0)); ball(p,(x,.1,.08),.2,M); p.box((x,.1,.27),(.05,.12,.03),G); p.box((x,-.4,.2),(.02,.3,.03),G)
+    p.box((0,.78,0),(.5,.08,.24),'3a2417'); p.box((0,.78,.25),(.09,.08,.02),G)
+@b
+def i_feet(p):
+    for s_ in(-1,1): x=s_*.27; z=-.08*s_; lathe(p,[(.17,-.25),(.18,.1),(.22,.6),(.24,.66)],'5a3a22',10,(x,0,z-.1)); lathe(p,[(.25,.5),(.27,.56),(.25,.64)],G,10,(x,0,z-.1)); p.box((x,-.36,z+.12),(.16,.12,.36),'4a2e1a',tap=.85); p.box((x,-.5,z+.12),(.18,.035,.39),'1c1410'); p.box((x,-.3,z+.38),(.14,.09,.11),M,tap=.8); p.box((x,.05,z+.08),(.12,.17,.03),M,rot=(-6,0,0))
+@b
+def i_trinket(p):
+    q=[(np.cos(a)*.46,np.sin(a)*.46-.15,0) for a in np.linspace(0,2*np.pi,21)]; [p.cyl(a,b,.075,.075,G,8) for a,b in zip(q,q[1:])]; lathe(p,[(.1,-.1),(.24,.04),(.25,.1)],G,8,(0,.36,0)); lathe(p,[(.22,0),(.2,.13),(.02,.3)],'e0303a',7,(0,.44,0),em=.45)
+@b
+def i_relic(p): p.box((0,-.1,0),(.42,.38,.26),G); p.box((0,-.52,0),(.5,.06,.34),'7a5a22'); p.roof((0,.28,0),.44,.28,.42,'7a4a1a',over=.06,rows=3); p.box((0,-.08,.27),(.2,.24,.02),'8ac8ff',em=.6); p.box((0,-.08,.29),(.02,.24,.02),G); p.box((0,.0,.29),(.2,.02,.02),G); [p.box((s_*.36,-.1,.27),(.03,.36,.03),'f0d890') for s_ in(-1,1)]; p.box((0,.92,0),(.02,.17,.02),G); p.box((0,.95,0),(.1,.02,.02),G)
+@b
+def i_gold(p):
+    for x,z,n,s_ in((-.32,0,5,0),(.22,-.22,8,3),(.3,.32,3,5),(-.1,.42,1,1)):
+        r=np.random.default_rng(s_+3)
+        for i in range(n): dx,dz=r.uniform(-.03,.03,2); p.cyl((x+dx,i*.085,z+dz),(x+dx,i*.085+.07,z+dz),.26,.26,'e8b040',14)
+@b
+def i_water(p): lathe(p,[(.38,-.5),(.46,.3)],W,12); lathe(p,[(.47,.1),(.49,.13),(.48,.2)],'5a5a66',12); lathe(p,[(.41,-.38),(.44,-.33),(.43,-.28)],'5a5a66',12); p.cyl((0,.2,0),(0,.23,0),.43,.43,'4aa8f0',14,em=.35); q=[(np.cos(a)*.47,.28+np.sin(a)*.42,0) for a in np.linspace(0,np.pi,9)]; [p.cyl(a,b,.025,.025,'5a5a66',5) for a,b in zip(q,q[1:])]
+@b
+def i_medicine(p): lathe(p,[(.3,-.6),(.34,-.5),(.34,0),(.14,.22),(.13,.42)],'3fb884',12,em=.3); lathe(p,[(.17,.4),(.17,.47)],'2a6a4c',10); p.cyl((0,.44,0),(0,.64,0),.12,.1,'8a5a30',8); p.box((0,-.25,.33),(.2,.17,.02),'e8dcc0'); p.box((0,-.25,.355),(.035,.1,.01),'b3202c'); p.box((0,-.25,.355),(.1,.035,.01),'b3202c')
+@b
+def i_pale_wool(p): r=np.random.default_rng(4); [ball(p,(np.cos(a)*q,y,np.sin(a)*q),r.uniform(.2,.29),'f0eee4',8) for y,q,k in((-.2,.36,7),(.08,.3,6),(.3,.1,3)) for a in np.arange(k)*2*np.pi/k]; p.cyl((-.5,-.1,.3),(.5,.16,.42),.03,.03,'8a2028',5)
+@b
+def i_mire_heart(p): ball(p,(-.2,.18,0),.3,'4a8a3a',9,em=.25); ball(p,(.2,.18,0),.3,'4a8a3a',9,em=.25); lathe(p,[(.02,-.62),(.24,-.3),(.42,.05),(.4,.2)],'4a8a3a',10,em=.25); [p.cyl((x,.3,.05),(x*1.7,.75,.05),.08,.03,'2c4a28',6) for x in(-.18,.02,.2)]; [p.cyl((x,y,.3),(x*.4,y-.4,.26),.02,.01,'c8ff9a',4,em=.8) for x,y in((-.25,.3),(.22,.28),(0,.1))]
+@b
+def i_cinder_antler(p):
+    q=[(-.3,-.7,0),(-.2,-.25,0),(.02,.15,0),(.12,.75,0)]; [p.cyl(a,b,.1-.02*i,.08-.02*i,'5a4030',7) for i,(a,b) in enumerate(zip(q,q[1:]))]
+    for a,b in(((-.2,-.25,0),(.25,-.05,.1)),((.02,.15,0),(-.35,.5,.1)),((.05,.35,0),(.5,.6,0)),((.25,-.05,.1),(.5,.25,.1))): p.cyl(a,b,.065,.015,'5a4030',6)
+    [p.cyl(c,(c[0]+.01,c[1]+.12,c[2]),.05,.01,'ff7a22',6,em=.9) for c in((.12,.72,0),(-.35,.48,.1),(.5,.58,0),(.5,.22,.1))]
+@b
+def hollow(p): # a dead giant with a door-shaped wound in it, lit from inside
+    r=np.random.default_rng(12); n=14; H=[0,.5,1.4,2.5,3.6,5.2,7.2]; R=[2.5,1.95,1.62,1.5,1.42,1.25,1.05]; K=hx('4a3a2e'); p.cm=9; p.ori=0
+    rib=1+.13*np.sin(np.arange(n)*2.4)+r.uniform(-.05,.05,n)
+    def pt(i,j): a=(i%n)/n*2*np.pi+np.pi/2; q=R[j]*rib[i%n]; return np.array([np.cos(a)*q,H[j],np.sin(a)*q])
+    for j in range(len(H)-1):
+        for i in range(n):
+            if j<3 and i in(0,n-1): continue
+            p.cm=9; p.quad(pt(i,j),pt(i,j+1),pt(i+1,j+1),pt(i+1,j),K*(1.15-.06*j))
+    for j in range(3): # jambs and the dark behind them
+        for i,s_ in((1,1),(n-1,-1)): a,b=pt(i,j),pt(i,j+1); d=np.array([-.25*s_,0,-.7]); p.cm=9; p.quad(a,b,b+d,a+d,K*.6)
+    [p.box((0,y,.5),(w,.14,.03),c_,em=.7) for y,w,c_ in((.15,.62,'ffb050'),(.43,.62,'f59038'),(.71,.6,'e07428'),(.99,.56,'c05a20'),(1.27,.5,'9c451a'),(1.55,.42,'743216'),(1.83,.3,'4e2212'),(2.08,.15,'341810'))]
+    for i in range(9): # roots
+        a=i/9*2*np.pi+.35; L=r.uniform(2.6,3.9); e=np.array([np.cos(a)*L,-.05,np.sin(a)*L]); s0=np.array([np.cos(a)*1.5,.75,np.sin(a)*1.5]); m=(s0+e)/2+np.array([0,.12,0])
+        if abs(a-np.pi/2)<.45: continue
+        p.cyl(s0,m,.36,.24,'44352a',7); p.cyl(m,e,.24,.05,'44352a',6)
+    for i in range(6): # broken limbs
+        a=i*1.1+.2; y=r.uniform(4.6,6.9); s0=np.array([np.cos(a)*.9,y,np.sin(a)*.9]); m=s0+np.array([np.cos(a)*1.3,r.uniform(.5,1.1),np.sin(a)*1.3]); e=m+np.array([np.cos(a+.5)*1.1,r.uniform(.4,1.3),np.sin(a+.5)*1.1]); p.cyl(s0,m,.26,.15,'40322a',6); p.cyl(m,e,.15,.03,'40322a',5)
+    for i in range(7): a=i/7*2*np.pi; p.cyl((np.cos(a)*.85,6.9,np.sin(a)*.85),(np.cos(a)*1.0,7.2+r.uniform(.5,1.6),np.sin(a)*1.0),.3,.02,'3a2c24',5)
+    for sx in(-1,1): p.cyl((sx*1.0,2.0,1.75),(sx*1.0,2.35,1.75),.09,.05,'ffb24a',6,em=.9)
 T={'pine0':(1,'pine'),'pine1':(2,'pine'),'willow0':(3,'willow'),'willow1':(4,'willow'),'ash0':(5,'ash'),'ash1':(6,'ash')}
 def job(n):
     if n in T: tree(n,*T[n])
     else: p=P(7); B[n](p); p.out(n)
 if __name__=='__main__':
-    with Pool(4) as q: q.map(job,sys.argv[1:] or [*T,*(k for k in B if k!='chest')],1)
+    with Pool(4) as q: q.map(job,sys.argv[1:] or [*T,*(k for k in B if k!='chest' or 0)],1)

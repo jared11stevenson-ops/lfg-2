@@ -22,7 +22,8 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 | Level scale | 1 + 0.15(L-1) + 0.012(L-1)² |
 | Enemy damage | +7% per level; the forest horde hits at 50% at level 1, rising to 105% by level 13 |
 | Elites | health x 2.4, damage x 0.8 |
-| Bosses | health x 2.4, damage x 0.82. Below enemy level 5 they start at 72% health |
+| Mini bosses | health x 2.0, one change of temper at half health |
+| Bosses | health x 1.5 (2.4 before 1.4), damage x 0.82. After 70 s they tire and take 1.2% more damage each second. Below enemy level 5 they start at 72% health |
 | Enemy level | higher of the biome's level and 85% of the hero's |
 | Midnight run | +4 enemy levels, better loot |
 
@@ -52,9 +53,19 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 - An event ends by itself after 75 s.
 - Winning a horde heals 40%.
 
+## Hollow trees (1.4)
+- Three per forest. The first is always a lair; the others may be a lair, a quiet place or a portal to another forest.
+- A lair is two chambers of 40 and 50 enemies (plus 1 per level, up to 20) and a mini boss. A geared hero needs about 50 to 90 s of the 180 s loot timer, which never stops.
+- Reward: four pieces of gear with at least one Epic, two of the boss's rare material, gold, an omen, and a 30% chance of the mini boss's own Legendary.
+- Leaving, ringing the bell and walking home need a fresh press, so holding Attack at the end of a fight never triggers them.
+- If the timer ends inside, the forest boss drags you out to it.
+
 ## Hero and gear
-- Tree points: 1 per level after the first, 1 extra every 5 levels, 1 per town level after the first.
-- Respec: 20 gold + 5 per node + 3 herbs.
+- Tree points: 2 per level after the first, 1 extra every 5 levels, 1 per town level after the first. About 70 by level 30, against 150 ranks in a class tree, so nobody fills it.
+- Each class tree has 44 nodes with 1 to 5 ranks, and each rank asks for a higher level. A skill's first line needs level 13 to finish and its last opens at 18, so nothing is maxed early.
+- Twists (level 12) and keystones (levels 10 and 20) come in pairs: taking one shuts the other.
+- Saves from before 1.4 get every spent point back.
+- Respec: 20 gold + 3 per point + 3 herbs.
 - Rarity stat multiplier: 1 / 1.25 / 1.6 / 2.1 / 2.8 / 3.6. Traits: 1 / 1 / 2 / 3 / 4 / 4.
 - Pack holds 120 items.
 - Each class keeps its own level, tree and equipment. The pack, stores and town are shared.
@@ -109,5 +120,5 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 1.3.0, code 4. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 1.4.0, code 5. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.

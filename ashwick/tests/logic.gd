@@ -6,24 +6,27 @@ func _ready() -> void:
 	Game.save_path = "user://logic.save"; Game.new_game(); var T := Db.t
 	# content counts from the spec
 	ok(T.classes.size() == 7, "7 classes"); ok(T.traits.size() >= 30, "30 traits"); ok(T.survivor_skills.size() >= 40, "40 skills"); ok(T.flaws.size() >= 25, "25 flaws"); ok(T.secrets.size() >= 25, "25 secrets"); ok(T.buildings.size() == 15, "15 buildings"); ok(T.bosses.size() == 6 and T.biomes.size() == 3 and T.town_events.size() >= 28 and T.omens.size() >= 36, "content counts"); ok(T.trees.mastery.size() == 30, "mastery 30")
-	for c in T.classes: ok(T.trees[c].size() == 40, c + " tree"); ok(T.classes[c].weapons.size() == 3 and T.classes[c].skills.size() == 3 and T.classes[c].paths.size() == 2, c + " kit"); for s in T.classes[c].skills + [T.classes[c].ult]: ok(T.skills.has(s), s)
+	for c in T.classes: ok(T.trees[c].size() == 44, c + " tree"); ok(T.classes[c].weapons.size() == 3 and T.classes[c].skills.size() == 3 and T.classes[c].paths.size() == 2, c + " kit"); for s in T.classes[c].skills + [T.classes[c].ult]: ok(T.skills.has(s), s)
 	for e in T.enemies: ok(ResourceLoader.exists(Models.path(T.enemies[e].model)), "model " + e); ok(T.enemies[e].tier != "fodder" or Models.mesh(T.enemies[e].model).get_faces().size() / 3 < 1000, "fodder tris " + e)
 	for b in T.biomes: for x in T.biomes[b].fodder + T.biomes[b].elites: ok(T.enemies.has(x), b + " " + x)
 	for b in T.bosses: ok(T.bosses[b].phases.size() == 3 and T.resources.has(T.bosses[b].unique), "boss " + b)
+	for b in T.biomes: ok(T.biomes[b].minis.size() == 2 and T.biomes[b].minis.all(func(k): return T.enemies[k].has("mini") and T.enemies[k].attacks2.size() > 1), "minis " + b)
+	for u in T.items: for k in T.items[u].traits: ok(T.traits.has(k), "item trait %s %s" % [u, k])
+	pacing(); looks()
 	for b in T.nodes: if not T.nodes[b].has("event"): ok(ResourceLoader.exists(Models.path(b)), "node " + b)
 	# example pack
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.3.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.4.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
-		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 29, "points"); var k := 0
+		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 58, "points"); var k := 0
 		for i in 60: for nd in T.trees[c]: if Game.learn(c, nd): k += 1
-		ok(k == h.nodes.size() and Game.points() == 0, "learn " + c); ok(Game.stats().power > p0, "power grows"); Game.s.res.gold = 9999; Game.s.res.herbs = 99; ok(Game.respec() and h.nodes.is_empty(), "respec")
+		ok(k == Game.spent() and Game.points() == 0, "learn " + c); ok(Game.stats().power > p0, "power grows"); Game.s.res.gold = 9999; Game.s.res.herbs = 99; ok(Game.respec() and h.nodes.is_empty(), "respec")
 		for i in 40: var it := Game.make_item(20, i % 6, c); ok(it.traits.size() == int(T.rarity[str(i % 6)].traits), "traits"); Game.give(it); if it.slot != "weapon" or it.base in Game.cls().weapons: Game.equip(it)
 		var st := Game.stats(); ok(is_finite(st.power) and st.max_hp > 100, "stats " + c)
 	ok(Game.s.inv.size() <= 121, "pack cap"); h_xp()
 	# save round trip and old versions
 	TownSim.start(); Game.save(); var before := JSON.stringify(Game.s.town); ok(Game.load_game() and JSON.parse_string(before) == JSON.parse_string(JSON.stringify(Game.s.town)), "save round trip"); ok(Game.equip_ok(), "equip after load")
-	var old := {"v": 1, "cls": "judge", "heroes": {"judge": {"level": 3, "xp": 0, "nodes": ["gone_node"], "path": -1, "equip": {}}}, "inv": [], "res": {"food": 5}, "future_key": 7}; var m := Game.migrate(old); ok(m.v == Game.V and m.has("town") and m.has("codex") and m.heroes.judge.nodes.is_empty() and m.future_key == 7, "migrate v1")
+	var old := {"v": 1, "cls": "judge", "heroes": {"judge": {"level": 3, "xp": 0, "nodes": ["gone_node"], "path": -1, "equip": {}}}, "inv": [], "res": {"food": 5}, "future_key": 7}; var m := Game.migrate(old); ok(m.v == Game.V and m.has("town") and m.has("codex") and m.heroes.judge.nodes.is_empty() and m.get("refund", false) and m.future_key == 7, "migrate v1")
 	var f := FileAccess.open(Game.save_path, FileAccess.WRITE); f.store_string("{broken"); f.close(); ok(Game.load_game(), "falls back to backup")
 	quality(); Game.pick_class("judge"); for i in 20: Game.give(Game.make_item(10, i % 5, "judge"))
 	Game.wear_best(); ok(Game.wear_best() == 0 and Game.equip_ok(), "wear best settles")
@@ -33,6 +36,15 @@ func quality() -> void: # the resolution tuner must drop, recover and settle
 	ok(is_equal_approx(q[0], 0.6), "tuner floor"); for i in 200: q = M.tune(60, q[0], q[1], q[2])
 	ok(is_equal_approx(q[0], q[2]), "tuner recovers"); q = [1.0, 0, 1.0]; var flips := 0; for i in 400: var o: float = q[0]; q = M.tune(60.0 if q[0] <= 0.8 else 45.0, q[0], q[1], q[2]); if i > 200 and o != q[0]: flips += 1
 	ok(flips == 0, "tuner settles, %d flips" % flips)
+func pacing() -> void: # no skill may be finished early, and choices must exclude each other
+	Game.pick_class("judge"); var h := Game.hero(); h.level = 4; for i in 9: for k in Db.t.trees.judge: Game.learn("judge", k)
+	ok(Game.rank("s1_0") <= 2 and Game.rank("s1_3") == 0 and Game.points() == 0, "level 4 is only a start"); h.level = 30; h.nodes = {"s1_0": 5, "s1_1": 4}; ok(Game.learn("judge", "s1_4") and not Game.learn("judge", "s1_5"), "forks exclude"); ok(Game.stats().s1_dmg > 0.29, "ranks add up"); h.nodes = {}; h.level = 1; Game.s.heroes.erase("judge")
+func looks() -> void: # every picture the menus ask for exists
+	for r in Db.t.resources: ok(Kit.tex(Kit.RES_PIC.get(r, r)) != null, "picture " + r)
+	for w in Db.t.weapons: ok(Kit.tex(w) != null, "picture " + w)
+	for sl in Game.SLOTS: ok(sl == "weapon" or Kit.tex("i_" + sl) != null, "picture " + sl)
+	for b in Db.t.buildings: ok(Kit.tex(Db.t.buildings[b].model) != null, "picture " + b)
+	for c in Db.t.classes: ok(Kit.tex("h_" + Db.t.classes[c].model) != null, "face " + c)
 func h_xp() -> void: Game.pick_class("nazarite"); var h := Game.hero(); h.level = 1; h.xp = 0; Game.gain_xp(1e7); ok(h.level == Game.CAP, "level cap")
 func town() -> void:
 	# managed town grows; neglected town collapses into cults, rogues, rivals

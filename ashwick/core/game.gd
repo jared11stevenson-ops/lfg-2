@@ -1,6 +1,6 @@
 extends Node
 ## Save state, items, hero stats and progression.
-const SAVE := "user://ashwick.save"; const V := 3; const CAP := 30
+const SAVE := "user://ashwick.save"; const V := 4; const CAP := 30
 const SLOTS := ["weapon", "head", "chest", "hands", "legs", "feet", "trinket", "relic"]
 var s := {}; var run_cfg := {}; var last_run := {}; var save_path := SAVE; var rng := RandomNumberGenerator.new()
 func _ready() -> void: rng.randomize(); if not load_game(): new_game()
@@ -10,7 +10,7 @@ func new_game() -> void:
 func pick_class(c: String) -> void:
 	s.cls = c
 	if not s.heroes.has(c):
-		s.heroes[c] = {"level": 1, "xp": 0, "nodes": [], "path": -1, "equip": {}}; var w: String = Db.t.classes[c].weapons[0]; var it := make_weapon(w, 0, 1); s.heroes[c].equip.weapon = it
+		s.heroes[c] = {"level": 1, "xp": 0, "nodes": {}, "path": -1, "equip": {}}; var w: String = Db.t.classes[c].weapons[0]; var it := make_weapon(w, 0, 1); s.heroes[c].equip.weapon = it
 	save()
 func hero() -> Dictionary: return s.heroes.get(s.cls, {})
 func cls() -> Dictionary: return Db.t.classes[s.cls]
@@ -30,11 +30,21 @@ func load_game() -> bool:
 func migrate(d: Dictionary) -> Dictionary:
 	if d.v < 2: d.codex = d.get("codex", {}); d.stats = d.get("stats", {"runs": 0, "kills": 0, "deaths": 0, "bosses": 0}); d.v = 2
 	if d.v < 3: d.town = d.get("town", TownSim.fresh()); d.town.rivals = d.town.get("rivals", []); d.v = 3
+	if d.v < 4: # 1.4 rebuilt the trees: hand every spent point back
+		for c in d.get("heroes", {}): if not d.heroes[c].get("nodes", []).is_empty(): d.refund = true
+		for c in d.get("heroes", {}): d.heroes[c].nodes = {}
+		d.v = 4
 	for k in ["heroes", "res", "settings"]: if not d.has(k): d[k] = {}
 	var f := TownSim.fresh(); for k in f: if not d.town.has(k): d.town[k] = f[k]
 	if not Db.t.town_events.has(d.town.get("pending", {}).get("id", "")): d.town.erase("pending")
+	var all: Array = d.get("inv", []).duplicate(); for c in d.heroes: all.append_array(d.heroes[c].get("equip", {}).values())
+	for it in all:
+		for k in it.get("traits", {}).keys():
+			if Db.t.traits.has(k): continue
+			if k == "xp": it.traits["lore"] = it.traits[k] # a bonus that was misnamed before 1.4
+			it.traits.erase(k)
 	for c in d.heroes: # drop references to content that no longer exists
-		d.heroes[c].nodes = d.heroes[c].nodes.filter(func(n): return Db.t.trees.mastery.has(n) or Db.t.trees.get(c, {}).has(n))
+		for n in d.heroes[c].nodes.keys(): if not Db.t.trees.mastery.has(n) and not Db.t.trees.get(c, {}).has(n): d.heroes[c].nodes.erase(n)
 	return d
 # --- resources
 func res(k: String) -> int: return int(s.res.get(k, 0))
@@ -89,6 +99,11 @@ func wear_best() -> int: ## fill every slot with the strongest item this class c
 		for it in s.inv: if it.slot == sl and (sl != "weapon" or it.base in cls().weapons) and power(it) > bp: best = it; bp = power(it)
 		if best: equip(best); n += 1
 	return n
+func fits(it: Dictionary) -> bool: return it.slot != "weapon" or it.base in cls().weapons
+func stats_with(it: Dictionary) -> Dictionary: ## the hero's numbers if they were wearing it
+	var e: Dictionary = hero().equip; var old = e.get(it.slot); e[it.slot] = it; var o := stats(); if old: e[it.slot] = old
+	else: e.erase(it.slot)
+	return o
 func power(it: Dictionary) -> float: return (1 + it.rar) * 10 + it.lvl * 3 + it.up * 6 + it.traits.size() * 4
 func salvage(it: Dictionary) -> void: s.inv.erase(it); add("iron", 1 + int(it.rar)); add("gold", 4 + int(it.rar) * 8)
 func equip(it: Dictionary) -> void:
@@ -121,7 +136,7 @@ func stats() -> Dictionary:
 		if sc[k] >= 2: put.call(Db.t.sets[k].two)
 		if sc[k] >= 4: put.call(Db.t.sets[k].four)
 	for n in h.nodes:
-		var nd: Dictionary = Db.t.trees[s.cls].get(n, Db.t.trees.mastery.get(n, {})); put.call(nd.get("stats", {})); if nd.get("flag", "") != "": o.flags[nd.flag] = true
+		var nd: Dictionary = Db.t.trees[s.cls].get(n, Db.t.trees.mastery.get(n, {})); put.call(nd.get("stats", {}), float(h.nodes[n])); if nd.get("flag", "") != "": o.flags[nd.flag] = true
 	if h.path >= 0: var p: Dictionary = c.paths[h.path]; put.call(p.stats); o.flags[p.flag] = true
 	var lv: int = h.level; o.max_hp = (c.hp + 11.0 * lv) * (1 + o.get("hp", 0.0)); o.power = (c.dmg + o.wdmg) * (1 + 0.07 * (lv - 1)) * (1 + o.get("dmg", 0.0)); o.move = c.speed * (1 + minf(o.get("speed", 0.0), 0.5)); o.armor_t = c.armor + o.get("armor", 0.0); o.res_cap = c.res.max + o.get("res_max", 0.0)
 	return o
@@ -131,15 +146,23 @@ func gain_xp(n: float) -> int:
 	h.xp += n * (1 + 0.1 * TownSim.lvl("archive")); var up := 0
 	while h.level < CAP and h.xp >= xp_need(h.level): h.xp -= xp_need(h.level); h.level += 1; up += 1
 	return up
-func points() -> int: var h := hero(); return int(h.level) - 1 + int(h.level) / 5 + int(s.town.level) - 1 - h.nodes.size()
+func rank(n: String) -> int: return int(hero().nodes.get(n, 0))
+func spent() -> int: return hero().nodes.values().reduce(func(a, b): return a + int(b), 0)
+func points() -> int: var h := hero(); return (int(h.level) - 1) * 2 + int(h.level) / 5 + int(s.town.level) - 1 - spent()
+func why_not(tree: String, n: String) -> String: ## what stands between the hero and the next rank, or "" if nothing does
+	var T: Dictionary = Db.t.trees[tree]; var nd: Dictionary = T[n]; var r := rank(n); var lv := int(nd.get("lv", 1)) + int(nd.get("step", 0)) * r
+	if r >= int(nd.get("ranks", 1)): return "Mastered"
+	if nd.get("no", "") != "" and rank(nd.no) > 0: return "Shut off by %s" % T[nd.no].name
+	if nd.req != "" and rank(nd.req) < 1: return "Needs %s first" % T[nd.req].name
+	if hero().level < lv: return "Opens at level %d" % lv
+	return "" if points() > 0 else "No points left"
 func learn(tree: String, n: String) -> bool:
-	var nd: Dictionary = Db.t.trees[tree][n]; var h := hero()
-	if points() < 1 or n in h.nodes or (nd.req != "" and not nd.req in h.nodes): return false
-	h.nodes.append(n); save(); return true
-func respec_cost() -> Dictionary: return {"gold": 20 + 5 * hero().nodes.size(), "herbs": 3}
+	if why_not(tree, n) != "": return false
+	hero().nodes[n] = rank(n) + 1; save(); return true
+func respec_cost() -> Dictionary: return {"gold": 20 + 3 * spent(), "herbs": 3}
 func respec() -> bool:
 	if hero().nodes.is_empty() or not pay(respec_cost()): return false
-	hero().nodes = []; hero().path = -1; save(); return true
+	hero().nodes = {}; hero().path = -1; save(); return true
 func unlock_lore(src: String, boss := "") -> String:
 	var ks: Array = Db.t.lore.keys().filter(func(k): return not s.codex.has(k) and Db.t.lore[k].src == src and (boss == "" or Db.t.lore[k].get("boss", boss) == boss)); if ks.is_empty(): return ""
 	var k: String = ks[rng.randi() % ks.size()] if src != "relic" else ks[rng.randi() % mini(4, ks.size())]; s.codex[k] = int(s.town.day); return k

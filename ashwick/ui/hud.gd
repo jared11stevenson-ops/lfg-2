@@ -78,17 +78,23 @@ func _hints(d: float) -> void: ## one short tip at a time, each shown once per s
 		return
 	for k in TIPS:
 		if seen.has(k): continue
-		var ok: bool = {"move": true, "atk": run.phase == Run.P.HORDE, "heavy": run.kills > 45, "charge": run.phase == Run.P.HORDE and run.kills > 130, "skill": run.kills > 90, "ult": h.ult >= 100, "dodge": h.hp < h.st.max_hp * 0.75, "loot": run.phase == Run.P.LOOT, "trouble": run.phase == Run.P.LOOT and run.timer < 150 and not run.ev.busy(), "perfect": run.phase == Run.P.BOSS and run.time > 20, "boss": run.phase == Run.P.BOSS}[k]
+		var ok: bool = {"move": true, "atk": run.phase == Run.P.HORDE, "heavy": run.kills > 45, "charge": run.phase == Run.P.HORDE and run.kills > 130, "skill": run.kills > 90, "ult": h.ult >= 100, "dodge": h.hp < h.st.max_hp * 0.75, "loot": run.phase == Run.P.LOOT, "hollow": run.phase == Run.P.LOOT and run.timer < 165 and not run.dv.inside(), "deep": run.dv.inside(), "trouble": run.phase == Run.P.LOOT and run.timer < 150 and not run.ev.busy(), "perfect": run.phase == Run.P.BOSS and run.time > 20, "boss": run.phase == Run.P.BOSS}[k]
 		if ok: hint = k; hint_t = 7.0; return
-const TIPS := {"trouble": "Orange on the map is trouble. It pays well", "perfect": "Dodge just as a blow lands: time slows and you hit harder", "charge": "Tap 2, 3 or 4 times, then hold: each ends in a different heavy", "move": "Drag anywhere on this side to move", "atk": "Tap Attack. Keep tapping for a combo", "heavy": "Hold Attack for a heavy blow", "skill": "Skills spend the coloured bar. Kills refill it", "ult": "Your Ultimate is ready", "dodge": "Dodge slips through anything", "loot": "Dots on the map are loot. Green means someone is alive out there", "boss": "Red ground is about to hurt. Move or dodge"}
+const TIPS := {"hollow": "Violet on the map is a hollow tree. Better loot inside, but the clock keeps running", "deep": "Leave any time by the way you came in", "trouble": "Orange on the map is trouble. It pays well", "perfect": "Dodge just as a blow lands: time slows and you hit harder", "charge": "Tap 2, 3 or 4 times, then hold: each ends in a different heavy", "move": "Drag anywhere on this side to move", "atk": "Tap Attack. Keep tapping for a combo", "heavy": "Hold Attack for a heavy blow", "skill": "Skills spend the coloured bar. Kills refill it", "ult": "Your Ultimate is ready", "dodge": "Dodge slips through anything", "loot": "Dots on the map are loot. Green means someone is alive out there", "boss": "Red ground is about to hurt. Move or dodge"}
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_echo(): return
 	var k: String = {KEY_J: "atk", KEY_K: "dodge", KEY_1: "s0", KEY_2: "s1", KEY_3: "s2", KEY_U: "ult", KEY_L: "lock", KEY_ESCAPE: "pause"}.get(e.physical_keycode, ""); if k == "": return
 	if e.pressed: _press(k)
 	elif k == "atk": run.hero.in_atk = false
 func _t(s: String, p: Vector2, sz := 22, c := Kit.TEXT, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void: draw_string_outline(font, p, s, al, w, sz, 5, Color(0, 0, 0, 0.75)); draw_string(font, p, s, al, w, sz, c)
+var _say := ""; var _frame := Kit.plate("bar", 0, 7)
+func _prompt(k: String) -> String:
+	var t: String = {"cage": "Hold to free them", "cabin": "Hold to open the cage", "bell": "Hold to ring the bell", "home": "Hold to walk home", "chest": "Hold to open", "relic": "Hold to take the relic"}.get(k, Db.t.nodes.get(k, {}).get("prompt", "Hold to gather"))
+	return t if k != "hollow" else "%s. %s" % [Delve.smell(run.act_node.get("in", "")), t]
 func _bar(r: Rect2, v: float, c: Color, bg := Color(0, 0, 0, 0.6), lag := 0.0) -> void:
-	draw_rect(r.grow(3), Color("5a4e38", 0.9)); draw_rect(r.grow(2), Color(0.02, 0.02, 0.03, 0.9)); draw_rect(r, bg); if lag > v: draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(lag, 0, 1), r.size.y)), Color(0.95, 0.85, 0.65, 0.55))
+	if r.size.y >= 12: draw_style_box(_frame, r.grow(4))
+	else: draw_rect(r.grow(2), Color("6a5836", 0.9)); draw_rect(r.grow(1), Color(0.02, 0.02, 0.03, 0.9))
+	draw_rect(r, bg); if lag > v: draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(lag, 0, 1), r.size.y)), Color(0.95, 0.85, 0.65, 0.55))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v, 0, 1), r.size.y)), c); draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v, 0, 1), r.size.y * 0.35)), Color(1, 1, 1, 0.14))
 func _draw() -> void:
 	var h := run.hero; if h == null: return
@@ -100,9 +106,10 @@ func _draw() -> void:
 		var p: Vector3 = n.p + Vector3(0, n.t * 1.9, 0); if run.cam.is_position_behind(p): continue
 		var q := run.cam.unproject_position(p) - position; var z := int((30 if n.c else 20) * (1.35 - minf(0.35, n.t * 2))); draw_string_outline(font, q, n.v, HORIZONTAL_ALIGNMENT_CENTER, -1, z, 5, Color(0, 0, 0, 0.8 * (1 - n.t))); draw_string(font, q, n.v, HORIZONTAL_ALIGNMENT_CENTER, -1, z, Color(Kit.GOLD if n.c else n.col, 1.2 - n.t * 1.4))
 	# vitals
-	_bar(Rect2(26, 24, 330, 24), h.hp / h.st.max_hp, Color("b3202c"), Color(0, 0, 0, 0.6), hp_l); if h.shield > 0: _bar(Rect2(26, 16, 330 * minf(1, h.shield / h.st.max_hp), 5), 1, Kit.MOON)
-	_t("%d / %d" % [h.hp, h.st.max_hp], Vector2(34, 44), 19); _bar(Rect2(26, 56, 250, 14), h.res / h.st.res_cap, rc); _t("%s %d" % [h.c.res.name, h.res], Vector2(284, 71), 19, hc)
-	var hd := Game.hero(); _bar(Rect2(26, 78, 250, 5), hd.xp / Game.xp_need(hd.level), Kit.GOLD); _t("Level %d" % hd.level, Vector2(284, 92), 17, Kit.DIM)
+	var hd := Game.hero(); var pc := Vector2(66, 66); var X := 128.0; draw_circle(pc, 48, Color(0.02, 0.02, 0.03, 0.7)); draw_texture_rect(Kit.tex("medal"), Rect2(pc - Vector2.ONE * 52, Vector2.ONE * 104), false); draw_texture_rect(Kit.tex("h_" + h.c.model), Rect2(pc - Vector2.ONE * 37, Vector2.ONE * 74), false); draw_arc(pc, 46, -PI / 2, -PI / 2 + TAU * clampf(hd.xp / Game.xp_need(hd.level), 0, 1), 40, Kit.GOLD, 4, true)
+	draw_circle(pc + Vector2(36, 36), 17, Color("14151b")); draw_arc(pc + Vector2(36, 36), 17, 0, TAU, 24, Color("c0a068"), 2.5, true); _t("%d" % hd.level, pc + Vector2(20, 43), 20, Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 32)
+	_bar(Rect2(X, 26, 300, 26), h.hp / h.st.max_hp, Color("b3202c"), Color(0, 0, 0, 0.6), hp_l); if h.shield > 0: _bar(Rect2(X, 17, 300 * minf(1, h.shield / h.st.max_hp), 5), 1, Kit.MOON)
+	_t("%d / %d" % [h.hp, h.st.max_hp], Vector2(X, 47), 20, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 300); _bar(Rect2(X, 64, 220, 15), h.res / h.st.res_cap, rc); _t("%s %d" % [h.c.res.name, h.res], Vector2(X + 230, 79), 19, hc)
 	# clear meter / timers
 	var cx := s.x * 0.5
 	if run.boss and not run.boss.dead:
@@ -112,12 +119,16 @@ func _draw() -> void:
 	elif run.phase == Run.P.HORDE:
 		var w := 460.0; _bar(Rect2(cx - w / 2, 30, w, 14), run.meter, Kit.GOLD); _t("%d slain" % run.kills if run.mode != "siege" else "Dawn in %d" % maxi(0, int(run.timer)), Vector2(cx - w / 2, 72), 25, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, w)
 		if run.mode == "siege": _bar(Rect2(cx - w / 2, 84, w, 10), run.wall / 100.0, Color("8a6a42")); _t("The wall", Vector2(cx - w / 2, 114), 18, Kit.DIM, HORIZONTAL_ALIGNMENT_CENTER, w)
-	elif run.phase == Run.P.LOOT and run.mode == "forest": var tm := int(maxf(0, run.timer)); _t("%d:%02d" % [tm / 60, tm % 60], Vector2(cx - 200, 56), 44, Kit.TEXT if tm > 30 else Color("ff5a4a"), HORIZONTAL_ALIGNMENT_CENTER, 400); _t("until it comes. Loot, or ring the shrine bell." if not run.ev.busy() else run.ev.status(), Vector2(cx - 300, 86), 20 if not run.ev.busy() else 27, Kit.DIM if not run.ev.busy() else Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 600)
+	elif run.dv.chief and not run.dv.chief.dead: # a mini boss, with the clock still running over its head
+		var b: Foe = run.dv.chief; var w := 460.0; var tm := int(maxf(0, run.timer)); _t(b.d.name, Vector2(cx - w / 2, 36), 26, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, w); _bar(Rect2(cx - w / 2, 48, w, 15), b.hp / b.max_hp, Color(b.d.col).darkened(0.15)); draw_rect(Rect2(cx - 1.5, 45, 3, 21), Kit.TEXT); _t("%d:%02d until it comes" % [tm / 60, tm % 60], Vector2(cx - w / 2, 92), 22, Kit.DIM if tm > 30 else Color("ff5a4a"), HORIZONTAL_ALIGNMENT_CENTER, w)
+	elif run.phase == Run.P.LOOT and run.mode == "forest": var tm := int(maxf(0, run.timer)); _t("%d:%02d" % [tm / 60, tm % 60], Vector2(cx - 200, 56), 44, Kit.TEXT if tm > 30 else Color("ff5a4a"), HORIZONTAL_ALIGNMENT_CENTER, 400); _t(run.dv.status() if run.dv.inside() else "until it comes. Loot, or ring the shrine bell." if not run.ev.busy() else run.ev.status(), Vector2(cx - 300, 86), 21 if not run.ev.busy() else 27, Color("cdc6b4") if not run.ev.busy() else Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 600)
 	var sy := 168.0 if run.mode == "siege" or (run.boss and not run.boss.dead) else 128.0; if run.streak > 14: _t("%d" % run.streak, Vector2(cx - 100, sy), 34 + mini(run.streak / 8, 24), Color(Kit.GOLD, minf(1, run.streak_t)), HORIZONTAL_ALIGNMENT_CENTER, 200); _t("onslaught" if run.streak < 60 else ("slaughter" if run.streak < 150 else "wrath of the road"), Vector2(cx - 150, sy + 26), 20, Color(Kit.TEXT, minf(0.85, run.streak_t)), HORIZONTAL_ALIGNMENT_CENTER, 300)
 	if run.msg_t > 0: _t(run.msg, Vector2(0, s.y * 0.34), 50, Color(Kit.TEXT, minf(1, run.msg_t)), HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	for i in toasts.size(): _t(toasts[i][0], Vector2(28, 330 + i * 27), 21, Color(toasts[i][1], minf(1, toasts[i][2])))
 	_map(Vector2(s.x - 178, 116), 88)
-	if run.phase == Run.P.LOOT and run.mode == "forest": _arrow(run.forest.bell, Color("ff7a5a"), 34)
+	if run.phase == Run.P.LOOT and run.mode == "forest" and not run.dv.inside(): _arrow(run.forest.bell, Color("ff7a5a"), 34)
+	if run.dv.inside() and run.crowd.alive + run.foes.size() == 0: var g: Vector3 = run.dv.goal(); if g != Vector3.INF: _arrow(g, Color("ffc070"), 34)
+	if run.phase == Run.P.LOOT and not run.ev.busy(): for n in run.forest.nodes: if not n.done and n.k == "hollow" and n.p.distance_squared_to(h.pos) < 8100: _arrow(n.p, Color("c89aff"), 28)
 	for f in run.foes: _arrow(f.pos, Color("ff8a2a"), 34)
 	if run.phase == Run.P.BOSS and run.arn: var hp: Vector3 = run.arn.hint(); if hp != Vector3.INF and hp.distance_to(h.pos) > 2.5: _arrow(hp, Color("bfffd0"), 34)
 	if run.ev.busy(): var g: Vector3 = run.ev.goal(); if g != Vector3.INF: _arrow(g, Color("ffb24a"), 34)
@@ -136,7 +147,7 @@ func _draw() -> void:
 			"ult": var sk: Dictionary = Db.t.skills[h.c.ult]; ic = sk.kind; on = h.ult >= 100; fr = h.ult / 100.0; col = Color(sk.col)
 			"lock": if h.mech == "": pass
 		if k == "lock": on = h.lock != null; if run.foes.is_empty(): continue
-		draw_circle(c, r, Color(0.05, 0.055, 0.075, 0.62 if on else 0.42)); draw_arc(c, r, 0, TAU, 44, Color(col, 0.75 if on else 0.22), 2.5, true)
+		draw_texture_rect(Kit.tex("medal"), Rect2(c - Vector2.ONE * r * 1.06, Vector2.ONE * r * 2.12), false, Color(1, 1, 1, 0.88) if on else Color(0.55, 0.56, 0.62, 0.6)); if on: draw_arc(c, r * 0.86, 0, TAU, 44, Color(col, 0.55), 2, true)
 		if k in ["s0", "s1", "s2"]: # cooldown sweep, and a flash when it comes back
 			var i := int(k[1]); var full: float = maxf(0.1, Db.t.skills[h.c.skills[i]].cd); var cf := clampf(h.cds[i] / full, 0, 1); if cf > 0: hot[k] = 1.0; draw_arc(c, r * 0.5, -PI / 2, -PI / 2 + TAU * cf, 36, Color(0, 0, 0, 0.5), r)
 			elif hot.get(k, 0.0) > 0: draw_circle(c, r, Color(col, hot[k] * 0.45))
@@ -146,7 +157,8 @@ func _draw() -> void:
 		if k == "pause": draw_rect(Rect2(c + Vector2(-9, -10), Vector2(6, 20)), Kit.TEXT); draw_rect(Rect2(c + Vector2(3, -10), Vector2(6, 20)), Kit.TEXT); continue
 		Kit.icon(self, ic, c, r * 0.82, Color(col, 1.0 if on else 0.3))
 		if k in ["s0", "s1", "s2"]: var i := int(k[1]); if h.cds[i] > 0: _t("%d" % ceili(h.cds[i]), c + Vector2(-r, 11), 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
-	if not run.act_node.is_empty(): var k: String = run.act_node.k; var nm: String = {"cage": "Hold to free them", "cabin": "Hold to open the cage", "bell": "Hold to ring the bell", "home": "Hold to walk home", "chest": "Hold to open", "relic": "Hold to take the relic"}.get(k, Db.t.nodes.get(k, {}).get("prompt", "Hold to gather")); var c: Vector2 = btn.atk[0]; _t(nm, Vector2(c.x - 420, c.y - btn.atk[1] - 172) if not Game.setting("left", false) else Vector2(c.x - 100, c.y - btn.atk[1] - 172), 24, Kit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT if not Game.setting("left", false) else HORIZONTAL_ALIGNMENT_LEFT, 540)
+	if not run.act_node.is_empty(): _say = _prompt(run.act_node.k)
+	if not run.act_node.is_empty(): var nm: String = _say; var c: Vector2 = btn.atk[0]; _t(nm, Vector2(c.x - 420, c.y - btn.atk[1] - 172) if not Game.setting("left", false) else Vector2(c.x - 100, c.y - btn.atk[1] - 172), 24, Kit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT if not Game.setting("left", false) else HORIZONTAL_ALIGNMENT_LEFT, 540)
 func _pill(cx: float) -> void:
 	var w := font.get_string_size(TIPS[hint], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56; var x := cx; var a := minf(1, minf(hint_t * 2.5, (7.0 - hint_t) * 4)); var y := size.y - 130
 	if hint == "move": x = 60 + w / 2 if not Game.setting("left", false) else size.x - 60 - w / 2; y = size.y - 330
@@ -155,11 +167,12 @@ func _arrow(p: Vector3, col: Color, sz: float) -> void: ## points at things that
 	var h := run.hero; var q := run.cam.unproject_position(p + Vector3(0, 1, 0)) - position; if not run.cam.is_position_behind(p) and Rect2(Vector2.ZERO, size).grow(-20).has_point(q): return
 	var v := Vector2(p.x - h.pos.x, p.z - h.pos.z).normalized(); var c := size * 0.5 + v * Vector2(size.x * 0.30, size.y * 0.33); var o := v.orthogonal(); draw_colored_polygon(PackedVector2Array([c + v * sz * 0.6, c - v * sz * 0.3 + o * sz * 0.4, c - v * sz * 0.1, c - v * sz * 0.3 - o * sz * 0.4]), Color(col, 0.85)); _t("%d m" % h.pos.distance_to(p), c - v * sz * 1.1 + Vector2(-40, 6), 16, Color(col, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80)
 func _map(c: Vector2, r: float) -> void:
-	draw_circle(c, r, Color(0.03, 0.035, 0.05, 0.62)); draw_arc(c, r, 0, TAU, 48, Color(Kit.TEXT, 0.35), 2, true); var h := run.hero; var sc := r / (62.0 if run.phase == Run.P.LOOT else 34.0)
+	draw_circle(c, r, Color(0.03, 0.035, 0.05, 0.66)); draw_texture_rect(Kit.tex("ring"), Rect2(c - Vector2.ONE * (r + 5), Vector2.ONE * (r + 5) * 2), false, Color(0.75, 0.63, 0.41, 0.9)); var h := run.hero; var sc := r / (62.0 if run.phase == Run.P.LOOT else 34.0)
 	var to := func(p: Vector3) -> Vector2: return Vector2(p.x - h.pos.x, p.z - h.pos.z) * sc
 	if run.phase == Run.P.HORDE: for i in range(0, run.crowd.n, 2): if run.crowd.st[i] == 1: var q := Vector2(run.crowd.px[i] - h.pos.x, run.crowd.pz[i] - h.pos.z) * sc; if q.length() < r - 3: draw_rect(Rect2(c + q, Vector2(2.5, 2.5)), Color(0.8, 0.2, 0.18, 0.8))
 	if run.phase == Run.P.LOOT:
 		for n in run.forest.nodes: if not n.done: var q: Vector2 = to.call(n.p); var sv: bool = n.k in ["cage", "cabin"]; var big: bool = sv or n.k in ["relic", "chest"] or n.k.begins_with("ev_"); if q.length() < r - 4 or sv: q = q.limit_length(r - 5); draw_circle(c + q, 5.0 if big else 3.0, Color("7fe0a0") if sv else Color("ff9a4a") if n.k.begins_with("ev_") else (Color("9fc8ff") if n.k == "relic" else (Kit.GOLD if n.k == "chest" else Color(0.8, 0.75, 0.6, 0.8))))
-		var bq: Vector2 = to.call(run.forest.bell); bq = bq.limit_length(r - 5); draw_circle(c + bq, 6, Color("ff7a5a"))
+		for n in run.forest.nodes: if not n.done and n.k == "hollow": var q: Vector2 = (to.call(n.p) as Vector2).limit_length(r - 6); draw_circle(c + q, 7, Color.BLACK); draw_circle(c + q, 5.5, Color("c89aff"))
+		if not run.dv.inside(): var bq: Vector2 = to.call(run.forest.bell); bq = bq.limit_length(r - 5); draw_circle(c + bq, 6, Color("ff7a5a"))
 	for f in run.foes: var q: Vector2 = to.call(f.pos); draw_circle(c + q.limit_length(r - 4), 5, Color("ff8a2a"))
 	draw_colored_polygon(PackedVector2Array([c + Vector2(sin(h.yaw), cos(h.yaw)) * 9, c + Vector2(sin(h.yaw + 2.5), cos(h.yaw + 2.5)) * 7, c + Vector2(sin(h.yaw - 2.5), cos(h.yaw - 2.5)) * 7]), Color.WHITE)

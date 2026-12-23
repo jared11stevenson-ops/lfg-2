@@ -29,6 +29,12 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 | `buildings.json`, `jobs.json` | Town | A new building appears on a spare plot automatically. A new *effect* needs a line in `town_sim.gd` |
 | `lore.json` | Codex | `cat`, `text`, `src` (relic, boss, secret, rival, cult, siege, lamp) |
 
+**Mini bosses** are `enemies.json` entries with `mini`: 1, `title`, `tint`, `attacks` and `attacks2` (used below half health). List them in a biome's `minis`. Lore with `src` `hollow` is found inside hollow trees.
+
+**Tree nodes** take `ranks`, `lv` (level for the first rank), `step` (extra levels per rank), `req` (needs one rank of), `no` (excludes), `icon`, `x`, `y` and `stats` per rank.
+
+**Pictures:** a weapon, building, resource or class needs a picture in `assets/icons`. Add it to `tests/icons.gd` and run that scene.
+
 **Boss and elite attack kinds:** sweep, slam, charge, volley, ring, teleport, pools, summon. All take `tele` (warning time), `dmg`, `cd`.
 
 **Skill kinds:** dash, nova, arc, spin, shot, rain, pool, summon, turret, trap, mark, sentence, judgment, banish, possess, wave, riders, buff. Any skill can also carry `burn`, `freeze`, `bleed`, `stun`, `mark`.

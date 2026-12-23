@@ -1,5 +1,9 @@
 {
  "pines": {
+  "minis": [
+   "knocker",
+   "oldtooth"
+  ],
   "ground": "pines",
   "mote": "d8d890",
   "ferns": 0.22,
@@ -60,6 +64,10 @@
   ]
  },
  "marsh": {
+  "minis": [
+   "sexton",
+   "sallow"
+  ],
   "ground": "marsh",
   "mote": "a8f0a0",
   "ferns": 0.3,
@@ -120,6 +128,10 @@
   ]
  },
  "ashen": {
+  "minis": [
+   "coalbride",
+   "stoker"
+  ],
   "ground": "ashen",
   "ferns": 0,
   "leaf": "8a7468",

@@ -89,6 +89,21 @@
  "chest": {
   "gear": 2
  },
+ "hollow": {
+  "event": 1,
+  "name": "Hollow Tree",
+  "prompt": "Hold to climb inside"
+ },
+ "hollow_out": {
+  "event": 1,
+  "name": "The way out",
+  "prompt": "Hold to climb out"
+ },
+ "echo": {
+  "event": 1,
+  "name": "Something left here",
+  "prompt": "Hold to look closer"
+ },
  "cage": {
   "survivor": 1
  },

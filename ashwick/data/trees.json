@@ -2,3625 +2,5933 @@
  "nazarite": {
   "s1_0": {
    "name": "Bonebreaker Charge: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s1_dmg": 0.15
+    "s1_dmg": 0.06
    },
    "x": 0,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "dash",
+   "col": "d8283a"
   },
   "s1_1": {
    "name": "Bonebreaker Charge: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s1_area": 0.12
+    "s1_area": 0.05
    },
    "x": 0,
    "y": 1,
    "req": "s1_0",
    "flag": "",
-   "key": 0
-  },
-  "s1_2": {
-   "name": "Bonebreaker Charge: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s1_cd": 0.12
-   },
-   "x": 0,
-   "y": 2,
-   "req": "s1_1",
-   "flag": "",
-   "key": 0
-  },
-  "s1_3": {
-   "name": "Bonebreaker Charge: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s1_dmg": 0.25
-   },
-   "x": 0,
-   "y": 3,
-   "req": "s1_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a"
   },
   "s1_4": {
    "name": "Wake of Bone",
    "desc": "Bonebreaker Charge now also sets enemies alight.",
    "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "burn",
+   "col": "d8283a"
+  },
+  "s1_5": {
+   "name": "Open Vein: Bonebreaker Charge",
+   "desc": "Bonebreaker Charge now also opens deep bleeding wounds.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "bleed",
+   "col": "d8283a"
+  },
+  "s1_2": {
+   "name": "Bonebreaker Charge: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
+  },
+  "s1_3": {
+   "name": "Bonebreaker Charge: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
    "x": 0,
    "y": 4,
-   "req": "s1_3",
-   "flag": "s1:burn",
-   "key": 1
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a"
   },
   "s2_0": {
    "name": "Gates of Gaza: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s2_dmg": 0.15
+    "s2_dmg": 0.06
    },
    "x": 1,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "shot",
+   "col": "ffc04a"
   },
   "s2_1": {
    "name": "Gates of Gaza: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s2_area": 0.12
+    "s2_area": 0.05
    },
    "x": 1,
    "y": 1,
    "req": "s2_0",
    "flag": "",
-   "key": 0
-  },
-  "s2_2": {
-   "name": "Gates of Gaza: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s2_cd": 0.12
-   },
-   "x": 1,
-   "y": 2,
-   "req": "s2_1",
-   "flag": "",
-   "key": 0
-  },
-  "s2_3": {
-   "name": "Gates of Gaza: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s2_dmg": 0.25
-   },
-   "x": 1,
-   "y": 3,
-   "req": "s2_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
   },
   "s2_4": {
    "name": "Both Gates",
    "desc": "Gates of Gaza now also strikes a second time.",
    "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "repeat",
+   "col": "ffc04a"
+  },
+  "s2_5": {
+   "name": "Cinders: Gates of Gaza",
+   "desc": "Gates of Gaza now also sets enemies alight.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "burn",
+   "col": "ffc04a"
+  },
+  "s2_2": {
+   "name": "Gates of Gaza: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s2_3": {
+   "name": "Gates of Gaza: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
    "x": 1,
    "y": 4,
-   "req": "s2_3",
-   "flag": "s2:repeat",
-   "key": 1
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
   },
   "s3_0": {
    "name": "Unshorn Roar: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s3_dmg": 0.15
+    "s3_dmg": 0.06
    },
    "x": 2,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "nova",
+   "col": "d8283a"
   },
   "s3_1": {
    "name": "Unshorn Roar: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s3_area": 0.12
+    "s3_area": 0.05
    },
    "x": 2,
    "y": 1,
    "req": "s3_0",
    "flag": "",
-   "key": 0
-  },
-  "s3_2": {
-   "name": "Unshorn Roar: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s3_cd": 0.12
-   },
-   "x": 2,
-   "y": 2,
-   "req": "s3_1",
-   "flag": "",
-   "key": 0
-  },
-  "s3_3": {
-   "name": "Unshorn Roar: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s3_dmg": 0.25
-   },
-   "x": 2,
-   "y": 3,
-   "req": "s3_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a"
   },
   "s3_4": {
    "name": "Hear and Tremble",
    "desc": "Unshorn Roar now also drags enemies inward first.",
    "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "pull",
+   "col": "d8283a"
+  },
+  "s3_5": {
+   "name": "Hammerfall: Unshorn Roar",
+   "desc": "Unshorn Roar now also stuns what it hits.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "stun",
+   "col": "d8283a"
+  },
+  "s3_2": {
+   "name": "Unshorn Roar: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
+  },
+  "s3_3": {
+   "name": "Unshorn Roar: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
    "x": 2,
    "y": 4,
-   "req": "s3_3",
-   "flag": "s3:pull",
-   "key": 1
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a"
   },
   "s4_0": {
    "name": "Jawbone Rampage: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s4_dmg": 0.15
+    "s4_dmg": 0.06
    },
    "x": 3,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "spin",
+   "col": "ffc04a"
   },
   "s4_1": {
    "name": "Jawbone Rampage: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s4_area": 0.12
+    "s4_area": 0.05
    },
    "x": 3,
    "y": 1,
    "req": "s4_0",
    "flag": "",
-   "key": 0
-  },
-  "s4_2": {
-   "name": "Jawbone Rampage: Hunger",
-   "desc": "+15% ultimate charge",
-   "stats": {
-    "ult_gain": 0.15
-   },
-   "x": 3,
-   "y": 2,
-   "req": "s4_1",
-   "flag": "",
-   "key": 0
-  },
-  "s4_3": {
-   "name": "Jawbone Rampage: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s4_dmg": 0.25
-   },
-   "x": 3,
-   "y": 3,
-   "req": "s4_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
   },
   "s4_4": {
    "name": "Red Whirlwind",
    "desc": "Jawbone Rampage now also opens deep bleeding wounds.",
    "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "bleed",
+   "col": "ffc04a"
+  },
+  "s4_5": {
+   "name": "Mercy: Jawbone Rampage",
+   "desc": "Jawbone Rampage now also heals you for each enemy hit.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "heal",
+   "col": "ffc04a"
+  },
+  "s4_2": {
+   "name": "Jawbone Rampage: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s4_3": {
+   "name": "Jawbone Rampage: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
    "x": 3,
    "y": 4,
-   "req": "s4_3",
-   "flag": "s4:bleed",
-   "key": 1
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
   },
   "m_0": {
    "name": "First Oath",
-   "desc": "+12% Vow gain",
+   "desc": "+5% Vow gain",
    "stats": {
-    "res_gain": 0.12
+    "res_gain": 0.05
    },
    "x": 4,
-   "y": 0,
+   "y": 0.0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_1": {
    "name": "Unwashed",
-   "desc": "+10 maximum Vow",
+   "desc": "+4 maximum Vow",
    "stats": {
-    "res_max": 10
+    "res_max": 4
    },
    "x": 4,
-   "y": 1,
+   "y": 0.8,
    "req": "m_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_2": {
    "name": "Razor's Absence",
-   "desc": "Vow is 12% stronger",
+   "desc": "Vow is 5% stronger",
    "stats": {
-    "res_power": 0.12
+    "res_power": 0.05
    },
    "x": 4,
-   "y": 2,
+   "y": 1.6,
    "req": "m_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_3": {
    "name": "Long Hair",
-   "desc": "+15% Vow gain",
+   "desc": "+6% Vow gain",
    "stats": {
-    "res_gain": 0.15
+    "res_gain": 0.06
    },
    "x": 4,
-   "y": 3,
+   "y": 2.4000000000000004,
    "req": "m_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_4": {
    "name": "Desert Fast",
-   "desc": "+15 maximum Vow",
+   "desc": "+6 maximum Vow",
    "stats": {
-    "res_max": 15
+    "res_max": 6
    },
    "x": 4,
-   "y": 4,
+   "y": 3.2,
    "req": "m_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_5": {
    "name": "Vow Made Flesh",
-   "desc": "Vow is 25% stronger",
+   "desc": "Vow is 10% stronger",
    "stats": {
-    "res_power": 0.25
+    "res_power": 0.1
    },
    "x": 4,
-   "y": 5,
+   "y": 4.0,
    "req": "m_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "a_0": {
    "name": "Hardened",
-   "desc": "+6% health",
+   "desc": "+3% health",
    "stats": {
-    "hp": 0.06
+    "hp": 0.03
    },
    "x": 5,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "a_1": {
    "name": "Whetted",
-   "desc": "+5% damage",
+   "desc": "+2.5% damage",
    "stats": {
-    "dmg": 0.05
+    "dmg": 0.025
    },
    "x": 6,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   },
   "a_2": {
    "name": "Scarred",
-   "desc": "+5 armor",
+   "desc": "+2.5 armor",
    "stats": {
-    "armor": 5
+    "armor": 2.5
    },
    "x": 5,
    "y": 1,
    "req": "a_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "a_3": {
    "name": "Sure Eye",
-   "desc": "+3% crit",
+   "desc": "+1.5% crit",
    "stats": {
-    "crit": 0.03
+    "crit": 0.015
    },
    "x": 6,
    "y": 1,
    "req": "a_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
   },
   "a_4": {
    "name": "Deep Breath",
-   "desc": "+0.8 health/s",
+   "desc": "+0.4 health/s",
    "stats": {
-    "regen": 0.8
+    "regen": 0.4
    },
    "x": 5,
    "y": 2,
    "req": "a_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "a_5": {
    "name": "Cruel Edge",
-   "desc": "+12% crit damage",
+   "desc": "+6% crit damage",
    "stats": {
-    "critd": 0.12
+    "critd": 0.06
    },
    "x": 6,
    "y": 2,
    "req": "a_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
   },
   "a_6": {
    "name": "Light Step",
-   "desc": "+3% speed",
+   "desc": "+1.5% speed",
    "stats": {
-    "speed": 0.03
+    "speed": 0.015
    },
    "x": 5,
    "y": 3,
    "req": "a_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "a_7": {
    "name": "Quick Hands",
-   "desc": "+5% attack speed",
+   "desc": "+2.5% attack speed",
    "stats": {
-    "aspd": 0.05
+    "aspd": 0.025
    },
    "x": 6,
    "y": 3,
    "req": "a_5",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
   },
   "a_8": {
    "name": "Blood Price",
-   "desc": "+1% life steal",
+   "desc": "+0.5% life steal",
    "stats": {
-    "lifesteal": 0.01
+    "lifesteal": 0.005
    },
    "x": 5,
    "y": 4,
    "req": "a_6",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
   },
   "a_9": {
    "name": "Broad Swing",
-   "desc": "+8% arc",
+   "desc": "+4% arc",
    "stats": {
-    "arc": 0.08
+    "arc": 0.04
    },
    "x": 6,
    "y": 4,
    "req": "a_7",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
   },
   "k_0": {
    "name": "Eyeless in Gaza",
    "desc": "Below 40% health, deal 40% more damage.",
    "stats": {},
-   "x": 7,
-   "y": 0.5,
-   "req": "a_4",
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
    "flag": "low_rage",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_1": {
    "name": "Pull Down the Pillars",
    "desc": "When your class resource fills, it erupts around you.",
    "stats": {},
-   "x": 7,
-   "y": 1.5,
-   "req": "a_5",
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
    "flag": "full_burst",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_2": {
    "name": "A Thousand Men",
    "desc": "+1% damage for each enemy near you, up to 40%.",
    "stats": {},
-   "x": 7,
-   "y": 2.5,
-   "req": "a_8",
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
    "flag": "crowd_power",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_3": {
    "name": "Strength Returned",
    "desc": "Once per run, death leaves you at 40% health instead.",
    "stats": {},
-   "x": 7,
-   "y": 3.5,
-   "req": "m_3",
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
    "flag": "second_wind",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
   }
  },
  "shepherd": {
   "s1_0": {
    "name": "Call the Fold: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s1_dmg": 0.15
+    "s1_dmg": 0.06
    },
    "x": 0,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "summon",
+   "col": "6ab0ff"
   },
   "s1_1": {
    "name": "Call the Fold: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s1_area": 0.12
+    "s1_area": 0.05
    },
    "x": 0,
    "y": 1,
    "req": "s1_0",
    "flag": "",
-   "key": 0
-  },
-  "s1_2": {
-   "name": "Call the Fold: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s1_cd": 0.12
-   },
-   "x": 0,
-   "y": 2,
-   "req": "s1_1",
-   "flag": "",
-   "key": 0
-  },
-  "s1_3": {
-   "name": "Call the Fold: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s1_dmg": 0.25
-   },
-   "x": 0,
-   "y": 3,
-   "req": "s1_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff"
   },
   "s1_4": {
    "name": "Ninety and Nine",
    "desc": "Call the Fold now also strikes a second time.",
    "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "repeat",
+   "col": "6ab0ff"
+  },
+  "s1_5": {
+   "name": "Cinders: Call the Fold",
+   "desc": "Call the Fold now also sets enemies alight.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "burn",
+   "col": "6ab0ff"
+  },
+  "s1_2": {
+   "name": "Call the Fold: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s1_3": {
+   "name": "Call the Fold: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
    "x": 0,
    "y": 4,
-   "req": "s1_3",
-   "flag": "s1:repeat",
-   "key": 1
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff"
   },
   "s2_0": {
    "name": "Loose the Dogs: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s2_dmg": 0.15
+    "s2_dmg": 0.06
    },
    "x": 1,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "summon",
+   "col": "6ab0ff"
   },
   "s2_1": {
    "name": "Loose the Dogs: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s2_area": 0.12
+    "s2_area": 0.05
    },
    "x": 1,
    "y": 1,
    "req": "s2_0",
    "flag": "",
-   "key": 0
-  },
-  "s2_2": {
-   "name": "Loose the Dogs: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s2_cd": 0.12
-   },
-   "x": 1,
-   "y": 2,
-   "req": "s2_1",
-   "flag": "",
-   "key": 0
-  },
-  "s2_3": {
-   "name": "Loose the Dogs: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s2_dmg": 0.25
-   },
-   "x": 1,
-   "y": 3,
-   "req": "s2_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff"
   },
   "s2_4": {
    "name": "Teeth in the Night",
    "desc": "Loose the Dogs now also opens deep bleeding wounds.",
    "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "bleed",
+   "col": "6ab0ff"
+  },
+  "s2_5": {
+   "name": "Again: Loose the Dogs",
+   "desc": "Loose the Dogs now also strikes a second time.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "repeat",
+   "col": "6ab0ff"
+  },
+  "s2_2": {
+   "name": "Loose the Dogs: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s2_3": {
+   "name": "Loose the Dogs: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
    "x": 1,
    "y": 4,
-   "req": "s2_3",
-   "flag": "s2:bleed",
-   "key": 1
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff"
   },
   "s3_0": {
    "name": "Sling Volley: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s3_dmg": 0.15
+    "s3_dmg": 0.06
    },
    "x": 2,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "shot",
+   "col": "fff2d8"
   },
   "s3_1": {
    "name": "Sling Volley: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s3_area": 0.12
+    "s3_area": 0.05
    },
    "x": 2,
    "y": 1,
    "req": "s3_0",
    "flag": "",
-   "key": 0
-  },
-  "s3_2": {
-   "name": "Sling Volley: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s3_cd": 0.12
-   },
-   "x": 2,
-   "y": 2,
-   "req": "s3_1",
-   "flag": "",
-   "key": 0
-  },
-  "s3_3": {
-   "name": "Sling Volley: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s3_dmg": 0.25
-   },
-   "x": 2,
-   "y": 3,
-   "req": "s3_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8"
   },
   "s3_4": {
    "name": "Five Smooth Stones",
    "desc": "Sling Volley now also stuns what it hits.",
    "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "stun",
+   "col": "fff2d8"
+  },
+  "s3_5": {
+   "name": "Undertow: Sling Volley",
+   "desc": "Sling Volley now also drags enemies inward first.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "pull",
+   "col": "fff2d8"
+  },
+  "s3_2": {
+   "name": "Sling Volley: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s3_3": {
+   "name": "Sling Volley: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
    "x": 2,
    "y": 4,
-   "req": "s3_3",
-   "flag": "s3:stun",
-   "key": 1
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8"
   },
   "s4_0": {
    "name": "Rod and Staff: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s4_dmg": 0.15
+    "s4_dmg": 0.06
    },
    "x": 3,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": "6ab0ff"
   },
   "s4_1": {
    "name": "Rod and Staff: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s4_area": 0.12
+    "s4_area": 0.05
    },
    "x": 3,
    "y": 1,
    "req": "s4_0",
    "flag": "",
-   "key": 0
-  },
-  "s4_2": {
-   "name": "Rod and Staff: Hunger",
-   "desc": "+15% ultimate charge",
-   "stats": {
-    "ult_gain": 0.15
-   },
-   "x": 3,
-   "y": 2,
-   "req": "s4_1",
-   "flag": "",
-   "key": 0
-  },
-  "s4_3": {
-   "name": "Rod and Staff: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s4_dmg": 0.25
-   },
-   "x": 3,
-   "y": 3,
-   "req": "s4_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff"
   },
   "s4_4": {
    "name": "Valley of Shadow",
    "desc": "Rod and Staff now also freezes what it hits.",
    "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "freeze",
+   "col": "6ab0ff"
+  },
+  "s4_5": {
+   "name": "Mercy: Rod and Staff",
+   "desc": "Rod and Staff now also heals you for each enemy hit.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "heal",
+   "col": "6ab0ff"
+  },
+  "s4_2": {
+   "name": "Rod and Staff: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s4_3": {
+   "name": "Rod and Staff: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
    "x": 3,
    "y": 4,
-   "req": "s4_3",
-   "flag": "s4:freeze",
-   "key": 1
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff"
   },
   "m_0": {
    "name": "Counting Sheep",
-   "desc": "+12% Flock gain",
+   "desc": "+5% Flock gain",
    "stats": {
-    "res_gain": 0.12
+    "res_gain": 0.05
    },
    "x": 4,
-   "y": 0,
+   "y": 0.0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_1": {
    "name": "Fresh Pasture",
-   "desc": "+10 maximum Flock",
+   "desc": "+4 maximum Flock",
    "stats": {
-    "res_max": 10
+    "res_max": 4
    },
    "x": 4,
-   "y": 1,
+   "y": 0.8,
    "req": "m_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_2": {
    "name": "Shepherd's Whistle",
-   "desc": "Flock is 12% stronger",
+   "desc": "Flock is 5% stronger",
    "stats": {
-    "res_power": 0.12
+    "res_power": 0.05
    },
    "x": 4,
-   "y": 2,
+   "y": 1.6,
    "req": "m_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_3": {
    "name": "Warm Fleece",
-   "desc": "+15% Flock gain",
+   "desc": "+6% Flock gain",
    "stats": {
-    "res_gain": 0.15
+    "res_gain": 0.06
    },
    "x": 4,
-   "y": 3,
+   "y": 2.4000000000000004,
    "req": "m_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_4": {
    "name": "Wolf-Warned",
-   "desc": "+15 maximum Flock",
+   "desc": "+6 maximum Flock",
    "stats": {
-    "res_max": 15
+    "res_max": 6
    },
    "x": 4,
-   "y": 4,
+   "y": 3.2,
    "req": "m_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_5": {
    "name": "The Hundredth",
-   "desc": "Flock is 25% stronger",
+   "desc": "Flock is 10% stronger",
    "stats": {
-    "res_power": 0.25
+    "res_power": 0.1
    },
    "x": 4,
-   "y": 5,
+   "y": 4.0,
    "req": "m_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "a_0": {
    "name": "Hardened",
-   "desc": "+6% health",
+   "desc": "+3% health",
    "stats": {
-    "hp": 0.06
+    "hp": 0.03
    },
    "x": 5,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "a_1": {
    "name": "Whetted",
-   "desc": "+5% damage",
+   "desc": "+2.5% damage",
    "stats": {
-    "dmg": 0.05
+    "dmg": 0.025
    },
    "x": 6,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   },
   "a_2": {
    "name": "Scarred",
-   "desc": "+5 armor",
+   "desc": "+2.5 armor",
    "stats": {
-    "armor": 5
+    "armor": 2.5
    },
    "x": 5,
    "y": 1,
    "req": "a_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "a_3": {
    "name": "Sure Eye",
-   "desc": "+3% crit",
+   "desc": "+1.5% crit",
    "stats": {
-    "crit": 0.03
+    "crit": 0.015
    },
    "x": 6,
    "y": 1,
    "req": "a_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
   },
   "a_4": {
    "name": "Deep Breath",
-   "desc": "+0.8 health/s",
+   "desc": "+0.4 health/s",
    "stats": {
-    "regen": 0.8
+    "regen": 0.4
    },
    "x": 5,
    "y": 2,
    "req": "a_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "a_5": {
    "name": "Cruel Edge",
-   "desc": "+12% crit damage",
+   "desc": "+6% crit damage",
    "stats": {
-    "critd": 0.12
+    "critd": 0.06
    },
    "x": 6,
    "y": 2,
    "req": "a_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
   },
   "a_6": {
    "name": "Light Step",
-   "desc": "+3% speed",
+   "desc": "+1.5% speed",
    "stats": {
-    "speed": 0.03
+    "speed": 0.015
    },
    "x": 5,
    "y": 3,
    "req": "a_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "a_7": {
    "name": "Quick Hands",
-   "desc": "+5% attack speed",
+   "desc": "+2.5% attack speed",
    "stats": {
-    "aspd": 0.05
+    "aspd": 0.025
    },
    "x": 6,
    "y": 3,
    "req": "a_5",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
   },
   "a_8": {
    "name": "Blood Price",
-   "desc": "+1% life steal",
+   "desc": "+0.5% life steal",
    "stats": {
-    "lifesteal": 0.01
+    "lifesteal": 0.005
    },
    "x": 5,
    "y": 4,
    "req": "a_6",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
   },
   "a_9": {
    "name": "Broad Swing",
-   "desc": "+8% arc",
+   "desc": "+4% arc",
    "stats": {
-    "arc": 0.08
+    "arc": 0.04
    },
    "x": 6,
    "y": 4,
    "req": "a_7",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
   },
   "k_0": {
    "name": "Lie Down in Green",
    "desc": "Once per run, death leaves you at 40% health instead.",
    "stats": {},
-   "x": 7,
-   "y": 0.5,
-   "req": "a_4",
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
    "flag": "second_wind",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_1": {
    "name": "Crook and Hook",
    "desc": "Combo finishers release a shockwave.",
    "stats": {},
-   "x": 7,
-   "y": 1.5,
-   "req": "a_5",
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
    "flag": "echo_finish",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_2": {
    "name": "Wolves at the Fold",
    "desc": "+1% damage for each enemy near you, up to 40%.",
    "stats": {},
-   "x": 7,
-   "y": 2.5,
-   "req": "a_8",
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
    "flag": "crowd_power",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_3": {
    "name": "He Restoreth",
    "desc": "Ultimates refund 25% of their charge.",
    "stats": {},
-   "x": 7,
-   "y": 3.5,
-   "req": "m_3",
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
    "flag": "ult_refund",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
   }
  },
  "judge": {
   "s1_0": {
    "name": "Summons: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s1_dmg": 0.15
+    "s1_dmg": 0.06
    },
    "x": 0,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "mark",
+   "col": "b06aff"
   },
   "s1_1": {
    "name": "Summons: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s1_area": 0.12
+    "s1_area": 0.05
    },
    "x": 0,
    "y": 1,
    "req": "s1_0",
    "flag": "",
-   "key": 0
-  },
-  "s1_2": {
-   "name": "Summons: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s1_cd": 0.12
-   },
-   "x": 0,
-   "y": 2,
-   "req": "s1_1",
-   "flag": "",
-   "key": 0
-  },
-  "s1_3": {
-   "name": "Summons: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s1_dmg": 0.25
-   },
-   "x": 0,
-   "y": 3,
-   "req": "s1_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff"
   },
   "s1_4": {
    "name": "Court in Session",
    "desc": "Summons now also drags enemies inward first.",
    "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "pull",
+   "col": "b06aff"
+  },
+  "s1_5": {
+   "name": "Hammerfall: Summons",
+   "desc": "Summons now also stuns what it hits.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "stun",
+   "col": "b06aff"
+  },
+  "s1_2": {
+   "name": "Summons: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s1_3": {
+   "name": "Summons: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
    "x": 0,
    "y": 4,
-   "req": "s1_3",
-   "flag": "s1:pull",
-   "key": 1
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff"
   },
   "s2_0": {
    "name": "Gavel Fall: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s2_dmg": 0.15
+    "s2_dmg": 0.06
    },
    "x": 1,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "nova",
+   "col": "ffc04a"
   },
   "s2_1": {
    "name": "Gavel Fall: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s2_area": 0.12
+    "s2_area": 0.05
    },
    "x": 1,
    "y": 1,
    "req": "s2_0",
    "flag": "",
-   "key": 0
-  },
-  "s2_2": {
-   "name": "Gavel Fall: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s2_cd": 0.12
-   },
-   "x": 1,
-   "y": 2,
-   "req": "s2_1",
-   "flag": "",
-   "key": 0
-  },
-  "s2_3": {
-   "name": "Gavel Fall: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s2_dmg": 0.25
-   },
-   "x": 1,
-   "y": 3,
-   "req": "s2_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
   },
   "s2_4": {
    "name": "Struck from the Record",
    "desc": "Gavel Fall now also opens deep bleeding wounds.",
    "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "bleed",
+   "col": "ffc04a"
+  },
+  "s2_5": {
+   "name": "Undertow: Gavel Fall",
+   "desc": "Gavel Fall now also drags enemies inward first.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "pull",
+   "col": "ffc04a"
+  },
+  "s2_2": {
+   "name": "Gavel Fall: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s2_3": {
+   "name": "Gavel Fall: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
    "x": 1,
    "y": 4,
-   "req": "s2_3",
-   "flag": "s2:bleed",
-   "key": 1
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
   },
   "s3_0": {
    "name": "Pass Sentence: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s3_dmg": 0.15
+    "s3_dmg": 0.06
    },
    "x": 2,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "sentence",
+   "col": "b06aff"
   },
   "s3_1": {
    "name": "Pass Sentence: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s3_area": 0.12
+    "s3_area": 0.05
    },
    "x": 2,
    "y": 1,
    "req": "s3_0",
    "flag": "",
-   "key": 0
-  },
-  "s3_2": {
-   "name": "Pass Sentence: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s3_cd": 0.12
-   },
-   "x": 2,
-   "y": 2,
-   "req": "s3_1",
-   "flag": "",
-   "key": 0
-  },
-  "s3_3": {
-   "name": "Pass Sentence: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s3_dmg": 0.25
-   },
-   "x": 2,
-   "y": 3,
-   "req": "s3_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff"
   },
   "s3_4": {
    "name": "No Appeal",
    "desc": "Pass Sentence now also strikes a second time.",
    "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "repeat",
+   "col": "b06aff"
+  },
+  "s3_5": {
+   "name": "Cinders: Pass Sentence",
+   "desc": "Pass Sentence now also sets enemies alight.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "burn",
+   "col": "b06aff"
+  },
+  "s3_2": {
+   "name": "Pass Sentence: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s3_3": {
+   "name": "Pass Sentence: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
    "x": 2,
    "y": 4,
-   "req": "s3_3",
-   "flag": "s3:repeat",
-   "key": 1
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff"
   },
   "s4_0": {
    "name": "Final Judgment: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s4_dmg": 0.15
+    "s4_dmg": 0.06
    },
    "x": 3,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "judgment",
+   "col": "b06aff"
   },
   "s4_1": {
    "name": "Final Judgment: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s4_area": 0.12
+    "s4_area": 0.05
    },
    "x": 3,
    "y": 1,
    "req": "s4_0",
    "flag": "",
-   "key": 0
-  },
-  "s4_2": {
-   "name": "Final Judgment: Hunger",
-   "desc": "+15% ultimate charge",
-   "stats": {
-    "ult_gain": 0.15
-   },
-   "x": 3,
-   "y": 2,
-   "req": "s4_1",
-   "flag": "",
-   "key": 0
-  },
-  "s4_3": {
-   "name": "Final Judgment: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s4_dmg": 0.25
-   },
-   "x": 3,
-   "y": 3,
-   "req": "s4_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff"
   },
   "s4_4": {
    "name": "Weighed and Wanting",
    "desc": "Final Judgment now also sets enemies alight.",
    "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "burn",
+   "col": "b06aff"
+  },
+  "s4_5": {
+   "name": "Hoarfrost: Final Judgment",
+   "desc": "Final Judgment now also freezes what it hits.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "freeze",
+   "col": "b06aff"
+  },
+  "s4_2": {
+   "name": "Final Judgment: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s4_3": {
+   "name": "Final Judgment: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
    "x": 3,
    "y": 4,
-   "req": "s4_3",
-   "flag": "s4:burn",
-   "key": 1
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff"
   },
   "m_0": {
    "name": "Read the Charges",
-   "desc": "+12% Verdict gain",
+   "desc": "+5% Verdict gain",
    "stats": {
-    "res_gain": 0.12
+    "res_gain": 0.05
    },
    "x": 4,
-   "y": 0,
+   "y": 0.0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "b06aff"
   },
   "m_1": {
    "name": "Open Ledger",
-   "desc": "+10 maximum Verdict",
+   "desc": "+4 maximum Verdict",
    "stats": {
-    "res_max": 10
+    "res_max": 4
    },
    "x": 4,
-   "y": 1,
+   "y": 0.8,
    "req": "m_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "b06aff"
   },
   "m_2": {
    "name": "Witnesses",
-   "desc": "Verdict is 12% stronger",
+   "desc": "Verdict is 5% stronger",
    "stats": {
-    "res_power": 0.12
+    "res_power": 0.05
    },
    "x": 4,
-   "y": 2,
+   "y": 1.6,
    "req": "m_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "b06aff"
   },
   "m_3": {
    "name": "Heavy Robes",
-   "desc": "+15% Verdict gain",
+   "desc": "+6% Verdict gain",
    "stats": {
-    "res_gain": 0.15
+    "res_gain": 0.06
    },
    "x": 4,
-   "y": 3,
+   "y": 2.4000000000000004,
    "req": "m_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "b06aff"
   },
   "m_4": {
    "name": "Precedent",
-   "desc": "+15 maximum Verdict",
+   "desc": "+6 maximum Verdict",
    "stats": {
-    "res_max": 15
+    "res_max": 6
    },
    "x": 4,
-   "y": 4,
+   "y": 3.2,
    "req": "m_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "b06aff"
   },
   "m_5": {
    "name": "Weight of Law",
-   "desc": "Verdict is 25% stronger",
+   "desc": "Verdict is 10% stronger",
    "stats": {
-    "res_power": 0.25
+    "res_power": 0.1
    },
    "x": 4,
-   "y": 5,
+   "y": 4.0,
    "req": "m_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "b06aff"
   },
   "a_0": {
    "name": "Hardened",
-   "desc": "+6% health",
+   "desc": "+3% health",
    "stats": {
-    "hp": 0.06
+    "hp": 0.03
    },
    "x": 5,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "a_1": {
    "name": "Whetted",
-   "desc": "+5% damage",
+   "desc": "+2.5% damage",
    "stats": {
-    "dmg": 0.05
+    "dmg": 0.025
    },
    "x": 6,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   },
   "a_2": {
    "name": "Scarred",
-   "desc": "+5 armor",
+   "desc": "+2.5 armor",
    "stats": {
-    "armor": 5
+    "armor": 2.5
    },
    "x": 5,
    "y": 1,
    "req": "a_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "a_3": {
    "name": "Sure Eye",
-   "desc": "+3% crit",
+   "desc": "+1.5% crit",
    "stats": {
-    "crit": 0.03
+    "crit": 0.015
    },
    "x": 6,
    "y": 1,
    "req": "a_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
   },
   "a_4": {
    "name": "Deep Breath",
-   "desc": "+0.8 health/s",
+   "desc": "+0.4 health/s",
    "stats": {
-    "regen": 0.8
+    "regen": 0.4
    },
    "x": 5,
    "y": 2,
    "req": "a_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "a_5": {
    "name": "Cruel Edge",
-   "desc": "+12% crit damage",
+   "desc": "+6% crit damage",
    "stats": {
-    "critd": 0.12
+    "critd": 0.06
    },
    "x": 6,
    "y": 2,
    "req": "a_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
   },
   "a_6": {
    "name": "Light Step",
-   "desc": "+3% speed",
+   "desc": "+1.5% speed",
    "stats": {
-    "speed": 0.03
+    "speed": 0.015
    },
    "x": 5,
    "y": 3,
    "req": "a_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "a_7": {
    "name": "Quick Hands",
-   "desc": "+5% attack speed",
+   "desc": "+2.5% attack speed",
    "stats": {
-    "aspd": 0.05
+    "aspd": 0.025
    },
    "x": 6,
    "y": 3,
    "req": "a_5",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
   },
   "a_8": {
    "name": "Blood Price",
-   "desc": "+1% life steal",
+   "desc": "+0.5% life steal",
    "stats": {
-    "lifesteal": 0.01
+    "lifesteal": 0.005
    },
    "x": 5,
    "y": 4,
    "req": "a_6",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
   },
   "a_9": {
    "name": "Broad Swing",
-   "desc": "+8% arc",
+   "desc": "+4% arc",
    "stats": {
-    "arc": 0.08
+    "arc": 0.04
    },
    "x": 6,
    "y": 4,
    "req": "a_7",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
   },
   "k_0": {
    "name": "Contempt of Court",
    "desc": "Hits finish fodder below 20% health.",
    "stats": {},
-   "x": 7,
-   "y": 0.5,
-   "req": "a_4",
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
    "flag": "executioner",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_1": {
    "name": "Bang the Gavel",
    "desc": "Combo finishers release a shockwave.",
    "stats": {},
-   "x": 7,
-   "y": 1.5,
-   "req": "a_5",
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
    "flag": "echo_finish",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_2": {
    "name": "The Bench Is Still",
    "desc": "Standing still for a second grants 25% damage and armor.",
    "stats": {},
-   "x": 7,
-   "y": 2.5,
-   "req": "a_8",
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
    "flag": "still",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_3": {
    "name": "Retrial",
    "desc": "Ultimates refund 25% of their charge.",
    "stats": {},
-   "x": 7,
-   "y": 3.5,
-   "req": "m_3",
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
    "flag": "ult_refund",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
   }
  },
  "prophet": {
   "s1_0": {
    "name": "Hail: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s1_dmg": 0.15
+    "s1_dmg": 0.06
    },
    "x": 0,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "rain",
+   "col": "6ab0ff"
   },
   "s1_1": {
    "name": "Hail: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s1_area": 0.12
+    "s1_area": 0.05
    },
    "x": 0,
    "y": 1,
    "req": "s1_0",
    "flag": "",
-   "key": 0
-  },
-  "s1_2": {
-   "name": "Hail: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s1_cd": 0.12
-   },
-   "x": 0,
-   "y": 2,
-   "req": "s1_1",
-   "flag": "",
-   "key": 0
-  },
-  "s1_3": {
-   "name": "Hail: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s1_dmg": 0.25
-   },
-   "x": 0,
-   "y": 3,
-   "req": "s1_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff"
   },
   "s1_4": {
    "name": "Stones of Hail",
    "desc": "Hail now also stuns what it hits.",
    "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "stun",
+   "col": "6ab0ff"
+  },
+  "s1_5": {
+   "name": "Cinders: Hail",
+   "desc": "Hail now also sets enemies alight.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "burn",
+   "col": "6ab0ff"
+  },
+  "s1_2": {
+   "name": "Hail: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s1_3": {
+   "name": "Hail: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
    "x": 0,
    "y": 4,
-   "req": "s1_3",
-   "flag": "s1:stun",
-   "key": 1
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff"
   },
   "s2_0": {
    "name": "Locusts: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s2_dmg": 0.15
+    "s2_dmg": 0.06
    },
    "x": 1,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "pool",
+   "col": "8aff5a"
   },
   "s2_1": {
    "name": "Locusts: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s2_area": 0.12
+    "s2_area": 0.05
    },
    "x": 1,
    "y": 1,
    "req": "s2_0",
    "flag": "",
-   "key": 0
-  },
-  "s2_2": {
-   "name": "Locusts: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s2_cd": 0.12
-   },
-   "x": 1,
-   "y": 2,
-   "req": "s2_1",
-   "flag": "",
-   "key": 0
-  },
-  "s2_3": {
-   "name": "Locusts: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s2_dmg": 0.25
-   },
-   "x": 1,
-   "y": 3,
-   "req": "s2_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "8aff5a"
   },
   "s2_4": {
    "name": "Years of the Locust",
    "desc": "Locusts now also heals you for each enemy hit.",
    "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "heal",
+   "col": "8aff5a"
+  },
+  "s2_5": {
+   "name": "Open Vein: Locusts",
+   "desc": "Locusts now also opens deep bleeding wounds.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "bleed",
+   "col": "8aff5a"
+  },
+  "s2_2": {
+   "name": "Locusts: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s2_3": {
+   "name": "Locusts: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
    "x": 1,
    "y": 4,
-   "req": "s2_3",
-   "flag": "s2:heal",
-   "key": 1
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "8aff5a"
   },
   "s3_0": {
    "name": "Pillar of Fire: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s3_dmg": 0.15
+    "s3_dmg": 0.06
    },
    "x": 2,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "pool",
+   "col": "ff7a22"
   },
   "s3_1": {
    "name": "Pillar of Fire: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s3_area": 0.12
+    "s3_area": 0.05
    },
    "x": 2,
    "y": 1,
    "req": "s3_0",
    "flag": "",
-   "key": 0
-  },
-  "s3_2": {
-   "name": "Pillar of Fire: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s3_cd": 0.12
-   },
-   "x": 2,
-   "y": 2,
-   "req": "s3_1",
-   "flag": "",
-   "key": 0
-  },
-  "s3_3": {
-   "name": "Pillar of Fire: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s3_dmg": 0.25
-   },
-   "x": 2,
-   "y": 3,
-   "req": "s3_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ff7a22"
   },
   "s3_4": {
    "name": "By Night a Pillar",
    "desc": "Pillar of Fire now also drags enemies inward first.",
    "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "pull",
+   "col": "ff7a22"
+  },
+  "s3_5": {
+   "name": "Again: Pillar of Fire",
+   "desc": "Pillar of Fire now also strikes a second time.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "repeat",
+   "col": "ff7a22"
+  },
+  "s3_2": {
+   "name": "Pillar of Fire: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
+  "s3_3": {
+   "name": "Pillar of Fire: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
    "x": 2,
    "y": 4,
-   "req": "s3_3",
-   "flag": "s3:pull",
-   "key": 1
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ff7a22"
   },
   "s4_0": {
    "name": "Fire from Heaven: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s4_dmg": 0.15
+    "s4_dmg": 0.06
    },
    "x": 3,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "rain",
+   "col": "ff7a22"
   },
   "s4_1": {
    "name": "Fire from Heaven: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s4_area": 0.12
+    "s4_area": 0.05
    },
    "x": 3,
    "y": 1,
    "req": "s4_0",
    "flag": "",
-   "key": 0
-  },
-  "s4_2": {
-   "name": "Fire from Heaven: Hunger",
-   "desc": "+15% ultimate charge",
-   "stats": {
-    "ult_gain": 0.15
-   },
-   "x": 3,
-   "y": 2,
-   "req": "s4_1",
-   "flag": "",
-   "key": 0
-  },
-  "s4_3": {
-   "name": "Fire from Heaven: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s4_dmg": 0.25
-   },
-   "x": 3,
-   "y": 3,
-   "req": "s4_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ff7a22"
   },
   "s4_4": {
    "name": "Not by Water",
    "desc": "Fire from Heaven now also strikes a second time.",
    "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "repeat",
+   "col": "ff7a22"
+  },
+  "s4_5": {
+   "name": "Hammerfall: Fire from Heaven",
+   "desc": "Fire from Heaven now also stuns what it hits.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "stun",
+   "col": "ff7a22"
+  },
+  "s4_2": {
+   "name": "Fire from Heaven: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
+  "s4_3": {
+   "name": "Fire from Heaven: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
    "x": 3,
    "y": 4,
-   "req": "s4_3",
-   "flag": "s4:repeat",
-   "key": 1
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ff7a22"
   },
   "m_0": {
    "name": "Coal to the Lips",
-   "desc": "+12% Fervor gain",
+   "desc": "+5% Fervor gain",
    "stats": {
-    "res_gain": 0.12
+    "res_gain": 0.05
    },
    "x": 4,
-   "y": 0,
+   "y": 0.0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ff7a22"
   },
   "m_1": {
    "name": "Sleepless",
-   "desc": "+10 maximum Fervor",
+   "desc": "+4 maximum Fervor",
    "stats": {
-    "res_max": 10
+    "res_max": 4
    },
    "x": 4,
-   "y": 1,
+   "y": 0.8,
    "req": "m_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ff7a22"
   },
   "m_2": {
    "name": "Wilderness Years",
-   "desc": "Fervor is 12% stronger",
+   "desc": "Fervor is 5% stronger",
    "stats": {
-    "res_power": 0.12
+    "res_power": 0.05
    },
    "x": 4,
-   "y": 2,
+   "y": 1.6,
    "req": "m_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ff7a22"
   },
   "m_3": {
    "name": "Honey and Locusts",
-   "desc": "+15% Fervor gain",
+   "desc": "+6% Fervor gain",
    "stats": {
-    "res_gain": 0.15
+    "res_gain": 0.06
    },
    "x": 4,
-   "y": 3,
+   "y": 2.4000000000000004,
    "req": "m_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ff7a22"
   },
   "m_4": {
    "name": "Burning Tongue",
-   "desc": "+15 maximum Fervor",
+   "desc": "+6 maximum Fervor",
    "stats": {
-    "res_max": 15
+    "res_max": 6
    },
    "x": 4,
-   "y": 4,
+   "y": 3.2,
    "req": "m_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ff7a22"
   },
   "m_5": {
    "name": "The Word Unshut",
-   "desc": "Fervor is 25% stronger",
+   "desc": "Fervor is 10% stronger",
    "stats": {
-    "res_power": 0.25
+    "res_power": 0.1
    },
    "x": 4,
-   "y": 5,
+   "y": 4.0,
    "req": "m_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ff7a22"
   },
   "a_0": {
    "name": "Hardened",
-   "desc": "+6% health",
+   "desc": "+3% health",
    "stats": {
-    "hp": 0.06
+    "hp": 0.03
    },
    "x": 5,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "a_1": {
    "name": "Whetted",
-   "desc": "+5% damage",
+   "desc": "+2.5% damage",
    "stats": {
-    "dmg": 0.05
+    "dmg": 0.025
    },
    "x": 6,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   },
   "a_2": {
    "name": "Scarred",
-   "desc": "+5 armor",
+   "desc": "+2.5 armor",
    "stats": {
-    "armor": 5
+    "armor": 2.5
    },
    "x": 5,
    "y": 1,
    "req": "a_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "a_3": {
    "name": "Sure Eye",
-   "desc": "+3% crit",
+   "desc": "+1.5% crit",
    "stats": {
-    "crit": 0.03
+    "crit": 0.015
    },
    "x": 6,
    "y": 1,
    "req": "a_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
   },
   "a_4": {
    "name": "Deep Breath",
-   "desc": "+0.8 health/s",
+   "desc": "+0.4 health/s",
    "stats": {
-    "regen": 0.8
+    "regen": 0.4
    },
    "x": 5,
    "y": 2,
    "req": "a_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "a_5": {
    "name": "Cruel Edge",
-   "desc": "+12% crit damage",
+   "desc": "+6% crit damage",
    "stats": {
-    "critd": 0.12
+    "critd": 0.06
    },
    "x": 6,
    "y": 2,
    "req": "a_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
   },
   "a_6": {
    "name": "Light Step",
-   "desc": "+3% speed",
+   "desc": "+1.5% speed",
    "stats": {
-    "speed": 0.03
+    "speed": 0.015
    },
    "x": 5,
    "y": 3,
    "req": "a_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "a_7": {
    "name": "Quick Hands",
-   "desc": "+5% attack speed",
+   "desc": "+2.5% attack speed",
    "stats": {
-    "aspd": 0.05
+    "aspd": 0.025
    },
    "x": 6,
    "y": 3,
    "req": "a_5",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
   },
   "a_8": {
    "name": "Blood Price",
-   "desc": "+1% life steal",
+   "desc": "+0.5% life steal",
    "stats": {
-    "lifesteal": 0.01
+    "lifesteal": 0.005
    },
    "x": 5,
    "y": 4,
    "req": "a_6",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
   },
   "a_9": {
    "name": "Broad Swing",
-   "desc": "+8% arc",
+   "desc": "+4% arc",
    "stats": {
-    "arc": 0.08
+    "arc": 0.04
    },
    "x": 6,
    "y": 4,
    "req": "a_7",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
   },
   "k_0": {
    "name": "Chariot of Fire",
    "desc": "Dodging blasts enemies away.",
    "stats": {},
-   "x": 7,
-   "y": 0.5,
-   "req": "a_4",
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
    "flag": "dodge_nova",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_1": {
    "name": "Shut the Heavens",
    "desc": "When your class resource fills, it erupts around you.",
    "stats": {},
-   "x": 7,
-   "y": 1.5,
-   "req": "a_5",
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
    "flag": "full_burst",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_2": {
    "name": "Coals Spread",
    "desc": "Kills pass burns, bleeds and frost to a neighbour.",
    "stats": {},
-   "x": 7,
-   "y": 2.5,
-   "req": "a_8",
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
    "flag": "spread",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_3": {
    "name": "Mantle Passed",
    "desc": "Ultimates refund 25% of their charge.",
    "stats": {},
-   "x": 7,
-   "y": 3.5,
-   "req": "m_3",
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
    "flag": "ult_refund",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
   }
  },
  "exorcist": {
   "s1_0": {
    "name": "Banish: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s1_dmg": 0.15
+    "s1_dmg": 0.06
    },
    "x": 0,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "banish",
+   "col": "ffc04a"
   },
   "s1_1": {
    "name": "Banish: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s1_area": 0.12
+    "s1_area": 0.05
    },
    "x": 0,
    "y": 1,
    "req": "s1_0",
    "flag": "",
-   "key": 0
-  },
-  "s1_2": {
-   "name": "Banish: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s1_cd": 0.12
-   },
-   "x": 0,
-   "y": 2,
-   "req": "s1_1",
-   "flag": "",
-   "key": 0
-  },
-  "s1_3": {
-   "name": "Banish: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s1_dmg": 0.25
-   },
-   "x": 0,
-   "y": 3,
-   "req": "s1_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
   },
   "s1_4": {
    "name": "Name the Unclean",
    "desc": "Banish now also sets enemies alight.",
    "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "burn",
+   "col": "ffc04a"
+  },
+  "s1_5": {
+   "name": "Again: Banish",
+   "desc": "Banish now also strikes a second time.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "repeat",
+   "col": "ffc04a"
+  },
+  "s1_2": {
+   "name": "Banish: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s1_3": {
+   "name": "Banish: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
    "x": 0,
    "y": 4,
-   "req": "s1_3",
-   "flag": "s1:burn",
-   "key": 1
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
   },
   "s2_0": {
    "name": "Salt Circle: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s2_dmg": 0.15
+    "s2_dmg": 0.06
    },
    "x": 1,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "pool",
+   "col": "fff2d8"
   },
   "s2_1": {
    "name": "Salt Circle: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s2_area": 0.12
+    "s2_area": 0.05
    },
    "x": 1,
    "y": 1,
    "req": "s2_0",
    "flag": "",
-   "key": 0
-  },
-  "s2_2": {
-   "name": "Salt Circle: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s2_cd": 0.12
-   },
-   "x": 1,
-   "y": 2,
-   "req": "s2_1",
-   "flag": "",
-   "key": 0
-  },
-  "s2_3": {
-   "name": "Salt Circle: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s2_dmg": 0.25
-   },
-   "x": 1,
-   "y": 3,
-   "req": "s2_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8"
   },
   "s2_4": {
    "name": "Salt of the Covenant",
    "desc": "Salt Circle now also heals you for each enemy hit.",
    "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "heal",
+   "col": "fff2d8"
+  },
+  "s2_5": {
+   "name": "Hoarfrost: Salt Circle",
+   "desc": "Salt Circle now also freezes what it hits.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "freeze",
+   "col": "fff2d8"
+  },
+  "s2_2": {
+   "name": "Salt Circle: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s2_3": {
+   "name": "Salt Circle: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
    "x": 1,
    "y": 4,
-   "req": "s2_3",
-   "flag": "s2:heal",
-   "key": 1
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8"
   },
   "s3_0": {
    "name": "Turn the Unclean: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s3_dmg": 0.15
+    "s3_dmg": 0.06
    },
    "x": 2,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "possess",
+   "col": "b06aff"
   },
   "s3_1": {
    "name": "Turn the Unclean: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s3_area": 0.12
+    "s3_area": 0.05
    },
    "x": 2,
    "y": 1,
    "req": "s3_0",
    "flag": "",
-   "key": 0
-  },
-  "s3_2": {
-   "name": "Turn the Unclean: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s3_cd": 0.12
-   },
-   "x": 2,
-   "y": 2,
-   "req": "s3_1",
-   "flag": "",
-   "key": 0
-  },
-  "s3_3": {
-   "name": "Turn the Unclean: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s3_dmg": 0.25
-   },
-   "x": 2,
-   "y": 3,
-   "req": "s3_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff"
   },
   "s3_4": {
    "name": "Into the Swine",
    "desc": "Turn the Unclean now also strikes a second time.",
    "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "repeat",
+   "col": "b06aff"
+  },
+  "s3_5": {
+   "name": "Cinders: Turn the Unclean",
+   "desc": "Turn the Unclean now also sets enemies alight.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "burn",
+   "col": "b06aff"
+  },
+  "s3_2": {
+   "name": "Turn the Unclean: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s3_3": {
+   "name": "Turn the Unclean: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
    "x": 2,
    "y": 4,
-   "req": "s3_3",
-   "flag": "s3:repeat",
-   "key": 1
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff"
   },
   "s4_0": {
    "name": "Legion Cast Out: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s4_dmg": 0.15
+    "s4_dmg": 0.06
    },
    "x": 3,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "possess",
+   "col": "b06aff"
   },
   "s4_1": {
    "name": "Legion Cast Out: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s4_area": 0.12
+    "s4_area": 0.05
    },
    "x": 3,
    "y": 1,
    "req": "s4_0",
    "flag": "",
-   "key": 0
-  },
-  "s4_2": {
-   "name": "Legion Cast Out: Hunger",
-   "desc": "+15% ultimate charge",
-   "stats": {
-    "ult_gain": 0.15
-   },
-   "x": 3,
-   "y": 2,
-   "req": "s4_1",
-   "flag": "",
-   "key": 0
-  },
-  "s4_3": {
-   "name": "Legion Cast Out: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s4_dmg": 0.25
-   },
-   "x": 3,
-   "y": 3,
-   "req": "s4_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff"
   },
   "s4_4": {
    "name": "My Name Is Legion",
    "desc": "Legion Cast Out now also heals you for each enemy hit.",
    "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "heal",
+   "col": "b06aff"
+  },
+  "s4_5": {
+   "name": "Undertow: Legion Cast Out",
+   "desc": "Legion Cast Out now also drags enemies inward first.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "pull",
+   "col": "b06aff"
+  },
+  "s4_2": {
+   "name": "Legion Cast Out: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s4_3": {
+   "name": "Legion Cast Out: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
    "x": 3,
    "y": 4,
-   "req": "s4_3",
-   "flag": "s4:heal",
-   "key": 1
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff"
   },
   "m_0": {
    "name": "Holy Water",
-   "desc": "+12% Faith gain",
+   "desc": "+5% Faith gain",
    "stats": {
-    "res_gain": 0.12
+    "res_gain": 0.05
    },
    "x": 4,
-   "y": 0,
+   "y": 0.0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
   },
   "m_1": {
    "name": "Latin by Heart",
-   "desc": "+10 maximum Faith",
+   "desc": "+4 maximum Faith",
    "stats": {
-    "res_max": 10
+    "res_max": 4
    },
    "x": 4,
-   "y": 1,
+   "y": 0.8,
    "req": "m_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
   },
   "m_2": {
    "name": "Fasting",
-   "desc": "Faith is 12% stronger",
+   "desc": "Faith is 5% stronger",
    "stats": {
-    "res_power": 0.12
+    "res_power": 0.05
    },
    "x": 4,
-   "y": 2,
+   "y": 1.6,
    "req": "m_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
   },
   "m_3": {
    "name": "Old Names",
-   "desc": "+15% Faith gain",
+   "desc": "+6% Faith gain",
    "stats": {
-    "res_gain": 0.15
+    "res_gain": 0.06
    },
    "x": 4,
-   "y": 3,
+   "y": 2.4000000000000004,
    "req": "m_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
   },
   "m_4": {
    "name": "Steady Hands",
-   "desc": "+15 maximum Faith",
+   "desc": "+6 maximum Faith",
    "stats": {
-    "res_max": 15
+    "res_max": 6
    },
    "x": 4,
-   "y": 4,
+   "y": 3.2,
    "req": "m_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
   },
   "m_5": {
    "name": "Mustard Seed",
-   "desc": "Faith is 25% stronger",
+   "desc": "Faith is 10% stronger",
    "stats": {
-    "res_power": 0.25
+    "res_power": 0.1
    },
    "x": 4,
-   "y": 5,
+   "y": 4.0,
    "req": "m_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
   },
   "a_0": {
    "name": "Hardened",
-   "desc": "+6% health",
+   "desc": "+3% health",
    "stats": {
-    "hp": 0.06
+    "hp": 0.03
    },
    "x": 5,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "a_1": {
    "name": "Whetted",
-   "desc": "+5% damage",
+   "desc": "+2.5% damage",
    "stats": {
-    "dmg": 0.05
+    "dmg": 0.025
    },
    "x": 6,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   },
   "a_2": {
    "name": "Scarred",
-   "desc": "+5 armor",
+   "desc": "+2.5 armor",
    "stats": {
-    "armor": 5
+    "armor": 2.5
    },
    "x": 5,
    "y": 1,
    "req": "a_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "a_3": {
    "name": "Sure Eye",
-   "desc": "+3% crit",
+   "desc": "+1.5% crit",
    "stats": {
-    "crit": 0.03
+    "crit": 0.015
    },
    "x": 6,
    "y": 1,
    "req": "a_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
   },
   "a_4": {
    "name": "Deep Breath",
-   "desc": "+0.8 health/s",
+   "desc": "+0.4 health/s",
    "stats": {
-    "regen": 0.8
+    "regen": 0.4
    },
    "x": 5,
    "y": 2,
    "req": "a_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "a_5": {
    "name": "Cruel Edge",
-   "desc": "+12% crit damage",
+   "desc": "+6% crit damage",
    "stats": {
-    "critd": 0.12
+    "critd": 0.06
    },
    "x": 6,
    "y": 2,
    "req": "a_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
   },
   "a_6": {
    "name": "Light Step",
-   "desc": "+3% speed",
+   "desc": "+1.5% speed",
    "stats": {
-    "speed": 0.03
+    "speed": 0.015
    },
    "x": 5,
    "y": 3,
    "req": "a_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "a_7": {
    "name": "Quick Hands",
-   "desc": "+5% attack speed",
+   "desc": "+2.5% attack speed",
    "stats": {
-    "aspd": 0.05
+    "aspd": 0.025
    },
    "x": 6,
    "y": 3,
    "req": "a_5",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
   },
   "a_8": {
    "name": "Blood Price",
-   "desc": "+1% life steal",
+   "desc": "+0.5% life steal",
    "stats": {
-    "lifesteal": 0.01
+    "lifesteal": 0.005
    },
    "x": 5,
    "y": 4,
    "req": "a_6",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
   },
   "a_9": {
    "name": "Broad Swing",
-   "desc": "+8% arc",
+   "desc": "+4% arc",
    "stats": {
-    "arc": 0.08
+    "arc": 0.04
    },
    "x": 6,
    "y": 4,
    "req": "a_7",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
   },
   "k_0": {
    "name": "Go Out of Him",
    "desc": "When your class resource fills, it erupts around you.",
    "stats": {},
-   "x": 7,
-   "y": 0.5,
-   "req": "a_4",
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
    "flag": "full_burst",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_1": {
    "name": "Shake the Dust",
    "desc": "Dodging blasts enemies away.",
    "stats": {},
-   "x": 7,
-   "y": 1.5,
-   "req": "a_5",
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
    "flag": "dodge_nova",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_2": {
    "name": "Plague Doctrine",
    "desc": "Kills pass burns, bleeds and frost to a neighbour.",
    "stats": {},
-   "x": 7,
-   "y": 2.5,
-   "req": "a_8",
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
    "flag": "spread",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_3": {
    "name": "Third Day",
    "desc": "Once per run, death leaves you at 40% health instead.",
    "stats": {},
-   "x": 7,
-   "y": 3.5,
-   "req": "m_3",
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
    "flag": "second_wind",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
   }
  },
  "watchman": {
   "s1_0": {
    "name": "Nightwatch Post: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s1_dmg": 0.15
+    "s1_dmg": 0.06
    },
    "x": 0,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "turret",
+   "col": "6ab0ff"
   },
   "s1_1": {
    "name": "Nightwatch Post: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s1_area": 0.12
+    "s1_area": 0.05
    },
    "x": 0,
    "y": 1,
    "req": "s1_0",
    "flag": "",
-   "key": 0
-  },
-  "s1_2": {
-   "name": "Nightwatch Post: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s1_cd": 0.12
-   },
-   "x": 0,
-   "y": 2,
-   "req": "s1_1",
-   "flag": "",
-   "key": 0
-  },
-  "s1_3": {
-   "name": "Nightwatch Post: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s1_dmg": 0.25
-   },
-   "x": 0,
-   "y": 3,
-   "req": "s1_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff"
   },
   "s1_4": {
    "name": "Second Watch",
    "desc": "Nightwatch Post now also strikes a second time.",
    "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "repeat",
+   "col": "6ab0ff"
+  },
+  "s1_5": {
+   "name": "Cinders: Nightwatch Post",
+   "desc": "Nightwatch Post now also sets enemies alight.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "burn",
+   "col": "6ab0ff"
+  },
+  "s1_2": {
+   "name": "Nightwatch Post: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s1_3": {
+   "name": "Nightwatch Post: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
    "x": 0,
    "y": 4,
-   "req": "s1_3",
-   "flag": "s1:repeat",
-   "key": 1
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff"
   },
   "s2_0": {
    "name": "Iron Teeth: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s2_dmg": 0.15
+    "s2_dmg": 0.06
    },
    "x": 1,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "trap",
+   "col": "ff7a22"
   },
   "s2_1": {
    "name": "Iron Teeth: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s2_area": 0.12
+    "s2_area": 0.05
    },
    "x": 1,
    "y": 1,
    "req": "s2_0",
    "flag": "",
-   "key": 0
-  },
-  "s2_2": {
-   "name": "Iron Teeth: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s2_cd": 0.12
-   },
-   "x": 1,
-   "y": 2,
-   "req": "s2_1",
-   "flag": "",
-   "key": 0
-  },
-  "s2_3": {
-   "name": "Iron Teeth: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s2_dmg": 0.25
-   },
-   "x": 1,
-   "y": 3,
-   "req": "s2_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ff7a22"
   },
   "s2_4": {
    "name": "Rusted Teeth",
    "desc": "Iron Teeth now also opens deep bleeding wounds.",
    "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "bleed",
+   "col": "ff7a22"
+  },
+  "s2_5": {
+   "name": "Undertow: Iron Teeth",
+   "desc": "Iron Teeth now also drags enemies inward first.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "pull",
+   "col": "ff7a22"
+  },
+  "s2_2": {
+   "name": "Iron Teeth: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
+  "s2_3": {
+   "name": "Iron Teeth: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
    "x": 1,
    "y": 4,
-   "req": "s2_3",
-   "flag": "s2:bleed",
-   "key": 1
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ff7a22"
   },
   "s3_0": {
    "name": "Long Shot: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s3_dmg": 0.15
+    "s3_dmg": 0.06
    },
    "x": 2,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "shot",
+   "col": "ffc04a"
   },
   "s3_1": {
    "name": "Long Shot: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s3_area": 0.12
+    "s3_area": 0.05
    },
    "x": 2,
    "y": 1,
    "req": "s3_0",
    "flag": "",
-   "key": 0
-  },
-  "s3_2": {
-   "name": "Long Shot: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s3_cd": 0.12
-   },
-   "x": 2,
-   "y": 2,
-   "req": "s3_1",
-   "flag": "",
-   "key": 0
-  },
-  "s3_3": {
-   "name": "Long Shot: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s3_dmg": 0.25
-   },
-   "x": 2,
-   "y": 3,
-   "req": "s3_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
   },
   "s3_4": {
    "name": "Fletched with Ice",
    "desc": "Long Shot now also freezes what it hits.",
    "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "freeze",
+   "col": "ffc04a"
+  },
+  "s3_5": {
+   "name": "Open Vein: Long Shot",
+   "desc": "Long Shot now also opens deep bleeding wounds.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "bleed",
+   "col": "ffc04a"
+  },
+  "s3_2": {
+   "name": "Long Shot: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s3_3": {
+   "name": "Long Shot: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
    "x": 2,
    "y": 4,
-   "req": "s3_3",
-   "flag": "s3:freeze",
-   "key": 1
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
   },
   "s4_0": {
    "name": "Trumpet Blast: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s4_dmg": 0.15
+    "s4_dmg": 0.06
    },
    "x": 3,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "wave",
+   "col": "ffc04a"
   },
   "s4_1": {
    "name": "Trumpet Blast: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s4_area": 0.12
+    "s4_area": 0.05
    },
    "x": 3,
    "y": 1,
    "req": "s4_0",
    "flag": "",
-   "key": 0
-  },
-  "s4_2": {
-   "name": "Trumpet Blast: Hunger",
-   "desc": "+15% ultimate charge",
-   "stats": {
-    "ult_gain": 0.15
-   },
-   "x": 3,
-   "y": 2,
-   "req": "s4_1",
-   "flag": "",
-   "key": 0
-  },
-  "s4_3": {
-   "name": "Trumpet Blast: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s4_dmg": 0.25
-   },
-   "x": 3,
-   "y": 3,
-   "req": "s4_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
   },
   "s4_4": {
    "name": "Walls Fall Down",
    "desc": "Trumpet Blast now also drags enemies inward first.",
    "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "pull",
+   "col": "ffc04a"
+  },
+  "s4_5": {
+   "name": "Hammerfall: Trumpet Blast",
+   "desc": "Trumpet Blast now also stuns what it hits.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "stun",
+   "col": "ffc04a"
+  },
+  "s4_2": {
+   "name": "Trumpet Blast: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s4_3": {
+   "name": "Trumpet Blast: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
    "x": 3,
    "y": 4,
-   "req": "s4_3",
-   "flag": "s4:pull",
-   "key": 1
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
   },
   "m_0": {
    "name": "Trim the Lamp",
-   "desc": "+12% Vigil gain",
+   "desc": "+5% Vigil gain",
    "stats": {
-    "res_gain": 0.12
+    "res_gain": 0.05
    },
    "x": 4,
-   "y": 0,
+   "y": 0.0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_1": {
    "name": "Cold Coffee",
-   "desc": "+10 maximum Vigil",
+   "desc": "+4 maximum Vigil",
    "stats": {
-    "res_max": 10
+    "res_max": 4
    },
    "x": 4,
-   "y": 1,
+   "y": 0.8,
    "req": "m_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_2": {
    "name": "Owl Eyes",
-   "desc": "Vigil is 12% stronger",
+   "desc": "Vigil is 5% stronger",
    "stats": {
-    "res_power": 0.12
+    "res_power": 0.05
    },
    "x": 4,
-   "y": 2,
+   "y": 1.6,
    "req": "m_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_3": {
    "name": "No Relief",
-   "desc": "+15% Vigil gain",
+   "desc": "+6% Vigil gain",
    "stats": {
-    "res_gain": 0.15
+    "res_gain": 0.06
    },
    "x": 4,
-   "y": 3,
+   "y": 2.4000000000000004,
    "req": "m_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_4": {
    "name": "Dawn Is Coming",
-   "desc": "+15 maximum Vigil",
+   "desc": "+6 maximum Vigil",
    "stats": {
-    "res_max": 15
+    "res_max": 6
    },
    "x": 4,
-   "y": 4,
+   "y": 3.2,
    "req": "m_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "m_5": {
    "name": "The Unblinking",
-   "desc": "Vigil is 25% stronger",
+   "desc": "Vigil is 10% stronger",
    "stats": {
-    "res_power": 0.25
+    "res_power": 0.1
    },
    "x": 4,
-   "y": 5,
+   "y": 4.0,
    "req": "m_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff"
   },
   "a_0": {
    "name": "Hardened",
-   "desc": "+6% health",
+   "desc": "+3% health",
    "stats": {
-    "hp": 0.06
+    "hp": 0.03
    },
    "x": 5,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "a_1": {
    "name": "Whetted",
-   "desc": "+5% damage",
+   "desc": "+2.5% damage",
    "stats": {
-    "dmg": 0.05
+    "dmg": 0.025
    },
    "x": 6,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   },
   "a_2": {
    "name": "Scarred",
-   "desc": "+5 armor",
+   "desc": "+2.5 armor",
    "stats": {
-    "armor": 5
+    "armor": 2.5
    },
    "x": 5,
    "y": 1,
    "req": "a_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "a_3": {
    "name": "Sure Eye",
-   "desc": "+3% crit",
+   "desc": "+1.5% crit",
    "stats": {
-    "crit": 0.03
+    "crit": 0.015
    },
    "x": 6,
    "y": 1,
    "req": "a_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
   },
   "a_4": {
    "name": "Deep Breath",
-   "desc": "+0.8 health/s",
+   "desc": "+0.4 health/s",
    "stats": {
-    "regen": 0.8
+    "regen": 0.4
    },
    "x": 5,
    "y": 2,
    "req": "a_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "a_5": {
    "name": "Cruel Edge",
-   "desc": "+12% crit damage",
+   "desc": "+6% crit damage",
    "stats": {
-    "critd": 0.12
+    "critd": 0.06
    },
    "x": 6,
    "y": 2,
    "req": "a_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
   },
   "a_6": {
    "name": "Light Step",
-   "desc": "+3% speed",
+   "desc": "+1.5% speed",
    "stats": {
-    "speed": 0.03
+    "speed": 0.015
    },
    "x": 5,
    "y": 3,
    "req": "a_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "a_7": {
    "name": "Quick Hands",
-   "desc": "+5% attack speed",
+   "desc": "+2.5% attack speed",
    "stats": {
-    "aspd": 0.05
+    "aspd": 0.025
    },
    "x": 6,
    "y": 3,
    "req": "a_5",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
   },
   "a_8": {
    "name": "Blood Price",
-   "desc": "+1% life steal",
+   "desc": "+0.5% life steal",
    "stats": {
-    "lifesteal": 0.01
+    "lifesteal": 0.005
    },
    "x": 5,
    "y": 4,
    "req": "a_6",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
   },
   "a_9": {
    "name": "Broad Swing",
-   "desc": "+8% arc",
+   "desc": "+4% arc",
    "stats": {
-    "arc": 0.08
+    "arc": 0.04
    },
    "x": 6,
    "y": 4,
    "req": "a_7",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
   },
   "k_0": {
    "name": "All Quiet",
    "desc": "Standing still for a second grants 25% damage and armor.",
    "stats": {},
-   "x": 7,
-   "y": 0.5,
-   "req": "a_4",
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
    "flag": "still",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_1": {
    "name": "Leap the Parapet",
    "desc": "Dodging blasts enemies away.",
    "stats": {},
-   "x": 7,
-   "y": 1.5,
-   "req": "a_5",
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
    "flag": "dodge_nova",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_2": {
    "name": "Finish the Line",
    "desc": "Hits finish fodder below 20% health.",
    "stats": {},
-   "x": 7,
-   "y": 2.5,
-   "req": "a_8",
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
    "flag": "executioner",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_3": {
    "name": "Second Horn",
    "desc": "Ultimates refund 25% of their charge.",
    "stats": {},
-   "x": 7,
-   "y": 3.5,
-   "req": "m_3",
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
    "flag": "ult_refund",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
   }
  },
  "horseman": {
   "s1_0": {
    "name": "Ride Them Down: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s1_dmg": 0.15
+    "s1_dmg": 0.06
    },
    "x": 0,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "dash",
+   "col": "d8283a"
   },
   "s1_1": {
    "name": "Ride Them Down: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s1_area": 0.12
+    "s1_area": 0.05
    },
    "x": 0,
    "y": 1,
    "req": "s1_0",
    "flag": "",
-   "key": 0
-  },
-  "s1_2": {
-   "name": "Ride Them Down: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s1_cd": 0.12
-   },
-   "x": 0,
-   "y": 2,
-   "req": "s1_1",
-   "flag": "",
-   "key": 0
-  },
-  "s1_3": {
-   "name": "Ride Them Down: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s1_dmg": 0.25
-   },
-   "x": 0,
-   "y": 3,
-   "req": "s1_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a"
   },
   "s1_4": {
    "name": "Hooves of Flint",
    "desc": "Ride Them Down now also sets enemies alight.",
    "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "burn",
+   "col": "d8283a"
+  },
+  "s1_5": {
+   "name": "Undertow: Ride Them Down",
+   "desc": "Ride Them Down now also drags enemies inward first.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "pull",
+   "col": "d8283a"
+  },
+  "s1_2": {
+   "name": "Ride Them Down: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
+  },
+  "s1_3": {
+   "name": "Ride Them Down: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
    "x": 0,
    "y": 4,
-   "req": "s1_3",
-   "flag": "s1:burn",
-   "key": 1
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a"
   },
   "s2_0": {
    "name": "Lance Storm: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s2_dmg": 0.15
+    "s2_dmg": 0.06
    },
    "x": 1,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": "fff2d8"
   },
   "s2_1": {
    "name": "Lance Storm: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s2_area": 0.12
+    "s2_area": 0.05
    },
    "x": 1,
    "y": 1,
    "req": "s2_0",
    "flag": "",
-   "key": 0
-  },
-  "s2_2": {
-   "name": "Lance Storm: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s2_cd": 0.12
-   },
-   "x": 1,
-   "y": 2,
-   "req": "s2_1",
-   "flag": "",
-   "key": 0
-  },
-  "s2_3": {
-   "name": "Lance Storm: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s2_dmg": 0.25
-   },
-   "x": 1,
-   "y": 3,
-   "req": "s2_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8"
   },
   "s2_4": {
    "name": "Red Harvest",
    "desc": "Lance Storm now also opens deep bleeding wounds.",
    "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "bleed",
+   "col": "fff2d8"
+  },
+  "s2_5": {
+   "name": "Hammerfall: Lance Storm",
+   "desc": "Lance Storm now also stuns what it hits.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "stun",
+   "col": "fff2d8"
+  },
+  "s2_2": {
+   "name": "Lance Storm: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s2_3": {
+   "name": "Lance Storm: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
    "x": 1,
    "y": 4,
-   "req": "s2_3",
-   "flag": "s2:bleed",
-   "key": 1
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8"
   },
   "s3_0": {
    "name": "Spur: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s3_dmg": 0.15
+    "s3_dmg": 0.06
    },
    "x": 2,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "buff",
+   "col": "d8283a"
   },
   "s3_1": {
    "name": "Spur: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s3_area": 0.12
+    "s3_area": 0.05
    },
    "x": 2,
    "y": 1,
    "req": "s3_0",
    "flag": "",
-   "key": 0
-  },
-  "s3_2": {
-   "name": "Spur: Haste",
-   "desc": "-12% cooldown",
-   "stats": {
-    "s3_cd": 0.12
-   },
-   "x": 2,
-   "y": 2,
-   "req": "s3_1",
-   "flag": "",
-   "key": 0
-  },
-  "s3_3": {
-   "name": "Spur: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s3_dmg": 0.25
-   },
-   "x": 2,
-   "y": 3,
-   "req": "s3_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a"
   },
   "s3_4": {
    "name": "Black Oats",
    "desc": "Spur now also heals you for each enemy hit.",
    "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "heal",
+   "col": "d8283a"
+  },
+  "s3_5": {
+   "name": "Open Vein: Spur",
+   "desc": "Spur now also opens deep bleeding wounds.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "bleed",
+   "col": "d8283a"
+  },
+  "s3_2": {
+   "name": "Spur: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
+  },
+  "s3_3": {
+   "name": "Spur: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
    "x": 2,
    "y": 4,
-   "req": "s3_3",
-   "flag": "s3:heal",
-   "key": 1
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a"
   },
   "s4_0": {
    "name": "Four Winds: Force",
-   "desc": "+15% damage",
+   "desc": "+6% damage",
    "stats": {
-    "s4_dmg": 0.15
+    "s4_dmg": 0.06
    },
    "x": 3,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "riders",
+   "col": "fff2d8"
   },
   "s4_1": {
    "name": "Four Winds: Breadth",
-   "desc": "+12% area",
+   "desc": "+5% area",
    "stats": {
-    "s4_area": 0.12
+    "s4_area": 0.05
    },
    "x": 3,
    "y": 1,
    "req": "s4_0",
    "flag": "",
-   "key": 0
-  },
-  "s4_2": {
-   "name": "Four Winds: Hunger",
-   "desc": "+15% ultimate charge",
-   "stats": {
-    "ult_gain": 0.15
-   },
-   "x": 3,
-   "y": 2,
-   "req": "s4_1",
-   "flag": "",
-   "key": 0
-  },
-  "s4_3": {
-   "name": "Four Winds: Ruin",
-   "desc": "+25% damage",
-   "stats": {
-    "s4_dmg": 0.25
-   },
-   "x": 3,
-   "y": 3,
-   "req": "s4_2",
-   "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8"
   },
   "s4_4": {
    "name": "And Hell Followed",
    "desc": "Four Winds now also strikes a second time.",
    "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "repeat",
+   "col": "fff2d8"
+  },
+  "s4_5": {
+   "name": "Hoarfrost: Four Winds",
+   "desc": "Four Winds now also freezes what it hits.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "freeze",
+   "col": "fff2d8"
+  },
+  "s4_2": {
+   "name": "Four Winds: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s4_3": {
+   "name": "Four Winds: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
    "x": 3,
    "y": 4,
-   "req": "s4_3",
-   "flag": "s4:repeat",
-   "key": 1
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8"
   },
   "m_0": {
    "name": "Girth and Stirrup",
-   "desc": "+12% Charge gain",
+   "desc": "+5% Charge gain",
    "stats": {
-    "res_gain": 0.12
+    "res_gain": 0.05
    },
    "x": 4,
-   "y": 0,
+   "y": 0.0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_1": {
    "name": "Hard Ride",
-   "desc": "+10 maximum Charge",
+   "desc": "+4 maximum Charge",
    "stats": {
-    "res_max": 10
+    "res_max": 4
    },
    "x": 4,
-   "y": 1,
+   "y": 0.8,
    "req": "m_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_2": {
    "name": "Iron Shoes",
-   "desc": "Charge is 12% stronger",
+   "desc": "Charge is 5% stronger",
    "stats": {
-    "res_power": 0.12
+    "res_power": 0.05
    },
    "x": 4,
-   "y": 2,
+   "y": 1.6,
    "req": "m_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_3": {
    "name": "No Rest",
-   "desc": "+15% Charge gain",
+   "desc": "+6% Charge gain",
    "stats": {
-    "res_gain": 0.15
+    "res_gain": 0.06
    },
    "x": 4,
-   "y": 3,
+   "y": 2.4000000000000004,
    "req": "m_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_4": {
    "name": "Downhill",
-   "desc": "+15 maximum Charge",
+   "desc": "+6 maximum Charge",
    "stats": {
-    "res_max": 15
+    "res_max": 6
    },
    "x": 4,
-   "y": 4,
+   "y": 3.2,
    "req": "m_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "m_5": {
    "name": "Pale Horse's Pace",
-   "desc": "Charge is 25% stronger",
+   "desc": "Charge is 10% stronger",
    "stats": {
-    "res_power": 0.25
+    "res_power": 0.1
    },
    "x": 4,
-   "y": 5,
+   "y": 4.0,
    "req": "m_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a"
   },
   "a_0": {
    "name": "Hardened",
-   "desc": "+6% health",
+   "desc": "+3% health",
    "stats": {
-    "hp": 0.06
+    "hp": 0.03
    },
    "x": 5,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "a_1": {
    "name": "Whetted",
-   "desc": "+5% damage",
+   "desc": "+2.5% damage",
    "stats": {
-    "dmg": 0.05
+    "dmg": 0.025
    },
    "x": 6,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   },
   "a_2": {
    "name": "Scarred",
-   "desc": "+5 armor",
+   "desc": "+2.5 armor",
    "stats": {
-    "armor": 5
+    "armor": 2.5
    },
    "x": 5,
    "y": 1,
    "req": "a_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "a_3": {
    "name": "Sure Eye",
-   "desc": "+3% crit",
+   "desc": "+1.5% crit",
    "stats": {
-    "crit": 0.03
+    "crit": 0.015
    },
    "x": 6,
    "y": 1,
    "req": "a_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
   },
   "a_4": {
    "name": "Deep Breath",
-   "desc": "+0.8 health/s",
+   "desc": "+0.4 health/s",
    "stats": {
-    "regen": 0.8
+    "regen": 0.4
    },
    "x": 5,
    "y": 2,
    "req": "a_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "a_5": {
    "name": "Cruel Edge",
-   "desc": "+12% crit damage",
+   "desc": "+6% crit damage",
    "stats": {
-    "critd": 0.12
+    "critd": 0.06
    },
    "x": 6,
    "y": 2,
    "req": "a_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
   },
   "a_6": {
    "name": "Light Step",
-   "desc": "+3% speed",
+   "desc": "+1.5% speed",
    "stats": {
-    "speed": 0.03
+    "speed": 0.015
    },
    "x": 5,
    "y": 3,
    "req": "a_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "a_7": {
    "name": "Quick Hands",
-   "desc": "+5% attack speed",
+   "desc": "+2.5% attack speed",
    "stats": {
-    "aspd": 0.05
+    "aspd": 0.025
    },
    "x": 6,
    "y": 3,
    "req": "a_5",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
   },
   "a_8": {
    "name": "Blood Price",
-   "desc": "+1% life steal",
+   "desc": "+0.5% life steal",
    "stats": {
-    "lifesteal": 0.01
+    "lifesteal": 0.005
    },
    "x": 5,
    "y": 4,
    "req": "a_6",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
   },
   "a_9": {
    "name": "Broad Swing",
-   "desc": "+8% arc",
+   "desc": "+4% arc",
    "stats": {
-    "arc": 0.08
+    "arc": 0.04
    },
    "x": 6,
    "y": 4,
    "req": "a_7",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
   },
   "k_0": {
    "name": "Outride Death",
    "desc": "Once per run, death leaves you at 40% health instead.",
    "stats": {},
-   "x": 7,
-   "y": 0.5,
-   "req": "a_4",
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
    "flag": "second_wind",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_1": {
    "name": "Jump the Wall",
    "desc": "Dodging blasts enemies away.",
    "stats": {},
-   "x": 7,
-   "y": 1.5,
-   "req": "a_5",
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
    "flag": "dodge_nova",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_2": {
    "name": "Into the Thick",
    "desc": "+1% damage for each enemy near you, up to 40%.",
    "stats": {},
-   "x": 7,
-   "y": 2.5,
-   "req": "a_8",
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
    "flag": "crowd_power",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
   },
   "k_3": {
    "name": "Last Furlong",
    "desc": "Below 40% health, deal 40% more damage.",
    "stats": {},
-   "x": 7,
-   "y": 3.5,
-   "req": "m_3",
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
    "flag": "low_rage",
-   "key": 1
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
   }
  },
  "mastery": {
   "x_0": {
    "name": "Old Roads",
-   "desc": "+2% speed",
+   "desc": "+1% speed",
    "stats": {
-    "speed": 0.02
+    "speed": 0.01
    },
    "x": 0,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "x_1": {
    "name": "Mud on the Boots",
-   "desc": "+4% health",
+   "desc": "+2% health",
    "stats": {
-    "hp": 0.04
+    "hp": 0.02
    },
    "x": 1,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "x_2": {
    "name": "Salted Rations",
-   "desc": "+0.5 health/s",
+   "desc": "+0.25 health/s",
    "stats": {
-    "regen": 0.5
+    "regen": 0.25
    },
    "x": 2,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "x_3": {
    "name": "Night Eyes",
-   "desc": "+2% crit",
+   "desc": "+1% crit",
    "stats": {
-    "crit": 0.02
+    "crit": 0.01
    },
    "x": 3,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
   },
   "x_4": {
    "name": "Rope and Lantern",
-   "desc": "+30% pickup radius",
+   "desc": "+15% pickup radius",
    "stats": {
-    "magnet": 0.3
+    "magnet": 0.15
    },
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "magnet",
+   "col": ""
   },
   "x_5": {
    "name": "Scavenger",
-   "desc": "+5% drop chance",
+   "desc": "+2.5% drop chance",
    "stats": {
-    "loot": 0.05
+    "loot": 0.025
    },
    "x": 5,
    "y": 0,
    "req": "",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "loot",
+   "col": ""
   },
   "x_6": {
    "name": "Bone Reader",
-   "desc": "+5% experience",
+   "desc": "+2.5% experience",
    "stats": {
-    "xp": 0.05
+    "xp": 0.025
    },
    "x": 0,
    "y": 1,
    "req": "x_0",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "xp",
+   "col": ""
   },
   "x_7": {
    "name": "Woodcraft",
-   "desc": "+4 armor",
+   "desc": "+2 armor",
    "stats": {
-    "armor": 4
+    "armor": 2.0
    },
    "x": 1,
    "y": 1,
    "req": "x_1",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "x_8": {
    "name": "Trapper's Sense",
-   "desc": "+8% dodge recovery",
+   "desc": "+4% dodge recovery",
    "stats": {
-    "dodge_cd": 0.08
+    "dodge_cd": 0.04
    },
    "x": 2,
    "y": 1,
    "req": "x_2",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "dodge_cd",
+   "col": ""
   },
   "x_9": {
    "name": "Campfire Tales",
-   "desc": "+8% ultimate charge",
+   "desc": "+4% ultimate charge",
    "stats": {
-    "ult_gain": 0.08
+    "ult_gain": 0.04
    },
    "x": 3,
    "y": 1,
    "req": "x_3",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "ult_gain",
+   "col": ""
   },
   "x_10": {
    "name": "Iron Stomach",
-   "desc": "+5% health",
+   "desc": "+2.5% health",
    "stats": {
-    "hp": 0.05
+    "hp": 0.025
    },
    "x": 4,
    "y": 1,
    "req": "x_4",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "x_11": {
    "name": "Second Coat",
-   "desc": "+5 armor",
+   "desc": "+2.5 armor",
    "stats": {
-    "armor": 5
+    "armor": 2.5
    },
    "x": 5,
    "y": 1,
    "req": "x_5",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
   },
   "x_12": {
    "name": "Hedge Prayers",
-   "desc": "+3% cooldown reduction",
+   "desc": "+1.5% cooldown reduction",
    "stats": {
-    "cdr": 0.03
+    "cdr": 0.015
    },
    "x": 0,
    "y": 2,
    "req": "x_6",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 11,
+   "step": 3,
+   "no": "",
+   "icon": "cdr",
+   "col": ""
   },
   "x_13": {
    "name": "Steady Pulse",
-   "desc": "+3% attack speed",
+   "desc": "+1.5% attack speed",
    "stats": {
-    "aspd": 0.03
+    "aspd": 0.015
    },
    "x": 1,
    "y": 2,
    "req": "x_7",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 11,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
   },
   "x_14": {
    "name": "Deep Pockets",
-   "desc": "+6% drop chance",
+   "desc": "+3% drop chance",
    "stats": {
-    "loot": 0.06
+    "loot": 0.03
    },
    "x": 2,
    "y": 2,
    "req": "x_8",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 11,
+   "step": 3,
+   "no": "",
+   "icon": "loot",
+   "col": ""
   },
   "x_15": {
    "name": "Crowd-Wise",
-   "desc": "+8% damage to the horde",
+   "desc": "+4% damage to the horde",
    "stats": {
-    "fodder_dmg": 0.08
+    "fodder_dmg": 0.04
    },
    "x": 3,
    "y": 2,
    "req": "x_9",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 11,
+   "step": 3,
+   "no": "",
+   "icon": "fodder_dmg",
+   "col": ""
   },
   "x_16": {
    "name": "Giant-Wise",
-   "desc": "+8% damage to elites",
+   "desc": "+4% damage to elites",
    "stats": {
-    "elite_dmg": 0.08
+    "elite_dmg": 0.04
    },
    "x": 4,
    "y": 2,
    "req": "x_10",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 11,
+   "step": 3,
+   "no": "",
+   "icon": "elite_dmg",
+   "col": ""
   },
   "x_17": {
    "name": "Grudge",
-   "desc": "+30% thorns",
+   "desc": "+15% thorns",
    "stats": {
-    "thorns": 0.3
+    "thorns": 0.15
    },
    "x": 5,
    "y": 2,
    "req": "x_11",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 11,
+   "step": 3,
+   "no": "",
+   "icon": "thorns",
+   "col": ""
   },
   "x_18": {
    "name": "Cold Blood",
-   "desc": "+4% freeze chance",
+   "desc": "+2% freeze chance",
    "stats": {
-    "freeze": 0.04
+    "freeze": 0.02
    },
    "x": 0,
    "y": 3,
    "req": "x_12",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "freeze",
+   "col": ""
   },
   "x_19": {
    "name": "Hot Blood",
-   "desc": "+4% burn chance",
+   "desc": "+2% burn chance",
    "stats": {
-    "burn": 0.04
+    "burn": 0.02
    },
    "x": 1,
    "y": 3,
    "req": "x_13",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "burn",
+   "col": ""
   },
   "x_20": {
    "name": "Whetstone Habit",
-   "desc": "+4% damage",
+   "desc": "+2% damage",
    "stats": {
-    "dmg": 0.04
+    "dmg": 0.02
    },
    "x": 2,
    "y": 3,
    "req": "x_14",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   },
   "x_21": {
    "name": "Long Reach",
-   "desc": "+5% reach",
+   "desc": "+2.5% reach",
    "stats": {
-    "reach": 0.05
+    "reach": 0.025
    },
    "x": 3,
    "y": 3,
    "req": "x_15",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "reach",
+   "col": ""
   },
   "x_22": {
    "name": "Tireless",
-   "desc": "+3% cooldown reduction",
+   "desc": "+1.5% cooldown reduction",
    "stats": {
-    "cdr": 0.03
+    "cdr": 0.015
    },
    "x": 4,
    "y": 3,
    "req": "x_16",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "cdr",
+   "col": ""
   },
   "x_23": {
    "name": "Unsleeping",
-   "desc": "+0.8 health/s",
+   "desc": "+0.4 health/s",
    "stats": {
-    "regen": 0.8
+    "regen": 0.4
    },
    "x": 5,
    "y": 3,
    "req": "x_17",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
   },
   "x_24": {
    "name": "Sharp Ear",
-   "desc": "+10% dodge recovery",
+   "desc": "+5% dodge recovery",
    "stats": {
-    "dodge_cd": 0.1
+    "dodge_cd": 0.05
    },
    "x": 0,
    "y": 4,
    "req": "x_18",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 21,
+   "step": 3,
+   "no": "",
+   "icon": "dodge_cd",
+   "col": ""
   },
   "x_25": {
    "name": "Lucky Tooth",
-   "desc": "+15% crit damage",
+   "desc": "+7.5% crit damage",
    "stats": {
-    "critd": 0.15
+    "critd": 0.075
    },
    "x": 1,
    "y": 4,
    "req": "x_19",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 21,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
   },
   "x_26": {
    "name": "Ashwick-Born",
-   "desc": "+6% health",
+   "desc": "+3% health",
    "stats": {
-    "hp": 0.06
+    "hp": 0.03
    },
    "x": 2,
    "y": 4,
    "req": "x_20",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 21,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
   },
   "x_27": {
    "name": "Road-Worn",
-   "desc": "+3% speed",
+   "desc": "+1.5% speed",
    "stats": {
-    "speed": 0.03
+    "speed": 0.015
    },
    "x": 3,
    "y": 4,
    "req": "x_21",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 21,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
   },
   "x_28": {
    "name": "Bell-Marked",
-   "desc": "+10% ultimate charge",
+   "desc": "+5% ultimate charge",
    "stats": {
-    "ult_gain": 0.1
+    "ult_gain": 0.05
    },
    "x": 4,
    "y": 4,
    "req": "x_22",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 21,
+   "step": 3,
+   "no": "",
+   "icon": "ult_gain",
+   "col": ""
   },
   "x_29": {
    "name": "The Way Back",
-   "desc": "+8% damage",
+   "desc": "+4% damage",
    "stats": {
-    "dmg": 0.08
+    "dmg": 0.04
    },
    "x": 5,
    "y": 4,
    "req": "x_23",
    "flag": "",
-   "key": 0
+   "key": 0,
+   "ranks": 3,
+   "lv": 21,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
   }
  }
 }

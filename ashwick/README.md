@@ -12,6 +12,8 @@ Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to
 - **Omens:** as the horde falls you choose one of three powers. They last for that run.
 - Tap one to four times, then hold, for four different heavy attacks. Dodge at the last instant for a perfect dodge.
 - Orange marks on the map are optional trouble with good rewards.
+- Violet marks are hollow trees. Climb in for a horde and a mini boss, or sometimes something stranger. The loot timer keeps running inside, and you can walk out by the way you came.
+- **Gear:** tap a slot to see only what fits it, tap an item to compare, then Wear. **Skill tree:** skills have ranks, and higher ranks open as you level.
 - Hold **interact** for 2 seconds to free a survivor.
 - In town, walk up to someone and tap Speak. Decisions arrive most mornings.
 - In town, walk to a building and tap it, or use the menu bar.
@@ -35,6 +37,10 @@ Updates must be signed with the **same keystore**, or phones will refuse to inst
 `tools/make_textures.py` and `tools/make_scans.py` download from Poly Haven (cached in `tools/.cache`) and need `numpy scipy pillow`. Scans also need `npm i @gltf-transform/cli`, with `GT` set to its path. `make_models.py` and `make_props.py` also need `scikit-image fast-simplification`.
 
 Textures and scanned props: [Poly Haven](https://polyhaven.com), CC0.
+
+Menu frames come from `tools/make_ui.py`. Item, building and portrait pictures are photographs of the game's own models: run `tests/icons.tscn` with a display after changing one.
+
+`AshwickSerif-Bold.otf` is EB Garamond Bold with its figures removed (SIL Open Font License, renamed as the license asks).
 
 ## Layout
 | Folder | Holds |

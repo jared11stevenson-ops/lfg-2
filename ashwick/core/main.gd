@@ -43,16 +43,20 @@ func popup(a: Array, w := 700, close := "Close", cb := Callable(), prim := true)
 	for x: Control in a: # any choice made inside a popup closes it
 		for b in ([x] if x is Button else x.find_children("*", "Button", true, false)): b.pressed.connect(r.queue_free)
 	var c := CenterContainer.new(); r.add_child(c); Kit.fill(c); r.modulate.a = 0; r.create_tween().tween_property(r, "modulate:a", 1.0, 0.16); if a.size() > 1: a.insert(1, Kit.rule())
-	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.box(Kit.PANEL, Color("6a5a3a"), 1, 6, 26)); c.add_child(p); var v := Kit.col(a, 8); v.custom_minimum_size.x = w; var s := Kit.scroll(v); s.custom_minimum_size = Vector2(w, 430); p.add_child(Kit.col([s, Kit.button(close, func(): r.queue_free(); if cb.is_valid(): cb.call(), 0, prim)], 14))
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.plate("panel", 28, 26)); c.add_child(p); var v := Kit.col(a, 8); v.custom_minimum_size.x = w; var s := Kit.scroll(v); s.custom_minimum_size = Vector2(w, 430); p.add_child(Kit.col([s, Kit.button(close, func(): r.queue_free(); if cb.is_valid(): cb.call(), 0, prim)], 14))
 	for i in 2: # shrink to the text once it has wrapped
 		await get_tree().process_frame
 		if not is_instance_valid(s): return
-		s.custom_minimum_size.y = clampf(v.get_combined_minimum_size().y + 6, 120, 430)
+		s.custom_minimum_size.y = clampf(v.get_combined_minimum_size().y + 6, 120, 480)
 # --- class select
 func classes() -> void:
 	var ks: Array = Db.t.classes.keys(); if sel == null or not sel in ks: sel = Game.s.cls if Game.s.cls != "" else ks[0]
 	var c: Dictionary = Db.t.classes[sel]; var w := _stage([c.model]); set_world(w); w.get_node("A0").weapon(c.weapons[0]); w.get_node("A0").position = Vector3(-1.0, 0, 0.4); w.get_node("A0").rotation.y = 0.35; w.get_node("A0").play("idle"); var cam := Camera3D.new(); w.add_child(cam); cam.position = Vector3(0.7, 1.8, 6.2 if sel != "horseman" else 7.6); cam.fov = 42; cam.make_current(); screen()
-	var names := Kit.col([], 7); for k in ks: var b := Kit.button(Db.t.classes[k].name + ("   %d" % Game.s.heroes[k].level if Game.s.heroes.has(k) else ""), func(): sel = k; classes(), 230, k == sel); b.custom_minimum_size.y = 58; names.add_child(b)
+	var names := Kit.col([], 6)
+	for k in ks:
+		var b := Kit.button(Db.t.classes[k].name + ("   %d" % Game.s.heroes[k].level if Game.s.heroes.has(k) else ""), func(): sel = k; classes(), 250, k == sel); b.custom_minimum_size.y = 76; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; names.add_child(b)
+		for st in ["normal", "hover"]: var q := Kit.btn_box("btn_hi" if k == sel else "btn"); q.content_margin_left = 86; b.add_theme_stylebox_override(st, q)
+	for b: Button in names.get_children(): b.draw.connect(func(): b.draw_texture_rect(Kit.tex("h_" + Db.t.classes[ks[b.get_index()]].model), Rect2(8, 4, 70, 70), false))
 	var info := [Kit.label(c.name, 50, Color("efe3c8"), true), Kit.label(c.title, 25, Kit.GOLD), Kit.wrap(c.desc, 22), Kit.label("Resource: %s" % c.res.name, 21, Color(c.res.col).lightened(0.3), true)]
 	for s in c.skills + [c.ult]: var d: Dictionary = Db.t.skills[s]; info.append(Kit.rich("[b]%s[/b]  [color=#a8a292]%s[/color]" % [d.name, d.desc]))
 	info.append(Kit.label("Paths: %s or %s" % [c.paths[0].name, c.paths[1].name], 20, Kit.DIM)); var m := MarginContainer.new(); ui.add_child(m); Kit.fill(m); for s in ["left", "top", "right", "bottom"]: m.add_theme_constant_override("margin_" + s, 36)
@@ -62,6 +66,7 @@ func intro() -> void: popup([Kit.label("The road brought you back", 38, Kit.GOLD
 func town(chained := false) -> void:
 	TownSim.start(); set_world(Hub.new()); screen(); hub_ui = Control.new(); ui.add_child(hub_ui); Kit.fill(hub_ui); hub_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; hub_ui.offset_left = Kit.inset(); hub_ui.offset_right = -Kit.inset(); hub_bar(); if not chained: call_deferred("town_next")
 func town_next() -> void: ## whatever is waiting for you: a decision, then the drums
+	if Game.s.get("refund", false): Game.s.erase("refund"); Game.save(); popup([Kit.label("Your points are back", 36, Kit.GOLD, true), Kit.wrap("The skill trees have been rebuilt with ranks to grow into, so every point you had spent has been returned. You have %d to spend." % Game.points())], 640, "Continue", town_next); return
 	var c: Dictionary = Game.s.town.get("pending", {})
 	if not c.is_empty() and TownEvents.valid(c): event_popup(c)
 	elif Game.s.town.siege: siege_warning()
@@ -75,10 +80,10 @@ func event_done(line: String) -> void:
 	popup([Kit.label("So it goes", 34, Kit.GOLD, true), Kit.wrap(line, 24)], 700, "Continue", town_next)
 func hub_bar() -> void:
 	for c in hub_ui.get_children(): c.queue_free()
-	var t: Dictionary = Game.s.town; var top := Kit.row([], 20); var P := TownSim.ppl(); var info := [["Day %d" % t.day, Kit.GOLD], ["Town level %d" % t.level, Kit.TEXT], ["%d souls" % P.size(), Kit.TEXT], ["Sanity %d" % t.sanity, Kit.TEXT if t.sanity >= 50 else Color("ff6a5a")], ["Food %d" % Game.res("food"), Color("e09a6a") if Game.res("food") >= TownSim.food_need() else Color("ff6a5a")], ["Water %d" % Game.res("water"), Color("8ac0f0") if Game.res("water") >= TownSim.water_need() else Color("ff6a5a")], ["Gold %d" % Game.res("gold"), Kit.GOLD]]
-	for i in info: top.add_child(Kit.label(i[0], 24, i[1], true))
-	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", Kit.box(Color(0.05, 0.055, 0.075, 0.8), Kit.EDGE, 1, 4, 10)); pc.add_child(top); pc.position = Vector2(24, 18); hub_ui.add_child(pc)
-	var menu := Kit.col([], 7); for m in [["Survivors", "people"], ["Buildings", "build"], ["Gear", "gear"], ["Skill tree", "tree"], ["Crafting", "craft"], ["Rival towns", "rivals"], ["Lore Codex", "codex"], ["Settings", "settings"]]: var b := Kit.button(m[0] + ("  •" if m[1] == "tree" and Game.points() > 0 else ""), func(): town_panel(m[1]), 190); b.custom_minimum_size.y = 56; menu.add_child(b)
+	var t: Dictionary = Game.s.town; var top := Kit.row([], 20); var P := TownSim.ppl(); var info := [["Day %d" % t.day, Kit.GOLD], ["Town level %d" % t.level, Kit.TEXT], ["%d souls" % P.size(), Kit.TEXT], ["Sanity %d" % t.sanity, Kit.TEXT if t.sanity >= 50 else Color("ff6a5a")], ["food", Game.res("food"), Color("e09a6a") if Game.res("food") >= TownSim.food_need() else Color("ff6a5a")], ["water", Game.res("water"), Color("8ac0f0") if Game.res("water") >= TownSim.water_need() else Color("ff6a5a")], ["gold", Game.res("gold"), Kit.GOLD]]
+	for i in info: top.add_child(Kit.label(i[0], 24, i[1], true) if i.size() == 2 else Kit.chip(i[0], str(i[1]), i[2], 34))
+	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", Kit.plate("card", 10)); pc.add_child(top); pc.position = Vector2(24, 18); hub_ui.add_child(pc)
+	var menu := Kit.col([], 5); for k in ["people", "build", "gear", "tree", "craft", "rivals", "codex", "settings"]: var b := _nav(k, false, 206); b.custom_minimum_size.y = 58; menu.add_child(b)
 	hub_ui.add_child(menu); menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 22); menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var go := Kit.button("Take a road out", func(): roads(), 300, true); go.add_theme_font_size_override("font_size", 28); go.custom_minimum_size.y = 80; near_btn = Kit.button("", func(): near_open(), 300); var bot := Kit.col([near_btn, go]); hub_ui.add_child(bot); bot.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 20); bot.grow_vertical = Control.GROW_DIRECTION_BEGIN; bot.grow_horizontal = Control.GROW_DIRECTION_BOTH
 func near_open() -> void:
@@ -118,10 +123,10 @@ func siege_warning() -> void: popup([Kit.label("Night siege", 40, Color("ff6a5a"
 func results(r: Dictionary) -> void:
 	await get_tree().process_frame; Sfx.music("m_night"); screen(); var win: bool = r.win; var h: String = {"forest": "You came home" if win else "The road took you", "siege": "The wall held" if win else "The wall broke", "raid": "The raid is over"}[r.mode] if not r.get("dead", false) else "The road took you"
 	var a := [Kit.label(h, 44, Kit.GOLD if win else Color("ff6a5a"), true), Kit.label("%d slain, %d elites, %d:%02d on the road" % [r.kills, r.elites, int(r.time) / 60, int(r.time) % 60], 23, Kit.DIM)]; var rs := []
-	for k in r.loot.res: rs.append("[color=#%s]%d %s[/color]" % [Db.t.resources[k].col, r.loot.res[k], Db.t.resources[k].name])
-	if rs.size() > 0: a.append(Kit.rich("   ".join(rs)))
+	for k in r.loot.res: if r.loot.res[k] > 0: rs.append(Kit.chip(k, "%d" % r.loot.res[k], Color(Db.t.resources[k].col).lightened(0.35), 36))
+	if rs.size() > 0: a.append(Kit.flow(rs, 18))
 	if r.get("dead", false): a.append(Kit.wrap("Half of what you carried is still out there. Your gear and experience are not.", 21, Color("ff8a7a")))
-	for i in r.loot.items: a.append(Kit.label("%s  (%s)" % [i.name, i.slot], 21, Color(Db.t.rarity[str(int(i.rar))].col)))
+	var its: Array = r.loot.items.duplicate(); its.sort_custom(func(x, y): return Game.power(x) > Game.power(y)); if its.size() > 0: a.append(Kit.flow(its.slice(0, 24).map(func(i): return Kit.tile(i, "", 78)), 6)); a.append(Kit.label(its[0].name if its.size() == 1 else "Best: %s" % its[0].name, 21, Kit.rar(its[0]), true))
 	for v in r.loot.surv: a.append(Kit.label("%s, %s, came home with you" % [v.name, Db.t.survivor_skills[v.skill].name.to_lower()], 22, Color("7fe0a0"), true))
 	for l in r.loot.lore: a.append(Kit.label("Codex: %s" % Db.t.lore[l].name, 22, Color("9fc8ff")))
 	if r.get("omens", []).size() > 0: a.append(Kit.wrap("Omens that walked with you: " + ", ".join(r.omens), 20, Kit.DIM))
@@ -142,10 +147,15 @@ func town_panel(k: String) -> void:
 	if panel: panel.queue_free()
 	if tab != k: sel = null
 	tab = k; if hub: hub.mv = Vector2.ZERO; stick = -1
-	panel = ColorRect.new(); panel.color = Color(0.035, 0.038, 0.05, 0.97); ui.add_child(panel); Kit.fill(panel); var m := MarginContainer.new(); panel.add_child(m); Kit.fill(m); for s in ["left", "right"]: m.add_theme_constant_override("margin_" + s, 30 + int(Kit.inset()))
-	for s in ["top", "bottom"]: m.add_theme_constant_override("margin_" + s, 14)
-	var tabs := Kit.row([], 5); if hub: for t in TABS: var b := Kit.button(TABS[t], func(): town_panel(t), 0, t == k); b.add_theme_font_size_override("font_size", 20); b.custom_minimum_size.y = 54; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tabs.add_child(b)
-	var x := Kit.button("Close", close_panel, 90); x.custom_minimum_size.y = 54; tabs.add_child(x); body = VBoxContainer.new(); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; m.add_child(Kit.col([tabs, Kit.rule(), body], 8)); call("_p_" + k)
+	panel = Kit.back(); ui.add_child(panel); var m := MarginContainer.new(); panel.add_child(m); Kit.fill(m); m.add_theme_constant_override("margin_left", 16 + int(Kit.inset())); m.add_theme_constant_override("margin_right", 26 + int(Kit.inset())); m.add_theme_constant_override("margin_top", 14); m.add_theme_constant_override("margin_bottom", 14)
+	var rail := Kit.col([], 4); if hub: for t in TABS: rail.add_child(_nav(t, t == k, 178))
+	var x := Kit.button("Close", close_panel, 178); x.custom_minimum_size.y = 56; if hub: var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; rail.add_child(sp)
+	rail.add_child(x); body = VBoxContainer.new(); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.size_flags_horizontal = Control.SIZE_EXPAND_FILL; m.add_child(Kit.row([rail, body], 20)); call("_p_" + k)
+func _nav(k: String, on: bool, w: int) -> Button: ## picture and name, one per screen
+	var b := Kit.button(TABS[k], func(): town_panel(k), w, on); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 56; b.add_theme_font_size_override("font_size", 21); b.add_theme_constant_override("outline_size", 0); var dot: bool = k == "tree" and Game.s.cls != "" and Game.points() > 0
+	for st in ["normal", "hover", "pressed"]: var q := Kit.btn_box("btn_hi" if on and st != "pressed" else ("btn_dn" if st == "pressed" else "btn")); q.content_margin_left = 54; b.add_theme_stylebox_override(st, q)
+	b.draw.connect(func(): Kit.icon(b, k, Vector2(31, b.size.y / 2), 19, Kit.GOLD if on else Color("b8a884")); if dot: b.draw_circle(Vector2(b.size.x - 18, b.size.y / 2), 6, Kit.GOLD))
+	return b
 func again() -> void: if tab != "": town_panel(tab)
 func two(a: Control, b: Control, ra := 1.0, rb := 1.0) -> void: var sa := Kit.scroll(a); var sb := Kit.scroll(b); sa.size_flags_stretch_ratio = ra; sb.size_flags_stretch_ratio = rb; var r := Kit.row([sa, sb], 20); r.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(r)
 func _p_people() -> void:
@@ -170,9 +180,28 @@ func _p_needs() -> void:
 	if t.cult.found: A.add_child(Kit.wrap("There is a cult inside the walls. Its hold: %d of 100. Look for the whispers in Survivors." % t.cult.power, 22, Color("ff9a8a")))
 	var B := Kit.col([Kit.label("Town log", 30, Kit.GOLD, true)], 6); for l in t.log.slice(0, 30): B.add_child(Kit.wrap("Day %d.  %s" % [l[0], l[1]], 20, Color("ff9a8a") if l[2] else Kit.TEXT))
 	two(A, B)
-func _p_build() -> void:
-	var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); body.add_child(Kit.rich("   ".join(Game.s.res.keys().filter(func(k): return Game.res(k) > 0 and Db.t.resources.has(k)).map(func(k): return "[color=#%s]%d %s[/color]" % [Db.t.resources[k].col, Game.res(k), Db.t.resources[k].name]))))
-	for k in Db.t.buildings: var d: Dictionary = Db.t.buildings[k]; var l := TownSim.lvl(k); var why := TownSim.can_build(k); var b := Kit.button("Build" if l == 0 else ("Upgrade" if l < 3 else "Complete"), func(): if TownSim.build(k): Sfx.play("heavy"); if hub: hub.rebuild(); again(), 0, why == ""); b.disabled = why != ""; b.custom_minimum_size.y = 54; g.add_child(Kit.card([Kit.label("%s%s" % [d.name, "" if l == 0 else "   level %d" % l], 25, Kit.TEXT if l > 0 else Kit.DIM, true), Kit.wrap(d.desc, 19, Kit.DIM), Kit.wrap(("Now: %s" % d.eff[l - 1] if l > 0 else "Not built") + ("   Next: %s" % d.eff[l] if l < 3 else ""), 19, Kit.MOON), Kit.wrap(Game.cost_str(TownSim.cost(k)) if l < 3 else " ", 19, Kit.GOLD if why == "" else Color("b07a6a")), b], Kit.GOLD if l > 0 else Kit.EDGE))
+func _raise(k: String) -> void:
+	if TownSim.build(k): Sfx.play("heavy"); if hub: hub.rebuild()
+	again()
+func _work(c: Dictionary, f: Callable) -> void:
+	if Game.pay(c): Sfx.play("heavy"); f.call(); Game.save()
+	again()
+func _learn() -> void:
+	if Game.learn(tree_tab, sel): Sfx.play("level", -6)
+	again()
+func _best() -> void:
+	if Game.wear_best() > 0: Sfx.play("level", -8)
+	sel = null; again()
+func _p_build() -> void: ## what you can afford first
+	body.add_child(Kit.purse()); var g := GridContainer.new(); g.columns = 2; for q in ["h_separation", "v_separation"]: g.add_theme_constant_override(q, 12)
+	var ks: Array = Db.t.buildings.keys(); var ord := {}; for k in ks: ord[k] = (0 if TownSim.can_build(k) == "" else (1 if TownSim.lvl(k) < 3 else 2)) * 100 + ks.find(k)
+	ks.sort_custom(func(a, b): return ord[a] < ord[b])
+	for k in ks:
+		var d: Dictionary = Db.t.buildings[k]; var l := TownSim.lvl(k); var why := TownSim.can_build(k); var b := Kit.button("Build" if l == 0 else ("Upgrade" if l < 3 else "Complete"), _raise.bind(k), 130, why == ""); b.disabled = why != ""; b.custom_minimum_size.y = 56; b.size_flags_vertical = Control.SIZE_SHRINK_END
+		var pips := Control.new(); pips.custom_minimum_size = Vector2(66, 20); pips.draw.connect(func(): for i in 3: pips.draw_circle(Vector2(12 + i * 21, 13), 7, Color.BLACK); pips.draw_circle(Vector2(12 + i * 21, 13), 5.5, Kit.GOLD if i < l else Color("3c3d46")))
+		var tx := Kit.col([Kit.row([Kit.label(d.name, 25, Kit.TEXT if l > 0 else Color("b0a890"), true), pips]), Kit.wrap(d.desc, 18, Kit.DIM), Kit.wrap(("Now: %s" % d.eff[l - 1] if l > 0 else "Not built") + ("   Next: %s" % d.eff[l] if l < 3 else ""), 18, Kit.MOON)], 2); if l < 3: tx.add_child(Kit.cost(TownSim.cost(k)))
+		if l < 3 and why != "" and Game.can(TownSim.cost(k)): tx.add_child(Kit.wrap(why, 18, Color("ff9a8a")))
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.add_child(Kit.card([Kit.row([Kit.pic(d.model, 112, l == 0), tx, b], 12)], Kit.GOLD if l > 0 else Kit.EDGE))
 	body.add_child(Kit.scroll(g))
 func _p_jobs() -> void:
 	var g := GridContainer.new(); g.columns = 3; for s in ["h_separation", "v_separation"]: g.add_theme_constant_override(s, 12)
@@ -182,52 +211,111 @@ func _job(j: String) -> Control:
 	var P := TownSim.ppl(); var ps := P.filter(func(v): return v.job == j); var idle := P.filter(func(v): return v.job == "idle"); var best: Array = idle.filter(func(v): return Db.t.survivor_skills[v.skill].job == j) + idle; var add := Kit.button("Assign", func(): best[0].job = j; Game.save(); again()); add.disabled = idle.is_empty() or j == "idle"; var rem := Kit.button("Remove", func(): ps[0].job = "idle"; Game.save(); again()); rem.disabled = ps.is_empty() or j == "idle"
 	for b in [add, rem]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.y = 52
 	return Kit.card([Kit.label("%s   %d" % [Db.t.jobs[j].name, ps.size()], 25, Kit.TEXT, true), Kit.wrap(Db.t.jobs[j].desc, 19, Kit.DIM), Kit.wrap(", ".join(ps.map(func(v): return v.name)) if ps.size() > 0 else "No one", 19, Kit.MOON), Kit.row([add, rem])])
-func _p_gear() -> void:
-	var L := Kit.col([], 6); var D := Kit.col([], 8); var e: Dictionary = Game.hero().equip; var st := Game.stats(); L.add_child(Kit.label("Worn", 26, Kit.GOLD, true)); if sel == null: sel = e.get("weapon")
-	for s in Game.SLOTS: var it = e.get(s); var b := Kit.button("%s:  %s" % [s.capitalize(), it.name if it else "empty"], func(): if it: sel = it; again(), 0, it != null and sel == it); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 50; L.add_child(b); if it: b.add_theme_color_override("font_color", Color(Db.t.rarity[str(int(it.rar))].col)); Kit.strip(b, Color(Db.t.rarity[str(int(it.rar))].col))
-	L.add_child(Kit.label("Pack  %d of 120" % Game.s.inv.size(), 26, Kit.GOLD, true)); var inv: Array = Game.s.inv.duplicate(); inv.sort_custom(func(a, b): return Game.power(a) > Game.power(b)); L.add_child(Kit.row([Kit.button("Wear best", func(): var n := Game.wear_best(); sel = null; Sfx.play("level", -8) if n > 0 else null; again(), 190, true), Kit.button("Salvage Common and Uncommon", func(): _junk(); again())]))
-	for it in inv:
-		var no: bool = it.slot == "weapon" and not it.base in Game.cls().weapons; var b := Kit.button("%s   %s%s" % [it.name, it.slot, "  (other class)" if no else ""], func(): sel = it; again(), 0, sel == it); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 50; b.add_theme_color_override("font_color", Color(Db.t.rarity[str(int(it.rar))].col).darkened(0.35 if no else 0.0)); Kit.strip(b, Color(Db.t.rarity[str(int(it.rar))].col)); var wo = e.get(it.slot)
-		if not no and Game.power(it) > (Game.power(wo) if wo else 0.0): b.text += "      better"
-		L.add_child(b)
-	D.add_child(Kit.label("%s, level %d" % [Game.cls().name, Game.hero().level], 28, Color("efe3c8"), true)); D.add_child(Kit.wrap("Health %d    Damage %d    Armor %d    Crit %d%%    Speed %.1f" % [st.max_hp, st.power, st.armor_t, st.crit * 100, st.move], 21, Kit.MOON))
-	if sel is Dictionary and sel.has("traits"):
-		var it: Dictionary = sel; D.add_child(Kit.card([Kit.rich(Game.item_text(it))], Color(Db.t.rarity[str(int(it.rar))].col))); if it in Game.s.inv: var ok: bool = it.slot != "weapon" or it.base in Game.cls().weapons; var b := Kit.button("Wear", func(): Game.equip(it); again(), 160, true); b.disabled = not ok; D.add_child(Kit.row([b, Kit.button("Salvage", func(): Game.salvage(it); sel = null; Game.save(); again(), 160)])); if e.has(it.slot): D.add_child(Kit.label("Worn now", 21, Kit.DIM)); D.add_child(Kit.card([Kit.rich(Game.item_text(e[it.slot]))]))
-	D.add_child(Kit.button("Change class", func(): sel = Game.s.cls; close_panel(); classes(), 200)); two(L, D)
+var slot := ""
+func _p_gear() -> void: ## the hero in the middle, what they wear around them, what fits beside them, and the comparison
+	var e: Dictionary = Game.hero().equip; var st := Game.stats(); if not (sel is Dictionary and sel.has("traits")): sel = null
+	var pick := func(s: String): slot = "" if slot == s and sel == e.get(s) else s; sel = e.get(s); again()
+	var side := func(ss: Array) -> Control: return Kit.col(ss.map(func(s): return Kit.col([Kit.tile(e.get(s), s, 104, slot == s, 0, pick.bind(s)), _cap(s.capitalize(), 17, Kit.GOLD if slot == s else Kit.DIM)], 0)), 8)
+	var mid := Kit.col([_cap(Game.cls().name, 30, Color("efe3c8")), _cap("Level %d" % Game.hero().level, 19, Kit.GOLD), _doll(), _stats_card(st)], 4); mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var A := Kit.row([side.call(["weapon", "head", "chest", "hands"]), mid, side.call(["legs", "feet", "trinket", "relic"])], 12)
+	var inv: Array = Game.s.inv.filter(func(i): return slot == "" or i.slot == slot); inv.sort_custom(func(a, b): return Game.power(a) > Game.power(b)); var g := GridContainer.new(); g.columns = 4; for k in ["h_separation", "v_separation"]: g.add_theme_constant_override(k, 8)
+	for it in inv: var no := not Game.fits(it); g.add_child(Kit.tile(it, "", 96, is_same(sel, it), -1 if no else (1 if Game.power(it) > (Game.power(e[it.slot]) if e.has(it.slot) else 0.0) else 0), func(): sel = it; again()))
+	var B := Kit.col([Kit.row([Kit.label("Pack" if slot == "" else {"weapon": "Weapons", "head": "Helms", "chest": "Chest", "hands": "Gloves", "legs": "Legs", "feet": "Boots", "trinket": "Trinkets", "relic": "Relics"}[slot], 28, Kit.GOLD, true), _right("%d of 120" % Game.s.inv.size())]), Kit.wrap("Tap a slot to see only what fits it." if slot == "" else "Tap the slot again to see everything.", 18, Kit.DIM), Kit.scroll(g) if not inv.is_empty() else Kit.wrap("Nothing in the pack fits here yet. The forest has plenty.", 21, Kit.DIM)], 6); B.custom_minimum_size.x = 416; B.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if inv.is_empty(): var f := Control.new(); f.size_flags_vertical = Control.SIZE_EXPAND_FILL; B.add_child(f)
+	B.add_child(Kit.row([Kit.button("Wear best", _best, 176, true), Kit.button("Salvage plain", func(): popup([Kit.label("Salvage the plain gear?", 32, Kit.GOLD, true), Kit.wrap("Every Common and Uncommon piece in the pack becomes iron and gold. What you are wearing is safe."), Kit.button("Salvage it", func(): _junk(); sel = null; again(), 0, true)], 560, "Keep it"), 176)], 8))
+	var D := Kit.col([], 8); D.size_flags_horizontal = Control.SIZE_EXPAND_FILL; D.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if sel: _compare(D, sel, e)
+	else: D.add_child(Kit.wrap("Green arrows mark anything stronger than what you are wearing.", 21, Kit.DIM)); D.add_child(Kit.button("Change class", func(): sel = Game.s.cls; close_panel(); classes(), 200))
+	var r := Kit.row([A, B, D], 22); r.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(r)
+func _cap(t: String, z: int, c: Color) -> Label: var l := Kit.label(t, z, c, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; return l
+func _right(t: String) -> Label: var l := Kit.label(t, 20, Kit.DIM); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; return l
+func _stats_card(st: Dictionary) -> Control:
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 14); g.add_theme_constant_override("v_separation", 0)
+	for q in STATS: var l := Kit.label(q[0], 18, Kit.DIM); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.add_child(l); g.add_child(Kit.label(q[2] % (st[q[1]] * q[3]), 19, Kit.TEXT, true))
+	return Kit.card([g])
+const STATS := [["Health", "max_hp", "%d", 1.0], ["Damage", "power", "%d", 1.0], ["Armor", "armor_t", "%d", 1.0], ["Crit", "crit", "%d%%", 100.0], ["Speed", "move", "%.1f", 1.0]]
+func _compare(D: Control, it: Dictionary, e: Dictionary) -> void: ## what wearing it would really do, worked out with every trait, set and skill
+	var worn: bool = is_same(e.get(it.slot), it); var c := Kit.rar(it); var name_l := Kit.wrap(it.name + (" +%d" % it.up if it.up > 0 else ""), 25, c.lightened(0.15)); name_l.add_theme_font_override("font", Kit.bold); D.add_child(Kit.row([Kit.tile(it, "", 92), Kit.col([name_l, Kit.label("%s %s, level %d" % [Db.t.rarity[str(int(it.rar))].name, it.slot, it.lvl], 18, Kit.DIM)], 0)], 12)); D.get_child(0).get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ok := Game.fits(it); var L := Kit.col([], 3)
+	if not worn and ok:
+		var a := Game.stats(); var b := Game.stats_with(it); L.add_child(Kit.label("If you wear it", 20, Kit.GOLD, true)); var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 0)
+		for q in STATS:
+			var v0: float = a[q[1]] * q[3]; var v1: float = b[q[1]] * q[3]; var dv := v1 - v0; var same := absf(dv) < 0.05; var l := Kit.label(q[0], 20, Kit.DIM); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.add_child(l); g.add_child(Kit.label(q[2] % v1, 20, Kit.TEXT, true)); g.add_child(Kit.label("same" if same else ("+" if dv > 0 else "") + (q[2] % dv), 20, Kit.DIM if same else (Color("7fe07a") if dv > 0 else Color("ff7a6a")), true))
+		L.add_child(g)
+	if not ok: L.add_child(Kit.wrap("The %s cannot use this. It is worth keeping for another class, or salvaging." % Game.cls().name, 20, Color("ff9a8a")))
+	for t in it.traits: L.add_child(Kit.wrap(Game.trait_text(t, it.traits[t]), 19, Color("d8c890")))
+	if it.get("set", "") != "": var s: Dictionary = Db.t.sets[it.set]; var have := e.values().filter(func(o): return o.get("set", "") == it.set).size(); L.add_child(Kit.wrap("%s set, wearing %d" % [s.name, have], 20, Color("8ab4ff"))); L.add_child(Kit.wrap("2 pieces: %s" % s.two_desc, 18, Color("8ab4ff") if have >= 2 else Kit.DIM)); L.add_child(Kit.wrap("4 pieces: %s" % s.four_desc, 18, Color("8ab4ff") if have >= 4 else Kit.DIM))
+	if not worn and e.has(it.slot): L.add_child(Kit.wrap("Worn now: %s" % e[it.slot].name, 19, Kit.rar(e[it.slot]))); for t in e[it.slot].traits: L.add_child(Kit.wrap(Game.trait_text(t, e[it.slot].traits[t]), 17, Kit.DIM))
+	D.add_child(Kit.scroll(L))
+	if worn: D.add_child(Kit.row([Kit.label("You are wearing this", 21, Color("7fe07a"), true), _right("")])); D.add_child(Kit.button("Change class", func(): sel = Game.s.cls; close_panel(); classes(), 200)); return
+	var w := Kit.button("Wear", func(): Game.equip(it); slot = it.slot; Sfx.play("heavy", -8); again(), 0, true); w.disabled = not ok; w.size_flags_horizontal = Control.SIZE_EXPAND_FILL; D.add_child(Kit.row([w, Kit.button("Salvage", func(): Game.salvage(it); sel = null; Game.save(); again(), 130)], 8))
+func _doll() -> Control: ## the hero as they look now. Drag to turn
+	var vc := SubViewportContainer.new(); vc.custom_minimum_size = Vector2(250, 330); vc.size_flags_vertical = Control.SIZE_EXPAND_FILL; vc.stretch = true; var vp := SubViewport.new(); vp.own_world_3d = true; vp.transparent_bg = true; vp.msaa_3d = Viewport.MSAA_2X; vc.add_child(vp); var a := Actor.new(); vp.add_child(a); a.setup(Game.cls().model); if Game.hero().equip.has("weapon"): a.weapon(Game.hero().equip.weapon.base)
+	var we := WorldEnvironment.new(); we.environment = Environment.new(); we.environment.background_mode = Environment.BG_COLOR; we.environment.background_color = Color(0, 0, 0, 0); we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; we.environment.ambient_light_color = Color("8f9ab8"); we.environment.ambient_light_energy = 0.9; vp.add_child(we)
+	for q in [[Vector3(-25, 30, 0), 1.7, "ffe2b8"], [Vector3(-10, -140, 0), 1.6, "7f9fe8"]]: var l := DirectionalLight3D.new(); vp.add_child(l); l.rotation_degrees = q[0]; l.light_energy = q[1]; l.light_color = Color(q[2])
+	var hm: bool = Game.s.cls == "horseman"; var c := Camera3D.new(); vp.add_child(c); c.position = Vector3(0, 1.3 if not hm else 1.6, 5.2 if not hm else 8.0); c.rotation_degrees.x = -3; c.fov = 28; a.rotation.y = -0.55; vc.gui_input.connect(func(ev): if ev is InputEventScreenDrag or ev is InputEventMouseMotion and ev.button_mask != 0: a.rotation.y += ev.relative.x * 0.012)
+	return vc
 func _junk() -> void:
 	for i in Game.s.inv.duplicate(): if i.rar < 2: Game.salvage(i)
 	Game.save()
 func _p_tree() -> void:
 	if tree_tab == "" or (tree_tab != "mastery" and tree_tab != Game.s.cls): tree_tab = Game.s.cls
-	var h := Game.hero(); var T: Dictionary = Db.t.trees[tree_tab]; var rc := Game.respec_cost(); var top := Kit.row([Kit.button(Game.cls().name, func(): tree_tab = Game.s.cls; again(), 150, tree_tab != "mastery"), Kit.button("Mastery", func(): tree_tab = "mastery"; again(), 150, tree_tab == "mastery"), Kit.label("%d points" % Game.points(), 27, Kit.GOLD, true), Kit.button("Respec (%s)" % Game.cost_str(rc), func(): Game.respec(); again())], 14)
+	var h := Game.hero(); var T: Dictionary = Db.t.trees[tree_tab]; var ms := tree_tab == "mastery"; if not (sel is String and T.has(sel)): sel = "s1_0" if not ms else "x_0"
+	var top := Kit.row([Kit.button(Game.cls().name, func(): tree_tab = Game.s.cls; again(), 150, not ms), Kit.button("Mastery", func(): tree_tab = "mastery"; again(), 150, ms)], 10)
 	for i in 2: var p: Dictionary = Game.cls().paths[i]; var b := Kit.button("Path: " + p.name, func(): popup([Kit.label(p.name, 34, Kit.GOLD, true), Kit.wrap(p.desc), Kit.wrap("Chosen at level 12. A respec lets you choose again.", 20, Kit.DIM), Kit.button("Walk this Path", func(): h.path = i; Game.save(); again()) if h.level >= 12 and h.path < 0 else Kit.label("Chosen" if h.path == i else ("Reach level 12" if h.level < 12 else "You walk the other Path"), 22, Kit.MOON)], 620), 0, h.path == i); top.add_child(b)
-	body.add_child(top); var info := Kit.rich("Tap a node to read it. Tap again to learn it."); info.custom_minimum_size.y = 60; var c := Control.new(); var mx := 5 if tree_tab == "mastery" else 7; var cw := 1480.0 / (mx + 1); c.custom_minimum_size = Vector2(1480, 6 * 78 + 10); var pos := func(n: Dictionary) -> Vector2: return Vector2(n.x * cw + 4, n.y * 78 + 4)
+	for b: Button in top.get_children(): b.custom_minimum_size.y = 54
+	var pl := Kit.label("%d points" % Game.points(), 30, Kit.GOLD if Game.points() > 0 else Kit.DIM, true); pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; top.add_child(pl); body.add_child(top)
+	var W := 950.0; var c := Control.new(); c.custom_minimum_size = Vector2(W, 0); c.size_flags_vertical = Control.SIZE_EXPAND_FILL; var cols := 6 if ms else 8; var cw := W / cols; var y0 := 50.0 if ms else 92.0; var rh := 104.0 if not ms else 112.0; var R := 32.0
+	var pos := func(n: Dictionary) -> Vector2: return Vector2((n.x + 0.5) * cw, y0 + n.y * rh)
 	c.draw.connect(func():
-		for k in T: var n: Dictionary = T[k]; if n.req != "" and T.has(n.req): c.draw_line(pos.call(n) + Vector2(cw / 2, 32), pos.call(T[n.req]) + Vector2(cw / 2, 32), Kit.GOLD if k in h.nodes else Kit.EDGE, 3))
-	for k in T:
-		var n: Dictionary = T[k]; var has: bool = k in h.nodes; var ok: bool = not has and (n.req == "" or n.req in h.nodes); var b := Button.new(); b.text = n.name.replace(": ", ":\n"); b.position = pos.call(n); b.size = Vector2(cw - 12, 64); b.custom_minimum_size = b.size; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.add_theme_font_size_override("font_size", 17 if n.name.length() < 20 or ":" in n.name else 15); b.add_theme_constant_override("line_spacing", -4); b.mouse_filter = Control.MOUSE_FILTER_PASS
-		b.add_theme_stylebox_override("normal", Kit.box(Color("4a3a1c") if has else (Color("262935") if ok else Color("15161b")), Kit.GOLD if has else (Color("ff8a5a") if n.key else (Kit.MOON if ok else Kit.EDGE)), 2 if has or n.key else 1, 5, 5)); b.add_theme_color_override("font_color", Color("ffe9c0") if has else (Kit.TEXT if ok else Kit.DIM))
-		b.pressed.connect(func():
-			if sel == k and Game.learn(tree_tab, k): Sfx.play("level", -6); again(); return
-			sel = k; Sfx.play("ui"); info.text = "[b]%s[/b]   %s%s" % [n.name, n.desc, "" if has else ("   [color=#e0b45a]Tap again to learn.[/color]" if ok and Game.points() > 0 else ("   Needs %s first." % T[n.req].name if not ok else "   No points left."))])
-		c.add_child(b)
-	body.add_child(Kit.scroll(c)); body.add_child(info)
+		if not ms:
+			for j in 4: var id: String = (Game.cls().skills + [Game.cls().ult])[j]; var sk: Dictionary = Db.t.skills[id]; c.draw_multiline_string(Kit.bold, Vector2(j * cw + 6, 20), sk.name, HORIZONTAL_ALIGNMENT_CENTER, cw - 12, 18, 2, Color(sk.col).lightened(0.35))
+			c.draw_string(Kit.bold, Vector2(4 * cw, 20), Game.cls().res.name, HORIZONTAL_ALIGNMENT_CENTER, cw, 18, Color(Game.cls().res.col).lightened(0.35)); c.draw_string(Kit.bold, Vector2(5 * cw, 20), "Body", HORIZONTAL_ALIGNMENT_CENTER, cw * 2, 18, Kit.TEXT); c.draw_string(Kit.bold, Vector2(7 * cw, 20), "Keystones", HORIZONTAL_ALIGNMENT_CENTER, cw, 18, Kit.GOLD)
+			for j in [4, 5, 7]: c.draw_line(Vector2(j * cw, 34), Vector2(j * cw, c.size.y - 8), Color(Kit.EDGE, 0.6), 1)
+		for k in T: var n: Dictionary = T[k]; if n.req != "" and T.has(n.req): var p: Vector2 = pos.call(n); var q: Vector2 = pos.call(T[n.req]); if absf(p.x - q.x) < cw * 1.2: var on := Game.rank(k) > 0; c.draw_line(p, q, Color("c79c4a") if on else Color("34353d"), 4.0 if on else 3.0, true)
+		for k in T: if T[k].no != "" and T[k].x < T[T[k].no].x: var p: Vector2 = pos.call(T[k]); var q: Vector2 = pos.call(T[T[k].no]); c.draw_string(Kit.body, (p + q) / 2 + Vector2(-20, 6), "or", HORIZONTAL_ALIGNMENT_CENTER, 40, 17, Kit.DIM)
+		for k in T:
+			var n: Dictionary = T[k]; var p: Vector2 = pos.call(n); var rk := Game.rank(k); var mx := int(n.get("ranks", 1)); var why := Game.why_not(tree_tab, k); var col := Color(n.col).lightened(0.25) if n.get("col", "") != "" else Color("d8c8a0"); var live: bool = why == "" or why == "No points left"; var shut: bool = why.begins_with("Shut")
+			if k == sel: c.draw_texture_rect(Kit.tex("glow"), Rect2(p - Vector2.ONE * 58, Vector2.ONE * 116), false, Color(Kit.GOLD, 0.75))
+			elif why == "": c.draw_texture_rect(Kit.tex("glow"), Rect2(p - Vector2.ONE * 46, Vector2.ONE * 92), false, Color(col, 0.42))
+			var rr := 28.5 if n.no != "" else R; c.draw_texture_rect(Kit.tex("medal"), Rect2(p - Vector2.ONE * rr, Vector2.ONE * rr * 2), false, Color.WHITE if rk > 0 else (Color(0.8, 0.84, 0.95) if live else Color(0.5, 0.51, 0.57))); Kit.icon(c, n.get("icon", "key"), p, 22, col if rk > 0 or live else Color(col, 0.42))
+			if shut: c.draw_line(p + Vector2(-19, 19), p + Vector2(19, -19), Color("8a3030"), 4, true)
+			for i in mx: # rank pips along the foot
+				var a := PI / 2 + (i - (mx - 1) / 2.0) * -0.42; var v := p + Vector2.from_angle(a) * (rr + 8); if mx > 1: c.draw_circle(v, 4.6, Color.BLACK); c.draw_circle(v, 3.4, Kit.GOLD if i < rk else Color("3c3d46"))
+			var lv := int(n.get("lv", 1)) + int(n.get("step", 0)) * rk; if rk < mx and Game.hero().level < lv and not shut: var tw := Kit.bold.get_string_size("Lv %d" % lv, 0, -1, 18).x; Kit._tag(c, "Lv %d" % lv, p + Vector2(-tw / 2, -rr - 2), Color("aab4d8")))
+	for k in T: var b := Button.new(); b.name = "N_" + k; b.position = pos.call(T[k]) - Vector2(38 if T[k].no == "" else 33, 40); b.size = Vector2(76 if T[k].no == "" else 66, 80); _bare(b); b.pressed.connect(func(): Sfx.play("ui"); sel = k; again()); c.add_child(b)
+	var n: Dictionary = T[sel]; var rk := Game.rank(sel); var mx := int(n.get("ranks", 1)); var why := Game.why_not(tree_tab, sel); var D := Kit.col([], 8); var nm := Kit.wrap(n.name, 29, Color("efe3c8")); nm.add_theme_font_override("font", Kit.bold); D.add_child(nm); D.add_child(Kit.label("Keystone, one rank" if n.key else "Rank %d of %d" % [rk, mx], 20, Kit.GOLD)); D.add_child(Kit.rule()); D.add_child(Kit.wrap(n.desc + (" each rank" if mx > 1 else ""), 23))
+	if mx > 1 and n.stats.size() > 0: D.add_child(Kit.wrap("Now %s" % _amt(n.stats, rk) + (", next %s" % _amt(n.stats, rk + 1) if rk < mx else ""), 21, Color("7fe07a")))
+	if n.no != "": D.add_child(Kit.wrap("Choosing this shuts off %s." % T[n.no].name, 20, Color("ffb08a")))
+	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; D.add_child(sp); if why != "": D.add_child(Kit.wrap(why, 21, Kit.GOLD if why == "Mastered" else Color("ff9a8a")))
+	var lb := Kit.button("Learn", _learn, 0, true); lb.disabled = why != ""; lb.custom_minimum_size.y = 70; D.add_child(lb)
+	var rc := Game.respec_cost(); D.add_child(Kit.button("Take back all points", func(): popup([Kit.label("Unlearn everything?", 32, Kit.GOLD, true), Kit.wrap("Every point comes back, and so does your Path."), Kit.cost(rc), _off(Kit.button("Unlearn", func(): Game.respec(); again(), 0, true), not Game.can(rc) or h.nodes.is_empty())], 540, "Keep them"))); var card := Kit.card([D]); D.size_flags_vertical = Control.SIZE_EXPAND_FILL; card.get_child(0).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var r := Kit.row([c, card], 18); r.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(r)
+func _amt(st: Dictionary, r: int) -> String:
+	var v: float = st.values()[0] * r; var flat: bool = st.keys()[0] in ["regen", "armor", "res_max"]
+	return ("%.1f" % (v if flat else v * 100)).trim_suffix(".0") + ("" if flat else "%")
+func _bare(b: Button) -> void: for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+func _off(b: Button, off: bool) -> Button: b.disabled = off; return b
 func _p_craft() -> void:
-	var L := Kit.col([], 8); var D := Kit.col([], 8); var sm := TownSim.lvl("smithy"); var ws := TownSim.lvl("workshop"); var lv: int = Game.hero().level; var disc := 1.0 - minf(0.3, TownSim.crew("smith") * 0.08); D.add_child(Kit.rich("   ".join(Game.s.res.keys().filter(func(k): return Game.res(k) > 0 and Db.t.resources.has(k)).map(func(k): return "[color=#%s]%d %s[/color]" % [Db.t.resources[k].col, Game.res(k), Db.t.resources[k].name]))))
-	var act := func(t: String, d: String, c: Dictionary, ok: bool, f: Callable): var b := Kit.button(t, func(): if Game.pay(c): Sfx.play("heavy"); f.call(); Game.save(); again()); b.disabled = not ok or not Game.can(c); D.add_child(Kit.card([Kit.row([b, Kit.col([Kit.wrap(d, 20, Kit.DIM), Kit.label(Game.cost_str(c), 20, Kit.GOLD if Game.can(c) else Color("b07a6a"))], 2)], 14)]))
+	var L := Kit.col([], 8); var D := Kit.col([], 8); var sm := TownSim.lvl("smithy"); var ws := TownSim.lvl("workshop"); var lv: int = Game.hero().level; var disc := 1.0 - minf(0.3, TownSim.crew("smith") * 0.08); body.add_child(Kit.purse())
+	var act := func(t: String, d: String, c: Dictionary, ok: bool, f: Callable, ic := "i_medicine"): var b := Kit.button(t, func(): _work(c, f), 250); b.add_theme_font_size_override("font_size", 20); b.disabled = not ok or not Game.can(c); var tx := Kit.col([Kit.wrap(d, 19, Kit.DIM), Kit.cost(c)], 2); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; D.add_child(Kit.card([Kit.row([Kit.pic(ic, 62, not ok), tx, b], 14)]))
 	var q := func(c: Dictionary) -> Dictionary:
 		var o := {}; for k in c: o[k] = maxi(1, int(ceil(c[k] * disc)))
 		return o
 	D.add_child(Kit.label("Smithy" + ("" if sm > 0 else "  (not built)"), 28, Kit.GOLD, true)); var mx: int = [0, 2, 3, 4][sm]; var luck := 0.25 * sm + 0.25 * TownSim.crew("smith")
-	act.call("Forge a weapon", "For your class, up to %s." % Db.t.rarity[str(mx)].name, q.call({"iron": 12, "wood": 6, "gold": 20}), sm > 0, func(): var w: Array = Game.cls().weapons; var it := Game.make_weapon(w[randi() % 3], mini(Game.roll_rarity(luck, 1), mx), lv); Game.give(it); sel = it)
-	act.call("Forge armor", "A random slot. Good smiths raise the odds.", q.call({"iron": 8, "cloth": 6, "gold": 15}), sm > 0, func(): var it := Game.make_armor(Game.SLOTS[1 + randi() % 7], mini(Game.roll_rarity(luck, 1), mx), lv, ""); Game.give(it); sel = it)
-	for b in Db.t.bosses: var u: String = Db.t.bosses[b].unique; var sid: String = {"pale_wool": "pale", "mire_heart": "drowned", "cinder_antler": "cinder"}.get(u, "pale"); act.call("Forge %s" % Db.t.sets[sid].name, "An Epic piece of the %s set." % Db.t.sets[sid].name, q.call({u: 3, "iron": 10}), sm > 1, func(): var it := Game.make_armor(Game.SLOTS[1 + randi() % 7], 3, lv, sid); Game.give(it); sel = it)
-	D.add_child(Kit.label("Workshop" + ("" if ws > 0 else "  (not built)"), 28, Kit.GOLD, true)); act.call("Brew medicine", "Three doses.", {"herbs": 4, "water": 3}, ws > 0, func(): Game.add("medicine", 3)); act.call("Purify marsh water", "Salt and charcoal. 20 water.", {"salt": 2, "wood": 5}, ws > 0, func(): Game.add("water", 20)); act.call("Salt the meat", "Bone broth and brine. 16 food.", {"salt": 2, "bone": 5}, ws > 0, func(): Game.add("food", 16)); act.call("Grind bonemeal", "Five seeds, well fed.", {"bone": 6, "food": 4}, ws > 0, func(): Game.add("seeds", 5))
-	L.add_child(Kit.label("Upgrade and reroll", 28, Kit.GOLD, true)); var all: Array = Game.hero().equip.values() + Game.s.inv.filter(func(i): return i.rar >= 1)
+	act.call("Forge a weapon", "For your class, up to %s." % Db.t.rarity[str(mx)].name, q.call({"iron": 12, "wood": 6, "gold": 20}), sm > 0, func(): var w: Array = Game.cls().weapons; var it := Game.make_weapon(w[randi() % 3], mini(Game.roll_rarity(luck, 1), mx), lv); Game.give(it); sel = it, Game.cls().weapons[0])
+	act.call("Forge armor", "A random slot. Good smiths raise the odds.", q.call({"iron": 8, "cloth": 6, "gold": 15}), sm > 0, func(): var it := Game.make_armor(Game.SLOTS[1 + randi() % 7], mini(Game.roll_rarity(luck, 1), mx), lv, ""); Game.give(it); sel = it, "i_chest")
+	var U := {"pale_wool": "pale", "mire_heart": "drowned", "cinder_antler": "cinder"}
+	for u: String in U: var sid: String = U[u]; act.call("Forge %s" % Db.t.sets[sid].name, "An Epic piece of the %s set." % Db.t.sets[sid].name, q.call({u: 3, "iron": 10}), sm > 1, func(): var it := Game.make_armor(Game.SLOTS[1 + randi() % 7], 3, lv, sid); Game.give(it); sel = it, "i_" + u)
+	D.add_child(Kit.label("Workshop" + ("" if ws > 0 else "  (not built)"), 28, Kit.GOLD, true)); act.call("Brew medicine", "Three doses.", {"herbs": 4, "water": 3}, ws > 0, func(): Game.add("medicine", 3)); act.call("Purify marsh water", "Salt and charcoal. 20 water.", {"salt": 2, "wood": 5}, ws > 0, func(): Game.add("water", 20), "i_water"); act.call("Salt the meat", "Bone broth and brine. 16 food.", {"salt": 2, "bone": 5}, ws > 0, func(): Game.add("food", 16), "berries"); act.call("Grind bonemeal", "Five seeds, well fed.", {"bone": 6, "food": 4}, ws > 0, func(): Game.add("seeds", 5), "seeds")
+	L.add_child(Kit.label("Upgrade and reroll", 28, Kit.GOLD, true)); if not (sel is Dictionary and sel.has("traits")): L.add_child(Kit.wrap("Tap something below to work on it.", 20, Kit.DIM))
+	var all: Array = Game.hero().equip.values() + Game.s.inv.filter(func(i): return i.rar >= 1)
 	if sel is Dictionary and sel.has("traits"):
 		var it: Dictionary = sel; L.add_child(Kit.card([Kit.rich(Game.item_text(it))], Color(Db.t.rarity[str(int(it.rar))].col))); var uc: Dictionary = q.call({"iron": 4 + 3 * int(it.up), "gold": 10 + 10 * int(it.up)}); var ub := Kit.button("Upgrade to +%d   (%s)" % [it.up + 1, Game.cost_str(uc)], func(): if Game.pay(uc): it.up += 1; Sfx.play("heavy"); Game.save(); again()); ub.disabled = sm < 1 or it.up >= 3 * sm or not Game.can(uc); L.add_child(ub)
 		for t in it.traits.keys(): var c := {"salt": 3, "herbs": 3, "gold": 20}; var b := Kit.button("Reroll %s   (%s)" % [Db.t.traits[t].name, Game.cost_str(c)], func(): if Game.pay(c): it.traits.erase(t); var ks: Array = Db.t.traits.keys().filter(func(x): return x != t and not it.traits.has(x)); Game.add_trait(it.traits, ks[randi() % ks.size()], int(it.rar)); Sfx.play("holy"); Game.save(); again()); b.disabled = ws < 1 or not Game.can(c); L.add_child(b)
-	for it in all: var b := Kit.button("%s%s   %s" % [it.name, " +%d" % it.up if it.up > 0 else "", it.slot], func(): sel = it; again(), 0, sel == it); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48; b.add_theme_color_override("font_color", Color(Db.t.rarity[str(int(it.rar))].col)); L.add_child(b)
+	var g := GridContainer.new(); g.columns = 5; for x in ["h_separation", "v_separation"]: g.add_theme_constant_override(x, 8)
+	for it in all: g.add_child(Kit.tile(it, "", 92, is_same(sel, it), 0, func(): sel = it; again()))
+	L.add_child(g)
 	two(L, D)
 func _p_rivals() -> void:
 	var R: Array = Game.s.town.rivals; var A := Kit.col([], 10); var map := Control.new(); map.custom_minimum_size = Vector2(600, 520)

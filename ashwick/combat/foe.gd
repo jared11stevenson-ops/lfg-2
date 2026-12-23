@@ -1,15 +1,16 @@
 class_name Foe extends Node3D
 ## Elites and bosses: full models, data-driven telegraphed attacks and phases.
 var run: Run; var d: Dictionary; var id := ""; var ac: Actor; var pos := Vector3.ZERO; var hp := 1.0; var max_hp := 1.0; var dmg := 1.0; var boss := false; var phase := 0; var dead := false; var yaw := 0.0
-var cds: Array = []; var cur := {}; var tele := 0.0; var rec := 0.0; var aim := Vector3.FORWARD; var kb := Vector3.ZERO; var dash := 0.0; var dash_v := Vector3.ZERO; var stun := 0.0; var frz := 0.0; var burn := 0.0; var bleed := 0.0; var dot := 0.0; var mark := false; var poss := 0.0; var hitcd := 0.0; var intro := 0.0; var poise := 0.0; var trail := 0.0; var vuln := 1.0; var warded := false; var col := Color.RED
+var cds: Array = []; var cur := {}; var tele := 0.0; var rec := 0.0; var aim := Vector3.FORWARD; var kb := Vector3.ZERO; var dash := 0.0; var dash_v := Vector3.ZERO; var stun := 0.0; var frz := 0.0; var burn := 0.0; var bleed := 0.0; var dot := 0.0; var mark := false; var poss := 0.0; var hitcd := 0.0; var intro := 0.0; var poise := 0.0; var trail := 0.0; var vuln := 1.0; var warded := false; var born := 0.0; var age_v := 1.0; var col := Color.RED
 func setup(r: Run, i: String, p: Vector3, hpm: float, dm: float) -> Foe:
-	run = r; id = i; boss = Db.t.bosses.has(i); d = Db.t.bosses[i] if boss else Db.t.enemies[i]; pos = p; max_hp = d.hp * hpm; hp = max_hp; dmg = d.dmg * dm; col = Color(d.col); ac = Actor.new(); add_child(ac); ac.setup(d.model, d.scale)
+	run = r; born = r.time; id = i; boss = Db.t.bosses.has(i); d = Db.t.bosses[i] if boss else Db.t.enemies[i]; pos = p; max_hp = d.hp * hpm; hp = max_hp; dmg = d.dmg * dm; col = Color(d.col); ac = Actor.new(); add_child(ac); ac.setup(d.model, d.scale)
 	if d.get("weapon", "") != "": ac.weapon(d.weapon)
-	_atks(); position = pos; if boss: intro = 2.4; ac.act("cast", 2.0); Sfx.play("roar", 3)
+	if d.has("tint"): ac.param("tint", Color(d.tint))
+	_atks(); position = pos; if boss or d.has("mini"): intro = 1.5; ac.act("cast", 1.4); Sfx.play("roar", 3)
 	else: Sfx.play("howl" if d.has("howl") else "growl", 0)
 	return self
 func _atks() -> void: cds = []; for a in atks(): cds.append(randf_range(0.6, 1.6) + (a.cd * 0.5 if a.kind == "summon" else 0.0))
-func atks() -> Array: return d.phases[phase] if boss else d.attacks
+func atks() -> Array: return d.phases[phase] if boss else (d.attacks2 if phase > 0 else d.attacks)
 func tick(dt: float) -> void:
 	if dead: return
 	ac.tick(dt); hitcd -= dt; poise = maxf(0, poise - dt * 20)
@@ -56,7 +57,7 @@ func _begin(a: Dictionary, dir: Vector3, dist: float) -> void:
 	if a.kind == "pools": cur = a; ac.act("cast", tele + 0.25)
 	if boss: Sfx.play("swing%d" % (randi() % 2), 2)
 func _fire() -> void:
-	var a := cur; var h := run.hero; cur = {}; rec = 0.45 if boss else 0.7; var m: float = dmg * a.dmg
+	var a := cur; var h := run.hero; cur = {}; rec = 0.35 if boss or d.has("mini") else 0.7; var m: float = dmg * a.dmg
 	match a.kind:
 		"sweep": run.fx.slash(pos, yaw, a.r, deg_to_rad(a.ang * 0.5), col, 0.3); var v := h.pos - pos; if v.length() < a.r + 0.4 and absf(angle_difference(atan2(v.x, v.z), yaw)) < deg_to_rad(a.ang * 0.5): h.hurt(m, pos)
 		"slam", "teleport":
@@ -71,14 +72,16 @@ func _fire() -> void:
 		"summon": for i in int(a.n): var an = i * TAU / a.n; run.crowd.spawn(a.who, pos.x + cos(an) * 4, pos.z + sin(an) * 4); run.fx.burst(pos + Vector3(cos(an) * 4, 0.5, sin(an) * 4), col, 2)
 func hurt(v: float, k := Vector3.ZERO, c := Color(1, 0.9, 0.7)) -> void:
 	if dead or intro > 0: return
-	v *= vuln * (0.12 if warded else 1.0)
+	age_v = 1.0 + maxf(0, run.time - born - 70.0) * 0.012 if boss else 1.0 # a long fight wears a lord down, so no fight drags
+	v *= vuln * age_v * (0.12 if warded else 1.0)
 	if d.has("front") and stun <= 0 and rec <= 0 and cur.is_empty(): # shielded from the front: get behind, or strike as it recovers
 		var hv := run.hero.pos - pos; if absf(angle_difference(atan2(hv.x, hv.z), yaw)) < 1.1: v *= 0.3; k *= 0.2; c = Color(0.5, 0.6, 0.8); if randf() < 0.3: Sfx.play("crit", -10)
-	hp -= v; ac.hit_flash(c); kb += k * (0.05 if boss else 0.35); poise += v / max_hp * 100
-	if poise > (14 if boss else 22) and cur.is_empty() and dash <= 0: poise = 0; ac.act("hit", 0.3); rec = 0.3
+	hp -= v; ac.hit_flash(c); kb += k * (0.05 if boss or d.has("mini") else 0.35); poise += v / max_hp * 100
+	if poise > (14 if boss or d.has("mini") else 22) and cur.is_empty() and dash <= 0: poise = 0; ac.act("hit", 0.3); rec = 0.3
 	if hp <= 0: die(); return
 	if boss and phase < 2 and hp < max_hp * [0.66, 0.33][phase]:
-		phase += 1; cur = {}; dash = 0; ac.param("dissolve", 0.0); _atks(); intro = 1.3; ac.act("cast", 1.2); Sfx.play("roar", 4); run.fx.ring(pos, 16, col, 0.8); run.fx.add_shake(1); run.say("%s  %s" % [d.name, ["", "II", "III"][phase]]); if run.hero.pos.distance_to(pos) < 6: run.hero.kb = (run.hero.pos - pos).normalized() * 16
+		phase += 1; cur = {}; dash = 0; ac.param("dissolve", 0.0); _atks(); intro = 0.75; ac.act("cast", 0.7); Sfx.play("roar", 4); run.fx.ring(pos, 16, col, 0.8); run.fx.add_shake(1); run.say("%s  %s" % [d.name, ["", "II", "III"][phase]]); if run.hero.pos.distance_to(pos) < 6: run.hero.kb = (run.hero.pos - pos).normalized() * 16
+	if d.has("mini") and phase == 0 and hp < max_hp * 0.5: phase = 1; cur = {}; dash = 0; ac.param("dissolve", 0.0); _atks(); intro = 0.7; ac.act("cast", 0.6); Sfx.play("roar", 2); run.fx.ring(pos, 9, col, 0.6); run.say("%s is furious" % d.name)
 func status(k: String, dur: float, dps := 0.0) -> void:
 	match k:
 		"burn": burn = maxf(burn, dur); dot = maxf(dot, dps)

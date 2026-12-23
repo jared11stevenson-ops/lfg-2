@@ -20,6 +20,9 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 	if bo != "": r.crowd.clear_all(); r.arn.t = 4.2; r.boss.hp = 1e9; r.boss.max_hp = 1e9; r.boss.warded = false; n = 480 if bo in ["ferry", "oldwick", "mire"] else 400
 	if stage == "lamps": r.kills = 400; r._cleared(); r.ev.start({"k": "ev_lamps", "p": r.hero.pos}); n = 60
 	if stage == "omen": r.auto = false
+	if stage.begins_with("in_"): r.kills = 400; r._cleared(); r.dv.enter({"in": stage.substr(3).trim_suffix("3"), "p": Vector3(30, 0, 0)}); n = 150
+	if stage == "in_lair3": r.dv.h.open = 2; r.dv.room = 2; r.hero.pos = r.dv.h.rooms[2].c; r.cam_p = r.hero.pos; r.dv.h.plugs.map(func(g): g.queue_free()); n = 200
+	if stage == "tree": r.kills = 400; r._cleared(); r.auto = true; r.crowd.clear_all(); for q in r.forest.nodes: if q.k == "hollow": r.hero.pos = q.p + Vector3(1, 0, 2.5); r.cam_p = r.hero.pos; n = 30
 	for i in n:
 		b.bot()
 		if stage == "ult" and i == n - 40: r.hero.ult = 100; r.hero.skill(3)
@@ -34,7 +37,8 @@ func ui(q: PackedStringArray) -> void:
 	for k in ["bunkhouse", "smithy", "chapel", "tavern", "infirmary", "walls", "watchtower", "stage", "kitchen", "archive", "workshop", "storehouse", "graveyard"]: t.buildings[k] = 1 + randi() % 2
 	for i in 12: Game.give(Game.make_item(12, i % 6, "judge"))
 	for i in 7: Game.unlock_lore("relic")
-	TownSim.go_rogue(TownSim.add_survivor()); TownSim.end_day(); t.siege = false
+	TownSim.go_rogue(TownSim.add_survivor()); TownSim.end_day(); t.siege = false; t.pending = {}; for k in ["weapon", "head", "chest", "feet", "trinket"]: Game.hero().equip[k] = Game.make_item(9, 2, "judge") if k == "" else (Game.make_weapon("w_gavel", 2, 9) if k == "weapon" else Game.make_armor(k, 1 + randi() % 3, 9))
+	for k in ["s1_0", "s1_0", "s1_1", "m_0", "a_0", "a_2", "k_0", "s1_4"]: Game.learn("judge", k)
 	var m = load("res://core/main.tscn").instantiate(); add_child(m)
 	for s in q.slice(1):
 		match s:
@@ -51,6 +55,8 @@ func ui(q: PackedStringArray) -> void:
 			"event": t.sanity = 60.0; m.town(true); m.event_popup({"id": "r_gate", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id, "r": t.rivals[0].name})
 			"event2": m.town(true); m.event_popup({"id": "bread", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id})
 			"roads": m.town(); m.roads()
+			"cmp": m.town(); m.slot = "weapon"; m.sel = Game.s.inv.filter(func(i): return i.slot == "weapon" and Game.fits(i))[0]; m.tab = "gear"; m.town_panel("gear")
+			"won2": m.results({"mode": "forest", "win": true, "kills": 412, "elites": 5, "time": 233.0, "omens": ["Storm Bell", "Grave Frost"], "loot": {"res": {"food": 22, "wood": 14, "iron": 9, "gold": 160, "pale_wool": 3}, "items": Game.s.inv.slice(0, 11), "surv": [TownSim.make()], "lore": ["l40"], "xp": 100, "levels": 2}})
 			_: if m.hub == null: m.town()
 		if m.has_method("_p_" + s): m.town_panel(s)
 		await save("ui_" + s)

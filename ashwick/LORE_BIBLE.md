@@ -29,6 +29,11 @@ Added in 1.2, each tied to the first lord of the same forest:
 | The Ferryman | Carried the forty-one across the marsh. The Mother paid him. | To be told the crossing was not his fault |
 | Old Wick, First Lamplighter | First of the nineteen sent to mark a way out. He found there was none and marked the way in instead. | For someone to read the lamps |
 
+## The hollow trees (1.4)
+Every tree in the forest is rooted in the same thing: the shaft of the well. The hollow ones are places where the count is wrong, so distance inside them is too. A lair is somewhere the forest keeps what it has already counted. A quiet place is a room of Ashwick it remembers. A portal is two trees that are the same tree.
+
+What 1.4 shows: rings that stop growing the year of the vote (l40), the children's coats (l41), a table for eight (l42), knocking that counts (l43), a map that makes a well (l44), a nail (l46), and the square seen from below (l47). Together they hint at update 2 (the street below) and update 6: the nail in the tree is the seventh, the one that never went into the gate. Do not say so yet.
+
 ## What launch reveals
 The road loops and the measurements are impossible (l01, l02, l10, l14). The gate predates the town (l03). There was a vote, by raised hands (l11, l13, l30). A bell with no clapper (l07). Baptisms equal burials (l06, l17). Who the three lords were (l19 to l21). It is a spiral (l18). Sieges push the gate *shut* (l29). The final launch fragment gives the player the plaster hand with their own scar, and no explanation.
 
