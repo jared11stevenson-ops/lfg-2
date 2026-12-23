@@ -91,7 +91,12 @@ def grass(p):
         a=p.r.uniform(0,6.28); o=p.r.uniform(-.45,.45,3)*[1,0,1]; h=p.r.uniform(.25,.65); d=np.array([np.cos(a),0,np.sin(a)])*.035; t=o+np.array([p.r.uniform(-.2,.2),h,p.r.uniform(-.2,.2)]); k=hx('7d8468')*p.r.uniform(.6,1.1); p.tri(o-d,o+d,t,k); p.tri(o+d,o-d,t,k)
 @b
 def bush(p):
-    for i in range(9): c=p.r.uniform(-.6,.6,3)*[1,0,1]+[0,.1,0]; p.cyl(c,c+p.r.uniform(-.3,.3,3)*[1,0,1]+[0,p.r.uniform(.6,1.1),0],.35,0,'2f3d30',5,jit=.4)
+    for i in range(15): # brambles: arching stems with leaves down each side
+        a=p.r.uniform(0,6.28); d=np.array([np.cos(a),0,np.sin(a)]); L=p.r.uniform(.6,1.15); h=p.r.uniform(.45,.95); q=[d*L*t+np.array([0,h*4*t*(1-t*.72),0]) for t in(0,.3,.6,.9)]; c=hx(['2f3d30','3a4632','283428'][i%3]); s=np.array([-d[2],0,d[0]])
+        for u,v in zip(q,q[1:]): w=s*.018; p.tri(u-w,u+w,v,c*.6); p.tri(v,u+w,u-w,c*.6)
+        for j in range(7):
+            t=.18+.11*j; o=d*L*t+np.array([0,h*4*t*(1-t*.72),0]); sg=1 if j%2 else -1; l=p.r.uniform(.14,.24); tip=o+s*sg*l+d*l*.6+[0,p.r.uniform(-.05,.09),0]; m=(o+tip)/2; w=(d-s*sg*.5)*l*.32+[0,.03,0]; k=c*p.r.uniform(.8,1.35)
+            p.tri(o,m+w,tip,k); p.tri(tip,m+w,o,k); p.tri(o,tip,m-w,k*.85); p.tri(m-w,tip,o,k*.85)
 @b
 def ruin(p):
     for i in range(7):

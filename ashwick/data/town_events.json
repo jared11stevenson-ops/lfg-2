@@ -1,0 +1,1271 @@
+{
+ "bread": {
+  "title": "Two hands, one loaf",
+  "text": "{a} says {b} took bread from the children's table. {b} says nothing at all.",
+  "face": "a",
+  "when": {
+   "pop": 3
+  },
+  "opts": [
+   {
+    "label": "Punish {b}",
+    "need": {},
+    "fx": {
+     "b": {
+      "sanity": -14
+     },
+     "a": {
+      "sanity": 6
+     },
+     "bond": -3,
+     "mood": 2,
+     "log": "{b} stood in the square all day. No one brought water."
+    }
+   },
+   {
+    "label": "Give up your own share",
+    "need": {
+     "food": 6
+    },
+    "fx": {
+     "res": {
+      "food": -6
+     },
+     "mood": 4,
+     "bond": 2,
+     "log": "You put your own bread on the table. It was very quiet."
+    }
+   },
+   {
+    "label": "Let them settle it",
+    "need": {},
+    "fx": {
+     "chance": 0.5,
+     "win": {
+      "bond": 3,
+      "log": "{a} and {b} came back laughing. Nobody asked."
+     },
+     "lose": {
+      "b": {
+       "health": -30
+      },
+      "bond": -4,
+      "mood": -4,
+      "log": "{a} and {b} settled it. {b} will walk again."
+     }
+    }
+   }
+  ]
+ },
+ "wed": {
+  "title": "A small wedding",
+  "text": "{a} and {b} want to be married before the next bell. They would like you to say the words.",
+  "face": "a",
+  "when": {
+   "pop": 4,
+   "bond": 3
+  },
+  "opts": [
+   {
+    "label": "Feast them",
+    "need": {
+     "food": 12
+    },
+    "fx": {
+     "res": {
+      "food": -12
+     },
+     "mood": 9,
+     "a": {
+      "sanity": 20
+     },
+     "b": {
+      "sanity": 20
+     },
+     "bond": 5,
+     "log": "{a} and {b} were married. Somebody danced."
+    }
+   },
+   {
+    "label": "Say the words, quickly",
+    "need": {},
+    "fx": {
+     "mood": 4,
+     "a": {
+      "sanity": 10
+     },
+     "b": {
+      "sanity": 10
+     },
+     "bond": 4,
+     "log": "{a} and {b} were married between chores."
+    }
+   },
+   {
+    "label": "Not while we are burying people",
+    "need": {},
+    "fx": {
+     "mood": -3,
+     "a": {
+      "sanity": -10
+     },
+     "b": {
+      "sanity": -10
+     },
+     "log": "{a} put the ring away."
+    }
+   }
+  ]
+ },
+ "drunk": {
+  "title": "The cellar door",
+  "text": "{a} is asleep against the last barrel, and the barrel is empty.",
+  "face": "a",
+  "when": {
+   "flaw": "drunk"
+  },
+  "opts": [
+   {
+    "label": "Lock the cellar",
+    "need": {},
+    "fx": {
+     "res": {
+      "food": 4
+     },
+     "a": {
+      "sanity": -12
+     },
+     "log": "{a} shook for two days, then ate a whole meal."
+    }
+   },
+   {
+    "label": "Sit with them",
+    "need": {},
+    "fx": {
+     "a": {
+      "sanity": 14
+     },
+     "reveal": "a",
+     "log": "{a} talked until morning."
+    }
+   },
+   {
+    "label": "Leave them be",
+    "need": {},
+    "fx": {
+     "res": {
+      "food": -6
+     },
+     "log": "The barrel was not the last one after all."
+    }
+   }
+  ]
+ },
+ "thief": {
+  "title": "Under the floorboards",
+  "text": "You find spoons, a ring and a child's shoe under {a}'s bed. None of it is worth anything.",
+  "face": "a",
+  "when": {
+   "flaw": "thief"
+  },
+  "opts": [
+   {
+    "label": "Return it in secret",
+    "need": {},
+    "fx": {
+     "a": {
+      "sanity": 12
+     },
+     "bond": 2,
+     "log": "Things turned up where people had already looked."
+    }
+   },
+   {
+    "label": "Make {a} return it, by daylight",
+    "need": {},
+    "fx": {
+     "mood": 2,
+     "a": {
+      "sanity": -15
+     },
+     "res": {
+      "gold": 12
+     },
+     "log": "{a} went door to door."
+    }
+   },
+   {
+    "label": "Keep the ring",
+    "need": {},
+    "fx": {
+     "res": {
+      "gold": 30
+     },
+     "mood": -2,
+     "log": "Someone is still looking for a ring."
+    }
+   }
+  ]
+ },
+ "paranoid": {
+  "title": "Counting heads",
+  "text": "{a} has counted everyone in town four times, and gets one more than there should be.",
+  "face": "a",
+  "when": {
+   "flaw": "paranoid"
+  },
+  "opts": [
+   {
+    "label": "Count with them",
+    "need": {},
+    "fx": {
+     "chance": 0.35,
+     "win": {
+      "lore": "secret",
+      "mood": -3,
+      "log": "You counted too. {a} is right."
+     },
+     "lose": {
+      "a": {
+       "sanity": 12
+      },
+      "log": "You counted together until the number was right."
+     }
+    }
+   },
+   {
+    "label": "Tell {a} to sleep",
+    "need": {},
+    "fx": {
+     "a": {
+      "sanity": -8
+     },
+     "log": "{a} is counting under their breath now."
+    }
+   }
+  ]
+ },
+ "violent": {
+  "title": "Blood on the well-rope",
+  "text": "{a} broke {b}'s jaw over a bucket.",
+  "face": "a",
+  "when": {
+   "flaw": "violent",
+   "pop": 3
+  },
+  "opts": [
+   {
+    "label": "Put {a} on the wall",
+    "need": {},
+    "fx": {
+     "job": "guard",
+     "a": {
+      "sanity": -4
+     },
+     "b": {
+      "health": -20
+     },
+     "log": "{a} hits things that deserve it now."
+    }
+   },
+   {
+    "label": "Lock {a} up for a day",
+    "need": {},
+    "fx": {
+     "a": {
+      "sanity": -14
+     },
+     "b": {
+      "health": -20,
+      "sanity": 6
+     },
+     "mood": 2,
+     "log": "{a} spent the day in the root cellar."
+    }
+   },
+   {
+    "label": "Buckets are heavy. Move on",
+    "need": {},
+    "fx": {
+     "b": {
+      "health": -20,
+      "sanity": -12
+     },
+     "mood": -4,
+     "bond": -4,
+     "log": "People carry their own water now, and watch each other do it."
+    }
+   }
+  ]
+ },
+ "coward": {
+  "title": "The one who ran",
+  "text": "When the drums came, {a} hid in the bread oven. Everybody knows.",
+  "face": "a",
+  "when": {
+   "flaw": "coward"
+  },
+  "opts": [
+   {
+    "label": "Say you have hidden there too",
+    "need": {},
+    "fx": {
+     "a": {
+      "sanity": 18
+     },
+     "mood": 1,
+     "log": "{a} asked for a turn on the wall."
+    }
+   },
+   {
+    "label": "Say nothing",
+    "need": {},
+    "fx": {
+     "a": {
+      "sanity": -10
+     },
+     "log": "Someone has drawn an oven on {a}'s door."
+    }
+   }
+  ]
+ },
+ "zealot": {
+  "title": "A sermon nobody asked for",
+  "text": "{a} has nailed a list of sins to the chapel door. Your name is third.",
+  "face": "a",
+  "when": {
+   "flaw": "zealot"
+  },
+  "opts": [
+   {
+    "label": "Leave it up",
+    "need": {},
+    "fx": {
+     "mood": -3,
+     "a": {
+      "sanity": 8
+     },
+     "cult": 0.15,
+     "log": "People read the list twice: once for others, once for themselves."
+    }
+   },
+   {
+    "label": "Take it down together",
+    "need": {},
+    "fx": {
+     "a": {
+      "sanity": -4
+     },
+     "mood": 2,
+     "log": "{a} let you take out one of the nails."
+    }
+   }
+  ]
+ },
+ "birth": {
+  "title": "Born inside the wall",
+  "text": "A child was born last night. {a} did most of the work. The mother wants you to choose the name.",
+  "face": "a",
+  "when": {
+   "pop": 5
+  },
+  "opts": [
+   {
+    "label": "Name them after the dead",
+    "need": {},
+    "fx": {
+     "mood": 7,
+     "log": "The child has an old name and a good pair of lungs."
+    }
+   },
+   {
+    "label": "Name them after the road",
+    "need": {},
+    "fx": {
+     "mood": 3,
+     "lore": "secret",
+     "log": "The child is called Way. It seemed funny at the time."
+    }
+   },
+   {
+    "label": "Let the mother choose",
+    "need": {},
+    "fx": {
+     "mood": 5,
+     "a": {
+      "sanity": 8
+     },
+     "log": "The mother chose quickly, as if she had been told."
+    }
+   }
+  ]
+ },
+ "fever": {
+  "title": "The cough moves house",
+  "text": "{a} is burning up. {b} will not leave the bedside, and {b} is coughing now.",
+  "face": "a",
+  "when": {
+   "sick": 1,
+   "pop": 3
+  },
+  "opts": [
+   {
+    "label": "Spend medicine",
+    "need": {
+     "medicine": 1
+    },
+    "fx": {
+     "res": {
+      "medicine": -1
+     },
+     "a": {
+      "cure": 1,
+      "health": 40
+     },
+     "b": {
+      "cure": 1,
+      "sanity": 10
+     },
+     "mood": 3,
+     "log": "{a} asked for soup."
+    }
+   },
+   {
+    "label": "Herbs and prayer",
+    "need": {
+     "herbs": 4
+    },
+    "fx": {
+     "res": {
+      "herbs": -4
+     },
+     "chance": 0.6,
+     "win": {
+      "a": {
+       "cure": 1,
+       "health": 25
+      },
+      "mood": 2,
+      "log": "The fever broke at dawn."
+     },
+     "lose": {
+      "a": {
+       "health": -20
+      },
+      "log": "The herbs did nothing but smell kind."
+     }
+    }
+   },
+   {
+    "label": "Bar the door",
+    "need": {},
+    "fx": {
+     "a": {
+      "health": -35,
+      "sanity": -20
+     },
+     "b": {
+      "sanity": -15
+     },
+     "mood": -5,
+     "log": "They could hear {a} through the door for a while."
+    }
+   }
+  ]
+ },
+ "grave": {
+  "title": "A grave too shallow",
+  "text": "Something has been at the graves. {a} found the lids pushed up. From below.",
+  "face": "a",
+  "when": {
+   "bodies": 1
+  },
+  "opts": [
+   {
+    "label": "Salt and stone",
+    "need": {
+     "salt": 3,
+     "stone": 6
+    },
+    "fx": {
+     "res": {
+      "salt": -3,
+      "stone": -6
+     },
+     "mood": 4,
+     "log": "The graves are quiet, and heavy."
+    }
+   },
+   {
+    "label": "Burn them all",
+    "need": {},
+    "fx": {
+     "bodies": -9,
+     "mood": -6,
+     "safe": 8,
+     "log": "You burned the dead. The smoke went straight up and then came back."
+    }
+   },
+   {
+    "label": "Fill them in again",
+    "need": {},
+    "fx": {
+     "chance": 0.5,
+     "win": {
+      "log": "The graves stayed shut."
+     },
+     "lose": {
+      "siege": 1,
+      "mood": -4,
+      "log": "They opened again, and this time they walked to the gate."
+     }
+    }
+   }
+  ]
+ },
+ "child": {
+  "title": "The child at the well",
+  "text": "A child is talking to the well. {a} swears the well answered.",
+  "face": "a",
+  "when": {
+   "pop": 4
+  },
+  "opts": [
+   {
+    "label": "Listen too",
+    "need": {},
+    "fx": {
+     "chance": 0.5,
+     "win": {
+      "lore": "secret",
+      "log": "It said your name, and then a number."
+     },
+     "lose": {
+      "mood": -4,
+      "log": "It was only water. It was only water."
+     }
+    }
+   },
+   {
+    "label": "Cap the well tonight",
+    "need": {},
+    "fx": {
+     "res": {
+      "water": -10
+     },
+     "mood": 3,
+     "log": "The child waved goodbye to it."
+    }
+   },
+   {
+    "label": "Children talk to things",
+    "need": {},
+    "fx": {
+     "cult": 0.2,
+     "log": "The child has asked for a candle."
+    }
+   }
+  ]
+ },
+ "lampwalk": {
+  "title": "A lamp on the road",
+  "text": "A light is moving along the north road, stopping every hundred paces. {a} wants to follow it.",
+  "face": "a",
+  "when": {
+   "day": 3
+  },
+  "opts": [
+   {
+    "label": "Go with a rope tied on",
+    "need": {},
+    "fx": {
+     "chance": 0.65,
+     "win": {
+      "lore": "lamp",
+      "res": {
+       "gold": 20
+      },
+      "a": {
+       "sanity": 8
+      },
+      "log": "{a} came back with cold hands and a page."
+     },
+     "lose": {
+      "a": {
+       "health": -30,
+       "sanity": -15
+      },
+      "log": "The rope came back cut. {a} came back an hour later, from the south."
+     }
+    }
+   },
+   {
+    "label": "Light a lamp in answer",
+    "need": {},
+    "fx": {
+     "mood": 4,
+     "lore": "lamp",
+     "log": "The light stopped. It stayed until morning."
+    }
+   },
+   {
+    "label": "Shutter the windows",
+    "need": {},
+    "fx": {
+     "mood": -2,
+     "log": "In the morning there was a lamp hanging on the gate."
+    }
+   }
+  ]
+ },
+ "trader": {
+  "title": "A cart with no horse",
+  "text": "A pedlar has pushed a cart to the gate. {a} says they came from inside the town.",
+  "face": "a",
+  "when": {},
+  "opts": [
+   {
+    "label": "Buy the odd parcel",
+    "need": {
+     "gold": 40
+    },
+    "fx": {
+     "res": {
+      "gold": -40
+     },
+     "item": 2,
+     "log": "The parcel was warm."
+    }
+   },
+   {
+    "label": "Trade salt for iron",
+    "need": {
+     "salt": 4
+    },
+    "fx": {
+     "res": {
+      "salt": -4,
+      "iron": 12
+     },
+     "log": "Fair weight, both ways."
+    }
+   },
+   {
+    "label": "Offer them a bed",
+    "need": {},
+    "fx": {
+     "chance": 0.6,
+     "win": {
+      "recruit": 1,
+      "log": "The pedlar burned the cart for firewood."
+     },
+     "lose": {
+      "res": {
+       "gold": -15,
+       "food": -8
+      },
+      "log": "The bed was empty by morning. So was the shelf."
+     }
+    }
+   }
+  ]
+ },
+ "refugees": {
+  "title": "Knocking",
+  "text": "Six people at the gate, and one of them is on their back. {a} counts the food out loud.",
+  "face": "a",
+  "when": {
+   "day": 3
+  },
+  "opts": [
+   {
+    "label": "Open the gate",
+    "need": {},
+    "fx": {
+     "recruit": 2,
+     "res": {
+      "food": -8
+     },
+     "mood": 3,
+     "log": "Two stayed. The rest walked on. We watched them walk on for a long time."
+    }
+   },
+   {
+    "label": "Take only the strong one",
+    "need": {},
+    "fx": {
+     "recruit": 1,
+     "mood": -5,
+     "log": "One came in. They do not look anyone in the eye."
+    }
+   },
+   {
+    "label": "Keep it shut",
+    "need": {},
+    "fx": {
+     "mood": -3,
+     "res": {
+      "food": 2
+     },
+     "log": "The knocking stopped around four."
+    }
+   }
+  ]
+ },
+ "music": {
+  "title": "A tune with a hole in it",
+  "text": "{a} has a song everyone half remembers. No one can finish it.",
+  "face": "a",
+  "when": {
+   "mood_gt": 45
+  },
+  "opts": [
+   {
+    "label": "Let the whole town try",
+    "need": {},
+    "fx": {
+     "mood": 7,
+     "log": "They sang the wrong ending together. It was better."
+    }
+   },
+   {
+    "label": "Ask who taught it to {a}",
+    "need": {},
+    "fx": {
+     "lore": "secret",
+     "a": {
+      "sanity": -6
+     },
+     "log": "{a} said: you did."
+    }
+   },
+   {
+    "label": "Ask for something cheerful",
+    "need": {},
+    "fx": {
+     "mood": 2,
+     "log": "They played something with stamping in it."
+    }
+   }
+  ]
+ },
+ "forge": {
+  "title": "Bad iron",
+  "text": "{a} says the last iron from the forest screams when it is struck.",
+  "face": "a",
+  "when": {
+   "build": "smithy",
+   "iron": 6
+  },
+  "opts": [
+   {
+    "label": "Use it anyway",
+    "need": {},
+    "fx": {
+     "chance": 0.55,
+     "win": {
+      "item": 3,
+      "log": "It screamed the whole time. It is a very good blade."
+     },
+     "lose": {
+      "b": {
+       "health": -20
+      },
+      "mood": -4,
+      "log": "The forge blew out at midnight. {b} was nearest."
+     }
+    }
+   },
+   {
+    "label": "Bury it",
+    "need": {},
+    "fx": {
+     "res": {
+      "iron": -6
+     },
+     "mood": 2,
+     "log": "Six bars, under the graveyard wall. The ground hums."
+    }
+   }
+  ]
+ },
+ "hoard": {
+  "title": "Forty jars",
+  "text": "Behind a false wall in the storehouse: forty jars of food. Your handwriting is on the labels.",
+  "face": "a",
+  "when": {
+   "build": "storehouse",
+   "food_lt": 30
+  },
+  "opts": [
+   {
+    "label": "Share it out",
+    "need": {},
+    "fx": {
+     "res": {
+      "food": 30
+     },
+     "mood": 6,
+     "log": "Forty jars. Nobody asked about the labels."
+    }
+   },
+   {
+    "label": "Tell no one, keep count",
+    "need": {},
+    "fx": {
+     "res": {
+      "food": 30
+     },
+     "mood": -1,
+     "lore": "secret",
+     "log": "The dates on the jars are next year's."
+    }
+   }
+  ]
+ },
+ "siegeplan": {
+  "title": "Somebody should decide",
+  "text": "{a} wants to dig a ditch before the next siege. It means a day with no water hauled.",
+  "face": "a",
+  "when": {
+   "day": 4
+  },
+  "opts": [
+   {
+    "label": "Dig",
+    "need": {},
+    "fx": {
+     "res": {
+      "water": -14
+     },
+     "safe": 20,
+     "log": "The ditch is ugly and everyone is proud of it."
+    }
+   },
+   {
+    "label": "We need the water",
+    "need": {},
+    "fx": {
+     "a": {
+      "sanity": -5
+     },
+     "log": "{a} dug a very small ditch, alone."
+    }
+   }
+  ]
+ },
+ "whisper": {
+  "title": "Six words",
+  "text": "{a} woke with chalk on their hands and the same six words written on every door: IT IS ALMOST DONE COUNTING YOU.",
+  "face": "a",
+  "when": {
+   "cult": 1
+  },
+  "opts": [
+   {
+    "label": "Scrub the doors with everyone",
+    "need": {},
+    "fx": {
+     "mood": 4,
+     "cultp": -20,
+     "log": "It took all day. The chalk came off on the water."
+    }
+   },
+   {
+    "label": "Watch {a} tonight",
+    "need": {},
+    "fx": {
+     "chance": 0.6,
+     "win": {
+      "found": 1,
+      "cultp": -15,
+      "log": "{a} walked to the well-house in their sleep. Others were already there."
+     },
+     "lose": {
+      "a": {
+       "sanity": -12
+      },
+      "log": "You fell asleep. There is chalk on your hands."
+     }
+    }
+   },
+   {
+    "label": "It is only chalk",
+    "need": {},
+    "fx": {
+     "mood": -4,
+     "cultp": 15,
+     "log": "The doors were written on again."
+    }
+   }
+  ]
+ },
+ "bargain": {
+  "title": "The well-house bargain",
+  "text": "A hooded neighbour offers a trade: no sieges this week, and all they ask is that the bell stay silent.",
+  "face": "a",
+  "when": {
+   "cult": 1
+  },
+  "opts": [
+   {
+    "label": "Agree",
+    "need": {},
+    "fx": {
+     "nosiege": 1,
+     "cultp": 25,
+     "mood": -3,
+     "log": "No drums. No bell either. It is the quiet that wakes people."
+    }
+   },
+   {
+    "label": "Pull back the hood",
+    "need": {},
+    "fx": {
+     "found": 1,
+     "chance": 0.7,
+     "win": {
+      "cultp": -25,
+      "mood": 3,
+      "log": "It was the baker. It is always the baker."
+     },
+     "lose": {
+      "b": {
+       "health": -25
+      },
+      "log": "They ran. {b} was in the way."
+     }
+    }
+   },
+   {
+    "label": "Walk away slowly",
+    "need": {},
+    "fx": {
+     "cultp": 5,
+     "log": "They said: we will ask again. You always say yes in the end."
+    }
+   }
+  ]
+ },
+ "leave": {
+  "title": "A packed bag",
+  "text": "{a} is standing at the gate with a packed bag, waiting for you to notice.",
+  "face": "a",
+  "when": {
+   "low": 1,
+   "pop": 4
+  },
+  "opts": [
+   {
+    "label": "Ask them to stay",
+    "need": {},
+    "fx": {
+     "chance": 0.65,
+     "win": {
+      "a": {
+       "sanity": 22
+      },
+      "mood": 2,
+      "log": "{a} unpacked. It took them a while."
+     },
+     "lose": {
+      "rogue": "a"
+     }
+    }
+   },
+   {
+    "label": "Give them food for the road",
+    "need": {
+     "food": 8
+    },
+    "fx": {
+     "res": {
+      "food": -8
+     },
+     "leave": "a",
+     "mood": 1,
+     "log": "{a} left as a friend. That matters out here."
+    }
+   },
+   {
+    "label": "Let them go",
+    "need": {},
+    "fx": {
+     "rogue": "a"
+    }
+   }
+  ]
+ },
+ "fight": {
+  "title": "A ring in the square",
+  "text": "They have drawn a circle in the dirt, and {a} and {b} are inside it. Half the town is betting.",
+  "face": "a",
+  "when": {
+   "mood_lt": 40,
+   "pop": 4
+  },
+  "opts": [
+   {
+    "label": "Step into the ring",
+    "need": {},
+    "fx": {
+     "mood": 5,
+     "a": {
+      "sanity": 4
+     },
+     "b": {
+      "sanity": 4
+     },
+     "log": "You stood between them until it was embarrassing."
+    }
+   },
+   {
+    "label": "Place a bet",
+    "need": {},
+    "fx": {
+     "chance": 0.5,
+     "win": {
+      "res": {
+       "gold": 30
+      },
+      "a": {
+       "health": -10
+      },
+      "b": {
+       "health": -30
+      },
+      "mood": -3,
+      "log": "{a} won. You won more."
+     },
+     "lose": {
+      "res": {
+       "gold": -20
+      },
+      "a": {
+       "health": -30
+      },
+      "mood": -3,
+      "log": "{b} won. {a} does not hear well now."
+     }
+    }
+   },
+   {
+    "label": "Shut your window",
+    "need": {},
+    "fx": {
+     "b": {
+      "health": -45
+     },
+     "mood": -6,
+     "bond": -5,
+     "log": "No one stopped it."
+    }
+   }
+  ]
+ },
+ "mob": {
+  "title": "Torches",
+  "text": "They are outside {a}'s door with torches. Someone has decided {a} is the reason for everything.",
+  "face": "a",
+  "when": {
+   "mood_lt": 28,
+   "pop": 5
+  },
+  "opts": [
+   {
+    "label": "Stand in the doorway",
+    "need": {},
+    "fx": {
+     "chance": 0.7,
+     "win": {
+      "mood": 6,
+      "a": {
+       "sanity": 15
+      },
+      "log": "They went home one at a time, as if each had just remembered something."
+     },
+     "lose": {
+      "mood": -2,
+      "a": {
+       "health": -30
+      },
+      "log": "They went around you."
+     }
+    }
+   },
+   {
+    "label": "Send {a} away tonight",
+    "need": {},
+    "fx": {
+     "rogue": "a",
+     "mood": 2
+    }
+   },
+   {
+    "label": "Watch",
+    "need": {},
+    "fx": {
+     "kill": "a",
+     "mood": -10,
+     "log": "In the morning everyone was very polite."
+    }
+   }
+  ]
+ },
+ "r_gate": {
+  "title": "{l} is at the gate",
+  "text": "{l} has walked back from {r}, alone, with open hands. \"I did not come to fight. I came so you would have to look at me.\"",
+  "face": "l",
+  "when": {
+   "rival": 1
+  },
+  "opts": [
+   {
+    "label": "Bring them in to eat",
+    "need": {
+     "food": 8
+    },
+    "fx": {
+     "res": {
+      "food": -8
+     },
+     "grudge": -22,
+     "mood": 2,
+     "log": "{l} ate everything, and left before the plates were cleared."
+    }
+   },
+   {
+    "label": "Say you were wrong",
+    "need": {},
+    "fx": {
+     "chance": 0.6,
+     "win": {
+      "grudge": -35,
+      "log": "{l} did not answer. But they turned around twice on the way out."
+     },
+     "lose": {
+      "grudge": 6,
+      "log": "{l} laughed until it stopped being laughter."
+     }
+    }
+   },
+   {
+    "label": "Bar the gate",
+    "need": {},
+    "fx": {
+     "grudge": 14,
+     "log": "{l} stood there until dark. They are very patient now."
+    }
+   }
+  ]
+ },
+ "r_demand": {
+  "title": "A message, nailed deep",
+  "text": "{l} of {r} wants twenty food and an apology. The nail went through a hand first. Not one of ours.",
+  "face": "l",
+  "when": {
+   "rival": 1,
+   "grudge_gt": 50
+  },
+  "opts": [
+   {
+    "label": "Pay both",
+    "need": {
+     "food": 20
+    },
+    "fx": {
+     "res": {
+      "food": -20
+     },
+     "grudge": -25,
+     "mood": -3,
+     "log": "We paid {r}. The apology was harder."
+    }
+   },
+   {
+    "label": "Send the nail back",
+    "need": {},
+    "fx": {
+     "grudge": 20,
+     "mood": 5,
+     "safe": 10,
+     "log": "The whole town came to watch you pull it out."
+    }
+   },
+   {
+    "label": "Do not answer",
+    "need": {},
+    "fx": {
+     "grudge": 8,
+     "log": "{r} has not answered our not answering."
+    }
+   }
+  ]
+ },
+ "r_warn": {
+  "title": "{l} breaks a silence",
+  "text": "A runner from {r}: \"They are massing in the treeline. {l} says you have until night. {l} says you owe them.\"",
+  "face": "l",
+  "when": {
+   "rival": 1,
+   "grudge_lt": 45
+  },
+  "opts": [
+   {
+    "label": "Send thanks, and salt",
+    "need": {
+     "salt": 4
+    },
+    "fx": {
+     "res": {
+      "salt": -4
+     },
+     "grudge": -12,
+     "siege": 1,
+     "safe": 25,
+     "log": "We were ready. {r} is why."
+    }
+   },
+   {
+    "label": "Ready the wall",
+    "need": {},
+    "fx": {
+     "siege": 1,
+     "safe": 18,
+     "log": "We were ready. Nobody sent word to {r}."
+    }
+   }
+  ]
+ },
+ "r_child": {
+  "title": "One of theirs",
+  "text": "A child from {r} has crawled under the wall. They know a song only our people know.",
+  "face": "l",
+  "when": {
+   "rival": 1
+  },
+  "opts": [
+   {
+    "label": "Walk them home yourself",
+    "need": {},
+    "fx": {
+     "grudge": -28,
+     "mood": 3,
+     "log": "{l} met you halfway. You both looked at the ground."
+    }
+   },
+   {
+    "label": "Keep them safe here",
+    "need": {},
+    "fx": {
+     "grudge": 16,
+     "mood": 2,
+     "res": {
+      "food": -3
+     },
+     "log": "The child sleeps by the kitchen fire. {l} knows."
+    }
+   }
+  ]
+ }
+}

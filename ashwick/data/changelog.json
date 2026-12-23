@@ -1,4 +1,18 @@
 {
+ "1.2.0": {
+  "title": "Omens",
+  "notes": [
+   "Omens: choose one of three powers as the horde falls. They stack, fuse into stronger ones, and end with the run",
+   "Every weapon has its own string of blows. Tap one to four times, then hold, for four different heavies",
+   "Dodge at the last instant for a perfect dodge: time slows and you strike harder",
+   "Three new lords, one for each forest, and every lord now has a trick you must answer",
+   "Trouble on the road: shrines, caravans, hunters, chests and cold lamps, marked orange on the map",
+   "Eleven new creatures, including Wicklings that explode and Gate Wardens that shield their front",
+   "Ashwick talks back: 28 daily decisions, people to speak with, rivals at the gate, and streets that show their sanity",
+   "Music that swells with the horde, and the first pages of the Lamplighters",
+   "Performance report in Settings, ready to copy"
+  ]
+ },
  "1.0.0": {
   "title": "Roads That Return",
   "notes": [

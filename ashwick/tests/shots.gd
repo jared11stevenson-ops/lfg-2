@@ -13,14 +13,19 @@ func save(n: String) -> void:
 	for i in 3: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 func run(cls: String, bio: String, lvl: int, stage: String) -> void:
-	Game.pick_class(cls); Game.hero().level = lvl; TownSim.start(); Game.s.town.siege = stage == "siege"; var r := Run.new(); add_child(r); r.start({"biome": bio, "seed": 9, "mode": stage if stage in ["siege", "raid"] else "forest"}); r.paused = true; r.auto = true; r.hero.hp = 99999; r.hero.st.max_hp = 99999; var b = load("res://tests/bot.gd").new(); b.r = r
+	Game.pick_class(cls); Game.hero().level = lvl; TownSim.start(); Game.s.town.siege = stage == "siege"; var r := Run.new(); add_child(r); var bo := stage if Db.t.bosses.has(stage) else ""; r.start({"biome": bio, "seed": 9, "mode": stage if stage in ["siege", "raid"] else "forest", "boss": bo}); r.paused = true; r.auto = true; r.hero.hp = 99999; r.hero.st.max_hp = 99999; var b = load("res://tests/bot.gd").new(); b.r = r
 	var n: int = {"horde": 330, "ult": 400, "siege": 400, "raid": 400}.get(stage, 120)
 	if stage == "loot": r.kills = 400; r._cleared(); n = 420
-	if stage == "boss": r.phase = Run.P.LOOT; r.ring_bell(); n = 420
+	if stage == "boss" or bo != "": r.phase = Run.P.LOOT; r.ring_bell(); n = 420
+	if bo != "": r.crowd.clear_all(); r.arn.t = 4.2; r.boss.hp = 1e9; r.boss.max_hp = 1e9; r.boss.warded = false; n = 480 if bo in ["ferry", "oldwick", "mire"] else 400
+	if stage == "lamps": r.kills = 400; r._cleared(); r.ev.start({"k": "ev_lamps", "p": r.hero.pos}); n = 60
+	if stage == "omen": r.auto = false
 	for i in n:
 		b.bot()
 		if stage == "ult" and i == n - 40: r.hero.ult = 100; r.hero.skill(3)
 		r.step(1 / 60.0, 1 / 60.0)
+	if stage == "omen": for k in ["teeth", "frost", "teeth"]: r.omens.take(r.omens.card(k))
+	if stage == "omen": r.offer(); for i in 25: await get_tree().process_frame
 	r.fx.shake = 0; r.hero.hp = r.hero.st.max_hp * 0.7; r._camera(0.0); await save("%s_%s" % [cls, stage]); print(stage, " alive ", r.crowd.alive); b.free(); r.queue_free(); await get_tree().process_frame
 func ui(q: PackedStringArray) -> void:
 	Game.pick_class("judge"); Game.hero().level = 14; TownSim.start(); var t: Dictionary = Game.s.town; t.level = 5
@@ -38,6 +43,13 @@ func ui(q: PackedStringArray) -> void:
 			"town":
 				m.town()
 				for i in 40: await get_tree().process_frame
+			"mad":
+				t.sanity = 20.0; t.bodies = 5; t.cult = {"on": true, "power": 60.0, "found": true}; m.town(true); m.hub.pos = Vector3(0, 0, 7); m.hub.cp = m.hub.pos
+				for i in 150: await get_tree().process_frame
+				for f in m.hub.folk.slice(0, 3): m.hub.speak(f, TownEvents.bark(f.v))
+				for i in 10: await get_tree().process_frame
+			"event": t.sanity = 60.0; m.town(true); m.event_popup({"id": "r_gate", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id, "r": t.rivals[0].name})
+			"event2": m.town(true); m.event_popup({"id": "bread", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id})
 			"roads": m.town(); m.roads()
 			_: if m.hub == null: m.town()
 		if m.has_method("_p_" + s): m.town_panel(s)

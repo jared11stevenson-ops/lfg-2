@@ -21,6 +21,14 @@ Why does every road out of Ashwick loop back to its gates?
 | Mother of the Mire | Midwife of Ashwick, mother to several of the forty-one. Sewed a winter shirt for each. | Her children home and dry |
 | The Cinder Stag | The forest's own king, offered to be hunted one day a year if the gate would be opened that day. The town took the king and kept the gate shut. | The debt paid |
 
+Added in 1.2, each tied to the first lord of the same forest:
+
+| Lord | Who they were | What they want |
+|---|---|---|
+| The Hollow Choirmaster | Led the church choir. When the bell stopped having a clapper he tried to sing its note himself, and needed more voices. | One more voice |
+| The Ferryman | Carried the forty-one across the marsh. The Mother paid him. | To be told the crossing was not his fault |
+| Old Wick, First Lamplighter | First of the nineteen sent to mark a way out. He found there was none and marked the way in instead. | For someone to read the lamps |
+
 ## What launch reveals
 The road loops and the measurements are impossible (l01, l02, l10, l14). The gate predates the town (l03). There was a vote, by raised hands (l11, l13, l30). A bell with no clapper (l07). Baptisms equal burials (l06, l17). Who the three lords were (l19 to l21). It is a spiral (l18). Sieges push the gate *shut* (l29). The final launch fragment gives the player the plaster hand with their own scar, and no explanation.
 
@@ -29,7 +37,7 @@ The road loops and the measurements are impossible (l01, l02, l10, l14). The gat
 ## Held back: planned reveals
 | Update | Theme | Reveal | New survivor who carries it |
 |---|---|---|---|
-| 1. The Lamplighters | Lantern Husks (seeded by the example pack) | The town sent people to mark a way out. They are still marking it. | A lamplighter who has not gone out |
+| 1. The Lamplighters (opened in 1.2: l31 to l36, Old Wick, the lamplighter trade) | Lantern Husks (seeded by the example pack) | The town sent people to mark a way out. They are still marking it. | A lamplighter who has not gone out |
 | 2. Under the Tavern | Cellar biome | The planks beneath the graves are a floor. There is a street below. | A cooper who hears barrels answer |
 | 3. The Salt Road | Merchant caravans | Salt keeps the count from noticing you. The merchants knew, and pitied us. | A salt merchant's last apprentice |
 | 4. Forty-One | School ruins, a new lord | The children's names. One is a current survivor's. | A child who arrives already walking |

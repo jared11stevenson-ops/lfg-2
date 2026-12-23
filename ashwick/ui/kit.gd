@@ -44,6 +44,19 @@ static func card(a: Array, edge := EDGE) -> PanelContainer: var p := PanelContai
 static func scroll(c: Control) -> ScrollContainer: var s := ScrollContainer.new(); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.add_child(c); return s
 static func bar(v: float, mx: float, c: Color, h := 14) -> ProgressBar: var p := ProgressBar.new(); p.show_percentage = false; p.max_value = mx; p.value = v; p.custom_minimum_size = Vector2(120, h); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; p.add_theme_stylebox_override("background", box(Color("0b0c10"), EDGE, 1, 2, 0)); p.add_theme_stylebox_override("fill", box(c, c, 0, 2, 0)); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; return p
 static func fill(c: Control) -> Control: c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); return c
+static func sigil(ci: CanvasItem, seed_s: String, c: Vector2, r: float, col: Color) -> void: ## every omen gets its own mark, grown from its name
+	var h := hash(seed_s); var n := 3 + h % 5; var pts := PackedVector2Array(); ci.draw_circle(c, r * 1.15, Color(col, 0.08)); ci.draw_arc(c, r, 0, TAU, 48, Color(col, 0.9), 2.5, true); ci.draw_arc(c, r * 0.86, 0, TAU, 48, Color(col, 0.35), 1.5, true)
+	var step := 2 if n > 4 and (h >> 4) % 2 == 0 else 1
+	for i in n + 1: pts.append(c + Vector2.from_angle(-PI / 2 + i * step * TAU / n) * r * 0.86)
+	ci.draw_polyline(pts, Color(col, 0.95), 3, true)
+	for i in n:
+		var v := Vector2.from_angle(-PI / 2 + (i + 0.5) * TAU / n)
+		match (h >> 6) % 4:
+			0: ci.draw_line(c, c + v * r * 0.6, Color(col, 0.7), 2.5, true)
+			1: ci.draw_circle(c + v * r * 0.5, r * 0.08, col)
+			2: ci.draw_arc(c + v * r * 0.45, r * 0.18, 0, TAU, 16, Color(col, 0.8), 2, true)
+			3: ci.draw_line(c + v * r * 0.3, c + v.rotated(0.5) * r * 0.62, Color(col, 0.8), 3, true)
+	ci.draw_circle(c, r * (0.1 + 0.04 * ((h >> 9) % 4)), col)
 static func icon(ci: CanvasItem, k: String, c: Vector2, r: float, col: Color) -> void: ## vector glyphs, one per skill kind
 	var L := func(a: Array, w := 4.0):
 		var p := PackedVector2Array(); for q in a: p.append(c + Vector2(q[0], q[1]) * r)

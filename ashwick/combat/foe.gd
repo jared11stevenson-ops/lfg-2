@@ -1,7 +1,7 @@
 class_name Foe extends Node3D
 ## Elites and bosses: full models, data-driven telegraphed attacks and phases.
 var run: Run; var d: Dictionary; var id := ""; var ac: Actor; var pos := Vector3.ZERO; var hp := 1.0; var max_hp := 1.0; var dmg := 1.0; var boss := false; var phase := 0; var dead := false; var yaw := 0.0
-var cds: Array = []; var cur := {}; var tele := 0.0; var rec := 0.0; var aim := Vector3.FORWARD; var kb := Vector3.ZERO; var dash := 0.0; var dash_v := Vector3.ZERO; var stun := 0.0; var frz := 0.0; var burn := 0.0; var bleed := 0.0; var dot := 0.0; var mark := false; var poss := 0.0; var hitcd := 0.0; var intro := 0.0; var poise := 0.0; var trail := 0.0; var col := Color.RED
+var cds: Array = []; var cur := {}; var tele := 0.0; var rec := 0.0; var aim := Vector3.FORWARD; var kb := Vector3.ZERO; var dash := 0.0; var dash_v := Vector3.ZERO; var stun := 0.0; var frz := 0.0; var burn := 0.0; var bleed := 0.0; var dot := 0.0; var mark := false; var poss := 0.0; var hitcd := 0.0; var intro := 0.0; var poise := 0.0; var trail := 0.0; var vuln := 1.0; var warded := false; var col := Color.RED
 func setup(r: Run, i: String, p: Vector3, hpm: float, dm: float) -> Foe:
 	run = r; id = i; boss = Db.t.bosses.has(i); d = Db.t.bosses[i] if boss else Db.t.enemies[i]; pos = p; max_hp = d.hp * hpm; hp = max_hp; dmg = d.dmg * dm; col = Color(d.col); ac = Actor.new(); add_child(ac); ac.setup(d.model, d.scale)
 	if d.get("weapon", "") != "": ac.weapon(d.weapon)
@@ -17,6 +17,7 @@ func tick(dt: float) -> void:
 	if bleed > 0: bleed -= dt; hp -= dot * dt
 	if hp <= 0: die(); return
 	if intro > 0: intro -= dt; _place(); return
+	if d.has("ward"): _place(); return
 	kb *= 1.0 - minf(1, 7 * dt); pos += kb * dt
 	if stun > 0: stun -= dt; ac.move(false); _place(); return
 	var slow := 0.5 if frz > 0 else 1.0; frz -= dt; poss -= dt; var target := run.hero.pos
@@ -70,6 +71,9 @@ func _fire() -> void:
 		"summon": for i in int(a.n): var an = i * TAU / a.n; run.crowd.spawn(a.who, pos.x + cos(an) * 4, pos.z + sin(an) * 4); run.fx.burst(pos + Vector3(cos(an) * 4, 0.5, sin(an) * 4), col, 2)
 func hurt(v: float, k := Vector3.ZERO, c := Color(1, 0.9, 0.7)) -> void:
 	if dead or intro > 0: return
+	v *= vuln * (0.12 if warded else 1.0)
+	if d.has("front") and stun <= 0 and rec <= 0 and cur.is_empty(): # shielded from the front: get behind, or strike as it recovers
+		var hv := run.hero.pos - pos; if absf(angle_difference(atan2(hv.x, hv.z), yaw)) < 1.1: v *= 0.3; k *= 0.2; c = Color(0.5, 0.6, 0.8); if randf() < 0.3: Sfx.play("crit", -10)
 	hp -= v; ac.hit_flash(c); kb += k * (0.05 if boss else 0.35); poise += v / max_hp * 100
 	if poise > (14 if boss else 22) and cur.is_empty() and dash <= 0: poise = 0; ac.act("hit", 0.3); rec = 0.3
 	if hp <= 0: die(); return

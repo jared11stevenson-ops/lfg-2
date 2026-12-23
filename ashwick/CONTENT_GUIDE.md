@@ -16,15 +16,18 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 ## Tables
 | File | Adds | Main fields |
 |---|---|---|
-| `enemies.json` | Fodder, elites | `tier`, `model`, `hp`, `dmg`, `speed`, `behavior` (chase, swarm, ranged, charge), `loot`, `drop`; elites use `attacks` |
-| `bosses.json` | Bosses | `phases`: three lists of attacks, `music`, `unique` |
+| `enemies.json` | Fodder, elites | `tier`, `model`, `hp`, `dmg`, `speed`, `behavior` (chase, swarm, ranged, charge, burst), `heavy`, `loot`, `drop`; elites use `attacks` |
+| `bosses.json` | Bosses | `phases`: three lists of attacks, `music`, `unique`, `arena` (flock, stones, pillars, hush, tide, dark). List the id in a biome's `bosses` |
+| `omens.json` | Run powers | `stats` per rank, or `act` for a behaviour in `combat/omens.gd`; `need` two ids for a fusion, `wager` for a trade-off |
+| `town_events.json` | Daily decisions | `when` (conditions), `opts` with `fx`. Effects are listed in `town/town_events.gd`. Use {a}, {b}, {r}, {l} for names |
+| `barks.json` | Things people say | Keyed by state or flaw |
 | `biomes.json` | Forests | palette, `fodder`, `elites`, `boss`, `trees`, `nodes`, `town` (level that unlocks it) |
 | `items.json` | Named items | `slot`, `rarity` 0 to 5, `stats`, `traits`, `drop_from`, `drop_rate`, optional `base` for weapons |
 | `weapons.json`, `armor.json`, `sets.json`, `traits.json` | Gear | A trait is a `stat` plus `min` and `max` |
 | `classes.json`, `skills.json`, `trees.json` | Classes | See below |
 | `survivor_skills.json`, `flaws.json`, `secrets.json`, `names.json` | Survivors | Flaw keys: `food`, `work`, `safety`, `steal`, `sanity`, `town`, `fight`, `cult`, `sick`, `rogue` |
 | `buildings.json`, `jobs.json` | Town | A new building appears on a spare plot automatically. A new *effect* needs a line in `town_sim.gd` |
-| `lore.json` | Codex | `cat`, `text`, `src` (relic, boss, secret, rival, cult, siege) |
+| `lore.json` | Codex | `cat`, `text`, `src` (relic, boss, secret, rival, cult, siege, lamp) |
 
 **Boss and elite attack kinds:** sweep, slam, charge, volley, ring, teleport, pools, summon. All take `tele` (warning time), `dmg`, `cd`.
 
@@ -33,6 +36,10 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 **Tree flags:** `s1:burn` style twists (skills 1 to 4 with burn, bleed, freeze, stun, heal, pull, repeat) and the keystones listed in `tools/gen_data.py` under `F`.
 
 **A new class** needs a `classes`, four `skills` and a `trees` entry. `mech` picks an existing resource behaviour (vow, flock, verdict, fervor, faith, vigil, charge). A brand new behaviour is one `match` branch in `combat/hero.gd`.
+
+**Weapon strings:** each `combo` step takes `t`, `anim`, `mult`, `kb` and either `r` with `ang` or a thrust (`r` with `line`). `launch` lifts, `quake` cracks the ground. Animations: atk1, atk2, atk3, stab, stab2, upper, smash, spin, heavy, cast, shoot.
+
+**Music layers:** add `m_name_2.ogg` and `m_name_3.ogg` of the same length and they fade in as the fight heats up.
 
 ## Swapping models
 Replace any file in `assets/models/` with a GLB of the same name. No code changes.

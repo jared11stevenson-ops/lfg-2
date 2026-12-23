@@ -14,15 +14,15 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 ## Horde
 | Value | Setting |
 |---|---|
-| Opening crowd | 120 (80 in siege or raid) |
-| Active target | 130 rising to 285 over 40 s, hard cap 300 |
-| Spawn rate | up to 55 per second |
+| Opening crowd | 150 (80 in siege or raid) |
+| Active target | 170 rising to 290 over 30 s, hard cap 300 |
+| Spawn rate | 16 rising to 34 per second over 30 s (55 in siege or raid) |
 | Elites | one per 62 kills (170 in siege or raid) |
-| Fodder health | table value x 4.4 x level scale |
+| Fodder health | table value x 28 x level scale, rising to about double by 300 kills (x 5 in siege or raid) |
 | Level scale | 1 + 0.15(L-1) + 0.012(L-1)² |
-| Enemy damage | +7% per level |
+| Enemy damage | +7% per level; the forest horde hits at 50% at level 1, rising to 105% by level 13 |
 | Elites | health x 2.4, damage x 0.8 |
-| Bosses | health x 2.4, damage x 0.72 |
+| Bosses | health x 2.4, damage x 0.82. Below enemy level 5 they start at 72% health |
 | Enemy level | higher of the biome's level and 85% of the hero's |
 | Midnight run | +4 enemy levels, better loot |
 
@@ -31,6 +31,26 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 - Siege and raid: XP x 0.3, drops x 0.2.
 - Leaving early: allowed from pause, treated as a defeat.
 - Camera height 12.2 m, 14.7 m for bosses.
+
+## Omens
+- Offered at 40, 110 and 200 kills and on clearing (sieges: 80, 300, 700, 1300, 2100). Cursed shrines and lamps add one each.
+- 36 in the table: 14 active, 12 passive (3 ranks; Forked Tongue 2), 4 wagers, 6 fusions. Class omens come from the class tree: any twist or keystone you do not own.
+- A ready fusion always appears. A class omen appears 60% of the time, a wager 25% after the first pick.
+- One reroll to start, one more per elite killed. Cards ignore taps for 0.35 s so mashing Attack cannot choose for you.
+- Omens never touch the save.
+
+## Combat (1.2)
+- Charge attack by taps before the hold: 0 or 1 the weapon's own heavy, 2 a launcher, 3 a pull, 4 or more a ground slam. Ranged weapons get a ring, a piercing shot and a barrage.
+- Airborne enemies take 30% more damage.
+- Perfect dodge: a boss, elite or projectile hit within 0.3 s of dodging. 0.45 s slow motion, +40% damage for 3 s, +8 Ultimate, dodge refunded.
+
+## Lords and trouble
+- The brief asked for one lord per forest at launch. 1.2 adds a second. You meet the first until you have beaten it once, then either. Both drop the forest's resource.
+- Tricks: Pale Shepherd, kill 3 black sheep (he takes 12% damage until then). Mother of the Mire, stand on dry ground. Cinder Stag, bait him into a stone. Choirmaster, hide behind a stone. Ferryman, find the gap. Old Wick, stay by a lamp.
+- A lord whose count is broken, or who hits a stone, is stunned about 3 s and takes up to 60% more damage.
+- Three of five kinds of trouble per forest. The loot timer waits. A cursed shrine costs 35% health and makes that run's lord 15% tougher.
+- An event ends by itself after 75 s.
+- Winning a horde heals 40%.
 
 ## Hero and gear
 - Tree points: 1 per level after the first, 1 extra every 5 levels, 1 per town level after the first.
@@ -51,6 +71,10 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 - **Secrets:** 16% daily chance to surface after 3 days.
 - **Sieges:** from day 4, 22% + 1% per day (up to 42%).
 - If fewer than two people remain, a stranger arrives, so a save can never be stuck.
+
+- **Daily decisions:** 80% chance a day, none of the last eight repeated. Walking away counts as the last option.
+- **Speaking** with someone: +5 sanity to them, once a day each.
+- **Streets:** boards and litter below 50 sanity; fires and a brawl below 30; the unburied lie in the square; candles gather at the well while a cult lives.
 
 ## Graphics
 | | Low | Medium (default) | High |
@@ -77,5 +101,5 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 1.1.0, code 2. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 1.2.0, code 3. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.

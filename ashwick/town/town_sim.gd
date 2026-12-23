@@ -109,7 +109,8 @@ static func end_day(run := {}) -> Array: ## returns the headlines
 	while ppl().size() < 2: log_("A stranger is standing at the gate, as if they had always been there."); ppl().append(make())
 	for v in ppl(): v.sanity = clampf(v.sanity, 0, 100); v.health = clampf(v.health, 1, 100)
 	t().safe_bonus = 0; t().siege = t().day > 3 and Game.rng.randf() < 0.22 + 0.01 * minf(t().day, 20); if t().siege: log_("Drums in the treeline. They are coming to the walls tonight.", true)
-	level(); Game.save(); var out := []
+	if t().get("quiet", 0) >= t().day: t().siege = false
+	level(); TownEvents.roll(); Game.save(); var out := []
 	for l in t().log:
 		if l == first and int(l[0]) < int(t().day): break
 		if int(l[0]) == int(t().day): out.append(l)

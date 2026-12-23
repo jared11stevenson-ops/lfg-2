@@ -81,6 +81,14 @@ func _landmarks() -> void:
 	var ns := 2 + (1 if rng.randf() < 0.5 + TownSim.crew("scout") * 0.3 else 0) + (1 if rng.randf() < 0.25 else 0)
 	for z in zones: if z.kind == "cabins" and ns > 0: ns -= 1; nodes.append({"k": "cabin", "p": z.c + Vector3(0, 0, 0), "done": false, "node": prop("cage", z.c, 0, 1.1)})
 	for i in ns: _node("cage", _free(25))
+	_events()
+func _events() -> void: ## three of the five kinds of trouble
+	var E := ["ev_shrine", "ev_caravan", "ev_hunt", "ev_chest", "ev_lamps"]; var M := {"ev_shrine": "pillar", "ev_caravan": "cart", "ev_hunt": "camp", "ev_chest": "chest", "ev_lamps": "lamp"}
+	for i in range(4, 0, -1): var j := rng.randi() % (i + 1); var x = E[i]; E[i] = E[j]; E[j] = x
+	for i in 3:
+		var p := _free(30); nodes.append({"k": E[i], "p": p, "done": false, "node": null}); var n := prop(M[E[i]], p + Vector3(0, 0, -1.3), 0, 0.8)
+		if E[i] == "ev_chest": n.scale = Vector3.ONE * 1.6
+		if E[i] in ["ev_shrine", "ev_lamps"]: var l := OmniLight3D.new(); l.light_color = Color(1, 0.12, 0.1) if E[i] == "ev_shrine" else Color(0.4, 0.55, 1); l.light_energy = 3.0; l.omni_range = 7; l.position.y = 1.6; n.add_child(l)
 func _free(m: float) -> Vector3:
 	for t in 30: var p := Vector3(rng.randf_range(-112, 112), 0, rng.randf_range(-112, 112)); var q := at(p.x, p.z); if q.g < 0.3 and p.length() > 24 and push(p.x, p.z, 1.2).distance_to(Vector2(p.x, p.z)) < 0.01 and nodes.all(func(o): return o.p.distance_to(p) > m * 0.6): return p
 	return Vector3(rng.randf_range(-100, 100), 0, 30)
@@ -120,6 +128,7 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 		if not mats.has(n):
 			var m := ShaderMaterial.new(); m.shader = load("res://shaders/foliage.gdshader"); m.set_shader_parameter("fade", 1.0 if tree else 0.0); m.set_shader_parameter("sway", 0.05 if tree else (1.2 if n == "grass" else 0.0)); mats[n] = m
 			if n in ["grass", "bush"]: m.set_shader_parameter("tint", Color(b.c1).lightened(0.35) * 1.5)
+		if n.begins_with("rock"): mats[n].set_shader_parameter("dull", 0.8); mats[n].set_shader_parameter("tint", Color.WHITE.lerp(Color(b.c1) * 2.6, 0.75))
 		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (44 if n == "grass" else 58); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 func _open(p: Vector3) -> bool:
 	for c: Vector3 in clear: if Vector2(p.x - c.x, p.z - c.y).length_squared() < c.z * c.z: return false

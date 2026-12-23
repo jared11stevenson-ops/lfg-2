@@ -10,6 +10,9 @@ func _layout() -> void:
 	btn["pause"] = [Vector2(s.x - 46, 44), 30.0]
 func toast(t: String, c: Color) -> void: toasts.push_front([t, c, 2.6]); if toasts.size() > 7: toasts.resize(7)
 func _input(e: InputEvent) -> void:
+	if run.paused and e is InputEventScreenTouch and not e.pressed: # let go of the stick while a menu is up
+		if touches.get(e.index, "") == "atk": run.hero.in_atk = false
+		touches.erase(e.index); if e.index == stick: stick = -1; run.hero.in_move = Vector2.ZERO
 	if run.paused or not is_visible_in_tree(): return
 	if e is InputEventScreenTouch:
 		var p: Vector2 = e.position - position
@@ -36,6 +39,22 @@ func _press(k: String) -> void:
 			if h.lock: h.lock = null
 			else: for f in run.foes: if not h.lock or f.boss: h.lock = f
 		"pause": show_pause()
+func offer(cs: Array) -> void: ## omen choice. Ignores taps for a moment so mashing Attack cannot pick for you
+	if pause: pause.queue_free()
+	var o := ColorRect.new(); pause = o; o.color = Color(0.01, 0.01, 0.03, 0.78); add_child(o); Kit.fill(o); o.offset_left = -ins; o.offset_right = ins; o.mouse_filter = MOUSE_FILTER_STOP; run.hero.in_atk = false; Sfx.play("omen", -4)
+	var c := CenterContainer.new(); o.add_child(c); Kit.fill(c); var row := Kit.row([], 22); var born := Time.get_ticks_msec(); var foot := Kit.row([], 14); foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	var held := run.omens.picked; c.add_child(Kit.col([_mid(Kit.label("An omen", 46, Kit.GOLD, true)), _mid(Kit.label("Take one. It walks with you until the road ends.", 22, Kit.DIM)), row, foot], 14))
+	for i in cs.size():
+		var k: Dictionary = cs[i]; var col := Color(k.col); var b := Button.new(); b.custom_minimum_size = Vector2(390, 372); b.mouse_filter = MOUSE_FILTER_STOP; for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, Kit.lit(Color("191b23").lerp(col, 0.07 if st == "normal" else 0.16), col.darkened(0.25), 2))
+		var ic := Control.new(); ic.custom_minimum_size = Vector2(0, 104); ic.draw.connect(func(): Kit.sigil(ic, k.name, Vector2(ic.size.x / 2, 54), 44, col))
+		var pips := "new" if k.rank == 0 else "rank %d of %d" % [k.rank + 1, k.max]; var d := Kit.wrap(k.desc, 23); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var v := Kit.col([ic, _mid(Kit.label(k.name, 31, col.lightened(0.35), true)), _mid(Kit.label("%s, %s" % [k.kind, pips] if k.max > 1 else k.kind, 19, Kit.DIM)), d], 6); b.add_child(v); Kit.fill(v); v.offset_left = 20; v.offset_right = -20; v.offset_top = 12
+		for q in v.find_children("*", "Control", true, false): q.mouse_filter = MOUSE_FILTER_IGNORE
+		v.mouse_filter = MOUSE_FILTER_IGNORE; b.pressed.connect(func(): if Time.get_ticks_msec() - born > 350: o.queue_free(); pause = null; run.omens.take(k); run.paused = false); row.add_child(b)
+		b.modulate.a = 0; b.create_tween().tween_property(b, "modulate:a", 1.0, 0.2).set_delay(0.06 * i)
+	if run.omens.rerolls > 0: foot.add_child(Kit.button("Ask again (%d left)" % run.omens.rerolls, func(): if Time.get_ticks_msec() - born > 350: run.omens.rerolls -= 1; o.queue_free(); pause = null; offer(run.omens.roll()), 260))
+	if held.size() > 0: foot.add_child(Kit.label("Walking with you: " + ", ".join(held), 19, Kit.DIM))
+func _mid(l: Label) -> Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.size_flags_horizontal = SIZE_EXPAND_FILL; return l
 func show_pause() -> void:
 	if pause or run.over: return
 	run.paused = true; pause = ColorRect.new(); pause.color = Color(0, 0, 0, 0.72); add_child(pause); Kit.fill(pause); pause.mouse_filter = MOUSE_FILTER_STOP; var c := CenterContainer.new(); pause.add_child(c); Kit.fill(c)
@@ -59,9 +78,9 @@ func _hints(d: float) -> void: ## one short tip at a time, each shown once per s
 		return
 	for k in TIPS:
 		if seen.has(k): continue
-		var ok: bool = {"move": true, "atk": run.phase == Run.P.HORDE, "heavy": run.kills > 45, "skill": run.kills > 90, "ult": h.ult >= 100, "dodge": h.hp < h.st.max_hp * 0.75, "loot": run.phase == Run.P.LOOT, "boss": run.phase == Run.P.BOSS}[k]
+		var ok: bool = {"move": true, "atk": run.phase == Run.P.HORDE, "heavy": run.kills > 45, "charge": run.phase == Run.P.HORDE and run.kills > 130, "skill": run.kills > 90, "ult": h.ult >= 100, "dodge": h.hp < h.st.max_hp * 0.75, "loot": run.phase == Run.P.LOOT, "trouble": run.phase == Run.P.LOOT and run.timer < 150 and not run.ev.busy(), "perfect": run.phase == Run.P.BOSS and run.time > 20, "boss": run.phase == Run.P.BOSS}[k]
 		if ok: hint = k; hint_t = 7.0; return
-const TIPS := {"move": "Drag anywhere on this side to move", "atk": "Tap Attack. Keep tapping for a combo", "heavy": "Hold Attack for a heavy blow", "skill": "Skills spend the coloured bar. Kills refill it", "ult": "Your Ultimate is ready", "dodge": "Dodge slips through anything", "loot": "Dots on the map are loot. Green means someone is alive out there", "boss": "Red ground is about to hurt. Move or dodge"}
+const TIPS := {"trouble": "Orange on the map is trouble. It pays well", "perfect": "Dodge just as a blow lands: time slows and you hit harder", "charge": "Tap 2, 3 or 4 times, then hold: each ends in a different heavy", "move": "Drag anywhere on this side to move", "atk": "Tap Attack. Keep tapping for a combo", "heavy": "Hold Attack for a heavy blow", "skill": "Skills spend the coloured bar. Kills refill it", "ult": "Your Ultimate is ready", "dodge": "Dodge slips through anything", "loot": "Dots on the map are loot. Green means someone is alive out there", "boss": "Red ground is about to hurt. Move or dodge"}
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_echo(): return
 	var k: String = {KEY_J: "atk", KEY_K: "dodge", KEY_1: "s0", KEY_2: "s1", KEY_3: "s2", KEY_U: "ult", KEY_L: "lock", KEY_ESCAPE: "pause"}.get(e.physical_keycode, ""); if k == "": return
@@ -93,13 +112,16 @@ func _draw() -> void:
 	elif run.phase == Run.P.HORDE:
 		var w := 460.0; _bar(Rect2(cx - w / 2, 30, w, 14), run.meter, Kit.GOLD); _t("%d slain" % run.kills if run.mode != "siege" else "Dawn in %d" % maxi(0, int(run.timer)), Vector2(cx - w / 2, 72), 25, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, w)
 		if run.mode == "siege": _bar(Rect2(cx - w / 2, 84, w, 10), run.wall / 100.0, Color("8a6a42")); _t("The wall", Vector2(cx - w / 2, 114), 18, Kit.DIM, HORIZONTAL_ALIGNMENT_CENTER, w)
-	elif run.phase == Run.P.LOOT and run.mode == "forest": var tm := int(maxf(0, run.timer)); _t("%d:%02d" % [tm / 60, tm % 60], Vector2(cx - 200, 56), 44, Kit.TEXT if tm > 30 else Color("ff5a4a"), HORIZONTAL_ALIGNMENT_CENTER, 400); _t("until it comes. Loot, or ring the shrine bell.", Vector2(cx - 300, 84), 20, Kit.DIM, HORIZONTAL_ALIGNMENT_CENTER, 600)
+	elif run.phase == Run.P.LOOT and run.mode == "forest": var tm := int(maxf(0, run.timer)); _t("%d:%02d" % [tm / 60, tm % 60], Vector2(cx - 200, 56), 44, Kit.TEXT if tm > 30 else Color("ff5a4a"), HORIZONTAL_ALIGNMENT_CENTER, 400); _t("until it comes. Loot, or ring the shrine bell." if not run.ev.busy() else run.ev.status(), Vector2(cx - 300, 86), 20 if not run.ev.busy() else 27, Kit.DIM if not run.ev.busy() else Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 600)
 	var sy := 168.0 if run.mode == "siege" or (run.boss and not run.boss.dead) else 128.0; if run.streak > 14: _t("%d" % run.streak, Vector2(cx - 100, sy), 34 + mini(run.streak / 8, 24), Color(Kit.GOLD, minf(1, run.streak_t)), HORIZONTAL_ALIGNMENT_CENTER, 200); _t("onslaught" if run.streak < 60 else ("slaughter" if run.streak < 150 else "wrath of the road"), Vector2(cx - 150, sy + 26), 20, Color(Kit.TEXT, minf(0.85, run.streak_t)), HORIZONTAL_ALIGNMENT_CENTER, 300)
 	if run.msg_t > 0: _t(run.msg, Vector2(0, s.y * 0.34), 50, Color(Kit.TEXT, minf(1, run.msg_t)), HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	for i in toasts.size(): _t(toasts[i][0], Vector2(28, 330 + i * 27), 21, Color(toasts[i][1], minf(1, toasts[i][2])))
 	_map(Vector2(s.x - 178, 116), 88)
 	if run.phase == Run.P.LOOT and run.mode == "forest": _arrow(run.forest.bell, Color("ff7a5a"), 34)
 	for f in run.foes: _arrow(f.pos, Color("ff8a2a"), 34)
+	if run.phase == Run.P.BOSS and run.arn: var hp: Vector3 = run.arn.hint(); if hp != Vector3.INF and hp.distance_to(h.pos) > 2.5: _arrow(hp, Color("bfffd0"), 34)
+	if run.ev.busy(): var g: Vector3 = run.ev.goal(); if g != Vector3.INF: _arrow(g, Color("ffb24a"), 34)
+	if run.phase == Run.P.LOOT and not run.ev.busy(): for n in run.forest.nodes: if not n.done and n.k.begins_with("ev_") and n.p.distance_squared_to(h.pos) < 4900: _arrow(n.p, Color("ff9a4a"), 24)
 	if run.phase == Run.P.LOOT: for n in run.forest.nodes: if not n.done and n.k in ["cage", "cabin"] and n.p.distance_squared_to(h.pos) < 3600: _arrow(n.p, Color("7fe0a0"), 26)
 	if hint != "": _pill(cx)
 	# controls
@@ -124,7 +146,7 @@ func _draw() -> void:
 		if k == "pause": draw_rect(Rect2(c + Vector2(-9, -10), Vector2(6, 20)), Kit.TEXT); draw_rect(Rect2(c + Vector2(3, -10), Vector2(6, 20)), Kit.TEXT); continue
 		Kit.icon(self, ic, c, r * 0.82, Color(col, 1.0 if on else 0.3))
 		if k in ["s0", "s1", "s2"]: var i := int(k[1]); if h.cds[i] > 0: _t("%d" % ceili(h.cds[i]), c + Vector2(-r, 11), 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
-	if not run.act_node.is_empty(): var k: String = run.act_node.k; var nm: String = {"cage": "Hold to free them", "cabin": "Hold to open the cage", "bell": "Hold to ring the bell", "home": "Hold to walk home", "chest": "Hold to open", "relic": "Hold to take the relic"}.get(k, "Hold to gather"); var c: Vector2 = btn.atk[0]; _t(nm, Vector2(c.x - 420, c.y - btn.atk[1] - 172) if not Game.setting("left", false) else Vector2(c.x - 100, c.y - btn.atk[1] - 172), 24, Kit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT if not Game.setting("left", false) else HORIZONTAL_ALIGNMENT_LEFT, 540)
+	if not run.act_node.is_empty(): var k: String = run.act_node.k; var nm: String = {"cage": "Hold to free them", "cabin": "Hold to open the cage", "bell": "Hold to ring the bell", "home": "Hold to walk home", "chest": "Hold to open", "relic": "Hold to take the relic"}.get(k, Db.t.nodes.get(k, {}).get("prompt", "Hold to gather")); var c: Vector2 = btn.atk[0]; _t(nm, Vector2(c.x - 420, c.y - btn.atk[1] - 172) if not Game.setting("left", false) else Vector2(c.x - 100, c.y - btn.atk[1] - 172), 24, Kit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT if not Game.setting("left", false) else HORIZONTAL_ALIGNMENT_LEFT, 540)
 func _pill(cx: float) -> void:
 	var w := font.get_string_size(TIPS[hint], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56; var x := cx; var a := minf(1, minf(hint_t * 2.5, (7.0 - hint_t) * 4)); var y := size.y - 130
 	if hint == "move": x = 60 + w / 2 if not Game.setting("left", false) else size.x - 60 - w / 2; y = size.y - 330
@@ -137,7 +159,7 @@ func _map(c: Vector2, r: float) -> void:
 	var to := func(p: Vector3) -> Vector2: return Vector2(p.x - h.pos.x, p.z - h.pos.z) * sc
 	if run.phase == Run.P.HORDE: for i in range(0, run.crowd.n, 2): if run.crowd.st[i] == 1: var q := Vector2(run.crowd.px[i] - h.pos.x, run.crowd.pz[i] - h.pos.z) * sc; if q.length() < r - 3: draw_rect(Rect2(c + q, Vector2(2.5, 2.5)), Color(0.8, 0.2, 0.18, 0.8))
 	if run.phase == Run.P.LOOT:
-		for n in run.forest.nodes: if not n.done: var q: Vector2 = to.call(n.p); var sv: bool = n.k in ["cage", "cabin"]; var big: bool = sv or n.k in ["relic", "chest"]; if q.length() < r - 4 or sv: q = q.limit_length(r - 5); draw_circle(c + q, 5.0 if big else 3.0, Color("7fe0a0") if sv else (Color("9fc8ff") if n.k == "relic" else (Kit.GOLD if n.k == "chest" else Color(0.8, 0.75, 0.6, 0.8))))
+		for n in run.forest.nodes: if not n.done: var q: Vector2 = to.call(n.p); var sv: bool = n.k in ["cage", "cabin"]; var big: bool = sv or n.k in ["relic", "chest"] or n.k.begins_with("ev_"); if q.length() < r - 4 or sv: q = q.limit_length(r - 5); draw_circle(c + q, 5.0 if big else 3.0, Color("7fe0a0") if sv else Color("ff9a4a") if n.k.begins_with("ev_") else (Color("9fc8ff") if n.k == "relic" else (Kit.GOLD if n.k == "chest" else Color(0.8, 0.75, 0.6, 0.8))))
 		var bq: Vector2 = to.call(run.forest.bell); bq = bq.limit_length(r - 5); draw_circle(c + bq, 6, Color("ff7a5a"))
 	for f in run.foes: var q: Vector2 = to.call(f.pos); draw_circle(c + q.limit_length(r - 4), 5, Color("ff8a2a"))
 	draw_colored_polygon(PackedVector2Array([c + Vector2(sin(h.yaw), cos(h.yaw)) * 9, c + Vector2(sin(h.yaw + 2.5), cos(h.yaw + 2.5)) * 7, c + Vector2(sin(h.yaw - 2.5), cos(h.yaw - 2.5)) * 7]), Color.WHITE)

@@ -190,6 +190,252 @@
   "xp": 40,
   "radius": 0.9
  },
+ "wickling": {
+  "name": "Wickling",
+  "tier": "fodder",
+  "model": "wickling",
+  "hp": 14,
+  "dmg": 16,
+  "speed": 3.6,
+  "behavior": "burst",
+  "radius": 0.45,
+  "loot": {
+   "res": 0.08,
+   "gear": 0.02,
+   "rare": 0.005
+  },
+  "xp": 2,
+  "scale": 0.95,
+  "drop": "salt"
+ },
+ "hanged": {
+  "name": "Hanged Man",
+  "tier": "fodder",
+  "model": "hanged",
+  "hp": 80,
+  "dmg": 14,
+  "speed": 1.5,
+  "behavior": "chase",
+  "radius": 0.6,
+  "loot": {
+   "res": 0.08,
+   "gear": 0.02,
+   "rare": 0.005
+  },
+  "xp": 2,
+  "scale": 1.18,
+  "drop": "cloth",
+  "heavy": 1
+ },
+ "drowned": {
+  "name": "Drowned",
+  "tier": "fodder",
+  "model": "drowned",
+  "hp": 36,
+  "dmg": 8,
+  "speed": 2.2,
+  "behavior": "chase",
+  "radius": 0.45,
+  "loot": {
+   "res": 0.08,
+   "gear": 0.02,
+   "rare": 0.005
+  },
+  "xp": 2,
+  "scale": 1.0,
+  "drop": "salt"
+ },
+ "leech": {
+  "name": "Road Leech",
+  "tier": "fodder",
+  "model": "leech",
+  "hp": 16,
+  "dmg": 6,
+  "speed": 3.8,
+  "behavior": "swarm",
+  "radius": 0.5,
+  "loot": {
+   "res": 0.08,
+   "gear": 0.02,
+   "rare": 0.005
+  },
+  "xp": 2,
+  "scale": 0.9,
+  "drop": "herbs"
+ },
+ "hound": {
+  "name": "Cinder Hound",
+  "tier": "fodder",
+  "model": "hound",
+  "hp": 30,
+  "dmg": 10,
+  "speed": 4.6,
+  "behavior": "charge",
+  "radius": 0.6,
+  "loot": {
+   "res": 0.08,
+   "gear": 0.02,
+   "rare": 0.005
+  },
+  "xp": 2,
+  "scale": 1.0,
+  "drop": "bone",
+  "demon": 1
+ },
+ "warden": {
+  "name": "Gate Warden",
+  "tier": "elite",
+  "model": "warden",
+  "hp": 780,
+  "dmg": 20,
+  "speed": 2.3,
+  "scale": 1.5,
+  "weapon": "w_hammer",
+  "col": "ffc04a",
+  "attacks": [
+   {
+    "kind": "sweep",
+    "tele": 0.75,
+    "dmg": 1.4,
+    "cd": 2.6,
+    "r": 4.6,
+    "ang": 150
+   },
+   {
+    "kind": "charge",
+    "tele": 0.8,
+    "dmg": 1.5,
+    "cd": 5,
+    "dist": 9,
+    "w": 2.4
+   },
+   {
+    "kind": "slam",
+    "tele": 1.0,
+    "dmg": 1.6,
+    "cd": 6,
+    "r": 5
+   }
+  ],
+  "loot": {
+   "res": 1,
+   "gear": 0.4,
+   "rare": 0.1
+  },
+  "xp": 40,
+  "radius": 0.9,
+  "front": 1
+ },
+ "doctor": {
+  "name": "Plague Doctor",
+  "tier": "elite",
+  "model": "doctor",
+  "hp": 470,
+  "dmg": 13,
+  "speed": 2.7,
+  "scale": 1.35,
+  "weapon": "w_staff",
+  "col": "8aff5a",
+  "attacks": [
+   {
+    "kind": "pools",
+    "tele": 0.7,
+    "dmg": 0.5,
+    "cd": 4,
+    "n": 4,
+    "r": 2.8,
+    "dur": 6
+   },
+   {
+    "kind": "volley",
+    "tele": 0.5,
+    "dmg": 0.9,
+    "cd": 2.8,
+    "n": 5,
+    "spread": 50,
+    "spd": 11
+   },
+   {
+    "kind": "summon",
+    "tele": 0.8,
+    "dmg": 0,
+    "cd": 11,
+    "who": "ghoul",
+    "n": 6
+   }
+  ],
+  "loot": {
+   "res": 1,
+   "gear": 0.4,
+   "rare": 0.1
+  },
+  "xp": 40,
+  "radius": 0.9,
+  "keep": 9
+ },
+ "widow": {
+  "name": "Wailing Widow",
+  "tier": "elite",
+  "model": "widow",
+  "hp": 420,
+  "dmg": 15,
+  "speed": 3.1,
+  "scale": 1.35,
+  "weapon": "",
+  "col": "6ab0ff",
+  "attacks": [
+   {
+    "kind": "teleport",
+    "tele": 0.6,
+    "dmg": 1.3,
+    "cd": 4,
+    "r": 4
+   },
+   {
+    "kind": "ring",
+    "tele": 0.8,
+    "dmg": 1.1,
+    "cd": 5,
+    "r": 11
+   },
+   {
+    "kind": "volley",
+    "tele": 0.6,
+    "dmg": 0.8,
+    "cd": 3.5,
+    "n": 10,
+    "spread": 360,
+    "spd": 8
+   }
+  ],
+  "loot": {
+   "res": 1,
+   "gear": 0.4,
+   "rare": 0.1
+  },
+  "xp": 40,
+  "radius": 0.9
+ },
+ "ward": {
+  "name": "Black Sheep",
+  "tier": "elite",
+  "model": "sheep",
+  "hp": 130,
+  "dmg": 0,
+  "speed": 0,
+  "scale": 1.5,
+  "weapon": "",
+  "col": "b06aff",
+  "attacks": [],
+  "loot": {
+   "res": 0,
+   "gear": 0,
+   "rare": 0
+  },
+  "xp": 8,
+  "radius": 0.9,
+  "ward": 1
+ },
  "thrall": {
   "name": "Vampire Thrall Knight",
   "tier": "elite",

@@ -18,7 +18,7 @@ def sfx():
     pad=lambda x,d:np.r_[x,np.zeros(max(0,int(d*SR)-len(x)))]
     for i in range(3): save(f'hit{i}',1.2*sweep(190-25*i,45,.22)*env(int(.22*SR),.001,.06)+.8*n(.22,r=.025,lo=5000-900*i)+.35*flt(noise(.22),1200)*env(int(.22*SR),.004,.05))
     for i in range(2): d=.24; t=T(d); save(f'swing{i}',flt(noise(d),[500+300*i,2600+500*i],'band')*np.sin(np.pi*t/d)**2,.4)
-    save('heavy',1.4*sweep(130,30,.55)*env(int(.55*SR),.001,.16)+n(.55,r=.09,lo=2500)); save('boom',verb(1.4*sweep(95,24,1.3)*env(int(1.3*SR),.002,.4)+n(1.3,r=.28,lo=1100),1.2,.3))
+    save('heavy',1.6*sweep(140,26,.7)*env(int(.7*SR),.001,.2)+.9*n(.7,r=.05,lo=3200)+.5*flt(noise(.7),[60,300],'band')*env(int(.7*SR),.01,.16)+.35*np.sin(2*np.pi*610*T(.7))*env(int(.7*SR),.001,.03)); save('boom',verb(1.4*sweep(95,24,1.3)*env(int(1.3*SR),.002,.4)+n(1.3,r=.28,lo=1100),1.2,.3))
     save('crit',.8*sweep(260,50,.3)*env(int(.3*SR),.001,.07)+.5*np.sin(2*np.pi*2350*T(.3))*env(int(.3*SR),.001,.06)+n(.3,r=.03))
     d=.9; t=T(d); f=70+35*np.sin(t*7)+25*np.exp(-t*4); g=np.sign(np.sin(2*np.pi*np.cumsum(f)/SR))*(1+.6*noise(d)*.4); save('growl',flt(g,[90,900],'band')*np.sin(np.pi*t/d),.6)
     d=.5; t=T(d); save('die',flt(np.sign(np.sin(2*np.pi*np.cumsum(120-120*t)/SR))*(1+.5*noise(d)),700)*env(len(t),.01,.14),.5)
@@ -27,6 +27,7 @@ def sfx():
     save('pickup',pad(np.sin(2*np.pi*880*T(.07)),.22)*env(int(.22*SR),.001,.06)+np.r_[np.zeros(int(.06*SR)),np.sin(2*np.pi*1320*T(.16))*env(int(.16*SR),.001,.05)][:int(.22*SR)],.35)
     def bell(f,d,r): return sum(a*np.sin(2*np.pi*f*k*T(d))*env(int(d*SR),.001,r/k**.5) for k,a in((.5,.6),(1,1),(1.19,.6),(1.5,.4),(2,.5),(2.74,.3),(4.1,.15)))
     save('bell',verb(bell(196,3.5,1.3),1.8,.3)); save('level',verb(sum(np.r_[np.zeros(int(i*.11*SR)),bell(hz(m),1.6-i*.11,.5)][:int(1.6*SR)] for i,m in enumerate((62,69,74,77))),1.2,.35),.6)
+    save('omen',verb(sum(np.r_[np.zeros(int(i*.07*SR)),bell(hz(m),1.8-i*.07,.6)][:int(1.8*SR)] for i,m in enumerate((50,57,62,65)))+.5*choir(62,1.8),1.5,.4),.6); save('perfect',verb(np.sin(2*np.pi*1760*T(.6))*env(int(.6*SR),.001,.12)+.6*np.sin(2*np.pi*2637*T(.6))*env(int(.6*SR),.02,.16)+.4*sweep(90,300,.6)*np.sin(np.pi*T(.6)/.6),1.,.4),.5)
     save('ui',np.sin(2*np.pi*420*T(.07))*env(int(.07*SR),.001,.018)+n(.07,r=.008),.35); save('dodge',flt(noise(.22),900)*np.sin(np.pi*T(.22)/.22),.4); save('hurt',sweep(240,80,.3)*env(int(.3*SR),.001,.08)+n(.3,r=.05,lo=1600))
     save('fire',flt(noise(.7),[120,1900],'band')*env(int(.7*SR),.03,.2)); save('holy',verb(sum(np.sin(2*np.pi*hz(m)*T(1.2)) for m in(62,69,74,78))*np.sin(np.pi*T(1.2)/1.2),1.4,.5),.5)
     t=T(1.3); save('horn',verb(flt(sum(np.sin(2*np.pi*146.8*k*t+.02*np.sin(30*t))/k**.8 for k in range(1,9)),1500)*np.minimum(1,t/.08)*np.minimum(1,(1.3-t)/.3),1.5,.4)); save('arrow',flt(noise(.16),[1500,6000],'band')*env(int(.16*SR),.003,.04),.4); save('hoof',sweep(150,60,.1)*env(int(.1*SR),.001,.025)+n(.1,r=.012),.5)
@@ -53,16 +54,17 @@ def amb(n,L,ch,mel,wind,extra=None,inst=pluck,br=600):
     if extra: extra(b,L)
     save(n,verb(b,2.6,.4),.6)
 def battle(n,bpm,bars,roots,arp,lead,heavy=1.):
-    q=60/bpm; L=bars*4*q; b=np.zeros(int(L*SR))
+    q=60/bpm; L=bars*4*q; b,b2,b3=(np.zeros(int(L*SR)) for _ in range(3))   # three stems: drums, strings, choir
     for i in range(bars):
         r=roots[i%len(roots)]; t=i*4*q
-        for j in range(8): put(b,strs(r+12+arp[(j+i)%len(arp)],q*.5),t+j*q/2,.42); put(b,strs(r,q*.45),t+j*q/2,.6)
+        for j in range(8): put(b2,strs(r+12+arp[(j+i)%len(arp)],q*.5),t+j*q/2,.62); put(b,strs(r,q*.45),t+j*q/2,.6)
         for j,v in((0,1.1),(1.5,.6),(2,1.),(3,.7),(3.5,.8)): put(b,taiko(),t+j*q,v*heavy)
-        for j in range(8): put(b,tick(),t+j*q/2,.25 if j%2 else .12)
-        put(b,choir(r+24,4*q),t,.3); put(b,choir(r+31,4*q),t,.2); put(b,pad_n(r+12,4*q*1.1,700),t,.35)
+        for j in range(16): put(b2,tick(),t+j*q/4,(.1,.05,.24,.07)[j%4])
+        for j in(1,1.25,2.5,2.75,3.25,3.75): put(b3,taiko(.7),t+j*q,.55*heavy)
+        put(b3,choir(r+24,4*q),t,.42); put(b3,choir(r+31,4*q),t,.3); put(b,pad_n(r+12,4*q*1.1,700),t,.35)
     for i,m in enumerate(lead):
-        if m: put(b,strs(m,q*1.8)+.5*choir(m,q*1.8),i*L/len(lead),.55)
-    save(n,verb(b,1.6,.22),.75)
+        if m: put(b3,strs(m,q*1.8)+.5*choir(m,q*1.8),i*L/len(lead),.8)
+    k=.62/max(np.abs(x).max() for x in(b,b2,b3)); [sf.write(f'{OUT}/{n}{sfx_}.ogg',np.tanh(verb(x*k*v,1.6,.22)).astype(np.float32),SR,format='OGG',subtype='VORBIS') for x,sfx_,v in((b,'',1.),(b2,'_2',1.05),(b3,'_3',1.))]
 def owls(b,L):
     for t in(5,17,29): [put(b,np.sin(2*np.pi*(390-25*k)*T(.35))*np.sin(np.pi*T(.35)/.35),t+k*.55,.12) for k in range(3)]
 def bog(b,L): [put(b,sweep(180+R.uniform(0,200),420+R.uniform(0,300),.12)*np.sin(np.pi*T(.12)/.12),R.uniform(0,L),.14) for _ in range(60)]

@@ -38,12 +38,12 @@ func whats_new() -> void:
 	Game.s.seen = Db.version(); Game.save(); var vs: Array = Db.t.changelog.keys(); vs.sort_custom(func(a, b): return a.naturalnocasecmp_to(b) > 0); var a := [Kit.label("What's new", 40, Kit.GOLD, true)]
 	for v in vs: var e: Dictionary = Db.t.changelog[v]; a.append(Kit.label("%s   %s" % [v, e.title], 25, Kit.TEXT, true)); for n in e.notes: a.append(Kit.wrap("•  " + n, 21, Kit.DIM))
 	popup(a, 760)
-func popup(a: Array, w := 700, close := "Close", cb := Callable()) -> void:
+func popup(a: Array, w := 700, close := "Close", cb := Callable(), prim := true) -> void:
 	var r := ColorRect.new(); r.color = Color(0, 0, 0, 0.7); ui.add_child(r); Kit.fill(r)
 	for x: Control in a: # any choice made inside a popup closes it
 		for b in ([x] if x is Button else x.find_children("*", "Button", true, false)): b.pressed.connect(r.queue_free)
 	var c := CenterContainer.new(); r.add_child(c); Kit.fill(c); r.modulate.a = 0; r.create_tween().tween_property(r, "modulate:a", 1.0, 0.16); if a.size() > 1: a.insert(1, Kit.rule())
-	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.box(Kit.PANEL, Color("6a5a3a"), 1, 6, 26)); c.add_child(p); var v := Kit.col(a, 8); v.custom_minimum_size.x = w; var s := Kit.scroll(v); s.custom_minimum_size = Vector2(w, 430); p.add_child(Kit.col([s, Kit.button(close, func(): r.queue_free(); if cb.is_valid(): cb.call(), 0, true)], 14))
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.box(Kit.PANEL, Color("6a5a3a"), 1, 6, 26)); c.add_child(p); var v := Kit.col(a, 8); v.custom_minimum_size.x = w; var s := Kit.scroll(v); s.custom_minimum_size = Vector2(w, 430); p.add_child(Kit.col([s, Kit.button(close, func(): r.queue_free(); if cb.is_valid(): cb.call(), 0, prim)], 14))
 # --- class select
 func classes() -> void:
 	var ks: Array = Db.t.classes.keys(); if sel == null or not sel in ks: sel = Game.s.cls if Game.s.cls != "" else ks[0]
@@ -55,8 +55,20 @@ func classes() -> void:
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var v := Kit.col([Kit.scroll(Kit.col(info, 9)), Kit.button("Walk as the %s" % c.name, func(): Game.pick_class(sel); TownSim.start(); town(); if Game.s.stats.runs == 0: intro(), 0, true)], 12); v.custom_minimum_size.x = 560; m.add_child(Kit.row([names, sp, v], 20))
 func intro() -> void: popup([Kit.label("The road brought you back", 38, Kit.GOLD, true), Kit.wrap("You left Ashwick this morning by the north gate and walked until dark. The lights ahead were Ashwick's."), Kit.wrap("Three people are still here. They need food, water and a reason to stay sane. Everything they lack is out in the trees, and so is everyone else the road has swallowed."), Kit.wrap("Clear a forest. Loot it. Survive what comes for you. Bring people home.", 22, Kit.MOON), Kit.wrap("Left thumb moves. Tap Attack for combos, hold it for a heavy blow. The Ultimate fills with every kill. One day passes in town for each run.", 21, Kit.DIM)], 760, "Enter Ashwick")
 # --- town hub
-func town() -> void:
-	TownSim.start(); set_world(Hub.new()); screen(); hub_ui = Control.new(); ui.add_child(hub_ui); Kit.fill(hub_ui); hub_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; hub_ui.offset_left = Kit.inset(); hub_ui.offset_right = -Kit.inset(); hub_bar(); if Game.s.town.siege: call_deferred("siege_warning")
+func town(chained := false) -> void:
+	TownSim.start(); set_world(Hub.new()); screen(); hub_ui = Control.new(); ui.add_child(hub_ui); Kit.fill(hub_ui); hub_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; hub_ui.offset_left = Kit.inset(); hub_ui.offset_right = -Kit.inset(); hub_bar(); if not chained: call_deferred("town_next")
+func town_next() -> void: ## whatever is waiting for you: a decision, then the drums
+	var c: Dictionary = Game.s.town.get("pending", {})
+	if not c.is_empty() and TownEvents.valid(c): event_popup(c)
+	elif Game.s.town.siege: siege_warning()
+func event_popup(c: Dictionary) -> void:
+	var e: Dictionary = Db.t.town_events[c.id]; var r := TownEvents.rival(c); var a := []; var face: Dictionary = r.leader if e.face == "l" else TownEvents.who(c.a); Sfx.play("omen", -10)
+	var tx := Kit.wrap(TownEvents.fill(e.text, c), 25); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; a.append(Kit.label(TownEvents.fill(e.title, c), 38, Kit.GOLD, true)); a.append(Kit.row([portrait(face), tx], 20))
+	for i in e.opts.size() - 1: var o: Dictionary = e.opts[i]; var ok := Game.can(o.need); var b := Kit.button(TownEvents.fill(o.label, c) + ("   (%s)" % Game.cost_str(o.need) if not o.need.is_empty() else ""), func(): event_done(TownEvents.choose(c, i)), 0); b.disabled = not ok; a.append(b)
+	popup(a, 860, TownEvents.fill(e.opts.back().label, c), func(): event_done(TownEvents.choose(c, e.opts.size() - 1)), false)
+func event_done(line: String) -> void:
+	if hub: hub.rebuild(); hub.people(); hub_bar()
+	popup([Kit.label("So it goes", 34, Kit.GOLD, true), Kit.wrap(line, 24)], 700, "Continue", town_next)
 func hub_bar() -> void:
 	for c in hub_ui.get_children(): c.queue_free()
 	var t: Dictionary = Game.s.town; var top := Kit.row([], 20); var P := TownSim.ppl(); var info := [["Day %d" % t.day, Kit.GOLD], ["Town level %d" % t.level, Kit.TEXT], ["%d souls" % P.size(), Kit.TEXT], ["Sanity %d" % t.sanity, Kit.TEXT if t.sanity >= 50 else Color("ff6a5a")], ["Food %d" % Game.res("food"), Color("e09a6a") if Game.res("food") >= TownSim.food_need() else Color("ff6a5a")], ["Water %d" % Game.res("water"), Color("8ac0f0") if Game.res("water") >= TownSim.water_need() else Color("ff6a5a")], ["Gold %d" % Game.res("gold"), Kit.GOLD]]
@@ -67,6 +79,7 @@ func hub_bar() -> void:
 	var go := Kit.button("Take a road out", func(): roads(), 300, true); go.add_theme_font_size_override("font_size", 28); go.custom_minimum_size.y = 80; near_btn = Kit.button("", func(): near_open(), 300); var bot := Kit.col([near_btn, go]); hub_ui.add_child(bot); bot.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 20); bot.grow_vertical = Control.GROW_DIRECTION_BEGIN; bot.grow_horizontal = Control.GROW_DIRECTION_BOTH
 func near_open() -> void:
 	if hub == null: return
+	if not hub.beside.is_empty(): hub.speak(hub.beside, TownEvents.talk(hub.beside.v), 4.5); Sfx.play("ui", -4); return
 	match hub.near:
 		"gate": roads()
 		"smithy", "workshop": town_panel("craft" if TownSim.lvl(hub.near) > 0 else "build")
@@ -74,8 +87,9 @@ func near_open() -> void:
 		_: town_panel("build")
 func _process(_d: float) -> void:
 	_quality(_d)
+	var rn := world as Run; if rn and not rn.paused and not rn.over: Perf.frame(_d, rn.crowd.alive, q_scale, rn.phase)
 	if hub and near_btn and is_instance_valid(near_btn):
-		near_btn.visible = hub.near != "" and panel == null; if near_btn.visible: near_btn.text = "Open the gate" if hub.near == "gate" else ("%s" % Db.t.buildings[hub.near].name if TownSim.lvl(hub.near) > 0 else "Build: %s" % Db.t.buildings[hub.near].name)
+		near_btn.visible = (hub.near != "" or not hub.beside.is_empty()) and panel == null; if near_btn.visible: near_btn.text = "Speak with %s" % hub.beside.v.name if not hub.beside.is_empty() else "Open the gate" if hub.near == "gate" else ("%s" % Db.t.buildings[hub.near].name if TownSim.lvl(hub.near) > 0 else "Build: %s" % Db.t.buildings[hub.near].name)
 		if OS.has_feature("pc") and stick < 0: hub.mv = Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)), int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))).limit_length(1)
 func _unhandled_input(e: InputEvent) -> void:
 	if hub == null or panel: return
@@ -95,7 +109,7 @@ func roads() -> void:
 	for k in Db.t.biomes: var b: Dictionary = Db.t.biomes[k]; var ok: bool = Game.s.town.level >= b.town; var bo: Dictionary = Db.t.bosses[b.boss]; var c := Kit.card([Kit.label(b.name, 29, Kit.TEXT if ok else Kit.DIM, true), Kit.wrap(b.desc, 20, Kit.DIM), Kit.label("Enemy level %d" % maxi(b.level, int(Game.hero().level * 0.85)), 20), Kit.label(bo.name, 20, Color(bo.col).lightened(0.3)), Kit.button("Walk" if ok else "Town level %d" % b.town, func(): go({"biome": k}), 0, ok)], Color(b.sun).darkened(0.4)); c.custom_minimum_size.x = 330; c.get_child(0).get_child(4).disabled = not ok; r.add_child(c); if ok: var hb := Kit.button("Walk it at midnight  (+4 levels, better odds)", func(): go({"biome": k, "danger": 1}), 0); hb.add_theme_font_size_override("font_size", 18); c.get_child(0).add_child(hb)
 	a.append(r); a.append(Kit.wrap("A day passes in Ashwick when you return.", 20, Kit.DIM)); popup(a, 1080, "Stay")
 func go(cfg: Dictionary) -> void:
-	hub = null; screen(); center(Kit.label("The road opens", 44, Kit.GOLD), 1.0); await get_tree().process_frame; await get_tree().process_frame; Game.save(); var r := Run.new(); set_world(r); r.finished.connect(results); r.start(cfg); screen()
+	hub = null; screen(); center(Kit.label("The road opens", 44, Kit.GOLD), 1.0); await get_tree().process_frame; await get_tree().process_frame; Game.save(); var r := Run.new(); set_world(r); r.finished.connect(func(x): Perf.keep(cfg); results(x)); r.start(cfg); Perf.begin(); screen()
 func siege_warning() -> void: popup([Kit.label("Night siege", 40, Color("ff6a5a"), true), Kit.wrap("Drums in the treeline. The forest is coming to the walls tonight."), Kit.wrap("Hold until dawn: 100 seconds. If the wall breaks you will lose buildings, people and some of what is left of their nerve."), Kit.label("Town safety %d" % TownSim.safety(), 24, Kit.MOON, true)], 700, "To the wall", func(): go({"biome": "pines", "mode": "siege", "raiders": Game.s.town.rivals.any(func(r): return r.last == "raid")}))
 func results(r: Dictionary) -> void:
 	await get_tree().process_frame; Sfx.music("m_night"); screen(); var win: bool = r.win; var h: String = {"forest": "You came home" if win else "The road took you", "siege": "The wall held" if win else "The wall broke", "raid": "The raid is over"}[r.mode] if not r.get("dead", false) else "The road took you"
@@ -106,6 +120,7 @@ func results(r: Dictionary) -> void:
 	for i in r.loot.items: a.append(Kit.label("%s  (%s)" % [i.name, i.slot], 21, Color(Db.t.rarity[str(int(i.rar))].col)))
 	for v in r.loot.surv: a.append(Kit.label("%s, %s, came home with you" % [v.name, Db.t.survivor_skills[v.skill].name.to_lower()], 22, Color("7fe0a0"), true))
 	for l in r.loot.lore: a.append(Kit.label("Codex: %s" % Db.t.lore[l].name, 22, Color("9fc8ff")))
+	if r.get("omens", []).size() > 0: a.append(Kit.wrap("Omens that walked with you: " + ", ".join(r.omens), 20, Kit.DIM))
 	if r.loot.levels > 0: a.append(Kit.label("Level %d reached" % Game.hero().level, 24, Kit.GOLD, true))
 	set_world(_stage([Game.cls().model])); var cam := Camera3D.new(); world.add_child(cam); cam.position = Vector3(0, 1.7, 6); cam.make_current()
 	popup(a, 820, "Into town", func(): _after(r.mode))
@@ -113,9 +128,9 @@ func _after(m: String) -> void:
 	if m == "forest": day_report()
 	else: town()
 func day_report() -> void:
-	var hl := TownSim.end_day({"mood": 4.0 if Game.last_run.get("boss", false) else 0.0}); town(); var t: Dictionary = Game.s.town; var a := [Kit.label("Day %d in Ashwick" % t.day, 40, Kit.GOLD, true)]; if hl.is_empty(): a.append(Kit.wrap("Nothing happened. People keep saying so, as if it were a gift.", 22, Kit.DIM))
+	var hl := TownSim.end_day({"mood": 4.0 if Game.last_run.get("boss", false) else 0.0}); town(true); var t: Dictionary = Game.s.town; var a := [Kit.label("Day %d in Ashwick" % t.day, 40, Kit.GOLD, true)]; if hl.is_empty(): a.append(Kit.wrap("Nothing happened. People keep saying so, as if it were a gift.", 22, Kit.DIM))
 	for l in hl: a.append(Kit.wrap(l[1], 22, Color("ff9a8a") if l[2] else Kit.TEXT))
-	popup(a, 780, "Continue")
+	popup(a, 780, "Continue", town_next)
 # --- panels
 const TABS := {"people": "Survivors", "needs": "Needs", "build": "Buildings", "jobs": "Jobs", "gear": "Gear", "tree": "Skill tree", "craft": "Crafting", "rivals": "Rivals", "codex": "Codex", "settings": "Settings"}
 func close_panel() -> void: if panel: panel.queue_free(); panel = null; tab = ""; if hub: hub_bar(); hub.people()
@@ -236,4 +251,5 @@ func _p_settings() -> void:
 		var r := Kit.row([], 8); var l := Kit.label(n, 25, Kit.TEXT, true); l.custom_minimum_size.x = 260; r.add_child(l); for x in o: r.add_child(Kit.button(x[0], func(): s[k] = x[1]; apply_settings(); Game.save(); again(), 130, is_equal_approx(float(s.get(k, d)), float(x[1]))))
 		A.add_child(r)
 	opt.call("Graphics", "gfx", 1, [["Low", 0], ["Medium", 1], ["High", 2]]); opt.call("Smooth frame rate", "auto", true, [["Automatic", true], ["Fixed", false]]); opt.call("Show frame rate", "fps", false, [["Off", false], ["On", true]]); opt.call("Vibration", "buzz", true, [["Off", false], ["On", true]]); opt.call("Music", "music", 0.7, [["Off", 0.0], ["Quiet", 0.35], ["Normal", 0.7], ["Loud", 1.0]]); opt.call("Sound", "sfx", 0.9, [["Off", 0.0], ["Quiet", 0.45], ["Normal", 0.9]]); opt.call("Screen shake", "shake", 1.0, [["Off", 0.0], ["Half", 0.5], ["Full", 1.0]]); opt.call("Button size", "btn", 1.0, [["Small", 0.88], ["Normal", 1.0], ["Large", 1.12]]); opt.call("Handedness", "left", false, [["Right", false], ["Left", true]])
+	A.add_child(Kit.row([Kit.button("Performance report", func(): var tx := Perf.report(); popup([Kit.label("Performance report", 34, Kit.GOLD, true), Kit.wrap(tx, 21), Kit.button("Copy", func(): DisplayServer.clipboard_set(tx), 0, true)], 720), 340), Kit.label("How the last three runs ran on this phone. Nothing is sent anywhere.", 20, Kit.DIM)], 14))
 	A.add_child(Kit.button("Erase save and start over", func(): popup([Kit.label("Erase everything?", 34, Color("ff6a5a"), true), Kit.wrap("Heroes, gear, town and Codex will be gone for good."), Kit.button("Erase it all", func(): Game.new_game(); Game.save(); sel = null; title())], 560, "Keep my save"), 340)); body.add_child(Kit.scroll(A))

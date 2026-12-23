@@ -21,6 +21,7 @@ func ring(p: Vector3, r: float, col: Color, dur := 0.45) -> void: _q(p, 0, r, r,
 func tele_circle(p: Vector3, r: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p, 0, r, r, col, dur, 2)
 func tele_line(p: Vector3, dir: Vector3, l: float, w: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p + dir * l * 0.5, atan2(dir.x, dir.z), w, l * 0.5, col, dur, 3)
 func tele_cone(p: Vector3, yaw: float, r: float, half: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p, yaw, r, r, col, dur, 6, half)
+func thrust(p: Vector3, yaw: float, l: float, w: float, col: Color, dur := 0.24) -> void: _q(p + Vector3(sin(yaw) * l * 0.5, 0.95, cos(yaw) * l * 0.5), yaw, w, l * 0.5, col, dur, 7)
 func glow(p: Vector3, r: float, col: Color, dur := 0.3) -> void: _q(p, 0, r, r, col, dur, 4)
 func pool(p: Vector3, r: float, col: Color, dur: float) -> void: _q(p, 0, r, r, col, dur, 5)
 func beam(p: Vector3, r: float, h: float, col: Color, dur := 0.5) -> void:

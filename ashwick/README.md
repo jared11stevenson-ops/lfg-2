@@ -9,7 +9,11 @@ Copy `ashwick.apk` to the phone, open it, and allow installs from that source. N
 Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to 3 minutes (or ring the shrine bell early), beat the lord of the forest, go home. Each run is one day in town.
 
 - **Left thumb:** move. **Right thumb:** Attack (tap to combo, hold for heavy), Dodge, three skills, Ultimate, lock-on.
+- **Omens:** as the horde falls you choose one of three powers. They last for that run.
+- Tap one to four times, then hold, for four different heavy attacks. Dodge at the last instant for a perfect dodge.
+- Orange marks on the map are optional trouble with good rewards.
 - Hold **interact** for 2 seconds to free a survivor.
+- In town, walk up to someone and tap Speak. Decisions arrive most mornings.
 - In town, walk to a building and tap it, or use the menu bar.
 - Settings: graphics, automatic frame rate, frame rate counter, vibration, sound, button size, left-handed mode.
 - Desktop testing keys: WASD, J attack, K dodge, 1 to 3 skills, U ultimate, L lock-on, Esc pause.

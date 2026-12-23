@@ -94,5 +94,30 @@
  },
  "cabin": {
   "survivor": 1
+ },
+ "ev_shrine": {
+  "event": 1,
+  "name": "Cursed Shrine",
+  "prompt": "Hold to bleed for an omen"
+ },
+ "ev_caravan": {
+  "event": 1,
+  "name": "Lost Caravan",
+  "prompt": "Hold to answer the caravan"
+ },
+ "ev_hunt": {
+  "event": 1,
+  "name": "Hunting Party",
+  "prompt": "Hold to challenge the hunters"
+ },
+ "ev_chest": {
+  "event": 1,
+  "name": "Chest, Unguarded",
+  "prompt": "Hold to open it anyway"
+ },
+ "ev_lamps": {
+  "event": 1,
+  "name": "Cold Lamp",
+  "prompt": "Hold to light the first lamp"
  }
 }

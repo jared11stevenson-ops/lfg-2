@@ -26,5 +26,5 @@ float h(vec3 p) { return fract(sin(dot(floor(p), vec3(12.99, 78.23, 37.7))) * 43
 void fragment() {
 	if (ds > 0.0 && h(mp * 14.0) < ds) discard;
 	float em = 1.0 - COLOR.a; float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	ALBEDO = COLOR.rgb * 1.55; EMISSION = COLOR.rgb * em * 2.4 + vec3(0.10, 0.13, 0.22) * f + vec3(0.8, 0.42, 0.24) * fl * 0.42 + vec3(1.0, 0.3, 0.05) * step(0.001, ds) * 0.6 * ds;
+	ALBEDO = COLOR.rgb * 1.55; EMISSION = COLOR.rgb * em * 2.4 + vec3(0.10, 0.13, 0.22) * f + vec3(0.8, 0.42, 0.24) * fl * 0.2 + vec3(1.0, 0.3, 0.05) * step(0.001, ds) * 0.6 * ds;
 }

@@ -1,0 +1,89 @@
+{
+ "high": [
+  "Slept through. Slept right through.",
+  "The bread was good today.",
+  "I almost forgot where we are.",
+  "Someone was singing on the wall.",
+  "You look less tired."
+ ],
+ "mid": [
+  "Did you find my brother out there?",
+  "The well tastes of pennies.",
+  "Count the lamps for me, would you?",
+  "I took the north road once. Nice town at the end of it.",
+  "Do not let them ring it."
+ ],
+ "low": [
+  "I heard you talking last night. You were not here last night.",
+  "Stop counting. Please stop counting.",
+  "That is not my door.",
+  "They are digging under the square.",
+  "Which of us is the extra one?"
+ ],
+ "hungry": [
+  "Is there anything left in the pot?",
+  "I dreamed about butter."
+ ],
+ "sick": [
+  "It is only a cough.",
+  "Do not stand so close."
+ ],
+ "cult": [
+  "It is almost done.",
+  "Have you seen how still the water is?",
+  "We saved you a candle."
+ ],
+ "grief": [
+  "I still set a place for them.",
+  "The ground was so hard."
+ ],
+ "idle": [
+  "Give me something to do with my hands.",
+  "I could dig. I could carry."
+ ],
+ "drunk": [
+  "Just the one. Just the one more."
+ ],
+ "coward": [
+  "I will be braver tomorrow."
+ ],
+ "thief": [
+  "I was only looking."
+ ],
+ "paranoid": [
+  "There are more of us than yesterday."
+ ],
+ "glutton": [
+  "Are you finishing that?"
+ ],
+ "violent": [
+  "Say that again."
+ ],
+ "lazy": [
+  "I was just about to."
+ ],
+ "insomniac": [
+  "The walls hum at three."
+ ],
+ "zealot": [
+  "Kneel while you still can."
+ ],
+ "gossip": [
+  "You did not hear this from me."
+ ],
+ "grieving": [
+  "She had your coat."
+ ],
+ "gambler": [
+  "Double or nothing we see spring."
+ ],
+ "liar": [
+  "I used to be a duke."
+ ],
+ "hoarder": [
+  "There is plenty. I mean, there is none."
+ ],
+ "sickly": [
+  "Never better."
+ ]
+}

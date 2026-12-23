@@ -1,4 +1,9 @@
 {
+ "lamplighter": {
+  "name": "Lamplighter",
+  "job": "scout",
+  "mult": 1.4
+ },
  "blacksmith": {
   "name": "Blacksmith",
   "job": "smith",

@@ -12,10 +12,10 @@ func setup(r: Run, pool: Array) -> void:
 	head.resize(GN * GN); head.fill(-1); nxt.fill(-1); for id in pool: _type(id)
 func _type(id: String) -> int:
 	if ids.has(id): return ids[id]
-	var d: Dictionary = Db.t.enemies[id].duplicate(); d.id = id; d.beh = ["chase", "swarm", "ranged", "charge"].find(d.behavior); ids[id] = types.size(); types.append(d)
+	var d: Dictionary = Db.t.enemies[id].duplicate(); d.id = id; d.beh = ["chase", "swarm", "ranged", "charge", "burst"].find(d.behavior); ids[id] = types.size(); types.append(d)
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Models.mesh(d.model); m.instance_count = CAP; m.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.custom_aabb = AABB(Vector3(-400, -10, -400), Vector3(800, 40, 800)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Game.setting("gfx", 1) >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/crowd.gdshader"); if d.model in ["wolf", "crawler", "bats"]: mat.set_shader_parameter("lean", 0.0)
+	var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/crowd.gdshader"); if d.model in ["wolf", "crawler", "bats", "hound", "leech"]: mat.set_shader_parameter("lean", 0.0)
 	if d.model in ["ghoul", "imp", "rogue"]: mat.set_shader_parameter("arm_base", 0.75)
 	mi.material_override = mat; add_child(mi); mms.append(m); var b := PackedFloat32Array(); b.resize(CAP * 16); bufs.append(b)
 	if Game.setting("gfx", 1) < 2: # real crowd shadows are High only
@@ -85,6 +85,7 @@ func step(d: float) -> void:
 			if beh == 1: var w := sin(run.time * 3.0 + i) * 0.9; wx = (ux - uz * w) * spd; wz = (uz + ux * w) * spd
 			elif dist > stop: wx = ux * spd; wz = uz * spd; if beh == 3 and dist < 6.5 and cd[i] <= 0: cd[i] = 3.0; vx[i] = ux * 11; vz[i] = uz * 11; atk[i] = 1
 			if dist <= stop + 0.35 and cd[i] <= 0 and py[i] <= 0:
+				if beh == 4: hp[i] = 0; kill(i, 0, 0); continue
 				if beh == 2: cd[i] = randf_range(2.4, 4.0); atk[i] = 1; run.enemy_shot(Vector3(x, 1, z), Vector3(ux, 0, uz), 9.0, t.dmg * dmgmul, Color(1, 0.5, 0.15))
 				else: cd[i] = randf_range(1.1, 1.9); atk[i] = 1; if tx * tx + tz * tz < 6.5: hero.hurt(t.dmg * dmgmul, Vector3(x, 0, z), true)
 		atk[i] = maxf(0, atk[i] - d * 2.6)
@@ -120,12 +121,15 @@ func _draw() -> void:
 		bufs[k] = b; mms[k].buffer = b; mms[k].visible_instance_count = o / 16; if k < blobs.size(): blobs[k].buffer = b; blobs[k].visible_instance_count = o / 16
 func hurt(i: int, dmg: float, kx := 0.0, kz := 0.0, col := Color(1, 0.85, 0.6), launch := 0.0) -> bool: ## true if killed
 	if st[i] != 1: return false
-	hp[i] -= dmg; fl[i] = 1.0; vx[i] += kx; vz[i] += kz; if launch > 0 and types[ty[i]].speed > 0: vy[i] = launch; py[i] = maxf(py[i], 0.05)
+	if py[i] > 0.3: dmg *= 1.3; vy[i] = maxf(vy[i], 5.0) # juggled
+	hp[i] -= dmg; fl[i] = 1.0; if types[ty[i]].has("heavy"): kx *= 0.3; kz *= 0.3; launch *= 0.5
+	vx[i] += kx; vz[i] += kz; if launch > 0 and types[ty[i]].speed > 0: vy[i] = launch; py[i] = maxf(py[i], 0.05)
 	if hp[i] <= 0: kill(i, kx, kz); return true
 	return false
 func kill(i: int, kx: float, kz: float, quiet := false) -> void:
 	if st[i] != 1: return
 	st[i] = 2; dying[i] = 0.02; vx[i] = kx * 1.5; vz[i] = kz * 1.5; vy[i] = 3.0 + randf() * 4.0 if not quiet else 0.0
+	if types[ty[i]].beh == 4 and not quiet: run.blast(Vector3(px[i], 0, pz[i]), types[ty[i]].dmg * dmgmul)
 	if not quiet: run.fx.burst(Vector3(px[i], 1.0, pz[i]), Color(0.75, 0.06, 0.05), 4, 7); run.on_kill(i)
 func status(i: int, k: String, dur: float, dps := 0.0) -> void:
 	match k:

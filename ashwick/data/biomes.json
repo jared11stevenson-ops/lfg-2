@@ -5,16 +5,25 @@
   "level": 1,
   "town": 1,
   "boss": "pale",
+  "bosses": [
+   "pale",
+   "choir"
+  ],
   "music": "m_pines",
   "fodder": [
    "shambler",
    "ghoul",
    "bats",
-   "wolf"
+   "wolf",
+   "shambler",
+   "wickling",
+   "hanged"
   ],
   "elites": [
    "thrall",
-   "werewolf"
+   "werewolf",
+   "warden",
+   "widow"
   ],
   "trees": [
    "pine0",
@@ -49,16 +58,25 @@
   "level": 6,
   "town": 2,
   "boss": "mire",
+  "bosses": [
+   "mire",
+   "ferry"
+  ],
   "music": "m_marsh",
   "fodder": [
-   "shambler",
+   "drowned",
    "crawler",
    "bats",
-   "ghoul"
+   "leech",
+   "drowned",
+   "shambler",
+   "wickling"
   ],
   "elites": [
    "witch",
-   "golem"
+   "golem",
+   "doctor",
+   "widow"
   ],
   "trees": [
    "willow0",
@@ -93,17 +111,24 @@
   "level": 12,
   "town": 3,
   "boss": "stag",
+  "bosses": [
+   "stag",
+   "oldwick"
+  ],
   "music": "m_ashen",
   "fodder": [
    "imp",
    "ghoul",
-   "wolf",
-   "shambler"
+   "hound",
+   "shambler",
+   "wickling",
+   "hanged"
   ],
   "elites": [
    "demon",
    "golem",
-   "werewolf"
+   "doctor",
+   "warden"
   ],
   "trees": [
    "ash0",

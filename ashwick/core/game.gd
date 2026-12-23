@@ -32,6 +32,7 @@ func migrate(d: Dictionary) -> Dictionary:
 	if d.v < 3: d.town = d.get("town", TownSim.fresh()); d.town.rivals = d.town.get("rivals", []); d.v = 3
 	for k in ["heroes", "res", "settings"]: if not d.has(k): d[k] = {}
 	var f := TownSim.fresh(); for k in f: if not d.town.has(k): d.town[k] = f[k]
+	if not Db.t.town_events.has(d.town.get("pending", {}).get("id", "")): d.town.erase("pending")
 	for c in d.heroes: # drop references to content that no longer exists
 		d.heroes[c].nodes = d.heroes[c].nodes.filter(func(n): return Db.t.trees.mastery.has(n) or Db.t.trees.get(c, {}).has(n))
 	return d

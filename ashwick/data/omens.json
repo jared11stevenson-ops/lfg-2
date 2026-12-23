@@ -1,0 +1,326 @@
+{
+ "teeth": {
+  "name": "Ring of Teeth",
+  "col": "fff2d8",
+  "desc": "Jawbones circle you and grind whatever they touch. Each rank adds two.",
+  "max": 3,
+  "act": "orbit"
+ },
+ "bolt": {
+  "name": "Storm Bell",
+  "col": "6ab0ff",
+  "desc": "Lightning finds the horde every few heartbeats. Each rank strikes more often.",
+  "max": 3,
+  "act": "bolt"
+ },
+ "frost": {
+  "name": "Grave Frost",
+  "col": "a8e0ff",
+  "desc": "Every six seconds the ground around you freezes solid. Each rank reaches further.",
+  "max": 3,
+  "act": "frost"
+ },
+ "trail": {
+  "name": "Burning Footsteps",
+  "col": "ff7a22",
+  "desc": "The ground burns where you have walked. Each rank burns hotter.",
+  "max": 3,
+  "act": "trail"
+ },
+ "crows": {
+  "name": "Gallows Crows",
+  "col": "8a86a8",
+  "desc": "Crows leave your shoulders to find eyes. Each rank adds two.",
+  "max": 3,
+  "act": "crows"
+ },
+ "aura": {
+  "name": "Widow's Lantern",
+  "col": "ffc04a",
+  "desc": "Anything that stands near you smoulders. Each rank widens the light.",
+  "max": 3,
+  "act": "aura"
+ },
+ "stars": {
+  "name": "Falling Stars",
+  "col": "ffd8a0",
+  "desc": "A star lands where the crowd is thickest. Each rank falls sooner.",
+  "max": 3,
+  "act": "stars"
+ },
+ "echo": {
+  "name": "Second Toll",
+  "col": "b06aff",
+  "desc": "Combo finishers toll again in a wide shockwave. Each rank hits harder.",
+  "max": 3,
+  "act": "echo"
+ },
+ "tithe": {
+  "name": "Blood Tithe",
+  "col": "d8283a",
+  "desc": "Every 40 kills heal you and burst outward. Each rank heals more.",
+  "max": 3,
+  "act": "tithe"
+ },
+ "crown": {
+  "name": "Crown of Thorns",
+  "col": "8aff5a",
+  "desc": "When you are struck, everything near you pays. Each rank costs them more.",
+  "max": 3,
+  "act": "crown"
+ },
+ "dead": {
+  "name": "Restless Dead",
+  "col": "b0ffd0",
+  "desc": "Every five seconds some of them forget whose side they are on. Each rank turns three more.",
+  "max": 3,
+  "act": "dead"
+ },
+ "spears": {
+  "name": "Grave Spears",
+  "col": "c8c0b0",
+  "desc": "Iron rises in a ring around you. Each rank rises more often.",
+  "max": 3,
+  "act": "spears"
+ },
+ "hound": {
+  "name": "Good Dog",
+  "col": "6ab0ff",
+  "desc": "A spirit hound runs beside you all run. Each rank adds one.",
+  "max": 3,
+  "act": "hound"
+ },
+ "last": {
+  "name": "Last Candle",
+  "col": "ffe6a0",
+  "desc": "Below 40% health you strike 40% harder and heal with every kill. Each rank adds 20%.",
+  "max": 3,
+  "act": "last"
+ },
+ "might": {
+  "name": "Red Right Hand",
+  "col": "d8283a",
+  "desc": "+18% damage.",
+  "max": 3,
+  "stats": {
+   "dmg": 0.18
+  }
+ },
+ "haste": {
+  "name": "Restless Hands",
+  "col": "ffc04a",
+  "desc": "+14% attack speed.",
+  "max": 3,
+  "stats": {
+   "aspd": 0.14
+  }
+ },
+ "keen": {
+  "name": "Marked for It",
+  "col": "ff7a22",
+  "desc": "+10% crit chance, +25% crit damage.",
+  "max": 3,
+  "stats": {
+   "crit": 0.1,
+   "critd": 0.25
+  }
+ },
+ "wide": {
+  "name": "Longer Shadow",
+  "col": "b06aff",
+  "desc": "+12% reach, +15% cleave arc.",
+  "max": 3,
+  "stats": {
+   "reach": 0.12,
+   "arc": 0.15
+  }
+ },
+ "vast": {
+  "name": "Wide Open Sky",
+  "col": "6ab0ff",
+  "desc": "+18% skill area.",
+  "max": 3,
+  "stats": {
+   "area": 0.18
+  }
+ },
+ "clock": {
+  "name": "Stopped Clock",
+  "col": "a8e0ff",
+  "desc": "-14% skill cooldowns.",
+  "max": 3,
+  "stats": {
+   "cdr": 0.14
+  }
+ },
+ "hide": {
+  "name": "Boiled Hide",
+  "col": "9a8a6a",
+  "desc": "+18 armor, +1.5 health per second.",
+  "max": 3,
+  "stats": {
+   "armor": 18,
+   "regen": 1.5
+  }
+ },
+ "leech": {
+  "name": "Open Mouth",
+  "col": "d8283a",
+  "desc": "+2% of damage returns as health.",
+  "max": 3,
+  "stats": {
+   "lifesteal": 0.02
+  }
+ },
+ "split": {
+  "name": "Forked Tongue",
+  "col": "8aff5a",
+  "desc": "+1 projectile, +12% damage.",
+  "max": 2,
+  "ranged": 1,
+  "stats": {
+   "extra_proj": 1,
+   "dmg": 0.12
+  }
+ },
+ "storm": {
+  "name": "Storm in the Blood",
+  "col": "6ab0ff",
+  "desc": "Crits have +25% chance to arc lightning.",
+  "max": 3,
+  "stats": {
+   "chain": 0.25
+  }
+ },
+ "powder": {
+  "name": "Dry Powder",
+  "col": "ff7a22",
+  "desc": "Kills have +7% chance to explode.",
+  "max": 3,
+  "stats": {
+   "nova_kill": 0.07
+  }
+ },
+ "swift": {
+  "name": "Downhill Road",
+  "col": "b8e05a",
+  "desc": "+8% speed, faster dodge, wider pickup.",
+  "max": 3,
+  "stats": {
+   "speed": 0.08,
+   "dodge_cd": 0.2,
+   "magnet": 0.6
+  }
+ },
+ "w_glass": {
+  "name": "Wager: Glass",
+  "col": "fff2d8",
+  "desc": "+55% damage. You lose 35 armor.",
+  "max": 1,
+  "wager": 1,
+  "stats": {
+   "dmg": 0.55,
+   "armor": -35
+  }
+ },
+ "w_greed": {
+  "name": "Wager: Greed",
+  "col": "ffc04a",
+  "desc": "Double drops. The horde hits 25% harder.",
+  "max": 1,
+  "wager": 1,
+  "stats": {
+   "loot": 1.0
+  },
+  "foe_dmg": 0.25
+ },
+ "w_hunger": {
+  "name": "Wager: Hunger",
+  "col": "d8283a",
+  "desc": "+6% life steal. You bleed 2 health a second.",
+  "max": 1,
+  "wager": 1,
+  "stats": {
+   "lifesteal": 0.06,
+   "regen": -2
+  }
+ },
+ "w_haste": {
+  "name": "Wager: Haste",
+  "col": "ff7a22",
+  "desc": "+40% attack speed, +12% speed. -25% damage.",
+  "max": 1,
+  "wager": 1,
+  "stats": {
+   "aspd": 0.4,
+   "speed": 0.12,
+   "dmg": -0.25
+  }
+ },
+ "f_winter": {
+  "name": "Winter's Jaw",
+  "col": "a8e0ff",
+  "desc": "The ring of teeth doubles its reach and freezes what it bites.",
+  "max": 1,
+  "need": [
+   "teeth",
+   "frost"
+  ],
+  "mod": "orbit"
+ },
+ "f_answer": {
+  "name": "The Bell Answers",
+  "col": "6ab0ff",
+  "desc": "Storm Bell strikes three times as hard and stuns.",
+  "max": 1,
+  "need": [
+   "bolt",
+   "keen"
+  ],
+  "mod": "bolt"
+ },
+ "f_pyre": {
+  "name": "Walking Pyre",
+  "col": "ff7a22",
+  "desc": "The lantern becomes a furnace: twice the light, three times the heat.",
+  "max": 1,
+  "need": [
+   "aura",
+   "trail"
+  ],
+  "mod": "aura"
+ },
+ "f_murder": {
+  "name": "A Murder of Ghosts",
+  "col": "c0a8ff",
+  "desc": "Twice the crows, and they pass straight through.",
+  "max": 1,
+  "need": [
+   "crows",
+   "dead"
+  ],
+  "mod": "crows"
+ },
+ "f_sky": {
+  "name": "The Sky Falls",
+  "col": "ffd8a0",
+  "desc": "Three stars at a time.",
+  "max": 1,
+  "need": [
+   "stars",
+   "vast"
+  ],
+  "mod": "stars"
+ },
+ "f_martyr": {
+  "name": "Martyr",
+  "col": "d8283a",
+  "desc": "The tithe falls due every 15 kills.",
+  "max": 1,
+  "need": [
+   "tithe",
+   "crown"
+  ],
+  "mod": "tithe"
+ }
+}

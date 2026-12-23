@@ -48,7 +48,7 @@
   "src": "relic"
  },
  "l09": {
-  "name": "Hunter's Tally",
+  "name": "Hunter's Notches",
   "cat": "The Forest",
   "text": "Shot the stag at the split oak. Shot it again on Tuesday. Same scar. On Friday it was waiting at the split oak, and it was on fire, and it bowed.",
   "src": "relic"
@@ -106,6 +106,45 @@
   "cat": "The Road",
   "text": "Every road on it ends at the same burn mark. On the back: it is not a circle. It is a spiral. We are closer in than last year.",
   "src": "relic"
+ },
+ "l31": {
+  "name": "Lamplighter's Ledger",
+  "cat": "The Lamplighters",
+  "text": "Nineteen went out with oil for a week. Each was to hang a lamp every hundred paces and walk on. We counted lamps from the wall until the lamps began to be behind us.",
+  "src": "lamp"
+ },
+ "l32": {
+  "name": "Oil Ration, Signed",
+  "cat": "The Lamplighters",
+  "text": "Signed out: one flask. Signed in: one flask. Same flask, same hand, one hundred and six years apart.",
+  "src": "lamp"
+ },
+ "l33": {
+  "name": "What the Lamps Spell",
+  "cat": "The Lamplighters",
+  "text": "From the chapel roof on a clear night the lamps are not a line. They are a letter. We think it is the first letter of a name.",
+  "src": "lamp"
+ },
+ "l34": {
+  "name": "Old Wick's Orders",
+  "cat": "The Lamplighters",
+  "text": "MARK THE WAY OUT. Beneath it, in lamp-black: there is no out. I have marked the way IN. Someone should know how it got here.",
+  "src": "boss",
+  "boss": "oldwick"
+ },
+ "l35": {
+  "name": "Hymn Without Words",
+  "cat": "The Bell",
+  "text": "The Choirmaster kept one page. Every line of it is the same note, held, and the note is the bell.",
+  "src": "boss",
+  "boss": "choir"
+ },
+ "l36": {
+  "name": "A Ferryman's Penny",
+  "cat": "The Mother",
+  "text": "Forty-one fares, all children, all paid by the same woman. The forty-second coin is stamped with your face.",
+  "src": "boss",
+  "boss": "ferry"
  },
  "l19": {
   "name": "The Shepherd's Crook",
