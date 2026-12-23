@@ -14,7 +14,7 @@ static var _tx := {}
 static func tex(n: String) -> Texture2D: ## menu art by name: ui/ first, then icons/
 	if not _tx.has(n):
 		_tx[n] = null
-		for p in ["res://assets/ui/%s.png" % n, "res://assets/ui/%s.webp" % n, "res://assets/icons/%s.png" % n]: if ResourceLoader.exists(p): _tx[n] = load(p); break
+		for p in ["res://assets/ui/%s.png" % n, "res://assets/ui/%s.webp" % n, "res://assets/icons/%s.png" % n, "res://assets/glyph/%s.png" % n]: if ResourceLoader.exists(p): _tx[n] = load(p); break
 	return _tx[n]
 static func plate(n: String, m := 16, edge := 18) -> StyleBoxTexture: ## a nine-patch frame from assets/ui
 	var b := StyleBoxTexture.new(); b.texture = tex(n); b.set_texture_margin_all(edge); b.set_content_margin_all(m); return b
@@ -98,7 +98,12 @@ static func sigil(ci: CanvasItem, seed_s: String, c: Vector2, r: float, col: Col
 			2: ci.draw_arc(c + v * r * 0.45, r * 0.18, 0, TAU, 16, Color(col, 0.8), 2, true)
 			3: ci.draw_line(c + v * r * 0.3, c + v.rotated(0.5) * r * 0.62, Color(col, 0.8), 3, true)
 	ci.draw_circle(c, r * (0.1 + 0.04 * ((h >> 9) % 4)), col)
-static func icon(ci: CanvasItem, k: String, c: Vector2, r: float, col: Color) -> void: ## vector glyphs, one per skill kind
+static var _gl := {}
+static func glyph(k: String) -> Texture2D: ## white menu marks and painted skill buttons, from tools/make_glyphs.js
+	if not _gl.has(k): var p := "res://assets/glyph/%s.png" % k; _gl[k] = load(p) if ResourceLoader.exists(p) else null
+	return _gl[k]
+static func icon(ci: CanvasItem, k: String, c: Vector2, r: float, col: Color) -> void: ## a mark by name: the drawn set first, then the old vector shapes
+	var g := glyph(k); if g: ci.draw_texture_rect(g, Rect2(c - Vector2.ONE * r * 0.72, Vector2.ONE * r * 1.44), false, col); return
 	var z := clampf(r / 36.0, 0.5, 1.4)
 	var L := func(a: Array, w := 4.0):
 		var p := PackedVector2Array(); for q in a: p.append(c + Vector2(q[0], q[1]) * r)

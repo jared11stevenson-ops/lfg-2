@@ -27,6 +27,9 @@ func rebuild() -> void:
 		if k in ["tavern", "smithy", "chapel", "well", "kitchen"]: var li := OmniLight3D.new(); li.light_color = Color("ffb060"); li.omni_range = 9; li.light_energy = 1.6; li.position = Vector3(sin(face), 0.6, cos(face)) * 4 + Vector3.UP; root.add_child(li)
 	var hp := Vector3(SLOTS.house[0], 0, SLOTS.house[1]); var hr := Node3D.new(); add_child(hr); hr.position = hp; blds.house = hr; var hm := Models.inst("b_house" if House.lv() > 0 else "b_ruin"); hr.add_child(hm); hm.rotation.y = atan2(-hp.x, -hp.z); hm.scale = Vector3.ONE * (0.85 + 0.1 * House.lv()); forest.block(hp.x, hp.z, 3.0)
 	if House.lv() > 0: smoke(hm, "kitchen"); var wl := OmniLight3D.new(); wl.light_color = Color("ffb060"); wl.omni_range = 9; wl.light_energy = 1.2 + 0.4 * House.lv(); wl.position = Vector3(-hp.x, 0, -hp.z).normalized() * 4 + Vector3.UP * 1.6; hr.add_child(wl)
+	var br := Node3D.new(); add_child(br); br.position = Vector3(-4.6, 0, 4.0); br.add_child(Models.inst("board")); br.rotation.y = 0.35; forest.block(-4.6, 4.0, 0.9); blds.board = br
+	for r in Lessons.SPOT: # each teacher keeps a corner of the square
+		var sp: Array = Lessons.SPOT[r]; var o := Models.inst({"arms": "dummy", "body": "log", "calling": "f_altar"}[r]); br.add_child(o); o.top_level = true; o.global_position = Vector3(sp[0], 0, sp[1]) + ({"arms": Vector3(1.7, 0, -0.4), "body": Vector3(-1.6, 0, -0.6), "calling": Vector3(1.6, 0, -1.0)}[r] as Vector3); forest.block(o.global_position.x, o.global_position.z, 0.6)
 	for k: String in Game.s.town.defs: # the field beyond the gate
 		var d: Dictionary = Game.s.town.defs[k]; var sp := Siege.spot(k); var o := Models.inst(Db.t.defenses[d.k].model); blds.walls.add_child(o); o.position = Vector3(sp.x, 0, 3.4 + int(k.split(",")[1]) * 2.9); if d.hp < 0.35: o.rotation.z = 0.25
 	_mood(); mark()
@@ -95,13 +98,30 @@ func mark() -> void: ## a floating sign over every duty still open
 		marks.append({"n": n, "c": c, "p": p})
 func people() -> void:
 	for f in folk: f.a.queue_free()
-	folk.clear(); beside = {}; brawl.clear(); var P := TownSim.ppl(); for i in mini(P.size(), 28):
+	for s in signs: s.queue_free()
+	signs.clear(); folk.clear(); beside = {}; brawl.clear(); var TT := {}; for r in Lessons.ROLES: var q := Lessons.teacher(r); if not q.is_empty() and not TT.has(q.id): TT[q.id] = r
+	var P := TownSim.ppl().duplicate(); P.sort_custom(func(a, b): return int(TT.has(a.id)) > int(TT.has(b.id))); for i in mini(P.size(), 28):
 		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0))
 		var f := {"a": a, "home": Vector3.ZERO, "goal": Vector3.ZERO, "w": randf_range(3, 14), "v": v, "do": "idle"}; var n := next_spot(f); f.home = n[0]; f.goal = n[0]; f.do = n[1]; a.position = n[0]; folk.append(f)
 		for m in marks: if m.c.get("a") == v.id and "{a}" in TownWork.def(m.c).text: f.home = m.p + Vector3(0.9, 0, -0.6); f.goal = f.home; a.position = f.home; f.do = "idle"; f.w = 1e9
+		if TT.has(v.id): _teach(f, TT[v.id])
 	for a in pack: a.queue_free()
 	pack.clear(); for q in Game.s.town.beasts.slice(0, 6): var a := Actor.new(); add_child(a); a.setup(Db.t.beasts[q.kind].model); Company.dress(a, Db.t.beasts[q.kind], 0.95); a.position = (Vector3(-25.2, 0, 4.5) if int(q.id) != int(Game.s.town.beast) else Vector3(-1.6, 0, 6.2)) + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-2, 2)); a.rotation.y = randf() * TAU; a.set_meta("me", int(q.id) == int(Game.s.town.beast)); pack.append(a)
-	if Game.s.town.sanity < 30 and folk.size() > 4: brawl = [folk[1], folk[3]]
+	if Game.s.town.sanity < 30 and folk.size() > 5: brawl = [folk[3], folk[5]]
+var signs: Array = []
+func _teach(f: Dictionary, role: String) -> void: ## a teacher stays put, with a sign over them that lights when there is something to learn
+	var p := Vector3(Lessons.SPOT[role][0], 0, Lessons.SPOT[role][1]); f.teach = role; f.home = p; f.goal = p; f.a.position = p; f.do = "idle"; f.w = 1e9; f.a.rotation.y = atan2(-p.x, 6 - p.z); var on := Lessons.ready(role); var n := Node3D.new(); add_child(n); n.position = p; signs.append(n)
+	for q in [["glow", 0.022, 0], ["medal", 0.0062, 1], [role, 0.0062, 2]]:
+		if q[0] == "glow" and not on: continue
+		var sp := Sprite3D.new(); sp.texture = Kit.tex(q[0]) if q[2] < 2 else Kit.glyph(role); sp.pixel_size = q[1]; sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.no_depth_test = true; sp.render_priority = 10 + q[2]; sp.position.y = 3.0; n.add_child(sp); if q[0] == "glow": sp.modulate = Color(0.5, 1, 0.5, 0.7)
+		if q[2] == 2: sp.modulate = Color("9ff08a") if on else Color("d8b060")
+func door(k: String) -> Vector3: ## where to stand to go in
+	if k == "gate": return Vector3(0, 0, 21)
+	if k == "walls": return Vector3(7, 0, 19)
+	if k == "board": return Vector3(-3.9, 0, 6.2)
+	if Lessons.SPOT.has(k): return Vector3(Lessons.SPOT[k][0], 0, Lessons.SPOT[k][1] + 1.8)
+	if k == "well": return Vector3(1.8, 0, 2.6)
+	var p := Vector3(SLOTS[k][0], 0, SLOTS[k][1]) if SLOTS.has(k) else (blds[k].position as Vector3); var c := forest.push(p.x * 0.78, p.z * 0.78, 0.5); return Vector3(c.x, 0, c.y)
 func _process(d: float) -> void:
 	d = minf(d, 0.05); t += d; RenderingServer.global_shader_parameter_set("fx_time", t); hero.tick(d); var v := Vector3(mv.x, 0, mv.y); pos += v * 6.2 * d; pos = pos.limit_length(34); var c := forest.push(pos.x, pos.z, 0.5); pos = Vector3(c.x, 0, c.y); hero.position = pos; hero.move(v.length() > 0.1, v.length()); if v.length() > 0.1: yaw = lerp_angle(yaw, atan2(v.x, v.z), d * 12)
 	hero.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos); cp = cp.lerp(pos, minf(1, d * 5)); cam.position = cp + Vector3(0, 17.5, 13.6); cam.rotation_degrees = Vector3(-49, 0, 0)
@@ -117,7 +137,7 @@ func _process(d: float) -> void:
 		for i in 2: var f: Dictionary = brawl[i]; var c2 := Vector3(-3, 0, 9); f.goal = c2 + Vector3(0.65 * (1 - 2 * i), 0, 0); f.w = 3; if f.a.position.distance_to(f.goal) < 0.5 and f.a.busy <= 0: f.a.rotation.y = -PI / 2 if i == 0 else PI / 2; f.a.act(["atk1", "atk2", "hit"].pick_random(), randf_range(0.45, 0.9))
 	says -= d; if says <= 0 and folk.size() > 0: says = randf_range(4, 8); var f: Dictionary = folk.pick_random(); if f.a.position.distance_to(pos) < 16: speak(f, TownEvents.bark(f.v))
 	beside = {}; var fd := 2.1
-	for f in folk: var q: float = f.a.position.distance_to(pos); if q < fd: fd = q; beside = f
+	for f in folk: var q: float = f.a.position.distance_to(pos) - (1.0 if f.has("teach") else 0.0); if q < fd: fd = q; beside = f
 	duty = {}; var dd := 3.4
 	for m in marks: m.n.position.y = sin(t * 2.2 + m.p.x) * 0.12; var q: float = m.p.distance_to(pos); if q < dd: dd = q; duty = m.c
 	near = ""; var bd := 6.0

@@ -1,4 +1,16 @@
 {
+ "1.8.0": {
+  "title": "Doors",
+  "notes": [
+   "The town is the menu now. Screens live behind the doors you would expect: forge at the smithy, rations in the kitchen, the sick in the infirmary, whispers in the chapel",
+   "The three who stayed teach you. One for your four skills, one for body and road, one for your calling, keystones and Path. A green sign means there is something to learn",
+   "Teachers show only your next step or two. Tap See the whole road for the rest",
+   "The board in the square holds the day, your survivors and the next few buildings worth raising. The map button at the top right goes anywhere",
+   "Tap your portrait for gear, the Codex and settings",
+   "New painted pictures on every skill button, and an attack button that shows your weapon",
+   "A calmer fight: no names on buttons, fewer arrows and numbers, and the map appears once the forest is clear. Pause to read what your skills do"
+  ]
+ },
  "1.7.0": {
   "title": "Not Alone",
   "notes": [

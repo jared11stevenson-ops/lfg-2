@@ -15,8 +15,9 @@ Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to
 - Violet marks are hollow trees. Climb in for a horde and a mini boss, or sometimes something stranger. The loot timer keeps running inside, and you can walk out by the way you came.
 - **Gear:** tap a slot to see only what fits it, tap an item to compare, then Wear. **Skill tree:** skills have ranks, and higher ranks open as you level.
 - Hold **interact** for 2 seconds to free a survivor.
-- In town, walk up to someone and tap Speak. Decisions arrive most mornings.
-- In town, walk to a building and tap it, or use the menu bar.
+- In town, walk up to a door or a person and tap the button. Forging is at the smithy, rations in the kitchen, the day's duties, survivors and building plans on the board in the square. The map button (top right) goes straight to any of them.
+- The three founders teach skills: arms, body and calling. A green sign over one means there is something to learn.
+- Your portrait opens gear, the Codex and settings. Pausing a run shows what your skills do.
 - Settings: graphics, automatic frame rate, frame rate counter, vibration, sound, button size, left-handed mode.
 - Desktop testing keys: WASD, J attack, K dodge, 1 to 3 skills, U ultimate, L lock-on, Esc pause.
 
@@ -25,7 +26,7 @@ Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to
 
 If you die you lose half of that run's resources and any survivors you found. Gear and XP stay.
 
-**Company.** On the road screen, choose a survivor and a beast to walk with you. If either goes down, stand beside them. Green paws on the map are dens: wear the beast down, then hold Attack beside it. The paw button rides an elk, bear or lion. Your house and kennel are under Home.
+**Company.** On the road screen, choose a survivor and a beast to walk with you. If either goes down, stand beside them. Green paws on the map are dens: wear the beast down, then hold Attack beside it. The paw button rides an elk, bear or lion. Your house and kennel are in town.
 
 ## Build
 Needs Godot 4.5.1 with its export templates, an Android SDK (build-tools 35) and Java 17 or newer, set in Editor Settings > Export > Android.
@@ -42,6 +43,8 @@ Updates must be signed with the **same keystore**, or phones will refuse to inst
 `tools/make_textures.py` and `tools/make_scans.py` download from Poly Haven (cached in `tools/.cache`) and need `numpy scipy pillow`. Scans also need `npm i @gltf-transform/cli`, with `GT` set to its path. `make_models.py` and `make_props.py` also need `scikit-image fast-simplification`.
 
 Textures and scanned props: [Poly Haven](https://polyhaven.com), CC0.
+
+Skill buttons and menu marks: [Game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recolored by `tools/make_glyphs.js` (needs `@iconify-json/game-icons`).
 
 Menu frames come from `tools/make_ui.py`. Item, building and portrait pictures are photographs of the game's own models: run `tests/icons.tscn` with a display after changing one.
 

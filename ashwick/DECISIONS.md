@@ -135,6 +135,14 @@ N is the number of sieges already held.
 - Practice makes ranks at 5, 13 and 26 days in a trade. Night shifts add safety, tire people faster and get less done.
 - Tired or frightened people work worse and hold a post worse.
 
+## Doors (1.8)
+- The town has no menu bar. Each screen has one door: board (day, survivors, plans), smithy, workshop, house, kennel, wall (defenses), watchtower (rivals), archive or portrait (Codex), tavern (survivors).
+- Standing orders belong to buildings: rations need a kitchen, the working day needs a bunkhouse.
+- Teachers: the three people who have been in town longest. Arms has the four skills, body has health, strength and the shared mastery tree, calling has the class resource, keystones and Paths. If one is lost, the next longest resident takes over, so skills are never locked.
+- A lesson card shows at most two upgrades. An either-or choice comes first, then what is open now, then what opens soonest.
+- Plans show the four buildings you can best afford. "Show every building" has the rest.
+- Combat: the map shows only when looting, in sieges or with a scout along; at most three arrows and three pickup lines; damage numbers default to critical hits only.
+
 ## Graphics
 | | Low | Medium (default) | High |
 |---|---|---|---|

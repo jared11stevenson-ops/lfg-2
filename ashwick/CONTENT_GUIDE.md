@@ -35,6 +35,8 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 
 **Tree nodes** take `ranks`, `lv` (level for the first rank), `step` (extra levels per rank), `req` (needs one rank of), `no` (excludes), `icon`, `x`, `y` and `stats` per rank.
 
+**Skill pictures:** add the skill to `tools/make_glyphs.js`, or put any 176 px `sk_<skill id>.png` in `assets/glyph`. A new weapon also needs `a_w_<name>.png` for the attack button.
+
 **Pictures:** a weapon, building, resource or class needs a picture in `assets/icons`. Add it to `tests/icons.gd` and run that scene.
 
 **Boss and elite attack kinds:** sweep, slam, charge, volley, ring, teleport, pools, summon. All take `tele` (warning time), `dmg`, `cd`.

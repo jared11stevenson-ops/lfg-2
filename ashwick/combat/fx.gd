@@ -30,7 +30,7 @@ func burst(p: Vector3, col: Color, n := 6, spd := 7.0, life := 0.45, size := 1.0
 	for i in maxi(1, int(n * density)):
 		sparks.set_instance_transform(si, Transform3D(Basis(), p)); sparks.set_instance_color(si, Color(col, size)); sparks.set_instance_custom_data(si, Color(time, life * randf_range(0.6, 1.2), randf() * 50, spd)); si = (si + 1) % 512
 func number(p: Vector3, v: float, crit := false, col := Color.WHITE) -> void:
-	if numbers.size() < 40 or crit: numbers.append({"p": p + Vector3(randf_range(-0.4, 0.4), 2.0, 0), "v": str(int(v)), "t": 0.0, "c": crit, "col": col})
+	var show_: int = Game.setting("nums", 1); if show_ == 2 and (numbers.size() < 40 or crit) or show_ == 1 and crit and numbers.size() < 8: numbers.append({"p": p + Vector3(randf_range(-0.4, 0.4), 2.0, 0), "v": str(int(v)), "t": 0.0, "c": crit, "col": col})
 func add_shake(v: float) -> void: shake = minf(1.0, maxf(shake, v))
 func orb_begin() -> void: on = 0
 func orb(p: Vector3, s: float, col: Color) -> void: if on < 260: orbs.set_instance_transform(on, Transform3D(Basis().scaled(Vector3.ONE * s), p)); orbs.set_instance_color(on, col); on += 1

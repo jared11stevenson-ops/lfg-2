@@ -1,6 +1,6 @@
 class_name TownSim
 ## Pure town simulation on Game.s.town. One call to end_day() per forest run.
-static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "mate": 0, "beast": 0, "beasts": [], "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
+static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "teach": {}, "mate": 0, "beast": 0, "beasts": [], "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
 static func t() -> Dictionary: return Game.s.town
 static func lvl(b: String) -> int: return int(Game.s.town.buildings.get(b, 0)) if Game.s.has("town") else 0
 static func ppl() -> Array: return t().survivors

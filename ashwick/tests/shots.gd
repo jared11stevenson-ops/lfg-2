@@ -68,6 +68,12 @@ func ui(q: PackedStringArray) -> void:
 			"event2": m.town(true); m.event_popup({"id": "bread", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id})
 			"roads": m.town(); m.roads()
 			"mate": m.town(); m.choose_party("mate")
+			"arms", "body", "calling", "board", "kitchen", "smithy", "workshop", "chapel", "you", "walls": m.town(true); m.enter(s)
+			"smithy2": m.town(true); m.enter("smithy"); m.cmode = "mend"; m.sel = Game.hero().equip.weapon; m.again()
+			"places": m.town(true); m.places()
+			"road": m.town(true); m.enter("arms"); m._road(Lessons.tracks("arms")[0])
+			"talk": m.town(true); m.talk(TownSim.ppl()[4])
+			"teach": m.town(true); m.hub.pos = Vector3(2.6, 0, 3.4); m.hub.cp = m.hub.pos; for i in 40: await get_tree().process_frame
 			"home", "homelow", "kennel", "yard":
 				var hh := House.h(); hh.lv = 3 if s != "homelow" else 1; for k in Db.t.house.items: if s != "homelow" or k in ["oakbed", "hearth"]: hh.owned.append(k); hh.items[Db.t.house.items[k].slot] = k
 				Game.s.stats.slain = {}; for k in ["pale", "stag", "mire", "knocker", "oldtooth", "choir"]: Game.s.stats.slain[k] = 1; if s != "homelow": hh.trophies.append(k)
@@ -75,7 +81,7 @@ func ui(q: PackedStringArray) -> void:
 				t.buildings.kennel = 2; t.beasts = []; for k in ["elk", "bear", "cinder"]: t.beasts.append({"id": 50 + t.beasts.size(), "kind": k, "name": ["Ember", "Boaz", "Hush"][t.beasts.size()], "lv": 3, "xp": 40.0, "fed": 70.0, "hurt": 0})
 				t.beast = 50; m.town(true)
 				if s == "yard": m.hub.pos = Vector3(20, 0, -6); m.hub.cp = m.hub.pos; for i in 60: await get_tree().process_frame
-				else: m.home_tab = "beasts" if s == "kennel" else "house"; m.town_panel("home")
+				else: m.enter("kennel" if s == "kennel" else "house")
 			"defend": var ks := ["4,1", "2,1", "6,1", "3,0", "5,0", "4,2"]; var kk := ["barricade", "ballista", "barricade", "pit", "salt", "trench"]; for i in 6: t.defs[ks[i]] = {"k": kk[i], "lv": 1 + i % 2, "hp": 1.0 - 0.15 * i}; if i < 3: TownSim.ppl()[i].post = ks[i]
 			"defend2": m.sel = "7,1"; m.tab = "defend"; m.town_panel("defend")
 			"fall": m.fallen({"fall": {"day": 34, "souls": TownSim.ppl().map(func(v): return v.name), "cls": "judge", "level": 17, "won": 4, "codex": 12}})

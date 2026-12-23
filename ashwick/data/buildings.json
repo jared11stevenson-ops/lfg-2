@@ -10,9 +10,9 @@
   "job": "farmer",
   "desc": "Grows food. Each seed sown feeds the town.",
   "eff": [
-   "+6 food per farmer",
-   "+9",
-   "+13"
+   "6 food per farmer",
+   "9 food per farmer",
+   "13 food per farmer"
   ]
  },
  "well": {
@@ -25,9 +25,9 @@
   "job": "water",
   "desc": "Water, if someone will haul it.",
   "eff": [
-   "+8 water, +8 per hauler",
-   "+14, +11",
-   "+22, +14"
+   "8 water a day, 8 more per hauler",
+   "14 water a day, 11 more per hauler",
+   "22 water a day, 14 more per hauler"
   ]
  },
  "kitchen": {
@@ -41,9 +41,9 @@
   "job": "cook",
   "desc": "Stretches food and lifts spirits.",
   "eff": [
-   "Food use -10%",
-   "-20%",
-   "-30%"
+   "People eat 10% less",
+   "People eat 20% less",
+   "People eat 30% less"
   ]
  },
  "bunkhouse": {
@@ -57,9 +57,9 @@
   "job": "",
   "desc": "Beds.",
   "eff": [
-   "6 beds",
-   "12 beds",
-   "20 beds"
+   "6 more beds",
+   "12 more beds",
+   "20 more beds"
   ]
  },
  "infirmary": {
@@ -75,8 +75,8 @@
   "desc": "Stops sickness from spreading.",
   "eff": [
    "Heals 2 a day",
-   "4",
-   "7"
+   "Heals 4 a day",
+   "Heals 7 a day"
   ]
  },
  "smithy": {
@@ -90,9 +90,9 @@
   "job": "smith",
   "desc": "Forge, upgrade and reroll gear.",
   "eff": [
-   "Up to Rare",
-   "Up to Epic",
-   "Up to Legendary"
+   "Forges up to Rare",
+   "Forges up to Epic",
+   "Forges up to Legendary"
   ]
  },
  "workshop": {
@@ -121,9 +121,9 @@
   "job": "",
   "desc": "Stores more and spoils less.",
   "eff": [
-   "Cap 200",
-   "Cap 400",
-   "Cap 800"
+   "Holds 200 of each thing",
+   "Holds 400 of each thing",
+   "Holds 800 of each thing"
   ]
  },
  "walls": {
@@ -138,8 +138,8 @@
   "desc": "Holds the forest back at night.",
   "eff": [
    "Safety +15",
-   "+30",
-   "+50"
+   "Safety +30",
+   "Safety +50"
   ]
  },
  "watchtower": {
@@ -153,9 +153,9 @@
   "job": "guard",
   "desc": "Archers join the defence.",
   "eff": [
-   "1 arbalest",
-   "2",
-   "4"
+   "1 arbalest in a siege",
+   "2 arbalests in a siege",
+   "4 arbalests in a siege"
   ]
  },
  "chapel": {
@@ -170,8 +170,8 @@
   "desc": "Sanity, and a door to shut on whispers.",
   "eff": [
    "+3 sanity a day",
-   "+5",
-   "+8"
+   "+5 sanity a day",
+   "+8 sanity a day"
   ]
  },
  "tavern": {
@@ -186,8 +186,8 @@
   "desc": "Forgetting, by the mug.",
   "eff": [
    "+3 sanity a day",
-   "+5",
-   "+8"
+   "+5 sanity a day",
+   "+8 sanity a day"
   ]
  },
  "graveyard": {
@@ -201,8 +201,8 @@
   "desc": "The unburied weigh on everyone.",
   "eff": [
    "Buries 2 a day",
-   "4",
-   "8"
+   "Buries 4 a day",
+   "Buries 8 a day"
   ]
  },
  "stage": {
@@ -217,8 +217,8 @@
   "desc": "Music at night.",
   "eff": [
    "+2 sanity a night",
-   "+4",
-   "+6"
+   "+4 sanity a night",
+   "+6 sanity a night"
   ]
  },
  "archive": {
@@ -233,8 +233,8 @@
   "desc": "Reads relics. Remembers for you.",
   "eff": [
    "+10% XP",
-   "+20%, finds lore",
-   "+30%"
+   "+20% XP, and finds lore",
+   "+30% XP, and finds lore"
   ]
  },
  "kennel": {
@@ -249,8 +249,8 @@
   "desc": "A warm, loud place for the beasts you bring home. They must be fed.",
   "eff": [
    "Room for 2 beasts",
-   "4",
-   "6"
+   "Room for 4 beasts",
+   "Room for 6 beasts"
   ]
  }
 }
