@@ -27,22 +27,15 @@ func _dab(c: Vector3, r: float, ch: int) -> void:
 		var u := x + 130; var v := y + 130; if u < 0 or v < 0 or u >= 260 or v >= 260: continue
 		var k := clampf(1.4 - Vector2(x - c.x, y - c.z).length() / r * 1.0, 0, 1); var q := mask.get_pixel(u, v); q[ch] = maxf(q[ch], k); mask.set_pixel(u, v, q)
 func at(x: float, z: float) -> Color: return mask.get_pixel(clampi(int(x + 130), 0, 259), clampi(int(z + 130), 0, 259))
+var gmat: ShaderMaterial
 func _ground() -> void:
 	noise_tex = NoiseTexture2D.new(); noise_tex.width = 256; noise_tex.height = 256; noise_tex.seamless = true; noise_tex.generate_mipmaps = true; var fn := FastNoiseLite.new(); fn.frequency = 0.016; fn.fractal_octaves = 5; fn.seed = 5; noise_tex.noise = fn
-	var pm := PlaneMesh.new(); pm.size = Vector2(420, 420); var mi := MeshInstance3D.new(); mi.mesh = pm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("noise", noise_tex); m.set_shader_parameter("mask", ImageTexture.create_from_image(mask)); m.set_shader_parameter("ember", float(b.ember)); m.set_shader_parameter("tex", load("res://assets/tex/ground_%s.webp" % b.get("ground", "pines")))
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("noise", noise_tex); m.set_shader_parameter("mask", ImageTexture.create_from_image(mask)); m.set_shader_parameter("ember", float(b.ember)); m.set_shader_parameter("tex", load("res://assets/tex/ground_%s.webp" % b.get("ground", "pines")))
 	for k in ["c0", "c1", "path", "water"]: m.set_shader_parameter(k, Color(b[k]))
-	mi.material_override = m; add_child(mi)
-func _atmos() -> void:
-	var we := WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we); var dusk := rng.randf(); var fogc := Color(b.fog).lerp(Color("5a4048"), dusk * 0.35)
-	env.background_mode = Environment.BG_COLOR; env.background_color = fogc * 0.75; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(b.amb); env.ambient_light_energy = b.amb_e * lerpf(1.1, 0.85, dusk)
-	env.fog_enabled = true; env.fog_light_color = fogc; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_density = 1.0; env.fog_depth_begin = 17.0; env.fog_depth_end = 1.15 / b.fogd; env.fog_depth_curve = 0.9; env.fog_sky_affect = 1.0; env.fog_light_energy = 0.75; env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = 1.25; env.glow_enabled = Game.setting("gfx", 1) >= 1; env.glow_intensity = 0.55; env.glow_bloom = 0.04; env.adjustment_enabled = true; env.adjustment_saturation = 0.92; env.adjustment_contrast = 1.06
-	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-46 + dusk * 16, 40 + rng.randf() * 60, 0); sun.light_color = Color(b.sun).lerp(Color("ffa878"), dusk * 0.5); sun.light_energy = b.sun_e; sun.shadow_enabled = Game.setting("gfx", 1) >= 1; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 42; sun.shadow_opacity = 0.8; add_child(sun)
-	for i in 2 if Game.setting("gfx", 1) >= 1 else 1: # drifting ground mist
-		var mm := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(300, 300); mm.mesh = pm; mm.position.y = 0.5 + i * 0.7; mm.material_override = _mist(Color(fogc.lightened(0.15), 0.2)); mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mm)
-	if Game.setting("gfx", 1) >= 1: # fake volumetric shafts
-		var q := QuadMesh.new(); q.size = Vector2(3.2, 17); var sm := _mist(Color(sun.light_color, 0.075)); sm.set_shader_parameter("shaft", 1.0)
-		for i in 46: var s := MeshInstance3D.new(); s.mesh = q; s.material_override = sm; s.position = Vector3(rng.randf_range(-115, 115), 7.0, rng.randf_range(-115, 115)); s.rotation_degrees = Vector3(0, 0, 24); s.scale.x = rng.randf_range(0.5, 1.6); s.visibility_range_end = 45; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s)
-func _mist(c: Color) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/mist.gdshader"); m.set_shader_parameter("col", c); m.set_shader_parameter("noise", noise_tex); return m
+	gmat = m; var pm := PlaneMesh.new(); pm.size = Vector2(16, 16) # in pieces, because one mesh can only be lit by eight lamps
+	for x in 24: for z in 24: var mi := MeshInstance3D.new(); mi.mesh = pm; mi.material_override = m; mi.position = Vector3(x * 16 - 184, 0, z * 16 - 184); mi.visibility_range_end = 95; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+var air: Air
+func _atmos() -> void: air = Air.new(); add_child(air); air.setup(self); env = air.env; sun = air.sun
 func prop(n: String, p: Vector3, r := 0.0, rad := 0.0, s := 1.0) -> Node3D:
 	var o := Models.inst(n); o.position = p; o.rotation.y = r; o.scale = Vector3.ONE * s; add_child(o); if rad > 0: block(p.x, p.z, rad); clear.append(Vector3(p.x, p.z, maxf(rad, 0.8) + 1.5))
 	for m: MeshInstance3D in Models.meshes(o): m.visibility_range_end = 62
@@ -110,9 +103,8 @@ func litter(c: Vector3, what: Array, r0: float, r1: float) -> void: ## the clutt
 	for i in what.size():
 		var a: float = i * TAU / what.size() + rng.randf_range(-0.3, 0.3); var p := c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(r0, r1); if at(p.x, p.z).g > 0.3 or push(p.x, p.z, 0.8).distance_to(Vector2(p.x, p.z)) > 0.01: continue
 		var n: String = what[i]; prop(n, p, rng.randf() * TAU if n != "fence" else -a + PI / 2, {"crate": 0.5, "barrel": 0.5, "stump": 0.7, "log": 0.5, "rock2": 1.4, "rock3": 1.4, "roots": 1.1, "rock0": 0.9, "rock1": 0.9, "cart": 1.0}.get(n, 0.0))
-		if n == "lantern": lantern_light(p)
-func lantern_light(p: Vector3) -> void: var l := OmniLight3D.new(); l.light_color = Color("ffb060"); l.light_energy = 1.4; l.omni_range = 5; l.position = p + Vector3.UP * 0.5; l.distance_fade_enabled = true; l.distance_fade_begin = 24; l.distance_fade_length = 8; add_child(l)
 func motes(cam: Node3D) -> void: ## embers, fireflies or dust that travel with the camera
+	air.fall(cam)
 	if Game.setting("gfx", 1) < 1 and not b.ember: return
 	var g := GPUParticles3D.new(); g.amount = 90 if b.ember else 44; g.lifetime = 7; g.preprocess = 7; g.local_coords = false; g.visibility_aabb = AABB(Vector3(-20, -14, -24), Vector3(40, 28, 40)); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(15, 2.5, 11); pm.gravity = Vector3(0.25, 0.32, 0) if b.ember else Vector3(0.05, 0.02, 0); pm.initial_velocity_min = 0.1; pm.initial_velocity_max = 0.5; pm.spread = 180; pm.turbulence_enabled = true; pm.turbulence_noise_strength = 0.6; pm.turbulence_noise_scale = 3.0; pm.scale_min = 0.4; pm.scale_max = 1.2
@@ -157,7 +149,7 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 		if out or v > -0.05: if out or rng.randf() < 0.72: var s := rng.randf_range(0.8, 1.35); put.call(b.trees[rng.randi() % b.trees.size()], p, s); block(p.x, p.z, 0.42 * s)
 		if not out and v < 0.1 and rng.randf() < 0.16: var s := rng.randf_range(0.5, 1.2); put.call(SMALL[rng.randi() % SMALL.size()], p + Vector3(1.6, 0, 1), s)
 		elif not out and rng.randf() < 0.05: var n: String = BIG[rng.randi() % BIG.size()]; var s := rng.randf_range(0.8, 1.25); put.call(n, p, s); block(p.x, p.z, {"log": 0.5, "roots": 0.9, "stump": 0.7}.get(n, 1.3) * s)
-	for i in int(3400 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: put.call("fern" if rng.randf() < b.get("ferns", 0.1) else "grass", p, rng.randf_range(0.7, 1.35))
+	for i in int(5200 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: put.call("fern" if rng.randf() < b.get("ferns", 0.1) else "grass", p, rng.randf_range(0.7, 1.35))
 	var mats := {}
 	for k: String in ch:
 		var n: String = k.split("|")[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(n); mm.instance_count = ch[k].size(); for i in ch[k].size(): mm.set_instance_transform(i, ch[k][i])
@@ -168,7 +160,7 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 			elif tree: m.set_shader_parameter("dull", 0.25); m.set_shader_parameter("hue", Color(b.get("bough", "ffffff")))
 			else: m.set_shader_parameter("dull", 0.35); m.set_shader_parameter("hue", Color(b.get("stone", "ffffff")))
 			mats[n] = m
-		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (44 if n in ["grass", "fern"] else 58); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree or n in BIG else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (46 if n in ["grass", "fern"] else 58); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree or n in BIG else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 func _open(p: Vector3) -> bool:
 	for c: Vector3 in clear: if Vector2(p.x - c.x, p.z - c.y).length_squared() < c.z * c.z: return false
 	return true

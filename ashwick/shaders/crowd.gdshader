@@ -5,9 +5,9 @@ render_mode diffuse_lambert, specular_disabled;
 uniform float leg_amp = 0.75;
 uniform float arm_base = 1.35;
 uniform float lean = 0.18;
-varying float fl; varying float ds; varying vec3 mp; varying flat int id;
+varying float fl; varying float ds; varying vec3 mp; varying float cs; varying flat int id;
 void vertex() {
-	float ph = INSTANCE_CUSTOM.x; float atk = INSTANCE_CUSTOM.y; fl = INSTANCE_CUSTOM.z; ds = INSTANCE_CUSTOM.w; mp = VERTEX;
+	float ph = INSTANCE_CUSTOM.x; float atk = INSTANCE_CUSTOM.y; fl = INSTANCE_CUSTOM.z; ds = INSTANCE_CUSTOM.w; mp = VERTEX; cs = cloud_shade(MODEL_MATRIX[3].xz);
 	id = clamp(int(floor(UV2.y * 0.25 + 0.01)), 0, 11); float a = 0.0; float k = UV2.y - 4.0 * float(id); // UV2.y also carries the material
 	if (UV.x != 0.0) {
 		if (k < 0.5) a = sin(ph) * leg_amp * UV.x;
@@ -28,5 +28,5 @@ void fragment() {
 	if (ds > 0.0 && h(mp * 14.0) < ds) discard;
 	float em = 1.0 - COLOR.a; float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	vec3 s = surf(mp, cross(dFdx(mp), dFdy(mp)), id, 0); float g = 1.0 + (s.r - 0.5) * 2.4 * (1.0 - em); g *= mix(0.6, 1.0, smoothstep(0.0, 0.6, mp.y));
-	ALBEDO = COLOR.rgb * 1.6 * g; EMISSION = COLOR.rgb * em * 2.4 + vec3(0.10, 0.13, 0.22) * f + vec3(0.8, 0.42, 0.24) * fl * 0.2 + vec3(1.0, 0.3, 0.05) * step(0.001, ds) * 0.6 * ds;
+	ALBEDO = COLOR.rgb * 1.35 * g * mix(1.0, cs, 0.8); EMISSION = COLOR.rgb * em * 2.4 + vec3(0.10, 0.13, 0.22) * f + vec3(0.8, 0.42, 0.24) * fl * 0.09 + vec3(1.0, 0.3, 0.05) * step(0.001, ds) * 0.6 * ds;
 }

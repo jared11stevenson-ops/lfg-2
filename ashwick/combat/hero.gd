@@ -70,8 +70,14 @@ func tick(d: float) -> void:
 	if spin.is_empty(): ac.move(moving, vel.length() / 5.6)
 	elif not ac.up.current_animation == "ult": ac.act("ult", 0.45)
 	if moving: step_t -= d * vel.length(); if step_t <= 0: step_t = 5.0; if mounted: Sfx.play("hoof", -10)
+	if moving: foot_t -= d * vel.length(); if foot_t <= 0: foot_t = 1.15; _foot()
 	position = pos; ac.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos)
 	if mech == "vow": var hb := ac.skel.find_bone("hair"); ac.skel.set_bone_pose_scale(hb, Vector3.ONE * (1.0 + 0.45 * res / st.res_cap))
+var foot_t := 0.0; var foot_s := 1.0
+func _foot() -> void: ## prints in the mud, dust in the dry, rings in the water
+	foot_s = -foot_s; var p := pos + Vector3(cos(yaw), 0, -sin(yaw)) * 0.17 * foot_s; var m := run.forest.at(pos.x, pos.z)
+	if m.g > 0.45: run.fx.scar(p, 1.0, Color(0.7, 0.8, 0.95), 4, 0.8); return
+	run.fx.scar(p, 0.24, Color(0.01, 0.01, 0.012), 3, 9.0, yaw); if run.forest.air.wetness < 0.3: run.fx.scar(p, 0.75, Color(0.36, 0.32, 0.27), 2, 0.7)
 func _mechanic(d: float) -> void:
 	match mech:
 		"vow":

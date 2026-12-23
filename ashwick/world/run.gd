@@ -45,7 +45,7 @@ func _process(rd: float) -> void:
 	elif slow > 0: slow -= rd; d = rd * 0.35
 	step(d, rd)
 func step(d: float, rd: float) -> void:
-	time += d; fx.tick(d); msg_t -= rd; flash = maxf(0, flash - rd); hud_hurt = maxf(0, hud_hurt - rd * 2.5); fader = maxf(0, fader - rd * 1.4); streak_t -= d; if streak_t <= 0: streak = 0
+	time += d; fx.tick(d); forest.air.tick(rd, self); msg_t -= rd; flash = maxf(0, flash - rd); hud_hurt = maxf(0, hud_hurt - rd * 2.5); fader = maxf(0, fader - rd * 1.4); streak_t -= d; if streak_t <= 0: streak = 0
 	for i in range(q.size() - 1, -1, -1): q[i][0] -= d; if q[i][0] <= 0: var f: Callable = q[i][1]; q.remove_at(i); f.call()
 	hero.tick(d); crowd.step(d); allies.tick(d); co.tick(d)
 	for i in range(foes.size() - 1, -1, -1):
@@ -159,7 +159,7 @@ func on_kill(i: int) -> void:
 	xp(t.xp * (1 + lvl * 0.12)); if kills % 5 == 0: Sfx.play("gore", -9)
 	if crowd.burn[i] > 0 and hero.flag("wildfire") or hero.flag("spread") and (crowd.burn[i] > 0 or crowd.bleed[i] > 0 or crowd.frz[i] > 0): var k := crowd.near(p.x, p.z, 2.6, buf2); for a in mini(k, 3): crowd.status(buf2[a], "burn" if crowd.burn[i] > 0 else ("bleed" if crowd.bleed[i] > 0 else "freeze"), 3.0, hero.st.power * 0.6)
 	if crowd.mark[i] and hero.flag("mark_spread"): var k := crowd.near(p.x, p.z, 3, buf2); for a in mini(k, 2): crowd.mark[buf2[a]] = 1
-	_drop(t.loot, p, t.get("drop", "bone"), t.id)
+	_drop(t.loot, p, t.get("drop", "bone"), t.id); if kills % 2 == 0: fx.scar(p, randf_range(0.7, 1.35), Color(0.020, 0.0035, 0.003), 0, 34.0)
 	if phase == P.HORDE: _meter()
 func _meter() -> void:
 	meter = clampf((kills + minf(elites, 3) * 33.4) / CLEAR, 0, 1)

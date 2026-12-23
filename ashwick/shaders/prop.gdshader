@@ -10,22 +10,22 @@ uniform float dull = 0.0; // 0 own colour, 1 grey (then hue)
 uniform float occlude = 0.0;
 uniform float sway = 0.0;
 uniform float moss = 0.0;
-varying vec3 op; varying vec3 on; varying vec3 wp; varying flat int id; varying flat int ori; varying float up;
+varying vec3 op; varying vec3 on; varying vec3 wp; varying flat int id; varying flat int ori; varying float up; varying float vary;
 void vertex() {
 	id = int(round(UV2.x)); ori = int(round(UV2.y)); op = VERTEX; on = NORMAL; vec3 o = MODEL_MATRIX[3].xyz;
 	if (sway > 0.0) {
 		float t = fx_time * 1.1 + o.x * 0.3 + o.z * 0.2; float k = id == -1 ? UV2.y * sway : VERTEX.y * VERTEX.y * sway * 0.006;
-		VERTEX += vec3(sin(t + VERTEX.y) , sin(t * 1.7 + VERTEX.x * 2.0) * 0.4, cos(t * 0.8 + VERTEX.x)) * k * 0.12;
+		VERTEX += vec3(sin(t + VERTEX.y) , sin(t * 1.7 + VERTEX.x * 2.0) * 0.4, cos(t * 0.8 + VERTEX.x)) * k * 0.22 * gust(o.xz);
 		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 a = w0 - player_pos; float d = length(a.xz); if (id == -1 && VERTEX.y < 1.4) VERTEX.xz += normalize(a.xz + vec2(0.001)) * max(0.0, 1.0 - d) * 0.35 * UV2.y; // undergrowth parts round the hero
 	}
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; up = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; up = normalize(mat3(MODEL_MATRIX) * NORMAL).y; vec3 o2 = MODEL_MATRIX[3].xyz; vary = fract(sin(dot(o2.xz, vec2(12.99, 78.23))) * 43758.5);
 }
 void fragment() {
 	if (occlude > 0.5 && wp.y > 1.2 && distance(wp, player_pos) > 2.0 && hidden_by_hero(wp, CAMERA_POSITION_WORLD, FRAGCOORD.xy, 1.8, 5.0)) discard;
 	float em = 1.0 - COLOR.a; vec3 c; float rough = 0.95; float sp = 0.08; vec3 nn = NORMAL; vec3 add = vec3(0.0);
 	if (id == -1) {
 		vec4 t = texture(leaf, UV); float lod = textureQueryLod(leaf, UV).x; if (t.a * (1.0 + max(0.0, lod) * 0.35) < 0.45) discard;
-		c = t.rgb * COLOR.rgb; nn = FRONT_FACING ? NORMAL : -NORMAL; BACKLIGHT = c * 0.5;
+		c = t.rgb * COLOR.rgb; nn = FRONT_FACING ? NORMAL : -NORMAL; c *= mix(0.42, 1.06, smoothstep(0.0, 0.75, op.y)) * (0.78 + 0.44 * vary); c = mix(c, c * vec3(1.16, 1.0, 0.72), smoothstep(0.6, 1.0, vary) * 0.5); BACKLIGHT = c * vec3(0.6, 0.62, 0.45); nn = normalize(mix(nn, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.45)); rough = 0.72; sp = 0.18;
 	} else if (id == -2) {
 		c = texture(scan, UV).rgb * COLOR.rgb; float l = dot(c, vec3(0.33)); nn = bump(VERTEX, nn, l * 0.05); rough = 0.88; sp = 0.2;
 		c = mix(c, vec3(0.16, 0.2, 0.09) * (0.3 + l * 2.2), moss * smoothstep(0.45, 0.8, up + l * 0.4));
@@ -36,5 +36,6 @@ void fragment() {
 		c *= mix(0.6, 1.0, smoothstep(0.0, 0.7, wp.y + (s.r - 0.5) * 0.8)); // damp at the foot
 	}
 	c = mix(c, vec3(dot(c, vec3(0.4, 0.45, 0.15))), dull * (1.0 - em)) * mix(tint.rgb * hue, vec3(1.0), em);
-	NORMAL = nn; ALBEDO = c; ROUGHNESS = rough; SPECULAR = sp; EMISSION = COLOR.rgb * em * 2.2 + add;
+	float soak = wet * smoothstep(0.1, 0.9, up) * (1.0 - em); c *= 1.0 - 0.12 * soak; rough = mix(rough, 0.55, soak * 0.7); sp = mix(sp, 0.35, soak);
+	NORMAL = nn; ALBEDO = c * mix(cloud_shade(wp.xz), 1.0, em); ROUGHNESS = rough; SPECULAR = sp; EMISSION = COLOR.rgb * em * 2.2 + add;
 }

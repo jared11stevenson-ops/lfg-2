@@ -3,6 +3,7 @@ extends Node
 var out := ""
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); out = a[0]; Game.save_path = "user://shots_%s.save" % a[1].replace(":", "_"); Game.new_game(); Game.s.seen = Db.version(); Game.s.settings.gfx = int(OS.get_environment("GFX")) if OS.has_environment("GFX") else 2
+	if OS.has_environment("RT"): Game.s.settings.rt = int(OS.get_environment("RT"))
 	for w in a.slice(1):
 		var q: PackedStringArray = w.split(":")
 		if q[0] == "run": await run(q[1], q[2], int(q[3]), q[4])

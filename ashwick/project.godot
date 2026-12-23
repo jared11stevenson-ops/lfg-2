@@ -39,4 +39,6 @@ environment/defaults/default_clear_color=Color(0.03, 0.035, 0.045, 1)
 
 [shader_globals]
 fx_time={"type": "float", "value": 0.0}
+wet={"type": "float", "value": 0.0}
+cloud={"type": "float", "value": 0.0}
 player_pos={"type": "vec3", "value": Vector3(0, 0, 0)}

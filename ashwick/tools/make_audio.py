@@ -32,6 +32,10 @@ def sfx():
     save('fire',flt(noise(.7),[120,1900],'band')*env(int(.7*SR),.03,.2)); save('holy',verb(sum(np.sin(2*np.pi*hz(m)*T(1.2)) for m in(62,69,74,78))*np.sin(np.pi*T(1.2)/1.2),1.4,.5),.5)
     t=T(1.3); save('horn',verb(flt(sum(np.sin(2*np.pi*146.8*k*t+.02*np.sin(30*t))/k**.8 for k in range(1,9)),1500)*np.minimum(1,t/.08)*np.minimum(1,(1.3-t)/.3),1.5,.4)); save('arrow',flt(noise(.16),[1500,6000],'band')*env(int(.16*SR),.003,.04),.4); save('hoof',sweep(150,60,.1)*env(int(.1*SR),.001,.025)+n(.1,r=.012),.5)
     save('drum',verb(sweep(110,42,.8)*env(int(.8*SR),.001,.2)+n(.8,r=.02,lo=900)*.5,.9,.25)); d=.5; save('gore',flt(noise(d),700)*env(int(d*SR),.002,.07)*(1+np.sin(T(d)*180)),.6)
+def weather(): # a rain bed that loops, and thunder a long way off
+    L=8.0; x=flt(noise(L+1),[900,7000],'band')*.5+flt(noise(L+1),[200,900],'band')*.7; f=SR; y=x[:int(L*SR)].copy(); k=np.linspace(0,1,f); y[:f]=y[:f]*k**.5+x[int(L*SR):int(L*SR)+f]*(1-k)**.5
+    for i in R.integers(0,len(y)-800,900): y[i:i+500]+=np.sin(2*np.pi*R.uniform(900,2600)*np.arange(500)/SR)*np.exp(-np.arange(500)/90)*R.uniform(.2,1.1)
+    save('rain',y,.5); d=3.2; n=int(d*SR); t=T(d); g=np.interp(t,[0,.08,.3,.5,.9,1.4,3.2],[0,1,.5,.9,.4,.3,0]); save('thunder',verb(flt(noise(d),[28,260],'band')*g+.35*flt(noise(d),1400)*env(n,.004,.12),1.8,.35),.8)
 # --- music: seamless loops
 def put(b,x,t,v=1.): 
     i=int(t*SR)%len(b); n=len(b)
@@ -69,7 +73,7 @@ def owls(b,L):
     for t in(5,17,29): [put(b,np.sin(2*np.pi*(390-25*k)*T(.35))*np.sin(np.pi*T(.35)/.35),t+k*.55,.12) for k in range(3)]
 def bog(b,L): [put(b,sweep(180+R.uniform(0,200),420+R.uniform(0,300),.12)*np.sin(np.pi*T(.12)/.12),R.uniform(0,L),.14) for _ in range(60)]
 def embers(b,L): [put(b,tick(),R.uniform(0,L),R.uniform(.05,.3)) for _ in range(260)]
-J=dict(sfx=sfx,
+J=dict(sfx=sfx,weather=weather,
  pines=lambda:amb('m_pines',38,[(38,45,53),(36,43,51),(34,41,50),(33,40,49)],[62,0,65,0,0,69,68,0,62,0,60,0,57,0,0,0],[200,700],owls),
  marsh=lambda:amb('m_marsh',38,[(37,44,52),(38,45,53),(37,44,49),(35,42,50)],[0,61,0,64,0,0,62,0,0,56,0,61,0,0,0,57],[90,400],bog),
  ashen=lambda:amb('m_ashen',38,[(36,43,48),(36,42,51),(32,39,48),(31,38,47)],[60,0,0,63,0,0,66,0,0,0,63,0,59,0,0,0],[300,1200],embers),

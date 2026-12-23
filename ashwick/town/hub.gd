@@ -123,7 +123,7 @@ func door(k: String) -> Vector3: ## where to stand to go in
 	if k == "well": return Vector3(1.8, 0, 2.6)
 	var p := Vector3(SLOTS[k][0], 0, SLOTS[k][1]) if SLOTS.has(k) else (blds[k].position as Vector3); var c := forest.push(p.x * 0.78, p.z * 0.78, 0.5); return Vector3(c.x, 0, c.y)
 func _process(d: float) -> void:
-	d = minf(d, 0.05); t += d; RenderingServer.global_shader_parameter_set("fx_time", t); hero.tick(d); var v := Vector3(mv.x, 0, mv.y); pos += v * 6.2 * d; pos = pos.limit_length(34); var c := forest.push(pos.x, pos.z, 0.5); pos = Vector3(c.x, 0, c.y); hero.position = pos; hero.move(v.length() > 0.1, v.length()); if v.length() > 0.1: yaw = lerp_angle(yaw, atan2(v.x, v.z), d * 12)
+	d = minf(d, 0.05); t += d; RenderingServer.global_shader_parameter_set("fx_time", t); forest.air.tick(d); hero.tick(d); var v := Vector3(mv.x, 0, mv.y); pos += v * 6.2 * d; pos = pos.limit_length(34); var c := forest.push(pos.x, pos.z, 0.5); pos = Vector3(c.x, 0, c.y); hero.position = pos; hero.move(v.length() > 0.1, v.length()); if v.length() > 0.1: yaw = lerp_angle(yaw, atan2(v.x, v.z), d * 12)
 	hero.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos); cp = cp.lerp(pos, minf(1, d * 5)); cam.position = cp + Vector3(0, 17.5, 13.6); cam.rotation_degrees = Vector3(-49, 0, 0)
 	for a in pack:
 		a.tick(d); if a.get_meta("me"): var to: Vector3 = pos - a.position; to.y = 0; if to.length() > 2.6: a.position += to.normalized() * minf(6.0, to.length() * 2.2) * d; a.rotation.y = lerp_angle(a.rotation.y, atan2(to.x, to.z), d * 7); a.move(true, 1.0)

@@ -1,7 +1,7 @@
 // Shared surface detail. Vertex colour says what colour a thing is; the material number says what it is made of.
 // Layers: 0 skin 1 cloth 2 leather 3 metal 4 fur 5 wood 6 blocks 7 slate 8 plaster 9 bark 10 rock 11 bone
 uniform sampler2DArray detail : repeat_enable, filter_linear_mipmap;
-global uniform float fx_time;
+#include "res://shaders/air.gdshaderinc"
 global uniform vec3 player_pos;
 const float TILE[12] = { 1.4, 1.3, 1.7, 1.5, 1.9, 0.55, 0.3, 0.34, 0.33, 0.55, 0.6, 1.6 };
 const float DEEP[12] = { 0.012, 0.026, 0.018, 0.008, 0.018, 0.03, 0.07, 0.05, 0.02, 0.07, 0.06, 0.02 };

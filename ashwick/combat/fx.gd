@@ -10,14 +10,24 @@ func _mm(mesh: Mesh, n: int, sh: String, custom := true) -> MultiMesh:
 func _ready() -> void:
 	density = [0.35, 0.7, 1.0][int(Game.setting("gfx", 1))]
 	var p := PlaneMesh.new(); p.size = Vector2(2, 2); quads = _mm(p, 200, "fx"); var q := QuadMesh.new(); q.size = Vector2(2, 2); sparks = _mm(q, 512, "spark")
-	var c := CylinderMesh.new(); c.top_radius = 0.7; c.bottom_radius = 1; c.height = 1; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 12; c.rings = 1; beams = _mm(c, 48, "beam"); orbs = _mm(q, 260, "orb", false)
+	var c := CylinderMesh.new(); c.top_radius = 0.7; c.bottom_radius = 1; c.height = 1; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 12; c.rings = 1; beams = _mm(c, 48, "beam"); orbs = _mm(q, 260, "orb", false); scars = _mm(p, 180, "scar"); _lights()
+var scars: MultiMesh; var ci := 0; var lamps: Array = []; var li := 0
+func _lights() -> void: ## three lights shared by everything that flashes
+	for i in 3 if Game.setting("gfx", 1) >= 1 else 0: var l := OmniLight3D.new(); l.omni_range = 9; l.light_energy = 0; l.visible = false; add_child(l); lamps.append(l)
+func flash(p: Vector3, col: Color, e: float, r := 9.0) -> void: ## blows and spells throw their colour on whatever is round them
+	if lamps.is_empty(): return
+	var l: OmniLight3D = lamps[li]; li = (li + 1) % lamps.size(); l.position = p + Vector3(0, 1.8, 0); l.light_color = Color(maxf(col.r, 0.05), maxf(col.g, 0.05), maxf(col.b, 0.05)).lightened(0.15); l.light_energy = e; l.omni_range = r; l.visible = true
+func scar(p: Vector3, r: float, col: Color, kind: int, dur: float, yaw := -1.0) -> void: ## marks on the ground, oldest replaced first
+	scars.set_instance_transform(ci, Transform3D(Basis(Vector3.UP, yaw if yaw != -1.0 else randf() * TAU) * Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, 0.035 + ci * 0.0001, p.z))); scars.set_instance_color(ci, col); scars.set_instance_custom_data(ci, Color(time, dur, kind, randf() * 40)); ci = (ci + 1) % 180
 func tick(d: float) -> void:
+	for l: OmniLight3D in lamps: if l.visible: l.light_energy *= 1.0 - minf(1, d * 7); l.visible = l.light_energy > 0.08
 	time += d; RenderingServer.global_shader_parameter_set("fx_time", time); shake = maxf(0, shake - d * 3.2)
 	for i in range(numbers.size() - 1, -1, -1): numbers[i].t += d; if numbers[i].t > 0.7: numbers.remove_at(i)
 func _q(p: Vector3, yaw: float, sx: float, sz: float, col: Color, dur: float, kind: float, w := 0.0) -> void:
 	quads.set_instance_transform(qi, Transform3D(Basis(Vector3.UP, yaw) * Basis().scaled(Vector3(sx, 1, sz)), Vector3(p.x, p.y + 0.06 + qi * 0.0004, p.z))); quads.set_instance_color(qi, col); quads.set_instance_custom_data(qi, Color(time, dur, kind, w)); qi = (qi + 1) % 200
 func slash(p: Vector3, yaw: float, r: float, half: float, col: Color, dur := 0.26) -> void: _q(p + Vector3(0, 0.95, 0), yaw, r, r, col, dur, 0, half)
-func ring(p: Vector3, r: float, col: Color, dur := 0.45) -> void: _q(p, 0, r, r, col, dur, 1)
+func ring(p: Vector3, r: float, col: Color, dur := 0.45) -> void:
+	_q(p, 0, r, r, col, dur, 1); if r >= 3.0: flash(p, col, 0.9, minf(14, r * 1.6))
 func tele_circle(p: Vector3, r: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p, 0, r, r, col, dur, 2)
 func tele_line(p: Vector3, dir: Vector3, l: float, w: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p + dir * l * 0.5, atan2(dir.x, dir.z), w, l * 0.5, col, dur, 3)
 func tele_cone(p: Vector3, yaw: float, r: float, half: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p, yaw, r, r, col, dur, 6, half)
@@ -25,6 +35,7 @@ func thrust(p: Vector3, yaw: float, l: float, w: float, col: Color, dur := 0.24)
 func glow(p: Vector3, r: float, col: Color, dur := 0.3) -> void: _q(p, 0, r, r, col, dur, 4)
 func pool(p: Vector3, r: float, col: Color, dur: float) -> void: _q(p, 0, r, r, col, dur, 5)
 func beam(p: Vector3, r: float, h: float, col: Color, dur := 0.5) -> void:
+	if r >= 0.5: flash(p, col, 1.1 + r * 0.35); if r >= 0.8 and h < 12: scar(p, r * 1.5, Color(0.015, 0.012, 0.01), 1, 26)
 	beams.set_instance_transform(bi, Transform3D(Basis().scaled(Vector3(r, h, r)), p + Vector3(0, h * 0.5, 0))); beams.set_instance_color(bi, col); beams.set_instance_custom_data(bi, Color(time, dur, 0, 0)); bi = (bi + 1) % 48
 func burst(p: Vector3, col: Color, n := 6, spd := 7.0, life := 0.45, size := 1.0) -> void:
 	for i in maxi(1, int(n * density)):

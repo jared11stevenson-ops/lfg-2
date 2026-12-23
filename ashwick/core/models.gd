@@ -30,8 +30,10 @@ static func scene(n: String) -> PackedScene:
 	if not _scene.has(n): _scene[n] = load(path(n))
 	return _scene[n]
 static func inst(n: String) -> Node3D:
-	var r: Node3D = scene(n).instantiate(); r.name = n; paint(r); if FIRES.has(n): r.add_child(flame(FIRES[n][0], FIRES[n][1]))
+	var r: Node3D = scene(n).instantiate(); r.name = n; paint(r); if FIRES.has(n): r.add_child(flame(FIRES[n][0], FIRES[n][1])); var fl := Flicker.make(Color("ff9a48"), 2.6, 9.0); fl.position = FIRES[n][0] + Vector3.UP * 1.1; r.add_child(fl)
+	if LAMPS.has(n): var fl := Flicker.make(Color("ffb465"), LAMPS[n][1], LAMPS[n][2]); fl.position = LAMPS[n][0]; r.add_child(fl)
 	return r
+const LAMPS := {"lamp": [Vector3(0.62, 2.3, 0), 4.2, 9.5], "lantern": [Vector3(0, 0.6, 0), 1.6, 5.5], "f_hearth": [Vector3(0, 0.8, 0.9), 2.0, 6.0]}
 const FIRES := {"bonfire": [Vector3(0, 0.12, 0), 1.9], "camp": [Vector3(0, 0.12, 1.2), 1.15]}
 static var fire_mat: ShaderMaterial
 static func flame(p: Vector3, s: float) -> MeshInstance3D:

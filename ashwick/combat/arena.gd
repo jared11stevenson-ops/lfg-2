@@ -74,12 +74,11 @@ func tick(d: float) -> void:
 				used += 1; on = 10.5; run.say("He puts out the lights. Keep to a lamp"); Sfx.play("holy", -2)
 				for i in 2: var a := h.pos.angle_to(Vector3.RIGHT) + i * PI; safe.append({"p": Vector3(cos(a), 0, sin(a)) * 9.5, "r": 4.6, "a": a}); var n := Models.inst("lamp"); run.add_child(n); var ol := OmniLight3D.new(); ol.light_color = Color(1, 0.75, 0.4); ol.light_energy = 3; ol.omni_range = 9; ol.position.y = 2.6; n.add_child(ol); lamp.append(n)
 func dim(k: float) -> void: ## 0 normal, 1 dark
-	if amb < 0: amb = run.forest.env.ambient_light_energy; sune = run.forest.sun.light_energy
-	run.forest.env.ambient_light_energy = amb * (1 - 0.72 * k); run.forest.sun.light_energy = sune * (1 - 0.85 * k)
+	run.forest.air.dim = k
 func in_safe() -> bool: return safe.any(func(s): return s.p.distance_to(run.hero.pos) < s.r)
 func put_safe(p: Vector3, r: float, dur: float, col: Color) -> void: safe.append({"p": p, "r": r}); run.fx.ring(p, r, col, 0.8); run.fx.pool(p, r, col, dur)
 func stagger(s: float) -> void: var b := run.boss; b.stun = s; b.vuln = 1.6; b.cur = {}; b.dash = 0; b.ac.act("hit", 0.5); run.fx.add_shake(0.9); run.slow = 0.5; run.hero.lock = b; Sfx.play("perfect", 0)
 func stop() -> void: ## boss down
 	for w in wards: if not w.dead: w.die()
 	for l in lamp: l.queue_free()
-	safe.clear(); walls.clear(); lamp.clear(); wards.clear(); kind = ""; if amb >= 0: dim(0)
+	safe.clear(); walls.clear(); lamp.clear(); wards.clear(); kind = ""; dim(0)
