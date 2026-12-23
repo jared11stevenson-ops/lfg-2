@@ -315,5 +315,140 @@
   ],
   "mech": "charge",
   "desc": "Mounted rider. Keep moving: Charge builds with every stride and the crowd goes under the hooves."
+ },
+ "job": {
+  "name": "Job",
+  "title": "The Man from Uz",
+  "model": "job",
+  "res": {
+   "name": "Patience",
+   "max": 100,
+   "col": "9fb4c8"
+  },
+  "weapons": [
+   "w_shard",
+   "w_staff",
+   "w_hammer"
+  ],
+  "hp": 185,
+  "dmg": 12,
+  "speed": 6.0,
+  "armor": 8,
+  "skills": [
+   "job_scrape",
+   "job_ashes",
+   "job_whirl"
+  ],
+  "ult": "job_ult",
+  "paths": [
+   {
+    "name": "Blameless",
+    "desc": "The Trial returns twice as fast, and passing it shields you too.",
+    "flag": "blameless",
+    "stats": {
+     "hp": 0.15
+    }
+   },
+   {
+    "name": "Defiant",
+    "desc": "Wounds feed you more than ever: up to double damage near death.",
+    "flag": "defiant",
+    "stats": {
+     "res_power": 0.25
+    }
+   }
+  ],
+  "mech": "patience",
+  "desc": "The sufferer. Every wound makes him stronger. A killing blow begins the Trial instead: slay enough before it ends and all his health is restored."
+ },
+ "solomon": {
+  "name": "Solomon",
+  "title": "King of the Bound",
+  "model": "solomon",
+  "res": {
+   "name": "Wisdom",
+   "max": 100,
+   "col": "ffc04a"
+  },
+  "weapons": [
+   "w_sceptre",
+   "w_sword",
+   "w_cross"
+  ],
+  "hp": 125,
+  "dmg": 13,
+  "speed": 5.9,
+  "armor": 10,
+  "skills": [
+   "sol_ring",
+   "sol_seal",
+   "sol_divide"
+  ],
+  "ult": "sol_ult",
+  "paths": [
+   {
+    "name": "Key of Kings",
+    "desc": "Bind one more elite at a time, and they serve far longer.",
+    "flag": "more_seals",
+    "stats": {
+     "s1_dmg": 0.25
+    }
+   },
+   {
+    "name": "Temple Builder",
+    "desc": "Standing on your own Seal gives 30% damage and mends you.",
+    "flag": "temple",
+    "stats": {
+     "s2_area": 0.25
+    }
+   }
+  ],
+  "mech": "wisdom",
+  "desc": "The king who commands demons. Wound an elite, bind it with the Ring, and walk home with a monster at each shoulder."
+ },
+ "jael": {
+  "name": "Jael",
+  "title": "Wife of Heber",
+  "model": "jael",
+  "res": {
+   "name": "Stillness",
+   "max": 100,
+   "col": "5fd0b0"
+  },
+  "weapons": [
+   "w_mallet",
+   "w_spear",
+   "w_hammer"
+  ],
+  "hp": 120,
+  "dmg": 13,
+  "speed": 6.8,
+  "armor": 7,
+  "skills": [
+   "jae_milk",
+   "jae_peg",
+   "jae_drive"
+  ],
+  "ult": "jae_ult",
+  "paths": [
+   {
+    "name": "Kenite",
+    "desc": "Being struck no longer breaks your Stillness.",
+    "flag": "kenite",
+    "stats": {
+     "speed": 0.08
+    }
+   },
+   {
+    "name": "Open Tent",
+    "desc": "The lamp bursts when it goes out, and burns all who came to it.",
+    "flag": "open_tent",
+    "stats": {
+     "s1_area": 0.25
+    }
+   }
+  ],
+  "mech": "still",
+  "desc": "Quick and precise. She invites them in, nails them down and finishes it. Stillness builds while nothing touches you, and sharpens every blow."
  }
 }

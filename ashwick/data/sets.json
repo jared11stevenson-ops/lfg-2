@@ -1,4 +1,46 @@
 {
+ "uz": {
+  "name": "Dust of Uz",
+  "cls": "job",
+  "two": {
+   "hp": 0.12
+  },
+  "two_desc": "+12% health",
+  "four": {
+   "lifesteal": 0.02,
+   "s3_dmg": 0.5
+  },
+  "four_desc": "+2% life steal, the Whirlwind answers 50% harder",
+  "flag": ""
+ },
+ "temple": {
+  "name": "Cedar and Gold",
+  "cls": "solomon",
+  "two": {
+   "cdr": 0.08
+  },
+  "two_desc": "+8% cooldown reduction",
+  "four": {
+   "s1_dmg": 0.5,
+   "s4_dmg": 0.4
+  },
+  "four_desc": "The bound hit 50% harder",
+  "flag": ""
+ },
+ "heber": {
+  "name": "Tent of Heber",
+  "cls": "jael",
+  "two": {
+   "crit": 0.08
+  },
+  "two_desc": "+8% crit",
+  "four": {
+   "critd": 0.4,
+   "s3_dmg": 0.35
+  },
+  "four_desc": "+40% critical damage, Drive It Home 35% harder",
+  "flag": ""
+ },
  "unshorn": {
   "name": "Unshorn",
   "cls": "nazarite",

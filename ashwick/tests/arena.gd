@@ -123,3 +123,15 @@ func siege() -> void:
 	siege_rules()
 	for q in [["judge", 5, 0, 0, 0.5], ["judge", 5, 0, 0, 1.0], ["shepherd", 9, 1, 1, 0.5], ["watchman", 14, 3, 2, 0.5], ["prophet", 14, 3, 0, 0.5], ["nazarite", 22, 6, 3, 0.5]] if sd < 20 else [["judge", 5, 0, 0, 0.0], ["judge", 12, 3, 2, 0.0], ["horseman", 20, 7, 0, 0.5], ["exorcist", 7, 1, 0, 0.5], ["watchman", 5, 0, 1, 0.5], ["shepherd", 28, 10, 3, 0.5]]:
 		var o := one_siege(q[0], q[1], q[2], q[3], q[4]); print("SIEGE %s %s" % [q, o]); ok(o.over, "a siege always ends")
+func classes16() -> void: ## what only Job, Solomon and Jael can do
+	fresh("job"); r.crowd.clear_all(); pack(60); r.hero.iframe = 0; r.hero.hurt(1e8 - 1, Vector3.ZERO); ok(r.hero.trial > 0 and r.hero.hp >= 1 and not r.hero.dead, "the Trial begins"); for i in 60 * 5: r.hero.in_atk = true; for k in 3: r.hero.skill(k)
+	for i in 60 * 7: if r.hero.trial > 0: r.hero.in_atk = true; r.step(1 / 60.0, 1 / 60.0)
+	ok(not r.hero.dead and r.hero.hp > r.hero.st.max_hp * 0.8, "passing it restores him"); r.hero.trial_cd = 0; r.crowd.clear_all(); pack(40); r.hero.iframe = 0; r.hero.shield = 0; r.hero.hurt(1e8 - 1, Vector3.ZERO); r.hero.in_atk = false; r.hero.spin = {}
+	for i in 60 * 7: r.hero.trial_n = 0; r.hero.queued = false; r.step(1 / 60.0, 1 / 60.0)
+	ok(r.hero.dead, "failing it is death"); fresh("job"); var p0 := r.hero.power(); r.hero.hp = 1; ok(r.hero.power() > p0 * 1.5, "wounds are strength"); r.hero.ult = 100; r.hero.skill(3); ok(r.hero.hp == r.hero.st.max_hp and r.hero.shield > r.hero.st.max_hp * 0.8, "twice as much")
+	fresh("solomon"); r.crowd.clear_all(); for id in ["thrall", "golem", "witch"]:
+		var f := r._foe(id, r.hero.pos + Vector3(4, 0, 0)); r.foes.append(f); f.intro = 0; r.hero.res = 100; r.hero.cds = [0.0, 0.0, 0.0]; r.hero.skill(0); ok(not f.dead, "a strong elite cannot be bound"); f.hp = f.max_hp * 0.3; r.hero.res = 100; r.hero.cds = [0.0, 0.0, 0.0]; r.hero.skill(0); ok(f.dead, "bound " + id); r.step(0.016, 0.016)
+	run_for(0.3); ok(r.allies.L.filter(func(a): return a.k == "bound" and not a.lesser).size() == 2, "two at a time"); r.crowd.hpmul = 14; pack(70); var k0 := r.kills; run_for(8); print("bound kills in 8s: ", r.kills - k0); ok(r.kills - k0 > 12, "they fight"); r.hero.ult = 100; r.hero.skill(3); run_for(1); ok(r.allies.count("bound") >= 6, "the host rises")
+	fresh("jael"); r.crowd.clear_all(); r.crowd.hpmul = 14; pack(70); r.hero.res = 100; r.hero.skill(0); run_for(2.5); var held := 0; for i in r.crowd.n: if r.crowd.st[i] == 1 and r.crowd.stun[i] > 0: held += 1
+	ok(held > 8, "the lamp holds %d" % held); k0 = r.kills; r.hero.res = 100; r.hero.skill(2); run_for(0.3); ok(r.kills > k0 and r.hero.cds[2] < 0.3, "a kill gives the leap back"); pack(40); r.hero.ult = 100; k0 = r.kills; r.hero.skill(3); run_for(4); print("sleep kills: ", r.kills - k0); ok(r.kills - k0 > 15, "between the temples")
+	r.hero.res = 90; r.hero.iframe = 0; r.hero.pd = 0; r.hero.hurt(5, Vector3.ZERO); ok(r.hero.res < 70, "stillness breaks")

@@ -5,7 +5,7 @@ func ok(c: bool, m: String) -> void: n += 1; if not c: bad += 1; print("FAIL ", 
 func _ready() -> void:
 	Game.save_path = "user://logic.save"; Game.new_game(); var T := Db.t
 	# content counts from the spec
-	ok(T.classes.size() == 7, "7 classes"); ok(T.traits.size() >= 30, "30 traits"); ok(T.survivor_skills.size() >= 40, "40 skills"); ok(T.flaws.size() >= 25, "25 flaws"); ok(T.secrets.size() >= 25, "25 secrets"); ok(T.buildings.size() == 15, "15 buildings"); ok(T.bosses.size() == 6 and T.biomes.size() == 3 and T.town_events.size() >= 28 and T.omens.size() >= 36, "content counts"); ok(T.trees.mastery.size() == 30, "mastery 30")
+	ok(T.classes.size() == 10, "10 classes"); ok(T.traits.size() >= 30, "30 traits"); ok(T.survivor_skills.size() >= 40, "40 skills"); ok(T.flaws.size() >= 25, "25 flaws"); ok(T.secrets.size() >= 25, "25 secrets"); ok(T.buildings.size() == 15, "15 buildings"); ok(T.bosses.size() == 6 and T.biomes.size() == 3 and T.town_events.size() >= 28 and T.omens.size() >= 36, "content counts"); ok(T.trees.mastery.size() == 30, "mastery 30")
 	for c in T.classes: ok(T.trees[c].size() == 44, c + " tree"); ok(T.classes[c].weapons.size() == 3 and T.classes[c].skills.size() == 3 and T.classes[c].paths.size() == 2, c + " kit"); for s in T.classes[c].skills + [T.classes[c].ult]: ok(T.skills.has(s), s)
 	for e in T.enemies: ok(ResourceLoader.exists(Models.path(T.enemies[e].model)), "model " + e); ok(T.enemies[e].tier != "fodder" or Models.mesh(T.enemies[e].model).get_faces().size() / 3 < 1000, "fodder tris " + e)
 	for b in T.biomes: for x in T.biomes[b].fodder + T.biomes[b].elites: ok(T.enemies.has(x), b + " " + x)

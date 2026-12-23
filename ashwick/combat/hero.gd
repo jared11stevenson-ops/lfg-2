@@ -3,6 +3,7 @@ class_name Hero extends Node3D
 var run: Run; var ac: Actor; var c: Dictionary; var st: Dictionary; var mech := ""; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var yaw := 0.0; var kb := Vector3.ZERO; var mounted := false
 var hp := 100.0; var res := 0.0; var ult := 0.0; var shield := 0.0; var cds := [0.0, 0.0, 0.0]; var combo := 0; var combo_t := 0.0; var act_t := 0.0; var held := 0.0; var heavy_done := false; var queued := false; var dodge_t := 0.0; var dodge_cd := 0.0; var iframe := 0.0; var fod_if := 0.0
 var buffs: Array = []; var spin := {}; var pend: Array = []; var last_kill := 9.0; var kills := 0; var still := 0.0; var dash := {}; var dead := false; var lock: Foe = null; var used_wind := false; var tr_t := 0.0; var step_t := 0.0; var weapon: Dictionary; var lamp: OmniLight3D
+var trial := 0.0; var trial_cd := 0.0; var trial_n := 0.0; var on_seal := false; var seals := 0.0
 var chain := 0; var pd := 0.0; var focus := 0.0
 var in_move := Vector2.ZERO; var in_atk := false
 func setup(r: Run, p: Vector3) -> Hero:
@@ -20,6 +21,9 @@ func power() -> float: ## current damage of a 1.0x hit
 		"vow": m += rp() * (0.9 if flag("vow_rage") else 0.6)
 		"flock": m += 0.05 * run.allies.count()
 		"charge": m += rp() * 0.35
+		"patience": m += (1.0 - hp / st.max_hp) * (1.0 if flag("defiant") else 0.6) * (1.0 + st.get("res_power", 0.0)) + rp() * 0.15 + (0.5 if trial > 0 else 0.0)
+		"wisdom": m += 0.07 * run.allies.count("bound") + (0.3 if on_seal and flag("temple") else 0.0)
+		"still": m += rp() * 0.3
 	if flag("low_rage") and hp < st.max_hp * 0.4: m += 0.4
 	if flag("still") and still > 1: m += 0.25
 	if flag("crowd_power"): m += minf(0.4, run.near_n * 0.01)
@@ -27,7 +31,7 @@ func power() -> float: ## current damage of a 1.0x hit
 	return st.power * m * run.omens.dmg_mul()
 func area() -> float: return 1.0 + S("area") + (rp() * 0.35 if mech == "fervor" else 0.0)
 func reach() -> float: return 1.0 + S("reach") + (rp() * 0.3 if mech == "vigil" else 0.0)
-func crit() -> float: return S("crit") + (rp() * 0.25 if mech == "vigil" else 0.0)
+func crit() -> float: return S("crit") + (rp() * 0.25 if mech == "vigil" else (rp() * 0.18 if mech == "still" else 0.0))
 func gain(v: float) -> void:
 	var was := res; res = clampf(res + v * (1.0 + st.get("res_gain", 0.0) if v > 0 else 1.0), 0, st.res_cap)
 	if flag("full_burst") and was < st.res_cap and res >= st.res_cap: run.fx.ring(pos, 8, Color(c.res.col), 0.6); run.hit_area(pos, 8, power() * 3, {"kb": 10}); Sfx.play("boom"); if mech != "vigil": res *= 0.5
@@ -56,7 +60,7 @@ func tick(d: float) -> void:
 	if spin.is_empty() and dash.is_empty() and act_t <= 0 and dodge_t <= 0 and (queued or (in_atk and heavy_done)): queued = false; _swing(weapon.combo[combo], false); combo = (combo + 1) % weapon.combo.size(); combo_t = 1.1; chain += 1; if combo == 0 and in_atk: heavy_done = false; held = 0.2
 	if combo_t <= 0: combo = 0; chain = 0
 	# movement
-	var mv := Vector3(in_move.x, 0, in_move.y); var sp: float = st.move * (1.0 + S("speed") - st.get("speed", 0.0)) * (1.0 + (rp() * 0.25 if mech == "charge" else 0.0))
+	var mv := Vector3(in_move.x, 0, in_move.y); var sp: float = st.move * (1.0 + S("speed") - st.get("speed", 0.0)) * (1.0 + (rp() * 0.25 if mech == "charge" else (rp() * 0.1 if mech == "still" else 0.0)))
 	if act_t > 0 and spin.is_empty(): sp *= 0.55 if not mounted else 0.85
 	if dodge_t > 0: dodge_t -= d; vel = Vector3(sin(yaw), 0, cos(yaw)) * 15.0
 	elif not dash.is_empty(): _dash(d)
@@ -78,6 +82,13 @@ func _mechanic(d: float) -> void:
 		"verdict": res = minf(st.res_cap, run.marked)
 		"fervor": gain(-2.0 * d)
 		"faith": gain(5.0 * d)
+		"wisdom":
+			gain(3.5 * d); on_seal = run.zones.any(func(z): return z.get("seal", false) and z.p.distance_to(pos) < z.r)
+			if on_seal and flag("temple"): hp = minf(st.max_hp, hp + st.max_hp * 0.02 * d)
+		"still": gain(9.0 * d)
+		"patience":
+			trial_cd -= d; if trial > 0: _trial(d)
+			elif last_kill > 5: gain(-4 * d)
 		"vigil": gain(30 * d if vel.length() < 1 else (10 * d if flag("moving_vigil") else -11 * d))
 		"charge":
 			gain(17 * d if vel.length() > 3 else -22 * d); tr_t -= d
@@ -88,8 +99,19 @@ func on_kill(p: Vector3) -> void:
 		"vow": gain(2.0); if flag("vow_armor") and kills % 10 == 0: hp = minf(st.max_hp, hp + st.max_hp * 0.04)
 		"flock": gain(3.0)
 		"faith": gain(0.8)
+		"wisdom": gain(1.4)
+		"still": gain(1.2)
+		"patience": gain(1.1); trial_n += 1
 	if randf() < S("shield_kill"): shield = minf(st.max_hp * 0.4, shield + st.max_hp * 0.08)
 	if randf() < S("nova_kill"): run.later(0.08, func(): run.fx.ring(p, 3.4, Color(0.7, 0.85, 1)); run.hit_area(p, 3.4, power() * 1.2, {"kb": 5, "proc": true}))
+const TRIAL_N := 10.0
+func _trial(d: float) -> void: ## the killing blow has landed and he is still standing. Slay enough and it is all given back
+	trial -= d; hp = maxf(1, hp); if int(trial * 5) != int((trial + d) * 5): run.fx.burst(pos + Vector3.UP, Color(0.7, 0.85, 1), 5, 6); run.fx.glow(pos, 5, Color(0.6, 0.8, 1), 0.3)
+	if trial_n >= TRIAL_N or run.crowd.alive + run.foes.size() == 0: restored()
+	elif trial <= 0: trial = 0; iframe = 0; hurt(1e9, pos)
+func restored() -> void:
+	trial = 0; hp = st.max_hp; res = st.res_cap; iframe = 1.2; if flag("blameless"): shield = maxf(shield, st.max_hp * 0.5)
+	run.fx.ring(pos, 9, Color(1, 0.85, 0.5), 0.8); run.fx.beam(pos, 1.6, 12, Color(1, 0.85, 0.5), 1.0); run.hit_area(pos, 9, power() * 3, {"kb": 13, "launch": 7.0, "proc": true}); run.say("Restored"); Sfx.play("holy", 2); Game.buzz(120, 0.9)
 func _swing(a: Dictionary, heavy: bool) -> void:
 	var dir := target_dir(); yaw = atan2(dir.x, dir.z); var t: float = a.t / (1.0 + S("aspd")); act_t = t; ac.busy = 0; ac.moving = vel.length() > 0.8; ac.act(a.anim, t); var col := Color(c.res.col).lightened(0.12)
 	if a.has("hop"): kb -= dir * a.hop
@@ -148,14 +170,17 @@ func skill(i: int) -> bool:
 	return true
 func hurt(v: float, from: Vector3, fodder := false) -> void:
 	if pd > 0 and not fodder and not dead: perfect(); return
-	if dead or iframe > 0 or (fodder and fod_if > 0) or not spin.is_empty() and fodder: return
+	if dead or iframe > 0 or (fodder and fod_if > 0) or not spin.is_empty() and fodder or trial > 0 and v < 1e8: return
 	v *= 1.0 + run.omens.foe_dmg; run.omens.on_hurt()
 	if fodder: fod_if = 0.22
 	else: iframe = 0.3
 	var arm: float = st.armor_t + S("armor") - st.get("armor", 0.0) + (rp() * 40 if flag("vow_armor") else 0.0) + (25 if flag("still") and still > 1 else 0); v *= 100.0 / (100.0 + arm * 1.6) * (1.2 if flag("vow_rage") else 1.0) * (0.6 if not dash.is_empty() else 1.0)
 	if shield > 0: var q := minf(shield, v); shield -= q; v -= q
+	if mech == "patience": gain(v / st.max_hp * 150)
+	elif mech == "still" and not flag("kenite"): res = maxf(0, res - (4 if fodder else 25))
 	hp -= v; run.hud_hurt = 1.0; Game.buzz(35, 0.8); ac.hit_flash(Color(1, 0.2, 0.15)); Sfx.play("hurt", -3); if S("thorns") > 0: run.hit_area(pos, 3, v * S("thorns") * 3, {"kb": 3, "proc": true})
 	if not fodder: kb += (pos - from).normalized() * 9; run.fx.add_shake(0.5); if act_t <= 0: ac.act("hit", 0.25)
 	if hp <= 0:
+		if mech == "patience" and trial_cd <= 0: trial = 6.0; trial_n = 0; trial_cd = 45.0 if flag("blameless") else 90.0; hp = 1; run.say("The Trial"); run.slow = 0.5; run.fx.ring(pos, 7, Color(0.6, 0.8, 1), 0.7); run.hit_area(pos, 5, power(), {"kb": 9, "proc": true}); Sfx.play("bell", 2); return
 		if flag("second_wind") and not used_wind: used_wind = true; hp = st.max_hp * 0.4; iframe = 2.0; run.fx.ring(pos, 10, Color(c.res.col), 0.8); run.hit_area(pos, 10, power() * 3, {"kb": 14}); run.say("Not yet."); return
 		dead = true; hp = 0; ac.act("death", 1.2); ac.busy = 99; run.on_death()

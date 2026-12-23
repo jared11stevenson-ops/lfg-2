@@ -59,10 +59,11 @@ func _begin(a: Dictionary, dir: Vector3, dist: float) -> void:
 func _fire() -> void:
 	var a := cur; var h := run.hero; cur = {}; rec = 0.35 if boss or d.has("mini") else 0.7; var m: float = dmg * a.dmg
 	match a.kind:
-		"sweep": run.fx.slash(pos, yaw, a.r, deg_to_rad(a.ang * 0.5), col, 0.3); var v := h.pos - pos; if v.length() < a.r + 0.4 and absf(angle_difference(atan2(v.x, v.z), yaw)) < deg_to_rad(a.ang * 0.5): h.hurt(m, pos)
+		"sweep": run.allies.struck(pos + aim * a.r * 0.5, a.r * 0.7, m); run.fx.slash(pos, yaw, a.r, deg_to_rad(a.ang * 0.5), col, 0.3); var v := h.pos - pos; if v.length() < a.r + 0.4 and absf(angle_difference(atan2(v.x, v.z), yaw)) < deg_to_rad(a.ang * 0.5): h.hurt(m, pos)
 		"slam", "teleport":
 			if a.kind == "teleport": pos = aim; ac.param("dissolve", 0.0); ac.act("atk3", 0.5)
 			run.fx.ring(pos, a.r * 1.25, col); run.fx.burst(pos, col, 22, 10); run.fx.add_shake(0.6); Sfx.play("boom"); if h.pos.distance_to(pos) < a.r + 0.3: h.hurt(m, pos)
+			run.allies.struck(pos, a.r, m)
 		"charge": cur = a; dash = a.dist / 19.0; dash_v = aim * 19.0; trail = a.get("trail", 0); ac.busy = 0; ac.moving = false; ac.move(true, 1.6); Sfx.play("hoof", 4)
 		"volley":
 			var k: int = int(a.n); for i in k: var an := yaw + deg_to_rad(a.spread) * ((i + 0.5) / k - 0.5); run.enemy_shot(pos + Vector3(0, 1.2, 0) + Vector3(sin(an), 0, cos(an)), Vector3(sin(an), 0, cos(an)), a.spd, m, col)

@@ -1,4 +1,148 @@
 {
+ "w_shard": {
+  "name": "Great Potsherd",
+  "cls": "job",
+  "dmg": 11,
+  "combo": [
+   {
+    "t": 0.27,
+    "r": 3.3,
+    "ang": 140,
+    "mult": 0.95,
+    "kb": 3,
+    "anim": "atk1"
+   },
+   {
+    "t": 0.27,
+    "r": 3.3,
+    "ang": 150,
+    "mult": 0.95,
+    "kb": 3,
+    "anim": "atk2"
+   },
+   {
+    "t": 0.27,
+    "r": 4.4,
+    "ang": 40,
+    "mult": 1.15,
+    "kb": 4,
+    "anim": "stab",
+    "line": 1.1
+   },
+   {
+    "t": 0.46,
+    "r": 4.2,
+    "ang": 360,
+    "mult": 2.2,
+    "kb": 10,
+    "anim": "spin",
+    "launch": 1
+   }
+  ],
+  "heavy": {
+   "t": 0.7,
+   "r": 4.6,
+   "ang": 360,
+   "mult": 3,
+   "kb": 9,
+   "anim": "heavy",
+   "launch": 1
+  }
+ },
+ "w_sceptre": {
+  "name": "Ringed Sceptre",
+  "cls": "solomon",
+  "dmg": 12,
+  "combo": [
+   {
+    "t": 0.34,
+    "r": 3.9,
+    "ang": 140,
+    "mult": 1.05,
+    "kb": 4,
+    "anim": "atk1"
+   },
+   {
+    "t": 0.34,
+    "r": 3.9,
+    "ang": 150,
+    "mult": 1.05,
+    "kb": 4,
+    "anim": "atk2"
+   },
+   {
+    "t": 0.5,
+    "r": 4.8,
+    "ang": 360,
+    "mult": 2.0,
+    "kb": 10,
+    "anim": "cast",
+    "launch": 1,
+    "quake": 1
+   }
+  ],
+  "heavy": {
+   "t": 0.7,
+   "r": 5.2,
+   "ang": 360,
+   "mult": 2.9,
+   "kb": 10,
+   "anim": "heavy",
+   "launch": 1
+  }
+ },
+ "w_mallet": {
+  "name": "Mallet and Peg",
+  "cls": "jael",
+  "dmg": 12,
+  "combo": [
+   {
+    "t": 0.22,
+    "r": 4.4,
+    "ang": 40,
+    "mult": 0.85,
+    "kb": 2,
+    "anim": "stab",
+    "line": 1
+   },
+   {
+    "t": 0.22,
+    "r": 4.4,
+    "ang": 40,
+    "mult": 0.85,
+    "kb": 2,
+    "anim": "stab2",
+    "line": 1
+   },
+   {
+    "t": 0.28,
+    "r": 3.4,
+    "ang": 140,
+    "mult": 1.05,
+    "kb": 4,
+    "anim": "atk1"
+   },
+   {
+    "t": 0.42,
+    "r": 3.8,
+    "ang": 200,
+    "mult": 2.4,
+    "kb": 9,
+    "anim": "smash",
+    "launch": 1,
+    "quake": 1
+   }
+  ],
+  "heavy": {
+   "t": 0.7,
+   "r": 4.4,
+   "ang": 200,
+   "mult": 3.3,
+   "kb": 9,
+   "anim": "heavy",
+   "launch": 1
+  }
+ },
  "w_jawbone": {
   "name": "Jawbone",
   "cls": "nazarite",

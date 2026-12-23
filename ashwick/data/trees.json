@@ -5389,6 +5389,2316 @@
    "col": "ffc04a"
   }
  },
+ "job": {
+  "s1_0": {
+   "name": "Potsherd: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s1_dmg": 0.06
+   },
+   "x": 0,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "nova",
+   "col": "d8283a"
+  },
+  "s1_1": {
+   "name": "Potsherd: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s1_area": 0.05
+   },
+   "x": 0,
+   "y": 1,
+   "req": "s1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a"
+  },
+  "s1_4": {
+   "name": "Boils from Sole to Crown",
+   "desc": "Potsherd now also sets enemies alight.",
+   "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "burn",
+   "col": "d8283a"
+  },
+  "s1_5": {
+   "name": "Undertow: Potsherd",
+   "desc": "Potsherd now also drags enemies inward first.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "pull",
+   "col": "d8283a"
+  },
+  "s1_2": {
+   "name": "Potsherd: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
+  },
+  "s1_3": {
+   "name": "Potsherd: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
+   "x": 0,
+   "y": 4,
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a"
+  },
+  "s2_0": {
+   "name": "Sackcloth and Ashes: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s2_dmg": 0.06
+   },
+   "x": 1,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "pool",
+   "col": "fff2d8"
+  },
+  "s2_1": {
+   "name": "Sackcloth and Ashes: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s2_area": 0.05
+   },
+   "x": 1,
+   "y": 1,
+   "req": "s2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8"
+  },
+  "s2_4": {
+   "name": "Dust to Dust",
+   "desc": "Sackcloth and Ashes now also heals you for each enemy hit.",
+   "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "heal",
+   "col": "fff2d8"
+  },
+  "s2_5": {
+   "name": "Hoarfrost: Sackcloth and Ashes",
+   "desc": "Sackcloth and Ashes now also freezes what it hits.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "freeze",
+   "col": "fff2d8"
+  },
+  "s2_2": {
+   "name": "Sackcloth and Ashes: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s2_3": {
+   "name": "Sackcloth and Ashes: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
+   "x": 1,
+   "y": 4,
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8"
+  },
+  "s3_0": {
+   "name": "Out of the Whirlwind: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s3_dmg": 0.06
+   },
+   "x": 2,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "whirl",
+   "col": "6ab0ff"
+  },
+  "s3_1": {
+   "name": "Out of the Whirlwind: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s3_area": 0.05
+   },
+   "x": 2,
+   "y": 1,
+   "req": "s3_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff"
+  },
+  "s3_4": {
+   "name": "Where Wast Thou",
+   "desc": "Out of the Whirlwind now also strikes a second time.",
+   "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "repeat",
+   "col": "6ab0ff"
+  },
+  "s3_5": {
+   "name": "Hammerfall: Out of the Whirlwind",
+   "desc": "Out of the Whirlwind now also stuns what it hits.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "stun",
+   "col": "6ab0ff"
+  },
+  "s3_2": {
+   "name": "Out of the Whirlwind: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s3_3": {
+   "name": "Out of the Whirlwind: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
+   "x": 2,
+   "y": 4,
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff"
+  },
+  "s4_0": {
+   "name": "Twice as Much: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s4_dmg": 0.06
+   },
+   "x": 3,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "restore",
+   "col": "ffc04a"
+  },
+  "s4_1": {
+   "name": "Twice as Much: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s4_area": 0.05
+   },
+   "x": 3,
+   "y": 1,
+   "req": "s4_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
+  },
+  "s4_4": {
+   "name": "The Latter End",
+   "desc": "Twice as Much now also stuns what it hits.",
+   "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "stun",
+   "col": "ffc04a"
+  },
+  "s4_5": {
+   "name": "Cinders: Twice as Much",
+   "desc": "Twice as Much now also sets enemies alight.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "burn",
+   "col": "ffc04a"
+  },
+  "s4_2": {
+   "name": "Twice as Much: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s4_3": {
+   "name": "Twice as Much: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
+   "x": 3,
+   "y": 4,
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
+  },
+  "m_0": {
+   "name": "Naked I Came",
+   "desc": "+5% Patience gain",
+   "stats": {
+    "res_gain": 0.05
+   },
+   "x": 4,
+   "y": 0.0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "9fb4c8"
+  },
+  "m_1": {
+   "name": "The Lord Gave",
+   "desc": "+4 maximum Patience",
+   "stats": {
+    "res_max": 4
+   },
+   "x": 4,
+   "y": 0.8,
+   "req": "m_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "9fb4c8"
+  },
+  "m_2": {
+   "name": "Three Friends",
+   "desc": "Patience is 5% stronger",
+   "stats": {
+    "res_power": 0.05
+   },
+   "x": 4,
+   "y": 1.6,
+   "req": "m_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "9fb4c8"
+  },
+  "m_3": {
+   "name": "Bitter Water",
+   "desc": "+6% Patience gain",
+   "stats": {
+    "res_gain": 0.06
+   },
+   "x": 4,
+   "y": 2.4000000000000004,
+   "req": "m_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "9fb4c8"
+  },
+  "m_4": {
+   "name": "I Know My Redeemer",
+   "desc": "+6 maximum Patience",
+   "stats": {
+    "res_max": 6
+   },
+   "x": 4,
+   "y": 3.2,
+   "req": "m_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "9fb4c8"
+  },
+  "m_5": {
+   "name": "Seven Thousand Sheep",
+   "desc": "Patience is 10% stronger",
+   "stats": {
+    "res_power": 0.1
+   },
+   "x": 4,
+   "y": 4.0,
+   "req": "m_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "9fb4c8"
+  },
+  "a_0": {
+   "name": "Hardened",
+   "desc": "+3% health",
+   "stats": {
+    "hp": 0.03
+   },
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
+  },
+  "a_1": {
+   "name": "Whetted",
+   "desc": "+2.5% damage",
+   "stats": {
+    "dmg": 0.025
+   },
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
+  },
+  "a_2": {
+   "name": "Scarred",
+   "desc": "+2.5 armor",
+   "stats": {
+    "armor": 2.5
+   },
+   "x": 5,
+   "y": 1,
+   "req": "a_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
+  },
+  "a_3": {
+   "name": "Sure Eye",
+   "desc": "+1.5% crit",
+   "stats": {
+    "crit": 0.015
+   },
+   "x": 6,
+   "y": 1,
+   "req": "a_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
+  },
+  "a_4": {
+   "name": "Deep Breath",
+   "desc": "+0.4 health/s",
+   "stats": {
+    "regen": 0.4
+   },
+   "x": 5,
+   "y": 2,
+   "req": "a_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
+  },
+  "a_5": {
+   "name": "Cruel Edge",
+   "desc": "+6% crit damage",
+   "stats": {
+    "critd": 0.06
+   },
+   "x": 6,
+   "y": 2,
+   "req": "a_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
+  },
+  "a_6": {
+   "name": "Light Step",
+   "desc": "+1.5% speed",
+   "stats": {
+    "speed": 0.015
+   },
+   "x": 5,
+   "y": 3,
+   "req": "a_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
+  },
+  "a_7": {
+   "name": "Quick Hands",
+   "desc": "+2.5% attack speed",
+   "stats": {
+    "aspd": 0.025
+   },
+   "x": 6,
+   "y": 3,
+   "req": "a_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
+  },
+  "a_8": {
+   "name": "Blood Price",
+   "desc": "+0.5% life steal",
+   "stats": {
+    "lifesteal": 0.005
+   },
+   "x": 5,
+   "y": 4,
+   "req": "a_6",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
+  },
+  "a_9": {
+   "name": "Broad Swing",
+   "desc": "+4% arc",
+   "stats": {
+    "arc": 0.04
+   },
+   "x": 6,
+   "y": 4,
+   "req": "a_7",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
+  },
+  "k_0": {
+   "name": "Skin of My Teeth",
+   "desc": "Once per run, death leaves you at 40% health instead.",
+   "stats": {},
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
+   "flag": "second_wind",
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_1": {
+   "name": "Though He Slay Me",
+   "desc": "Below 40% health, deal 40% more damage.",
+   "stats": {},
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
+   "flag": "low_rage",
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_2": {
+   "name": "Miserable Comforters",
+   "desc": "+1% damage for each enemy near you, up to 40%.",
+   "stats": {},
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
+   "flag": "crowd_power",
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_3": {
+   "name": "Doors of the Sea",
+   "desc": "When your class resource fills, it erupts around you.",
+   "stats": {},
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
+   "flag": "full_burst",
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
+  }
+ },
+ "solomon": {
+  "s1_0": {
+   "name": "The Ring: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s1_dmg": 0.06
+   },
+   "x": 0,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "bind",
+   "col": "ffc04a"
+  },
+  "s1_1": {
+   "name": "The Ring: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s1_area": 0.05
+   },
+   "x": 0,
+   "y": 1,
+   "req": "s1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
+  },
+  "s1_4": {
+   "name": "Brass and Iron",
+   "desc": "The Ring now also heals you for each enemy hit.",
+   "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "heal",
+   "col": "ffc04a"
+  },
+  "s1_5": {
+   "name": "Hammerfall: The Ring",
+   "desc": "The Ring now also stuns what it hits.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "stun",
+   "col": "ffc04a"
+  },
+  "s1_2": {
+   "name": "The Ring: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s1_3": {
+   "name": "The Ring: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
+   "x": 0,
+   "y": 4,
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
+  },
+  "s2_0": {
+   "name": "Seal of Solomon: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s2_dmg": 0.06
+   },
+   "x": 1,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "pool",
+   "col": "ffc04a"
+  },
+  "s2_1": {
+   "name": "Seal of Solomon: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s2_area": 0.05
+   },
+   "x": 1,
+   "y": 1,
+   "req": "s2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a"
+  },
+  "s2_4": {
+   "name": "Star Within a Star",
+   "desc": "Seal of Solomon now also drags enemies inward first.",
+   "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:pull",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "pull",
+   "col": "ffc04a"
+  },
+  "s2_5": {
+   "name": "Cinders: Seal of Solomon",
+   "desc": "Seal of Solomon now also sets enemies alight.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "burn",
+   "col": "ffc04a"
+  },
+  "s2_2": {
+   "name": "Seal of Solomon: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s2_3": {
+   "name": "Seal of Solomon: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
+   "x": 1,
+   "y": 4,
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a"
+  },
+  "s3_0": {
+   "name": "Divide the Living: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s3_dmg": 0.06
+   },
+   "x": 2,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "shot",
+   "col": "fff2d8"
+  },
+  "s3_1": {
+   "name": "Divide the Living: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s3_area": 0.05
+   },
+   "x": 2,
+   "y": 1,
+   "req": "s3_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8"
+  },
+  "s3_4": {
+   "name": "Half to the One",
+   "desc": "Divide the Living now also opens deep bleeding wounds.",
+   "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "bleed",
+   "col": "fff2d8"
+  },
+  "s3_5": {
+   "name": "Hoarfrost: Divide the Living",
+   "desc": "Divide the Living now also freezes what it hits.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "freeze",
+   "col": "fff2d8"
+  },
+  "s3_2": {
+   "name": "Divide the Living: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s3_3": {
+   "name": "Divide the Living: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
+   "x": 2,
+   "y": 4,
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8"
+  },
+  "s4_0": {
+   "name": "The Seventy-Two: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s4_dmg": 0.06
+   },
+   "x": 3,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "host",
+   "col": "b06aff"
+  },
+  "s4_1": {
+   "name": "The Seventy-Two: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s4_area": 0.05
+   },
+   "x": 3,
+   "y": 1,
+   "req": "s4_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff"
+  },
+  "s4_4": {
+   "name": "Asmodeus Unchained",
+   "desc": "The Seventy-Two now also sets enemies alight.",
+   "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:burn",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "burn",
+   "col": "b06aff"
+  },
+  "s4_5": {
+   "name": "Again: The Seventy-Two",
+   "desc": "The Seventy-Two now also strikes a second time.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "repeat",
+   "col": "b06aff"
+  },
+  "s4_2": {
+   "name": "The Seventy-Two: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s4_3": {
+   "name": "The Seventy-Two: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
+   "x": 3,
+   "y": 4,
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff"
+  },
+  "m_0": {
+   "name": "An Understanding Heart",
+   "desc": "+5% Wisdom gain",
+   "stats": {
+    "res_gain": 0.05
+   },
+   "x": 4,
+   "y": 0.0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
+  },
+  "m_1": {
+   "name": "Proverbs",
+   "desc": "+4 maximum Wisdom",
+   "stats": {
+    "res_max": 4
+   },
+   "x": 4,
+   "y": 0.8,
+   "req": "m_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
+  },
+  "m_2": {
+   "name": "Cedar of Lebanon",
+   "desc": "Wisdom is 5% stronger",
+   "stats": {
+    "res_power": 0.05
+   },
+   "x": 4,
+   "y": 1.6,
+   "req": "m_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
+  },
+  "m_3": {
+   "name": "Forty Thousand Stalls",
+   "desc": "+6% Wisdom gain",
+   "stats": {
+    "res_gain": 0.06
+   },
+   "x": 4,
+   "y": 2.4000000000000004,
+   "req": "m_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
+  },
+  "m_4": {
+   "name": "Name Their Names",
+   "desc": "+6 maximum Wisdom",
+   "stats": {
+    "res_max": 6
+   },
+   "x": 4,
+   "y": 3.2,
+   "req": "m_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
+  },
+  "m_5": {
+   "name": "Vanity of Vanities",
+   "desc": "Wisdom is 10% stronger",
+   "stats": {
+    "res_power": 0.1
+   },
+   "x": 4,
+   "y": 4.0,
+   "req": "m_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a"
+  },
+  "a_0": {
+   "name": "Hardened",
+   "desc": "+3% health",
+   "stats": {
+    "hp": 0.03
+   },
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
+  },
+  "a_1": {
+   "name": "Whetted",
+   "desc": "+2.5% damage",
+   "stats": {
+    "dmg": 0.025
+   },
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
+  },
+  "a_2": {
+   "name": "Scarred",
+   "desc": "+2.5 armor",
+   "stats": {
+    "armor": 2.5
+   },
+   "x": 5,
+   "y": 1,
+   "req": "a_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
+  },
+  "a_3": {
+   "name": "Sure Eye",
+   "desc": "+1.5% crit",
+   "stats": {
+    "crit": 0.015
+   },
+   "x": 6,
+   "y": 1,
+   "req": "a_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
+  },
+  "a_4": {
+   "name": "Deep Breath",
+   "desc": "+0.4 health/s",
+   "stats": {
+    "regen": 0.4
+   },
+   "x": 5,
+   "y": 2,
+   "req": "a_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
+  },
+  "a_5": {
+   "name": "Cruel Edge",
+   "desc": "+6% crit damage",
+   "stats": {
+    "critd": 0.06
+   },
+   "x": 6,
+   "y": 2,
+   "req": "a_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
+  },
+  "a_6": {
+   "name": "Light Step",
+   "desc": "+1.5% speed",
+   "stats": {
+    "speed": 0.015
+   },
+   "x": 5,
+   "y": 3,
+   "req": "a_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
+  },
+  "a_7": {
+   "name": "Quick Hands",
+   "desc": "+2.5% attack speed",
+   "stats": {
+    "aspd": 0.025
+   },
+   "x": 6,
+   "y": 3,
+   "req": "a_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
+  },
+  "a_8": {
+   "name": "Blood Price",
+   "desc": "+0.5% life steal",
+   "stats": {
+    "lifesteal": 0.005
+   },
+   "x": 5,
+   "y": 4,
+   "req": "a_6",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
+  },
+  "a_9": {
+   "name": "Broad Swing",
+   "desc": "+4% arc",
+   "stats": {
+    "arc": 0.04
+   },
+   "x": 6,
+   "y": 4,
+   "req": "a_7",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
+  },
+  "k_0": {
+   "name": "Peace on Every Side",
+   "desc": "Standing still for a second grants 25% damage and armor.",
+   "stats": {},
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
+   "flag": "still",
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_1": {
+   "name": "Wisdom Overflowing",
+   "desc": "When your class resource fills, it erupts around you.",
+   "stats": {},
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
+   "flag": "full_burst",
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_2": {
+   "name": "A Thousand Songs",
+   "desc": "Ultimates refund 25% of their charge.",
+   "stats": {},
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
+   "flag": "ult_refund",
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_3": {
+   "name": "Dead Flies",
+   "desc": "Kills pass burns, bleeds and frost to a neighbour.",
+   "stats": {},
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
+   "flag": "spread",
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
+  }
+ },
+ "jael": {
+  "s1_0": {
+   "name": "Milk and a Blanket: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s1_dmg": 0.06
+   },
+   "x": 0,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "lure",
+   "col": "8aff5a"
+  },
+  "s1_1": {
+   "name": "Milk and a Blanket: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s1_area": 0.05
+   },
+   "x": 0,
+   "y": 1,
+   "req": "s1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "8aff5a"
+  },
+  "s1_4": {
+   "name": "Butter in a Lordly Dish",
+   "desc": "Milk and a Blanket now also heals you for each enemy hit.",
+   "stats": {},
+   "x": -0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:heal",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_5",
+   "icon": "heal",
+   "col": "8aff5a"
+  },
+  "s1_5": {
+   "name": "Hoarfrost: Milk and a Blanket",
+   "desc": "Milk and a Blanket now also freezes what it hits.",
+   "stats": {},
+   "x": 0.25,
+   "y": 2,
+   "req": "s1_1",
+   "flag": "s1:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s1_4",
+   "icon": "freeze",
+   "col": "8aff5a"
+  },
+  "s1_2": {
+   "name": "Milk and a Blanket: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s1_cd": 0.04
+   },
+   "x": 0,
+   "y": 3,
+   "req": "s1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s1_3": {
+   "name": "Milk and a Blanket: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s1_dmg": 0.07
+   },
+   "x": 0,
+   "y": 4,
+   "req": "s1_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "8aff5a"
+  },
+  "s2_0": {
+   "name": "Tent Pegs: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s2_dmg": 0.06
+   },
+   "x": 1,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "shot",
+   "col": "fff2d8"
+  },
+  "s2_1": {
+   "name": "Tent Pegs: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s2_area": 0.05
+   },
+   "x": 1,
+   "y": 1,
+   "req": "s2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8"
+  },
+  "s2_4": {
+   "name": "Barbed Pegs",
+   "desc": "Tent Pegs now also opens deep bleeding wounds.",
+   "stats": {},
+   "x": 0.75,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_5",
+   "icon": "bleed",
+   "col": "fff2d8"
+  },
+  "s2_5": {
+   "name": "Again: Tent Pegs",
+   "desc": "Tent Pegs now also strikes a second time.",
+   "stats": {},
+   "x": 1.25,
+   "y": 2,
+   "req": "s2_1",
+   "flag": "s2:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s2_4",
+   "icon": "repeat",
+   "col": "fff2d8"
+  },
+  "s2_2": {
+   "name": "Tent Pegs: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s2_cd": 0.04
+   },
+   "x": 1,
+   "y": 3,
+   "req": "s2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s2_3": {
+   "name": "Tent Pegs: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s2_dmg": 0.07
+   },
+   "x": 1,
+   "y": 4,
+   "req": "s2_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8"
+  },
+  "s3_0": {
+   "name": "Drive It Home: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s3_dmg": 0.06
+   },
+   "x": 2,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "finish",
+   "col": "d8283a"
+  },
+  "s3_1": {
+   "name": "Drive It Home: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s3_area": 0.05
+   },
+   "x": 2,
+   "y": 1,
+   "req": "s3_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a"
+  },
+  "s3_4": {
+   "name": "He Asked for Water",
+   "desc": "Drive It Home now also strikes a second time.",
+   "stats": {},
+   "x": 1.75,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:repeat",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_5",
+   "icon": "repeat",
+   "col": "d8283a"
+  },
+  "s3_5": {
+   "name": "Hammerfall: Drive It Home",
+   "desc": "Drive It Home now also stuns what it hits.",
+   "stats": {},
+   "x": 2.25,
+   "y": 2,
+   "req": "s3_1",
+   "flag": "s3:stun",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s3_4",
+   "icon": "stun",
+   "col": "d8283a"
+  },
+  "s3_2": {
+   "name": "Drive It Home: Haste",
+   "desc": "-4% cooldown",
+   "stats": {
+    "s3_cd": 0.04
+   },
+   "x": 2,
+   "y": 3,
+   "req": "s3_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
+  },
+  "s3_3": {
+   "name": "Drive It Home: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s3_dmg": 0.07
+   },
+   "x": 2,
+   "y": 4,
+   "req": "s3_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a"
+  },
+  "s4_0": {
+   "name": "Between the Temples: Force",
+   "desc": "+6% damage",
+   "stats": {
+    "s4_dmg": 0.06
+   },
+   "x": 3,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "sleep",
+   "col": "8aff5a"
+  },
+  "s4_1": {
+   "name": "Between the Temples: Breadth",
+   "desc": "+5% area",
+   "stats": {
+    "s4_area": 0.05
+   },
+   "x": 3,
+   "y": 1,
+   "req": "s4_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "area",
+   "col": "8aff5a"
+  },
+  "s4_4": {
+   "name": "At Her Feet He Bowed",
+   "desc": "Between the Temples now also freezes what it hits.",
+   "stats": {},
+   "x": 2.75,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:freeze",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_5",
+   "icon": "freeze",
+   "col": "8aff5a"
+  },
+  "s4_5": {
+   "name": "Open Vein: Between the Temples",
+   "desc": "Between the Temples now also opens deep bleeding wounds.",
+   "stats": {},
+   "x": 3.25,
+   "y": 2,
+   "req": "s4_1",
+   "flag": "s4:bleed",
+   "key": 1,
+   "ranks": 1,
+   "lv": 12,
+   "step": 0,
+   "no": "s4_4",
+   "icon": "bleed",
+   "col": "8aff5a"
+  },
+  "s4_2": {
+   "name": "Between the Temples: Hunger",
+   "desc": "+6% ultimate charge",
+   "stats": {
+    "ult_gain": 0.06
+   },
+   "x": 3,
+   "y": 3,
+   "req": "s4_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s4_3": {
+   "name": "Between the Temples: Ruin",
+   "desc": "+7% damage",
+   "stats": {
+    "s4_dmg": 0.07
+   },
+   "x": 3,
+   "y": 4,
+   "req": "s4_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 5,
+   "lv": 18,
+   "step": 2,
+   "no": "",
+   "icon": "ruin",
+   "col": "8aff5a"
+  },
+  "m_0": {
+   "name": "Soft Steps",
+   "desc": "+5% Stillness gain",
+   "stats": {
+    "res_gain": 0.05
+   },
+   "x": 4,
+   "y": 0.0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 1,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "5fd0b0"
+  },
+  "m_1": {
+   "name": "Bread and Salt",
+   "desc": "+4 maximum Stillness",
+   "stats": {
+    "res_max": 4
+   },
+   "x": 4,
+   "y": 0.8,
+   "req": "m_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 4,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "5fd0b0"
+  },
+  "m_2": {
+   "name": "A Warm Tent",
+   "desc": "Stillness is 5% stronger",
+   "stats": {
+    "res_power": 0.05
+   },
+   "x": 4,
+   "y": 1.6,
+   "req": "m_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 8,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "5fd0b0"
+  },
+  "m_3": {
+   "name": "Good with Her Hands",
+   "desc": "+6% Stillness gain",
+   "stats": {
+    "res_gain": 0.06
+   },
+   "x": 4,
+   "y": 2.4000000000000004,
+   "req": "m_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 12,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "5fd0b0"
+  },
+  "m_4": {
+   "name": "Turn In, Fear Not",
+   "desc": "+6 maximum Stillness",
+   "stats": {
+    "res_max": 6
+   },
+   "x": 4,
+   "y": 3.2,
+   "req": "m_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "5fd0b0"
+  },
+  "m_5": {
+   "name": "Blessed Above Women",
+   "desc": "Stillness is 10% stronger",
+   "stats": {
+    "res_power": 0.1
+   },
+   "x": 4,
+   "y": 4.0,
+   "req": "m_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 20,
+   "step": 3,
+   "no": "",
+   "icon": "res",
+   "col": "5fd0b0"
+  },
+  "a_0": {
+   "name": "Hardened",
+   "desc": "+3% health",
+   "stats": {
+    "hp": 0.03
+   },
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "hp",
+   "col": ""
+  },
+  "a_1": {
+   "name": "Whetted",
+   "desc": "+2.5% damage",
+   "stats": {
+    "dmg": 0.025
+   },
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 2,
+   "step": 3,
+   "no": "",
+   "icon": "dmg",
+   "col": ""
+  },
+  "a_2": {
+   "name": "Scarred",
+   "desc": "+2.5 armor",
+   "stats": {
+    "armor": 2.5
+   },
+   "x": 5,
+   "y": 1,
+   "req": "a_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "armor",
+   "col": ""
+  },
+  "a_3": {
+   "name": "Sure Eye",
+   "desc": "+1.5% crit",
+   "stats": {
+    "crit": 0.015
+   },
+   "x": 6,
+   "y": 1,
+   "req": "a_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 6,
+   "step": 3,
+   "no": "",
+   "icon": "crit",
+   "col": ""
+  },
+  "a_4": {
+   "name": "Deep Breath",
+   "desc": "+0.4 health/s",
+   "stats": {
+    "regen": 0.4
+   },
+   "x": 5,
+   "y": 2,
+   "req": "a_2",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "regen",
+   "col": ""
+  },
+  "a_5": {
+   "name": "Cruel Edge",
+   "desc": "+6% crit damage",
+   "stats": {
+    "critd": 0.06
+   },
+   "x": 6,
+   "y": 2,
+   "req": "a_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 10,
+   "step": 3,
+   "no": "",
+   "icon": "critd",
+   "col": ""
+  },
+  "a_6": {
+   "name": "Light Step",
+   "desc": "+1.5% speed",
+   "stats": {
+    "speed": 0.015
+   },
+   "x": 5,
+   "y": 3,
+   "req": "a_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "speed",
+   "col": ""
+  },
+  "a_7": {
+   "name": "Quick Hands",
+   "desc": "+2.5% attack speed",
+   "stats": {
+    "aspd": 0.025
+   },
+   "x": 6,
+   "y": 3,
+   "req": "a_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 3,
+   "no": "",
+   "icon": "aspd",
+   "col": ""
+  },
+  "a_8": {
+   "name": "Blood Price",
+   "desc": "+0.5% life steal",
+   "stats": {
+    "lifesteal": 0.005
+   },
+   "x": 5,
+   "y": 4,
+   "req": "a_6",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "lifesteal",
+   "col": ""
+  },
+  "a_9": {
+   "name": "Broad Swing",
+   "desc": "+4% arc",
+   "stats": {
+    "arc": 0.04
+   },
+   "x": 6,
+   "y": 4,
+   "req": "a_7",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 18,
+   "step": 3,
+   "no": "",
+   "icon": "arc",
+   "col": ""
+  },
+  "k_0": {
+   "name": "Not Without a Hammer",
+   "desc": "Hits finish fodder below 20% health.",
+   "stats": {},
+   "x": 6.75,
+   "y": 1,
+   "req": "a_2",
+   "flag": "executioner",
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_1",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_1": {
+   "name": "Out the Back of the Tent",
+   "desc": "Dodging blasts enemies away.",
+   "stats": {},
+   "x": 7.25,
+   "y": 1,
+   "req": "a_3",
+   "flag": "dodge_nova",
+   "key": 1,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "k_0",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_2": {
+   "name": "Stars in Their Courses",
+   "desc": "Combo finishers release a shockwave.",
+   "stats": {},
+   "x": 6.75,
+   "y": 3,
+   "req": "a_6",
+   "flag": "echo_finish",
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_3",
+   "icon": "key",
+   "col": "ffc04a"
+  },
+  "k_3": {
+   "name": "Why Tarry the Wheels",
+   "desc": "Ultimates refund 25% of their charge.",
+   "stats": {},
+   "x": 7.25,
+   "y": 3,
+   "req": "a_7",
+   "flag": "ult_refund",
+   "key": 1,
+   "ranks": 1,
+   "lv": 20,
+   "step": 0,
+   "no": "k_2",
+   "icon": "key",
+   "col": "ffc04a"
+  }
+ },
  "mastery": {
   "x_0": {
    "name": "Old Roads",

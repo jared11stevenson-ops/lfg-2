@@ -77,7 +77,7 @@ func hit_area(c: Vector3, r: float, dmg: float, o := {}) -> int:
 		var dx := crowd.px[i] - c.x; var dz := crowd.pz[i] - c.z
 		if ang and dx * dx + dz * dz > 1.2 and absf(angle_difference(atan2(dx, dz), o.yaw)) > o.half: continue
 		if once != null: once[i] = true
-		var l := sqrt(dx * dx + dz * dz) + 0.01; var v := dmg * fm * randf_range(0.88, 1.12); var cr := randf() < h.crit(); if cr: v *= 1.0 + h.S("critd")
+		var l := sqrt(dx * dx + dz * dz) + 0.01; var v := dmg * fm * randf_range(0.88, 1.12); var cr := randf() < h.crit() or h.mech == "still" and (crowd.stun[i] > 0 or crowd.frz[i] > 0); if cr: v *= 1.0 + h.S("critd")
 		var t: Dictionary = crowd.types[crowd.ty[i]]
 		if o.has("banish") and t.get("demon", 0): v *= 2.0
 		var mx: float = t.hp * crowd.hpmul; if (o.has("exec") and crowd.hp[i] < mx * o.exec) or (h.flag("executioner") and crowd.hp[i] < mx * 0.2): v = 99999
@@ -92,7 +92,8 @@ func hit_area(c: Vector3, r: float, dmg: float, o := {}) -> int:
 		if ang and absf(angle_difference(atan2(v3.x, v3.z), o.yaw)) > o.half + 0.35: continue
 		if once != null: if once.has(f): continue
 		if once != null: once[f] = true
-		var v := dmg * (1.0 + h.S("elite_dmg")) * randf_range(0.9, 1.1); var cr := randf() < h.crit(); if cr: v *= 1.0 + h.S("critd")
+		var v := dmg * (1.0 + h.S("elite_dmg")) * randf_range(0.9, 1.1); var cr := randf() < h.crit() or h.mech == "still" and (f.stun > 0 or f.frz > 0); if cr: v *= 1.0 + h.S("critd")
+		h.trial_n += 0.7
 		if h.mech == "faith" and f.d.get("demon", 0): v *= 1.5
 		if o.has("mark") or (h.mech == "verdict" and o.has("basic")): f.mark = true
 		for s: String in o.get("st", {}): f.status(s, o.st[s], h.st.power * 0.6)
@@ -147,6 +148,7 @@ func _shots(d: float) -> void:
 		if w.r > w.max and i < waves.size(): waves.remove_at(i)
 	for i in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[i]; z.t -= d; z.n -= d; if z.follow: z.p = hero.pos
+		if z.has("suck") and z.n <= 0: crowd_pull(z.p, z.suck)
 		if z.n <= 0: z.n = z.tick; hit_area(z.p, z.r, z.dmg, z.o); if z.beam: fx.beam(z.p, z.r * 0.6, 9, z.col, 0.5); fx.burst(z.p, z.col, 7, 9)
 		if z.follow: fx.burst(z.p + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)) * z.r * 0.7, z.col, 3, 5)
 		if z.follow and int(time * 8) % 3 == 0: fx._q(z.p, 0, z.r, z.r, z.col * 0.3, 0.12, 5)

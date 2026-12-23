@@ -52,11 +52,11 @@ func popup(a: Array, w := 700, close := "Close", cb := Callable(), prim := true)
 func classes() -> void:
 	var ks: Array = Db.t.classes.keys(); if sel == null or not sel in ks: sel = Game.s.cls if Game.s.cls != "" else ks[0]
 	var c: Dictionary = Db.t.classes[sel]; var w := _stage([c.model]); set_world(w); w.get_node("A0").weapon(c.weapons[0]); w.get_node("A0").position = Vector3(-1.0, 0, 0.4); w.get_node("A0").rotation.y = 0.35; w.get_node("A0").play("idle"); var cam := Camera3D.new(); w.add_child(cam); cam.position = Vector3(0.7, 1.8, 6.2 if sel != "horseman" else 7.6); cam.fov = 42; cam.make_current(); screen()
-	var names := Kit.col([], 6)
+	var names := Kit.col([], 5)
 	for k in ks:
-		var b := Kit.button(Db.t.classes[k].name + ("   %d" % Game.s.heroes[k].level if Game.s.heroes.has(k) else ""), func(): sel = k; classes(), 250, k == sel); b.custom_minimum_size.y = 76; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; names.add_child(b)
-		for st in ["normal", "hover"]: var q := Kit.btn_box("btn_hi" if k == sel else "btn"); q.content_margin_left = 86; b.add_theme_stylebox_override(st, q)
-	for b: Button in names.get_children(): b.draw.connect(func(): b.draw_texture_rect(Kit.tex("h_" + Db.t.classes[ks[b.get_index()]].model), Rect2(8, 4, 70, 70), false))
+		var b := Kit.button(Db.t.classes[k].name + ("   %d" % Game.s.heroes[k].level if Game.s.heroes.has(k) else ""), func(): sel = k; classes(), 250, k == sel); b.custom_minimum_size.y = 58; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; names.add_child(b)
+		for st in ["normal", "hover"]: var q := Kit.btn_box("btn_hi" if k == sel else "btn"); q.content_margin_left = 72; b.add_theme_stylebox_override(st, q)
+	for b: Button in names.get_children(): b.draw.connect(func(): b.draw_texture_rect(Kit.tex("h_" + Db.t.classes[ks[b.get_index()]].model), Rect2(8, 2, 54, 54), false))
 	var info := [Kit.label(c.name, 50, Color("efe3c8"), true), Kit.label(c.title, 25, Kit.GOLD), Kit.wrap(c.desc, 22), Kit.label("Resource: %s" % c.res.name, 21, Color(c.res.col).lightened(0.3), true)]
 	for s in c.skills + [c.ult]: var d: Dictionary = Db.t.skills[s]; info.append(Kit.rich("[b]%s[/b]  [color=#a8a292]%s[/color]" % [d.name, d.desc]))
 	info.append(Kit.label("Paths: %s or %s" % [c.paths[0].name, c.paths[1].name], 20, Kit.DIM)); var m := MarginContainer.new(); ui.add_child(m); Kit.fill(m); for s in ["left", "top", "right", "bottom"]: m.add_theme_constant_override("margin_" + s, 36)
