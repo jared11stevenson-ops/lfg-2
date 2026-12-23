@@ -84,6 +84,7 @@ func hurt(v: float, k := Vector3.ZERO, c := Color(1, 0.9, 0.7)) -> void:
 	hp -= v; ac.hit_flash(c); kb += k * (0.05 if boss or d.has("mini") else 0.35); poise += v / max_hp * 100
 	if poise > (14 if boss or d.has("mini") else 22) and cur.is_empty() and dash <= 0: poise = 0; ac.act("hit", 0.3); rec = 0.3
 	if _worn(): run.co.calm(self); return
+	if has_meta("yield") and hp <= max_hp * 0.12: hp = maxf(hp, 1.0); run.qu.yielded(self); return
 	if hp <= 0: die(); return
 	if boss and phase < 2 and hp < max_hp * [0.66, 0.33][phase]:
 		phase += 1; cur = {}; dash = 0; ac.param("dissolve", 0.0); _atks(); intro = 0.75; ac.act("cast", 0.7); Sfx.play("roar", 4); run.fx.ring(pos, 16, col, 0.8); run.fx.add_shake(1); run.say("%s  %s" % [d.name, ["", "II", "III"][phase]]); if run.hero.pos.distance_to(pos) < 6: run.hero.kb = (run.hero.pos - pos).normalized() * 16

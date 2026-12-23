@@ -9,7 +9,8 @@ static func why(p: Dictionary) -> String: return "sick" if p.sick else ("hurt" i
 static func mate() -> Dictionary:
 	for p in TownSim.ppl(): if p.id is int and p.id == int(t().mate) and able(p): return p
 	return {}
-static func aid_of(p: Dictionary) -> Dictionary: return Db.t.aids.get(Db.t.survivor_skills.get(p.get("skill", ""), {}).get("job", ""), Db.t.aids.guard)
+static func aid_of(p: Dictionary) -> Dictionary: return Promises.blend(Db.t.aids.get(Db.t.survivor_skills.get(p.get("skill", ""), {}).get("job", ""), Db.t.aids.guard), p)
+func reaid() -> void: if not v.is_empty() and not ma.is_empty(): aid = aid_of(v)
 static func beast(id := -1) -> Dictionary:
 	for q in t().beasts: if int(q.id) == (int(t().beast) if id < 0 else id) and (id >= 0 or q.hurt <= 0): return q
 	return {}

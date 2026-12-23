@@ -15,7 +15,7 @@ func _ready() -> void:
 	pacing(); looks()
 	for b in T.nodes: if not T.nodes[b].has("event"): ok(ResourceLoader.exists(Models.path(b)), "node " + b)
 	# example pack
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.8.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.9.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
 		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 58, "points"); var k := 0
@@ -87,6 +87,31 @@ func town() -> void:
 		TownSim.end_day(); var c: Dictionary = Game.s.town.get("pending", {}); if not c.is_empty(): ok(TownEvents.valid(c), "rolled event valid"); seen[c.id] = 1; TownEvents.choose(c, Game.rng.randi() % Db.t.town_events[c.id].opts.size())
 		for q in TownSim.ppl(): ok(TownEvents.talk(q) != "", "talk")
 	ok(seen.size() >= 9, "events vary (%d kinds in 60 days)" % seen.size()); print("events seen in 60 days: ", seen.keys())
+	_promises(Db.t)
+func _promises(T: Dictionary) -> void:
+	for id in T.quests: # both ends of every promise, and every way to let somebody down
+		var Q: Dictionary = T.quests[id]; ok(Q.ends.size() == 2 and Q.kind in ["bury", "find", "revenge", "keep", "face", "vigil"], "quest " + id); ok(Q.kind != "face" or T.enemies.has(Q.foe), "its foe"); ok(ResourceLoader.exists("res://assets/models/%s.glb" % Q.prop), "its place")
+		for e in 2:
+			Game.new_game(); Game.pick_class("judge"); TownSim.start(); Game.s.town.day = 9; var q := Promises.roll(true); ok(not q.is_empty() and not q.on, "somebody asks"); if q.is_empty(): continue
+			q.id = id; var v := Promises.who(q); for s in [Q.ask, Q.here, Q.won, Q.ends[e].label, Q.ends[e].text, Q.ends[e].gift.name, Q.ends[e].gift.desc]: ok(not Promises.fill(s, q).contains("{"), "text " + id)
+			Promises.accept(q); ok(Promises.on().size() == 1, "promised"); var g: Dictionary = Q.ends[e].gift; for k in g.get("hero", {}): ok(k in ["dmg", "regen", "armor", "res_gain", "crit", "loot", "cdr", "speed", "xp"], "stat " + k)
+			var s0: Dictionary = Game.stats(); var sf := TownSim.safety(); var cl := House.close(v); Promises.keep(q, e); ok(v.gift[0] == id and House.close(v) > cl, "kept"); var s1: Dictionary = Game.stats()
+			if g.has("hero"): ok(s1.hash() != s0.hash(), "%s changes the hero" % id)
+			if g.has("safety"): ok(TownSim.safety() > sf, "safer")
+			if g.has("road"): ok(Company.aid_of(v).hash() != T.aids[T.survivor_skills[v.skill].job].hash(), "a better companion")
+			if g.has("day"): for k in g.day: var r0 := Game.res(k); Promises.day(); ok(Game.res(k) >= mini(r0 + 1, Game.res(k)) and T.resources.has(k), "brings " + k)
+			TownSim.end_day(); inv(Game.s.town)
+	for i in 80:
+		Game.new_game(); Game.pick_class("judge"); TownSim.start(); for j in 4: TownSim.add_survivor()
+		Game.s.town.day = 9; var q := Promises.roll(true); var v := Promises.who(q)
+		if i % 3 == 0: ok(Promises.refuse(q) != "", "refused")
+		elif i % 3 == 1: Promises.accept(q); q.due = 3; Promises.day(); ok(not q in Promises.L(), "too late")
+		else: Promises.accept(q); TownSim.kill(v, "died."); Promises.day(); ok(not q in Promises.L(), "nobody left to keep it to")
+		inv(Game.s.town)
+	Game.new_game(); Game.pick_class("judge"); TownSim.start(); ok(not Wagon.open() and not Wagon.build(), "the long road waits"); for k in ["choir", "ferry", "stag"]: Game.s.stats.get_or_add("slain", {})[k] = 1
+	for k in T.resources: Game.s.res[k] = 900
+	for i in 3: ok(Wagon.build(), "wagon %d" % i)
+	ok(not Wagon.build() and Wagon.lv() == 3, "that is the ark")
 func T_order() -> Array: return ["bunkhouse", "well", "farm", "storehouse", "chapel", "tavern", "graveyard", "infirmary", "walls", "stage", "kitchen"]
 func P_count() -> int: return TownSim.ppl().size()
 func inv(t: Dictionary) -> void:

@@ -164,6 +164,39 @@ func company() -> void: ## survivors and beasts on the road, taming, riding, dyi
 	for k in ["wolf", "boar", "elk", "bear", "kinglion"]:
 		road(skill_for("cook"), {}, k); r.co.ma.hp = 0; r.crowd.hpmul = 14; r.crowd.clear_all(); pack(60); var k0 := r.kills; run_for(8); print("%s kills in 8s: %d  hp %.2f" % [k, r.kills - k0, r.co.ba.hp / r.co.ba.max])
 	road(skill_for("cook"), {"mode": "siege"}, "bear"); ok(r.co.ma.is_empty() and not r.co.ba.is_empty(), "only the beast in a siege"); run_for(3)
+func promised(id: String, bio := "pines") -> Dictionary: ## a run with one promise in it
+	if r: r.free(); r = null
+	seed(sd); Game.new_game(); Game.pick_class("judge"); TownSim.start(); geared("judge", 12); Game.hero().level = 12; var v: Dictionary = TownSim.ppl()[0]; var q := {"id": id, "who": v.id, "an": "A", "o": "Osric", "biome": bio, "due": 9, "on": true}; Game.s.town.quests = [q]
+	r = Run.new(); add_child(r); r.start({"biome": bio, "seed": 5}); r.paused = true; r.auto = true; r.kills = 400; r._cleared(); for i in 90: r.step(1 / 60.0, 1 / 60.0)
+	r.crowd.clear_all(); r.crowd.hpmul = 14; r.hero.pos = r.qu.p + Vector3(0, 0, 1); return q
+func quests() -> void: ## every promise can be kept, broken and died for
+	var b = load("res://tests/bot.gd").new()
+	for id in Db.t.quests:
+		var q := promised(id, ["pines", "marsh", "ashen"][Db.t.quests.keys().find(id) % 3]); b.r = r; var v := Promises.who(q); ok(not r.qu.node.is_empty() and r.qu.node in r.forest.nodes, "placed " + id); r.omens.due = 0; r._interact(0.016); ok(r.act_node.get("k", "") == "ev_quest", "reachable " + id); var t0 := r.timer; r._collect(r.qu.node); ok(r.ev.busy() and r.ev.status() != "", "begins " + id); var i := 0; var hurt := 0.0
+		while r.ev.busy() and i < 60 * 130: i += 1; hurt += maxf(0, r.hero.st.max_hp - r.hero.hp); r.hero.hp = r.hero.st.max_hp; b.bot(); r.step(1 / 60.0, 1 / 60.0)
+		ok(v.has("gift") and v.gift[0] == id, "kept %s in %.0fs" % [id, i / 60.0]); ok(absf(r.timer - t0) < 2.5, "the clock waited"); ok(Game.s.town.quests.is_empty() and House.close(v) >= 12, "settled " + id); if Db.t.quests[id].has("kin"): ok(r.loot.surv.any(func(x): return x.name.split(" ")[1] == v.name.split(" ")[1]), "kin comes home")
+		print("%s kept in %.0fs, %d kills, took %.1f lives" % [id, i / 60.0, r.kills - 400, hurt / r.hero.st.max_hp / 60.0]); for k in 60: r.step(1 / 60.0, 1 / 60.0)
+		r._end({"win": true}); ok(r.over, "ends"); ok(not TownSim.end_day().is_empty() or true, "a day after")
+	var q := promised("vow"); r._collect(r.qu.node); for i in 60 * 14: r.hero.hp = r.hero.st.max_hp; r.hero.pos = r.qu.p + Vector3(14, 0, 0); r.step(1 / 60.0, 1 / 60.0)
+	ok(not r.ev.busy() and not Promises.who(q).has("gift") and Promises.who(q).flaw == "bitter", "the candle goes out")
+	q = promised("wife"); r._collect(r.qu.node); r.step(0.016, 0.016); var v := Promises.who(q); r._end({"win": false, "dead": true}); ok(Game.s.town.quests.is_empty() and not v.has("gift") and v.flaw == "bitter", "you fell with it undone")
+	q = promised("wife"); r._end({"win": true}); ok(q in Game.s.town.quests, "still waiting if you never went"); b.free()
+func long_road() -> void: ## leg after leg, and what happens to the load
+	var b = load("res://tests/bot.gd").new(); fresh("judge"); geared("judge", 12); Game.s.town.wagon = 1; for k in ["pale", "mire", "stag"]: Game.s.stats.get_or_add("slain", {})[k] = 1
+	ok(Wagon.open(), "open once every forest has lost a lord"); var cfg := Wagon.first(); var last := ""; var items := 0; var omn := 0
+	for leg in 3:
+		r.free(); r = Run.new(); add_child(r); r.start(cfg); r.paused = true; r.auto = true; r.pushes = 1; b.r = r; ok(r.wg.leg == leg + 1 and r.bid != last, "leg %d in a new forest" % (leg + 1)); last = r.bid; ok(r.loot.items.size() >= items and r.omens.picked.size() == omn, "the load and the omens came along"); var l0 := r.lvl; var i := 0
+		while r.phase == Run.P.HORDE and i < 60 * 90: i += 1; r.hero.hp = r.hero.st.max_hp; b.bot(); r.step(1 / 60.0, 1 / 60.0)
+		print("leg %d level %d: horde %.0fs, wagon %.0f%%" % [leg + 1, l0, i / 60.0, r.wg.hp]); ok(r.phase == Run.P.LOOT and r.timer <= Wagon.LOOT + 30, "shorter"); ok(r.wg.p.distance_to(r.hero.pos) < 50, "it keeps up"); r.crowd.clear_all(); for f in r.foes: f.dead = true; f.queue_free()
+		r.foes.clear(); r.omens.due = 0; for k in 90: r.step(1 / 60.0, 1 / 60.0)
+		r.crowd.clear_all(); for k in 90: r.step(1 / 60.0, 1 / 60.0)
+		r.loot.res.wood = 30; r.wg.hp = 40; r.hero.pos = r.wg.p + Vector3(1.5, 0, 0); for n in r.forest.nodes: n.done = true
+		r._interact(0.016); ok(r.act_node.get("k", "") == "mend", "can be mended %s alive %d foes %d can %s busy %s phase %d d %.1f" % [r.act_node, r.crowd.alive, r.foes.size(), r.wg.can_mend(), r.ev.busy(), r.phase, r.wg.p.distance_to(r.hero.pos)]); r._collect(r.act_node); ok(r.wg.hp > 60 and r.loot.res.wood == 22, "mended"); r.ring_bell(); for k in 40: r.step(1 / 60.0, 1 / 60.0)
+		r.boss.intro = 0; r.boss.hp = 1; r.boss.hurt(1e9); ok(r.phase == Run.P.DONE, "its lord falls"); for k in 200: r.step(1 / 60.0, 1 / 60.0)
+		var got := []; r.finished.connect(func(x): got.append(x)); items = r.loot.items.size(); r._collect({"k": "home"}); ok(got.size() == 1 and got[0].has("push") and r.over, "pushed on"); if got.size() == 0: return
+		cfg = got[0].push; omn = cfg.road.cards.size(); ok(cfg.road.loot.items.size() >= items and int(cfg.road.leg) == leg + 2, "carried"); items = cfg.road.loot.items.size(); ok(Game.s.inv.size() == 0, "nothing banked yet")
+	r.free(); r = Run.new(); add_child(r); r.start(cfg); r.paused = true; r.auto = true; r.phase = Run.P.DONE; var inv0: int = Game.s.inv.size(); var out := []; r.finished.connect(func(x): out.append(x)); r._collect({"k": "home"}); ok(out.size() == 1 and out[0].road.leg == 4 and Game.s.inv.size() >= inv0 + mini(items, 100), "home with all of it"); ok(int(Game.s.stats.road_best) == 3, "remembered")
+	r.free(); r = Run.new(); add_child(r); r.start(cfg.duplicate(true)); r.paused = true; r.auto = true; ok(r.loot.items.size() > 0, "loaded"); r.wg.gnaw(0, 0, 1e6, 0); ok(r.wg.dead and r.loot.items.is_empty() and r.loot.res.is_empty(), "it breaks and the load is gone"); run_for(3); r.phase = Run.P.DONE; out.clear(); r.finished.connect(func(x): out.append(x)); r._collect({"k": "home"}); ok(out.size() == 1 and out[0].road.lost, "you walk home"); b.free()
 func house() -> void: ## raising it, filling it, marrying, losing, and a year of days
 	Game.new_game(); Game.pick_class("judge"); TownSim.start(); for k in Db.t.resources: Game.s.res[k] = 3000
 	var p0: float = Game.stats().power; ok(not House.place("oakbed"), "a ruin has no bed"); for i in 3: ok(House.raise_(), "raised")

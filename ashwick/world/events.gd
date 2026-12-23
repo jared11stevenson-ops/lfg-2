@@ -3,6 +3,7 @@ class_name Events extends RefCounted
 var run: Run; var k := ""; var p := Vector3.ZERO; var t := 0.0; var left := 0; var acc := 0.0; var need := 0; var k0 := 0; var age := 0.0; var lamps: Array = []; var chief: Foe = null; var done: Array = []; var vows := 0
 func busy() -> bool: return k != ""
 func start(n: Dictionary) -> void:
+	if n.k == "ev_quest": k = n.k; p = n.p; age = 0; acc = 0; run.qu.start(); return
 	k = n.k; p = n.p; age = 0; acc = 0; k0 = run.kills; var h := run.hero; Sfx.play("horn", -4)
 	match k:
 		"ev_shrine":
@@ -14,11 +15,13 @@ func start(n: Dictionary) -> void:
 			t = 24; run.say("Light the other three before the first goes out"); lamps.clear()
 			for i in 3: var a := h.yaw + (i - 1) * 1.5; var q := p + Vector3(sin(a), 0, cos(a)) * randf_range(13, 18); var c := run.forest.push(q.x, q.z, 1.2); q = Vector3(c.x, 0, c.y); lamps.append({"p": q, "lit": false, "n": run.forest.prop("lamp", q, 0, 0)}); run.fx.beam(q, 0.5, 9, Color(1, 0.7, 0.3), 1.2)
 func goal() -> Vector3: ## where to go, for the arrow and for bots
+	if k == "ev_quest": return run.qu.goal()
 	if k == "ev_lamps": var b := Vector3.INF; for l in lamps: if not l.lit and l.p.distance_to(run.hero.pos) < b.distance_to(run.hero.pos): b = l.p
 	if k == "ev_lamps": for l in lamps: if not l.lit: return l.p
 	return p if k == "ev_caravan" and run.hero.pos.distance_to(p) > 9 else Vector3.INF
 func status() -> String:
 	match k:
+		"ev_quest": return run.qu.status()
 		"ev_caravan": return "Hold the caravan  %d" % ceili(t)
 		"ev_hunt": return "Hunters left  %d" % (left + run.crowd.alive + (1 if chief and not chief.dead else 0))
 		"ev_chest": return "Survive  %d more" % maxi(0, need - (run.kills - k0))
@@ -30,6 +33,7 @@ func spawn(pool: Array, rate: float, d: float, cap: int) -> void:
 		acc -= 1; if left > 0 and run.crowd.alive < cap: left -= 1; var a := randf() * TAU; run.crowd.spawn(pool.pick_random(), p.x + cos(a) * 17, p.z + sin(a) * 17)
 func tick(d: float) -> void:
 	if k == "" or run.hero.dead: return
+	if k == "ev_quest": run.qu.tick(d); return
 	t -= d; age += d
 	if age > 75: finish(k != "ev_hunt" or chief.dead); return # whoever is left has slunk away
 	match k:

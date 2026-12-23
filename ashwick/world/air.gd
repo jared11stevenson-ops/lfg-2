@@ -70,6 +70,7 @@ func tick(d: float, r: Run = null) -> void:
 	if weather == "rain" and d > 0:
 		bolt -= d; if bolt <= 0: bolt = randf_range(14, 34); bolt_l = 1.0; if is_inside_tree(): get_tree().create_timer(0.14).timeout.connect(func(): if is_instance_valid(self): bolt_l = 0.7); get_tree().create_timer(randf_range(0.5, 1.6)).timeout.connect(func(): Sfx.play("thunder", -5, 0.12))
 	if drops and eye: drops.global_position = Vector3(eye.global_position.x, minf(7.5, eye.global_position.y - 4.0), eye.global_position.z - 11.0)
+	if drops and r: drops.visible = not r.dv.inside() # no weather inside a tree
 	if drops and r and r.phase == Run.P.DONE and drops.emitting: drops.emitting = false
 	if fill: fill.position = (r.hero.pos if r else (get_parent().get_parent().pos if get_parent().get_parent() is Hub else Vector3(0, -50, 0))) + Vector3(0.6, 2.6, 1.6)
 	_apply()

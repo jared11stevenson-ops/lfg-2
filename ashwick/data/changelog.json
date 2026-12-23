@@ -1,4 +1,13 @@
 {
+ "1.9.0": {
+  "title": "The Long Road",
+  "notes": [
+   "Survivors ask you for things that matter to them: a grave, a brother, a hammer, an old score. Keep the promise and they gain a power nobody else has. Break it, and they change",
+   "Late in the game: beat a lord in all three forests, build a wagon, and cross forest after forest without going home. Everything you find rides on the wagon. Lose the wagon and you lose what is on it",
+   "The whole world has been relit. Ray traced shading and reflections, real weather, lightning, puddles, and lamps that light the street",
+   "The light of a forest now follows the fight: darker for the horde, warmer once it is yours, coloured by its lord"
+  ]
+ },
  "1.8.0": {
   "title": "Doors",
   "notes": [

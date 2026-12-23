@@ -105,6 +105,7 @@ func people() -> void:
 		var f := {"a": a, "home": Vector3.ZERO, "goal": Vector3.ZERO, "w": randf_range(3, 14), "v": v, "do": "idle"}; var n := next_spot(f); f.home = n[0]; f.goal = n[0]; f.do = n[1]; a.position = n[0]; folk.append(f)
 		for m in marks: if m.c.get("a") == v.id and "{a}" in TownWork.def(m.c).text: f.home = m.p + Vector3(0.9, 0, -0.6); f.goal = f.home; a.position = f.home; f.do = "idle"; f.w = 1e9
 		if TT.has(v.id): _teach(f, TT[v.id])
+		var pq := Promises.of(v); if not pq.is_empty(): _asks(f, pq)
 	for a in pack: a.queue_free()
 	pack.clear(); for q in Game.s.town.beasts.slice(0, 6): var a := Actor.new(); add_child(a); a.setup(Db.t.beasts[q.kind].model); Company.dress(a, Db.t.beasts[q.kind], 0.95); a.position = (Vector3(-25.2, 0, 4.5) if int(q.id) != int(Game.s.town.beast) else Vector3(-1.6, 0, 6.2)) + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-2, 2)); a.rotation.y = randf() * TAU; a.set_meta("me", int(q.id) == int(Game.s.town.beast)); pack.append(a)
 	if Game.s.town.sanity < 30 and folk.size() > 5: brawl = [folk[3], folk[5]]
@@ -115,6 +116,8 @@ func _teach(f: Dictionary, role: String) -> void: ## a teacher stays put, with a
 		if q[0] == "glow" and not on: continue
 		var sp := Sprite3D.new(); sp.texture = Kit.tex(q[0]) if q[2] < 2 else Kit.glyph(role); sp.pixel_size = q[1]; sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.no_depth_test = true; sp.render_priority = 10 + q[2]; sp.position.y = 3.0; n.add_child(sp); if q[0] == "glow": sp.modulate = Color(0.5, 1, 0.5, 0.7)
 		if q[2] == 2: sp.modulate = Color("9ff08a") if on else Color("d8b060")
+func _asks(f: Dictionary, q: Dictionary) -> void: ## a sign that follows whoever is waiting on you: bright if they have yet to be heard
+	for s in [["medal", 0.0056, 1], ["quest", 0.0052, 2]]: var sp := Sprite3D.new(); sp.texture = Kit.tex(s[0]) if s[2] < 2 else Kit.glyph(s[0]); sp.pixel_size = s[1]; sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.no_depth_test = true; sp.render_priority = 13 + s[2]; sp.position.y = 2.9 if not f.has("teach") else 4.0; f.a.add_child(sp); sp.modulate = (Color("ffe070") if not q.on else Color("9a8a58")) if s[2] == 2 else Color.WHITE
 func door(k: String) -> Vector3: ## where to stand to go in
 	if k == "gate": return Vector3(0, 0, 21)
 	if k == "walls": return Vector3(7, 0, 19)

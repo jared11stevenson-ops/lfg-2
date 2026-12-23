@@ -57,6 +57,15 @@ func offer(cs: Array) -> void: ## omen choice. Ignores taps for a moment so mash
 		b.modulate.a = 0; b.create_tween().tween_property(b, "modulate:a", 1.0, 0.2).set_delay(0.06 * i)
 	if run.omens.rerolls > 0: foot.add_child(Kit.button("Ask again (%d left)" % run.omens.rerolls, func(): if Time.get_ticks_msec() - born > 350: run.omens.rerolls -= 1; o.queue_free(); pause = null; offer(run.omens.roll()), 260))
 	if held.size() > 0: foot.add_child(Kit.label("Walking with you: " + ", ".join(held), 19, Kit.DIM))
+func choice(title: String, text: String, opts: Array, cb: Callable) -> void: ## two ways on
+	if pause: pause.queue_free()
+	var o := ColorRect.new(); pause = o; o.color = Color(0.01, 0.01, 0.03, 0.78); add_child(o); Kit.fill(o); o.offset_left = -ins; o.offset_right = ins; o.mouse_filter = MOUSE_FILTER_STOP; run.hero.in_atk = false; Sfx.play("omen", -4)
+	var c := CenterContainer.new(); o.add_child(c); Kit.fill(c); var row := Kit.row([], 22); row.alignment = BoxContainer.ALIGNMENT_CENTER; var born := Time.get_ticks_msec(); var w := Kit.wrap(text, 25); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; w.custom_minimum_size.x = 980; c.add_child(Kit.col([_mid(Kit.label(title, 46, Kit.GOLD, true)), w, row], 18))
+	for i in opts.size():
+		var col: Color = [Kit.GOLD, Kit.MOON][i % 2]; var b := Button.new(); b.custom_minimum_size = Vector2(480, 225); for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, Kit.lit(Color("191b23").lerp(col, 0.07 if st == "normal" else 0.16), col.darkened(0.25), 2))
+		var d := Kit.wrap(opts[i][2], 22); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var v := Kit.col([_mid(Kit.label(opts[i][0], 32, col.lightened(0.3), true)), _mid(Kit.label(opts[i][1], 23, Kit.TEXT, true)), d], 10); b.add_child(v); Kit.fill(v); v.offset_left = 24; v.offset_right = -24; v.offset_top = 22
+		for q in v.find_children("*", "Control", true, false): q.mouse_filter = MOUSE_FILTER_IGNORE
+		v.mouse_filter = MOUSE_FILTER_IGNORE; b.pressed.connect(func(): if Time.get_ticks_msec() - born > 450: o.queue_free(); pause = null; cb.call(i)); row.add_child(b)
 func _mid(l: Label) -> Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.size_flags_horizontal = SIZE_EXPAND_FILL; return l
 func show_pause() -> void:
 	if pause or run.over: return
@@ -139,6 +148,10 @@ func _draw() -> void:
 	for i in toasts.size(): _t(toasts[i][0], Vector2(28, 330 + i * 27), 21, Color(toasts[i][1], minf(1, toasts[i][2])))
 	if run.phase == Run.P.LOOT or run.sg or run.co.has("scout"): _map(Vector2(s.x - 172, 106), 80)
 	if run.phase == Run.P.LOOT and run.mode == "forest" and not run.dv.inside(): _arrow(run.forest.bell, Color("ff7a5a"), 34)
+	if run.wg and not run.wg.dead and run.phase != Run.P.DONE:
+		var wy := 112.0 if run.phase == Run.P.BOSS else (74.0 if run.phase == Run.P.HORDE else 100.0); Kit.icon(self, "wagon", Vector2(cx - 118, wy + 7), 14, Kit.GOLD if run.wg.hot <= 0 else Color("ff7a5a")); _bar(Rect2(cx - 96, wy, 200, 13), run.wg.hp / 100.0, Color("b08a4a") if run.wg.hp > 35 else Color("c8402a"))
+	if run.wg and not run.wg.dead and run.wg.hot > 0: _arrow(run.wg.p, Color("ff5a3a"), 36)
+	if run.phase == Run.P.LOOT and not run.ev.busy() and not run.qu.node.is_empty() and not run.qu.node.done and not run.dv.inside(): _arrow(run.qu.p, Color("ffe070"), 32)
 	if run.sg and run.phase == Run.P.HORDE: if run.sg.hot != Vector3.INF: _arrow(run.sg.hot, Color("ff5a3a"), 36)
 	if run.dv.inside() and run.crowd.alive + run.foes.size() == 0: var g: Vector3 = run.dv.goal(); if g != Vector3.INF: _arrow(g, Color("ffc070"), 34)
 	if run.phase == Run.P.LOOT and not run.ev.busy(): for n in run.forest.nodes: if not n.done and n.k == "hollow" and n.p.distance_squared_to(h.pos) < 8100: _arrow(n.p, Color("c89aff"), 28)
@@ -147,7 +160,7 @@ func _draw() -> void:
 	if run.phase == Run.P.BOSS and run.arn: var hp: Vector3 = run.arn.hint(); if hp != Vector3.INF and hp.distance_to(h.pos) > 2.5: _arrow(hp, Color("bfffd0"), 34)
 	if run.phase == Run.P.LOOT and not run.ev.busy() and not run.dv.inside(): for n in run.forest.nodes: if not n.done and (n.k == "den" or n.k == "vault" and run.co.has("vault")) and n.p.distance_squared_to(h.pos) < 6400: _arrow(n.p, Color("9fe05a") if n.k == "den" else Color("e8c060"), 26)
 	if run.ev.busy(): var g: Vector3 = run.ev.goal(); if g != Vector3.INF: _arrow(g, Color("ffb24a"), 34)
-	if run.phase == Run.P.LOOT and not run.ev.busy(): for n in run.forest.nodes: if not n.done and n.k.begins_with("ev_") and n.p.distance_squared_to(h.pos) < 4900: _arrow(n.p, Color("ff9a4a"), 24)
+	if run.phase == Run.P.LOOT and not run.ev.busy(): for n in run.forest.nodes: if not n.done and n.k.begins_with("ev_") and n.k != "ev_quest" and n.p.distance_squared_to(h.pos) < 4900: _arrow(n.p, Color("ff9a4a"), 24)
 	if run.phase == Run.P.LOOT: for n in run.forest.nodes: if not n.done and n.k in ["cage", "cabin"] and n.p.distance_squared_to(h.pos) < 3600: _arrow(n.p, Color("7fe0a0"), 26)
 	_points(); if hint != "": _pill(cx)
 	# controls
@@ -195,7 +208,7 @@ func _map(c: Vector2, r: float) -> void:
 	var to := func(p: Vector3) -> Vector2: return Vector2(p.x - h.pos.x, p.z - h.pos.z) * sc
 	if run.phase == Run.P.HORDE: for i in range(0, run.crowd.n, 2): if run.crowd.st[i] == 1: var q := Vector2(run.crowd.px[i] - h.pos.x, run.crowd.pz[i] - h.pos.z) * sc; if q.length() < r - 3: draw_rect(Rect2(c + q, Vector2(2.5, 2.5)), Color(0.8, 0.2, 0.18, 0.8))
 	if run.phase == Run.P.LOOT or run.co.has("scout"):
-		for n in run.forest.nodes: if not n.done: var q: Vector2 = to.call(n.p); var sv: bool = n.k in ["cage", "cabin"]; var big: bool = sv or n.k in ["relic", "chest"] or n.k.begins_with("ev_"); if q.length() < r - 4 or sv: q = q.limit_length(r - 5); draw_circle(c + q, 5.0 if big else 3.0, Color("7fe0a0") if sv else Color("ff9a4a") if n.k.begins_with("ev_") else (Color("9fc8ff") if n.k == "relic" else (Kit.GOLD if n.k == "chest" else Color(0.8, 0.75, 0.6, 0.8))))
+		for n in run.forest.nodes: if not n.done: var q: Vector2 = to.call(n.p); var sv: bool = n.k in ["cage", "cabin", "ev_quest"]; var big: bool = sv or n.k in ["relic", "chest"] or n.k.begins_with("ev_"); if q.length() < r - 4 or sv: q = q.limit_length(r - 5); draw_circle(c + q, 5.0 if big else 3.0, Color("ffe070") if n.k == "ev_quest" else Color("7fe0a0") if sv else Color("ff9a4a") if n.k.begins_with("ev_") else (Color("9fc8ff") if n.k == "relic" else (Kit.GOLD if n.k == "chest" else Color(0.8, 0.75, 0.6, 0.8))))
 		for n in run.forest.nodes: if not n.done and n.k in ["den", "vault"]: var q: Vector2 = (to.call(n.p) as Vector2).limit_length(r - 7); draw_circle(c + q, 9, Color(0, 0, 0, 0.85)); Kit.icon(self, "ride" if n.k == "den" else "defend", c + q, 9, Color("9fe05a") if n.k == "den" else Color("e8c060"))
 		for n in run.forest.nodes: if not n.done and n.k == "hollow": var q: Vector2 = (to.call(n.p) as Vector2).limit_length(r - 6); draw_circle(c + q, 7, Color.BLACK); draw_circle(c + q, 5.5, Color("c89aff"))
 		if not run.dv.inside(): var bq: Vector2 = to.call(run.forest.bell); bq = bq.limit_length(r - 5); draw_circle(c + bq, 6, Color("ff7a5a"))

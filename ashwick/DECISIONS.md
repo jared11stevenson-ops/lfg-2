@@ -143,6 +143,23 @@ N is the number of sieges already held.
 - Plans show the four buildings you can best afford. "Show every building" has the rest.
 - Combat: the map shows only when looting, in sieges or with a scout along; at most three arrows and three pickup lines; damage numbers default to critical hits only.
 
+## Promises (1.9)
+- 12 quests of six kinds: bury (hold 30 s), vigil (28 s in the light), find (3 clues, then 42 kills), revenge, keep, face. All run as events, so the loot timer waits.
+- Offered from day 3, 40% a night, at most 2 at once, to people with closeness 20+ or five days in town. 3 days to hear them out, 6 days to keep it.
+- Each ends in one of two gifts, permanent while that person lives: 24 in all. Kept: closeness +25, sanity +20. Refused: closeness -15, and a 35% chance they go alone. Failed: closeness -30, sanity -22, and they turn bitter or go alone (30% of those who go alone die, if the town has more than four people).
+- Falling in the middle of one breaks it. Going to the forest and not starting it does not.
+
+## The long road (1.9)
+- Opens when any lord of each of the three forests has fallen. Wagon levels cost 60/30/30 wood, iron, cloth, then more; sturdiness 1, 1.5, 2.1.
+- Each forest needs 200 kills, not 300, and gives 100 s of loot, not 180. Enemies are +2 levels, then +3 per forest. Loot odds +60% per forest, up to four. The hero heals 50% between forests and keeps omens.
+- One in five of the horde goes for the wagon. A companion or beast near it each stops 22% of the damage. 8 wood mends 25%.
+- If the wagon breaks, everything carried is lost, but found survivors, experience and Codex pages stay. The whole trip costs one day. Closing the app on the road loses the trip.
+
+## Light and weather (1.9)
+- Godot 4.5 has no hardware ray tracing on phones, and its Mobile renderer has no ambient occlusion or reflections. Ours traces rays through the depth of the picture in two shaders: `rt.gdshader` (4 or 7 shading rays and a contact shadow ray per pixel) and `water.gdshader` (11 or 18 steps per reflection). It cannot see what is off screen.
+- Off on Low. On Medium and High it turns itself off after 3 s below 50 fps with the resolution already near its floor.
+- `world/air.gd` owns light, fog, weather and mood per phase. Weather is rolled per forest from the seed.
+
 ## Graphics
 | | Low | Medium (default) | High |
 |---|---|---|---|

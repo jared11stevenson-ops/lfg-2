@@ -149,5 +149,15 @@
   "event": 1,
   "name": "",
   "prompt": "Hold to tame it (8 food)"
+ },
+ "ev_quest": {
+  "event": 1,
+  "name": "Where you said you would be",
+  "prompt": "Hold to keep your promise"
+ },
+ "mend": {
+  "event": 1,
+  "name": "",
+  "prompt": "Hold to mend the wagon (8 wood)"
  }
 }

@@ -111,7 +111,7 @@ func motes(cam: Node3D) -> void: ## embers, fireflies or dust that travel with t
 	var c := Color("ff7a2a") if b.ember else Color(b.get("mote", "cfe08a")); var gr := Gradient.new(); gr.offsets = [0.0, 0.2, 0.45, 0.6, 0.8, 1.0]; gr.colors = [Color(c, 0), c, Color(c, 0.25), c, Color(c, 0.4), Color(c, 0)]; var gt := GradientTexture1D.new(); gt.gradient = gr; pm.color_ramp = gt; g.process_material = pm
 	var q := QuadMesh.new(); q.size = Vector2.ONE * (0.075 if b.ember else 0.09); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mt.billboard_keep_scale = true; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.vertex_color_use_as_albedo = true; mt.disable_fog = true
 	var rt := GradientTexture2D.new(); rt.width = 32; rt.height = 32; rt.fill = GradientTexture2D.FILL_RADIAL; rt.fill_from = Vector2(0.5, 0.5); rt.fill_to = Vector2(0.5, 0.0); var g2 := Gradient.new(); g2.colors = [Color.WHITE, Color(1, 1, 1, 0)]; rt.gradient = g2; mt.albedo_texture = rt; q.material = mt; g.draw_pass_1 = q
-	cam.add_child(g); g.position = Vector3(0, -1.5, -13)
+	cam.add_child(g); g.position = Vector3(0, -1.5, -19)
 func _free(m: float) -> Vector3:
 	for t in 30: var p := Vector3(rng.randf_range(-112, 112), 0, rng.randf_range(-112, 112)); var q := at(p.x, p.z); if q.g < 0.3 and p.length() > 24 and push(p.x, p.z, 1.2).distance_to(Vector2(p.x, p.z)) < 0.01 and nodes.all(func(o): return o.p.distance_to(p) > m * 0.6): return p
 	return Vector3(rng.randf_range(-100, 100), 0, 30)

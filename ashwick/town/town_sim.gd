@@ -1,6 +1,6 @@
 class_name TownSim
 ## Pure town simulation on Game.s.town. One call to end_day() per forest run.
-static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "teach": {}, "mate": 0, "beast": 0, "beasts": [], "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
+static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "teach": {}, "mate": 0, "beast": 0, "beasts": [], "quests": [], "quested": [], "wagon": 0, "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
 static func t() -> Dictionary: return Game.s.town
 static func lvl(b: String) -> int: return int(Game.s.town.buildings.get(b, 0)) if Game.s.has("town") else 0
 static func ppl() -> Array: return t().survivors
@@ -35,7 +35,7 @@ static func crew(job: String) -> float:
 	return o
 static func beds() -> int: return [4, 10, 16, 24][lvl("bunkhouse")]
 static func safety() -> float:
-	var o: float = 10 + [0, 15, 30, 50][lvl("walls")] + [0, 8, 14, 22][lvl("watchtower")] + crew("guard") * 7 + t().get("safe_bonus", 0)
+	var o: float = 10 + [0, 15, 30, 50][lvl("walls")] + [0, 8, 14, 22][lvl("watchtower")] + crew("guard") * 7 + t().get("safe_bonus", 0) + Promises.safety()
 	for v in ppl(): o += flaw(v, "safety") + (2.5 if v.shift == "night" else 0.0)
 	return clampf(o, 0, 100)
 static func food_need() -> float:
@@ -159,7 +159,7 @@ static func end_day(run := {}) -> Array: ## returns the headlines
 		if flaw(v, "steal") > 0 and Game.rng.randf() < 0.3: Game.add("food", -int(flaw(v, "steal"))); log_("Someone has been in the stores again.", true)
 		if not v.known and t().day - v.since >= 3 and Game.rng.randf() < 0.16: reveal(v)
 		if P.size() > 1: var o = pick(P); if o.id != v.id: var k := str(int(o.id)); v.bond[k] = clampi(int(v.bond.get(k, 0)) + (1 if Game.rng.randf() < 0.5 + t().sanity * 0.004 else -1), -5, 5)
-	Company.day(); House.day(); _break(); _cult(); _rivals()
+	Company.day(); House.day(); Promises.day(); _break(); _cult(); _rivals()
 	while ppl().size() < 2: log_("A stranger is standing at the gate, as if they had always been there."); ppl().append(make())
 	for v in ppl(): v.sanity = clampf(v.sanity, 0, 100); v.health = clampf(v.health, 1, 100)
 	t().safe_bonus = 0; var gap := int(t().day) - int(t().last_siege)

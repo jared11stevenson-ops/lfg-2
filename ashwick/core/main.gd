@@ -4,15 +4,19 @@ var layer: CanvasLayer; var ui: Control; var world: Node; var hub: Hub; var pane
 func _ready() -> void:
 	get_tree().set_quit_on_go_back(false); layer = CanvasLayer.new(); layer.layer = 5; add_child(layer); var fl := CanvasLayer.new(); fl.layer = 9; add_child(fl); fps_l = Kit.label("", 18, Kit.DIM); fps_l.position = Vector2(700, 2); fl.add_child(fps_l); apply_settings(); title()
 func apply_settings() -> void:
-	var g: int = Game.setting("gfx", 1); var vp := get_viewport(); q_scale = 1.0; q_cap = 1.0; q_good = 0; vp.scaling_3d_scale = [0.6, 0.8, 1.0][g]; fps_l.visible = Game.setting("fps", false); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][g]; Engine.max_fps = 60; Sfx.refresh()
+	Air.tired = false; var g: int = Game.setting("gfx", 1); var vp := get_viewport(); q_scale = 1.0; q_cap = 1.0; q_good = 0; vp.scaling_3d_scale = [0.6, 0.8, 1.0][g]; fps_l.visible = Game.setting("fps", false); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][g]; Engine.max_fps = 60; Sfx.refresh()
 static func tune(fps: float, sc: float, good: int, cap: float) -> Array: ## [scale, good ticks, cap]: drop fast when slow, climb back carefully, remember what failed
 	if fps < 50: return [maxf(0.6, sc - 0.1), 0, maxf(0.6, sc - 0.05) if good < 0 else cap]
 	if fps >= 58 and sc < cap: return [minf(cap, sc + 0.05), -4, cap] if good >= 8 else [sc, good + 1, cap]
 	return [sc, mini(good + 1, 0) if good < 0 else 0, cap]
+var rt_bad := 0
 func _quality(d: float) -> void: ## keeps the frame rate up by trading 3D resolution, never the interface
 	q_t += d; if q_t < 0.5: return
 	q_t = 0; var f := Engine.get_frames_per_second(); if fps_l.visible: fps_l.text = "%d fps  %d%%" % [f, q_scale * 100]
 	if not OS.has_feature("mobile") or not Game.setting("auto", true) or world == null: return
+	if world is Run and world.time > 6 and Air.ray() and q_scale <= 0.7 and f < 50: # the rays are the first thing to go
+		rt_bad += 1; if rt_bad >= 6: Air.tired = true; world.forest.air.rest(); q_cap = 1.0; q_good = 0
+	elif f >= 50: rt_bad = 0
 	var r := tune(f, q_scale, q_good, q_cap); q_good = r[1]; q_cap = r[2]
 	if not is_equal_approx(r[0], q_scale): q_scale = r[0]; get_viewport().scaling_3d_scale = [0.6, 0.8, 1.0][int(Game.setting("gfx", 1))] * q_scale
 func screen() -> Control:
@@ -47,7 +51,7 @@ func popup(a: Array, w := 700, close := "Close", cb := Callable(), prim := true)
 	for i in 2: # shrink to the text once it has wrapped
 		await get_tree().process_frame
 		if not is_instance_valid(s): return
-		s.custom_minimum_size.y = clampf(v.get_combined_minimum_size().y + 6, 120, 480)
+		s.custom_minimum_size.y = clampf(v.get_combined_minimum_size().y + 6, 120, 540)
 # --- class select
 func classes() -> void:
 	var ks: Array = Db.t.classes.keys(); if sel == null or not sel in ks: sel = Game.s.cls if Game.s.cls != "" else ks[0]
@@ -111,10 +115,21 @@ func _notification(w: int) -> void:
 # --- runs
 func roads() -> void:
 	if Game.s.town.siege: siege_warning(); return
-	close_panel(); var a := [Kit.label("Which road?", 38, Kit.GOLD, true)]; var r := Kit.row([], 16)
-	for k in Db.t.biomes: var b: Dictionary = Db.t.biomes[k]; var ok: bool = Game.s.town.level >= b.town; var bo: Dictionary = Db.t.bosses[b.boss]; var c := Kit.card([Kit.label(b.name, 29, Kit.TEXT if ok else Kit.DIM, true), Kit.wrap(b.desc, 20, Kit.DIM), Kit.label("Enemy level %d" % maxi(b.level, int(Game.hero().level * 0.85)), 20), Kit.label(bo.name, 20, Color(bo.col).lightened(0.3)), Kit.button("Walk" if ok else "Town level %d" % b.town, func(): go({"biome": k}), 0, ok)], Color(b.sun).darkened(0.4)); c.custom_minimum_size.x = 330; c.get_child(0).get_child(4).disabled = not ok; r.add_child(c); if ok: var hb := Kit.button("Walk it at midnight  (+4 levels, better odds)", func(): go({"biome": k, "danger": 1}), 0); hb.add_theme_font_size_override("font_size", 18); c.get_child(0).add_child(hb)
+	close_panel(); var a := [Kit.row([Kit.label("Which road?", 38, Kit.GOLD, true), _right("A day passes when you return")])]; var r := Kit.row([], 16)
+	for k in Db.t.biomes:
+		var b: Dictionary = Db.t.biomes[k]; var ok: bool = Game.s.town.level >= b.town; var bo: Dictionary = Db.t.bosses[b.boss]; var c := Kit.card([Kit.label(b.name, 29, Kit.TEXT if ok else Kit.DIM, true), Kit.wrap(b.desc, 20, Kit.DIM), Kit.label("Enemy level %d" % maxi(b.level, int(Game.hero().level * 0.85)), 20), Kit.label(bo.name, 20, Color(bo.col).lightened(0.3)), Kit.button("Walk" if ok else "Town level %d" % b.town, func(): go({"biome": k}), 0, ok)], Color(b.sun).darkened(0.4)); c.custom_minimum_size.x = 330; c.get_child(0).get_child(4).disabled = not ok; r.add_child(c)
+		for q in Promises.on(): if q.biome == k: var ql := Kit.wrap("Promised to %s: %s" % [q.an, Promises.d(q).name], 19, Color("ffd890")); c.get_child(0).add_child(ql); c.get_child(0).move_child(ql, 4)
+		if ok: var hb := Kit.button("Walk it at midnight  (+4 levels, better odds)", func(): go({"biome": k, "danger": 1}), 0); hb.add_theme_font_size_override("font_size", 18); c.get_child(0).add_child(hb)
 	a.append(r); var pr := party(); a.append(pr); if not Game.s.town.rivals.is_empty(): var rb := Kit.button("Rival towns (%d)" % Game.s.town.rivals.size(), func(): place = "watchtower"; tab = "rivals"; town_panel("rivals"), 230); pr.add_child(rb)
-	a.append(Kit.wrap("A day passes in Ashwick when you return.", 20, Kit.DIM)); popup(a, 1080, "Stay")
+	if Wagon.open(): var wb := Kit.button("The long road" if Wagon.lv() > 0 else "Build a wagon for the long road", wagon, 0, true); wb.custom_minimum_size.x = 520; wb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; a.append(wb)
+	elif Wagon.lords() > 0: a.append(Kit.wrap("Beat a lord in every forest to open the long road: %d of %d" % [Wagon.lords(), Db.t.biomes.size()], 20, Kit.MOON))
+	popup(a, 1080, "Stay")
+func wagon() -> void: ## the long road: what it is, what carries you, and off you go
+	var l := Wagon.lv(); var best := int(Game.s.stats.get("road_best", 0)); var a := [Kit.label("The long road", 40, Kit.GOLD, true), Kit.wrap("One forest after another, without going home. Everything you find rides on the wagon, and some of every horde will go for it. After each lord falls you choose: turn back, or push on into something worse."), Kit.wrap("If the wagon breaks, everything on it is gone. If you fall, half your resources go, as always.", 22, Color("ff9a8a"))]
+	if l > 0: a.append(Kit.label("%s%s" % [Wagon.NAMES[l], ". Furthest: %d %s" % [best, "forest" if best == 1 else "forests"] if best > 0 else ""], 25, Kit.MOON, true))
+	if l < 3: var up := _off(Kit.button("Build it: %s" % Wagon.NAMES[1].to_lower() if l == 0 else "Improve it: %s, %d%% sturdier%s" % [Wagon.NAMES[l + 1].trim_prefix("The ") if l == 2 else Wagon.NAMES[l + 1].to_lower(), roundi((Wagon.HOLD[l + 1] / Wagon.HOLD[l] - 1) * 100), ", carries more"], func(): if Wagon.build(): Sfx.play("level", -4); wagon(), 0, l == 0), not Game.can(Wagon.COST[l])); a.append(Kit.card([Kit.row([Kit.cost(Wagon.COST[l]), up], 16)]))
+	a.append(party()); if l > 0: a.append(Kit.button("Not today", func(): pass, 0)); popup(a, 820, "Set out", func(): go(Wagon.first())); return
+	popup(a, 820, "Not today")
 func go(cfg: Dictionary) -> void:
 	hub = null; screen(); center(Kit.label("The road opens", 44, Kit.GOLD), 1.0); await get_tree().process_frame; await get_tree().process_frame; Game.save(); var r := Run.new(); set_world(r); r.finished.connect(func(x): Perf.keep(cfg); results(x)); r.start(cfg); Perf.begin(); screen()
 func siege_warning() -> void:
@@ -126,7 +141,8 @@ func fallen(r: Dictionary) -> void: ## the end of this Ashwick
 	var f: Dictionary = r.fall; var cn: String = Db.t.classes[f.cls].name; Sfx.music("m_night"); set_world(_stage([Db.t.classes[f.cls].model])); var cam := Camera3D.new(); world.add_child(cam); cam.position = Vector3(0, 1.7, 6); cam.make_current(); screen(); Sfx.play("bell", 2)
 	popup([Kit.label("Ashwick has fallen", 46, Color("ff6a5a"), true), Kit.wrap("It stood for %d days and held %d %s. The %s, level %d, fell at the well." % [f.day, f.won, "siege" if f.won == 1 else "sieges", cn, f.level]), Kit.wrap("With them: " + ", ".join(f.souls.slice(0, 24)) + (" and %d more." % (f.souls.size() - 24) if f.souls.size() > 24 else "."), 22, Kit.DIM) if f.souls.size() > 0 else Kit.wrap("There was nobody left to name.", 22, Kit.DIM), Kit.wrap("In the morning there is a road, and a gate at the end of it, and three people who have never met you.", 24), Kit.wrap("The Codex remembers. %d fragments." % f.codex, 24, Kit.MOON)], 780, "Walk back", classes)
 func results(r: Dictionary) -> void:
-	await get_tree().process_frame; if r.has("fall"): fallen(r); return
+	await get_tree().process_frame; if r.has("push"): go(r.push); return
+	if r.has("fall"): fallen(r); return
 	Sfx.music("m_night"); screen(); var win: bool = r.win; var h: String = {"forest": "You came home" if win else "The road took you", "siege": "The wall held" if not r.get("breach", false) else "The square held", "raid": "The raid is over"}[r.mode] if not r.get("dead", false) else "The road took you"
 	var a := [Kit.label(h, 44, Kit.GOLD if win else Color("ff6a5a"), true), Kit.label("%d slain, %d elites, %d:%02d %s" % [r.kills, r.elites, int(r.time) / 60, int(r.time) % 60, "on the road" if r.mode != "siege" else "until dawn"], 23, Kit.DIM)]; var rs := []
 	for k in r.loot.res: if r.loot.res[k] > 0: rs.append(Kit.chip(k, "%d" % r.loot.res[k], Color(Db.t.resources[k].col).lightened(0.35), 36))
@@ -135,6 +151,7 @@ func results(r: Dictionary) -> void:
 	if r.get("breach", false): a.append(Kit.wrap("The wall broke and the town is badly hurt. Two buildings are damaged, and people are afraid.", 21, Color("ff9a8a")))
 	if r.get("dead", false): a.append(Kit.wrap("Half of what you carried is still out there. Your gear and experience are not.", 21, Color("ff8a7a")))
 	var its: Array = r.loot.items.duplicate(); its.sort_custom(func(x, y): return Game.power(x) > Game.power(y)); if its.size() > 0: a.append(Kit.flow(its.slice(0, 24).map(func(i): return Kit.tile(i, "", 78)), 6)); a.append(Kit.label(its[0].name if its.size() == 1 else "Best: %s" % its[0].name, 21, Kit.rar(its[0]), true))
+	if r.has("road"): a.append(Kit.label("The long road: %d %s behind you" % [r.road.leg, "forest" if r.road.leg == 1 else "forests"], 25, Kit.MOON, true)); if r.road.lost: a.append(Kit.wrap("The wagon is kindling now, and so is everything that was on it.", 21, Color("ff9a8a")))
 	for l in r.get("company", []): a.append(Kit.wrap(l, 21, Color("e8c890")))
 	for v in r.loot.surv: a.append(Kit.label("%s, %s, came home with you" % [v.name, Db.t.survivor_skills[v.skill].name.to_lower()], 22, Color("7fe0a0"), true))
 	for l in r.loot.lore: a.append(Kit.label("Codex: %s" % Db.t.lore[l].name, 22, Color("9fc8ff")))
@@ -288,7 +305,7 @@ func _p_settings() -> void:
 	var opt := func(n: String, k: String, d, o: Array):
 		var r := Kit.row([], 8); var l := Kit.label(n, 25, Kit.TEXT, true); l.custom_minimum_size.x = 260; r.add_child(l); for x in o: r.add_child(Kit.button(x[0], func(): s[k] = x[1]; apply_settings(); Game.save(); again(), 130, is_equal_approx(float(s.get(k, d)), float(x[1]))))
 		A.add_child(r)
-	opt.call("Graphics", "gfx", 1, [["Low", 0], ["Medium", 1], ["High", 2]]); opt.call("Ray tracing", "rt", 1, [["Off", 0], ["On", 1]]); opt.call("Smooth frame rate", "auto", true, [["Automatic", true], ["Fixed", false]]); opt.call("Show frame rate", "fps", false, [["Off", false], ["On", true]]); opt.call("Vibration", "buzz", true, [["Off", false], ["On", true]]); opt.call("Music", "music", 0.7, [["Off", 0.0], ["Quiet", 0.35], ["Normal", 0.7], ["Loud", 1.0]]); opt.call("Sound", "sfx", 0.9, [["Off", 0.0], ["Quiet", 0.45], ["Normal", 0.9]]); opt.call("Screen shake", "shake", 1.0, [["Off", 0.0], ["Half", 0.5], ["Full", 1.0]]); opt.call("Damage numbers", "nums", 1, [["Off", 0], ["Big hits", 1], ["All", 2]]); opt.call("Button size", "btn", 1.0, [["Small", 0.88], ["Normal", 1.0], ["Large", 1.12]]); opt.call("Handedness", "left", false, [["Right", false], ["Left", true]])
+	opt.call("Graphics", "gfx", 1, [["Low", 0], ["Medium", 1], ["High", 2]]); opt.call("Ray tracing (Medium and High)", "rt", 1, [["Off", 0], ["On", 1]]); opt.call("Smooth frame rate", "auto", true, [["Automatic", true], ["Fixed", false]]); opt.call("Show frame rate", "fps", false, [["Off", false], ["On", true]]); opt.call("Vibration", "buzz", true, [["Off", false], ["On", true]]); opt.call("Music", "music", 0.7, [["Off", 0.0], ["Quiet", 0.35], ["Normal", 0.7], ["Loud", 1.0]]); opt.call("Sound", "sfx", 0.9, [["Off", 0.0], ["Quiet", 0.45], ["Normal", 0.9]]); opt.call("Screen shake", "shake", 1.0, [["Off", 0.0], ["Half", 0.5], ["Full", 1.0]]); opt.call("Damage numbers", "nums", 1, [["Off", 0], ["Big hits", 1], ["All", 2]]); opt.call("Button size", "btn", 1.0, [["Small", 0.88], ["Normal", 1.0], ["Large", 1.12]]); opt.call("Handedness", "left", false, [["Right", false], ["Left", true]])
 	A.add_child(Kit.row([Kit.button("Performance report", func(): var tx := Perf.report(); popup([Kit.label("Performance report", 34, Kit.GOLD, true), Kit.wrap(tx, 21), Kit.button("Copy", func(): DisplayServer.clipboard_set(tx), 0, true)], 720), 340), Kit.label("How the last three runs ran on this phone. Nothing is sent anywhere.", 20, Kit.DIM)], 14))
 	A.add_child(Kit.wrap("Icons from Game-icons.net by Lorc, Delapouite and contributors, CC BY 3.0, recolored.", 18, Kit.DIM))
 	A.add_child(Kit.button("Erase save and start over", func(): popup([Kit.label("Erase everything?", 34, Color("ff6a5a"), true), Kit.wrap("Heroes, gear, town and Codex will be gone for good."), Kit.button("Erase it all", func(): Game.new_game(); Game.save(); sel = null; title())], 560, "Keep my save"), 340)); body.add_child(Kit.scroll(A))
@@ -407,6 +424,7 @@ func near_open() -> void:
 	if hub == null: return
 	if not hub.duty.is_empty(): duty_popup(hub.duty); return
 	if not hub.beside.is_empty():
+		var pq := Promises.of(hub.beside.v); if not pq.is_empty() and not pq.on: promise(hub.beside.v, pq); return
 		if hub.beside.has("teach"): enter(hub.beside.teach)
 		else: talk(hub.beside.v)
 		return
@@ -415,7 +433,13 @@ func near_open() -> void:
 func talk(v: Dictionary) -> void: ## a word in the street, and what might come of it
 	Sfx.play("ui", -4); var said := TownEvents.talk(v); var tx := Kit.col([Kit.wrap("\"%s\"" % said, 26), Kit.label(House.word(v), 21, Color("f0a8b0"), true), Kit.wrap("%s, %s" % [Db.t.survivor_skills[v.skill].name, Db.t.flaws[v.flaw].name.to_lower()], 20, Kit.DIM)], 6); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var gb := _off(Kit.button("Give a gift (3 cloth, 6 gold)" if not House.gave() else "One gift a day", func(): if House.gift(v): Sfx.play("pickup", 0); toast("%s will remember that" % v.name.split(" ")[0]), 0), House.gave() or not Game.can(House.GIFT)); var wb := Kit.button("Their work and welfare", func(): person(v), 0); for b: Button in [gb, wb]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pq := Promises.of(v); if not pq.is_empty(): promise(v, pq); return
 	popup([Kit.label(v.name, 34, Kit.GOLD, true), Kit.row([portrait(v), tx], 20), Kit.row([gb, wb], 10)], 700, "Goodbye")
+func promise(v: Dictionary, q: Dictionary) -> void: ## what they have been working up to asking
+	var d := Promises.d(q); var bn: String = Db.t.biomes[q.biome].name; var tx := Kit.col([Kit.wrap("\"%s\"" % Promises.fill(d.ask, q), 24), Kit.label("%s, %s" % [bn, "within %d days" % Promises.DAYS if not q.on else ("%d days left" % Promises.left(q) if Promises.left(q) != 1 else "1 day left") if Promises.left(q) > 0 else "today is the last day"], 21, Kit.MOON, true)], 8); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var a := [Kit.label(d.name, 36, Kit.GOLD, true), Kit.row([portrait(v), tx], 20)]
+	if q.on: a.append(Kit.wrap("You promised. It is marked in gold on that forest's map once the horde is cleared.", 20, Kit.DIM)); var wk := Kit.button("Their work and welfare", func(): person(v), 0); a.append(wk); popup(a, 780, "I will"); return
+	a.append(Kit.wrap("Keep it and %s gains something nobody else has. Break it and they will change." % v.name.split(" ")[0], 20, Kit.DIM)); var yes := Kit.button("Promise", func(): Promises.accept(q); Sfx.play("holy", -4); toast("%s will be waiting in the %s" % [v.name.split(" ")[0], bn]); hub.people(), 0, true); var no := Kit.button("Refuse", func(): var m := Promises.refuse(q); hub.people(); popup([Kit.label("You said no", 34, Kit.GOLD, true), Kit.wrap(m)], 640, "Continue"), 0); for b: Button in [yes, no]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	a.append(Kit.row([yes, no], 10)); popup(a, 780, "Let me think", Callable(), false)
 func person(v: Dictionary) -> void: place = "board"; tab = "people"; sel = v; town_panel("people")
 func places() -> void: ## a short walk made shorter: everything that has a door
 	var g := GridContainer.new(); g.columns = 4; for q in ["h_separation", "v_separation"]: g.add_theme_constant_override(q, 8)
@@ -481,6 +505,7 @@ func _p_people() -> void:
 func _person_them(D: Control, v: Dictionary, P: Array) -> void:
 	var gb := Kit.button("Give a gift (3 cloth, 6 gold)" if not House.gave() else "One gift a day", func(): House.gift(v); again(), 0); _off(gb, House.gave() or not Game.can(House.GIFT)); gb.custom_minimum_size.y = 50; gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var cr := Kit.row([Kit.label(House.word(v), 22, Color("f0a8b0"), true), Kit.bar(House.close(v), 100, Color("c05a70"), 13), gb], 12); cr.get_child(1).custom_minimum_size.x = 120; D.add_child(cr)
 	if House.close(v) >= 80 and House.spouse().is_empty(): var wb := Kit.button("Ask %s to marry you" % v.name.split(" ")[0], func(): House.wed(v); again(); popup([Kit.label("%s said yes" % v.name, 38, Kit.GOLD, true), Kit.wrap("The whole town came. For one evening nobody looked at the trees. %s fights harder at your side now, and will be at home when you are not on the road together." % v.name.split(" ")[0])], 680, "Home"), 0, true); _off(wb, House.can_wed(v) != ""); D.add_child(wb); if House.can_wed(v) != "": D.add_child(Kit.wrap(House.can_wed(v), 19, Kit.DIM))
+	if v.has("gift"): D.add_child(Kit.wrap(Promises.gift_text(v), 21, Kit.GOLD))
 	var ab: Dictionary = Company.aid_of(v); D.add_child(Kit.wrap("On the road: %s. %s" % [ab.name, ab.desc], 21, Color("9fe8b8")))
 	var rel := []; for o in P: var q: int = v.bond.get(str(int(o.id)), 0); if q > 2: rel.append("close to " + o.name) 
 	for o in P: if v.bond.get(str(int(o.id)), 0) < -2: rel.append("at odds with " + o.name)
@@ -506,6 +531,9 @@ func _p_needs() -> void: ## what the day asks, and only what is going wrong
 		var tx := Kit.col([Kit.label(TownWork.title(c), 24, Kit.DIM if dn else Kit.TEXT, true)], 1); if not dn and d.warn != "": tx.add_child(Kit.wrap("If not: " + _low(TownEvents.fill(d.warn, c)), 18, Color("ff9a8a")))
 		if not dn and not d.need.is_empty(): tx.add_child(Kit.cost(d.need))
 		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.alignment = BoxContainer.ALIGNMENT_CENTER; A.add_child(Kit.card([Kit.row([Kit.pic(d.pic, 62, dn), tx, b], 12)]))
+	for q in Promises.L():
+		var v := Promises.who(q); if v.is_empty(): continue
+		var l := Promises.left(q); var tx := Kit.col([Kit.label(Promises.d(q).name if q.on else "%s wants a word" % v.name, 24, Kit.TEXT, true), Kit.wrap("Promised to %s. %s, %s." % [v.name, Db.t.biomes[q.biome].name, "%d days left" % l if l > 1 else ("1 day left" if l == 1 else "today is the last day")] if q.on else "It looks like it matters.", 18, Color("ffd890"))], 1); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.alignment = BoxContainer.ALIGNMENT_CENTER; var b := Kit.button("Read" if q.on else "Listen", func(): close_panel(); promise(v, q), 104, not q.on); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var im := Kit.glyph("quest"); var ic := TextureRect.new(); ic.texture = im; ic.modulate = Kit.GOLD; ic.custom_minimum_size = Vector2(56, 56); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; A.add_child(Kit.card([Kit.row([ic, tx, b], 12)]))
 	A.add_child(Kit.wrap("You can also lend an hour inside any building.", 18, Kit.DIM))
 	var B := Kit.col([Kit.label("How Ashwick is holding", 29, Kit.GOLD, true)], 7); var fn := TownSim.food_need(); var wn := TownSim.water_need(); var sick := TownSim.ppl().filter(func(v): return v.sick).size(); var avg := func(k: String) -> float: return TownSim.ppl().reduce(func(q, v): return q + v[k], 0.0) / maxf(1, P)
 	var rows := [["Food", Game.res("food"), maxf(1, fn * 5), "c87a4a", "%.0f eaten a day, %.0f brought in" % [fn, TownSim.food_make()], true], ["Water", Game.res("water"), maxf(1, wn * 5), "5aa8e0", "%.0f drunk a day, %.0f drawn" % [wn, TownSim.water_make()], true], ["Sanity", t.sanity, 100, "9a7ae0", "Steady" if t.sanity >= 50 else ("Arguments, hoarding, slow work" if t.sanity >= 30 else ("Fights, theft, sabotage" if t.sanity >= 15 else "Murder. People are going over the wall")), true], ["Rest", 100 - avg.call("tired"), 100, "a08a60", "%d beds for %d people" % [TownSim.beds(), P], avg.call("tired") > 45], ["Nerve", 100 - avg.call("fear"), 100, "d8a24a", "They may not stand when the drums stop", avg.call("fear") > 45], ["Health", P - sick, maxi(1, P), "6ae0a0", "%d sick, %d medicine" % [sick, Game.res("medicine")], sick > 0], ["Safety", TownSim.safety(), 100, "7fb0f0", "Walls, towers and people awake at night", TownSim.nights() >= 0]]

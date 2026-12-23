@@ -40,6 +40,9 @@ The road returns people, and it returns towns. Every Ashwick that is overrun is 
 ## The house and the beasts (1.7)
 The ruin the player rebuilds was theirs on an earlier turn of the road. Nobody in town remembers who lived there, and nobody has asked. The rare beasts are the only animals the road does not return: there has only ever been one of each. Keep both as hints in item text, never stated.
 
+## Promises and the long road (1.9)
+Nobody who asks for help ever asks for the way out. They have asked before, in other Ashwicks, and part of them knows it. The names on the oldest stones are theirs. On the long road the loop is seen to be a slow spiral: each time round is a little lower, and the wagon ahead with the lamp on its tail is the player's own. Do not say what is at the bottom yet.
+
 ## What launch reveals
 The road loops and the measurements are impossible (l01, l02, l10, l14). The gate predates the town (l03). There was a vote, by raised hands (l11, l13, l30). A bell with no clapper (l07). Baptisms equal burials (l06, l17). Who the three lords were (l19 to l21). It is a spiral (l18). Sieges push the gate *shut* (l29). The final launch fragment gives the player the plaster hand with their own scar, and no explanation.
 

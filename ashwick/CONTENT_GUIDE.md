@@ -53,6 +53,12 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 
 Added in 1.7: `aids.json` (what each trade does on the road, keyed by job), `beasts.json` (tameable beasts; each needs an enemy entry named in `foe` with `"beast": "<id>"`), `house.json` (house stages, furniture, trophies, visits). A new piece of furniture needs only a line in `items` and a model; its `stats` use the same keys as traits.
 
+### Quests (`quests.json`)
+`kind` is bury, vigil, find (needs 3 `clues` and `ring`), revenge, keep or face (needs `foe`). `prop` is any model. Write `{a}` for whoever asks and `{o}` for whoever it is about. Always two `ends`, each with a `gift`: `road` (merged into their companion skill), `hero` (your stats), `day` (resources a day), `mood`, `safety`, `grudge`. `kin: 1` brings `{o}` home as a survivor. Codex pages with `src` "quest" and "road" unlock from promises and the long road.
+
+### Weather
+A biome may set `weather` to clear, rain, fog, leaves, ash or embers. Without it, `Air.WEATHER` decides.
+
 ## Surfaces
 A biome sets `ground` (pines, marsh, ashen, town), `ferns` (0 to 1), `leaf`, `bough` and `stone` (colour washes), `dry` (0 green, 1 grey) and `mote` (firefly colour). For a new ground, add three textures to `G` in `tools/make_textures.py`.
 

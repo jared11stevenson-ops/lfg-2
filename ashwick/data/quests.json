@@ -1,0 +1,409 @@
+{
+ "wife": {
+  "name": "Under the Stones",
+  "kind": "bury",
+  "prop": "grave",
+  "ask": "{o} and I were married nine years. {o} died on the road in, and I covered the body with stones and ran. The stones will not have held. Stand there with me while I do it properly.",
+  "here": "{a} is already digging. Keep them off until it is done.",
+  "won": "The earth is flat again. {a} holds out a ring and cannot decide whose hand it belongs in.",
+  "ends": [
+   {
+    "label": "Wear it",
+    "text": "It fits. {a} makes a fist around it.",
+    "gift": {
+     "name": "The Second Ring",
+     "desc": "As a companion, {a} hits half again as hard and is far harder to put down.",
+     "road": {
+      "m": 0.45,
+      "hp": 0.5
+     }
+    }
+   },
+   {
+    "label": "Leave it with {o}",
+    "text": "{a} presses it into the ground with one thumb.",
+    "gift": {
+     "name": "Laid to Rest",
+     "desc": "{a} sleeps through the night now, and it spreads. Town sanity rises every day.",
+     "mood": 2.0
+    }
+   }
+  ]
+ },
+ "brother": {
+  "name": "The Same Eyes",
+  "kind": "find",
+  "prop": "camp",
+  "kin": 1,
+  "ask": "We were two at the fork. I went left. {o} went right, and I have heard someone whistling our tune out there every night since. Find where it is coming from.",
+  "clues": [
+   "A strip of cloth, tied in a knot only a child would know",
+   "Bootprints, dragging on the left side",
+   "Whistling, very close now"
+  ],
+  "here": "Follow the knots",
+  "ring": "They were waiting for somebody to come looking",
+  "won": "{o} is thin, and filthy, and alive. The two of them do not say anything for a while. {o} is coming home with you.",
+  "ends": [
+   {
+    "label": "Ask {a} to walk the roads",
+    "text": "{a} looks at the trees as if they were smaller.",
+    "gift": {
+     "name": "Knows the Turnings",
+     "desc": "As a companion, {a} buys you 30 more seconds to loot and marks everything on the map.",
+     "road": {
+      "time": 30,
+      "scout": 1
+     }
+    }
+   },
+   {
+    "label": "Ask them both to stay in",
+    "text": "They take the house with the broken shutter and fix it by dark.",
+    "gift": {
+     "name": "Two Pairs of Hands",
+     "desc": "{a} brings in 5 extra food every day.",
+     "day": {
+      "food": 5
+     }
+    }
+   }
+  ]
+ },
+ "traitor": {
+  "name": "Whoever Opened the Gate",
+  "kind": "revenge",
+  "prop": "camp",
+  "ask": "My town did not fall. It was opened, from inside, by {o}. I ate at that table. They camp out there with new friends now. I want {o} to look at me.",
+  "here": "{o} knows you by sight. So do the others.",
+  "won": "{o} is on both knees, and says it was that or starve. {a} has not blinked.",
+  "ends": [
+   {
+    "label": "Let {a} finish it",
+    "text": "It is quick. {a} cleans the blade twice.",
+    "gift": {
+     "name": "Nothing Owed",
+     "desc": "You learned something watching. +6% damage while {a} lives in Ashwick.",
+     "hero": {
+      "dmg": 0.06
+     }
+    }
+   },
+   {
+    "label": "Let {o} go",
+    "text": "{o} runs, and tells everyone who will listen.",
+    "gift": {
+     "name": "A Name for Mercy",
+     "desc": "Word travels. The town is safer by 10, and rival towns hate you less.",
+     "safety": 10,
+     "grudge": -25
+    }
+   }
+  ]
+ },
+ "hammer": {
+  "name": "What Was Left Behind",
+  "kind": "keep",
+  "prop": "ruin",
+  "ask": "I left my mother's hammer in a ruin because it was too heavy to run with. Three generations swung that thing. Something has moved in on top of it.",
+  "here": "They are sitting on it",
+  "won": "The handle is worn into the shape of a hand, and {a} has the same hand.",
+  "ends": [
+   {
+    "label": "Carry it on the road",
+    "text": "{a} swings it once and the air moves.",
+    "gift": {
+     "name": "Three Generations",
+     "desc": "As a companion, {a} hits harder and can break open sealed vaults.",
+     "road": {
+      "m": 0.35,
+      "vault": 1
+     }
+    }
+   },
+   {
+    "label": "Hang it in the smithy",
+    "text": "It rings when nobody has touched it.",
+    "gift": {
+     "name": "Good Iron",
+     "desc": "{a} turns scrap into 3 extra iron every day.",
+     "day": {
+      "iron": 3
+     }
+    }
+   }
+  ]
+ },
+ "child": {
+  "name": "It Knows My Name",
+  "kind": "face",
+  "prop": "lantern",
+  "foe": "widow",
+  "ask": "Something calls me from the treeline. It has {o}'s voice. {o} has been dead two winters. I cannot go out there alone, and I cannot listen to it one more night.",
+  "here": "It says {a}'s name, exactly right",
+  "won": "It is only cloth and candle fat now. There is a small lantern in the middle of it, still lit. {a} knows whose it was.",
+  "ends": [
+   {
+    "label": "Keep the lantern",
+    "text": "{a} hangs it from a belt. It leans away from the wind.",
+    "gift": {
+     "name": "The Small Lantern",
+     "desc": "As a companion, {a} throws a shield over you when you are badly hurt.",
+     "road": {
+      "ward": 0.3,
+      "every": 14
+     }
+    }
+   },
+   {
+    "label": "Put it out",
+    "text": "The dark is only dark afterwards.",
+    "gift": {
+     "name": "Quiet Nights",
+     "desc": "Nothing calls from the treeline now. Town sanity rises every day, and the town is safer by 4.",
+     "mood": 1.5,
+     "safety": 4
+    }
+   }
+  ]
+ },
+ "vow": {
+  "name": "One Night of Light",
+  "kind": "vigil",
+  "prop": "shrine",
+  "ask": "I made a promise when I was sick: one candle, one night, at the old stone. I got well and I never went. I have been waiting to pay for it ever since. Keep it lit with me.",
+  "here": "Stay in the light. It burns down fast without you.",
+  "won": "The candle goes out by itself, the way they are supposed to. {a} breathes in as if for the first time.",
+  "ends": [
+   {
+    "label": "Take the wax",
+    "text": "It is warm. It stays warm.",
+    "gift": {
+     "name": "Paid in Full",
+     "desc": "You heal 1.5 health a second while {a} lives in Ashwick.",
+     "hero": {
+      "regen": 1.5
+     }
+    }
+   },
+   {
+    "label": "Leave it at the stone",
+    "text": "In the morning there is clean cloth where the candle was.",
+    "gift": {
+     "name": "The Stone Provides",
+     "desc": "{a} walks there each day, and comes back with 2 herbs and 1 medicine.",
+     "day": {
+      "herbs": 2,
+      "medicine": 1
+     }
+    }
+   }
+  ]
+ },
+ "company": {
+  "name": "The Ninth Man",
+  "kind": "bury",
+  "prop": "grave",
+  "ask": "There were nine of us on the wall at Harrow. I am the ninth. Eight are lying where they fell, with {o} on top because {o} was last. Soldiers should not be left like that.",
+  "here": "Eight graves. Give {a} the time.",
+  "won": "Eight shields in a row. {a} counts them, and then counts again, and stops at eight.",
+  "ends": [
+   {
+    "label": "Take up {o}'s shield",
+    "text": "You take the weight of it on your arm.",
+    "gift": {
+     "name": "The Ninth Shield",
+     "desc": "+10 armor while {a} lives in Ashwick.",
+     "hero": {
+      "armor": 10
+     }
+    }
+   },
+   {
+    "label": "Leave the row whole",
+    "text": "{a} salutes, badly, and laughs.",
+    "gift": {
+     "name": "One Still on Watch",
+     "desc": "{a} does not sleep on watch. The town is safer by 12.",
+     "safety": 12
+    }
+   }
+  ]
+ },
+ "flock": {
+  "name": "Seven Bells",
+  "kind": "find",
+  "prop": "camp",
+  "ask": "Seven goats, seven bells. I sold everything for those animals and the trees took them in one night. I still hear bells. {o} says I am imagining it. I am not imagining it.",
+  "clues": [
+   "A brass bell, chewed",
+   "Droppings, and they are fresh",
+   "Bells. More than seven"
+  ],
+  "here": "Listen for the bells",
+  "ring": "The bells are tied to something else",
+  "won": "Four of the seven, and they are furious. {a} is crying and pretending to count.",
+  "ends": [
+   {
+    "label": "Teach the hero to track",
+    "text": "{a} shows you what a broken stem means.",
+    "gift": {
+     "name": "Reads the Ground",
+     "desc": "You gather 12% more of everything while {a} lives in Ashwick.",
+     "hero": {
+      "res_gain": 0.12
+     }
+    }
+   },
+   {
+    "label": "Bring them all home",
+    "text": "They eat the noticeboard on the first day.",
+    "gift": {
+     "name": "Four Goats",
+     "desc": "{a} brings in 4 extra food and 1 cloth every day.",
+     "day": {
+      "food": 4,
+      "cloth": 1
+     }
+    }
+   }
+  ]
+ },
+ "hand": {
+  "name": "The One That Got a Taste",
+  "kind": "face",
+  "prop": "camp",
+  "foe": "werewolf",
+  "ask": "It took two fingers and it looked at me while it did it. It is still out there. I can feel them move when it is near. Kill it where I can see.",
+  "here": "It has been waiting for the rest of {a}",
+  "won": "{a} looks at it for a long time, and then at the hand.",
+  "ends": [
+   {
+    "label": "Take the teeth",
+    "text": "{a} files them down for you, one-handed.",
+    "gift": {
+     "name": "Its Own Teeth",
+     "desc": "+4% critical chance while {a} lives in Ashwick.",
+     "hero": {
+      "crit": 0.04
+     }
+    }
+   },
+   {
+    "label": "Take the hide and the meat",
+    "text": "Nothing about it is wasted.",
+    "gift": {
+     "name": "Fear, Butchered",
+     "desc": "{a} hunts without looking back. 3 extra food and 2 bone every day.",
+     "day": {
+      "food": 3,
+      "bone": 2
+     }
+    }
+   }
+  ]
+ },
+ "ledger": {
+  "name": "Paid to Bearer",
+  "kind": "keep",
+  "prop": "ruin",
+  "ask": "I kept the books for people who did not want them kept. {o} buried the ledger, and what it was about, under a ruin out there. I would like to stop being afraid of a book.",
+  "here": "Somebody else has read it",
+  "won": "The chest is real. So is the list of names, and Ashwick is on it, with a date that has not come yet.",
+  "ends": [
+   {
+    "label": "Learn where it all is",
+    "text": "{a} reads you the good parts.",
+    "gift": {
+     "name": "Knows Who Hid What",
+     "desc": "8% better odds of finding gear while {a} lives in Ashwick.",
+     "hero": {
+      "loot": 0.08
+     }
+    }
+   },
+   {
+    "label": "Burn the list, spend the money",
+    "text": "{a} watches the names go one by one.",
+    "gift": {
+     "name": "An Honest Clerk",
+     "desc": "{a} makes the town 8 gold every day.",
+     "day": {
+      "gold": 8
+     }
+    }
+   }
+  ]
+ },
+ "knock": {
+  "name": "The Reply",
+  "kind": "vigil",
+  "prop": "shrine",
+  "ask": "The trees knock. Everyone hears it. I have been writing it down, and last night I understood that they stop where an answer should go. I want to answer. I would rather not be alone when I do.",
+  "here": "{a} knocks three times. Stay in the light.",
+  "won": "It knocked back. Once. {a} has written down what it meant and will not show you, and is not afraid any more.",
+  "ends": [
+   {
+    "label": "Ask {a} to listen for you",
+    "text": "{a} tilts one ear to the nearest trunk.",
+    "gift": {
+     "name": "Hears Them Coming",
+     "desc": "5% shorter cooldowns while {a} lives in Ashwick.",
+     "hero": {
+      "cdr": 0.05
+     }
+    }
+   },
+   {
+    "label": "Ask what it wants",
+    "text": "Seeds, apparently.",
+    "gift": {
+     "name": "An Arrangement",
+     "desc": "Every morning there are 2 seeds and 1 salt on {a}'s step.",
+     "day": {
+      "seeds": 2,
+      "salt": 1
+     }
+    }
+   }
+  ]
+ },
+ "home": {
+  "name": "I Know the Way",
+  "kind": "find",
+  "prop": "camp",
+  "ask": "I have walked out of here eleven times and I have come back eleven times. I marked every turn. There is one mark I did not make. Follow them with me, just once.",
+  "clues": [
+   "A notch in the bark, waist high. The first of eleven",
+   "The second notch. Sap still running",
+   "A notch at the height of a child, in the same hand"
+  ],
+  "here": "Follow the notches",
+  "ring": "Something does not want this road counted",
+  "won": "The last mark is on the inside of a tree. It says {a}, and under it, older, it says {o}. {a} laughs until it stops being laughing.",
+  "ends": [
+   {
+    "label": "Learn the marks",
+    "text": "You will never be lost here. Only returned.",
+    "gift": {
+     "name": "Eleven Times Out",
+     "desc": "+4% speed while {a} lives in Ashwick.",
+     "hero": {
+      "speed": 0.04
+     }
+    }
+   },
+   {
+    "label": "Write it all down",
+    "text": "{a} fills a book and starts another.",
+    "gift": {
+     "name": "The Twelfth Walk",
+     "desc": "+8% experience while {a} lives in Ashwick.",
+     "hero": {
+      "xp": 0.08
+     }
+    }
+   }
+  ]
+ }
+}

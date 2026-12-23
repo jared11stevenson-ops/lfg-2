@@ -160,7 +160,7 @@ func stats() -> Dictionary:
 		var nd: Dictionary = Db.t.trees[s.cls].get(n, Db.t.trees.mastery.get(n, {})); put.call(nd.get("stats", {}), float(h.nodes[n])); if nd.get("flag", "") != "": o.flags[nd.flag] = true
 	if h.path >= 0: var p: Dictionary = c.paths[h.path]; put.call(p.stats); o.flags[p.flag] = true
 	for q in House.bonus(): put.call(q[0], q[1])
-	for q in Company.bonus(): put.call(q)
+	for q in Company.bonus() + Promises.bonus(): put.call(q)
 	var lv: int = h.level; o.max_hp = (c.hp + 11.0 * lv) * (1 + o.get("hp", 0.0)); o.power = (c.dmg + o.wdmg) * (1 + 0.07 * (lv - 1)) * (1 + o.get("dmg", 0.0)); o.move = c.speed * (1 + minf(o.get("speed", 0.0), 0.5)); o.armor_t = c.armor + o.get("armor", 0.0); o.res_cap = c.res.max + o.get("res_max", 0.0)
 	return o
 func xp_need(l: int) -> int: return int(90 + 55 * l + 14 * l * l)

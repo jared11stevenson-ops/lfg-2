@@ -1,7 +1,7 @@
 class_name Omens extends RefCounted
 ## Powers for one run. Data in omens.json; class omens are drawn live from the class skill tree (any flag you do not own yet).
 const MILES := {"forest": [40, 110, 200], "siege": [80, 300, 700, 1300, 2100], "raid": [40, 110, 200]}
-var run: Run; var have := {}; var flags := {}; var rerolls := 1; var due := 0; var mile := 0; var picked: Array = []; var foe_dmg := 0.0
+var run: Run; var have := {}; var flags := {}; var rerolls := 1; var due := 0; var mile := 0; var picked: Array = []; var cards: Array = []; var foe_dmg := 0.0
 var t := {}; var ang := 0.0; var tithe := 0; var buf := PackedInt32Array(); var crown_cd := 0.0
 func rank(id: String) -> int: return have.get(id, 0)
 func actr(act: String) -> int: ## rank of the active omen that drives this behaviour
@@ -36,7 +36,7 @@ func weight(k: String) -> float: ## lean toward ranks of what you hold and the m
 	return w
 func card(k: String) -> Dictionary: var o: Dictionary = Db.t.omens[k]; return {"id": k, "flag": "", "name": o.name, "desc": o.desc, "col": o.col, "kind": "Fusion" if o.has("need") else ("Wager" if o.has("wager") else "Omen"), "rank": rank(k), "max": int(o.max)}
 func take(c: Dictionary) -> void:
-	picked.append(c.name)
+	picked.append(c.name); cards.append(c)
 	if c.flag != "": flags[c.flag] = true
 	else:
 		var o: Dictionary = Db.t.omens[c.id]; have[c.id] = rank(c.id) + 1; foe_dmg += o.get("foe_dmg", 0.0)
