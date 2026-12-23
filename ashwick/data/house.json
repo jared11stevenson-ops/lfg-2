@@ -1,0 +1,355 @@
+{
+ "levels": [
+  {
+   "name": "A Ruin",
+   "cost": {},
+   "hooks": 0,
+   "desc": "Four walls, two of them standing. It was yours once, or it will be."
+  },
+  {
+   "name": "One Dry Room",
+   "cost": {
+    "wood": 40,
+    "stone": 25
+   },
+   "hooks": 2,
+   "desc": "A roof, a bed and a fire. Hooks for two trophies."
+  },
+  {
+   "name": "A Proper House",
+   "cost": {
+    "wood": 90,
+    "stone": 60,
+    "cloth": 20
+   },
+   "hooks": 4,
+   "desc": "Room for a table, a stand for your best armor, and somebody to share it with."
+  },
+  {
+   "name": "The House on the Hill",
+   "cost": {
+    "wood": 160,
+    "stone": 130,
+    "iron": 35,
+    "gold": 200
+   },
+   "hooks": 6,
+   "desc": "Every window lit. People point it out to newcomers."
+  }
+ ],
+ "slots": {
+  "bed": 1,
+  "hearth": 1,
+  "table": 2,
+  "corner": 2,
+  "side": 3,
+  "floor": 3
+ },
+ "items": {
+  "oakbed": {
+   "name": "Oak Bed",
+   "model": "f_bed",
+   "slot": "bed",
+   "cost": {
+    "wood": 20,
+    "cloth": 8
+   },
+   "stats": {
+    "hp": 0.05
+   },
+   "eff": "+5% health",
+   "desc": "Slept in, for once."
+  },
+  "cot": {
+   "name": "Soldier's Cot",
+   "model": "f_bed",
+   "slot": "bed",
+   "cost": {
+    "wood": 12,
+    "iron": 6
+   },
+   "stats": {
+    "armor": 7
+   },
+   "eff": "+7 armor",
+   "desc": "You wake up ready.",
+   "tint": "7f8a9a"
+  },
+  "hearth": {
+   "name": "Stone Hearth",
+   "model": "f_hearth",
+   "slot": "hearth",
+   "cost": {
+    "stone": 25,
+    "wood": 10
+   },
+   "stats": {
+    "regen": 1.2
+   },
+   "eff": "+1.2 health a second",
+   "desc": "It never quite goes out."
+  },
+  "forgefire": {
+   "name": "Smith's Hearth",
+   "model": "f_hearth",
+   "slot": "hearth",
+   "cost": {
+    "stone": 18,
+    "iron": 10
+   },
+   "stats": {
+    "burn": 0.05
+   },
+   "eff": "+5% chance to burn",
+   "desc": "Hotter than a house needs.",
+   "tint": "b0705a"
+  },
+  "table": {
+   "name": "Long Table",
+   "model": "f_table",
+   "slot": "table",
+   "cost": {
+    "wood": 30
+   },
+   "stats": {
+    "res_gain": 0.07
+   },
+   "eff": "+7% class resource gain",
+   "desc": "There is always one more chair."
+  },
+  "strongbox": {
+   "name": "Strongbox",
+   "model": "f_chest",
+   "slot": "table",
+   "cost": {
+    "wood": 15,
+    "iron": 12
+   },
+   "stats": {
+    "loot": 0.07
+   },
+   "eff": "+7% drop chance",
+   "desc": "What goes in stays in."
+  },
+  "shelf": {
+   "name": "Bookshelf",
+   "model": "f_shelf",
+   "slot": "corner",
+   "cost": {
+    "wood": 30,
+    "cloth": 6
+   },
+   "stats": {
+    "xp": 0.08
+   },
+   "eff": "+8% experience",
+   "desc": "Half of them are in your handwriting."
+  },
+  "altar": {
+   "name": "House Altar",
+   "model": "f_altar",
+   "slot": "corner",
+   "cost": {
+    "stone": 30,
+    "gold": 40
+   },
+   "stats": {
+    "cdr": 0.03
+   },
+   "eff": "3% shorter cooldowns",
+   "desc": "Two candles, always lit."
+  },
+  "rack": {
+   "name": "Weapon Rack",
+   "model": "f_weapons",
+   "slot": "side",
+   "cost": {
+    "wood": 20,
+    "iron": 18
+   },
+   "stats": {
+    "dmg": 0.05
+   },
+   "eff": "+5% damage",
+   "desc": "Within reach of the bed."
+  },
+  "harp": {
+   "name": "The Old Harp",
+   "model": "f_harp",
+   "slot": "side",
+   "cost": {
+    "wood": 30,
+    "gold": 60
+   },
+   "stats": {
+    "ult_gain": 0.12
+   },
+   "eff": "+12% Ultimate charge",
+   "desc": "It plays a little when nobody is near it."
+  },
+  "rug": {
+   "name": "Red Rug",
+   "model": "f_rug",
+   "slot": "floor",
+   "cost": {
+    "cloth": 30
+   },
+   "stats": {
+    "speed": 0.03
+   },
+   "eff": "+3% speed",
+   "desc": "It covers something. You have not looked."
+  },
+  "hide": {
+   "name": "Beast Hide",
+   "model": "f_rug",
+   "slot": "floor",
+   "cost": {
+    "bone": 20,
+    "cloth": 12
+   },
+   "stats": {
+    "dodge_cd": 0.1
+   },
+   "eff": "10% faster dodge",
+   "desc": "Shed, not taken.",
+   "tint": "a08868"
+  }
+ },
+ "trophies": {
+  "pale": [
+   {
+    "lifesteal": 0.008
+   },
+   "+0.8% life steal"
+  ],
+  "choir": [
+   {
+    "area": 0.03
+   },
+   "+3% skill area"
+  ],
+  "mire": [
+   {
+    "regen": 1
+   },
+   "+1 health a second"
+  ],
+  "ferry": [
+   {
+    "res_gain": 0.05
+   },
+   "+5% resource gain"
+  ],
+  "stag": [
+   {
+    "burn": 0.05
+   },
+   "+5% chance to burn"
+  ],
+  "oldwick": [
+   {
+    "ult_gain": 0.08
+   },
+   "+8% Ultimate charge"
+  ],
+  "knocker": [
+   {
+    "armor": 5
+   },
+   "+5 armor"
+  ],
+  "oldtooth": [
+   {
+    "crit": 0.02
+   },
+   "+2% critical chance"
+  ],
+  "sexton": [
+   {
+    "hp": 0.03
+   },
+   "+3% health"
+  ],
+  "sallow": [
+   {
+    "cdr": 0.02
+   },
+   "2% shorter cooldowns"
+  ],
+  "coalbride": [
+   {
+    "critd": 0.08
+   },
+   "+8% critical damage"
+  ],
+  "stoker": [
+   {
+    "dmg": 0.02
+   },
+   "+2% damage"
+  ]
+ },
+ "visits": [
+  [
+   "{a} came by with a pot of something hot and stayed until the candles went out.",
+   {
+    "food": 6
+   }
+  ],
+  [
+   "{a} left herbs on your step and pretended it was somebody else.",
+   {
+    "herbs": 3
+   }
+  ],
+  [
+   "{a} fixed your shutters without being asked.",
+   {
+    "wood": 5
+   }
+  ],
+  [
+   "{a} brought a coat that belonged to their brother. It fits you.",
+   {
+    "cloth": 4
+   }
+  ],
+  [
+   "{a} sat by your fire and told you about the town at the end of the north road. It was this one.",
+   {}
+  ],
+  [
+   "{a} brought two cups and a very old bottle.",
+   {
+    "gold": 8
+   }
+  ]
+ ],
+ "spouse": [
+  "{a} had the fire lit before you were through the gate.",
+  "{a} mended your coat while you were gone. There is a note in the pocket.",
+  "{a} did not sleep until you came home.",
+  "{a} has moved your chair nearer the window. It is better there."
+ ],
+ "names": [
+  "Ember",
+  "Bramble",
+  "Tobiah",
+  "Old Tom",
+  "Hush",
+  "Marrow",
+  "Vesper",
+  "Boaz",
+  "Thistle",
+  "Gideon",
+  "Sorrow",
+  "Pepper",
+  "Ruth",
+  "Cobble",
+  "Lantern",
+  "Moses",
+  "Dusk",
+  "Barley"
+ ]
+}

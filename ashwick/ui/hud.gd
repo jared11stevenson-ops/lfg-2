@@ -4,7 +4,7 @@ var run: Run; var font: Font; var stick := -1; var so := Vector2.ZERO; var sp :=
 func _ready() -> void: Kit.fill(self); font = Kit.bold; theme = Kit.theme(); mouse_filter = MOUSE_FILTER_IGNORE; ins = Kit.inset(); offset_left = ins; offset_right = -ins; var vg := Kit.vignette(0.6); vg.show_behind_parent = true; add_child(vg); vg.offset_left = -ins; vg.offset_right = ins; red = Kit.vignette(1.0); red.texture.gradient.set_offset(1, 0.7); red.texture.gradient.set_color(2, Color(0.75, 0.02, 0.03, 0.8)); red.texture.gradient.set_color(1, Color(0.75, 0.02, 0.03, 0)); red.texture.gradient.set_color(0, Color(0.75, 0.02, 0.03, 0)); red.show_behind_parent = true; red.visible = false; add_child(red); red.offset_left = -ins; red.offset_right = ins; resized.connect(_layout); _layout()
 func _layout() -> void:
 	var lh: bool = Game.setting("left", false); var z: float = Game.setting("btn", 1.0); var s := size; if s.x < 10: s = get_viewport_rect().size
-	var a := Vector2(s.x - 140 * z, s.y - 135 * z); btn = {"atk": [a, 76 * z]}; var ring := {"dodge": [186.0, 172, 50], "s0": [152.0, 176, 50], "s1": [116.0, 178, 50], "s2": [81.0, 178, 50], "ult": [146.0, 298, 58], "lock": [113.0, 292, 34]}
+	var a := Vector2(s.x - 140 * z, s.y - 135 * z); btn = {"atk": [a, 76 * z]}; var ring := {"dodge": [186.0, 172, 50], "s0": [152.0, 176, 50], "s1": [116.0, 178, 50], "s2": [81.0, 178, 50], "ult": [146.0, 298, 58], "lock": [113.0, 292, 34], "ride": [196.0, 292, 38]}
 	for k in ring: btn[k] = [a + Vector2(cos(deg_to_rad(ring[k][0])), -sin(deg_to_rad(ring[k][0]))) * ring[k][1] * z, ring[k][2] * z]
 	if lh: for k in btn: btn[k][0].x = s.x - btn[k][0].x
 	btn["pause"] = [Vector2(s.x - 46, 44), 30.0]
@@ -17,7 +17,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		var p: Vector2 = e.position - position
 		if e.pressed:
-			for k in btn: if p.distance_to(btn[k][0]) < btn[k][1] * 1.18: touches[e.index] = k; _press(k); return
+			for k in btn: if (k != "ride" or run.co.can_ride()) and p.distance_to(btn[k][0]) < btn[k][1] * 1.18: touches[e.index] = k; _press(k); return
 			var left: bool = p.x < size.x * 0.5; if Game.setting("left", false): left = not left
 			if left and stick < 0: stick = e.index; so = p; sp = p
 		else:
@@ -39,6 +39,7 @@ func _press(k: String) -> void:
 			if h.lock: h.lock = null
 			else: for f in run.foes: if not h.lock or f.boss: h.lock = f
 		"pause": show_pause()
+		"ride": run.co.ride()
 func offer(cs: Array) -> void: ## omen choice. Ignores taps for a moment so mashing Attack cannot pick for you
 	if pause: pause.queue_free()
 	var o := ColorRect.new(); pause = o; o.color = Color(0.01, 0.01, 0.03, 0.78); add_child(o); Kit.fill(o); o.offset_left = -ins; o.offset_right = ins; o.mouse_filter = MOUSE_FILTER_STOP; run.hero.in_atk = false; Sfx.play("omen", -4)
@@ -78,9 +79,9 @@ func _hints(d: float) -> void: ## one short tip at a time, each shown once per s
 		return
 	for k in TIPS:
 		if seen.has(k): continue
-		var ok: bool = {"move": true, "atk": run.phase == Run.P.HORDE, "heavy": run.kills > 45, "charge": run.phase == Run.P.HORDE and run.kills > 130, "skill": run.kills > 90, "ult": h.ult >= 100, "dodge": h.hp < h.st.max_hp * 0.75, "loot": run.phase == Run.P.LOOT, "wall": run.sg != null and run.time > 4, "hollow": run.phase == Run.P.LOOT and run.timer < 165 and not run.dv.inside(), "deep": run.dv.inside(), "trouble": run.phase == Run.P.LOOT and run.timer < 150 and not run.ev.busy(), "perfect": run.phase == Run.P.BOSS and run.time > 20, "boss": run.phase == Run.P.BOSS}[k]
+		var ok: bool = {"den": run.phase == Run.P.LOOT and run.timer < 140 and run.forest.nodes.any(func(n): return n.k == "den" and not n.done), "ride": run.co.can_ride() and run.time > 12, "mate": not run.co.ma.is_empty() and run.co.ma.down > 0, "move": true, "atk": run.phase == Run.P.HORDE, "heavy": run.kills > 45, "charge": run.phase == Run.P.HORDE and run.kills > 130, "skill": run.kills > 90, "ult": h.ult >= 100, "dodge": h.hp < h.st.max_hp * 0.75, "loot": run.phase == Run.P.LOOT, "wall": run.sg != null and run.time > 4, "hollow": run.phase == Run.P.LOOT and run.timer < 165 and not run.dv.inside(), "deep": run.dv.inside(), "trouble": run.phase == Run.P.LOOT and run.timer < 150 and not run.ev.busy(), "perfect": run.phase == Run.P.BOSS and run.time > 20, "boss": run.phase == Run.P.BOSS}[k]
 		if ok: hint = k; hint_t = 7.0; return
-const TIPS := {"wall": "Most of them want the wall, not you. A red arrow shows where it is being torn down", "hollow": "Violet on the map is a hollow tree. Better loot inside, but the clock keeps running", "deep": "Leave any time by the way you came in", "trouble": "Orange on the map is trouble. It pays well", "perfect": "Dodge just as a blow lands: time slows and you hit harder", "charge": "Tap 2, 3 or 4 times, then hold: each ends in a different heavy", "move": "Drag anywhere on this side to move", "atk": "Tap Attack. Keep tapping for a combo", "heavy": "Hold Attack for a heavy blow", "skill": "Skills spend the coloured bar. Kills refill it", "ult": "Your Ultimate is ready", "dodge": "Dodge slips through anything", "loot": "Dots on the map are loot. Green means someone is alive out there", "boss": "Red ground is about to hurt. Move or dodge"}
+const TIPS := {"den": "Green paw marks are a den. Wear the beast down and it can be tamed", "ride": "The saddle button lets you ride your beast", "mate": "If a companion goes down, stand beside them to lift them up", "wall": "Most of them want the wall, not you. A red arrow shows where it is being torn down", "hollow": "Violet on the map is a hollow tree. Better loot inside, but the clock keeps running", "deep": "Leave any time by the way you came in", "trouble": "Orange on the map is trouble. It pays well", "perfect": "Dodge just as a blow lands: time slows and you hit harder", "charge": "Tap 2, 3 or 4 times, then hold: each ends in a different heavy", "move": "Drag anywhere on this side to move", "atk": "Tap Attack. Keep tapping for a combo", "heavy": "Hold Attack for a heavy blow", "skill": "Skills spend the coloured bar. Kills refill it", "ult": "Your Ultimate is ready", "dodge": "Dodge slips through anything", "loot": "Dots on the map are loot. Green means someone is alive out there", "boss": "Red ground is about to hurt. Move or dodge"}
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_echo(): return
 	var k: String = {KEY_J: "atk", KEY_K: "dodge", KEY_1: "s0", KEY_2: "s1", KEY_3: "s2", KEY_U: "ult", KEY_L: "lock", KEY_ESCAPE: "pause"}.get(e.physical_keycode, ""); if k == "": return
@@ -90,7 +91,9 @@ func _t(s: String, p: Vector2, sz := 22, c := Kit.TEXT, al := HORIZONTAL_ALIGNME
 var _say := ""; var _frame := Kit.plate("bar", 0, 7)
 func _prompt(k: String) -> String:
 	var t: String = {"cage": "Hold to free them", "cabin": "Hold to open the cage", "bell": "Hold to ring the bell", "home": "Hold to walk home", "chest": "Hold to open", "relic": "Hold to take the relic"}.get(k, Db.t.nodes.get(k, {}).get("prompt", "Hold to gather"))
-	return t if k != "hollow" else "%s. %s" % [Delve.smell(run.act_node.get("in", "")), t]
+	if k == "vault" and not run.co.has("vault"): t = "Sealed. Bring a smith or a crafter"
+	if k == "den" and TownSim.t().beasts.size() >= Company.room(): t = "A den. You have no room for another beast"
+	return t if k != "hollow" else "%s. %s" % [Delve.smell(run.act_node.get("in", "")) if not run.co.has("scout") else {"lair": "%s says it is a lair" % run.co.ma.name, "place": "%s says it is quiet" % run.co.ma.name, "portal": "%s says it goes somewhere else" % run.co.ma.name}.get(run.act_node.get("in", ""), ""), t]
 func _bar(r: Rect2, v: float, c: Color, bg := Color(0, 0, 0, 0.6), lag := 0.0) -> void:
 	if r.size.y >= 12: draw_style_box(_frame, r.grow(4))
 	else: draw_rect(r.grow(2), Color("6a5836", 0.9)); draw_rect(r.grow(1), Color(0.02, 0.02, 0.03, 0.9))
@@ -110,6 +113,10 @@ func _draw() -> void:
 	draw_circle(pc + Vector2(36, 36), 17, Color("14151b")); draw_arc(pc + Vector2(36, 36), 17, 0, TAU, 24, Color("c0a068"), 2.5, true); _t("%d" % hd.level, pc + Vector2(20, 43), 20, Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 32)
 	_bar(Rect2(X, 26, 300, 26), h.hp / h.st.max_hp, Color("b3202c"), Color(0, 0, 0, 0.6), hp_l); if h.shield > 0: _bar(Rect2(X, 17, 300 * minf(1, h.shield / h.st.max_hp), 5), 1, Kit.MOON)
 	_t("%d / %d" % [h.hp, h.st.max_hp], Vector2(X, 47), 20, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 300); _bar(Rect2(X, 64, 220, 15), h.res / h.st.res_cap, rc); _t("%s %d" % [h.c.res.name, h.res], Vector2(X + 230, 79), 19, hc)
+	var cy := 118.0; for a in [run.co.ma, run.co.ba]: # whoever walks with you
+		if a.is_empty(): continue
+		var dn: bool = a.down > 0; draw_texture_rect(Kit.tex("medal"), Rect2(34, cy - 4, 40, 40), false); Kit.icon(self, "people" if a.k == "mate" else "ride", Vector2(54, cy + 16), 14, Color("9fe8b8") if a.k == "mate" else Color("ffd8a0")); _t(a.name if not dn else "%s is down  %d" % [a.name, ceili(a.down)], Vector2(82, cy + 12), 18, Kit.TEXT if not dn else Color("ff7a6a"))
+		_bar(Rect2(82, cy + 19, 150, 10), a.hp / a.max if not dn else a.help / 2.0, Color("4a9a6a") if not dn else Color("9fe8b8")); cy += 44
 	# clear meter / timers
 	var cx := s.x * 0.5
 	if run.boss and not run.boss.dead:
@@ -131,8 +138,10 @@ func _draw() -> void:
 	if run.sg and run.phase == Run.P.HORDE: if run.sg.hot != Vector3.INF: _arrow(run.sg.hot, Color("ff5a3a"), 36)
 	if run.dv.inside() and run.crowd.alive + run.foes.size() == 0: var g: Vector3 = run.dv.goal(); if g != Vector3.INF: _arrow(g, Color("ffc070"), 34)
 	if run.phase == Run.P.LOOT and not run.ev.busy(): for n in run.forest.nodes: if not n.done and n.k == "hollow" and n.p.distance_squared_to(h.pos) < 8100: _arrow(n.p, Color("c89aff"), 28)
+	for a in [run.co.ma, run.co.ba]: if not a.is_empty() and a.down > 0: _arrow(a.p, Color("ff7a6a"), 34)
 	for f in run.foes: _arrow(f.pos, Color("ff8a2a"), 34)
 	if run.phase == Run.P.BOSS and run.arn: var hp: Vector3 = run.arn.hint(); if hp != Vector3.INF and hp.distance_to(h.pos) > 2.5: _arrow(hp, Color("bfffd0"), 34)
+	if run.phase == Run.P.LOOT and not run.ev.busy() and not run.dv.inside(): for n in run.forest.nodes: if not n.done and (n.k == "den" or n.k == "vault" and run.co.has("vault")) and n.p.distance_squared_to(h.pos) < 6400: _arrow(n.p, Color("9fe05a") if n.k == "den" else Color("e8c060"), 26)
 	if run.ev.busy(): var g: Vector3 = run.ev.goal(); if g != Vector3.INF: _arrow(g, Color("ffb24a"), 34)
 	if run.phase == Run.P.LOOT and not run.ev.busy(): for n in run.forest.nodes: if not n.done and n.k.begins_with("ev_") and n.p.distance_squared_to(h.pos) < 4900: _arrow(n.p, Color("ff9a4a"), 24)
 	if run.phase == Run.P.LOOT: for n in run.forest.nodes: if not n.done and n.k in ["cage", "cabin"] and n.p.distance_squared_to(h.pos) < 3600: _arrow(n.p, Color("7fe0a0"), 26)
@@ -148,6 +157,8 @@ func _draw() -> void:
 			"s0", "s1", "s2": var i := int(k[1]); var sk: Dictionary = Db.t.skills[h.c.skills[i]]; ic = sk.kind; on = h.cds[i] <= 0 and h.res >= sk.cost; col = Color(sk.col)
 			"ult": var sk: Dictionary = Db.t.skills[h.c.ult]; ic = sk.kind; on = h.ult >= 100; fr = h.ult / 100.0; col = Color(sk.col)
 			"lock": if h.mech == "": pass
+		if k == "ride": if not run.co.can_ride(): continue
+		if k == "ride": col = Kit.GOLD; on = run.co.riding or h.pos.distance_to(run.co.ba.p) < 16
 		if k == "lock": on = h.lock != null; if run.foes.is_empty(): continue
 		draw_texture_rect(Kit.tex("medal"), Rect2(c - Vector2.ONE * r * 1.06, Vector2.ONE * r * 2.12), false, Color(1, 1, 1, 0.88) if on else Color(0.55, 0.56, 0.62, 0.6)); if on: draw_arc(c, r * 0.86, 0, TAU, 44, Color(col, 0.55), 2, true)
 		if k in ["s0", "s1", "s2"]: # cooldown sweep, and a flash when it comes back
@@ -172,8 +183,9 @@ func _map(c: Vector2, r: float) -> void:
 	draw_circle(c, r, Color(0.03, 0.035, 0.05, 0.66)); draw_texture_rect(Kit.tex("ring"), Rect2(c - Vector2.ONE * (r + 5), Vector2.ONE * (r + 5) * 2), false, Color(0.75, 0.63, 0.41, 0.9)); var h := run.hero; var sc := r / (62.0 if run.phase == Run.P.LOOT else 34.0)
 	var to := func(p: Vector3) -> Vector2: return Vector2(p.x - h.pos.x, p.z - h.pos.z) * sc
 	if run.phase == Run.P.HORDE: for i in range(0, run.crowd.n, 2): if run.crowd.st[i] == 1: var q := Vector2(run.crowd.px[i] - h.pos.x, run.crowd.pz[i] - h.pos.z) * sc; if q.length() < r - 3: draw_rect(Rect2(c + q, Vector2(2.5, 2.5)), Color(0.8, 0.2, 0.18, 0.8))
-	if run.phase == Run.P.LOOT:
+	if run.phase == Run.P.LOOT or run.co.has("scout"):
 		for n in run.forest.nodes: if not n.done: var q: Vector2 = to.call(n.p); var sv: bool = n.k in ["cage", "cabin"]; var big: bool = sv or n.k in ["relic", "chest"] or n.k.begins_with("ev_"); if q.length() < r - 4 or sv: q = q.limit_length(r - 5); draw_circle(c + q, 5.0 if big else 3.0, Color("7fe0a0") if sv else Color("ff9a4a") if n.k.begins_with("ev_") else (Color("9fc8ff") if n.k == "relic" else (Kit.GOLD if n.k == "chest" else Color(0.8, 0.75, 0.6, 0.8))))
+		for n in run.forest.nodes: if not n.done and n.k in ["den", "vault"]: var q: Vector2 = (to.call(n.p) as Vector2).limit_length(r - 7); draw_circle(c + q, 9, Color(0, 0, 0, 0.85)); Kit.icon(self, "ride" if n.k == "den" else "defend", c + q, 9, Color("9fe05a") if n.k == "den" else Color("e8c060"))
 		for n in run.forest.nodes: if not n.done and n.k == "hollow": var q: Vector2 = (to.call(n.p) as Vector2).limit_length(r - 6); draw_circle(c + q, 7, Color.BLACK); draw_circle(c + q, 5.5, Color("c89aff"))
 		if not run.dv.inside(): var bq: Vector2 = to.call(run.forest.bell); bq = bq.limit_length(r - 5); draw_circle(c + bq, 6, Color("ff7a5a"))
 	if run.sg:

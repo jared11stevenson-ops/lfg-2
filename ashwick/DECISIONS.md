@@ -105,6 +105,30 @@ N is the number of sieges already held.
 - **Closing the app during a siege** starts that siege again from the beginning. A phone call should not end a town, and the cost is that a losing siege can be restarted this way.
 - **Tuning:** with no defenses, the test player holds the first two sieges and loses the wall around the fourth. With defenses to match, the wall holds.
 
+## Job, Solomon and Jael (1.6)
+| Thing | Value |
+|---|---|
+| Job | Damage rises as health falls. A killing blow starts the Trial: 6 s to land about 10 hits or kills, then full health. Failing is death. Again after 90 s (45 s on the Blameless path) |
+| Solomon | Binds elites under a third of their health, two at once (three on Key of Kings). Bosses, mini bosses and wild beasts cannot be bound |
+| Jael | Always critical on stunned or frozen enemies. Being hit costs Stillness: 4 for a common enemy, 25 for a heavy blow |
+
+## Companions, beasts and the house (1.7)
+| Thing | Value |
+|---|---|
+| Companion | One per run. Help depends on their trade (`aids.json`). No town work that day. Not taken into sieges, where people have posts |
+| Falling | 20 s on the ground; stand within 2.8 m for 2 s to lift them. Otherwise a person dies for good, and a beast is hurt for 2 days |
+| Hero dies | The companion gets home hurt |
+| Dens | One in 80% of forests; sealed vaults in 65% (smith or crafter only) |
+| Taming | Under 25% health a beast wavers for 12 s. Hold Attack beside it: 8 food. It can never be killed |
+| Rarity | Within each forest: common 53%, uncommon 34%, rare 13% |
+| Beast growth | Level cap 10, 10% health and damage a level. Unfed for about three days, it leaves |
+| Kennel | 1 beast without one, then 2, 4, 6 |
+| Riding | 32% faster, tramples, and the beast takes the blow: you take 40% less and it loses health. Horseman already has a horse |
+| House | Three stages; furniture bonuses are small (3 to 12%); 2, 4, 6 trophy hooks; an armor stand lends half of its traits |
+| Closeness | Talk +3, gift +12 (one a day), run +9 won or +4 lost, visit +4. Visits from 30, marriage at 80 with a proper house |
+| Spouse | +5% health and 0.8 health a second; as a companion, 50% more damage and 40% more health. Marriage is open to everyone |
+| Loss | Losing a spouse: 6% less damage for 4 days |
+
 ## Duties and people (1.5)
 - Three hours a day, four duties. One always has to wait; each further one ignored costs a little sanity as well as its own price.
 - Short rations: a third less food. Full: a third more. Long days: a quarter more work, and people tire.

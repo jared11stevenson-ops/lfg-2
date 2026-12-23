@@ -2,10 +2,12 @@ class_name Foe extends Node3D
 ## Elites and bosses: full models, data-driven telegraphed attacks and phases.
 var run: Run; var d: Dictionary; var id := ""; var ac: Actor; var pos := Vector3.ZERO; var hp := 1.0; var max_hp := 1.0; var dmg := 1.0; var boss := false; var phase := 0; var dead := false; var yaw := 0.0
 var cds: Array = []; var cur := {}; var tele := 0.0; var rec := 0.0; var aim := Vector3.FORWARD; var kb := Vector3.ZERO; var dash := 0.0; var dash_v := Vector3.ZERO; var stun := 0.0; var frz := 0.0; var burn := 0.0; var bleed := 0.0; var dot := 0.0; var mark := false; var poss := 0.0; var hitcd := 0.0; var intro := 0.0; var poise := 0.0; var trail := 0.0; var vuln := 1.0; var warded := false; var born := 0.0; var age_v := 1.0; var col := Color.RED
+func _worn() -> bool: return d.has("beast") and hp < max_hp * 0.25 # a wild beast is never killed, only worn down
 func setup(r: Run, i: String, p: Vector3, hpm: float, dm: float) -> Foe:
 	run = r; born = r.time; id = i; boss = Db.t.bosses.has(i); d = Db.t.bosses[i] if boss else Db.t.enemies[i]; pos = p; max_hp = d.hp * hpm; hp = max_hp; dmg = d.dmg * dm; col = Color(d.col); ac = Actor.new(); add_child(ac); ac.setup(d.model, d.scale)
 	if d.get("weapon", "") != "": ac.weapon(d.weapon)
 	if d.has("tint"): ac.param("tint", Color(d.tint))
+	if d.has("squat"): ac.model.scale.y *= d.squat
 	_atks(); position = pos; if boss or d.has("mini"): intro = 1.5; ac.act("cast", 1.4); Sfx.play("roar", 3)
 	else: Sfx.play("howl" if d.has("howl") else "growl", 0)
 	return self
@@ -13,6 +15,8 @@ func _atks() -> void: cds = []; for a in atks(): cds.append(randf_range(0.6, 1.6
 func atks() -> Array: return d.phases[phase] if boss else (d.attacks2 if phase > 0 else d.attacks)
 func tick(dt: float) -> void:
 	if dead: return
+	if has_meta("calm"): ac.tick(dt); var v := run.hero.pos - pos; yaw = lerp_angle(yaw, atan2(v.x, v.z), dt * 3); _place(); return
+	if _worn(): run.co.calm(self); return
 	ac.tick(dt); hitcd -= dt; poise = maxf(0, poise - dt * 20)
 	if burn > 0: burn -= dt; hp -= dot * dt
 	if bleed > 0: bleed -= dt; hp -= dot * dt
@@ -72,13 +76,14 @@ func _fire() -> void:
 		"pools": for p in a.at: run.hazards.append({"p": p, "r": a.r, "t": a.dur, "dmg": m, "cd": 0.0}); run.fx.pool(p, a.r, col, a.dur); run.fx.burst(p, col, 6, 5)
 		"summon": for i in int(a.n): var an = i * TAU / a.n; run.crowd.spawn(a.who, pos.x + cos(an) * 4, pos.z + sin(an) * 4); run.fx.burst(pos + Vector3(cos(an) * 4, 0.5, sin(an) * 4), col, 2)
 func hurt(v: float, k := Vector3.ZERO, c := Color(1, 0.9, 0.7)) -> void:
-	if dead or intro > 0: return
+	if dead or intro > 0 or has_meta("calm"): return
 	age_v = 1.0 + maxf(0, run.time - born - 70.0) * 0.012 if boss else 1.0 # a long fight wears a lord down, so no fight drags
 	v *= vuln * age_v * (0.12 if warded else 1.0)
 	if d.has("front") and stun <= 0 and rec <= 0 and cur.is_empty(): # shielded from the front: get behind, or strike as it recovers
 		var hv := run.hero.pos - pos; if absf(angle_difference(atan2(hv.x, hv.z), yaw)) < 1.1: v *= 0.3; k *= 0.2; c = Color(0.5, 0.6, 0.8); if randf() < 0.3: Sfx.play("crit", -10)
 	hp -= v; ac.hit_flash(c); kb += k * (0.05 if boss or d.has("mini") else 0.35); poise += v / max_hp * 100
 	if poise > (14 if boss or d.has("mini") else 22) and cur.is_empty() and dash <= 0: poise = 0; ac.act("hit", 0.3); rec = 0.3
+	if _worn(): run.co.calm(self); return
 	if hp <= 0: die(); return
 	if boss and phase < 2 and hp < max_hp * [0.66, 0.33][phase]:
 		phase += 1; cur = {}; dash = 0; ac.param("dissolve", 0.0); _atks(); intro = 0.75; ac.act("cast", 0.7); Sfx.play("roar", 4); run.fx.ring(pos, 16, col, 0.8); run.fx.add_shake(1); run.say("%s  %s" % [d.name, ["", "II", "III"][phase]]); if run.hero.pos.distance_to(pos) < 6: run.hero.kb = (run.hero.pos - pos).normalized() * 16

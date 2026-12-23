@@ -49,6 +49,8 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 
 **Music layers:** add `m_name_2.ogg` and `m_name_3.ogg` of the same length and they fade in as the fight heats up.
 
+Added in 1.7: `aids.json` (what each trade does on the road, keyed by job), `beasts.json` (tameable beasts; each needs an enemy entry named in `foe` with `"beast": "<id>"`), `house.json` (house stages, furniture, trophies, visits). A new piece of furniture needs only a line in `items` and a model; its `stats` use the same keys as traits.
+
 ## Surfaces
 A biome sets `ground` (pines, marsh, ashen, town), `ferns` (0 to 1), `leaf`, `bough` and `stone` (colour washes), `dry` (0 green, 1 grey) and `mote` (firefly colour). For a new ground, add three textures to `G` in `tools/make_textures.py`.
 

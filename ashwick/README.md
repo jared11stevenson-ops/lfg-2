@@ -25,6 +25,8 @@ Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to
 
 If you die you lose half of that run's resources and any survivors you found. Gear and XP stay.
 
+**Company.** On the road screen, choose a survivor and a beast to walk with you. If either goes down, stand beside them. Green paws on the map are dens: wear the beast down, then hold Attack beside it. The paw button rides an elk, bear or lion. Your house and kennel are under Home.
+
 ## Build
 Needs Godot 4.5.1 with its export templates, an Android SDK (build-tools 35) and Java 17 or newer, set in Editor Settings > Export > Android.
 ```

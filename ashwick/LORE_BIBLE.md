@@ -37,6 +37,9 @@ What 1.4 shows: rings that stop growing the year of the vote (l40), the children
 ## When Ashwick falls (1.5)
 The road returns people, and it returns towns. Every Ashwick that is overrun is walked back to its first morning: same gate, same well, three strangers. The Codex survives because it was never in the town; it is what the road itself remembers. The gate is never damaged because it is the one part of Ashwick that belongs to the road. Entries l48 to l50 are only found by losing. They hint at this and must not explain it.
 
+## The house and the beasts (1.7)
+The ruin the player rebuilds was theirs on an earlier turn of the road. Nobody in town remembers who lived there, and nobody has asked. The rare beasts are the only animals the road does not return: there has only ever been one of each. Keep both as hints in item text, never stated.
+
 ## What launch reveals
 The road loops and the measurements are impossible (l01, l02, l10, l14). The gate predates the town (l03). There was a vote, by raised hands (l11, l13, l30). A bell with no clapper (l07). Baptisms equal burials (l06, l17). Who the three lords were (l19 to l21). It is a spiral (l18). Sieges push the gate *shut* (l29). The final launch fragment gives the player the plaster hand with their own scar, and no explanation.
 

@@ -10,7 +10,10 @@ func _ready() -> void:
 	for q in Game.SLOTS: if q != "weapon" and L > 3: Game.hero().equip[q] = Game.make_armor(q, mini(3, L / 6), L)
 	var cfg := {"biome": a[1], "mode": mode, "seed": 5 if a.size() < 6 else int(a[5])}; if a.size() > 4: cfg.boss = a[4]
 	if mode == "raid": TownSim.go_rogue(TownSim.add_survivor()); cfg.rival = Game.s.town.rivals[0]
-	r = Run.new(); add_child(r); r.start(cfg); r.paused = true; r.auto = true; r.finished.connect(func(x): print("END ", a[0], " ", a[1], " ", mode, " win=", x.win, " dead=", x.get("dead", false), " kills=", x.kills, " elites=", x.elites, " t=%.0f" % x.time, " lvl=", Game.hero().level, " items=", x.loot.items.size(), " res=", x.loot.res, " surv=", x.loot.surv.size(), " ev=", r.ev.done, " minis=", r.dv.won, " t_in=%.0f" % r.dv.t, " omens=", x.omens.size(), " lore=", x.loot.lore.size()))
+	if OS.has_environment("MATE"):
+		var j := OS.get_environment("MATE"); Game.s.res.food = 40; for k in Db.t.survivor_skills: if Db.t.survivor_skills[k].job == j: TownSim.ppl()[0].skill = k
+		TownSim.ppl()[0].tired = 0.0; TownSim.ppl()[0].health = 100.0; Game.s.town.mate = TownSim.ppl()[0].id
+	r = Run.new(); add_child(r); r.start(cfg); r.paused = true; r.auto = true; r.finished.connect(func(x): print("END ", a[0], " ", a[1], " ", mode, " win=", x.win, " dead=", x.get("dead", false), " kills=", x.kills, " elites=", x.elites, " t=%.0f" % x.time, " lvl=", Game.hero().level, " items=", x.loot.items.size(), " res=", x.loot.res, " surv=", x.loot.surv.size(), " ev=", r.ev.done, " minis=", r.dv.won, " t_in=%.0f" % r.dv.t, " omens=", x.omens.size(), " lore=", x.loot.lore.size(), " | ", x.get("company", [])))
 	var rt := 0.0; var worst := 0.0; var tot := 0.0; var c := 0; var pt := 0.0; var pc := 0; var ph := 0; var peak := 0; var hurt := r.hero.hp; var log := []
 	var T0 := Time.get_ticks_msec(); print("started")
 	for i in 60 * 600:
@@ -19,7 +22,7 @@ func _ready() -> void:
 		elif r.slow > 0: r.slow -= gd; gd *= 0.35
 		rt += 1 / 60.0; r.step(gd, 1 / 60.0); var dt := (Time.get_ticks_usec() - t0) / 1000.0; tot += dt; c += 1; worst = maxf(worst, dt); peak = maxi(peak, r.crowd.alive); if r.crowd.alive >= 200: pt += dt; pc += 1
 		if ph != r.phase: log.append("%s@%.0fs hp%d%%" % [Run.P.keys()[r.phase], rt, 100 * r.hero.hp / r.hero.st.max_hp]); ph = r.phase
-	print("PERF ", a[0], " avg %.2fms" % (tot / maxi(1, c)), " at200+ %.2fms (%d frames)" % [pt / maxi(1, pc), pc], " worst %.1fms" % worst, " peak ", peak, "  ", log, " over=", r.over); get_tree().quit()
+	print("PERF ", a[0], " avg %.2fms" % (tot / maxi(1, c)), " at200+ %.2fms (%d frames)" % [pt / maxi(1, pc), pc], " worst %.1fms" % worst, " peak ", peak, "  ", log, " over=", r.over, " end t=%.0f wall=%d act=%s alive=%d foes=%d %s" % [rt, Time.get_ticks_msec() - T0, r.act_node.get("k", ""), r.crowd.alive, r.foes.size(), str(r.foes.map(func(f): return [f.id, f.hp, f.dead, f.intro, f.get_meta_list(), f.pos.distance_to(r.hero.pos), f.d.has("ward")])) + str([r.co.ma, r.co.ba].map(func(q): return q.get("down", -1)))]); get_tree().quit()
 func bot() -> void:
 	var h := r.hero; h.in_atk = r.act_new or not r.act_node.get("k", "") in ["hollow", "hollow_out", "bell", "home"] or r.crowd.alive + r.foes.size() > 0; var d := h.target_dir() if r.crowd.alive + r.foes.size() > 0 else Vector3.ZERO; var keep: bool = h.weapon.combo[0].has("shot")
 	if r.ev.busy(): var g := r.ev.goal(); if g != Vector3.INF: d = g - h.pos; h.in_move = Vector2(d.x, d.z).normalized(); for i in 4: h.skill(i)
@@ -27,12 +30,16 @@ func bot() -> void:
 	if r.dv.inside() and r.crowd.alive + r.foes.size() == 0: # deeper in, or out
 		var g := r.dv.goal(); if g == Vector3.INF: g = h.pos
 		d = g - h.pos; h.in_move = Vector2(d.x, d.z).normalized() if d.length() > 1.2 else Vector2.ZERO; return
-	if r.phase == Run.P.LOOT and not r.ev.busy() and not r.dv.inside():
+	if r.co.wild and r.co.wild.has_meta("calm"): d = r.co.wild.pos - h.pos; h.in_atk = true; h.in_move = Vector2(d.x, d.z).normalized() if d.length() > 2.5 else Vector2.ZERO; return
+	for a in [r.co.ma, r.co.ba]: if not a.is_empty() and a.down > 0 and a.p.distance_to(h.pos) > 1.5 and r.phase != Run.P.BOSS: d = a.p - h.pos; h.in_move = Vector2(d.x, d.z).normalized(); for i in 4: h.skill(i)
+	if [r.co.ma, r.co.ba].any(func(a): return not a.is_empty() and a.down > 0) and r.phase != Run.P.BOSS: return
+	if r.phase == Run.P.LOOT and not r.ev.busy() and not r.dv.inside() and r.co.wild == null:
 		var best := Vector3.INF
-		for n in r.forest.nodes: if not n.done and n.p.distance_to(h.pos) < best.distance_to(h.pos): best = n.p
+		for n in r.forest.nodes: if not n.done and (n.k != "vault" or r.co.has("vault")) and n.p.distance_to(h.pos) < best.distance_to(h.pos): best = n.p
 		for n in r.forest.nodes: if not n.done and n.k in ["cage", "cabin"] and r.mode == "forest": best = n.p
 		for n in r.forest.nodes: if not n.done and n.k.begins_with("ev_") and n.p.distance_to(h.pos) < 60: best = n.p
 		for n in r.forest.nodes: if not n.done and n.k == "hollow" and r.timer > 110: best = n.p
+		for n in r.forest.nodes: if not n.done and n.k == "den" and r.timer > 100: best = n.p
 		if r.timer < 90 or best == Vector3.INF: best = r.forest.bell
 		d = best - h.pos; h.in_move = Vector2(d.x, d.z).normalized() if d.length() > 1.6 else Vector2.ZERO
 		if r.mode == "raid" and best == r.forest.bell: h.in_move = Vector2.ZERO

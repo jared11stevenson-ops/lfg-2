@@ -1,8 +1,8 @@
 class_name Hub extends Node3D
 ## Walkable town. Buildings, lights and people appear as Ashwick grows.
 signal open(what: String)
-const SLOTS := {"well": [0, 0], "farm": [-20, 11], "kitchen": [-10, -6], "bunkhouse": [-19, -4], "infirmary": [10, -6], "smithy": [11, 5], "workshop": [20, 9], "storehouse": [20, -4], "walls": [0, 24], "watchtower": [-9, 21], "chapel": [0, -17], "tavern": [-11, 5], "graveyard": [15, -18], "stage": [10, 14], "archive": [-14, -18]}
-var hero: Actor; var pos := Vector3(0, 0, 4.5); var mv := Vector2.ZERO; var cam: Camera3D; var folk: Array = []; var near := ""; var blds := {}; var t := 0.0; var yaw := 0.0; var beside := {}; var says := 6.0; var brawl: Array = []; var forest: Forest; var cp := Vector3.ZERO; var marks: Array = []; var duty := {}; var night := false
+const SLOTS := {"well": [0, 0], "farm": [-20, 11], "kitchen": [-10, -6], "bunkhouse": [-19, -4], "infirmary": [10, -6], "smithy": [11, 5], "workshop": [20, 9], "storehouse": [20, -4], "walls": [0, 24], "watchtower": [-9, 21], "chapel": [0, -17], "tavern": [-11, 5], "graveyard": [15, -18], "stage": [10, 14], "archive": [-14, -18], "house": [26, -13], "kennel": [-28, 3]}
+var hero: Actor; var pos := Vector3(0, 0, 4.5); var mv := Vector2.ZERO; var cam: Camera3D; var folk: Array = []; var near := ""; var blds := {}; var t := 0.0; var yaw := 0.0; var beside := {}; var says := 6.0; var brawl: Array = []; var forest: Forest; var cp := Vector3.ZERO; var marks: Array = []; var duty := {}; var night := false; var pack: Array = []
 func _ready() -> void:
 	forest = Forest.new(); add_child(forest); var b: Dictionary = Db.t.biomes.pines.duplicate(); night = int(Game.s.town.day) % 2 == 0; b.fogd = 0.011; b.sun_e = 1.0 if night else 1.5; b.sun = "8fb0f0" if night else "ffc890"; b.amb = "6a78a8" if night else "a08a80"; b.fog = "2c3850" if night else "6a5450"; b.path = "57493a"; b.ember = 0; b.c0 = "20241e"; b.c1 = "39402f"; b.ground = "town"
 	forest.b = b; forest.rng.seed = 77; forest.mask = Image.create(260, 260, false, Image.FORMAT_RGB8); forest._blob(Vector3.ZERO, 11, 0); for k in SLOTS: forest._path(Vector3.ZERO, Vector3(SLOTS[k][0], 0, SLOTS[k][1]))
@@ -25,6 +25,8 @@ func rebuild() -> void:
 		else: forest.block(p.x, p.z, {"well": 1.4, "stage": 2.6, "watchtower": 1.7}.get(k, 3.1))
 		for i in l: var lp := Models.inst("lamp"); root.add_child(lp); lp.position = (Vector3(sin(face), 0, cos(face)) * 4.6 + Vector3(cos(face), 0, -sin(face)) * (i * 3.4 - (l - 1) * 1.7)) if k != "well" else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.2
 		if k in ["tavern", "smithy", "chapel", "well", "kitchen"]: var li := OmniLight3D.new(); li.light_color = Color("ffb060"); li.omni_range = 9; li.light_energy = 1.6; li.position = Vector3(sin(face), 0.6, cos(face)) * 4 + Vector3.UP; root.add_child(li)
+	var hp := Vector3(SLOTS.house[0], 0, SLOTS.house[1]); var hr := Node3D.new(); add_child(hr); hr.position = hp; blds.house = hr; var hm := Models.inst("b_house" if House.lv() > 0 else "b_ruin"); hr.add_child(hm); hm.rotation.y = atan2(-hp.x, -hp.z); hm.scale = Vector3.ONE * (0.85 + 0.1 * House.lv()); forest.block(hp.x, hp.z, 3.0)
+	if House.lv() > 0: smoke(hm, "kitchen"); var wl := OmniLight3D.new(); wl.light_color = Color("ffb060"); wl.omni_range = 9; wl.light_energy = 1.2 + 0.4 * House.lv(); wl.position = Vector3(-hp.x, 0, -hp.z).normalized() * 4 + Vector3.UP * 1.6; hr.add_child(wl)
 	for k: String in Game.s.town.defs: # the field beyond the gate
 		var d: Dictionary = Game.s.town.defs[k]; var sp := Siege.spot(k); var o := Models.inst(Db.t.defenses[d.k].model); blds.walls.add_child(o); o.position = Vector3(sp.x, 0, 3.4 + int(k.split(",")[1]) * 2.9); if d.hp < 0.35: o.rotation.z = 0.25
 	_mood(); mark()
@@ -97,10 +99,15 @@ func people() -> void:
 		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0))
 		var f := {"a": a, "home": Vector3.ZERO, "goal": Vector3.ZERO, "w": randf_range(3, 14), "v": v, "do": "idle"}; var n := next_spot(f); f.home = n[0]; f.goal = n[0]; f.do = n[1]; a.position = n[0]; folk.append(f)
 		for m in marks: if m.c.get("a") == v.id and "{a}" in TownWork.def(m.c).text: f.home = m.p + Vector3(0.9, 0, -0.6); f.goal = f.home; a.position = f.home; f.do = "idle"; f.w = 1e9
+	for a in pack: a.queue_free()
+	pack.clear(); for q in Game.s.town.beasts.slice(0, 6): var a := Actor.new(); add_child(a); a.setup(Db.t.beasts[q.kind].model); Company.dress(a, Db.t.beasts[q.kind], 0.95); a.position = (Vector3(-25.2, 0, 4.5) if int(q.id) != int(Game.s.town.beast) else Vector3(-1.6, 0, 6.2)) + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-2, 2)); a.rotation.y = randf() * TAU; a.set_meta("me", int(q.id) == int(Game.s.town.beast)); pack.append(a)
 	if Game.s.town.sanity < 30 and folk.size() > 4: brawl = [folk[1], folk[3]]
 func _process(d: float) -> void:
 	d = minf(d, 0.05); t += d; RenderingServer.global_shader_parameter_set("fx_time", t); hero.tick(d); var v := Vector3(mv.x, 0, mv.y); pos += v * 6.2 * d; pos = pos.limit_length(34); var c := forest.push(pos.x, pos.z, 0.5); pos = Vector3(c.x, 0, c.y); hero.position = pos; hero.move(v.length() > 0.1, v.length()); if v.length() > 0.1: yaw = lerp_angle(yaw, atan2(v.x, v.z), d * 12)
 	hero.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos); cp = cp.lerp(pos, minf(1, d * 5)); cam.position = cp + Vector3(0, 17.5, 13.6); cam.rotation_degrees = Vector3(-49, 0, 0)
+	for a in pack:
+		a.tick(d); if a.get_meta("me"): var to: Vector3 = pos - a.position; to.y = 0; if to.length() > 2.6: a.position += to.normalized() * minf(6.0, to.length() * 2.2) * d; a.rotation.y = lerp_angle(a.rotation.y, atan2(to.x, to.z), d * 7); a.move(true, 1.0)
+		if a.get_meta("me") and pos.distance_to(a.position) <= 2.6: a.move(false)
 	for f in folk:
 		f.a.tick(d); var to: Vector3 = f.goal - f.a.position; to.y = 0
 		if to.length() > 0.3: var q := forest.push(f.a.position.x + to.normalized().x * 1.7 * d, f.a.position.z + to.normalized().z * 1.7 * d, 0.3); f.a.position = Vector3(q.x, 0, q.y); f.a.rotation.y = lerp_angle(f.a.rotation.y, atan2(to.x, to.z), d * 6); f.a.move(true, 0.42); f.w -= d * 0.3
@@ -114,5 +121,5 @@ func _process(d: float) -> void:
 	duty = {}; var dd := 3.4
 	for m in marks: m.n.position.y = sin(t * 2.2 + m.p.x) * 0.12; var q: float = m.p.distance_to(pos); if q < dd: dd = q; duty = m.c
 	near = ""; var bd := 6.0
-	for k in blds: var p: Vector3 = blds[k].position; var l := Vector2(p.x - pos.x, p.z - pos.z).length() - (1.0 if TownSim.lvl(k) > 0 else 0.0); if l < bd and (TownSim.lvl(k) > 0 or blds[k].get_child_count() > 0): bd = l; near = k
+	for k in blds: var p: Vector3 = blds[k].position; var l := Vector2(p.x - pos.x, p.z - pos.z).length() - (1.0 if TownSim.lvl(k) > 0 or k == "house" else 0.0); if l < bd and (k == "house" or TownSim.lvl(k) > 0 or blds[k].get_child_count() > 0): bd = l; near = k
 	if pos.z > 20 and absf(pos.x) < 5: near = "gate"

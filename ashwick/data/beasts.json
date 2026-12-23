@@ -1,0 +1,177 @@
+{
+ "wolf": {
+  "name": "Grey Wolf",
+  "model": "greywolf",
+  "biome": "pines",
+  "hp": 0.8,
+  "m": 0.85,
+  "spd": 9,
+  "eat": 2,
+  "ride": 0,
+  "stats": {
+   "crit": 0.04
+  },
+  "perk": "+4% critical chance",
+  "desc": "Fast, and never far from your heel.",
+  "weight": 50,
+  "scale": 0.95,
+  "foe": "b_wolf"
+ },
+ "elk": {
+  "name": "Hollow Elk",
+  "model": "elk",
+  "biome": "pines",
+  "hp": 1.2,
+  "m": 0.7,
+  "spd": 8.5,
+  "eat": 3,
+  "ride": 1,
+  "stats": {
+   "speed": 0.04
+  },
+  "perk": "+4% speed",
+  "desc": "Can be ridden. Covers ground like nothing else.",
+  "weight": 32,
+  "scale": 1.12,
+  "foe": "b_elk"
+ },
+ "whitewolf": {
+  "name": "White Wolf",
+  "model": "greywolf",
+  "biome": "pines",
+  "hp": 1.1,
+  "m": 1.25,
+  "spd": 9.5,
+  "eat": 3,
+  "ride": 0,
+  "stats": {
+   "crit": 0.08
+  },
+  "perk": "+8% critical chance",
+  "desc": "There is only ever one.",
+  "weight": 12,
+  "scale": 1.2,
+  "tint": "ffffff",
+  "glow": "cfe4ff",
+  "rare": 1,
+  "foe": "b_whitewolf"
+ },
+ "boar": {
+  "name": "Mire Boar",
+  "model": "boar",
+  "biome": "marsh",
+  "hp": 1.4,
+  "m": 0.8,
+  "spd": 7.5,
+  "eat": 3,
+  "ride": 0,
+  "stats": {
+   "armor": 10
+  },
+  "perk": "+10 armor",
+  "desc": "Goes through things rather than around them.",
+  "weight": 50,
+  "scale": 1.0,
+  "squat": 0.8,
+  "foe": "b_boar"
+ },
+ "bear": {
+  "name": "Bog Bear",
+  "model": "bear",
+  "biome": "marsh",
+  "hp": 1.9,
+  "m": 1.1,
+  "spd": 7.5,
+  "eat": 5,
+  "ride": 1,
+  "stats": {
+   "hp": 0.08
+  },
+  "perk": "+8% health",
+  "desc": "Can be ridden. Slow to anger, and slower to stop.",
+  "weight": 32,
+  "scale": 1.12,
+  "squat": 0.9,
+  "foe": "b_bear"
+ },
+ "mirestag": {
+  "name": "Drowned Hart",
+  "model": "elk",
+  "biome": "marsh",
+  "hp": 1.5,
+  "m": 1.1,
+  "spd": 9,
+  "eat": 3,
+  "ride": 1,
+  "stats": {
+   "regen": 2.5
+  },
+  "perk": "+2.5 health a second",
+  "desc": "Can be ridden. Water runs from its antlers and never stops.",
+  "weight": 12,
+  "scale": 1.25,
+  "tint": "8fe0c0",
+  "glow": "8affc0",
+  "rare": 1,
+  "foe": "b_mirestag"
+ },
+ "cinder": {
+  "name": "Cinder Hound",
+  "model": "cinderhound",
+  "biome": "ashen",
+  "hp": 1.0,
+  "m": 1.0,
+  "spd": 9.5,
+  "eat": 2,
+  "ride": 0,
+  "stats": {
+   "burn": 0.06
+  },
+  "perk": "+6% chance to burn",
+  "desc": "Warm to sleep beside. Mind the bedding.",
+  "weight": 50,
+  "scale": 1.0,
+  "foe": "b_cinder"
+ },
+ "lion": {
+  "name": "Ash Lion",
+  "model": "lion",
+  "biome": "ashen",
+  "hp": 1.6,
+  "m": 1.3,
+  "spd": 9,
+  "eat": 5,
+  "ride": 1,
+  "stats": {
+   "dmg": 0.07
+  },
+  "perk": "+7% damage",
+  "desc": "Can be ridden, if it feels like it.",
+  "weight": 32,
+  "scale": 1.1,
+  "squat": 0.86,
+  "foe": "b_lion"
+ },
+ "kinglion": {
+  "name": "Lion of the Tribe",
+  "model": "lion",
+  "biome": "ashen",
+  "hp": 2.1,
+  "m": 1.7,
+  "spd": 9.5,
+  "eat": 6,
+  "ride": 1,
+  "stats": {
+   "dmg": 0.12
+  },
+  "perk": "+12% damage",
+  "desc": "Can be ridden. Everything else in the forest goes quiet.",
+  "weight": 12,
+  "scale": 1.3,
+  "squat": 0.86,
+  "tint": "ffe6b0",
+  "glow": "ffc860",
+  "rare": 1,
+  "foe": "b_kinglion"
+ }
+}

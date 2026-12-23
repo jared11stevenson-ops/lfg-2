@@ -80,5 +80,5 @@ static func bark(v: Dictionary) -> String:
 	var m: float = minf(v.sanity, t().sanity + 12); ks.append("high" if m > 66 else ("mid" if m > 35 else "low")); ks.append(ks.back())
 	var L: Array = B[ks.pick_random()]; return L.pick_random()
 static func talk(v: Dictionary) -> String: ## a word from you steadies someone, once a day
-	var s := bark(v); if int(v.get("spoke", 0)) != int(t().day): v.spoke = int(t().day); v.sanity = minf(100, v.sanity + 5); TownSim.mood(0.4); if v.sanity > 60 and not v.known and Game.rng.randf() < 0.06: TownSim.reveal(v)
+	var s := bark(v); if int(v.get("spoke", 0)) != int(t().day): v.spoke = int(t().day); House.warm(v, 3); v.sanity = minf(100, v.sanity + 5); TownSim.mood(0.4); if v.sanity > 60 and not v.known and Game.rng.randf() < 0.06: TownSim.reveal(v)
 	return s

@@ -135,3 +135,44 @@ func classes16() -> void: ## what only Job, Solomon and Jael can do
 	fresh("jael"); r.crowd.clear_all(); r.crowd.hpmul = 14; pack(70); r.hero.res = 100; r.hero.skill(0); run_for(2.5); var held := 0; for i in r.crowd.n: if r.crowd.st[i] == 1 and r.crowd.stun[i] > 0: held += 1
 	ok(held > 8, "the lamp holds %d" % held); k0 = r.kills; r.hero.res = 100; r.hero.skill(2); run_for(0.3); ok(r.kills > k0 and r.hero.cds[2] < 0.3, "a kill gives the leap back"); pack(40); r.hero.ult = 100; k0 = r.kills; r.hero.skill(3); run_for(4); print("sleep kills: ", r.kills - k0); ok(r.kills - k0 > 15, "between the temples")
 	r.hero.res = 90; r.hero.iframe = 0; r.hero.pd = 0; r.hero.hurt(5, Vector3.ZERO); ok(r.hero.res < 70, "stillness breaks")
+func road(skill: String, cfg := {}, beast := "") -> Dictionary: ## a run with somebody at your side
+	if r: r.free(); r = null
+	seed(sd); Game.new_game(); Game.pick_class("judge"); TownSim.start(); Game.hero().level = 12; var v := TownSim.make(); v.id = Game._uid(); v.skill = skill; v.flaw = "clumsy"; v.sanity = 80.0; v.health = 100.0; v.tired = 0.0; TownSim.ppl().append(v); Game.s.town.mate = v.id
+	if beast != "": Game.s.town.beasts.append({"id": 9001, "kind": beast, "name": "Test", "lv": 3, "xp": 0.0, "fed": 100.0, "hurt": 0}); Game.s.town.beast = 9001
+	r = Run.new(); add_child(r); r.start({"biome": "pines", "seed": 5}.merged(cfg, true)); r.paused = true; r.auto = true; return v
+func skill_for(job: String) -> String:
+	for k in Db.t.survivor_skills: if Db.t.survivor_skills[k].job == job: return k
+	return "guard"
+func company() -> void: ## survivors and beasts on the road, taming, riding, dying, coming home
+	for j in Db.t.aids:
+		var v := road(skill_for(j)); ok(not r.co.ma.is_empty() and r.co.aid.name == Db.t.aids[j].name, "aid " + j); r.crowd.hpmul = 14; pack(40); var k0 := r.kills; run_for(6); ok(r.kills > k0, "%s fights (%d)" % [j, r.kills - k0]); ok(is_finite(r.hero.st.power), "numbers " + j)
+	var v := road(skill_for("healer")); r.crowd.clear_all(); r.hero.hp = r.hero.st.max_hp * 0.4; r.co.cd = 0; r.step(0.016, 0.016); ok(r.hero.hp > r.hero.st.max_hp * 0.45, "the healer heals")
+	r.co.ma.hp = 0; r.step(0.016, 0.016); ok(r.co.ma.down > 0, "goes down"); r.hero.pos = r.co.ma.p; for i in 60 * 3: r.crowd.clear_all(); r.hero.pos = r.co.ma.p; r.step(1 / 60.0, 1 / 60.0)
+	ok(r.co.ma.down <= 0 and r.co.ma.hp > 0, "lifted up"); r.co.ma.hp = 0
+	for i in 60 * 22:
+		r.hero.hp = r.hero.st.max_hp; r.crowd.clear_all(); if not r.co.ma.is_empty(): r.hero.pos = r.co.ma.p + Vector3(9, 0, 0)
+		if r.phase < Run.P.DONE: r.step(1 / 60.0, 1 / 60.0)
+	ok(r.co.fate == "dead" and r.co.ma.is_empty(), "left behind"); r._end({"win": true, "boss": true, "mode": "forest"}); ok(not v in TownSim.ppl() and Game.s.town.mate == 0, "gone for good")
+	v = road(skill_for("smith")); r.kills = 400; r._cleared(); var g0: int = r.loot.items.size() + r.drops.size(); r._collect({"k": "vault", "p": r.hero.pos, "done": false}); ok(r.loot.items.size() + r.drops.size() > g0, "a vault opens"); r._end({"win": true, "boss": true, "mode": "forest"}); ok(v.has("away") and TownSim.work(v, "smith") == 0.0 and House.close(v) > 0, "away for the day"); TownSim.end_day(); ok(not v.has("away"), "back at work")
+	road(skill_for("cook")); r.kills = 400; r._cleared(); var n := {"k": "vault", "p": r.hero.pos, "done": false}; r._collect(n); ok(not n.done, "a cook cannot open it"); v = r.co.v; r._end({"win": false, "dead": true, "mode": "forest"}); ok(v.get("hurt", 0) > 0, "hurt when you fall")
+	for k in Db.t.beasts:
+		road(skill_for("cook"), {"biome": Db.t.beasts[k].biome}); Game.s.res.food = 60; r.kills = 400; r._cleared(); r.crowd.clear_all(); ok(r.co.rouse(r.hero.pos, k), "roused " + k); run_for(2); var w := r.co.wild; ok(w != null, "it is here"); r.hero.iframe = 0
+		w.intro = 0; w.hurt(w.hp * 0.99); r.step(0.016, 0.016); ok(w.has_meta("calm") and not w.dead, "worn down " + k); r.hero.pos = w.pos + Vector3(1.5, 0, 0); r._interact(0.016); ok(r.act_node.get("k", "") == "tame", "can be tamed " + k); r.co.tame(); ok(Game.s.town.beasts.size() == 1 and not r.co.ba.is_empty(), "tamed " + k)
+		r.crowd.hpmul = 14; r.crowd.flee = false; r.kills = 0; r.elites = 0; r.phase = Run.P.HORDE; pack(60); var k0 := r.kills; run_for(9); ok(r.kills > k0, "%s bites (%d)" % [k, r.kills - k0])
+		if r.co.can_ride(): r.co.ride(); ok(r.co.riding and r.hero.ac.seated, "ridden"); run_for(2, true); r.co.ba.hp = 0; r.step(0.016, 0.016); ok(not r.co.riding and not r.hero.ac.seated, "thrown")
+		r._end({"win": true, "boss": true, "mode": "forest"}); ok(not r.over or r.loot != null, "ends")
+	for k in ["wolf", "boar", "elk", "bear", "kinglion"]:
+		road(skill_for("cook"), {}, k); r.co.ma.hp = 0; r.crowd.hpmul = 14; r.crowd.clear_all(); pack(60); var k0 := r.kills; run_for(8); print("%s kills in 8s: %d  hp %.2f" % [k, r.kills - k0, r.co.ba.hp / r.co.ba.max])
+	road(skill_for("cook"), {"mode": "siege"}, "bear"); ok(r.co.ma.is_empty() and not r.co.ba.is_empty(), "only the beast in a siege"); run_for(3)
+func house() -> void: ## raising it, filling it, marrying, losing, and a year of days
+	Game.new_game(); Game.pick_class("judge"); TownSim.start(); for k in Db.t.resources: Game.s.res[k] = 3000
+	var p0: float = Game.stats().power; ok(not House.place("oakbed"), "a ruin has no bed"); for i in 3: ok(House.raise_(), "raised")
+	ok(not House.raise_() and House.lv() == 3, "that is all"); for k in Db.t.house.items: ok(House.place(k), "furniture " + k)
+	Game.s.stats.slain = {}; for k in Db.t.house.trophies: Game.s.stats.slain[k] = 1; House.hang(k)
+	ok(House.h().trophies.size() == 6, "six hooks"); var it := Game.make_armor("chest", 4, 9); Game.give(it); var n: int = Game.s.inv.size(); House.show(it); ok(Game.s.inv.size() == n - 1 and not House.h().stand.is_empty(), "on the stand"); House.show({}); ok(Game.s.inv.size() == n, "and back"); House.show(it)
+	ok(Game.stats().max_hp > 0 and is_finite(Game.stats().power), "numbers"); var v: Dictionary = TownSim.ppl()[0]; ok(not House.wed(v), "strangers"); v.close = 85.0; ok(House.wed(v) and House.spouse() == v, "married"); ok(House.can_wed(TownSim.ppl()[1]) != "", "one at a time")
+	ok(House.gift(TownSim.ppl()[1]) and not House.gift(TownSim.ppl()[1]), "one gift a day"); Game.s.town.beasts.append({"id": 77, "kind": "bear", "name": "Bo", "lv": 1, "xp": 0.0, "fed": 100.0, "hurt": 2}); Game.save(); ok(Game.load_game(), "loads"); ok(House.lv() == 3 and not House.spouse().is_empty() and Company.beast(77).lv is int, "comes back whole")
+	for i in 30: TownSim.end_day()
+	Game.s.res.food = 0; for i in 5: Company.day()
+	ok(Game.s.town.beasts.is_empty(), "an unfed beast leaves"); var s := House.spouse(); if not s.is_empty(): TownSim.kill(s, "died."); ok(House.spouse().is_empty() and House.h().grief > 0, "grief")
+	Game.fall(); ok(House.lv() == 0 and Game.s.town.beasts.is_empty(), "the fall takes the house too")

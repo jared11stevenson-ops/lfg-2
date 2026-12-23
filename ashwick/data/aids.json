@@ -1,0 +1,129 @@
+{
+ "healer": {
+  "name": "Field Healer",
+  "desc": "Patches you up every few seconds when you are hurt.",
+  "weapon": "w_cross",
+  "m": 0.5,
+  "hp": 0.7,
+  "heal": 0.07,
+  "every": 9
+ },
+ "scout": {
+  "name": "Pathfinder",
+  "desc": "Marks everything on the map from the start, says which hollow trees hold a fight, and buys you 25 more seconds to loot.",
+  "weapon": "w_bow",
+  "m": 0.5,
+  "hp": 0.7,
+  "shoot": 1,
+  "scout": 1,
+  "time": 25
+ },
+ "smith": {
+  "name": "Breaker of Doors",
+  "desc": "Opens sealed vaults in the forest.",
+  "weapon": "w_hammer",
+  "m": 0.75,
+  "hp": 0.9,
+  "vault": 1
+ },
+ "crafter": {
+  "name": "Tinkerer",
+  "desc": "Opens sealed vaults, and sets a crossbow post every so often.",
+  "weapon": "w_axe",
+  "m": 0.5,
+  "hp": 0.7,
+  "vault": 1,
+  "post": 26
+ },
+ "hunter": {
+  "name": "Hunter",
+  "desc": "A steady bow. Brings home half as much food again.",
+  "weapon": "w_bow",
+  "m": 0.8,
+  "hp": 0.7,
+  "shoot": 1,
+  "food": 0.5
+ },
+ "guard": {
+  "name": "Shield-Bearer",
+  "desc": "Fights hard and takes the blows meant for you.",
+  "weapon": "w_sword",
+  "m": 0.95,
+  "hp": 1.3
+ },
+ "farmer": {
+  "name": "Forager",
+  "desc": "You gather half as much again of everything that grows.",
+  "weapon": "w_spear",
+  "m": 0.5,
+  "hp": 0.7,
+  "food": 0.5,
+  "grow": 0.5
+ },
+ "water": {
+  "name": "Mule",
+  "desc": "Carries more: a quarter more of everything you gather.",
+  "weapon": "w_staff",
+  "m": 0.5,
+  "hp": 0.9,
+  "carry": 0.25
+ },
+ "cook": {
+  "name": "Camp Cook",
+  "desc": "Feeds you a hot meal when the loot begins and again before the boss.",
+  "weapon": "w_axe",
+  "m": 0.5,
+  "hp": 0.7,
+  "meal": 0.35
+ },
+ "preacher": {
+  "name": "Chaplain",
+  "desc": "Prays a shield over you when you are badly hurt.",
+  "weapon": "w_cross",
+  "m": 0.5,
+  "hp": 0.7,
+  "ward": 0.4,
+  "every": 40
+ },
+ "brewer": {
+  "name": "Cellarer",
+  "desc": "Your Ultimate charges a third faster.",
+  "weapon": "w_hammer",
+  "m": 0.5,
+  "hp": 0.7,
+  "stats": {
+   "ult_gain": 0.33
+  }
+ },
+ "gravedigger": {
+  "name": "Grave-Robber",
+  "desc": "Knows where things are buried. More of the dead drop gear.",
+  "weapon": "w_hammer",
+  "m": 0.65,
+  "hp": 0.7,
+  "stats": {
+   "loot": 0.3
+  }
+ },
+ "musician": {
+  "name": "War Drummer",
+  "desc": "You hit 12% harder while they play.",
+  "weapon": "w_staff",
+  "m": 0.35,
+  "hp": 0.7,
+  "stats": {
+   "dmg": 0.12
+  }
+ },
+ "scholar": {
+  "name": "Lorekeeper",
+  "desc": "A fifth more experience, and finds a page for the Codex.",
+  "weapon": "w_staff",
+  "m": 0.4,
+  "hp": 0.7,
+  "stats": {
+   "xp": 0.2
+  },
+  "lore": 1
+ }
+}

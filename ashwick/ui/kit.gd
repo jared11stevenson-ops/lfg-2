@@ -109,6 +109,8 @@ static func icon(ci: CanvasItem, k: String, c: Vector2, r: float, col: Color) ->
 		"lock": ci.draw_arc(c, r * .5, 0, TAU, 24, col, 3 * z, true); for i in 4: var v := Vector2.from_angle(i * PI / 2) * r; ci.draw_line(c + v * .35, c + v * .75, col, 3 * z)
 		"hand": ci.draw_circle(c + Vector2(0, r * .15), r * .3, col); for i in 4: L.call([[-.24 + i * .16, .1], [-.3 + i * .2, -.5 + absf(i - 1.5) * .1]], 7)
 		"dash": L.call([[-.6, .3], [.5, .3 - .3]], 6); L.call([[.15, -.35], [.6, 0], [.15, .35]], 6)
+		"home": L.call([[-.6, 0], [0, -.55], [.6, 0]], 6); L.call([[-.4, 0], [-.4, .5], [.4, .5], [.4, 0]], 5); ci.draw_circle(c + Vector2(0, r * .2), r * .13, col); L.call([[-.13, .38], [0, .24], [.13, .38]], 4)
+		"ride": ci.draw_circle(c + Vector2(0, r * .22), r * .27, col); for i in 4: ci.draw_circle(c + Vector2.from_angle(-PI + .42 + i * .76) * r * .52 + Vector2(0, r * .12), r * .13, col)
 		"whirl": for i in 3: ci.draw_arc(c, r * (.2 + i * .2), i * 1.9, i * 1.9 + 4.2, 20, col, 5 * z, true)
 		"restore": ci.draw_arc(c, r * .55, -2.2, 2.6, 22, col, 6 * z, true); L.call([[-.55, -.62], [-.32, -.42], [-.6, -.22]], 5); L.call([[0, .3], [0, -.3]], 6); L.call([[-.3, 0], [.3, 0]], 6)
 		"bind": ci.draw_arc(c, r * .58, 0, TAU, 26, col, 7 * z, true); for q in 2: L.call([[0, -.34 + .68 * q], [.3, .17 - .34 * q], [-.3, .17 - .34 * q], [0, -.34 + .68 * q]], 3)

@@ -1,6 +1,6 @@
 extends Node
 ## Save state, items, hero stats and progression.
-const SAVE := "user://ashwick.save"; const V := 5; const CAP := 30
+const SAVE := "user://ashwick.save"; const V := 6; const CAP := 30
 const SLOTS := ["weapon", "head", "chest", "hands", "legs", "feet", "trinket", "relic"]
 var s := {}; var run_cfg := {}; var last_run := {}; var save_path := SAVE; var rng := RandomNumberGenerator.new()
 func _ready() -> void: rng.randomize(); if not load_game(): new_game()
@@ -40,10 +40,16 @@ func migrate(d: Dictionary) -> Dictionary:
 	if d.v < 5: # 1.5: a siege is now announced, and losing one is final. Nobody loads into one unwarned.
 		if d.town.get("siege", false): d.town.siege = false; d.town.siege_day = int(d.town.day) + 2; d.town.last_siege = int(d.town.day)
 		d.v = 5
+	d.v = V # 1.7 only adds: a house, beasts and a companion, filled in below
 	for k in ["heroes", "res", "settings"]: if not d.has(k): d[k] = {}
 	var f := TownSim.fresh(); for k in f: if not d.town.has(k): d.town[k] = f[k]
 	for k in f: if f[k] is int: d.town[k] = int(d.town[k]) # JSON hands every number back as a float
 	for k in d.town.buildings: d.town.buildings[k] = int(d.town.buildings[k])
+	for k in TownSim.fresh().house: if not d.town.house.has(k): d.town.house[k] = TownSim.fresh().house[k]
+	for k in ["lv", "spouse", "guest"]: d.town.house[k] = int(d.town.house[k])
+	d.town.house.trophies = d.town.house.trophies.filter(func(k): return Db.t.house.trophies.has(k)); d.town.house.owned = d.town.house.owned.filter(func(k): return Db.t.house.items.has(k))
+	for k in d.town.house.items.keys(): if not Db.t.house.items.has(d.town.house.items[k]): d.town.house.items.erase(k)
+	d.town.beasts = d.town.beasts.filter(func(q): return Db.t.beasts.has(q.kind)); for q in d.town.beasts: for k in ["id", "lv", "hurt"]: q[k] = int(q[k])
 	for k in d.town.defs: d.town.defs[k].lv = int(d.town.defs[k].lv)
 	for v in d.town.survivors: v.id = int(v.id) if v.get("id") is float else v.get("id"); v.look = int(v.get("look", 0))
 	for c in d.heroes: d.heroes[c].level = int(d.heroes[c].get("level", 1)); d.heroes[c].path = int(d.heroes[c].get("path", -1))
@@ -51,7 +57,8 @@ func migrate(d: Dictionary) -> Dictionary:
 	for k in d.town.defs.keys(): if not Db.t.defenses.has(d.town.defs[k].k): d.town.defs.erase(k)
 	d.town.duties = d.town.duties.filter(func(c): return Db.t.duties.has(c.id))
 	if not Db.t.town_events.has(d.town.get("pending", {}).get("id", "")): d.town.erase("pending")
-	var all: Array = d.get("inv", []).duplicate(); for c in d.heroes: all.append_array(d.heroes[c].get("equip", {}).values())
+	var all: Array = d.get("inv", []).duplicate(); if not d.town.house.stand.is_empty(): all.append(d.town.house.stand)
+	for c in d.heroes: all.append_array(d.heroes[c].get("equip", {}).values())
 	for it in all:
 		for k in it.get("traits", {}).keys():
 			if Db.t.traits.has(k): continue
@@ -152,6 +159,8 @@ func stats() -> Dictionary:
 	for n in h.nodes:
 		var nd: Dictionary = Db.t.trees[s.cls].get(n, Db.t.trees.mastery.get(n, {})); put.call(nd.get("stats", {}), float(h.nodes[n])); if nd.get("flag", "") != "": o.flags[nd.flag] = true
 	if h.path >= 0: var p: Dictionary = c.paths[h.path]; put.call(p.stats); o.flags[p.flag] = true
+	for q in House.bonus(): put.call(q[0], q[1])
+	for q in Company.bonus(): put.call(q)
 	var lv: int = h.level; o.max_hp = (c.hp + 11.0 * lv) * (1 + o.get("hp", 0.0)); o.power = (c.dmg + o.wdmg) * (1 + 0.07 * (lv - 1)) * (1 + o.get("dmg", 0.0)); o.move = c.speed * (1 + minf(o.get("speed", 0.0), 0.5)); o.armor_t = c.armor + o.get("armor", 0.0); o.res_cap = c.res.max + o.get("res_max", 0.0)
 	return o
 func xp_need(l: int) -> int: return int(90 + 55 * l + 14 * l * l)

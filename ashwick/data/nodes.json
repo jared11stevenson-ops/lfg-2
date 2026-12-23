@@ -134,5 +134,20 @@
   "event": 1,
   "name": "Cold Lamp",
   "prompt": "Hold to light the first lamp"
+ },
+ "den": {
+  "event": 1,
+  "name": "A Den",
+  "prompt": "Something is breathing in there. Hold to call it out"
+ },
+ "vault": {
+  "event": 1,
+  "name": "Sealed Vault",
+  "prompt": "Hold to force the seal"
+ },
+ "tame": {
+  "event": 1,
+  "name": "",
+  "prompt": "Hold to tame it (8 food)"
  }
 }

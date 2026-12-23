@@ -60,7 +60,7 @@ func tick(d: float) -> void:
 	if spin.is_empty() and dash.is_empty() and act_t <= 0 and dodge_t <= 0 and (queued or (in_atk and heavy_done)): queued = false; _swing(weapon.combo[combo], false); combo = (combo + 1) % weapon.combo.size(); combo_t = 1.1; chain += 1; if combo == 0 and in_atk: heavy_done = false; held = 0.2
 	if combo_t <= 0: combo = 0; chain = 0
 	# movement
-	var mv := Vector3(in_move.x, 0, in_move.y); var sp: float = st.move * (1.0 + S("speed") - st.get("speed", 0.0)) * (1.0 + (rp() * 0.25 if mech == "charge" else (rp() * 0.1 if mech == "still" else 0.0)))
+	var mv := Vector3(in_move.x, 0, in_move.y); var sp: float = st.move * (1.0 + S("speed") - st.get("speed", 0.0)) * (1.0 + (rp() * 0.25 if mech == "charge" else (rp() * 0.1 if mech == "still" else 0.0))) * (1.32 if run.co.riding else 1.0)
 	if act_t > 0 and spin.is_empty(): sp *= 0.55 if not mounted else 0.85
 	if dodge_t > 0: dodge_t -= d; vel = Vector3(sin(yaw), 0, cos(yaw)) * 15.0
 	elif not dash.is_empty(): _dash(d)
@@ -176,6 +176,7 @@ func hurt(v: float, from: Vector3, fodder := false) -> void:
 	else: iframe = 0.3
 	var arm: float = st.armor_t + S("armor") - st.get("armor", 0.0) + (rp() * 40 if flag("vow_armor") else 0.0) + (25 if flag("still") and still > 1 else 0); v *= 100.0 / (100.0 + arm * 1.6) * (1.2 if flag("vow_rage") else 1.0) * (0.6 if not dash.is_empty() else 1.0)
 	if shield > 0: var q := minf(shield, v); shield -= q; v -= q
+	if run.co.riding: run.co.ba.hp -= v * 0.7; v *= 0.6
 	if mech == "patience": gain(v / st.max_hp * 150)
 	elif mech == "still" and not flag("kenite"): res = maxf(0, res - (4 if fodder else 25))
 	hp -= v; run.hud_hurt = 1.0; Game.buzz(35, 0.8); ac.hit_flash(Color(1, 0.2, 0.15)); Sfx.play("hurt", -3); if S("thorns") > 0: run.hit_area(pos, 3, v * S("thorns") * 3, {"kb": 3, "proc": true})

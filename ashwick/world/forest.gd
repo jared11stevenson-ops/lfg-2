@@ -95,6 +95,7 @@ func _landmarks() -> void:
 	for z in zones: if z.kind == "cabins" and ns > 0: ns -= 1; nodes.append({"k": "cabin", "p": z.c + Vector3(0, 0, 0), "done": false, "node": prop("cage", z.c, 0, 1.1)})
 	for i in ns: _node("cage", _free(25))
 	_hollows(); _events()
+	for q in [["den", 0.8, 1.0], ["vault", 0.65, 0.9]]: if rng.randf() < q[1]: var p := _free(34); nodes.append({"k": q[0], "p": p + Vector3(0, 0, 1.6), "done": false, "node": null}); prop(q[0], p, 0, q[2])
 func _hollows() -> void: ## three trees with doors in them. One is always a lair
 	var K: Array = ["lair", "lair" if rng.randf() < 0.5 else "portal", ["place", "place", "portal", "lair"][rng.randi() % 4]]
 	for k in K: var p := _free(46); nodes.append({"k": "hollow", "in": k, "p": p + Vector3(0, 0, 1.4), "done": false, "node": null}); var n := prop("hollow", p, 0, 1.7); var l := OmniLight3D.new(); l.light_color = Color("ffa050"); l.light_energy = 3.2; l.omni_range = 8; l.position = Vector3(0, 1.6, 2.0); l.distance_fade_enabled = true; l.distance_fade_begin = 40; l.distance_fade_length = 10; n.add_child(l)

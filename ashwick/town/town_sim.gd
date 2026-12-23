@@ -1,6 +1,6 @@
 class_name TownSim
 ## Pure town simulation on Game.s.town. One call to end_day() per forest run.
-static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1}
+static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "mate": 0, "beast": 0, "beasts": [], "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
 static func t() -> Dictionary: return Game.s.town
 static func lvl(b: String) -> int: return int(Game.s.town.buildings.get(b, 0)) if Game.s.has("town") else 0
 static func ppl() -> Array: return t().survivors
@@ -19,7 +19,7 @@ static func add_survivor(v := {}) -> Dictionary:
 static func log_(m: String, bad := false) -> void: t().log.push_front([int(t().day), m, bad]); if t().log.size() > 60: t().log.resize(60)
 static func flaw(v: Dictionary, k: String) -> float: return Db.t.flaws.get(v.flaw, {}).get(k, 0.0)
 static func work(v: Dictionary, job: String) -> float: ## output of one worker
-	if v.job != job or v.shift == "rest": return 0.0
+	if v.job != job or v.shift == "rest" or v.has("away") or v.has("hurt"): return 0.0
 	var sk: Dictionary = Db.t.survivor_skills.get(v.skill, {}); var m: float = sk.get("mult", 1.0) if sk.get("job", "") == job else 0.7
 	m *= 1.0 + flaw(v, "work"); m *= 0.5 if v.sick else 1.0; m *= clampf(v.sanity / 60.0, 0.4, 1.1); if t().sanity < 50: m *= 0.8
 	m *= (1.0 + 0.12 * rank(v, job)) * [0.7, 1.0, 1.25][int(t().pace)] * (0.75 if v.shift == "night" else 1.0) * (0.65 if v.tired > 70 else 1.0) * (0.8 if v.fear > 70 else 1.0)
@@ -67,7 +67,7 @@ static func level() -> void:
 	while t().level < 10 and score() >= need(int(t().level) + 1): t().level += 1; log_("Ashwick has grown. Town level %d." % t().level); Game.gain_xp(150 * t().level)
 static func mood(d: float) -> void: t().sanity = clampf(t().sanity + d, 0, 100)
 static func kill(v: Dictionary, why: String) -> void:
-	ppl().erase(v); scare(6); t().bodies += 1; t().mourn += 1; log_("%s %s" % [v.name, why], true); mood(-5)
+	ppl().erase(v); House.lost(v); scare(6); t().bodies += 1; t().mourn += 1; log_("%s %s" % [v.name, why], true); mood(-5)
 	for o in ppl(): if o.bond.get(str(int(v.id)), 0) > 2: o.sanity -= 15
 static func scare(n: float) -> void: for v in ppl(): v.fear = clampf(v.fear + n, 0, 100)
 # --- the field before the wall. Slots are "column,row" (9 by 3, row 0 nearest the wall); wall posts are "w0" to "w4".
@@ -159,7 +159,7 @@ static func end_day(run := {}) -> Array: ## returns the headlines
 		if flaw(v, "steal") > 0 and Game.rng.randf() < 0.3: Game.add("food", -int(flaw(v, "steal"))); log_("Someone has been in the stores again.", true)
 		if not v.known and t().day - v.since >= 3 and Game.rng.randf() < 0.16: reveal(v)
 		if P.size() > 1: var o = pick(P); if o.id != v.id: var k := str(int(o.id)); v.bond[k] = clampi(int(v.bond.get(k, 0)) + (1 if Game.rng.randf() < 0.5 + t().sanity * 0.004 else -1), -5, 5)
-	_break(); _cult(); _rivals()
+	Company.day(); House.day(); _break(); _cult(); _rivals()
 	while ppl().size() < 2: log_("A stranger is standing at the gate, as if they had always been there."); ppl().append(make())
 	for v in ppl(): v.sanity = clampf(v.sanity, 0, 100); v.health = clampf(v.health, 1, 100)
 	t().safe_bonus = 0; var gap := int(t().day) - int(t().last_siege)

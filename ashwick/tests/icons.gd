@@ -7,6 +7,8 @@ func _ready() -> void:
 		var n := f.get_basename(); if n.begins_with("w_") or n.begins_with("i_") or n.begins_with("b_") or n.begins_with("d_") or n in ["wood", "stone", "iron", "cloth", "herbs", "bone", "salt", "seeds", "berries", "hollow"]: jobs.append(n)
 	for c in Db.t.classes: jobs.append("h_" + Db.t.classes[c].model)
 	for b in Db.t.bosses: jobs.append("h_" + Db.t.bosses[b].model)
+	for b in Db.t.house.trophies: if Db.t.enemies.has(b): jobs.append("h_" + Db.t.enemies[b].model)
+	if not "all" in OS.get_cmdline_user_args(): jobs = jobs.filter(func(n): return not FileAccess.file_exists("res://assets/icons/%s.png" % n)) # only what is missing
 	for n: String in jobs: await shoot(n)
 	print("ICONS ", jobs.size()); get_tree().quit()
 func shoot(n: String) -> void:

@@ -236,5 +236,21 @@
    "+20%, finds lore",
    "+30%"
   ]
+ },
+ "kennel": {
+  "name": "Kennel",
+  "model": "b_kennel",
+  "town": 1,
+  "cost": {
+   "wood": 20,
+   "cloth": 4
+  },
+  "job": "",
+  "desc": "A warm, loud place for the beasts you bring home. They must be fed.",
+  "eff": [
+   "Room for 2 beasts",
+   "4",
+   "6"
+  ]
  }
 }

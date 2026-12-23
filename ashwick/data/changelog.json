@@ -1,4 +1,23 @@
 {
+ "1.7.0": {
+  "title": "Not Alone",
+  "notes": [
+   "Take a survivor with you. Each trade helps in its own way: healers mend you, smiths break sealed vaults, scouts mark the map. They can be hurt, and they can die",
+   "Find a den, wear the beast down and tame it. It fights beside you, grows, and has to be fed. Five kinds can be ridden",
+   "Build a kennel for them in Ashwick",
+   "Your own house: raise it from a ruin, furnish it, hang the heads of what you have killed, and put your best armor on show. All of it helps on the road",
+   "Get close to people. They visit, and one of them may marry you and fight harder at your side"
+  ]
+ },
+ "1.6.0": {
+  "title": "Three New Names",
+  "notes": [
+   "Job, the sufferer: wounds make him stronger, and a killing blow begins the Trial. Pass it and everything is restored",
+   "Solomon, king of the bound: wound an elite, bind it with the Ring, and it fights for you",
+   "Jael, wife of Heber: she lures them in, pegs them down, and finishes it with a hammer",
+   "Each has a full skill tree, two Paths, a weapon, a gear set and an Ultimate"
+  ]
+ },
  "1.5.0": {
   "title": "The Last Wall",
   "notes": [

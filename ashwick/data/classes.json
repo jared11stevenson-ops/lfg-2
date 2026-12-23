@@ -375,10 +375,10 @@
    "w_sword",
    "w_cross"
   ],
-  "hp": 125,
-  "dmg": 13,
-  "speed": 5.9,
-  "armor": 10,
+  "hp": 145,
+  "dmg": 14,
+  "speed": 6.0,
+  "armor": 13,
   "skills": [
    "sol_ring",
    "sol_seal",

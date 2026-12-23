@@ -15,7 +15,7 @@ func bind(id: String, p: Vector3, dur: float, mult: float, sk: int, lesser := fa
 func fighter(k: String, n: Actor, p: Vector3, o: Dictionary) -> Dictionary: ## anything that walks with the hero and hits things
 	var a := {"k": k, "p": p, "n": n, "cd": randf() * 0.5, "a": randf() * TAU, "max": o.hp, "yaw": 0.0}.merged(o); L.append(a); return a
 func struck(p: Vector3, r: float, v: float) -> void: ## an elite's blow lands on whoever is standing there
-	for a in L: if a.has("spd") and a.hp > 0 and a.p.distance_to(p) < r: a.hp -= v * 0.7; a.n.hit_flash(Color(1, 0.2, 0.15))
+	for a in L: if a.has("spd") and a.hp > 0 and not (a.k == "beast" and run.co.riding) and a.p.distance_to(p) < r: a.hp -= v * 0.7; a.n.hit_flash(Color(1, 0.2, 0.15))
 func _fight(a: Dictionary, d: float, buf: PackedInt32Array) -> void:
 	var h := run.hero; a.cd -= d; a.n.tick(d); a.a += d * 0.25; var tp := Vector3.INF; var bd: float = a.seek; var big := false
 	for f in run.foes: if not f.dead and f.intro <= 0 and not f.d.has("ward") and not f.has_meta("calm"): var l: float = f.pos.distance_to(a.p) - 2.0; if l < bd: bd = l; tp = f.pos; big = true
@@ -41,7 +41,9 @@ func bite(b: int, v: float) -> void: if b < bl.size(): bl[b].hp -= v * (0.3 if b
 func tick(d: float) -> void:
 	var h := run.hero; blockers.clear(); bl.clear(); var buf := PackedInt32Array()
 	for i in range(L.size() - 1, -1, -1):
+		if i >= L.size(): continue
 		var a: Dictionary = L[i]; a.t -= d
+		if a.k in ["mate", "beast"]: run.co.step(a, d, buf); continue
 		if a.t <= 0 or a.get("hp", 1.0) <= 0:
 			if a.k in ["sheep", "dog"]: run.fx.burst(a.p + Vector3.UP, Color(0.6, 0.8, 1), 12, 6); if h.flag("sheep_boom"): run.fx.ring(a.p, 4, Color(0.6, 0.8, 1)); run.hit_area(a.p, 4, h.power() * 1.6, {"kb": 8, "proc": true})
 			a.n.queue_free(); L.remove_at(i); continue
