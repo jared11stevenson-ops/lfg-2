@@ -66,7 +66,7 @@ func command(cam_yaw: float) -> FightSim.Cmd:
 	var f := FightSim.fwd(cam_yaw); var rt := Vector2(-f.y, f.x); var c := FightSim.Cmd.new((rt * m.x - f * m.y).limit_length(1.0), stance_req, press); press = 0; stance_req = -1; return c
 
 func call_out(t: String, c := Ui.BONE, big := false) -> void: calls.append({"t": t, "c": c, "b": big, "a": 0.0}); if calls.size() > 3: calls.pop_front()
-var nums: Array = []
+var task := {}; var nums: Array = []
 func number(p: Vector3, a: float, mine: bool, heavy: bool) -> void: nums.append({"p": p, "t": str(maxi(1, int(round(a)))), "c": Ui.BLOOD if mine else Color("fff0c8"), "a": 0.0, "s": 40 if heavy else 28, "x": randf_range(-26, 26)}); if nums.size() > 8: nums.pop_front()
 func tip(t: String, d := 3.5) -> void: hint = t; hint_t = d
 
@@ -104,7 +104,7 @@ func _draw() -> void:
 		_bar(Vector2(x, top), bw, 24, shown[i], ghost[i], col, fl, 5); _bar(Vector2(x + (0.0 if not fl else bw * .28), top + 29), bw * .72, 8, q.stam / q.s.stam, 0, Color("e8d9a8") if not q.spent else Color("77685a").lerp(Ui.BLOOD, absf(sin(clock * 9))), fl)
 		_txt(Vector2(ax, top + 68), names[i], 30, Ui.BONE, al, Ui.display); if q.kos: _txt(Vector2(ax + (0 if not fl else 0), top + 94), "%d swarm KO" % q.kos, 20, Ui.DIM, al)
 		if q.venom > 0 or q.bleed > 0: _txt(Vector2(ax + (190 if not fl else -190), top + 94), "Venom" if q.venom > 0 else "Bleeding", 20, Color("a7e05a") if q.venom > 0 else Ui.BLOOD, al)
-	var left := maxi(0, (FightSim.TIME_LIMIT - sim.tick) / 60); _txt(Vector2(W * .5, top + 30), "%d:%02d" % [left / 60, left % 60], 36, Ui.BONE if left > 20 else Ui.BLOOD, HORIZONTAL_ALIGNMENT_CENTER, Ui.display)
+	if task.is_empty(): var left := maxi(0, (FightSim.TIME_LIMIT - sim.tick) / 60); _txt(Vector2(W * .5, top + 30), "%d:%02d" % [left / 60, left % 60], 36, Ui.BONE if left > 20 else Ui.BLOOD, HORIZONTAL_ALIGNMENT_CENTER, Ui.display)
 	if show_controls: for k in 2: draw_rect(Rect2(W * .5 - 9 + k * 12, ins.y + 64, 6, 20), Color(Ui.BONE, .55))
 	_draw_guard(); _draw_calls()
 	if show_controls: _draw_controls()
@@ -131,8 +131,11 @@ func _draw_guard() -> void:
 func _draw_calls() -> void:
 	for n in nums: if cam and not cam.is_position_behind(n.p): _txt(cam.unproject_position(n.p) + Vector2(n.x, -70 * n.a), n.t, int(n.s * (1.0 + .6 * exp(-n.a * 16))), Color(n.c, clampf((.8 - n.a) * 4, 0, 1)), HORIZONTAL_ALIGNMENT_CENTER, Ui.display, 200)
 	for i in calls.size():
-		var c: Dictionary = calls[i]; var k: float = c.a; var a := minf(k * 9, 1) * clampf((1.1 - k) * 3, 0, 1); var s := int((64 if c.b else 40) * (1.0 + .5 * exp(-k * 14))); _txt(Vector2(size.x * .5, size.y * .27 + i * 46), c.t, s, Color(c.c, a), HORIZONTAL_ALIGNMENT_CENTER, Ui.display, 1200)
-	if hint_t > 0 and hint != "":
+		var c: Dictionary = calls[i]; var k: float = c.a; var a := minf(k * 9, 1) * clampf((1.1 - k) * 3, 0, 1); var s := int((64 if c.b else 40) * (1.0 + .5 * exp(-k * 14))); _txt(Vector2(size.x * .5, size.y * (.27 if task.is_empty() else .40) + i * 46), c.t, s, Color(c.c, a), HORIZONTAL_ALIGNMENT_CENTER, Ui.display, 1200)
+	if not task.is_empty():
+		var tw := minf(size.x * .5, 760.0); var x := size.x * .5 - tw * .5; var y := ins.y + 104; draw_style_box(Ui.box(Color(Ui.INK, .86), Color(Ui.AMBER, .6), 2, 6), Rect2(x, y, tw, 104)); draw_multiline_string(Ui.body, Vector2(x + 20, y + 32), task.t, HORIZONTAL_ALIGNMENT_LEFT, tw - 40, 25, 2, Ui.BONE)
+		_txt(Vector2(x + 20, y + 92), "%s  %d of %d" % [task.d, task.n, task.of], 21, Ui.AMBER); _txt(Vector2(x + tw - 20, y + 92), "Drill %d of %d" % [task.i, task.all], 20, Ui.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	elif hint_t > 0 and hint != "":
 		var a := clampf(hint_t * 2, 0, 1); var f := Ui.body; var w := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 44; var y := size.y - ins.w - 46; draw_style_box(Ui.box(Color(Ui.INK, .82 * a), Color(Ui.AMBER, .5 * a), 2, 6), Rect2(size.x * .47 - w * .5, y - 32, w, 48)); draw_string(f, Vector2(size.x * .47 - w * .5 + 22, y), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(Ui.BONE, a))
 
 func _draw_controls() -> void:

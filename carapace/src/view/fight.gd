@@ -3,6 +3,7 @@ extends Node3D
 ## Presents one bout. mode "ai" (career), "host"/"guest" (LAN), "demo" (bots, used by the title and tests).
 signal finished(won: bool, sim: FightSim)
 signal pause_pressed
+signal lesson_done(all: bool)
 var sim := FightSim.new(); var rigs: Array[BugRig] = []; var bugs: Array = []; var brains: Array = [null, null]; var me := 0; var mode := "ai"; var remote: Object
 var arena: ArenaSet; var cam: Camera3D; var hud: FightHud; var layer: CanvasLayer; var fx: Fx; var swarm: MultiMeshInstance3D; var phase := "intro"; var pt := 0.0; var acc := 0.0
 var cam_yaw := 0.0; var cam_pos := Vector3.ZERO; var cam_look := Vector3.ZERO; var shake := 0.0; var zoom := 0.0; var slow := 0.0; var gph := PackedFloat32Array(); var ghost := 0.0; var combo := 0; var combo_t := 0.0; var teach := 0; var check_t := 0.0; var remote_cmd := FightSim.Cmd.new(); var ko_mark := 25; var verdict := ""; var team := [Color("ffb43a"), Color("d8321f")]
@@ -12,6 +13,7 @@ func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: Str
 	if opt.has("resume"): var r: Dictionary = opt.resume; for i in 2: sim.f[i].hp = maxf(1, sim.f[i].hpmax * r.hp[i]); sim.f[i].gauge = r.gauge[i]
 	if opt.has("resume"): sim.tick = opt.resume.tick
 	if mode == "ai" or mode == "demo": brains[1] = AiBrain.new(1, opt.get("skill", .5), opt.get("seed", 1) + 5)
+	if mode == "yard": brains[1] = YardBrain.new()
 	if mode == "demo": brains[0] = AiBrain.new(0, opt.get("skill", .6), opt.get("seed", 1) + 9)
 	arena = ArenaSet.new(); add_child(arena); arena.build_arena(region); fx = Fx.new(); add_child(fx)
 	for i in 2: var r := BugRig.new(); add_child(r); r.build(bugs[i]); r.trail_color = Data.SPECIES[bugs[i].species].glow; rigs.append(r)
@@ -30,6 +32,7 @@ func _physics_process(_d: float) -> void:
 	var c: Array = [null, null]
 	for i in 2: c[i] = brains[i].think(sim) if brains[i] else (hud.command(cam_yaw) if i == me else _take_remote())
 	sim.step(c); if mode == "host" and remote: remote.send_state(sim.snapshot(), sim.events)
+	if mode == "yard": _yard(sim.events)
 	_events(sim.events); sim.events = []; check_t += 1 / 60.0; if mode == "ai" and check_t > 4.0: check_t = 0; Game.checkpoint(sim)
 	if sim.over: _end()
 func _take_remote() -> FightSim.Cmd: var c := remote_cmd; remote_cmd = FightSim.Cmd.new(c.move); return c
@@ -92,6 +95,46 @@ func _process(d: float) -> void:
 		"fight": if teach: _teach()
 		"end": if pt > 2.4 and verdict == "": phase = "hold"; finished.emit(sim.winner == me, sim)
 	_sync(d if slow <= 0 else d * .25); _camera(d)
+
+## The yard: each drill waits until you have actually done the thing.
+const DRILLS := [
+	{"act": "idle", "need": 1, "t": "Move with your left thumb. Walk up to Old Moss.", "d": "Closer"},
+	{"act": "open", "need": 3, "t": "Swipe up, left or right on LIGHT. Land a hit from any side he leaves open.", "d": "Clean hits"},
+	{"act": "open", "need": 2, "t": "Now swipe on HEAVY. Slower, hurts more, costs more stamina.", "d": "Heavy hits"},
+	{"act": "light", "need": 3, "t": "A red arc shows where his blow will land. Swipe on open ground to that side to block it.", "d": "Blocks"},
+	{"act": "heavy", "need": 2, "t": "When the arc turns white, tap HEAVY while guarding that side. That is a parry.", "d": "Parries"},
+	{"act": "turtle", "need": 1, "t": "He reads every strike now. Tap BREAK up close to tear his guard open.", "d": "Guard breaks"},
+	{"act": "grab", "need": 1, "t": "He will grab you. Tap BREAK the moment he does.", "d": "Counters"},
+	{"act": "light", "need": 2, "t": "Tap DODGE as a blow lands. Push the stick to choose the way.", "d": "Evades"},
+	{"act": "swarm", "need": 12, "t": "Tap LOCK to turn from the duel, then sweep through the swarm.", "d": "Swarm KO"},
+	{"act": "swarm", "need": 1, "t": "Frenzy is full. Tap FRENZY.", "d": "Frenzy"},
+]
+var drill := 0; var got := 0; var drill_t := 0.0
+func _yard(evs: Array) -> void:
+	if drill >= DRILLS.size(): return
+	if sim.tick > 9000: sim.tick -= 6000   # no clock in the yard
+	sim.swarm_on = drill >= 8; swarm.visible = sim.swarm_on
+	var w: Dictionary = DRILLS[drill]; brains[1].act = w.act; drill_t += 1 / 60.0; var add := 0
+	if drill == 0 and sim.f[me].locked: add = 1
+	for e in evs:
+		match drill:
+			1: if e.e == "hit" and e.w != me and not e.h: add += 1
+			2: if e.e == "hit" and e.w != me and e.h: add += 1
+			3: if e.e == "block" and e.w == me: add += 1
+			4: if e.e == "parry" and e.w == me: add += 1
+			5: if e.e in ["broken", "throw", "grab"] and e.w == (me if e.e == "grab" else 1 - me): add += 1
+			6: if e.e == "counter" and e.w == me: add += 1
+			7: if e.e == "evade" and e.w == me: add += 1
+			8: if e.e == "ko" and e.w == me: add += 1
+			9: if e.e == "frenzy" and e.w == me: add += 1
+	got += add
+	if got >= int(w.need): next_drill(); return
+	if drill == 9: sim.f[me].gauge = 100.0
+	hud.task = {"t": w.t, "d": w.d, "n": got, "of": w.need, "i": drill + 1, "all": DRILLS.size()}
+func next_drill() -> void:
+	drill += 1; got = 0; drill_t = 0; Sfx.play("link_done", -8); Sfx.haptic(40); hud.task = {}; brains[1].cd = 90
+	if drill < DRILLS.size(): hud.call_out("Good", Ui.LEAF, true)
+	lesson_done.emit(drill >= DRILLS.size())
 
 var lesson := -1
 const LESSONS := ["Left thumb: move. Get close to lock on.", "Swipe up, left or right on LIGHT or HEAVY to strike from that side.", "Red arc: an attack is coming. Swipe to match its side and you block it.", "When the arc turns white, tap HEAVY to parry.", "BREAK opens a turtle. If they grab you, tap BREAK to counter.", "Tap LOCK to release the duel and mow the swarm. KOs feed Frenzy."]

@@ -96,9 +96,11 @@ func den() -> void:
 	if Game.p.roster.is_empty(): empty_den(); return
 	var b := Game.active(); clear_ui("den", title); den_stage(b); Sfx.play_music("mus_den"); var m := margin(ui); var v := vb(10); m.add_child(v); var top := hb(); v.add_child(top); top.add_child(_amber()); gap(top); top.add_child(Ui.button("Settings", settings))
 	var mid := hb(); mid.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(mid); var card := panel(bug_card(b), Color(Ui.PANEL, .82)); card.size_flags_vertical = Control.SIZE_SHRINK_CENTER; mid.add_child(card); gap(mid)
-	var act := vb(12); act.alignment = BoxContainer.ALIGNMENT_CENTER; act.custom_minimum_size.x = 300; mid.add_child(act); act.add_child(Ui.button("Enter the pit", circuit, true, 92)); act.add_child(Ui.button("Hunt", hunts, false, 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 76)); act.add_child(Ui.button("Wi-Fi duel", lan_menu)); act.add_child(Ui.button("Memorial", memorial))
+	var act := vb(12); act.alignment = BoxContainer.ALIGNMENT_CENTER; act.custom_minimum_size.x = 300; mid.add_child(act); act.add_child(Ui.button("Enter the pit", circuit, true, 92)); act.add_child(Ui.button("Hunt", hunts, false, 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 76)); var r1 := hb(10); act.add_child(r1)
+	for x in [["Train", yard], ["Wi-Fi duel", lan_menu]]: var bt := Ui.button(x[0], x[1]); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
+	act.add_child(Ui.button("Memorial", memorial))
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("chirp"); den()))
-	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. Old Moss goes easy on newcomers.")
+	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. New to this? Tap Train first; nothing is at stake there.")
 func roster_strip(pick: Callable) -> Control:
 	var h := hb(10)
 	for x in Game.p.roster:
@@ -181,6 +183,10 @@ func rivals(i: int) -> void:
 		var ic := icon("res://assets/icons/%s.png" % b.species, 150); ic.size_flags_vertical = Control.SIZE_EXPAND_FILL; ic.modulate = Color.WHITE if open else Color(.3, .27, .24); c.add_child(ic); c.add_child(Ui.wrap("If you lose: %s." % Data.FATE_TEXT[r.fate], 21, Ui.BLOOD.lightened(.2), 220)); var bt := Ui.button("Challenge", stakes.bind(r.id), true); bt.disabled = not open; c.add_child(bt); var p := panel(c); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(p)
 func stakes(id: String) -> void:
 	var r := Data.rival(id); var b := Game.active(); var worn: int = b.gear.size(); ask("Stake %s?" % b.name, "%s (power %d) against %s (power %d).\n\nIf %s falls, %s %s.%s" % [b.name, Data.power(b), r.name, Data.power(Game.rival_bug(id)), b.name, r.name, Data.FATE_TEXT[r.fate], "" if worn == 0 else "\nTaken: its gear goes with it. Killed: you salvage the gear."], "Fight", func(): Game.begin_bout(id); bout({}), "Not yet")
+func yard() -> void:   # no stakes: nothing here touches the profile except the "seen" flag
+	var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight)
+	fight.start(Data.REGIONS[0], b, {"id": -1, "species": "formaul", "name": "Old Moss", "level": maxi(1, b.level), "gear": {}}, b.name, "Old Moss", {"mode": "yard", "seed": 5}); fight.pause_pressed.connect(pause); Game.p.seen.yard = true
+	fight.lesson_done.connect(func(all): if all: Game.p.seen.trained = true; Game.save(); fight.hud.call_out("You are ready", Ui.AMBER, true); await get_tree().create_timer(2.0).timeout; if screen == "fight" and fight and fight.mode == "yard": den(); toast("Training done. The pit is open."))
 func resume_bout() -> void:
 	if Game.p.pending.hp[0] <= 0: var r := Data.rival(Game.p.pending.rival); loss_screen(Game.lose_bout(r.id), r); return
 	Game.p.active = Game.p.pending.bug; bout(Game.p.pending)
@@ -188,6 +194,8 @@ func bout(res: Dictionary) -> void:
 	var pd: Dictionary = Game.p.pending; var r := Data.rival(pd.rival); var foe := Game.rival_bug(pd.rival); var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); var o := {"mode": "ai", "skill": r.skill, "seed": pd.seed, "teach": 1 if Game.p.wins == 0 else 0}; if res.size() and res.tick > 0: o.resume = res
 	fight.start(Data.REGIONS[r.region], b, foe, b.name, foe.name, o); fight.pause_pressed.connect(pause); fight.finished.connect(func(won, sim): verdict(won, sim, pd.rival))
 func pause() -> void:
+	if screen == "fight" and fight and fight.mode == "yard":
+		get_tree().paused = true; var y := vb(12); y.custom_minimum_size.x = 420; y.add_child(Ui.label("Training", 44, Ui.BONE, true)); y.add_child(Ui.button("Resume", _resume, true, 76)); y.add_child(Ui.button("Skip this drill", func(): _resume(); fight.next_drill())); y.add_child(Ui.button("Settings", settings)); y.add_child(Ui.button("Leave the yard", func(): _resume(); den())); open_modal(y, false); return
 	if screen != "fight" or fight == null or fight.phase in ["end", "hold"]: return
 	var net := fight.mode != "ai"; if not net: get_tree().paused = true
 	var v := vb(12); v.custom_minimum_size.x = 420; v.add_child(Ui.label("Paused" if not net else "The duel goes on", 44, Ui.BONE, true)); v.add_child(Ui.button("Resume", _resume, true, 76)); if not net: v.add_child(Ui.button("Settings", settings))

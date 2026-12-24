@@ -74,6 +74,31 @@ func until(c: Callable, sec := 25.0) -> bool:
 		if Time.get_ticks_msec() - t > sec * 1000: return false
 		await get_tree().process_frame
 	return true
+## every drill, through the real sim, with the player's side driven the way the drill asks
+func yard() -> void:
+	await press("Continue"); await press("Train"); var f: Fight = main.fight; var n: int = Game.p.roster.size(); await until(func(): return f.phase == "fight"); var st := [0]
+	f.brains[0] = YardBot.new(f); await until(func(): return f.drill >= 3, 40); await shot("block"); ok(await until(func(): return f.drill >= 6, 45), "strike, block, parry, break drills pass (at %d)" % f.drill); await shot("grab"); ok(await until(func(): return f.drill >= Fight.DRILLS.size(), 50), "all drills pass (at %d)" % f.drill); ok(await until(func(): return main.screen == "den"), "back in the den"); ok(Game.p.roster.size() == n and Game.p.pending.is_empty() and Game.p.seen.get("trained", false), "nothing was staked")
+class YardBot:
+	var f: Fight
+	func _init(x: Fight) -> void: f = x
+	func think(s: FightSim) -> FightSim.Cmd:
+		var c := FightSim.Cmd.new(); var q := s.f[0]; var o := s.f[1]; var to := o.pos - q.pos; var inc := s.threat(0); var free := q.st == FightSim.St.FREE
+		if f.drill < 8 and to.length() > 2.4: c.move = to.normalized()
+		match f.drill:
+			1, 2: if free and s.tick % 50 == 0: c.stance = (FightSim.mirror(o.stance) + 1) % 3; c.press = FightSim.LIGHT if f.drill == 1 else FightSim.HEAVY
+			3: if inc.on: c.stance = inc.dir
+			4: if inc.on: c.stance = inc.dir; if inc.left <= 8: c.press = FightSim.HEAVY
+			5: if free and s.tick % 70 == 0: c.press = FightSim.BREAK
+			6: if q.st == FightSim.St.HELD and q.t == 6: c.press = FightSim.BREAK
+			7: if inc.on and inc.left == 5: c.press = FightSim.DODGE; c.move = to.orthogonal().normalized()
+			8:
+				if q.want_lock and s.tick % 20 == 0: c.press = FightSim.LOCK
+				elif not q.want_lock:
+					var b := Vector2.INF
+					for g in s.gp.size(): if g >= FightSim.PER_SIDE and s.gs[g] < 3 and s.gp[g].distance_to(q.pos) < b.distance_to(q.pos): b = s.gp[g]
+					c.move = (b - q.pos).normalized() if b != Vector2.INF else Vector2.ZERO; if free and b.distance_to(q.pos) < 1.8: c.press = FightSim.LIGHT
+			9: if free and s.tick % 30 == 0: c.press = FightSim.FRENZY
+		return c
 ## losing for real: one bug killed, one taken, one bout quit after the final blow
 func loss() -> void:
 	await press("Continue")
