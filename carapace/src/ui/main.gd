@@ -107,10 +107,19 @@ func den() -> void:
 	act.add_child(Ui.button("Enter the pit", circuit, not due, 92 if not due else 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 72))
 	for y in [[["Hunt", hunts], ["Long Night", night_gate]], [["Train", yard], ["Wi-Fi duel", lan_menu]]]:
 		var r1 := hb(10); act.add_child(r1); for x in y: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
-	act.add_child(Ui.button("Ledger", ledger))
+	var r2 := hb(10); act.add_child(r2)
+	for x in [["Den works", works], ["Ledger", ledger]]: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(bt)
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("voice_" + str(x.species), -7); den()))
 	var paid := Game.settle(); if paid.size(): toast("\n".join(paid.slice(0, 3)) + ("\nand %d more in the ledger" % (paid.size() - 3) if paid.size() > 3 else "")); Sfx.play("coin")
 	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. New to this? Tap Train first; nothing is at stake there.")
+func works() -> void:
+	clear_ui("works", den); den_stage(Game.active()); var v := header(margin(ui), "Den works", "Built once, kept for good. They serve every bug you will ever own.", den); var g := GridContainer.new(); g.columns = 3; g.size_flags_vertical = Control.SIZE_EXPAND_FILL; g.add_theme_constant_override("h_separation", 14); g.add_theme_constant_override("v_separation", 14); v.add_child(g)
+	for k in Data.WORKS:
+		var w: Dictionary = Data.WORKS[k]; var n := Game.work(k); var c := vb(6); var top := hb(10); c.add_child(top); top.add_child(Ui.label(w.name, 32, Ui.BONE, true)); gap(top)
+		for i in 3: var pip := ColorRect.new(); pip.color = Ui.AMBER if i < n else Color("3a2f25"); pip.custom_minimum_size = Vector2(26, 10); pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(pip)
+		c.add_child(Ui.wrap(w.text % w.by[n - 1] if n else "Not built yet.", 22, Ui.BONE if n else Ui.DIM, 400)); c.add_child(Ui.wrap(("Next: " + (w.text % w.by[n] if n else w.none)) if n < 3 else "Finished.", 21, Ui.LEAF if n < 3 else Ui.AMBER, 400)); gap(c)
+		if n < 3: var bt := Ui.button("Build for %d" % Game.work_cost(k) if n == 0 else "Improve for %d" % Game.work_cost(k), func(): if Game.build(k): Sfx.play("coin"); Sfx.play("hit_heavy", -8, .8); works(); toast("%s: %s" % [w.name, w.text % w.by[Game.work(k) - 1]]), false, 60); bt.disabled = Game.p.amber < Game.work_cost(k); c.add_child(bt)
+		var pn := panel(c, Color(Ui.PANEL, .92), Ui.AMBER.darkened(.4) if n == 3 else Ui.EDGE); pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pn.size_flags_vertical = Control.SIZE_EXPAND_FILL; g.add_child(pn)
 func roster_strip(pick: Callable, chosen := Callable()) -> Control:
 	var h := hb(10)
 	for x in Game.p.roster:
@@ -159,8 +168,18 @@ func gear_text(it: Dictionary) -> String:
 	if g.has("sweep"): o.append("Wider sweeps")
 	if it.has("etch"): o.append("%s: %s" % [Data.ETCH[it.etch].name, Data.ETCH[it.etch].text])
 	return ", ".join(o)
+## What wearing this instead would change, biggest first. [text, better?]
+func deltas(b: Dictionary, it: Dictionary) -> Array:
+	var alt: Dictionary = b.duplicate(true); alt.gear[Data.GEAR[it.key].slot] = it; var x := Data.stats(b); var y := Data.stats(alt); var o := []
+	for f in [["hp", "vitality", 8.0, 1.0], ["dmg", "damage", .06, 100.0], ["speed", "speed", .05, 100.0], ["might", "might", .8, 1.0], ["guard", "guard", 1.0, 1.0], ["swift", "swift", .8, 1.0], ["stam", "stamina", 8.0, 1.0], ["reach", "reach", .15, 1.0], ["thorns", "thorns", 1.0, 1.0], ["frenzy", "frenzy", .06, 100.0]]:
+		var d: float = y[f[0]] - x[f[0]]; if absf(d) < f[2] * .15: continue
+		var n: float = d * f[3]; o.append([absf(d) / f[2], ("%+.1f %s" % [n, f[1]] if absf(n) < 3.0 and f[3] == 1.0 else "%+d%s %s" % [roundi(n), "%" if f[3] > 1.0 else "", f[1]]), d > 0])
+	o.sort_custom(func(p, q): return p[0] > q[0]); return o.slice(0, 4).map(func(z): return [z[1], z[2]])
 func item_row(it: Dictionary, b: Dictionary, worn: bool) -> Control:
 	var g: Dictionary = Data.GEAR[it.key]; var h := hb(12); h.add_child(icon("res://assets/icons/%s.png" % it.key, 84)); var t := vb(0); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(t); t.add_child(Ui.label(g.name, 25, Data.RARITY_COLOR[it.rarity])); t.add_child(Ui.wrap("%s. %s" % [Data.RARITY[it.rarity], gear_text(it)], 20, Ui.DIM, 300)); var r := HFlowContainer.new(); r.add_theme_constant_override("h_separation", 8); r.add_theme_constant_override("v_separation", 6); t.add_child(r)
+	if not worn:
+		var alt: Dictionary = b.duplicate(true); alt.gear[g.slot] = it; var pd := Data.power(alt) - Data.power(b); var dl := HFlowContainer.new(); dl.add_theme_constant_override("h_separation", 12); t.add_child(dl); t.move_child(dl, 2); dl.add_child(Ui.label("Power %+d" % pd, 21, Ui.LEAF if pd > 0 else (Ui.BLOOD.lightened(.2) if pd < 0 else Ui.DIM)))
+		for z in deltas(b, it): dl.add_child(Ui.label(z[0], 20, Ui.LEAF if z[1] else Ui.BLOOD.lightened(.2)))
 	if worn: r.add_child(Ui.button("Remove", func(): Game.unequip(b, g.slot); outfit(), false, 52))
 	else: r.add_child(Ui.button("Equip", func(): Game.equip(b, it); Sfx.play("grab", -6); outfit(), true, 52)); r.add_child(Ui.button("Scrap +%d" % [18, 45, 110, 260][it.rarity], func(): Game.scrap(it); Sfx.play("coin"); outfit(), false, 52))
 	var c := Game.temper_cost(it); if c > 0: var tb := Ui.button("Temper %d" % c, func(): if Game.temper(it): Sfx.play("parry", -8); toast("%s is now %s." % [g.name, Data.RARITY[it.rarity]]); outfit(), false, 52); tb.disabled = Game.p.amber < c; r.add_child(tb)
@@ -192,11 +211,11 @@ func hunt_team() -> Array:
 func first_hunt() -> void:
 	clear_ui("intro"); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); var v := vb(16); v.add_child(Ui.label("Old Moss, Gate Warden", 40, Ui.AMBER, true)); v.add_child(Ui.wrap("No bug, no bout. Take mine out to the Rotwood and stand it next to something wild. They'll size each other up. You keep the rhythm. Get it right and the wild one follows you home.", 28, Ui.BONE, 640)); v.add_child(Ui.button("Into the Rotwood", func(): begin_hunt(0, true), true, 80)); c.add_child(panel(v))
 func begin_hunt(i: int, first := false) -> void:
-	clear_stage(); clear_ui("hunt"); ui.visible = false; var h := Hunt.new(); stage = h; add_child(h); h.start(Game.region(i), hunt_team(), Game.rng.randi(), first, Game.morph_luck()); h.finished.connect(func(got): hunt_done(got, i))
+	clear_stage(); clear_ui("hunt"); ui.visible = false; var h := Hunt.new(); stage = h; add_child(h); h.start(Game.region(i), hunt_team(), Game.rng.randi(), first, Game.morph_luck(), Game.work("larder")); h.finished.connect(func(got): hunt_done(got, i))
 func hunt_done(got: Array, i: int) -> void:
 	Game.p.hunts += 1; Game.p.dry = int(Game.p.get("dry", 0)) + 1; var names := []; var pay := 0
 	for u in got:
-		pay += Game.linked(i, u.grade); var b := Game.new_bug(u.bug.species, u.bug.level, u.grade); if u.bug.has("morph"): b.morph = u.bug.morph; Game.bump("morph"); Game.p.dry = 0
+		pay += Game.linked(i, u.grade); var b := Game.new_bug(u.bug.species, Game.arrival(u.bug.level), u.grade); if u.bug.has("morph"): b.morph = u.bug.morph; Game.bump("morph"); Game.p.dry = 0
 		if Game.capture(b): names.append(b); Game.p.active = b.id if Game.p.roster.size() == 1 else Game.p.active
 	Game.save(); clear_stage()
 	if Game.p.roster.is_empty():
@@ -262,7 +281,7 @@ func resume_bout() -> void:
 	if Game.p.pending.hp[0] <= 0: var r := Data.rival(Game.p.pending.rival); loss_screen(Game.lose_bout(r.id), r); return
 	Game.p.active = Game.p.pending.bug; bout(Game.p.pending)
 func bout(res: Dictionary) -> void:
-	var pd: Dictionary = Game.p.pending; var nt: bool = pd.has("night"); Game.p.active = pd.bug; var r := {} if nt else Data.rival(pd.rival); var foe := Game.night_foe() if nt else Game.rival_bug(pd.rival); var b := Game.night_bug() if nt else Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); var o := {"mode": "ai", "skill": Game.night_skill() if nt else Game.rival_skill(pd.rival), "seed": pd.seed, "teach": 1 if Game.p.wins == 0 else 0, "habit": Data.HABITS.keys()[pd.seed % Data.HABITS.size()] if nt else r.habit, "champ": pd.rival if not nt and Data.SECOND_WIND.has(pd.rival) else ""}; if not nt: Game.p.seen["met_" + str(pd.rival)] = true
+	var pd: Dictionary = Game.p.pending; var nt: bool = pd.has("night"); Game.p.active = pd.bug; var r := {} if nt else Data.rival(pd.rival); var foe := Game.night_foe() if nt else Game.rival_bug(pd.rival); var b := Game.night_bug() if nt else Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); var o := {"mode": "ai", "skill": Game.night_skill() if nt else Game.rival_skill(pd.rival), "seed": pd.seed, "teach": 1 if Game.p.wins == 0 else 0, "habit": Data.HABITS.keys()[pd.seed % Data.HABITS.size()] if nt else r.habit, "lead": pd.gauge[0], "champ": pd.rival if not nt and Data.SECOND_WIND.has(pd.rival) else ""}; if not nt: Game.p.seen["met_" + str(pd.rival)] = true
 	if nt or (res.size() and res.tick > 0): o.resume = pd
 	fight.start(Data.REGIONS[Game.night_region() if nt else r.region], b, foe, b.name, foe.name, o); fight.pause_pressed.connect(pause); fight.finished.connect(func(won, sim): if nt: night_verdict(won, sim) else: verdict(won, sim, pd.rival))
 func pause() -> void:

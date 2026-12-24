@@ -64,6 +64,10 @@ func field() -> void:   # grass, bait, team choice and a morph, through the real
 	h._refresh(); await press("Link with"); await until(func(): return h.sim.caught.size() == 1, 22); await until(func(): return not h.busy or h.finished_, 10); if is_instance_valid(h) and not h.finished_: await press("Leave")
 	await until(func(): return main.screen == "caught", 10); ok(Game.p.roster.any(func(b): return b.get("morph", "") == "void"), "the morph came home as a morph"); await shot("caught")
 
+func works() -> void:
+	Game.p.amber = 1300; await press("Continue"); await press("Den works"); await shot("works0"); await press("Build for 250"); ok(Game.p.works.size() == 1 and Game.p.amber <= 1150, "built the first"); await press("Improve for 700"); await shot("works1"); await press("Back"); await press("Outfit"); main.sel_slot = "weapon"; main.outfit(); await get_tree().process_frame; await shot("compare")
+	var lines: Array = main.ui.find_children("*", "Label", true, false).filter(func(l): return l.text.begins_with("Power +") or l.text.begins_with("Power -")); ok(lines.size() == Game.p.stash.filter(func(i): return Data.GEAR[i.key].slot == "weapon").size(), "every weapon says what it would change (%d)" % lines.size())
+
 func pit() -> void:
 	await press("Continue"); main.rivals(1); var ch: Button = null; await get_tree().process_frame; for b in main.ui.find_children("*", "Button", true, false): if b.text == "Challenge" and not b.disabled: ch = b
 	await tap(ch.get_global_rect().get_center()); await press("Fight"); ok(Game.p.pending.size() > 0, "stakes are saved before the first blow"); var f: Fight = main.fight; while f.phase == "intro": await get_tree().process_frame

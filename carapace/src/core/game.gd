@@ -71,12 +71,20 @@ func feed_cost(b: Dictionary) -> int: return 60 + b.level * 20
 func feed(b: Dictionary) -> bool:
 	if b.level >= feed_cap() or p.amber < feed_cost(b): return false
 	p.amber -= feed_cost(b); b.level += 1; save(); return true
+# ---- den works
+func work(k: String) -> int: return clampi(int(p.get("works", {}).get(k, 0)), 0, 3)
+func work_cost(k: String) -> int: return Data.WORK_COST[work(k)] if work(k) < 3 else -1
+func build(k: String) -> bool:
+	var c := work_cost(k); if c < 0 or p.amber < c: return false
+	p.amber -= c; if not p.has("works"): p.works = {}
+	p.works[k] = work(k) + 1; save(); return true
+func arrival(level: int) -> int: return maxi(level, mini(level + work("nursery"), feed_cap()))
 # ---- gear
 func item(key: String, rarity: int) -> Dictionary:
 	var id: int = p.next; p.next += 1; var it := {"id": id, "key": key, "rarity": rarity}; if rarity > 0: _etch(it)
 	return it
 func _etch(it: Dictionary) -> void: var pool: Array = Data.etch_pool(it.key).filter(func(k): return k != it.get("etch", "")); it.etch = pool[rng.randi() % pool.size()]
-func etch_cost(it: Dictionary) -> int: return 0 if it.rarity == 0 else 30 + 25 * int(it.rarity)
+func etch_cost(it: Dictionary) -> int: return 0 if it.rarity == 0 else int((30 + 25 * int(it.rarity)) * (1.0 - .1 * work("forge")))
 func re_etch(it: Dictionary) -> bool:
 	var c := etch_cost(it); if c <= 0 or p.amber < c: return false
 	p.amber -= c; _etch(it); save(); return true
@@ -84,7 +92,7 @@ func equip(b: Dictionary, it: Dictionary) -> void:
 	var slot: String = Data.GEAR[it.key].slot; p.stash.erase(it); if b.gear.get(slot): p.stash.append(b.gear[slot])
 	b.gear[slot] = it; save()
 func unequip(b: Dictionary, slot: String) -> void: if b.gear.get(slot): p.stash.append(b.gear[slot]); b.gear.erase(slot); save()
-func temper_cost(it: Dictionary) -> int: return [70, 180, 420][it.rarity] if it.rarity < 3 else -1
+func temper_cost(it: Dictionary) -> int: return int([70, 180, 420][it.rarity] * (1.0 - .1 * work("forge"))) if it.rarity < 3 else -1
 func temper(it: Dictionary) -> bool:
 	var c := temper_cost(it); if c < 0 or p.amber < c: return false
 	p.amber -= c; it.rarity += 1; if not it.has("etch"): _etch(it)
@@ -137,7 +145,7 @@ func odds(id: String) -> String:
 func fate_of(id: String) -> String: var f: String = Data.rival(id).fate; return f if f != "coin" else ("claim" if rng.randf() < .5 else "kill")
 
 func begin_bout(rid: String) -> void:   # written before the first blow, so quitting never dodges the stakes
-	var b := active(); p.pending = {"rival": rid, "bug": b.id, "hp": [1.0, 1.0], "gauge": [0, 0], "tick": 0, "seed": rng.randi() % 100000, "fate": fate_of(rid)}; save()
+	var b := active(); p.pending = {"rival": rid, "bug": b.id, "hp": [1.0, 1.0], "gauge": [5 * work("drums"), 0], "tick": 0, "seed": rng.randi() % 100000, "fate": fate_of(rid)}; save()
 func checkpoint(sim: FightSim) -> void:
 	if p.pending.is_empty() or sim.over: return
 	p.pending.hp = [sim.f[0].hp / sim.f[0].hpmax, sim.f[1].hp / sim.f[1].hpmax]; p.pending.gauge = [sim.f[0].gauge, sim.f[1].gauge]; p.pending.tick = sim.tick; save()
@@ -150,7 +158,7 @@ func seal(won: bool) -> void:   # the result is on disk before the death animati
 func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Dictionary:
 	var r := Data.rival(rid); var b := active(); var foe := rival_bug(rid); var first: bool = rid not in p.beaten; var out := {"verdict": verdict, "first": first}
 	var lv := keeper_level(rid); var purse := int((40 + mini(lv, 18) * 14 + maxi(0, lv - 18) * 5) * (1.0 if first else .5)) + kos; if flawless: purse = int(purse * 1.25)
-	if verdict == "spare": purse = int(purse * 1.6)
+	purse = int(purse * (1.0 + .08 * work("trophies"))); if verdict == "spare": purse = int(purse * 1.6)
 	if verdict == "kill": purse += 25 + lv * 6
 	var held: Array = p.taken.get(rid, [])
 	if foe.get("stolen", false):   # it was yours: any verdict brings it home
@@ -196,6 +204,7 @@ func feat_count(k: String) -> int:
 	match k:
 		"molts3": return int(p.roster.any(func(b): return b.get("molts", []).size() >= 3))
 		"set": return int(p.roster.any(func(b): return Data.set_of(b.gear) != ""))
+		"works3": return int(p.get("works", {}).values().any(func(v): return int(v) >= 3))
 		"streak", "night": return int(p.best.get(k, 0))
 		"species": return Data.SPECIES.keys().filter(func(s): return int(p.codex.get(s, {}).get("linked", 0)) > 0).size()
 		"emperor": return int("emperor" in p.beaten or count("circuits") > 0)
@@ -237,7 +246,7 @@ func night_foe() -> Dictionary:
 func _nth(n: int) -> String: return "%d%s" % [n, "th" if n % 100 in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
 func night_won(sim: FightSim) -> Dictionary:
 	var n: Dictionary = p.night; var b := bug(n.bug); var pay: int = 24 + n.wave * 14 + sim.f[0].kos / 2; var o := {"pay": pay, "wave": n.wave, "xp": 14 + n.wave * 7}; n.purse += pay; o.ups = give_xp(b, o.xp); b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump("watch")
-	n.hp = minf(1.0, sim.f[0].hp / sim.f[0].hpmax + .24); n.gauge = sim.f[0].gauge * .5; n.wave += 1; p.best.night = maxi(p.best.get("night", 0), o.wave)
+	n.hp = minf(1.0, sim.f[0].hp / sim.f[0].hpmax + .24 + .04 * work("infirmary")); n.gauge = sim.f[0].gauge * .5; n.wave += 1; p.best.night = maxi(p.best.get("night", 0), o.wave)
 	var ks: Array = Data.BOONS.keys(); for k in range(ks.size() - 1, 0, -1): var j := rng.randi() % (k + 1); var t: String = ks[k]; ks[k] = ks[j]; ks[j] = t
 	n.offer = ks.slice(0, 3); if n.hp < .5 and "mend" not in n.offer: n.offer[0] = "mend"
 	p.pending = {}; save(); return o

@@ -4,8 +4,8 @@ extends Node3D
 signal finished(caught: Array)
 const T := 2.0; const BUG := .96
 var sim := HuntSim.new(); var region: Dictionary; var arena: ArenaSet; var cam: Camera3D; var rigs := {}; var fx: Fx; var sel: Dictionary = {}; var busy := false; var layer: CanvasLayer; var ui: Control; var marks: Array = []; var bar: HBoxContainer; var info: Label; var turn_l: Label; var tip_l: Label; var plates: Control; var look := Vector3.ZERO; var want := Vector3.ZERO; var drag := -1; var drag_o := Vector2.ZERO; var clock := 0.0; var close := 0.0; var first := false; var finished_ := false; var auto := false; var from := Vector2i(-1, -1); var peek: Dictionary = {}; var pan := Vector3.ZERO; var press_p := Vector2.INF; var dragged := false; var card: PanelContainer; var end_b: Button; var lane: LinkLane; var baiting := false; var lure: MeshInstance3D
-func start(r: Dictionary, team: Array, sd: int, first_ := false, luck := 0.0) -> void:
-	region = r; first = first_; sim.setup(r, team, sd, first, luck); arena = ArenaSet.new(); add_child(arena); arena.light(r); arena.ground(120); arena.env.fog_density *= .8; arena.sun.directional_shadow_max_distance = 34
+func start(r: Dictionary, team: Array, sd: int, first_ := false, luck := 0.0, extra_bait := 0) -> void:
+	region = r; first = first_; sim.setup(r, team, sd, first, luck); sim.baits += 0 if first else extra_bait; arena = ArenaSet.new(); add_child(arena); arena.light(r); arena.ground(120); arena.env.fog_density *= .8; arena.sun.directional_shadow_max_distance = 34
 	fx = Fx.new(); add_child(fx); _board(); for u in sim.units: var b := BugRig.new(); add_child(b); b.build(u.bug); b.scale = Vector3.ONE * BUG * b.scale_base; b.position = world(u.pos); b.rotation.y = PI * .5 if u.side == 0 else -PI * .5; b.prev_pos = b.global_position; b.clock = randf() * 9; rigs[u.id] = b
 	cam = Camera3D.new(); cam.fov = 41; cam.position = Vector3(0, 14.2, 11.6); add_child(cam); cam.current = true; look = Vector3(0, 0, .4); want = look; _ui(); Sfx.play_music("mus_hunt"); _next()
 func world(p: Vector2i) -> Vector3: return Vector3((p.x - (HuntSim.W - 1) * .5) * T, sim.ht(p) * .55, (p.y - (HuntSim.H - 1) * .5) * T)

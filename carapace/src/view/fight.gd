@@ -12,6 +12,7 @@ func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: Str
 	mode = opt.get("mode", "ai"); me = opt.get("me", 0); bugs = [a, b]; sim.setup(Data.stats(a), Data.stats(b), opt.get("seed", 1), opt.get("swarm", true)); teach = opt.get("teach", 0)
 	if mode != "yard": sim.arena = region.key
 	if opt.has("resume"): var r: Dictionary = opt.resume; for i in 2: sim.f[i].hp = maxf(1, sim.f[i].hpmax * r.hp[i]); sim.f[i].gauge = r.gauge[i]
+	if opt.has("lead"): sim.f[0].gauge = maxf(sim.f[0].gauge, float(opt.lead))
 	if opt.has("resume"): sim.tick = opt.resume.tick
 	if mode == "ai" or mode == "demo": brains[1] = AiBrain.new(1, opt.get("skill", .5), opt.get("seed", 1) + 5)
 	if mode == "ai" and brains[1]: brains[1].h = Data.HABITS.get(opt.get("habit", ""), {}); sim.f[1].champ = opt.get("champ", ""); if sim.f[1].hp < sim.f[1].hpmax * .5 and sim.f[1].champ != "": sim.f[1].phase = 1

@@ -106,7 +106,7 @@ const FEATS := [
 	{"id": "molt", "name": "Unrecognisable", "t": "Give one bug three molts", "k": "molts3", "n": 1, "pay": 150}, {"id": "set", "name": "Dressed for It", "t": "Wear a full armour set", "k": "set", "n": 1, "pay": 100},
 	{"id": "streak", "name": "Unbroken", "t": "Win 10 bouts in a row", "k": "streak", "n": 10, "pay": 250}, {"id": "night5", "name": "Small Hours", "t": "Survive 5 watches in one night", "k": "night", "n": 5, "pay": 200},
 	{"id": "night8", "name": "Before Dawn", "t": "Survive 8 watches in one night", "k": "night", "n": 8, "pay": 500}, {"id": "all", "name": "Entomologist", "t": "Link every species", "k": "species", "n": 10, "pay": 400},
-	{"id": "morph", "name": "One in Sixteen", "t": "Link a rare morph", "k": "morph", "n": 1, "pay": 200}, {"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
+	{"id": "morph", "name": "One in Sixteen", "t": "Link a rare morph", "k": "morph", "n": 1, "pay": 200}, {"id": "works", "name": "Built to Last", "t": "Finish one of the den works", "k": "works3", "n": 1, "pay": 300}, {"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
 ]
 
 ## Molts: at each of these levels a bug sheds its shell and grows one of two changes, for good.
@@ -137,6 +137,16 @@ const MORPHS := {
 	"rime": {"name": "Rimeshell", "col": Color("8fd8ff"), "mix": .85, "glow": Color("d8f6ff")},
 	"pale": {"name": "Palebone", "col": Color("f2ead8"), "mix": .88, "glow": Color("ff6a8a")},
 	"void": {"name": "Nightglass", "col": Color("3a2a66"), "mix": .92, "glow": Color("b06aff")},
+}
+## Den works: what amber is for once your bugs are fed. Three levels each, kept for good.
+const WORK_COST := [250, 700, 1800]
+const WORKS := {
+	"nursery": {"name": "Nursery", "text": "Bugs you catch arrive %s stronger.", "by": ["one level", "two levels", "three levels"], "none": "Bugs you catch arrive a level stronger."},
+	"larder": {"name": "Larder", "text": "%s bait on every hunt.", "by": ["One more", "Two more", "Three more"], "none": "One more bait on every hunt."},
+	"forge": {"name": "Forge", "text": "Tempering and etching cost %s less.", "by": ["10%", "20%", "30%"], "none": "Tempering and etching cost 10% less."},
+	"drums": {"name": "War Drums", "text": "Your bug walks into every bout with Frenzy at %s.", "by": ["5%", "10%", "15%"], "none": "Your bug walks into every bout with Frenzy at 5%."},
+	"infirmary": {"name": "Infirmary", "text": "Between watches of the Long Night, %s more vitality comes back.", "by": ["4%", "8%", "12%"], "none": "Between watches of the Long Night, 4% more vitality comes back."},
+	"trophies": {"name": "Trophy Wall", "text": "Purses from the pit are %s bigger.", "by": ["8%", "16%", "24%"], "none": "Purses from the pit are 8% bigger."},
 }
 const REGIONS := [
 	{"key": "rotwood", "name": "Rotwood", "arena": "The Rotwood Pit", "blurb": "Fallen trees, wet light. Every keeper starts here.",

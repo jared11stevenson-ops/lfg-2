@@ -18,6 +18,11 @@ func _sim_rules() -> void:
 		for k in 60: s.step([FightSim.Cmd.new(), FightSim.Cmd.new()])
 		s._hurt(1, 9999); ok(s.over, "and then beatable")
 	for r in Data.RIVALS: if not Data.HABITS.has(r.habit): ok(false, r.id + " has no habit")
+func _works_rules() -> void:
+	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_works.save"; g.p = g.fresh(); g.rng.seed = 2; g.add_bug(g.new_bug("goliarch", 9)); g.p.amber = 100000; var it: Dictionary = g.item("bronze_helm", 1); var c0: int = g.temper_cost(it); g.begin_bout("moss"); var p0: int = g.win_bout("moss", "claim", 0, false).purse; g.p.beaten = []
+	for k in Data.WORKS: for i in 3: ok(g.build(k), "%s %d built" % [k, i + 1])
+	ok(g.p.amber < 100000 - 16000 and not g.build("forge"), "works cost %d in all and stop at three" % (100000 + p0 - g.p.amber)); ok(g.temper_cost(it) == int(c0 * .7), "forge takes 30% off"); ok(g.arrival(3) == 6 and g.arrival(8) == 9, "nursery never lifts a catch past your strongest")
+	g.begin_bout("moss"); ok(g.p.pending.gauge[0] == 15, "drums start the bout"); ok(absf(g.win_bout("moss", "claim", 0, false).purse - p0 * 1.24) <= 2, "trophies raise the purse"); ok(g.feat_count("works3") == 1, "and it is a feat"); g.save(); g.load_game(); ok(g.work("larder") == 3, "works survive a save")
 func _hunt_rules() -> void:
 	var team := [{"species": "goliarch", "level": 8, "gear": {}}]; var morphs := 0; var covers := 0; var n := 0
 	for sd in 400:
@@ -57,7 +62,7 @@ func _go() -> void:
 	var sb := {"species": "goliarch", "level": 5, "gear": {}}; for z in [["helm", "bark_helm"], ["plate", "bark_plate"]]: sb.gear[z[0]] = {"key": z[1], "rarity": 0}
 	ok(Data.set_of(sb.gear) == "", "two pieces are no set"); sb.gear.greaves = {"key": "bark_greave", "rarity": 0}; ok(Data.set_of(sb.gear) == "bark", "three pieces are")
 	ok(not lan.clean({"species": "goliarch", "gear": {"helm": {"key": "bark_helm", "rarity": 2, "etch": "keen"}}}).gear.helm.has("etch"), "weapon etching refused on a helm")
-	ok(true, "malformed payloads survive"); _sim_rules(); _hunt_rules()
+	ok(true, "malformed payloads survive"); _works_rules(); _sim_rules(); _hunt_rules()
 	var gv: Node = load("res://src/view/gov.gd").new(); gv.level = 0
 	for z in 9: gv.level = gv.judge(28.0 - gv.level * 3.5, 20.0)
 	ok(gv.level == 3, "slow phone settles at step 3 (%d)" % gv.level)
