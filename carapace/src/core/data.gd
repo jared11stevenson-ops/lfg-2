@@ -55,6 +55,27 @@ const GEAR := {
 	"ember_gland": {"slot": "tail", "name": "Ember Gland", "frenzy": .30, "tier": 1, "text": "Burns fear as fuel."},
 }
 
+## Molts: at levels 5, 10 and 15 a bug sheds its shell and grows one of two changes, for good.
+const MOLT_AT := [5, 10, 15]
+const MOLTS := {
+	"thick_shell": {"name": "Thick Shell", "text": "Vitality +12%.", "tint": Color("d9b27a")},
+	"razor_edge": {"name": "Razor Edge", "text": "Damage +7%.", "tint": Color("ff7a5a")},
+	"long_limbs": {"name": "Long Limbs", "text": "Reach +0.3 m.", "tint": Color("8fd0ff")},
+	"second_heart": {"name": "Second Heart", "text": "Once a bout, a killing blow leaves it standing with a tenth of its vitality.", "tint": Color("ff4f7a")},
+	"hot_blood": {"name": "Hot Blood", "text": "Starts every bout with Frenzy 40% full.", "tint": Color("ff8a2a")},
+	"iron_gut": {"name": "Iron Gut", "text": "Venom and bleeding do nothing.", "tint": Color("9ad06a")},
+	"quick_eyes": {"name": "Quick Eyes", "text": "The parry window is a third longer.", "tint": Color("fff0b8")},
+	"deep_lungs": {"name": "Deep Lungs", "text": "Stamina returns 25% faster.", "tint": Color("8be9ff")},
+	"brood_call": {"name": "Brood Call", "text": "30 more swarm in reserve, and your captain comes sooner.", "tint": Color("ffb03a")},
+	"drinker": {"name": "Drinker", "text": "Clean hits heal a little.", "tint": Color("c04fff")},
+}
+static func molts_due(b: Dictionary) -> int: return MOLT_AT.filter(func(l): return b.level >= l).size() - b.get("molts", []).size()
+static func molt_choice(b: Dictionary) -> Array:   # two options, fixed per bug and step, so reopening the screen cannot reroll them
+	var have: Array = b.get("molts", []); var pool := MOLTS.keys().filter(func(k): return k not in have); var r := RandomNumberGenerator.new(); r.seed = hash("%s%s%d" % [b.get("name", ""), b.species, have.size()]) + int(b.get("id", 0)) * 7919; var a: String = pool[r.randi() % pool.size()]; pool.erase(a); return [a, pool[r.randi() % pool.size()]]
+static func grow(b: Dictionary) -> Dictionary:   # rivals and wild bugs have already chosen
+	while molts_due(b) > 0: b.molts = b.get("molts", []) + [molt_choice(b)[0]]
+	return b
+
 const REGIONS := [
 	{"key": "rotwood", "name": "Rotwood", "arena": "The Rotwood Pit", "blurb": "Fallen trees, wet light. Every keeper starts here.",
 		"wild": {"goliarch": 3, "formaul": 4, "manthrax": 2, "bastillid": 2}, "levels": [1, 4],
@@ -100,7 +121,7 @@ static func rival(id: String) -> Dictionary:
 static func stats(bug: Dictionary) -> Dictionary:
 	var sp: Dictionary = SPECIES[bug.species]; var lv: int = bug.level - 1; var iv: float = 1.0 + .04 * float(bug.get("grade", 0))
 	var s := {"hp": sp.hp * iv + lv * 4.0, "might": sp.might * iv + lv * .32, "guard": sp.guard * iv + lv * .30, "swift": sp.swift * iv + lv * .08, "stam": sp.stam + lv * .8,
-		"dmg": 1.0, "speed": 1.0, "reach": 2.0, "chip": 0.0, "leech": 0.0, "frenzy": 0.0, "thorns": 0.0, "sweep": 0.0, "species": bug.species}
+		"dmg": 1.0, "speed": 1.0, "reach": 2.0, "chip": 0.0, "leech": 0.0, "frenzy": 0.0, "thorns": 0.0, "sweep": 0.0, "species": bug.species, "molts": bug.get("molts", [])}
 	var worn: Dictionary = bug.get("gear", {})
 	for slot in SLOTS:
 		var it: Variant = worn.get(slot); var key: String = it.key if it else ("claws" if slot == "weapon" else "")
@@ -109,7 +130,13 @@ static func stats(bug: Dictionary) -> Dictionary:
 		for f in ["hp", "might", "guard", "swift", "stam", "chip", "leech", "frenzy", "thorns", "sweep"]:
 			if g.has(f): s[f] += float(g[f]) * (k if g[f] > 0 else 1.0)
 		if slot == "weapon": s.dmg = g.dmg * (1.0 + .05 * float(it.rarity if it else 0)); s.speed = g.speed; s.reach = g.reach
+	for m in s.molts:
+		match m:
+			"thick_shell": s.hp *= 1.12
+			"razor_edge": s.dmg *= 1.07
+			"long_limbs": s.reach += .3
+			"drinker": s.leech += .025
 	return s
 
 static func power(bug: Dictionary) -> int:
-	var s := stats(bug); return int(round(s.hp * .5 + s.might * 6.0 * s.dmg * lerpf(1.0, s.speed, .6) + s.guard * 4.0 + s.swift * 3.0 + s.stam * .15 + (s.reach - 2.0) * 12.0 + s.frenzy * 30.0))
+	var s := stats(bug); return int(round(s.hp * .5 + s.might * 6.0 * s.dmg * lerpf(1.0, s.speed, .6) + s.guard * 4.0 + s.swift * 3.0 + s.stam * .15 + (s.reach - 2.0) * 12.0 + s.frenzy * 30.0 + s.molts.size() * 6.0))

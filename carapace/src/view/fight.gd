@@ -86,6 +86,7 @@ func _events(evs: Array) -> void:
 					"ossuary": fx.burst("dust", hp, Color(arena.region.ground_b, .6), Vector3.UP, 2.0)
 					"gloamcap": fx.burst("petal", hp + Vector3(0, .6, 0), Color("5affd0"), Vector3.UP, 1.6)
 					"amber": fx.burst("spark", hp, Color("ffb03a"), Vector3.UP, 2.0); fx.burst("star", hp + Vector3(0, .8, 0), Color("ff9a2a"), Vector3.UP, 2.4); spikes.append([hp, 0.0])
+			"heart": hud.call_out("Second heart", Ui.BLOOD if not mine else Ui.LEAF, true); Sfx.play("link_done", 0, .7); fx.burst("star", chest(w), Color("ff4f7a"), Vector3.UP, 2.4); shake = .6
 			"captain": hud.call_out("Their captain takes the field" if w != me else "Your captain takes the field", Ui.BLOOD if w != me else Ui.LEAF); Sfx.play("roar_high", -8, 1.5)
 			"rout": hud.call_out("Captain down. Their line breaks" if w == me else "Your captain fell", Ui.AMBER if w == me else Ui.BLOOD, true); Sfx.play("cheer", -5); Sfx.play("gong", -9, 1.3); shake = .5; if w == me: Sfx.haptic(90)
 			"mow": Sfx.play("hit_light", -8, 1.3); shake = maxf(shake, .10 + .02 * e.n)

@@ -29,6 +29,8 @@ func build(bug: Dictionary) -> BugRig:
 	if bug.get("tint"): mat.set_shader_parameter("tint", Color(bug.tint))
 	for i in skel.get_bone_count():
 		var n := skel.get_bone_name(i); bi[n] = i; rest_g[n] = skel.get_bone_global_rest(i); cur[n] = Vector3.ZERO; goal[n] = Vector3.ZERO; vel[n] = Vector3.ZERO
+	var ms: Array = bug.get("molts", []); scale_base *= 1.0 + .035 * ms.size()   # every molt shows: bigger, brighter, tinted by what it became
+	if ms.size(): var mc: Color = Data.MOLTS[ms[-1]].tint; mat.set_shader_parameter("film", .35 + .22 * ms.size()); mat.set_shader_parameter("tint", Color(bug.get("tint", "ffffff")).lerp(mc, .13 * ms.size()) * (1.0 + .05 * ms.size())); mat.set_shader_parameter("film_b", (sp.film_b as Color).lerp(mc, .55)); mat.set_shader_parameter("glow_color", (sp.glow as Color).lerp(mc, .30)); mat.set_shader_parameter("glow", 1.5 + .6 * ms.size())
 	scale = Vector3.ONE * scale_base; wear(bug.get("gear", {}))
 	trail = MeshInstance3D.new(); trail.mesh = trail_mesh; trail.top_level = true; trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var tm := StandardMaterial3D.new()
 	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; tm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; tm.vertex_color_use_as_albedo = true; tm.cull_mode = BaseMaterial3D.CULL_DISABLED; trail.material_override = tm; add_child(trail)

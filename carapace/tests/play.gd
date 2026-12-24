@@ -81,6 +81,9 @@ func comfort() -> void:
 	for k in FightHud.BTN: var p := hud._bpos(k); var r: float = FightHud.BTN[k][1] * 1.25; ok(hud._hit(p) == k and p.x - r > 0 and p.x < 800 and p.y + r < hud.size.y, "%s reachable on the left" % k)
 	var ks: Array = FightHud.BTN.keys(); for i in ks.size(): for j in range(i + 1, ks.size()): var d: float = hud._bpos(ks[i]).distance_to(hud._bpos(ks[j])) - (FightHud.BTN[ks[i]][1] + FightHud.BTN[ks[j]][1]) * 1.25; if d < 0: ok(false, "%s overlaps %s by %d" % [ks[i], ks[j], -d])
 	var s0: int = f.sim.f[0].serial; await tap(hud._bpos("heavy")); await wait(.4); ok(f.sim.f[0].serial > s0, "HEAVY works on the left"); touch(Vector2(1400, 560), true, 1); ok(true, "stick side"); await get_tree().process_frame; ok(hud.stick_id == 1, "stick lives on the right"); touch(Vector2(1400, 560), false, 1); await shot("fight")
+func molt() -> void:
+	await press("Continue"); var b := Game.active(); b.level = 10; main.den(); await shot("den"); for i in 2: await press("%s is ready" % b.name); await shot("choice%d" % i); await press("Grow this"); await until(func(): return main.screen == "den"); await wait(.3)
+	ok(b.molts.size() == 2 and Data.molts_due(b) == 0, "two molts at level ten: %s" % [b.molts]); await shot("after"); var had: Array = b.molts.duplicate(); Game.load_game(); ok(Game.active().molts == had, "molts are saved")
 ## every drill, through the real sim, with the player's side driven the way the drill asks
 func yard() -> void:
 	await press("Continue"); await press("Train"); var f: Fight = main.fight; var n: int = Game.p.roster.size(); await until(func(): return f.phase == "fight"); var st := [0]

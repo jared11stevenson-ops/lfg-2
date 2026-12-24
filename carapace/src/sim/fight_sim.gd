@@ -28,7 +28,7 @@ class Fighter:
 	var hp := 100.0; var hpmax := 100.0; var stam := 100.0; var rest := 0; var spent := false; var gauge := 0.0
 	var stance := 0; var stance_t := 99; var st := St.FREE; var t := 0; var dur := 0; var locked := false; var want_lock := true
 	var kind := 0; var dir := 0; var wind := 0; var act := 4; var chain := 0; var unblock := false; var landed := false; var serial := 0
-	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0; var ward := 0; var lift := 0; var mire := 0; var fury := 0
+	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0; var ward := 0; var lift := 0; var mire := 0; var molts: Array = []; var heart := false; var fury := 0
 	func set_st(v: int, d: int) -> void: st = v as St; t = 0; dur = d
 
 var f: Array[Fighter] = [Fighter.new(), Fighter.new()]
@@ -42,7 +42,9 @@ var cap := [-1, -1]; var cap_t := [1500, 1500]; const CAP_HP := 5.0   # one offi
 func setup(a: Dictionary, b: Dictionary, sd := 1, swarm := true) -> void:
 	rng.seed = sd; swarm_on = swarm
 	for i in 2:
-		var q := f[i]; q.s = [a, b][i]; q.hpmax = q.s.hp; q.hp = q.hpmax; q.stam = q.s.stam; q.pos = Vector2(0, 7.5 if i == 0 else -7.5); q.yaw = _yaw(-q.pos)
+		var q := f[i]; q.s = [a, b][i]; q.hpmax = q.s.hp; q.hp = q.hpmax; q.stam = q.s.stam; q.pos = Vector2(0, 7.5 if i == 0 else -7.5); q.yaw = _yaw(-q.pos); q.molts = q.s.get("molts", []); q.heart = "second_heart" in q.molts
+		if "hot_blood" in q.molts: q.gauge = 40.0
+		if "brood_call" in q.molts: reserve[i] += 30; cap_t[i] = 700
 	if swarm:
 		for i in PER_SIDE * 2:
 			var side := i / PER_SIDE
@@ -71,6 +73,7 @@ func step(cmds: Array) -> void:
 	if arena != "": _hazards()
 	for i in 2:
 		var q := f[i]
+		if "iron_gut" in q.molts: q.venom = 0; q.bleed = 0
 		if q.venom > 0: q.venom -= 1; if q.venom % 30 == 0: _hurt(i, 1.0, false)
 		if q.mire > 0: q.mire -= 1
 		if q.ward > 0: q.ward -= 1
@@ -97,13 +100,13 @@ func _control(i: int, c: Cmd) -> void:
 		if q.st == St.FREE or (q.st == St.ATTACK and q.t > q.wind + q.act): p |= q.buffered
 	if q.rest > 0: q.rest -= 1
 	elif q.st in [St.FREE, St.RECOIL, St.HELD]:
-		q.stam = minf(q.s.stam, q.stam + (24.0 if not q.spent else 30.0) / 60.0)
+		q.stam = minf(q.s.stam, q.stam + (24.0 if not q.spent else 30.0) * (1.25 if "deep_lungs" in q.molts else 1.0) / 60.0)
 		if q.spent and q.stam > q.s.stam * .45: q.spent = false
 	var inc := threat(i)
 	match q.st:
 		St.FREE:
 			if p & FRENZY and q.gauge >= 100.0: _frenzy(i); return
-			if p & HEAVY and inc.on and inc.left <= PARRY_WINDOW and q.stance == mirror(o.dir) and q.locked: _parry(i); return
+			if p & HEAVY and inc.on and inc.left <= parry_window(i) and q.stance == mirror(o.dir) and q.locked: _parry(i); return
 			if p & DODGE: _dodge(i, c.move); return
 			if p & BREAK and q.locked: _break(i); return
 			if p & HEAVY: _attack(i, 1); return
@@ -143,6 +146,7 @@ func threat(i: int) -> Dictionary:
 	var o := f[1 - i]; if o.st != St.ATTACK or o.t > o.wind or o.kind >= 2 or dist() > o.s.reach + 2.8: return {"on": false, "left": 999, "dir": 0, "heavy": false, "unblock": false}
 	return {"on": true, "left": o.wind - o.t, "dir": mirror(o.dir), "heavy": o.kind == 1, "unblock": o.unblock}
 
+func parry_window(i: int) -> int: return PARRY_WINDOW + (5 if "quick_eyes" in f[i].molts else 0)
 func _spend(q: Fighter, a: float) -> void:
 	q.stam -= a; q.rest = 34
 	if q.stam <= 0: q.stam = 0; if not q.spent: q.spent = true; q.rest = 60; ev("spent", f.find(q))
@@ -282,6 +286,7 @@ func _hurt(i: int, a: float, direct := true) -> void:
 	if o.ward > 0: a *= .5; if direct and st_near(i): f[1 - i].hp = maxf(1.0, f[1 - i].hp - a * .5)   # the wall gives half of it back
 	o.hp -= a
 	if not direct: o.hp = maxf(o.hp, 1.0)   # damage over time never steals the finish
+	if o.hp <= 0 and o.heart: o.heart = false; o.hp = o.hpmax * .10; o.gauge = minf(100, o.gauge + 30); ev("heart", i); return
 	if o.hp <= 0: o.hp = 0; _fall(i)
 
 func _fall(i: int) -> void: f[i].set_st(St.FALLEN, 0); over = true; winner = 1 - i; hitstop = 0; ev("fallen", i)

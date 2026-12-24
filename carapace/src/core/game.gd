@@ -49,6 +49,9 @@ func _strip(b: Dictionary) -> void:
 	for s in b.gear: p.stash.append(b.gear[s])
 	b.gear = {}
 func xp_need(lv: int) -> int: return 40 + lv * 22
+func molt(b: Dictionary, k: String) -> bool:
+	if Data.molts_due(b) <= 0 or k not in Data.molt_choice(b): return false
+	b.molts = b.get("molts", []) + [k]; save(); return true
 func give_xp(b: Dictionary, amt: int) -> int:
 	var ups := 0; b.xp += amt
 	while b.level < Data.MAX_LEVEL and b.xp >= xp_need(b.level): b.xp -= xp_need(b.level); b.level += 1; ups += 1
@@ -88,9 +91,9 @@ func rival_open(id: String) -> bool:
 ## A rival who took one of your bugs fields it in the rematch: beat them and it can come home.
 func rival_bug(id: String) -> Dictionary:
 	var r := Data.rival(id); var held: Array = p.taken.get(id, [])
-	if held.size(): var b: Dictionary = held[-1].duplicate(true); b.stolen = true; b.level = maxi(1, maxi(b.level, r.level) - wear(id)); return b
+	if held.size(): var b: Dictionary = Data.grow(held[-1].duplicate(true)); b.stolen = true; b.level = maxi(1, maxi(b.level, r.level) - wear(id)); return b
 	var g := {}; for s in r.gear: g[s] = {"id": 0, "key": r.gear[s], "rarity": clampi(r.region + (1 if _champ(r.region) == id else 0) - 1, 0, 3)}
-	var again: bool = id in p.beaten; return {"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": maxi(1, mini(20, r.level + (1 if again else 0)) - wear(id)), "xp": 0, "grade": r.region / 2, "gear": g, "wins": 0}
+	var again: bool = id in p.beaten; return Data.grow({"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": maxi(1, mini(20, r.level + (1 if again else 0)) - wear(id)), "xp": 0, "grade": r.region / 2, "gear": g, "wins": 0})
 ## Every win over you costs a keeper something: a level and an edge per bout in a row, up to five. Beating them resets it.
 func wear(id: String) -> int: return mini(5, int(p.get("worn", {}).get(id, 0)))
 func rival_skill(id: String) -> float: return float(Data.rival(id).skill) * (1.0 - .08 * wear(id))
@@ -118,7 +121,7 @@ func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Diction
 	if foe.get("stolen", false):   # it was yours: any verdict brings it home
 		var mine: Dictionary = held.pop_back(); out.home = mine; out.verdict = "home"; if not add_bug(mine): p.amber += 100
 	elif verdict == "claim":
-		var g: Dictionary = foe.gear; foe.erase("stolen"); foe.id = p.next; p.next += 1; foe.name = new_bug(foe.species, 1).name; foe.level = maxi(1, foe.level - 1); foe.gear = {}; foe.tint = _tint(); out.claimed = foe
+		var g: Dictionary = foe.gear; foe.erase("stolen"); foe.id = p.next; p.next += 1; foe.name = new_bug(foe.species, 1).name; foe.level = maxi(1, foe.level - 1); foe.gear = {}; foe.molts = foe.get("molts", []).slice(0, Data.MOLT_AT.filter(func(l): return foe.level >= l).size()); foe.tint = _tint(); out.claimed = foe
 		if g.has("weapon"): out.weapon = item(g.weapon.key, 0); p.stash.append(out.weapon)
 		if not add_bug(foe): out.erase("claimed"); purse += 120
 	if held.is_empty(): p.taken.erase(rid)

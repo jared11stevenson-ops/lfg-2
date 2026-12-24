@@ -94,12 +94,14 @@ func bug_card(b: Dictionary) -> VBoxContainer:
 	var sp: Dictionary = Data.SPECIES[b.species]; var s := Data.stats(b); var v := vb(5); v.add_child(Ui.label(b.name, 46, Ui.BONE, true)); v.add_child(Ui.label("%s, level %d%s" % [sp.name, b.level, ["", "  Silver link", "  Gold link"][b.get("grade", 0)]], 24, Ui.AMBER)); v.add_child(Ui.label("%s  %s" % [sp.role, sp.kind], 21, Ui.DIM))
 	stat_line(v, "Vitality", s.hp, 280); stat_line(v, "Might", s.might * s.dmg, 36); stat_line(v, "Guard", s.guard, 34); stat_line(v, "Swift", s.swift, 20); stat_line(v, "Stamina", s.stam, 170)
 	if b.has("xp") and b.level < Data.MAX_LEVEL: stat_line(v, "Next level", b.xp, Game.xp_need(b.level), "%d / %d" % [b.xp, Game.xp_need(b.level)])
-	v.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 20, Ui.BONE, 350)); v.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 20, Ui.AMBER.lerp(Ui.BONE, .4), 350)); return v
+	v.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 20, Ui.BONE, 350)); v.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 20, Ui.AMBER.lerp(Ui.BONE, .4), 350)); if b.get("molts", []).size(): v.add_child(Ui.wrap("Molts: %s" % ", ".join(b.molts.map(func(m): return Data.MOLTS[m].name)), 20, Ui.ICE, 350))
+	return v
 func den() -> void:
 	if Game.p.roster.is_empty(): empty_den(); return
 	var b := Game.active(); clear_ui("den", title); den_stage(b); Sfx.play_music("mus_den"); var m := margin(ui); var v := vb(10); m.add_child(v); var top := hb(); v.add_child(top); top.add_child(_amber()); gap(top); top.add_child(Ui.button("Settings", settings))
 	var mid := hb(); mid.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(mid); var card := panel(bug_card(b), Color(Ui.PANEL, .82)); card.size_flags_vertical = Control.SIZE_SHRINK_CENTER; mid.add_child(card); gap(mid)
-	var act := vb(12); act.alignment = BoxContainer.ALIGNMENT_CENTER; act.custom_minimum_size.x = 300; mid.add_child(act); act.add_child(Ui.button("Enter the pit", circuit, true, 92)); act.add_child(Ui.button("Hunt", hunts, false, 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 76)); var r1 := hb(10); act.add_child(r1)
+	var due := Data.molts_due(b) > 0; var act := vb(12); act.alignment = BoxContainer.ALIGNMENT_CENTER; act.custom_minimum_size.x = 300; mid.add_child(act); if due: act.add_child(Ui.button("%s is ready to molt" % b.name, molt_screen, true, 80))
+	act.add_child(Ui.button("Enter the pit", circuit, not due, 92 if not due else 76)); act.add_child(Ui.button("Hunt", hunts, false, 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 76)); var r1 := hb(10); act.add_child(r1)
 	for x in [["Train", yard], ["Wi-Fi duel", lan_menu]]: var bt := Ui.button(x[0], x[1]); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
 	act.add_child(Ui.button("Memorial", memorial))
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("chirp"); den()))
@@ -112,6 +114,15 @@ func roster_strip(pick: Callable) -> Control:
 func empty_den() -> void:
 	clear_ui("empty", title); den_stage({}); var v := vb(16); v.add_child(Ui.label("The den is quiet", 54, Ui.BONE, true)); var held := 0; for k in Game.p.taken: held += Game.p.taken[k].size()
 	v.add_child(Ui.wrap("You have no bugs left. Old Moss lends you one for the field, and only for the field." + ("\n%d of yours are alive in other keepers' dens. Win them back." % held if held else ""), 26, Ui.DIM, 560)); v.add_child(Ui.button("Hunt", hunts, true, 80)); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); c.add_child(panel(v))
+
+func molt_screen() -> void:
+	var b := Game.active(); clear_ui("molt", den); den_stage(b); var v := header(margin(ui), "%s molts" % b.name, "The old shell splits. Choose what grows underneath. This is for life.", den); gap(v); var h := hb(18); h.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(h)
+	for k in Data.molt_choice(b):
+		var m: Dictionary = Data.MOLTS[k]; var c := vb(10); c.custom_minimum_size.x = 340; c.add_child(Ui.label(m.name, 38, (m.tint as Color).lerp(Ui.BONE, .25), true)); c.add_child(Ui.wrap(m.text, 24, Ui.BONE, 340)); c.add_child(Ui.button("Grow this", _molt.bind(b, k), true, 72)); h.add_child(panel(c, Color(Ui.PANEL, .92), (m.tint as Color).darkened(.3)))
+func _molt(b: Dictionary, k: String) -> void:   # the shell burns away and the new bug steps out of it
+	clear_ui("molting"); var tw := create_tween(); var c: Color = Data.MOLTS[k].tint; Sfx.play("break", -3, .7); Sfx.haptic(120); tw.tween_method(func(x): if is_instance_valid(rig): rig.dissolve(x, c), 0.0, 1.0, .9); await tw.finished
+	Game.molt(b, k); den_stage(b); rig.dissolve(1.0, c); Sfx.play("link_done"); Sfx.play("roar_low", -4); var t2 := create_tween(); t2.tween_method(func(x): if is_instance_valid(rig): rig.dissolve(x, c), 1.0, 0.0, .9); await t2.finished
+	den(); toast("%s grew %s." % [b.name, Data.MOLTS[k].name])
 
 # ------------------------------------------------------------------ outfit
 func outfit() -> void:

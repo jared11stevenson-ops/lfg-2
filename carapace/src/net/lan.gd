@@ -30,6 +30,9 @@ static func clean(b: Variant) -> Dictionary:
 	if b.get("tint") is String and Color.html_is_valid(b.tint): o.tint = b.tint
 	if b.get("gear") is Dictionary:
 		for s in Data.SLOTS: var g: Variant = b.gear.get(s); if g is Dictionary and Data.GEAR.has(g.get("key", "")) and Data.GEAR[g.key].slot == s and Data.GEAR[g.key].has("tier"): o.gear[s] = {"id": 0, "key": str(g.key), "rarity": clampi(int(g.get("rarity", 0)), 0, 3)}
+	if b.get("molts") is Array:
+		var ms := []; for m in b.molts: if m is String and Data.MOLTS.has(m) and m not in ms and ms.size() < Data.MOLT_AT.filter(func(l): return o.level >= l).size(): ms.append(m)
+		o.molts = ms
 	return o
 @rpc("any_peer", "reliable") func hello(proto: int, info: Dictionary) -> void:
 	var b := clean(info.get("bug")); if proto != PROTO or b.is_empty(): _lost(); return

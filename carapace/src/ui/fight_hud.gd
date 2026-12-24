@@ -45,7 +45,7 @@ func _touch(id: int, p: Vector2, down: bool) -> void:
 		else:
 			var k := _hit(p); touches[id] = {"o": p, "k": k, "t": clock, "done": false}
 			# a parry cannot wait to see whether this becomes a swipe
-			if k in ["break", "dodge", "frenzy", "lock"] or (k == "heavy" and sim and sim.threat(me).on and sim.threat(me).left <= FightSim.PARRY_WINDOW + 3): _act(BTN[k][0]); touches[id].done = true
+			if k in ["break", "dodge", "frenzy", "lock"] or (k == "heavy" and sim and sim.threat(me).on and sim.threat(me).left <= sim.parry_window(me) + 3): _act(BTN[k][0]); touches[id].done = true
 	else:
 		if id == stick_id: stick_id = -1; stick = Vector2.ZERO
 		if touches.has(id): var t: Dictionary = touches[id]; if t.k != "" and not t.done: _act(BTN[t.k][0])
@@ -132,7 +132,7 @@ func _draw_guard() -> void:
 	_arc(c, R, q.stance, .46, Color(0, 0, 0, .75), 21); _arc(c, R, q.stance, .42, Ui.BONE if q.st == FightSim.St.FREE else Color(Ui.BONE, .6), 12)
 	_arc(c, R + 17, FightSim.mirror(o.stance), .26, Color(Ui.BLOOD.lerp(Ui.AMBER, .3), .75 if o.st == FightSim.St.FREE else .25), 4)   # where they are guarding
 	if inc.on:
-		var k := clampf(1.0 - inc.left / 46.0, 0, 1); var par: bool = inc.left <= FightSim.PARRY_WINDOW; var col := Ui.BLOOD if not inc.unblock else Color("ff8a1f"); if par and not inc.unblock: col = Color("fff0b8")
+		var k := clampf(1.0 - inc.left / 46.0, 0, 1); var par: bool = inc.left <= sim.parry_window(me); var col := Ui.BLOOD if not inc.unblock else Color("ff8a1f"); if par and not inc.unblock: col = Color("fff0b8")
 		_arc(c, R, inc.dir, .46, Color(0, 0, 0, .6), 24); _arc(c, R, inc.dir, .43, col, 16 + (4 if par else 0)); _arc(c, R + 40 * (1.0 - k) + 6, inc.dir, .30, Color(col, .5 + .5 * k), 5)
 		var a: float = [-PI / 2, PI * .86, PI * .14][inc.dir]; var tp := c + Vector2.from_angle(a) * (R + 46); if Game.cfg.assist: _txt(tp + Vector2(0, 8), "PARRY" if par else ("DODGE" if inc.unblock else ("HEAVY" if inc.heavy else "BLOCK")), 21, col, HORIZONTAL_ALIGNMENT_CENTER)
 	if q.st == FightSim.St.HELD: var k := 1.0 - float(q.t) / FightSim.COUNTER_WINDOW; draw_arc(c, R * .55, -PI / 2, -PI / 2 + TAU * k, 30, Ui.AMBER, 8, true); _txt(c + Vector2(0, 8), "BREAK", 30, Ui.AMBER, HORIZONTAL_ALIGNMENT_CENTER); pulse["break"] = .16

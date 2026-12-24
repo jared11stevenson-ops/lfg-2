@@ -43,6 +43,7 @@ func hunt(i: int, first: bool) -> void:
 	for u in h.caught: g.linked(i, u.grade); var b: Dictionary = g.new_bug(u.bug.species, u.bug.level, u.grade); if g.capture(b): S.caught += 1
 	if g.p.roster.size() >= g.MAX_ROSTER - 1: var w: Array = g.p.roster.duplicate(); w.sort_custom(func(x, y): return Data.power(x) < Data.power(y)); for k in 3: g.release(w[k].id)
 func outfit(id: String) -> void:   # strongest bug, best gear by power, temper with spare amber
+	for z in g.p.roster: while Data.molts_due(z) > 0: g.molt(z, Data.molt_choice(z)[rng.randi() % 2]); secs += 15
 	secs += 20; var fate: String = Data.rival(id).fate; var bs: Array = g.p.roster.duplicate(); bs.sort_custom(func(x, y): return Data.power(x) > Data.power(y)); var b: Dictionary = bs[0]
 	g.p.active = b.id
 	for it in g.p.stash.duplicate():
