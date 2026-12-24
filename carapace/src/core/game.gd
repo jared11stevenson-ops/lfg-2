@@ -5,7 +5,7 @@ const VERSION := 1; const MAX_ROSTER := 12
 var path := "user://carapace.save"; var p := {}; var cfg := {"music": .8, "sfx": .9, "haptics": true, "shake": true, "assist": true, "numbers": true, "gfx": "auto", "gov": 0, "lefty": false, "hud": 1.0, "safe": false, "ease": false}; var rng := RandomNumberGenerator.new()
 
 func _ready() -> void: rng.randomize(); load_game()
-func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "night": {}, "best": {}, "cfg": cfg}
+func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "night": {}, "best": {}, "tally": {}, "daily": {}, "cfg": cfg}
 
 # ---- persistence: write to temp, keep one backup, so a kill mid-write never costs the roster
 func save() -> void:
@@ -51,7 +51,7 @@ func _strip(b: Dictionary) -> void:
 func xp_need(lv: int) -> int: return 40 + lv * 22
 func molt(b: Dictionary, k: String) -> bool:
 	if Data.molts_due(b) <= 0 or k not in Data.molt_choice(b): return false
-	b.molts = b.get("molts", []) + [k]; save(); return true
+	b.molts = b.get("molts", []) + [k]; bump("molt"); save(); return true
 func give_xp(b: Dictionary, amt: int) -> int:
 	var ups := 0; b.xp += amt
 	while b.level < Data.MAX_LEVEL and b.xp >= xp_need(b.level): b.xp -= xp_need(b.level); b.level += 1; ups += 1
@@ -88,7 +88,8 @@ const LINKS := 2
 func needs_links(id: String) -> int:
 	var r: int = Data.rival(id).region; return maxi(0, LINKS - int(p.linked.get(str(r), 0))) if _champ(r) == id and id not in p.beaten else 0
 func linked(region: int, grade: int) -> int:   # called once per bug linked in the field; pays by link quality
-	var k := str(region); p.linked[k] = int(p.linked.get(k, 0)) + 1; var pay: int = [8, 18, 34][grade] + region * 8; p.amber += pay; return pay
+	var k := str(region); p.linked[k] = int(p.linked.get(k, 0)) + 1; var pay: int = [8, 18, 34][grade] + region * 8; p.amber += pay; bump("link"); if grade == 2: bump("gold")
+	return pay
 func rival_open(id: String) -> bool:
 	var r := Data.rival(id); if not unlocked_region(r.region): return false
 	if id not in p.beaten and needs_links(id) > 0: return false
@@ -134,7 +135,7 @@ func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Diction
 		if g.has("weapon"): out.weapon = item(g.weapon.key, 0); p.stash.append(out.weapon)
 		if not add_bug(foe): out.erase("claimed"); purse += 120
 	if held.is_empty(): p.taken.erase(rid)
-	b.wins += 1; p.wins += 1; p.bouts += 1; out.xp = int((38 + r.level * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
+	b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump(out.verdict); out.xp = int((38 + r.level * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
 	for x in p.roster: if x.id != b.id and x.id != out.get("claimed", {}).get("id", -1): give_xp(x, out.xp / 2)   # the bench trains too
 	p.worn.erase(rid)
 	if first: p.beaten.append(rid)
@@ -160,6 +161,24 @@ func lose_bout(rid: String) -> Dictionary:
 	else:
 		out.salvage = b.gear.values(); var by: String = Data.rival(rid).name; p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": by}); _strip(b)
 	p.active = p.roster[0].id if p.roster.size() else -1; p.pending = {}; save(); return out
+# ---- what you have done, ever. Bounties measure against it.
+func bump(k: String, n := 1) -> void: p.tally[k] = int(p.tally.get(k, 0)) + n
+func count(k: String) -> int: return int(p.tally.get(k, 0))
+func today() -> String: return Time.get_date_string_from_system()
+func daily(day := "") -> Array:   # a new board only when the date moves forward, so turning the clock back changes nothing
+	if day == "": day = today()
+	if p.daily.get("day", "") < day:
+		var r := RandomNumberGenerator.new(); r.seed = hash(day) + int(p.next) % 7; var pool: Array = Data.BOUNTIES.filter(func(b): return b.k != "watch" or night_open()); var l := []; var reg := 0
+		for i in 4: if unlocked_region(i): reg = i
+		while l.size() < 3:
+			var b: Dictionary = pool[r.randi() % pool.size()]; pool.erase(b); var n: int = r.randi_range(b.n[0], b.n[1]); l.append({"k": b.k, "n": n, "from": count(b.k), "text": b.t % n if n != 1 else (b.t % n).trim_suffix("s"), "pay": int(b.pay * (1.0 + .35 * reg)), "paid": false})
+		p.daily = {"day": day, "list": l}; save()
+	return p.daily.list
+func settle() -> Array:   # pays whatever has been earned since last time and says what it was
+	var o := []
+	for b in daily(): if not b.paid and count(b.k) - b.from >= b.n: b.paid = true; p.amber += b.pay; o.append("Bounty paid: %s. +%d amber" % [b.text, b.pay])
+	if o.size(): save()
+	return o
 # ---- the Long Night: one bug, no rest, no rescue. Whatever falls there is dead.
 func night_open() -> bool: return "root" in p.beaten
 func night_begin() -> void: p.night = {"bug": active().id, "wave": 1, "hp": 1.0, "gauge": 0.0, "purse": 0, "boons": [], "offer": [], "seed": rng.randi() % 1000000}; night_arm()
@@ -176,7 +195,7 @@ func night_foe() -> Dictionary:
 	var lv: int = clampi(bug(n.bug).level - 3 + int(w * .8), 1, Data.MAX_LEVEL); return Data.grow({"id": -9, "species": sp, "name": "%s of the %s watch" % [Data.SPECIES[sp].name, _nth(w)], "level": lv, "xp": 0, "grade": mini(2, w / 5), "gear": g, "wins": 0})
 func _nth(n: int) -> String: return "%d%s" % [n, "th" if n % 100 in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
 func night_won(sim: FightSim) -> Dictionary:
-	var n: Dictionary = p.night; var b := bug(n.bug); var pay: int = 24 + n.wave * 14 + sim.f[0].kos / 2; var o := {"pay": pay, "wave": n.wave, "xp": 14 + n.wave * 7}; n.purse += pay; o.ups = give_xp(b, o.xp); b.wins += 1; p.wins += 1; p.bouts += 1
+	var n: Dictionary = p.night; var b := bug(n.bug); var pay: int = 24 + n.wave * 14 + sim.f[0].kos / 2; var o := {"pay": pay, "wave": n.wave, "xp": 14 + n.wave * 7}; n.purse += pay; o.ups = give_xp(b, o.xp); b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump("watch")
 	n.hp = minf(1.0, sim.f[0].hp / sim.f[0].hpmax + .18); n.gauge = sim.f[0].gauge * .5; n.wave += 1; p.best.night = maxi(p.best.get("night", 0), o.wave)
 	var ks: Array = Data.BOONS.keys(); ks.shuffle(); n.offer = ks.slice(0, 3); if n.hp < .5 and "mend" not in n.offer: n.offer[0] = "mend"
 	p.pending = {}; save(); return o

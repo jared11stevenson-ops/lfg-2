@@ -105,8 +105,9 @@ func den() -> void:
 	act.add_child(Ui.button("Enter the pit", circuit, not due, 92 if not due else 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 72))
 	for y in [[["Hunt", hunts], ["Long Night", night_gate]], [["Train", yard], ["Wi-Fi duel", lan_menu]]]:
 		var r1 := hb(10); act.add_child(r1); for x in y: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
-	act.add_child(Ui.button("Memorial", memorial))
+	act.add_child(Ui.button("Ledger", ledger))
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("chirp"); den()))
+	var paid := Game.settle(); if paid.size(): toast("\n".join(paid)); Sfx.play("coin")
 	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. New to this? Tap Train first; nothing is at stake there.")
 func roster_strip(pick: Callable) -> Control:
 	var h := hb(10)
@@ -281,8 +282,14 @@ func loss_screen(out: Dictionary, r: Dictionary) -> void:
 	if out.fate == "kill": v.add_child(Ui.label("%s is dead" % b.name, 56, Ui.BLOOD.lightened(.15), true)); v.add_child(Ui.wrap("%s ended it. Level %d, %d wins. Its name goes in the memorial.%s" % [r.name, b.level, b.wins, " You salvaged its gear." if out.salvage.size() else ""], 26, Ui.BONE, 600))
 	else: v.add_child(Ui.label("%s was taken" % b.name, 56, Ui.AMBER, true)); v.add_child(Ui.wrap("%s keeps it, weapon in hand, and will field it next time you meet. Win that bout and it comes home. You kept the rest of its gear." % r.name, 26, Ui.BONE, 600))
 	v.add_child(Ui.button("Back to the den", den, true, 76))
+func ledger() -> void:
+	clear_ui("ledger", den); den_stage(Game.active()); var v := header(margin(ui), "Ledger", "Three new bounties every day. Paid the moment you are back in the den.", den); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
+	for b in Game.daily():
+		var n: int = mini(b.n, Game.count(b.k) - b.from); var c := vb(10); c.add_child(Ui.wrap(b.text, 32, Ui.BONE if not b.paid else Ui.DIM, 280)); gap(c); if not b.paid: stat_line(c, "Done", n, b.n, "%d / %d" % [n, b.n])
+		c.add_child(Ui.label("Paid" if b.paid else "%d amber" % b.pay, 30, Ui.LEAF if b.paid else Ui.AMBER)); var pn := panel(c); pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(pn)
+	var f := hb(12); v.add_child(f); f.add_child(Ui.button("Memorial", memorial, false, 66))
 func memorial() -> void:
-	clear_ui("memorial", den); den_stage(Game.active()); var v := header(margin(ui), "Memorial", "%d bouts, %d wins" % [Game.p.bouts, Game.p.wins], den); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := vb(8); a.add_child(Ui.label("The dead", 32, Ui.BONE, true)); if Game.p.graves.is_empty(): a.add_child(Ui.wrap("Nobody yet.", 24))
+	clear_ui("memorial", ledger); den_stage(Game.active()); var v := header(margin(ui), "Memorial", "%d bouts, %d wins" % [Game.p.bouts, Game.p.wins], ledger); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := vb(8); a.add_child(Ui.label("The dead", 32, Ui.BONE, true)); if Game.p.graves.is_empty(): a.add_child(Ui.wrap("Nobody yet.", 24))
 	for i in range(Game.p.graves.size() - 1, -1, -1): var g: Dictionary = Game.p.graves[i]; a.add_child(Ui.wrap("%s the %s, level %d, %d wins. Killed by %s." % [g.name, Data.SPECIES[g.species].name, g.level, g.wins, g.by], 23, Ui.DIM, 380))
 	var t := vb(8); t.add_child(Ui.label("Taken", 32, Ui.BONE, true)); if Game.p.taken.is_empty(): t.add_child(Ui.wrap("Nobody holds a bug of yours.", 24))
 	for k in Game.p.taken: for b in Game.p.taken[k]: t.add_child(Ui.wrap("%s, level %d. Held by %s." % [b.name, b.level, Data.rival(k).name], 23, Ui.AMBER, 380))

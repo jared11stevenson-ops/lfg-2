@@ -54,6 +54,10 @@ func chest(i: int) -> Vector3: return rigs[i].bone_pos("chest") + Vector3(0, .25
 func _events(evs: Array) -> void:
 	for e in evs:
 		var w: int = e.w; var q := sim.f[w]; var r := rigs[w]; var mine := w == me; var mid := chest(0).lerp(chest(1), .5); var glow: Color = Data.SPECIES[bugs[w].species].glow
+		if mode == "ai" and e.has("w"):   # the ledger counts only bouts with something at stake
+			if e.w == me and e.e in ["parry", "ko", "evade", "frenzy"]: Game.bump(e.e)
+			elif e.w == me and e.e == "rout": Game.bump("captain")
+			elif (e.e == "broken" and e.w != me) or (e.e == "throw" and e.w == me): Game.bump("broken")
 		match e.e:
 			"swing": Sfx.play("swing_heavy" if e.h else "swing_light", -9 if not e.h else -6); r.trail_on = (q.wind + 12) / 60.0; r.trail_color = Color("ff8a1f") if e.u else glow
 			"hit":

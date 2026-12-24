@@ -89,6 +89,14 @@ const BOONS := {
 	"wind": {"name": "Second Wind", "text": "Stamina +18 and swift +1 tonight."},
 }
 
+## Daily bounties: three a day, drawn from here. k: what is counted. n: goal range. pay: amber.
+const BOUNTIES := [
+	{"k": "wins", "n": [2, 3], "t": "Win %d bouts", "pay": 90}, {"k": "parry", "n": [6, 12], "t": "Parry %d blows", "pay": 70}, {"k": "ko", "n": [40, 80], "t": "Cut down %d of the swarm", "pay": 60},
+	{"k": "captain", "n": [2, 3], "t": "Kill %d swarm captains", "pay": 80}, {"k": "broken", "n": [4, 8], "t": "Break %d guards", "pay": 70}, {"k": "evade", "n": [5, 10], "t": "Dodge %d blows", "pay": 60},
+	{"k": "frenzy", "n": [3, 5], "t": "Unleash Frenzy %d times", "pay": 60}, {"k": "link", "n": [2, 4], "t": "Link %d wild bugs", "pay": 80}, {"k": "gold", "n": [1, 2], "t": "Make %d gold links", "pay": 90},
+	{"k": "watch", "n": [2, 4], "t": "Survive %d watches of the Long Night", "pay": 110},
+]
+
 ## Molts: at levels 5, 10 and 15 a bug sheds its shell and grows one of two changes, for good.
 const MOLT_AT := [5, 10, 15]
 const MOLTS := {
