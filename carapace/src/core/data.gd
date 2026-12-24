@@ -25,6 +25,10 @@ const SPECIES := {
 		"trait": "Moonveil", "trait_text": "Longer untouchable dodges that cost half the stamina.", "art": "Eclipse Waltz", "art_text": "A circling dance that heals you and drains the foe.", "glow": Color("8be9ff"), "film_a": Color("b8a8ff"), "film_b": Color("8bf0ff"), "gs": .90, "waves": 1},
 	"bastillid": {"name": "Bastillid", "kind": "Armoured isopod", "role": "Heavy", "hp": 143, "might": 9.8, "guard": 13.5, "swift": 6, "stam": 96, "scale": 1.06,
 		"trait": "Bastion", "trait_text": "Blocks take no chip damage and drain the attacker's stamina.", "art": "Closing of the Wall", "art_text": "A seven second shell: half damage in, half of that sent back.", "glow": Color("b48cff"), "film_a": Color("8fb8c9"), "film_b": Color("b48cff"), "gs": 1.14, "waves": 0},
+	"threnody": {"name": "Threnody", "kind": "Orb weaver", "role": "Assassin", "hp": 131, "might": 15.0, "guard": 10, "swift": 11.5, "stam": 114, "scale": 1.02,
+		"trait": "Snare", "trait_text": "Clean heavy hits web the foe and halve its footwork.", "art": "Silk Gallows", "art_text": "Reels the foe in from across the ring, then bites until the thread snaps.", "glow": Color("ff2540"), "film_a": Color("6a3aa0"), "film_b": Color("ff4f6a"), "gs": .90, "waves": 1},
+	"cicadon": {"name": "Cicadon", "kind": "Periodical cicada", "role": "Hybrid", "hp": 122, "might": 11.5, "guard": 10.5, "swift": 9, "stam": 104, "scale": 1.03,
+		"trait": "Din", "trait_text": "Every block and parry shakes Frenzy out of the attacker.", "art": "Seventeen Summers", "art_text": "Four walls of sound, each wider than the last. They empty the foe's Frenzy.", "glow": Color("ff4fd8"), "film_a": Color("4fe08a"), "film_b": Color("ffd24a"), "gs": 1.05, "waves": 0},
 }
 
 # dmg/speed are multipliers, reach in metres. style picks the swing set. two: also shown in the off hand.
@@ -103,10 +107,10 @@ const REGIONS := [
 		"wild": {"skorvane": 4, "stagmaw": 3, "bastillid": 2, "formaul": 1}, "levels": [4, 8],
 		"sun": Color("ffe6bf"), "sun_e": 1.4, "sun_rot": Vector3(-46, -38, 0), "sky_top": Color("4f7898"), "sky_hor": Color("e0b880"), "fog": Color("c9a26e"), "fog_d": .006, "ground_a": Color("7a5632"), "ground_b": Color("b48a56"), "stone": Color("cdb58a"), "flora": Color("b0a05a"), "ember": Color("ff7a2a"), "amb": .6},
 	{"key": "gloamcap", "name": "Gloamcap Deep", "arena": "The Lantern Well", "blurb": "No sun. The mushrooms do their best.",
-		"wild": {"lunath": 4, "vespyr": 2, "manthrax": 3, "skorvane": 1}, "levels": [8, 12],
+		"wild": {"lunath": 4, "threnody": 3, "vespyr": 2, "manthrax": 2, "skorvane": 1}, "levels": [8, 12],
 		"sun": Color("a9c0ee"), "sun_e": 2.0, "sun_rot": Vector3(-60, 20, 0), "sky_top": Color("0d1230"), "sky_hor": Color("2c5a78"), "fog": Color("1f4a66"), "fog_d": .020, "ground_a": Color("2e3a44"), "ground_b": Color("5d7670"), "stone": Color("7a8fb0"), "flora": Color("6a8fd0"), "ember": Color("4ff0ff"), "amb": 1.0},
 	{"key": "amber", "name": "Amber Throne", "arena": "The Colosseum of Resin", "blurb": "Win here and they carve your bug's name into the gate.",
-		"wild": {"vespyr": 4, "stagmaw": 2, "lunath": 2, "goliarch": 2}, "levels": [12, 16],
+		"wild": {"vespyr": 3, "cicadon": 4, "stagmaw": 2, "threnody": 1, "goliarch": 2}, "levels": [12, 16],
 		"sun": Color("ffb060"), "sun_e": 2.6, "sun_rot": Vector3(-24, 62, 0), "sky_top": Color("5a3050"), "sky_hor": Color("ff9a4a"), "fog": Color("d07a3a"), "fog_d": .010, "ground_a": Color("6a4222"), "ground_b": Color("b87a34"), "stone": Color("f0c98a"), "flora": Color("d0902f"), "ember": Color("ff9a2a"), "amb": .8},
 ]
 
@@ -121,12 +125,12 @@ const RIVALS := [
 	{"id": "marrow", "region": 1, "name": "Marrow", "title": "Bone Tailor", "species": "bastillid", "level": 9, "skill": .56, "fate": "claim", "gear": {"weapon": "censer_mace", "plate": "bronze_plate", "dorsal": "thorn_ridge"}, "line": "Your bug would look lovely in my collection."},
 	{"id": "khepra", "region": 1, "name": "Khepra Voss", "title": "Champion of the Bone Circus", "species": "skorvane", "level": 11, "skill": .64, "fate": "kill", "gear": {"weapon": "tide_trident", "helm": "bronze_helm", "plate": "bronze_plate", "greaves": "bronze_greave"}, "line": "I have never needed a second bout."},
 	{"id": "wick", "region": 2, "name": "Wick", "title": "Lamplighter", "species": "lunath", "level": 12, "skill": .62, "fate": "claim", "gear": {"weapon": "wing_katana"}, "line": "Mind your step. And your wings."},
-	{"id": "hush", "region": 2, "name": "Hush", "title": "The Unheard", "species": "manthrax", "level": 13, "skill": .70, "fate": "kill", "gear": {"weapon": "reaper_sickle", "helm": "bronze_helm", "tail": "scythe_tail"}, "line": "..."},
+	{"id": "hush", "region": 2, "name": "Hush", "title": "The Unheard", "species": "threnody", "level": 13, "skill": .70, "fate": "kill", "gear": {"weapon": "reaper_sickle", "helm": "bronze_helm", "tail": "scythe_tail"}, "line": "..."},
 	{"id": "ulm", "region": 2, "name": "Doctor Ulm", "title": "Graft Surgeon", "species": "vespyr", "level": 14, "skill": .74, "fate": "claim", "gear": {"weapon": "stinger_pike", "crown": "antler_crown", "dorsal": "geode_back", "tail": "ember_gland"}, "line": "Interesting specimen. I'll take it from here."},
 	{"id": "nyx", "region": 2, "name": "Nyx Gloam", "title": "Champion of the Lantern Well", "species": "lunath", "level": 15, "skill": 0.76, "fate": "coin", "gear": {"weapon": "wing_katana", "helm": "amber_helm", "plate": "bronze_plate", "greaves": "bronze_greave", "tail": "ember_gland"}, "line": "It is always night for one of us."},
 	{"id": "aurel", "region": 3, "name": "Aurel", "title": "Resin Prince", "species": "stagmaw", "level": 16, "skill": 0.76, "fate": "claim", "gear": {"weapon": "mandible_greatblade", "plate": "amber_plate"}, "line": "Kneel it nicely and I'll feed it well."},
 	{"id": "tamsin", "region": 3, "name": "Tamsin Red", "title": "The Red Line", "species": "formaul", "level": 17, "skill": 0.82, "fate": "kill", "gear": {"weapon": "tide_trident", "helm": "bronze_helm", "plate": "bronze_plate", "tail": "scythe_tail"}, "line": "My ants outnumber your excuses."},
-	{"id": "vow", "region": 3, "name": "Sister Vow", "title": "Queen's Voice", "species": "vespyr", "level": 18, "skill": 0.84, "fate": "coin", "gear": {"weapon": "wing_katana", "helm": "amber_helm", "greaves": "amber_greave", "crown": "antler_crown"}, "line": "She has already decided."},
+	{"id": "vow", "region": 3, "name": "Sister Vow", "title": "Queen's Voice", "species": "cicadon", "level": 18, "skill": 0.84, "fate": "coin", "gear": {"weapon": "wing_katana", "helm": "amber_helm", "greaves": "amber_greave", "crown": "antler_crown"}, "line": "She has already decided."},
 	{"id": "emperor", "region": 3, "name": "The Carapace Emperor", "title": "Undefeated", "species": "goliarch", "level": 17, "skill": .78, "fate": "kill", "gear": {"weapon": "geode_maul", "helm": "amber_helm", "plate": "amber_plate", "greaves": "amber_greave", "dorsal": "geode_back"}, "line": "Every name on that gate is mine."},
 ]
 const FATE_TEXT := {"claim": "takes your bug", "kill": "kills your bug", "coin": "flips a coin: taken or killed"}

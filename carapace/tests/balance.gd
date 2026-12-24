@@ -21,7 +21,7 @@ func _init() -> void:
 	elif a[0] == "weapon":
 		var win := {}; var cnt := {}; var ks := Data.GEAR.keys().filter(func(k): return Data.GEAR[k].slot == "weapon")
 		for k in n: for i in ks.size(): for j in range(i + 1, ks.size()):
-			var flip := (k + i + j) % 2 == 0; var pr := [ks[i], ks[j]] if flip else [ks[j], ks[i]]; var sp: String = Data.SPECIES.keys()[(k + i * 3 + j) % 8]
+			var flip := (k + i + j) % 2 == 0; var pr := [ks[i], ks[j]] if flip else [ks[j], ks[i]]; var sp: String = Data.SPECIES.keys()[(k + i * 3 + j) % Data.SPECIES.size()]
 			var g := pr.map(func(w): return {} if w == "claws" else {"weapon": {"key": w, "rarity": 1}})
 			var s := fight(_bug(sp, 8, g[0]), _bug(sp, 8, g[1]), .6, .6, sd + k * 101 + i * 11 + j); m += 1; ticks += s.tick
 			var w: String = pr[s.winner]; win[w] = win.get(w, 0) + 1; cnt[pr[0]] = cnt.get(pr[0], 0) + 1; cnt[pr[1]] = cnt.get(pr[1], 0) + 1
@@ -38,7 +38,7 @@ func _init() -> void:
 		for k in ks:
 			var w := 0
 			for z in n:
-				var sp: String = Data.SPECIES.keys()[z % 8]; var x := _bug(sp, 8, {"weapon": {"key": "thorn_axe", "rarity": 0}, "plate": {"key": "bark_plate", "rarity": 0}}); var y: Dictionary = x.duplicate(true)
+				var sp: String = Data.SPECIES.keys()[z % Data.SPECIES.size()]; var x := _bug(sp, 8, {"weapon": {"key": "thorn_axe", "rarity": 0}, "plate": {"key": "bark_plate", "rarity": 0}}); var y: Dictionary = x.duplicate(true)
 				if Data.MOLTS.has(k): x.molts = [k]
 				else: x.gear["weapon" if Data.ETCH[k].on == "weapon" else "plate"].etch = k
 				var flip := z % 2 == 1; var s := fight(y if flip else x, x if flip else y, .6, .6, sd + z * 37); m += 1; ticks += s.tick; if s.winner == int(flip): w += 1

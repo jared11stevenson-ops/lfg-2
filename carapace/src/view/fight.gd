@@ -87,6 +87,7 @@ func _events(evs: Array) -> void:
 					"gloamcap": fx.burst("petal", hp + Vector3(0, .6, 0), Color("5affd0"), Vector3.UP, 1.6)
 					"amber": fx.burst("spark", hp, Color("ffb03a"), Vector3.UP, 2.0); fx.burst("star", hp + Vector3(0, .8, 0), Color("ff9a2a"), Vector3.UP, 2.4); spikes.append([hp, 0.0])
 			"heart": hud.call_out("Second heart", Ui.BLOOD if not mine else Ui.LEAF, true); Sfx.play("link_done", 0, .7); fx.burst("star", chest(w), Color("ff4f7a"), Vector3.UP, 2.4); shake = .6
+			"web": fx.burst("petal", r.global_position + Vector3(0, .4, 0), Color(1, 1, 1, .75), Vector3.UP, .9); hud.call_out("Webbed", Ui.BLOOD if mine else Ui.LEAF)
 			"captain": hud.call_out("Their captain takes the field" if w != me else "Your captain takes the field", Ui.BLOOD if w != me else Ui.LEAF); Sfx.play("roar_high", -8, 1.5)
 			"rout": hud.call_out("Captain down. Their line breaks" if w == me else "Your captain fell", Ui.AMBER if w == me else Ui.BLOOD, true); Sfx.play("cheer", -5); Sfx.play("gong", -9, 1.3); shake = .5; if w == me: Sfx.haptic(90)
 			"mow": Sfx.play("hit_light", -8, 1.3); shake = maxf(shake, .10 + .02 * e.n)
@@ -119,7 +120,15 @@ func _art_fx(w: int, last: bool, glow: Color) -> void:   # each art leaves its o
 		"stagmaw": if last: fx.burst("dust", chest(1 - w), sand, Vector3.UP, 2.2); fx.ring(rigs[1 - w].global_position + Vector3(0, .1, 0), glow, 7, .5)
 		"formaul": for i in 4: fx.burst("dust", p + Vector3(randf_range(-3, 3), .1, randf_range(-3, 3)), sand)
 		"lunath": fx.ring(p + Vector3(0, 1.1, 0), glow, 5, .5, Vector3(sin(r.clock * 3), .4, cos(r.clock * 3)))
+		"threnody": _thread(chest(w), chest(1 - w)); fx.burst("petal", chest(1 - w), Color(1, 1, 1, .8), Vector3.UP, 1.4 if last else .8)
+		"cicadon": for i in 3: fx.ring(p + Vector3(0, .5 + .55 * i, 0), glow.lerp(Color("ffd24a"), i * .3), 6.0 + 2.5 * i + (4.0 if last else 0.0), .35 + .12 * i)
 		"bastillid": fx.ring(p + Vector3(0, .1, 0), glow, 9, .6); fx.burst("star", chest(w), glow, Vector3.UP, 2)
+func _thread(a: Vector3, b: Vector3) -> void:   # silk line that snaps out and fades
+	for k in 3:
+		var m := MeshInstance3D.new(); var c := CylinderMesh.new(); var o := Vector3(randf_range(-.2, .2), randf_range(-.3, .3), randf_range(-.2, .2)); var d := b + o - a; c.top_radius = .012; c.bottom_radius = .02; c.height = d.length(); c.radial_segments = 5; c.rings = 0; m.mesh = c
+		var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(1, .96, .98, .95); m.material_override = sm; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+		if d.length() > .05: m.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())), a + d * .5)
+		var t := create_tween(); t.tween_property(sm, "albedo_color:a", 0.0, .28 + .1 * k); t.tween_callback(m.queue_free)
 func _ichor(i: int) -> Color: return (Data.SPECIES[bugs[i].species].film_a as Color).lerp(Color("7fae3a"), .45)
 
 func _process(d: float) -> void:

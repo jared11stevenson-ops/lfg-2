@@ -18,6 +18,8 @@ const ARTS := {
 	"formaul": {"dur": 96, "hits": [24, 48, 74], "d": 6.0, "last": 11.5, "r": 4.0, "sw": 4.6, "thru": .4, "spd": 6.2},
 	"lunath": {"dur": 144, "hits": [20, 40, 60, 80, 100, 122], "d": 2.7, "last": 8.0, "r": 3.9, "sw": 4.6, "thru": .4, "spd": 6.6},
 	"bastillid": {"dur": 104, "hits": [28, 56, 84], "d": 4.6, "last": 9.0, "r": 4.0, "sw": 5.2, "thru": .5, "spd": 4.6},
+	"threnody": {"dur": 140, "hits": [22, 52, 64, 76, 88, 116], "d": 3.7, "last": 12.5, "r": 3.9, "sw": 4.0, "thru": .4, "spd": 5.4},
+	"cicadon": {"dur": 136, "hits": [26, 52, 78, 110], "d": 4.0, "last": 10.0, "r": 5.8, "sw": 6.6, "thru": .45, "spd": 3.6},
 }
 class Cmd:
 	var move := Vector2.ZERO; var stance := -1; var press := 0
@@ -179,6 +181,7 @@ func _break(i: int) -> void: _spend(f[i], 11.0); f[i].buffer_t = 0; f[i].chain =
 
 func _parry(i: int) -> void:
 	var q := f[i]; var o := f[1 - i]; q.set_st(St.PARRY, 34); q.buffer_t = 0; q.riposte = 0; o.set_st(St.STUN, 52 if o.kind == 0 else 42); _spend(o, 26.0); q.stam = minf(q.s.stam, q.stam + 12.0); q.gauge = minf(100, q.gauge + 14); hitstop = 7
+	if q.s.species == "cicadon": o.gauge = maxf(0, o.gauge - 22)
 	ev("parry", i, {"d": q.stance})
 
 func _frenzy(i: int) -> void: var q := f[i]; q.gauge = 0; q.spent = false; q.stam = q.s.stam; q.buffer_t = 0; q.set_st(St.FRENZY, ARTS[q.s.species].dur); hitstop = 16; ev("frenzy", i); _art_start(i)
@@ -247,6 +250,7 @@ func _strike(i: int) -> void:
 	if o.st in [St.FREE, St.RECOIL] and o.locked and front and not q.unblock and (o.stance == mirror(q.dir) or sweep):
 		var bast: bool = o.s.species == "bastillid"; var chip: float = ((.16 if heavy else 0.0) + q.s.chip) * dm; if bast: chip = 0.0; _spend(q, 9.0)
 		o.set_st(St.RECOIL, 12 if heavy else 8); o.vel = to.normalized() * (3.0 if heavy else 1.6); o.guarded += 1; o.gauge = minf(100, o.gauge + 3.0 * (1.0 + o.s.frenzy)); hitstop = 4 if heavy else 2
+		if o.s.species == "cicadon": q.gauge = maxf(0, q.gauge - (9.0 if heavy else 5.0))
 		q.dur += 8; if q.s.species == "formaul" and not heavy and q.chain == 1: q.landed = true
 		ev("block", 1 - i, {"h": heavy, "d": q.dir}); if chip > 0: _hurt(1 - i, minf(chip, maxf(0.0, o.hp - 1.0)))
 		return
@@ -254,6 +258,7 @@ func _strike(i: int) -> void:
 	q.gauge = minf(100, q.gauge + (11.0 if heavy else 7.0) * (1.0 + q.s.frenzy)); o.gauge = minf(100, o.gauge + 5.0 * (1.0 + o.s.frenzy))
 	if q.s.leech > 0: q.hp = minf(q.hpmax, q.hp + dm * q.s.leech * 2.0)
 	if q.s.species == "vespyr" and not heavy: o.venom = 150
+	if q.s.species == "threnody" and heavy: o.mire = maxi(o.mire, 110); ev("web", 1 - i)
 	ev("hit", 1 - i, {"h": heavy, "d": q.dir, "a": dm})
 	if o.s.thorns > 0 and not heavy: _hurt(i, o.s.thorns, false)
 	var armored: bool = o.st == St.ATTACK and o.kind == 1 and o.s.species == "goliarch" and o.t > 8
@@ -269,7 +274,10 @@ func _frenzy_hit(i: int, last: bool) -> void:
 	if q.s.species == "lunath": q.hp = minf(q.hpmax, q.hp + q.hpmax * .022)
 	if q.s.species == "stagmaw" and not last and (d.length() > art.r or _untouchable(o)): q.dur = q.t + 34; ev("whiff", i); return   # nothing in the jaws
 	if q.s.species == "stagmaw" and last and q.dur < 118: return
+	if q.s.species == "threnody" and q.t == art.hits[0] and d.length() < 8.0 and not _untouchable(o) and o.st != St.FALLEN:   # the thread catches at any sane distance
+		o.pos = q.pos + d.normalized() * minf(d.length(), 2.1); o.mire = 200; o.vel = Vector2.ZERO; ev("web", 1 - i); d = o.pos - q.pos
 	if d.length() > art.r or _untouchable(o) or o.st == St.FALLEN: return
+	if q.s.species == "cicadon": o.gauge = maxf(0, o.gauge - 25)
 	var guard := o.st in [St.FREE, St.RECOIL] and o.locked; var dm: float = _dmg(q, o, art.last if last else art.d) * (art.thru if guard else 1.0)
 	if q.s.species == "skorvane" and last: guard = false
 	if q.s.species == "stagmaw" and not last: guard = false; o.set_st(St.HELD, 100); o.t = COUNTER_WINDOW + 1; o.lift = 96
