@@ -28,7 +28,7 @@ class Fighter:
 	var hp := 100.0; var hpmax := 100.0; var stam := 100.0; var rest := 0; var spent := false; var gauge := 0.0
 	var stance := 0; var stance_t := 99; var st := St.FREE; var t := 0; var dur := 0; var locked := false; var want_lock := true
 	var kind := 0; var dir := 0; var wind := 0; var act := 4; var chain := 0; var unblock := false; var landed := false; var serial := 0
-	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0; var ward := 0; var lift := 0; var fury := 0
+	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0; var ward := 0; var lift := 0; var mire := 0; var fury := 0
 	func set_st(v: int, d: int) -> void: st = v as St; t = 0; dur = d
 
 var f: Array[Fighter] = [Fighter.new(), Fighter.new()]
@@ -54,7 +54,7 @@ static func mirror(d: int) -> int: return [0, 2, 1][d]
 func _spawn(side: int) -> Vector2: return Vector2(rng.randf_range(-7, 7), (1 if side == 0 else -1) * rng.randf_range(9.0, 12.2)).limit_length(RADIUS - .6)
 func ev(type: String, who: int, extra := {}) -> void: extra["e"] = type; extra["w"] = who; events.append(extra)
 func dist() -> float: return f[0].pos.distance_to(f[1].pos)
-func spd(q: Fighter) -> float: return .82 + q.s.swift * .02
+func spd(q: Fighter) -> float: return (.82 + q.s.swift * .02) * (.5 if q.mire > 0 else 1.0)
 func _rate(q: Fighter) -> float: return q.s.speed * (.92 + q.s.swift * .008) * (.78 if q.spent else 1.0)
 
 func step(cmds: Array) -> void:
@@ -68,9 +68,11 @@ func step(cmds: Array) -> void:
 	for i in 2: _advance(i)
 	_separate()
 	if swarm_on: _swarm()
+	if arena != "": _hazards()
 	for i in 2:
 		var q := f[i]
 		if q.venom > 0: q.venom -= 1; if q.venom % 30 == 0: _hurt(i, 1.0, false)
+		if q.mire > 0: q.mire -= 1
 		if q.ward > 0: q.ward -= 1
 		if q.fury > 0: q.fury -= 1
 		if q.bleed > 0: q.bleed -= 1; if q.bleed % 20 == 0: _hurt(i, 1.5, false)
@@ -298,6 +300,36 @@ func _mob_hit(g: int, by: int, a: float, kick: Vector2) -> void:
 	else: gs[g] = 2; gt[g] = 0
 
 ## a captain steps up from the reserve; while it lives its side bites harder
+## The pit joins in. Each region has one hazard, always telegraphed for WARN ticks, and it spares nobody.
+const WARN := 96
+const HAZARDS := {
+	"rotwood": {"r": 2.3, "live": 14, "hit": 8.0, "n": 1},      # a root slams up: damage and a stagger
+	"ossuary": {"r": 2.7, "live": 330, "hit": 0.0, "n": 1},     # sinkhole: slow feet, draining stamina
+	"gloamcap": {"r": 2.6, "live": 300, "hit": 0.0, "n": 1},    # spore cloud: venom while you stand in it
+	"amber": {"r": 1.5, "live": 14, "hit": 6.0, "n": 3},        # three resin geysers in a line
+}
+var arena := ""; var hz: Array = []; var hz_t := 1100   # [x, y, age]
+func _hazards() -> void:
+	var h: Dictionary = HAZARDS[arena]; hz_t -= 1
+	if hz_t <= 0:
+		hz_t = rng.randi_range(620, 900); var c := f[rng.randi() % 2].pos.lerp(f[0].pos.lerp(f[1].pos, .5), rng.randf_range(0, .6)); var a := rng.randf_range(0, TAU)
+		for k in int(h.n): var p: Vector2 = (c + Vector2.from_angle(a) * (k - (h.n - 1) * .5) * 2.7).limit_length(RADIUS - 2.0); hz.append([p.x, p.y, -k * 14])
+		ev("omen", 0, {"p": c})
+	for z in hz:
+		z[2] += 1; var p := Vector2(z[0], z[1]); var age: int = z[2] - WARN
+		if age == 0:
+			ev("quake", 0, {"p": p}); if swarm_on: for g in gp.size(): if gs[g] < 3 and gp[g].distance_to(p) < h.r and g not in cap and h.hit > 0: gs[g] = 3; gt[g] = 0; gv[g] = (gp[g] - p).normalized() * 6.0
+		if age < 0 or age > h.live: continue
+		for i in 2:
+			var q := f[i]; if q.pos.distance_to(p) > h.r or q.st == St.FALLEN: continue
+			if h.hit > 0:
+				if age == 0 and not _untouchable(q):
+					_hurt(i, h.hit, false); ev("hit", i, {"h": true, "d": 0, "a": h.hit, "hz": true})
+					if q.st != St.HELD: q.set_st(St.STUN, 34); q.chain = 0; q.vel = (q.pos - p).normalized() * 5.0
+			elif arena == "ossuary":
+				q.mire = 6; if tick % 6 == 0: q.stam = maxf(0, q.stam - 1.6)
+			elif q.venom < 40: q.venom = 70
+	hz = hz.filter(func(z): return z[2] < WARN + h.live)
 func _captains() -> void:
 	for i in 2:
 		if cap[i] >= 0: continue
@@ -358,7 +390,7 @@ func snapshot() -> Array:
 	for q in f: a.append([q.pos, q.yaw, q.vel, q.hp, q.stam, q.spent, q.gauge, q.stance, q.st, q.t, q.dur, q.locked, q.kind, q.dir, q.wind, q.act, q.chain, q.unblock, q.riposte, q.kos, q.morale, q.serial, q.venom, q.bleed, q.ward, q.fury, q.lift])
 	var m := PackedByteArray(); m.resize(gp.size() * 7)   # 7 bytes a mite keeps a frame under one UDP packet
 	for g in gp.size(): m.encode_s16(g * 7, int(gp[g].x * 2000)); m.encode_s16(g * 7 + 2, int(gp[g].y * 2000)); m[g * 7 + 4] = gs[g]; m[g * 7 + 5] = clampi(gt[g], 0, 255); m[g * 7 + 6] = int(fposmod(gyaw[g], TAU) / TAU * 255)
-	a.append(m); return a
+	a.append(m); a.append(hz); return a
 
 func apply(a: Array) -> void:
 	tick = a[0]; over = a[1]; winner = a[2]; hitstop = a[3]; reserve = a[4].slice(0, 2); cap = a[4].slice(2, 4)
@@ -366,7 +398,7 @@ func apply(a: Array) -> void:
 	for i in 2:
 		var q := f[i]; var v: Array = a[5 + i]
 		q.pos = v[0]; q.yaw = v[1]; q.vel = v[2]; q.hp = v[3]; q.stam = v[4]; q.spent = v[5]; q.gauge = v[6]; q.stance = v[7]; q.st = v[8]; q.t = v[9]; q.dur = v[10]; q.locked = v[11]; q.kind = v[12]; q.dir = v[13]; q.wind = v[14]; q.act = v[15]; q.chain = v[16]; q.unblock = v[17]; q.riposte = v[18]; q.kos = v[19]; q.morale = v[20]; q.serial = v[21]; q.venom = v[22]; q.bleed = v[23]; q.ward = v[24]; q.fury = v[25]; q.lift = v[26]
-	var m: PackedByteArray = a[7]; if m.size() != gp.size() * 7: return
+	hz = a[8]; var m: PackedByteArray = a[7]; if m.size() != gp.size() * 7: return
 	for g in gp.size():
 		var np := Vector2(m.decode_s16(g * 7), m.decode_s16(g * 7 + 2)) / 2000.0; gv[g] = gv[g].lerp((np - gp[g]) * 30.0, .4) if np.distance_to(gp[g]) < 1.0 else Vector2.ZERO
 		gp[g] = np; gs[g] = m[g * 7 + 4]; gt[g] = m[g * 7 + 5]; gyaw[g] = m[g * 7 + 6] / 255.0 * TAU

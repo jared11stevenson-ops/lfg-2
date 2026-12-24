@@ -10,6 +10,7 @@ var cam_yaw := 0.0; var cam_pos := Vector3.ZERO; var cam_look := Vector3.ZERO; v
 
 func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: String, opt := {}) -> void:
 	mode = opt.get("mode", "ai"); me = opt.get("me", 0); bugs = [a, b]; sim.setup(Data.stats(a), Data.stats(b), opt.get("seed", 1), opt.get("swarm", true)); teach = opt.get("teach", 0)
+	if mode != "yard": sim.arena = region.key
 	if opt.has("resume"): var r: Dictionary = opt.resume; for i in 2: sim.f[i].hp = maxf(1, sim.f[i].hpmax * r.hp[i]); sim.f[i].gauge = r.gauge[i]
 	if opt.has("resume"): sim.tick = opt.resume.tick
 	if mode == "ai" or mode == "demo": brains[1] = AiBrain.new(1, opt.get("skill", .5), opt.get("seed", 1) + 5)
@@ -77,6 +78,14 @@ func _events(evs: Array) -> void:
 			"frenzy": Sfx.play("frenzy", 2); zoom = 1.6; shake = .6; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 9, .8); fx.burst("petal", chest(w), Color(glow, .8)); hud.call_out(Data.SPECIES[bugs[w].species].art, glow, true); r.trail_on = 2.4; Sfx.play("cheer", -8); Sfx.haptic(120)
 			"burst": Sfx.play("swing_heavy", -5, 1.2); fx.burst("petal", chest(w), Color(glow, .35), Vector3.UP, .7); fx.ring(r.global_position + Vector3(0, .15, 0), glow, e.r * (2.3 if e.l else 1.7), .35); _art_fx(w, e.l, glow); if e.l: Sfx.play("hit_heavy", 2, .8); shake = .8; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .6), Vector3.UP, 2)
 			"blink": fx.burst("petal", r.global_position + Vector3(0, 1, 0), Color(glow, .9), Vector3.UP, 1.3); r.global_position = Vector3(q.pos.x, 0, q.pos.y); r.prev_pos = r.global_position; fx.burst("petal", chest(w), Color(glow, .9)); Sfx.play("dodge", 0, 1.3)
+			"omen": Sfx.play("roar_low", -9, .55); hud.call_out({"rotwood": "The roots stir", "ossuary": "The sand gives way", "gloamcap": "Spores rising", "amber": "Resin boils"}[arena.region.key], Color(arena.region.ember)); shake = maxf(shake, .2)
+			"quake":
+				var hp := Vector3(e.p.x, .1, e.p.y); shake = maxf(shake, .55); Sfx.play("break", -4, .7)
+				match arena.region.key:
+					"rotwood": fx.burst("dust", hp, Color(arena.region.ground_b, .8), Vector3.UP, 2.2); spikes.append([hp, 0.0])
+					"ossuary": fx.burst("dust", hp, Color(arena.region.ground_b, .6), Vector3.UP, 2.0)
+					"gloamcap": fx.burst("petal", hp + Vector3(0, .6, 0), Color("5affd0"), Vector3.UP, 1.6)
+					"amber": fx.burst("spark", hp, Color("ffb03a"), Vector3.UP, 2.0); fx.burst("star", hp + Vector3(0, .8, 0), Color("ff9a2a"), Vector3.UP, 2.4); spikes.append([hp, 0.0])
 			"captain": hud.call_out("Their captain takes the field" if w != me else "Your captain takes the field", Ui.BLOOD if w != me else Ui.LEAF); Sfx.play("roar_high", -8, 1.5)
 			"rout": hud.call_out("Captain down. Their line breaks" if w == me else "Your captain fell", Ui.AMBER if w == me else Ui.BLOOD, true); Sfx.play("cheer", -5); Sfx.play("gong", -9, 1.3); shake = .5; if w == me: Sfx.haptic(90)
 			"mow": Sfx.play("hit_light", -8, 1.3); shake = maxf(shake, .10 + .02 * e.n)
@@ -84,6 +93,22 @@ func _events(evs: Array) -> void:
 			"nip": if mine: Sfx.play("nip", -8)
 			"time": hud.call_out("Time. The crowd decides.", Ui.BONE, true)
 			"fallen": Sfx.play("fall", 2); Sfx.play("cheer", -2); shake = 1.0; hud.flash = .6; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2); fx.burst("blood", chest(w), _ichor(w)); hud.call_out("Fallen" if mine else "Down", Ui.BLOOD if mine else Ui.AMBER, true); Sfx.haptic(250)
+var spikes: Array = []; var spike_m: MultiMeshInstance3D; var pads: Array = []
+func _hazard_view(d: float) -> void:   # ground pads for the warning and the lingering kinds, spikes for the ones that erupt
+	if sim.arena == "": return
+	var h: Dictionary = FightSim.HAZARDS[sim.arena]; var em: Color = arena.region.ember
+	while pads.size() < 4: var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2.ONE * 2; m.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/hazard.gdshader"); m.material_override = sm; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); pads.append(m)
+	for i in pads.size():
+		var on: bool = i < sim.hz.size() and sim.hz[i][2] >= 0; pads[i].visible = on; if not on: continue
+		var z: Array = sim.hz[i]; pads[i].position = Vector3(z[0], .045 + i * .004, z[1]); pads[i].scale = Vector3.ONE * h.r; var mt: ShaderMaterial = pads[i].material_override; mt.set_shader_parameter("warn", clampf(float(z[2]) / FightSim.WARN, 0, 1)); mt.set_shader_parameter("live", 1.0 if z[2] >= FightSim.WARN and h.live > 60 else 0.0); mt.set_shader_parameter("kind", {"ossuary": 1.0, "gloamcap": 2.0}.get(sim.arena, 0.0)); mt.set_shader_parameter("col", em if sim.arena != "gloamcap" else Color("5affd0"))
+		if sim.arena == "gloamcap" and z[2] >= FightSim.WARN and z[2] % 12 == 0: fx.burst("dust", Vector3(z[0] + randf_range(-1.4, 1.4), .2, z[1] + randf_range(-1.4, 1.4)), Color(.35, 1, .8, .22), Vector3.UP, 1.5)
+	if spike_m == null:
+		spike_m = arena.many("amber_cluster" if sim.arena == "amber" else "root_arch", ArenaSet.env_mat("flora", em if sim.arena == "amber" else Color("6a4c34"), em, .7), [Transform3D(Basis.from_scale(Vector3.ONE * .001), Vector3(0, -9, 0)), Transform3D(Basis.from_scale(Vector3.ONE * .001), Vector3(0, -9, 0)), Transform3D(Basis.from_scale(Vector3.ONE * .001), Vector3(0, -9, 0))])
+	for k in 3:
+		var xf := Transform3D(Basis.from_scale(Vector3.ONE * .001), Vector3(0, -9, 0))
+		if k < spikes.size(): spikes[k][1] += d; var t: float = spikes[k][1]; var u := smoothstep(0, .10, t) * (1.0 - smoothstep(.75, 1.3, t)); xf = Transform3D(Basis(Vector3.UP, spikes[k][0].x * 3.1) * Basis.from_scale(Vector3(1, maxf(.01, u), 1) * (.95 if sim.arena == "amber" else .55)), spikes[k][0] + Vector3(0, -.3 + .2 * u, 0))
+		spike_m.multimesh.set_instance_transform(k, xf)
+	spikes = spikes.filter(func(s): return s[1] < 1.4)
 func _art_fx(w: int, last: bool, glow: Color) -> void:   # each art leaves its own mark on the sand
 	var r := rigs[w]; var p := r.global_position; var f := Vector3(sin(sim.f[w].yaw), 0, cos(sim.f[w].yaw)); var sand := Color(arena.region.ground_b, .6)
 	match bugs[w].species:
@@ -108,7 +133,7 @@ func _process(d: float) -> void:
 			if pt > 2.8: phase = "fight"; hud.show_controls = mode != "demo"; hud.call_out("Fight", Ui.AMBER, true); Sfx.play("gong", -8, 1.5)
 		"fight": if teach: _teach()
 		"end": if pt > 2.4 and verdict == "": phase = "hold"; finished.emit(sim.winner == me, sim)
-	_sync(d if slow <= 0 else d * .25); _camera(d)
+	_sync(d if slow <= 0 else d * .25); _hazard_view(d); _camera(d)
 
 ## The yard: each drill waits until you have actually done the thing.
 const DRILLS := [

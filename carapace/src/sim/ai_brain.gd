@@ -37,6 +37,9 @@ func think(sim: FightSim) -> FightSim.Cmd:
 		elif q.t > q.wind + q.act + 4 and q.landed and rng.randf() < .10 + .18 * skill: c.stance = _open(o); c.press = FightSim.HEAVY if rng.randf() < .4 else FightSim.LIGHT
 		return c
 	if q.st != S.FREE: return c
+	for z in sim.hz:   # step out of a telegraphed hazard; the unskilled notice late or never
+		var p := Vector2(z[0], z[1]); var hr: float = FightSim.HAZARDS[sim.arena].r + .5
+		if q.pos.distance_to(p) < hr and z[2] > lerpf(90, 30, skill) and (skill > .25 or strafe > 0): c.move = (q.pos - p).normalized() if q.pos.distance_to(p) > .1 else Vector2.RIGHT; return c
 	# --- offence
 	var reach: float = q.s.reach + .7
 	if mood == 1 and d > 4.6:

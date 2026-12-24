@@ -15,6 +15,10 @@ func _ready() -> void:
 				for k in int(t.substr(1)): s.hitstop = 0; s.step([FightSim.Cmd.new(), FightSim.Cmd.new()]); f._events(s.events); s.events = []; f._sync(.0167); if k % 6 == 0: await get_tree().process_frame
 				for k in 2: await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png(a[0] + t + ".png"); get_tree().quit(); return
+			if t.begins_with("h"):   # hN: hazard photographed N ticks after its omen
+				var s := f.sim; f.brains = [null, null]; f.set_physics_process(false); s.f[0].pos = Vector2(0, 1.8); s.f[1].pos = Vector2(0, -1.8); s.hz_t = 1; s.step([FightSim.Cmd.new(), FightSim.Cmd.new()]); f._events(s.events); s.events = []; f._sync(0); for k in 30: f._camera(.05)
+				for k in int(t.substr(1)): s.hitstop = 0; s.step([FightSim.Cmd.new(), FightSim.Cmd.new()]); f._events(s.events); s.events = []; if k % 6 == 0: await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png(a[0] + t + ".png"); get_tree().quit(); return
 			while f.sim.tick < float(t) * 60 - 12 and not f.sim.over: f.sim.step([f.brains[0].think(f.sim), f.brains[1].think(f.sim)]); f.sim.events.clear()
 			f._sync(0); for k in 40: f._camera(.05)
 			for k in 14: await get_tree().process_frame

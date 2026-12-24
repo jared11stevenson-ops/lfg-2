@@ -2,7 +2,7 @@ extends SceneTree
 # headless bot fights: godot --headless --path . -s tests/balance.gd -- <mode> <n> <seed>
 func _bug(sp: String, lv := 8, gear := {}) -> Dictionary: return {"species": sp, "level": lv, "gear": gear}
 func fight(a: Dictionary, b: Dictionary, sa: float, sb: float, sd: int, swarm := true) -> FightSim:
-	var s := FightSim.new(); s.setup(Data.stats(a), Data.stats(b), sd, swarm); var x := AiBrain.new(0, sa, sd * 3 + 1); var y := AiBrain.new(1, sb, sd * 5 + 2)
+	var s := FightSim.new(); s.setup(Data.stats(a), Data.stats(b), sd, swarm); s.arena = Data.REGIONS[sd % 4].key; var x := AiBrain.new(0, sa, sd * 3 + 1); var y := AiBrain.new(1, sb, sd * 5 + 2)
 	while not s.over: s.step([x.think(s), y.think(s)]); _t(s)
 	return s
 func _t(s: FightSim) -> void:
