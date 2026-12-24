@@ -4,7 +4,8 @@ var stage: Node; var layer: CanvasLayer; var ui: Control; var screen := ""; var 
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false; layer = CanvasLayer.new(); layer.layer = 5; add_child(layer); lan = Lan.new(); lan.name = "Lan"; add_child(lan); process_mode = Node.PROCESS_MODE_ALWAYS
-	lan.lost.connect(_lan_lost); title()
+	lan.lost.connect(_lan_lost); _res(); title()
+func _res() -> void: get_viewport().scaling_3d_scale = 1.0 if Game.cfg.fine else .67
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED and fight and is_instance_valid(fight): Game.checkpoint(fight.sim); if screen == "fight" and fight.mode == "ai": pause()
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -17,7 +18,8 @@ func _notification(w: int) -> void:
 func clear_ui(name_: String, back := Callable()) -> Control:
 	close_modal()
 	if ui: ui.queue_free()
-	screen = name_; back_to = back; ui = Control.new(); ui.theme = Ui.theme(); layer.add_child(ui); Ui.full(ui); ui.mouse_filter = Control.MOUSE_FILTER_PASS; return ui
+	screen = name_; back_to = back; ui = Control.new(); ui.theme = Ui.theme(); layer.add_child(ui); Ui.full(ui); ui.mouse_filter = Control.MOUSE_FILTER_PASS; if name_ not in ["fight", "hunt", "wait", "verdict", "fate"]: _scrim()
+	return ui
 func clear_stage() -> void:
 	if stage: stage.queue_free(); stage = null
 	fight = null; rig = null
@@ -38,7 +40,7 @@ func ask(t: String, body: String, yes: String, fn: Callable, no := "Cancel") -> 
 	var v := vb(16); v.add_child(Ui.label(t, 40, Ui.BONE, true)); v.add_child(Ui.wrap(body, 25, Ui.DIM, 560)); var h := hb(); gap(h); h.add_child(Ui.button(no, close_modal)); h.add_child(Ui.button(yes, func(): close_modal(); fn.call(), true)); v.add_child(h); open_modal(v)
 func toast(t: String) -> void:
 	if toast_l and is_instance_valid(toast_l): toast_l.queue_free()
-	toast_l = Ui.label(t, 26); var sb := Ui.box(Color(Ui.INK, .92), Ui.AMBER.darkened(.3), 2, 6, 14); toast_l.add_theme_stylebox_override("normal", sb); layer.add_child(toast_l); toast_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); toast_l.grow_horizontal = Control.GROW_DIRECTION_BOTH; toast_l.position.y = 24; var l := toast_l; var tw := l.create_tween(); tw.tween_interval(2.6); tw.tween_property(l, "modulate:a", 0.0, .4); tw.tween_callback(l.queue_free)
+	toast_l = Ui.label(t, 26); toast_l.theme = Ui.theme(); var sb := Ui.box(Color(Ui.INK, .92), Ui.AMBER.darkened(.3), 2, 6, 14); toast_l.add_theme_stylebox_override("normal", sb); layer.add_child(toast_l); toast_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); toast_l.grow_horizontal = Control.GROW_DIRECTION_BOTH; toast_l.position.y = 24; var l := toast_l; var tw := l.create_tween(); tw.tween_interval(2.6); tw.tween_property(l, "modulate:a", 0.0, .4); tw.tween_callback(l.queue_free)
 func header(m: Control, t: String, sub := "", back := Callable()) -> VBoxContainer:
 	var v := vb(12); m.add_child(v); var h := hb(18); v.add_child(h); if back.is_valid(): h.add_child(Ui.button("Back", back)); back_to = back
 	var tv := vb(-4); h.add_child(tv); tv.add_child(Ui.label(t, 46, Ui.BONE, true)); if sub != "": tv.add_child(Ui.label(sub, 23, Ui.DIM))
@@ -48,7 +50,7 @@ func _amber() -> Control: var h := hb(8); var d := ColorRect.new(); d.color = Ui
 # ------------------------------------------------------------------ 3D den
 func den_stage(bug: Dictionary, region := 0) -> void:
 	if not (stage is ArenaSet):
-		clear_stage(); var a := ArenaSet.new(); stage = a; add_child(a); var r: Dictionary = Data.REGIONS[region].duplicate(); r.sun_rot = Vector3(-34, 38, 0); a.light(r); a.ground(60); a.env.fog_density = .03; a.sun.directional_shadow_max_distance = 12; var st := ArenaSet.env_mat("stone", r.stone, r.ember); var fl := ArenaSet.env_mat("flora", r.flora, r.ember, .35)
+		clear_stage(); var a := ArenaSet.new(); stage = a; add_child(a); var r: Dictionary = Data.REGIONS[region].duplicate(); r.sun_rot = Vector3(-34, 38, 0); r.sun_e = 1.25; r.sun = Color("ffc890"); r.sky_top = Color("1b2433"); r.sky_hor = Color("6a4a3a"); r.fog = Color("2c2220"); r.amb = .55; r.ground_a = Color("3a2c20"); r.ground_b = Color("6a5238"); a.light(r); a.ground(60); a.env.fog_density = .045; a.sun.directional_shadow_max_distance = 12; var st := ArenaSet.env_mat("stone", r.stone, r.ember); var fl := ArenaSet.env_mat("flora", r.flora, r.ember, .35)
 		a.many("beetle_gate", st, [Transform3D(Basis(), Vector3(0, 0, -6.6))]); a.many("colosseum_bay", st, [ArenaSet.at(PI - .62, 7.4), ArenaSet.at(PI + .62, 7.4), ArenaSet.at(PI - 1.18, 8.0), ArenaSet.at(PI + 1.18, 8.0)]); a.many("brazier", st, [Transform3D(Basis(), Vector3(-2.5, 0, -2.3)), Transform3D(Basis(), Vector3(2.5, 0, -2.3))]); a._fire(Vector3(-2.5, 1.35, -2.3), r.ember); a._fire(Vector3(2.5, 1.35, -2.3), r.ember)
 		a.many("grass_blades", fl, [Transform3D(Basis().scaled(Vector3.ONE * .8), Vector3(-3.8, 0, -3.4)), Transform3D(Basis(Vector3.UP, 2).scaled(Vector3.ONE * .7), Vector3(3.7, 0, -3.2)), Transform3D(Basis(Vector3.UP, 4).scaled(Vector3.ONE * .45), Vector3(-3.2, 0, -.6))]); a.many("boulder", st, [Transform3D(Basis().scaled(Vector3(1.5, .34, 1.5)), Vector3(0, -.02, 0))]); a._motes(r); den_cam = Camera3D.new(); den_cam.fov = 34; a.add_child(den_cam); den_cam.current = true
 	if rig and is_instance_valid(rig): rig.queue_free(); rig = null
@@ -74,7 +76,7 @@ func settings() -> void:
 	var v := vb(14); v.custom_minimum_size.x = 560; v.add_child(Ui.label("Settings", 42, Ui.BONE, true))
 	for k in [["Music", "music"], ["Sound", "sfx"]]:
 		var h := hb(); h.add_child(Ui.wrap(k[0], 26, Ui.BONE, 190)); var s := HSlider.new(); s.max_value = 1; s.step = .05; s.value = Game.cfg[k[1]]; s.custom_minimum_size = Vector2(320, 56); s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.value_changed.connect(func(x): Game.cfg[k[1]] = x; if k[1] == "music": Sfx.music.volume_db = -9 + linear_to_db(maxf(.001, x))); h.add_child(s); v.add_child(h)
-	for k in [["Vibration", "haptics"], ["Camera shake", "shake"], ["Attack labels", "assist"]]: var c := CheckButton.new(); c.text = k[0]; c.button_pressed = Game.cfg[k[1]]; c.custom_minimum_size.y = 56; c.add_theme_font_size_override("font_size", 26); c.toggled.connect(func(x): Game.cfg[k[1]] = x); v.add_child(c)
+	for k in [["Vibration", "haptics"], ["Camera shake", "shake"], ["Attack labels", "assist"], ["Full resolution", "fine"]]: var c := CheckButton.new(); c.text = k[0]; c.button_pressed = Game.cfg[k[1]]; c.custom_minimum_size.y = 56; c.add_theme_font_size_override("font_size", 26); c.toggled.connect(func(x): Game.cfg[k[1]] = x; _res()); v.add_child(c)
 	var h2 := hb(); if screen != "fight": h2.add_child(Ui.button("Erase progress", func(): ask("Erase everything?", "Every bug, item and win on this device is deleted. This cannot be undone.", "Erase", func(): Game.wipe(); clear_stage(); title())))
 	gap(h2); h2.add_child(Ui.button("Done", func(): Game.save(); close_modal(); if screen == "fight": pause(), true)); v.add_child(h2); open_modal(v, false)
 
@@ -138,11 +140,11 @@ func region_cards(fn: Callable, detail: Callable) -> Control:
 	var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for i in Data.REGIONS.size():
 		var r: Dictionary = Data.REGIONS[i]; var open := Game.unlocked_region(i); var v := vb(8); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_child(Ui.label(r.name, 36, Ui.BONE if open else Color("6b5d4a"), true)); v.add_child(Ui.wrap(r.blurb if open else "Beat the champion of %s to travel here." % Data.REGIONS[i - 1].name, 22, Ui.DIM, 220)); if open: v.add_child(detail.call(i))
-		gap(v); var bt := Ui.button("Go", fn.bind(i), true); bt.disabled = not open; v.add_child(bt); var p := panel(v, Color((r.ground_a as Color).lerp(Ui.PANEL, .72), .95), (r.ember as Color).darkened(.35) if open else Ui.EDGE); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(p)
+		var ch := icon("res://assets/icons/%s.png" % Data.rival(Game._champ(i)).species, 190); ch.modulate = Color.WHITE if open else Color(.12, .10, .09); ch.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(ch); var bt := Ui.button("Go", fn.bind(i), true); bt.disabled = not open; v.add_child(bt); var p := panel(v, Color((r.ground_a as Color).lerp(Ui.PANEL, .72), .95), (r.ember as Color).darkened(.35) if open else Ui.EDGE); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(p)
 	return h
 func hunts() -> void:
 	if Game.p.roster.size() >= Game.MAX_ROSTER: ask("The den is full", "You keep %d bugs, the most one den can feed. Release one from the Memorial screen first." % Game.MAX_ROSTER, "Open memorial", memorial); return
-	clear_ui("hunts", den); den_stage(Game.active()); var v := header(margin(ui), "Hunting grounds", "Your strongest three bugs walk the field. They can be driven off, never killed, out here.", den)
+	clear_ui("hunts", den); den_stage(Game.active()); var v := header(margin(ui), "Hunting grounds", "Your three strongest bugs take the field. Out here they can be driven off, never killed.", den)
 	v.add_child(region_cards(func(i): begin_hunt(i), _wild_icons))
 func hunt_team() -> Array: var t: Array = Game.p.roster.duplicate(); t.sort_custom(func(a, b): return a.level > b.level); return t.slice(0, 3) if t.size() else [{"id": -5, "species": "formaul", "name": "Loaner", "level": 2, "gear": {}}]
 func first_hunt() -> void:
@@ -169,13 +171,15 @@ func rivals(i: int) -> void:
 	clear_ui("rivals", circuit); den_stage(Game.active()); var v := header(margin(ui), Data.REGIONS[i].arena, Data.REGIONS[i].name, circuit); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
 	for r in Data.RIVALS:
 		if r.region != i: continue
-		var open := Game.rival_open(r.id); var b := Game.rival_bug(r.id); var c := vb(6); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var top := hb(10); c.add_child(top); top.add_child(icon("res://assets/icons/%s.png" % b.species, 104)); var tv := vb(-2); tv.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_child(tv); tv.add_child(Ui.label(r.name, 31, Ui.BONE if open else Color("6b5d4a"), true)); tv.add_child(Ui.label(r.title, 19, Ui.DIM))
+		var open := Game.rival_open(r.id); var b := Game.rival_bug(r.id); var c := vb(6); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var top := hb(10); c.add_child(top); var tv := vb(-2); tv.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_child(tv); tv.add_child(Ui.label(r.name, 31, Ui.BONE if open else Color("6b5d4a"), true)); tv.add_child(Ui.label(r.title, 19, Ui.DIM))
 		if r.id in Game.p.beaten: tv.add_child(Ui.label("Beaten", 20, Ui.LEAF))
 		c.add_child(Ui.wrap("\u201c%s\u201d" % r.line, 22, Ui.BONE if open else Color("6b5d4a"), 220)); c.add_child(Ui.wrap("%s, level %d. Power %d" % [Data.SPECIES[b.species].name, b.level, Data.power(b)], 21, Ui.DIM, 220)); if b.get("stolen", false): c.add_child(Ui.wrap("Fights with your %s. Win it back." % b.name, 22, Ui.AMBER, 220))
-		gap(c); c.add_child(Ui.wrap("If you lose: %s." % Data.FATE_TEXT[r.fate], 21, Ui.BLOOD.lightened(.2), 220)); var bt := Ui.button("Challenge", stakes.bind(r.id), true); bt.disabled = not open; c.add_child(bt); var p := panel(c); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(p)
+		var ic := icon("res://assets/icons/%s.png" % b.species, 150); ic.size_flags_vertical = Control.SIZE_EXPAND_FILL; ic.modulate = Color.WHITE if open else Color(.3, .27, .24); c.add_child(ic); c.add_child(Ui.wrap("If you lose: %s." % Data.FATE_TEXT[r.fate], 21, Ui.BLOOD.lightened(.2), 220)); var bt := Ui.button("Challenge", stakes.bind(r.id), true); bt.disabled = not open; c.add_child(bt); var p := panel(c); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(p)
 func stakes(id: String) -> void:
 	var r := Data.rival(id); var b := Game.active(); var worn: int = b.gear.size(); ask("Stake %s?" % b.name, "%s (power %d) against %s (power %d).\n\nIf %s falls, %s %s.%s" % [b.name, Data.power(b), r.name, Data.power(Game.rival_bug(id)), b.name, r.name, Data.FATE_TEXT[r.fate], "" if worn == 0 else "\nTaken: its gear goes with it. Killed: you salvage the gear."], "Fight", func(): Game.begin_bout(id); bout({}), "Not yet")
-func resume_bout() -> void: Game.p.active = Game.p.pending.bug; bout(Game.p.pending)
+func resume_bout() -> void:
+	if Game.p.pending.hp[0] <= 0: var r := Data.rival(Game.p.pending.rival); loss_screen(Game.lose_bout(r.id), r); return
+	Game.p.active = Game.p.pending.bug; bout(Game.p.pending)
 func bout(res: Dictionary) -> void:
 	var pd: Dictionary = Game.p.pending; var r := Data.rival(pd.rival); var foe := Game.rival_bug(pd.rival); var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); var o := {"mode": "ai", "skill": r.skill, "seed": pd.seed, "teach": 1 if Game.p.wins == 0 else 0}; if res.size() and res.tick > 0: o.resume = res
 	fight.start(Data.REGIONS[r.region], b, foe, b.name, foe.name, o); fight.pause_pressed.connect(pause); fight.finished.connect(func(won, sim): verdict(won, sim, pd.rival))
@@ -200,7 +204,7 @@ func verdict(won: bool, sim: FightSim, rid: String) -> void:
 		bar.add_child(choice("Take it", "%s joins your den, one level lower. You also keep its weapon." % Data.SPECIES[foe.species].name if Game.p.roster.size() < Game.MAX_ROSTER else "Your den is full. You get amber instead.", func(): decide("claim", rid, kos, flawless), true)); bar.add_child(choice("Kill it", "Gone for good. More amber, and a body graft among the spoils.", func(): decide("kill", rid, kos, flawless))); bar.add_child(choice("Spare it", "The crowd loves mercy. Much bigger purse.", func(): decide("spare", rid, kos, flawless)))
 	_verdict_ui("%s is at your mercy" % foe.name, bar)
 func choice(t: String, d: String, fn: Callable, pr := false) -> Control: var v := vb(8); v.custom_minimum_size.x = 330; v.add_child(Ui.wrap(d, 22, Ui.BONE, 310)); gap(v); v.add_child(Ui.button(t, fn, pr, 72)); return panel(v, Color(Ui.PANEL, .92))
-func _verdict_ui(t: String, bar: Control) -> void: clear_ui("verdict"); var v := vb(12); margin(ui).add_child(v); gap(v); var l := Ui.label(t, 56, Ui.BONE, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("outline_size", 10); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); v.add_child(l); bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bar)
+func _verdict_ui(t: String, bar: Control) -> void: clear_ui("verdict"); fight.hud.visible = false; var v := vb(12); margin(ui).add_child(v); gap(v); var l := Ui.label(t, 56, Ui.BONE, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("outline_size", 10); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); v.add_child(l); bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bar)
 func decide(v: String, rid: String, kos: int, flawless: bool) -> void:
 	clear_ui("wait"); fight.play_verdict("spare" if v == "home" else v); await get_tree().create_timer(3.2 if v in ["kill", "claim"] else 1.9).timeout; spoils_screen([], Game.win_bout(rid, v, kos, flawless), rid)
 func spoils_screen(items: Array, out: Dictionary, rid := "") -> void:
@@ -264,7 +268,8 @@ func lan_decide(v: String, o: Dictionary) -> void:
 	Game.save(); await get_tree().create_timer(3.4).timeout; _lan_off(den)
 func lan_wait_fate() -> void: clear_ui("fate"); var l := Ui.label("The other keeper is deciding...", 40, Ui.BONE, true); ui.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); l.grow_horizontal = Control.GROW_DIRECTION_BOTH; l.position.y -= 60
 func lan_lost(v: String) -> void:
-	if fight == null or not fight.sim.over or fight.sim.winner == fight.me: return   # only the winner may judge
+	if screen == "wait" or fight == null or not fight.sim.over or fight.sim.winner == fight.me: return   # only the winner may judge, once
+	clear_ui("wait")   # from here a dropped connection changes nothing
 	fight.play_verdict(v); var b := Game.active(); Game.p.bouts += 1; var who: String = lan.other.get("keeper", "A rival keeper")
 	if v == "kill": Game.p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": who}); Game._strip(b)
 	if v != "spare": Game.p.roster.erase(b); Game.p.active = Game.p.roster[0].id if Game.p.roster.size() else -1
@@ -281,3 +286,5 @@ func _region_progress(i: int) -> Control:
 	var n := 0; var t := 0
 	for r in Data.RIVALS: if r.region == i: t += 1; n += int(r.id in Game.p.beaten)
 	return Ui.label("%d of %d beaten" % [n, t], 26, Ui.AMBER if n == t else Ui.BONE)
+
+func _scrim() -> void: Ui.scrim(ui, Vector2(0, .28), .80); Ui.scrim(ui, Vector2(.45, 0), .72)   # keeps type readable over the 3D den

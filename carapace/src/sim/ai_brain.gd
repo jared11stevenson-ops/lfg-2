@@ -14,7 +14,7 @@ func think(sim: FightSim) -> FightSim.Cmd:
 	if q.gauge >= 100 and d < 3.6 and q.st == S.FREE and o.st not in [S.DODGE] and rng.randf() < .02 + .05 * skill: c.press = FightSim.FRENZY; return c
 	# --- defence: one decision per incoming attack, made after a human-scale reaction delay
 	var react := int(lerpf(25, 12, skill))
-	if inc.on and d < o.s.reach + 1.0 and q.st in [S.FREE, S.RECOIL]:
+	if inc.on and d < o.s.reach + 1.6 and q.st in [S.FREE, S.RECOIL]:
 		if o.serial != seen and o.t >= react:
 			seen = o.serial; var r := rng.randf(); plan = "eat"; plan_dir = inc.dir
 			var pb := lerpf(.30, .86, skill) - (.12 if not inc.heavy else 0.0)
@@ -38,14 +38,14 @@ func think(sim: FightSim) -> FightSim.Cmd:
 		return c
 	if q.st != S.FREE: return c
 	# --- offence
-	var reach: float = q.s.reach + .1
+	var reach: float = q.s.reach + .7
 	if mood == 1 and d > 4.6:
 		var best := Vector2.INF; var bd := 99.0
 		for g in sim.gp.size(): if g / FightSim.PER_SIDE != me and sim.gs[g] < 3: var l := sim.gp[g].distance_to(q.pos); if l < bd: bd = l; best = sim.gp[g]
 		if bd < 90: c.move = (best - q.pos).normalized() if bd > 1.3 else Vector2.ZERO; if bd < 2.0 and rng.randf() < .12: c.press = FightSim.LIGHT if rng.randf() < .75 else FightSim.HEAVY
 		return c
 	if d > reach + .3: c.move = (dir + dir.orthogonal() * strafe * .45).normalized()
-	elif d < reach * .55: c.move = -dir * .7 + dir.orthogonal() * strafe * .5
+	elif d < 2.1 and rng.randf() < .4: c.move = -dir * .7 + dir.orthogonal() * strafe * .5
 	else: c.move = dir.orthogonal() * strafe * .55
 	if stance_cd <= 0: stance_cd = rng.randi_range(28, 80); stance = rng.randi_range(0, 2); c.stance = stance
 	if o.st in [S.BROKEN, S.DOWN] and d < reach + .5: c.stance = _open(o); c.press = FightSim.HEAVY; return c

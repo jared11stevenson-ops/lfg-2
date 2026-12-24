@@ -26,6 +26,13 @@ func _init() -> void:
 			var s := fight(_bug(sp, 8, g[0]), _bug(sp, 8, g[1]), .6, .6, sd + k * 101 + i * 11 + j); m += 1; ticks += s.tick
 			var w: String = pr[s.winner]; win[w] = win.get(w, 0) + 1; cnt[pr[0]] = cnt.get(pr[0], 0) + 1; cnt[pr[1]] = cnt.get(pr[1], 0) + 1
 		for k in ks: print("SP %s %d %d" % [k, win.get(k, 0), cnt[k]])
+	elif a[0] == "career":   # an average player (.55) with the bug and gear the circuit has handed out by then
+		var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_career.save"; g.p = g.fresh(); g.rng.seed = sd; g.add_bug(g.new_bug("goliarch", 1))
+		for r in Data.RIVALS:
+			var w := 0; var foe: Dictionary = g.rival_bug(r.id); for k in n: var s := fight(g.active(), foe, .55, r.skill, sd + k); m += 1; ticks += s.tick; if s.winner == 0: w += 1
+			print("SP %02d_%s_L%dvL%d %d %d" % [Data.RIVALS.find(r) + 1, r.id, g.active().level, foe.level, w, n]); g.begin_bout(r.id); var o: Dictionary = g.win_bout(r.id, "spare", 15, false)
+			for it in o.spoils: if not g.active().gear.has(Data.GEAR[it.key].slot): g.equip(g.active(), it); break
+			for sl in g.active().gear: g.temper(g.active().gear[sl])
 	elif a[0] == "skill":
 		for pr in [[.8, .3], [.6, .4], [.95, .1], [.5, .5]]:
 			var w := 0

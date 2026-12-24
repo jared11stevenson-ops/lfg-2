@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Game": the profile, its rules (capture, spoils, permadeath) and crash-safe saving.
 signal changed
 const VERSION := 1; const MAX_ROSTER := 12
-var path := "user://carapace.save"; var p := {}; var cfg := {"music": .8, "sfx": .9, "haptics": true, "shake": true, "assist": true}; var rng := RandomNumberGenerator.new()
+var path := "user://carapace.save"; var p := {}; var cfg := {"music": .8, "sfx": .9, "haptics": true, "shake": true, "assist": true, "fine": true}; var rng := RandomNumberGenerator.new()
 
 func _ready() -> void: rng.randomize(); load_game()
 func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "seen": {}, "cfg": cfg}
@@ -92,6 +92,10 @@ func checkpoint(sim: FightSim) -> void:
 	if p.pending.is_empty() or sim.over: return
 	p.pending.hp = [sim.f[0].hp / sim.f[0].hpmax, sim.f[1].hp / sim.f[1].hpmax]; p.pending.gauge = [sim.f[0].gauge, sim.f[1].gauge]; p.pending.tick = sim.tick; save()
 
+func seal(won: bool) -> void:   # the result is on disk before the death animation: closing the app cannot undo it
+	if p.pending.is_empty(): return
+	p.pending.hp[1 if won else 0] = 0.0; p.pending.tick = maxi(1, p.pending.tick); save()
+
 ## Player won. verdict: claim | kill | spare. Returns what happened, for the result screen.
 func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Dictionary:
 	var r := Data.rival(rid); var b := active(); var foe := rival_bug(rid); var first: bool = rid not in p.beaten; var out := {"verdict": verdict, "first": first}
@@ -106,7 +110,7 @@ func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Diction
 		if g.has("weapon"): out.weapon = item(g.weapon.key, 0); p.stash.append(out.weapon)
 		if not add_bug(foe): out.erase("claimed"); purse += 120
 	if held.is_empty(): p.taken.erase(rid)
-	b.wins += 1; p.wins += 1; p.bouts += 1; out.xp = int((30 + r.level * 9) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
+	b.wins += 1; p.wins += 1; p.bouts += 1; out.xp = int((38 + r.level * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
 	if first: p.beaten.append(rid)
 	p.amber += purse; out.purse = purse; out.spoils = spoils(r.region, verdict == "kill"); p.pending = {}; p.spoils = out.spoils; save(); return out
 func spoils(region: int, grafts := false) -> Array:   # pick one of three

@@ -1,0 +1,26 @@
+extends SceneTree
+# headless: save safety, economy and a whole career. godot --headless -s tests/rules.gd
+var fails := 0
+func ok(c: bool, m: String) -> void: print("  %s %s" % ["PASS" if c else "FAIL", m]); fails += int(not c)
+func _init() -> void:
+	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_rules.save"
+	for x in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(g.path + x)
+	g.rng.seed = 4; g.load_game(); ok(g.p.roster.is_empty(), "fresh profile")
+	g.capture(g.new_bug("goliarch", 3)); g.capture(g.new_bug("lunath", 2)); g.save()
+	var f := FileAccess.open(g.path, FileAccess.WRITE); f.store_string("{\"roster\": [{\"spec"); f.close(); g.load_game(); ok(g.p.roster.size() == 2, "torn save falls back to the backup"); ok(typeof(g.p.roster[0].level) == TYPE_INT, "levels stay ints")
+	for x in ["", ".bak"]: DirAccess.remove_absolute(g.path + x)
+	g.load_game(); ok(g.p.roster.is_empty() and g.p.amber == 60, "missing save starts fresh")
+	# career: beat every keeper in order, taking, killing and sparing
+	g.capture(g.new_bug("goliarch", 3)); var i := 0; var levels := []
+	for r in Data.RIVALS:
+		ok(g.rival_open(r.id), "%s is open" % r.id); var later: Array = Data.RIVALS.slice(i + 1).filter(func(x): return g.rival_open(x.id)); if later.size(): ok(false, "%s opened early" % later[0].id)
+		g.begin_bout(r.id); var out: Dictionary = g.win_bout(r.id, ["claim", "kill", "spare"][i % 3], 20, false); ok(out.spoils.size() == 3 and g.p.pending.is_empty(), "%s: three spoils, bout closed" % r.id); g.take_spoil(out.spoils[0]); i += 1; levels.append(g.active().level)
+	ok(g.p.beaten.size() == Data.RIVALS.size(), "whole circuit beaten; level by bout %s, amber %d, roster %d" % [levels, g.p.amber, g.p.roster.size()])
+	# stolen and won back, gear intact
+	var b: Dictionary = g.active(); g.equip(b, g.item("bronze_helm", 1)); g.begin_bout("pell"); g.p.pending.fate = "claim"; g.lose_bout("pell"); ok(g.bug(b.id).is_empty(), "taken"); g.load_game(); g.begin_bout("pell"); var o: Dictionary = g.win_bout("pell", "claim", 0, false); ok(o.has("home") and g.bug(b.id).gear.has("helm") and g.p.taken.is_empty(), "won back with its gear")
+	while g.p.roster.size() < g.MAX_ROSTER: g.capture(g.new_bug("formaul", 1))
+	ok(not g.capture(g.new_bug("formaul", 1)), "den is capped"); g.begin_bout("moss"); var am: int = g.p.amber; g.win_bout("moss", "claim", 0, false); ok(g.p.roster.size() == g.MAX_ROSTER and g.p.amber > am + 100, "full den pays amber instead")
+	# hostile LAN payloads
+	var lan: GDScript = load("res://src/net/lan.gd"); ok(lan.clean({"species": "goliarch", "level": 999, "gear": {"weapon": {"key": "bronze_helm", "rarity": 9}, "helm": {"key": "bronze_helm", "rarity": 9}}}).hash() != 0 and lan.clean({"species": "goliarch", "level": 999, "gear": {}}).level <= Data.MAX_LEVEL, "level clamped"); var q: Dictionary = lan.clean({"species": "goliarch", "gear": {"weapon": {"key": "bronze_helm", "rarity": 9}, "helm": {"key": "bronze_helm", "rarity": 9}}}); ok(not q.gear.has("weapon") and q.gear.helm.rarity == 3, "wrong-slot gear dropped, rarity clamped")
+	for bad in [null, 5, "x", [], {"species": 7}, {"species": "nope"}, {"species": "goliarch", "level": "z", "gear": []}, {"species": "goliarch", "gear": {"helm": {"key": 4}}}]: lan.clean(bad)
+	ok(true, "malformed payloads survive"); print("rules: %d failures" % fails); quit(mini(fails, 1))

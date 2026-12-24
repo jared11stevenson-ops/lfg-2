@@ -21,7 +21,7 @@ func setup(region: Dictionary, team: Array, sd: int, first := false) -> void:
 		var u := _unit(b, 1, p); u.mood = "calm" if first else ["skittish", "bold", "bold", "calm"][rng.randi() % 4]; units.append(u)
 
 func _unit(b: Dictionary, side: int, p: Vector2i) -> Dictionary:
-	var s := Data.stats(b); return {"bug": b, "side": side, "pos": p, "hp": s.hp, "max": s.hp, "mov": 3 + (1 if s.swift >= 11 else 0), "atk": s.might * (1.6 + (s.dmg - 1.0)), "guard": s.guard, "link": 0.0, "moved": false, "done": false, "out": false, "mood": "calm", "best": 0.0}
+	var s := Data.stats(b); return {"id": units.size(), "bug": b, "side": side, "pos": p, "hp": s.hp, "max": s.hp, "mov": 3 + (1 if s.swift >= 11 else 0), "atk": s.might * (1.6 + (s.dmg - 1.0)), "guard": s.guard, "link": 0.0, "moved": false, "done": false, "out": false, "mood": "calm", "best": 0.0}
 func _connected() -> bool:
 	var st := Vector2i(0, 3); if block[st.y * W]: return false
 	var q := [st]; var seen := {st: 1}

@@ -6,7 +6,7 @@ extends RefCounted
 enum St { FREE, ATTACK, RECOIL, STUN, DODGE, BREAK, HELD, BROKEN, DOWN, FRENZY, FALLEN, PARRY }
 const LIGHT := 1; const HEAVY := 2; const BREAK := 4; const DODGE := 8; const FRENZY := 16; const LOCK := 32
 const RADIUS := 13.0; const TIME_LIMIT := 180 * 60
-const PARRY_WINDOW := 14; const COUNTER_WINDOW := 15; const PER_SIDE := 22
+const BODY := 1.9; const PARRY_WINDOW := 14; const COUNTER_WINDOW := 15; const PER_SIDE := 22
 
 class Cmd:
 	var move := Vector2.ZERO; var stance := -1; var press := 0
@@ -71,7 +71,9 @@ func _control(i: int, c: Cmd) -> void:
 		elif d > 8.0: q.locked = false
 	else: q.locked = false
 	q.stance_t += 1; q.t += 1
-	if c.stance >= 0 and c.stance != q.stance and q.st != St.ATTACK: q.stance = c.stance; q.stance_t = 0; ev("stance", i)
+	if c.stance >= 0 and c.stance != q.stance and (q.st != St.ATTACK or (q.t < 10 and q.kind < 2)):
+		q.stance = c.stance; q.stance_t = 0; ev("stance", i)
+		if q.st == St.ATTACK: q.dir = q.stance   # a swipe that finishes just after the button still aims the blow
 	var p: int = c.press
 	if p & ~LOCK: q.buffered = p; q.buffer_t = 14
 	elif q.buffer_t > 0:
@@ -122,7 +124,7 @@ func _control(i: int, c: Cmd) -> void:
 
 ## The attack currently coming at fighter i: {on, left (ticks to impact), dir (in i's own frame), heavy, unblock}
 func threat(i: int) -> Dictionary:
-	var o := f[1 - i]; if o.st != St.ATTACK or o.t > o.wind or o.kind >= 2 or dist() > o.s.reach + 2.2: return {"on": false, "left": 999, "dir": 0, "heavy": false, "unblock": false}
+	var o := f[1 - i]; if o.st != St.ATTACK or o.t > o.wind or o.kind >= 2 or dist() > o.s.reach + 2.8: return {"on": false, "left": 999, "dir": 0, "heavy": false, "unblock": false}
 	return {"on": true, "left": o.wind - o.t, "dir": mirror(o.dir), "heavy": o.kind == 1, "unblock": o.unblock}
 
 func _spend(q: Fighter, a: float) -> void:
@@ -164,13 +166,13 @@ func _advance(i: int) -> void:
 	var q := f[i]; var o := f[1 - i]; q.pos = (q.pos + q.vel / 60.0).limit_length(RADIUS - .5)
 	match q.st:
 		St.ATTACK:
-			if q.t < q.wind and q.t > q.wind - 14 and q.locked and dist() > 1.7: q.pos += fwd(q.yaw) * .055
+			if q.t < q.wind and q.t > q.wind - 14 and q.locked and dist() > 2.3: q.pos += fwd(q.yaw) * .055
 			if q.t == q.wind: _strike(i)
 			if q.t >= q.dur: q.set_st(St.FREE, 0); q.riposte = 0; q.chain = 0
 		St.BREAK:
-			if q.t < 18: q.vel = fwd(q.yaw) * 5.0
+			if q.t < 18: q.vel = fwd(q.yaw) * (5.0 if dist() > 1.9 else 0.0)
 			if q.t == 18:
-				if dist() < 2.3 and not _untouchable(o) and not (o.st == St.ATTACK and o.t > o.wind * .55) and o.st not in [St.FALLEN, St.BREAK]:
+				if dist() < 2.9 and not _untouchable(o) and not (o.st == St.ATTACK and o.t > o.wind * .55) and o.st not in [St.FALLEN, St.BREAK]:
 					o.set_st(St.HELD, COUNTER_WINDOW + 1); o.buffer_t = 0; q.set_st(St.RECOIL, COUNTER_WINDOW + 2); ev("grab", i)
 				else: ev("whiff", i)
 			if q.t >= q.dur and q.st == St.BREAK: q.set_st(St.FREE, 0)
@@ -192,7 +194,7 @@ func _dmg(q: Fighter, o: Fighter, base: float) -> float:
 
 func _strike(i: int) -> void:
 	var q := f[i]; var o := f[1 - i]; var to := o.pos - q.pos; var d := to.length(); var fw := fwd(q.yaw); var sweep := q.kind >= 2
-	var reach: float = q.s.reach + (.5 if not sweep else .4 + q.s.sweep)
+	var reach: float = q.s.reach + (1.1 if not sweep else 1.0 + q.s.sweep)
 	if swarm_on:
 		var n := 0; var cosarc := -.35 if sweep else .55
 		for g in gp.size():
@@ -207,7 +209,7 @@ func _strike(i: int) -> void:
 			ev("evade", 1 - i)
 			if o.s.species == "manthrax": q.set_st(St.STUN, 34); q.bleed = 120; o.gauge = minf(100, o.gauge + 10); ev("deflect", 1 - i)
 		return
-	var heavy := q.kind == 1 or q.kind == 3; var base := (11.5 if heavy else 5.8) * (1.0 + .08 * (q.chain - 1)); if sweep: base *= .55
+	var heavy := q.kind == 1 or q.kind == 3; var base := (9.8 if heavy else 5.0) * (1.0 + .08 * (q.chain - 1)); if sweep: base *= .55
 	if q.riposte: base *= 1.15
 	var dm := _dmg(q, o, base); var front := fwd(o.yaw).dot(-to.normalized()) > .2
 	if o.st in [St.FREE, St.RECOIL] and o.locked and front and not q.unblock and (o.stance == mirror(q.dir) or sweep):
@@ -232,7 +234,7 @@ func _strike(i: int) -> void:
 func _frenzy_hit(i: int, last: bool) -> void:
 	var q := f[i]; var o := f[1 - i]; var d := o.pos - q.pos; ev("burst", i, {"l": last})
 	if swarm_on: for g in gp.size(): if g / PER_SIDE != i and gs[g] < 3 and gp[g].distance_to(q.pos) < 4.0: _mob_hit(g, i, 9.0, (gp[g] - q.pos).normalized() * 9.0)
-	if d.length() > 3.4 or _untouchable(o) or o.st == St.FALLEN: return
+	if d.length() > 3.9 or _untouchable(o) or o.st == St.FALLEN: return
 	var guard := o.st in [St.FREE, St.RECOIL] and o.locked; var dm := _dmg(q, o, 9.0 if last else 2.7) * (.4 if guard else 1.0)
 	if last and not guard: o.set_st(St.DOWN, 60); o.vel = d.normalized() * 7
 	elif guard: o.set_st(St.RECOIL, 10)
@@ -249,7 +251,7 @@ func _fall(i: int) -> void: f[i].set_st(St.FALLEN, 0); over = true; winner = 1 -
 
 func _separate() -> void:
 	var d := f[1].pos - f[0].pos; var l := d.length()
-	if l < 1.25: var n := d / l if l > .01 else Vector2.RIGHT; f[0].pos -= n * (1.25 - l) * .5; f[1].pos += n * (1.25 - l) * .5
+	if l < BODY: var n := d / l if l > .01 else Vector2.RIGHT; f[0].pos -= n * (BODY - l) * .5; f[1].pos += n * (BODY - l) * .5
 	for q in f: q.pos = q.pos.limit_length(RADIUS - .5)
 
 # ---- swarm. states: 0 seek, 1 windup, 2 stagger, 3 dying, 4 waiting to respawn
@@ -307,13 +309,16 @@ func _swarm() -> void:
 func snapshot() -> Array:
 	var a := [tick, over, winner, hitstop, reserve]
 	for q in f: a.append([q.pos, q.yaw, q.vel, q.hp, q.stam, q.spent, q.gauge, q.stance, q.st, q.t, q.dur, q.locked, q.kind, q.dir, q.wind, q.act, q.chain, q.unblock, q.riposte, q.kos, q.morale, q.serial, q.venom, q.bleed])
-	a.append([gp, gs, gt, gyaw]); return a
+	var m := PackedByteArray(); m.resize(gp.size() * 7)   # 7 bytes a mite keeps a frame under one UDP packet
+	for g in gp.size(): m.encode_s16(g * 7, int(gp[g].x * 2000)); m.encode_s16(g * 7 + 2, int(gp[g].y * 2000)); m[g * 7 + 4] = gs[g]; m[g * 7 + 5] = clampi(gt[g], 0, 255); m[g * 7 + 6] = int(fposmod(gyaw[g], TAU) / TAU * 255)
+	a.append(m); return a
 
 func apply(a: Array) -> void:
 	tick = a[0]; over = a[1]; winner = a[2]; hitstop = a[3]; reserve = a[4]
 	for i in 2:
 		var q := f[i]; var v: Array = a[5 + i]
 		q.pos = v[0]; q.yaw = v[1]; q.vel = v[2]; q.hp = v[3]; q.stam = v[4]; q.spent = v[5]; q.gauge = v[6]; q.stance = v[7]; q.st = v[8]; q.t = v[9]; q.dur = v[10]; q.locked = v[11]; q.kind = v[12]; q.dir = v[13]; q.wind = v[14]; q.act = v[15]; q.chain = v[16]; q.unblock = v[17]; q.riposte = v[18]; q.kos = v[19]; q.morale = v[20]; q.serial = v[21]; q.venom = v[22]; q.bleed = v[23]
-	var np: PackedVector2Array = a[7][0]
-	for g in np.size(): gv[g] = gv[g].lerp((np[g] - gp[g]) * 30.0, .4) if np[g].distance_to(gp[g]) < 1.0 else Vector2.ZERO
-	gp = np; gs = a[7][1]; gt = a[7][2]; gyaw = a[7][3]
+	var m: PackedByteArray = a[7]; if m.size() != gp.size() * 7: return
+	for g in gp.size():
+		var np := Vector2(m.decode_s16(g * 7), m.decode_s16(g * 7 + 2)) / 2000.0; gv[g] = gv[g].lerp((np - gp[g]) * 30.0, .4) if np.distance_to(gp[g]) < 1.0 else Vector2.ZERO
+		gp[g] = np; gs[g] = m[g * 7 + 4]; gt[g] = m[g * 7 + 5]; gyaw[g] = m[g * 7 + 6] / 255.0 * TAU

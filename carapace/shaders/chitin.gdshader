@@ -32,7 +32,7 @@ void fragment() {
 	ALBEDO = a; ROUGHNESS = orm.g; METALLIC = orm.b * 0.75; SPECULAR = 0.6;
 	AO = orm.r; AO_LIGHT_AFFECT = 0.45;
 	vec3 e = glow_color * c.a * glow + mix(film_a, a * 3.0, 0.6) * fr * rim * orm.r * 0.35;
-	e = mix(e, flash.rgb * 1.5, flash.a * (0.35 + 0.65 * fr));
+	e = mix(e, flash.rgb * 1.5, flash.a * (0.07 + 0.45 * fr));
 	if (dissolve > 0.001) {
 		float n = vn(rest * 9.0) * 0.65 + vn(rest * 31.0) * 0.35;
 		float k = n - dissolve * 1.05; if (k < 0.0) discard;

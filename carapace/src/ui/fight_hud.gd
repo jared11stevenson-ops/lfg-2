@@ -50,11 +50,13 @@ func _touch(id: int, p: Vector2, down: bool) -> void:
 		if touches.has(id): var t: Dictionary = touches[id]; if t.k != "" and not t.done: _act(BTN[t.k][0])
 		touches.erase(id)
 func _drag(id: int, p: Vector2) -> void:
-	if id == stick_id: stick = ((p - stick_o) / 78.0).limit_length(1.0); if p.distance_to(stick_o) > 110: stick_o = p + (stick_o - p).limit_length(110)
+	if id == stick_id:
+		stick = ((p - stick_o) / 78.0).limit_length(1.0)
+		if p.distance_to(stick_o) > 110: stick_o = p + (stick_o - p).limit_length(110)
 	elif touches.has(id):
 		var t: Dictionary = touches[id]; var d: Vector2 = p - t.o
-		if d.length() > 30: stance_req = 0 if d.y < 0 and absf(d.y) > absf(d.x) else (1 if d.x < 0 else 2); t.o = p; if t.k in ["light", "heavy"] and not t.done: _act(BTN[t.k][0]); t.done = true
-func held_long() -> void: for id in touches: var t: Dictionary = touches[id]; if t.k in ["light", "heavy"] and not t.done and clock - t.t > .085: _act(BTN[t.k][0]); t.done = true
+		if d.length() > 24: stance_req = 0 if d.y < 0 and absf(d.y) > absf(d.x) else (1 if d.x < 0 else 2); t.o = p; if t.k in ["light", "heavy"] and not t.done: _act(BTN[t.k][0]); t.done = true
+func held_long() -> void: for id in touches: var t: Dictionary = touches[id]; if t.k in ["light", "heavy"] and not t.done and clock - t.t > .14: _act(BTN[t.k][0]); t.done = true
 
 func command(cam_yaw: float) -> FightSim.Cmd:
 	held_long(); var m := stick
@@ -80,7 +82,9 @@ func _txt(p: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_LE
 func _bar(p: Vector2, w: float, h: float, v: float, g: float, c: Color, flip: bool, seg := 0) -> void:
 	var sl := h * .55; var q := func(a: float, b: float, col: Color) -> void:
 		var x0 := p.x + (w * a if not flip else w * (1 - b)); var x1 := p.x + (w * b if not flip else w * (1 - a)); var s := sl if not flip else -sl; if x1 - x0 > .5: draw_colored_polygon(PackedVector2Array([Vector2(x0 + s, p.y), Vector2(x1 + s, p.y), Vector2(x1, p.y + h), Vector2(x0, p.y + h)]), col)
-	q.call(-.006, 1.006, Color(0, 0, 0, .55)); q.call(0.0, 1.0, Color("2a1f17")); if g > v: q.call(v, g, Color("f3e2bd")); q.call(0.0, clampf(v, 0, 1), c); q.call(0.0, clampf(v, 0, 1) * .999, Color(1, 1, 1, .0))
+	q.call(-.006, 1.006, Color(0, 0, 0, .55)); q.call(0.0, 1.0, Color("2a1f17"))
+	if g > v: q.call(v, g, Color("f3e2bd"))
+	q.call(0.0, clampf(v, 0, 1), c)
 	for i in range(1, seg): var x := p.x + w * i / seg; var s := sl if not flip else -sl; draw_line(Vector2(x + s, p.y), Vector2(x, p.y + h), Color(0, 0, 0, .4), 2)
 
 func _arc(c: Vector2, r: float, d: int, half: float, col: Color, w: float) -> void:
@@ -89,6 +93,7 @@ func _arc(c: Vector2, r: float, d: int, half: float, col: Color, w: float) -> vo
 func _draw() -> void:
 	if sim == null: return
 	var W := size.x; var top := ins.y + 12; var bw := minf(W * .36, 560.0)
+	for k in 6: draw_rect(Rect2(0, 0, W, top + 118 - k * 20), Color(.05, .03, .02, .085))   # soft shade so names read over bright sand
 	for n in 2:
 		var i := me if n == 0 else 1 - me; var q := sim.f[i]; var fl := n == 1; var x := ins.x + 12 if not fl else W - ins.z - 12 - bw; var ax := x if not fl else x + bw; var al := HORIZONTAL_ALIGNMENT_RIGHT if fl else HORIZONTAL_ALIGNMENT_LEFT
 		var low: bool = shown[i] < .25; var col := (Ui.LEAF if not fl else Ui.BLOOD).lerp(Color.WHITE, .35 * absf(sin(clock * 7)) if low else 0.0)
@@ -109,8 +114,8 @@ func _draw_guard() -> void:
 	if not q.locked:
 		if sim.dist() < 9: draw_arc(c + Vector2(0, -R * 1.5), 7, 0, TAU, 16, Color(Ui.BLOOD, .8), 3, true)
 		return
-	for d in 3: _arc(c, R, d, .44, Color(0, 0, 0, .35), 13); _arc(c, R, d, .42, Color(Ui.BONE, .16), 7)
-	_arc(c, R, q.stance, .43, Color(0, 0, 0, .6), 17); _arc(c, R, q.stance, .42, Ui.BONE if q.st == FightSim.St.FREE else Color(Ui.BONE, .5), 11)
+	for d in 3: _arc(c, R, d, .45, Color(0, 0, 0, .45), 15); _arc(c, R, d, .42, Color(Ui.BONE, .30), 7)
+	_arc(c, R, q.stance, .46, Color(0, 0, 0, .75), 21); _arc(c, R, q.stance, .42, Ui.BONE if q.st == FightSim.St.FREE else Color(Ui.BONE, .6), 12)
 	_arc(c, R + 17, FightSim.mirror(o.stance), .26, Color(Ui.BLOOD.lerp(Ui.AMBER, .3), .75 if o.st == FightSim.St.FREE else .25), 4)   # where they are guarding
 	if inc.on:
 		var k := clampf(1.0 - inc.left / 46.0, 0, 1); var par: bool = inc.left <= FightSim.PARRY_WINDOW; var col := Ui.BLOOD if not inc.unblock else Color("ff8a1f"); if par and not inc.unblock: col = Color("fff0b8")
@@ -127,7 +132,7 @@ func _draw_calls() -> void:
 
 func _draw_controls() -> void:
 	var so := stick_o if stick_id >= 0 else Vector2(ins.x + 150, size.y - ins.w - 140); var al := .55 if stick_id >= 0 else .28
-	draw_circle(so, 78, Color(0, 0, 0, .25 * al * 2)); draw_arc(so, 78, 0, TAU, 48, Color(Ui.BONE, al), 3, true); draw_circle(so + stick * 78, 32, Color(Ui.BONE, al + .15))
+	draw_circle(so, 78, Color(0, 0, 0, .32)); draw_arc(so, 78, 0, TAU, 48, Color(Ui.BONE, al), 3, true); draw_circle(so + stick * 78, 32, Color(Ui.BONE, al + .15))
 	var q := sim.f[me]
 	for k in BTN:
 		var p := _bpos(k); var r: float = BTN[k][1]; var on: bool = pulse.get(k, 0.0) > 0; var col := Ui.BONE; var ready := true

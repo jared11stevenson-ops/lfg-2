@@ -4,7 +4,7 @@ var main: Node; var out := ""; var shots := 0; var fails := 0
 func ok(c: bool, m: String) -> void: print("  %s %s" % ["PASS" if c else "FAIL", m]); if not c: fails += 1
 func wait(s: float) -> void: await get_tree().create_timer(s, true).timeout
 func shot(n: String) -> void:
-	await wait(.35); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s%s.png" % [out, n]); shots += 1
+	get_viewport().scaling_3d_scale = 1.0; await wait(.35); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s%s.png" % [out, n]); shots += 1; get_viewport().scaling_3d_scale = .3   # software rasteriser: only shots pay for full res
 func touch(p: Vector2, down: bool, i := 0) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = get_viewport().get_screen_transform() * get_viewport().get_canvas_transform() * p; e.pressed = down; Input.parse_input_event(e)
 func tap(p: Vector2) -> void: touch(p, true); await get_tree().process_frame; await get_tree().process_frame; touch(p, false); await get_tree().process_frame; await get_tree().process_frame
 func find(t: String, n: Node = null) -> Button:
@@ -12,6 +12,7 @@ func find(t: String, n: Node = null) -> Button:
 	for c in n.find_children("*", "Button", true, false): if c.is_visible_in_tree() and not c.disabled and c.text.begins_with(t) and not c.is_queued_for_deletion() and (main.modal == null or main.modal.is_ancestor_of(c)): r = c; break
 	return r
 func press(t: String) -> bool:
+	await get_tree().process_frame; await get_tree().process_frame
 	for i in 60:
 		if find(t): break
 		await get_tree().process_frame
@@ -20,13 +21,15 @@ func press(t: String) -> bool:
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); out = a[1]; Game.path = "user://test_%s.save" % a[0]; DirAccess.remove_absolute(Game.path); DirAccess.remove_absolute(Game.path + ".bak"); Game.load_game(); Game.rng.seed = 5
 	if a[0] != "new": seed_profile()
-	main = load("res://scenes/main.tscn").instantiate(); add_child(main); await wait(.5); await call(a[0]); print("%s: %d failures, %d shots" % [a[0], fails, shots]); get_tree().quit(mini(fails, 1))
+	if a[0] in ["lan_host", "lan_guest"]: Game.rng.randomize()
+	main = load("res://scenes/main.tscn").instantiate(); add_child(main); get_viewport().scaling_3d_scale = .3; await wait(.5); await call(a[0]); print("%s: %d failures, %d shots" % [a[0], fails, shots]); get_tree().quit(mini(fails, 1))
 func seed_profile() -> void:
 	for s in [["goliarch", 9], ["manthrax", 7], ["lunath", 6], ["stagmaw", 5], ["vespyr", 4]]: Game.add_bug(Game.new_bug(s[0], s[1]))
 	Game.p.hunts = 3; Game.p.wins = 4; Game.p.bouts = 6; Game.p.amber = 640; Game.p.beaten = ["moss", "pell", "brakka", "root", "saff"]; for k in [["mandible_greatblade", 2], ["bronze_helm", 1], ["bronze_plate", 1], ["bronze_greave", 1], ["wing_katana", 3], ["thorn_axe", 0], ["geode_back", 2], ["scythe_tail", 1]]: Game.p.stash.append(Game.item(k[0], k[1]))
 	var b := Game.active(); for i in 4: Game.equip(b, Game.p.stash[0])
 	Game.p.taken = {"pell": [Game.new_bug("skorvane", 6)]}; Game.p.graves = [{"name": "Husk", "species": "formaul", "level": 5, "wins": 3, "by": "Brakka"}]; Game.save()
 
+func lane_shot(n: int) -> void: if n < 3: await shot("lane%d" % n)
 func new() -> void:
 	await shot("title"); await press("Begin"); await shot("intro"); await press("Into the Rotwood"); await wait(1.5); var h: Hunt = main.stage; h.auto = true; ok(h.sim.units.size() == 4, "one loaner against three wild bugs"); await shot("field")
 	for turn in 14:
@@ -38,7 +41,7 @@ func new() -> void:
 			for c in h.sim.reach(u): for o in h.sim.units: if o.side == 1 and not o.out and h.sim.dist(c, o.pos) < bd: bd = h.sim.dist(c, o.pos); best = c
 			if best != u.pos: await tap(h.cam.unproject_position(h.world(best))); await wait(.1)
 			while is_instance_valid(h) and h.busy: await get_tree().process_frame
-		if find("Link with"): await press("Link with"); await wait(1.7); if turn < 3: await shot("lane%d" % turn)
+		if find("Link with"): await press("Link with"); await wait(1.2); await lane_shot(turn)
 		elif find("Wait"): await press("Wait")
 		await wait(.2); while is_instance_valid(h) and h.busy and not h.finished_: await get_tree().process_frame
 		if is_instance_valid(h) and h.sim.caught.size() >= 1:
@@ -55,11 +58,46 @@ func pit() -> void:
 	# drive with real touches: stick, swipe-attack, button taps
 	var hud := f.hud; var p0 := Vector2(180, 560); touch(p0, true, 1); for i in 10: var e := InputEventScreenDrag.new(); e.index = 1; e.position = get_viewport().get_screen_transform() * (p0 + Vector2(0, -8 * i)); Input.parse_input_event(e); await get_tree().process_frame
 	ok(hud.stick.y < -.7, "stick reads up: %s" % hud.stick); var y0: float = f.sim.f[0].pos.y; await wait(.8); ok(f.sim.f[0].pos.distance_to(Vector2(0, 7.5)) > .5, "stick moves the bug"); touch(p0, false, 1); await shot("fight0")
-	var b := hud._bpos("light"); f.sim.f[0].set_st(0, 0); touch(b, true, 2); await get_tree().process_frame; var e := InputEventScreenDrag.new(); e.index = 2; e.position = get_viewport().get_screen_transform() * (b + Vector2(-60, 0)); Input.parse_input_event(e); for i in 6: await get_tree().process_frame
+	var b := hud._bpos("light"); f.sim.f[0].set_st(0, 0); touch(b, true, 2); var e := InputEventScreenDrag.new(); e.index = 2; e.position = get_viewport().get_screen_transform() * (b + Vector2(-60, 0)); Input.parse_input_event(e); for i in 6: await get_tree().process_frame
 	touch(b, false, 2); ok(f.sim.f[0].stance == 1 and f.sim.f[0].serial > 0, "swipe left on LIGHT strikes from the left (stance %d, swings %d)" % [f.sim.f[0].stance, f.sim.f[0].serial]); await tap(Vector2(800, 90)); await wait(.2); ok(get_tree().paused, "pause pauses"); await shot("pause"); await press("Resume"); ok(not get_tree().paused, "resume resumes")
-	f.brains[0] = AiBrain.new(0, .95, 3); f.sim.f[1].hp *= .12; f.hud.show_controls = true; var t := 0; while f.phase == "fight" and t < 900: await get_tree().process_frame; t += 1; if t == 60: await shot("fight1")
+	f.brains[0] = AiBrain.new(0, .95, 3); f.sim.f[1].hp *= .12; f.hud.show_controls = true; var t := 0; while f.phase == "fight" and t < 900: await get_tree().process_frame; t += 1; if t == 40: await shot("fight1")
 	ok(f.phase != "fight", "bout ends")
 	if f.sim.winner == 0:
 		while main.screen != "verdict": await get_tree().process_frame
 		await shot("verdict"); var r: int = Game.p.roster.size(); await press("Take it"); await wait(1.7); await shot("claim"); while main.screen != "spoils": await get_tree().process_frame
 		ok(Game.p.roster.size() == r + 1, "claimed bug joined the roster"); await shot("spoils"); var st: int = Game.p.stash.size(); await press("Take"); ok(Game.p.stash.size() == st + 1, "spoil went to the stash"); ok(Game.p.pending.is_empty(), "bout closed")
+
+func until(c: Callable, sec := 25.0) -> bool:
+	var t := Time.get_ticks_msec()
+	while not c.call():
+		if Time.get_ticks_msec() - t > sec * 1000: return false
+		await get_tree().process_frame
+	return true
+## losing for real: one bug killed, one taken, one bout quit after the final blow
+func loss() -> void:
+	await press("Continue")
+	for want in ["kill", "claim"]:
+		var b := Game.active(); var n: int = Game.p.roster.size(); var worn: int = b.gear.size(); var st: int = Game.p.stash.size(); Game.begin_bout("pell"); Game.p.taken.erase("pell"); Game.p.pending.fate = want; main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(0, 99999); ok(await until(func(): return main.screen == "loss"), "%s: loss screen" % want); ok(Game.p.roster.size() == n - 1 and Game.bug(b.id).is_empty(), "%s: bug left the roster" % want)
+		if want == "kill": ok(Game.p.graves[-1].name == b.name and Game.p.stash.size() == st + worn, "killed: grave dug, %d pieces salvaged" % worn)
+		else: ok(Game.p.taken.pell[-1].id == b.id, "taken: Pell holds it"); ok(Game.rival_bug("pell").get("stolen", false) and Game.rival_bug("pell").name == b.name, "Pell fields it next time")
+		await shot("loss_" + want); await press("Back to the den")
+	var c := Game.active(); Game.begin_bout("moss"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(0, 99999); await until(func(): return main.fight.phase == "end"); Game.load_game()   # app killed in the death animation
+	ok(Game.p.pending.size() > 0 and Game.p.pending.hp[0] <= 0, "loss already on disk"); main.resume_bout(); await get_tree().process_frame; ok(main.screen == "loss" and Game.bug(c.id).is_empty(), "relaunch cannot undo it")
+## app killed mid-bout: the title offers the bout back at the same health
+func resume() -> void:
+	await press("Continue"); Game.begin_bout("pell"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(0, main.fight.sim.f[0].hpmax * .4); await wait(.3); Game.checkpoint(main.fight.sim); var h: float = Game.p.pending.hp[0]
+	Game.load_game(); main.clear_stage(); main.title(); await wait(.3); await shot("title"); var b: Button = find("Return"); ok(b != null, "title offers the bout"); if b == null: return
+	await tap(b.get_global_rect().get_center()); await wait(.3); ok(main.fight != null and absf(main.fight.sim.f[0].hp / main.fight.sim.f[0].hpmax - h) < .02, "same health after relaunch (%.2f)" % h)
+## two processes, one gate. Bots drive both keepers; the host's bot is much better.
+func lan_host() -> void:
+	await press("Continue"); var n: int = Game.p.roster.size(); main.lan_menu(); main.lan_host(); ok(main.lan.peer != null, "gate open"); await _duel(.95); ok(main.fight.sim.winner == 0, "host won"); ok(await until(func(): return main.screen == "verdict"), "host judges"); await shot("verdict"); await press("Take it"); ok(await until(func(): return main.screen == "den"), "back in the den"); ok(Game.p.roster.size() == n + 1, "host took the bug (%d)" % Game.p.roster.size())
+func lan_guest() -> void:
+	await press("Continue"); var n: int = Game.p.roster.size(); var b := Game.active(); await wait(2); main.lan_menu(); ok(await until(func(): return find("Loam") != null or main.ui.find_children("*", "Button", true, false).any(func(x): return x.text.contains("(")), 6), "beacon found the gate"); main.lan_join("127.0.0.1"); await _duel(.0); ok(await until(func(): return main.screen == "wait", 40), "verdict arrived"); ok(await until(func(): return main.screen == "den"), "back in the den"); ok(Game.p.roster.size() == n - 1 and Game.bug(b.id).is_empty(), "guest lost the bug (%d)" % Game.p.roster.size())
+func _duel(skill: float) -> void:
+	ok(await until(func(): return find("Stake") != null), "keepers met"); await press("Stake"); ok(await until(func(): return main.fight != null), "duel starts"); if main.fight == null: return
+	var f: Fight = main.fight; await until(func(): return f.phase == "fight"); var me := f.me
+	if f.mode == "host": f.brains[0] = AiBrain.new(0, skill, 3); f.sim.f[1].hp *= .35
+	else: var b0 := Vector2(180, 560); touch(b0, true, 1); await get_tree().process_frame; var e := InputEventScreenDrag.new(); e.index = 1; e.position = get_viewport().get_screen_transform() * (b0 + Vector2(0, -80)); Input.parse_input_event(e); var p0: Vector2 = f.sim.f[1].pos; await wait(1.0); ok(f.sim.f[1].pos.distance_to(p0) > .4, "guest's stick moves its bug through the host")
+	if me == 1: await shot("fight")
+	ok(await until(func(): return f.sim.over, 60), "duel ends")
+

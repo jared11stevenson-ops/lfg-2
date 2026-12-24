@@ -121,7 +121,9 @@ func pose_from(q: FightSim.Fighter) -> void:
 			goal["chest"] += Vector3(b * 1.5, 0, 0); _alive(b)
 		S.ATTACK:
 			var a: Array = SWING[q.dir]; var w := float(q.wind); var p: Dictionary; stiff = 520.0; damp = 34.0
-			if t < w - 5: p = mixp(GUARD[q.dir], a[0], clampf(t / (w * .5), 0, 1)); tuck = .16; if t > w * .5: root_goal = Vector3(0, 0, -.10)
+			if t < w - 5:
+				p = mixp(GUARD[q.dir], a[0], clampf(t / (w * .5), 0, 1)); tuck = .16
+				if t > w * .5: root_goal = Vector3(0, 0, -.10)
 			elif t <= w + 2: p = a[1]; stiff = 1900.0; damp = 62.0; tuck = .20; root_goal = Vector3(0, -.03, .22)
 			else: p = mixp(a[2], GUARD[q.stance], smoothstep(w + 12, q.dur, t)); stiff = 420.0; root_goal = Vector3(0, 0, .14)
 			P(p); _alive(b)

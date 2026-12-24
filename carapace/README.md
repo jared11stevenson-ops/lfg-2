@@ -1,0 +1,44 @@
+# Carapace
+
+Catch bugs, arm them, and send them into the pit. A landscape mobile game for Godot 4.7.
+
+- **Hunt.** Turn-based tile field. Walk next to a wild bug and Link with it: a rhythm lane whose score fills that bug's meter. The meter mostly survives between turns, and a wounded bug listens better.
+- **Fight.** Three-stance duels (up, left, right) with blocks, parries, guard breaks, feints, dodges and stamina, in the middle of a swarm you mow down to charge Frenzy.
+- **Keep or lose.** Beat a bug and you take it, kill it or spare it, then pick one of three weapons, armour pieces or body grafts. Lose, and the rival takes yours (win it back in a rematch, gear intact) or kills it for good.
+- **Wi-Fi duel.** Two phones on one network, real stakes on both sides.
+
+## Controls
+
+| Touch | Pad / keyboard |
+|---|---|
+| Left thumb: move | Left stick / WASD |
+| Swipe up, left or right on the right side: set guard | Right stick / arrow keys |
+| Tap LIGHT or HEAVY: strike from the current side. Swipe on them: strike from that side | see `fight_hud.gd` |
+| HEAVY as an attack is about to land, from the same side: parry | |
+| BREAK: grab a turtle; tap it when grabbed to counter | |
+| LOCK: drop the duel and fight the swarm | |
+
+## Build
+
+Open the folder in Godot 4.7. For Android, install the export templates, set the SDK, JDK 17+ and a keystore in Editor Settings, then:
+
+    godot --headless --path . --export-debug Android build/carapace.apk
+
+A store release needs your own upload key and an `.aab` export.
+
+## Tests
+
+    godot --headless -s tests/compile.gd      # every script compiles; no dangling else
+    godot --headless -s tests/rules.gd        # saves, economy, whole circuit, hostile network data
+    godot tests/play.tscn -- <journey> <out>  # new menus pit loss resume; lan_host with lan_guest
+    tests/bal.sh species|weapon|skill|career 3
+
+`tests/bal.sh` finds the engine through `GODOT`.
+
+## Art
+
+Every model is sculpted in code: `art_src/` builds signed-distance sculpts, retopologises, bakes and rigs them with Blender's `bpy`. `art_src/run.sh` rebuilds them. Sound and music come from `art_src/audio.py`. Fonts are Grenze Gotisch and Barlow Semi Condensed (OFL, texts in `assets/fonts`).
+
+## Layout
+
+`src/core` rules and saves, `src/sim` the deterministic 60 Hz fight and the tile hunt, `src/view` 3D, `src/ui` screens and touch HUD, `src/net` LAN.

@@ -32,3 +32,6 @@ static func safe(n: CanvasItem) -> Vector4:   # left, top, right, bottom insets 
 	if not OS.has_feature("mobile"): return Vector4(24, 16, 24, 16)
 	var v := n.get_viewport_rect().size; var w := Vector2(DisplayServer.window_get_size()); var r := DisplayServer.get_display_safe_area(); var k := v / w
 	return Vector4(maxf(24, r.position.x * k.x + 8), maxf(14, r.position.y * k.y + 8), maxf(24, (w.x - r.end.x) * k.x + 8), maxf(14, (w.y - r.end.y) * k.y + 8))
+static func scrim(to: Control, end: Vector2, a: float) -> void:
+	var g := Gradient.new(); g.set_color(0, Color(.05, .035, .025, a)); g.set_color(1, Color(.05, .035, .025, 0)); var t := GradientTexture2D.new(); t.gradient = g; t.fill_from = Vector2.ZERO; t.fill_to = end
+	var r := TextureRect.new(); r.texture = t; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; to.add_child(r); full(r)

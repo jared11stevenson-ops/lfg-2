@@ -39,7 +39,9 @@ func guest_state(a: Array, ev: Array) -> void:
 	_events(ev)
 	if phase == "intro" and sim.tick > 0: pt = maxf(pt, 2.81)
 	if sim.over and phase == "fight": _end()
-func _end() -> void: phase = "end"; pt = 0; slow = 1.1; hud.show_controls = false; hud.press = 0
+func _end() -> void:
+	if mode == "ai": Game.seal(sim.winner == me)
+	phase = "end"; pt = 0; slow = 1.1; hud.show_controls = false; hud.press = 0
 
 func chest(i: int) -> Vector3: return rigs[i].bone_pos("chest") + Vector3(0, .25, 0)
 func _events(evs: Array) -> void:
@@ -50,7 +52,9 @@ func _events(evs: Array) -> void:
 			"hit":
 				var dir := (chest(w) - chest(1 - w)).normalized(); Sfx.play("hit_heavy" if e.h else "hit_light", 0 if e.h else -3); r.hit_flash(Color(1, .5, .3) if mine else Color(1, .95, .8)); fx.burst("blood", chest(w), Color(_ichor(w), .95), dir + Vector3(0, .5, 0)); fx.burst("star", chest(w) - dir * .3, Color(1, .85, .6), Vector3.UP, 1.5 if e.h else 1.0); shake = maxf(shake, .5 if e.h else .22); if mine: Sfx.haptic(60 if e.h else 30)
 				if e.h: fx.ring(chest(w), Color(1, .8, .5, .8), 3.2, .3, dir)
-				if not mine: combo += 1; combo_t = 1.6; if combo >= 3: hud.call_out("%d hits" % combo, Ui.AMBER)
+				if not mine:
+					combo += 1; combo_t = 1.6
+					if combo >= 3: hud.call_out("%d hits" % combo, Ui.AMBER)
 				else: combo = 0
 			"block": Sfx.play("block", -3 if e.h else -7); fx.burst("spark", mid, Color(1, .85, .5), Vector3.UP); shake = maxf(shake, .16); r.hit_flash(Color(.8, .9, 1), .07); if mine: Sfx.haptic(15)
 			"parry":
@@ -114,7 +118,7 @@ func _camera(d: float) -> void:
 	elif phase in ["end", "hold"]:
 		var l := rigs[1 - sim.winner].global_position if sim.winner >= 0 else a; var w: Vector3 = rigs[maxi(0, sim.winner)].global_position; var m := l.lerp(w, .5); var ang := pt * .22 + .9; var f := (l - w).normalized().rotated(Vector3.UP, ang); want = m + f * 4.4 + Vector3(0, 1.5, 0); look = m + Vector3(0, 1.05, 0); fov = 46
 	elif q.locked:
-		var f := (b - a); f.y = 0; var l := f.length(); f = f.normalized(); cam_yaw = lerp_angle(cam_yaw, atan2(f.x, f.z), 1 - exp(-d * 9)); var cf := Vector3(sin(cam_yaw), 0, cos(cam_yaw)); var side := cf.cross(Vector3.UP); want = a - cf * (3.3 + l * .20) + side * (1.75 + l * .06) + Vector3(0, 2.35 + l * .08, 0); look = a.lerp(b, .60) + side * .25 + Vector3(0, 1.2, 0); fov = 52 - zoom * 9
+		var f := (b - a); f.y = 0; var l := f.length(); f = f.normalized(); cam_yaw = lerp_angle(cam_yaw, atan2(f.x, f.z), 1 - exp(-d * 9)); var cf := Vector3(sin(cam_yaw), 0, cos(cam_yaw)); var side := cf.cross(Vector3.UP); want = a - cf * (3.5 + l * .20) + side * (2.75 + l * .05) + Vector3(0, 2.9 + l * .08, 0); look = a.lerp(b, .52) + side * .1 + Vector3(0, 1.05, 0); fov = 54 - zoom * 9
 	else:
 		var tgt := q.yaw if q.vel.length() > 1.5 else cam_yaw; var diff := angle_difference(cam_yaw, tgt); if absf(diff) < 2.4: cam_yaw += diff * (1 - exp(-d * 1.6))
 		var cf := Vector3(sin(cam_yaw), 0, cos(cam_yaw)); want = a - cf * 6.2 + Vector3(0, 3.9, 0); look = a + cf * 2.6 + Vector3(0, .9, 0); fov = 58 - zoom * 8

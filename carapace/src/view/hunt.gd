@@ -2,12 +2,12 @@ class_name Hunt
 extends Node3D
 ## The capture field: turn-based tiles in the open, then the link lane.
 signal finished(caught: Array)
-const T := 2.0; const BUG := .66
+const T := 2.0; const BUG := .80
 var sim := HuntSim.new(); var region: Dictionary; var arena: ArenaSet; var cam: Camera3D; var rigs := {}; var fx: Fx; var sel: Dictionary = {}; var busy := false; var layer: CanvasLayer; var ui: Control; var marks: Array = []; var bar: HBoxContainer; var info: Label; var turn_l: Label; var tip_l: Label; var plates: Control; var look := Vector3.ZERO; var want := Vector3.ZERO; var drag := -1; var drag_o := Vector2.ZERO; var clock := 0.0; var close := 0.0; var first := false; var finished_ := false; var auto := false; var end_b: Button; var lane: LinkLane
 func start(r: Dictionary, team: Array, sd: int, first_ := false) -> void:
 	region = r; first = first_; sim.setup(r, team, sd, first); arena = ArenaSet.new(); add_child(arena); arena.light(r); arena.ground(120); arena.env.fog_density *= .8; arena.sun.directional_shadow_max_distance = 34
-	fx = Fx.new(); add_child(fx); _board(); for u in sim.units: var b := BugRig.new(); add_child(b); b.build(u.bug); b.scale = Vector3.ONE * BUG * b.scale_base; b.position = world(u.pos); b.rotation.y = PI * .5 if u.side == 0 else -PI * .5; b.prev_pos = b.global_position; b.clock = randf() * 9; rigs[u] = b
-	cam = Camera3D.new(); cam.fov = 38; add_child(cam); cam.current = true; look = Vector3(0, 0, .4); want = look; _ui(); Sfx.play_music("mus_hunt"); _next()
+	fx = Fx.new(); add_child(fx); _board(); for u in sim.units: var b := BugRig.new(); add_child(b); b.build(u.bug); b.scale = Vector3.ONE * BUG * b.scale_base; b.position = world(u.pos); b.rotation.y = PI * .5 if u.side == 0 else -PI * .5; b.prev_pos = b.global_position; b.clock = randf() * 9; rigs[u.id] = b
+	cam = Camera3D.new(); cam.fov = 38; cam.position = Vector3(0, 14.2, 11.6); add_child(cam); cam.current = true; look = Vector3(0, 0, .4); want = look; _ui(); Sfx.play_music("mus_hunt"); _next()
 func world(p: Vector2i) -> Vector3: return Vector3((p.x - (HuntSim.W - 1) * .5) * T, sim.ht(p) * .55, (p.y - (HuntSim.H - 1) * .5) * T)
 func _board() -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var bx := BoxMesh.new(); bx.size = Vector3(T * .965, 1, T * .965); mm.mesh = bx; mm.instance_count = HuntSim.W * HuntSim.H; var rocks := []; var grass := []; var rng := RandomNumberGenerator.new(); rng.seed = 5
@@ -26,6 +26,7 @@ func _board() -> void:
 	for i in 64: var q := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(T * .86, T * .86); q.mesh = pm; var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(Ui.ICE, .35); q.material_override = sm; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.visible = false; add_child(q); marks.append(q)
 func _ui() -> void:
 	layer = CanvasLayer.new(); add_child(layer); ui = Control.new(); Ui.full(ui); ui.theme = Ui.theme(); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(ui); await get_tree().process_frame; var s := Ui.safe(ui)
+	Ui.scrim(ui, Vector2(0, .24), .82)
 	plates = Control.new(); Ui.full(plates); plates.mouse_filter = Control.MOUSE_FILTER_IGNORE; plates.draw.connect(_plates); ui.add_child(plates)
 	var top := HBoxContainer.new(); top.position = Vector2(s.x, s.y); ui.add_child(top); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); top.add_child(v); v.add_child(Ui.label(region.name, 44, Ui.BONE, true)); turn_l = Ui.label("", 24, Ui.DIM); v.add_child(turn_l)
 	tip_l = Ui.label("", 25, Ui.BONE); tip_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tip_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); tip_l.grow_horizontal = Control.GROW_DIRECTION_BOTH; tip_l.position.y = s.y + 10; tip_l.add_theme_constant_override("outline_size", 8); tip_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); ui.add_child(tip_l)
@@ -64,22 +65,22 @@ func _tap(p: Vector2) -> void:
 	if not u.is_empty() and u.side == 0 and not u.done: sel = u; Sfx.play("tick"); _refresh(); return
 	if not sel.is_empty() and u.is_empty() and not sel.moved: var path := sim.path(sel, best); if path.size() and sim.move(sel, best): busy = true; _refresh(); await _walk(sel, path); busy = false; want = world(sel.pos) * .45; _refresh()
 func _walk(u: Dictionary, path: Array) -> void:
-	var r: BugRig = rigs[u]
+	var r: BugRig = rigs[u.id]
 	for p in path: var w := world(p); var d := w - r.position; r.rotation.y = atan2(d.x, d.z); var tw := create_tween(); tw.tween_property(r, "position", w, .24); Sfx.play("dodge", -20); await tw.finished
-func _face(a: Dictionary, b: Dictionary) -> void: var d: Vector3 = rigs[b].position - rigs[a].position; rigs[a].rotation.y = atan2(d.x, d.z); rigs[b].rotation.y = atan2(-d.x, -d.z)
+func _face(a: Dictionary, b: Dictionary) -> void: var d: Vector3 = rigs[b.id].position - rigs[a.id].position; rigs[a.id].rotation.y = atan2(d.x, d.z); rigs[b.id].rotation.y = atan2(-d.x, -d.z)
 func _bash(u: Dictionary, o: Dictionary, res: Dictionary) -> void:
-	_face(u, o); var r: BugRig = rigs[u]; var q := r.position; var tw := create_tween(); tw.tween_property(r, "position", q.lerp(rigs[o].position, .45), .13).set_ease(Tween.EASE_IN); tw.tween_property(r, "position", q, .25); Sfx.play("swing_heavy", -8); await get_tree().create_timer(.13).timeout; var h: Vector3 = rigs[o].position + Vector3(0, .8, 0); fx.burst("star", h, Color(1, .85, .6)); fx.burst("spark", h, Color(1, .8, .4)); rigs[o].hit_flash(Color.WHITE); Sfx.play("hit_heavy", -2); Sfx.haptic(40); pops.append({"p": h, "t": str(res.dmg), "a": 0.0}); await get_tree().create_timer(.5).timeout
+	_face(u, o); var r: BugRig = rigs[u.id]; var q := r.position; var tw := create_tween(); tw.tween_property(r, "position", q.lerp(rigs[o.id].position, .45), .13).set_ease(Tween.EASE_IN); tw.tween_property(r, "position", q, .25); Sfx.play("swing_heavy", -8); await get_tree().create_timer(.13).timeout; var h: Vector3 = rigs[o.id].position + Vector3(0, .8, 0); fx.burst("star", h, Color(1, .85, .6)); fx.burst("spark", h, Color(1, .8, .4)); rigs[o.id].hit_flash(Color.WHITE); Sfx.play("hit_heavy", -2); Sfx.haptic(40); pops.append({"p": h, "t": str(res.dmg), "a": 0.0}); await get_tree().create_timer(.5).timeout
 	if res.out: await _gone(o, false)
-func _gone(o: Dictionary, caught: bool) -> void: var tw := create_tween(); var r: BugRig = rigs[o]; tw.tween_method(func(v): r.dissolve(v, Color("ffb23c") if caught else Color(.6, .6, .6)), 0.0, 1.0, .7); await tw.finished; r.visible = false
+func _gone(o: Dictionary, caught: bool) -> void: var tw := create_tween(); var r: BugRig = rigs[o.id]; tw.tween_method(func(v): r.dissolve(v, Color("ffb23c") if caught else Color(.6, .6, .6)), 0.0, 1.0, .7); await tw.finished; r.visible = false
 func _strike(o: Dictionary) -> void:
 	if busy: return
 	busy = true; _refresh(); await _bash(sel, o, sim.strike(sel, o)); busy = false; if o.out: tip("Too hard. It fled.")
 	_next()
 func _link(o: Dictionary) -> void:
 	if busy: return
-	busy = true; _refresh(); tip(""); _face(sel, o); want = (rigs[sel].position + rigs[o].position) * .5; close = 1.0; var sp: Dictionary = Data.SPECIES[o.bug.species]; Sfx.play("chirp"); end_b.visible = false; lane = LinkLane.new(); lane.auto = auto; lane.start(o.bug.level, o.link, sim.link_power(sel, o), "%s, level %d" % [sp.name, o.bug.level], (sp.glow as Color).lerp(Ui.AMBER, .3), sim.rng.randi(), first); ui.add_child(lane)
+	busy = true; _refresh(); tip(""); _face(sel, o); want = (rigs[sel.id].position + rigs[o.id].position) * .5; close = 1.0; var sp: Dictionary = Data.SPECIES[o.bug.species]; Sfx.play("chirp"); end_b.visible = false; lane = LinkLane.new(); lane.auto = auto; lane.start(o.bug.level, o.link, sim.link_power(sel, o), "%s, level %d" % [sp.name, o.bug.level], (sp.glow as Color).lerp(Ui.AMBER, .3), sim.rng.randi(), first); ui.add_child(lane)
 	var score: float = await lane.done; lane.queue_free(); lane = null; end_b.visible = true; var ok := sim.link(sel, o, score)
-	if ok: Sfx.play("link_done"); fx.ring(rigs[o].position + Vector3(0, .1, 0), sp.glow, 7, .9); fx.burst("petal", rigs[o].position + Vector3(0, .8, 0), Color(sp.glow, .8)); Sfx.haptic(120); tip("%s is yours. %s link." % [sp.name, ["Bronze", "Silver", "Gold"][o.grade]]); await get_tree().create_timer(.5).timeout; await _gone(o, true); await get_tree().create_timer(.8).timeout
+	if ok: Sfx.play("link_done"); fx.ring(rigs[o.id].position + Vector3(0, .1, 0), sp.glow, 7, .9); fx.burst("petal", rigs[o.id].position + Vector3(0, .8, 0), Color(sp.glow, .8)); Sfx.haptic(120); tip("%s is yours. %s link." % [sp.name, ["Bronze", "Silver", "Gold"][o.grade]]); await get_tree().create_timer(.5).timeout; await _gone(o, true); await get_tree().create_timer(.8).timeout
 	else: Sfx.play("deny", -4); tip("The link holds at %d%%. Try again next turn." % int(o.link)); await get_tree().create_timer(1.1).timeout
 	close = 0.0; busy = false; _next()
 func _end_turn() -> void:
@@ -93,8 +94,8 @@ var pops: Array = []
 func _plates() -> void:
 	if lane: return
 	for u in sim.units:
-		if u.out or not rigs.has(u): continue
-		var p := cam.unproject_position(rigs[u].position + Vector3(0, 1.75, 0)); var w := 92.0; var x := p.x - w * .5; plates.draw_rect(Rect2(x - 2, p.y - 2, w + 4, 11), Color(0, 0, 0, .7)); plates.draw_rect(Rect2(x, p.y, w * u.hp / u.max, 7), Ui.LEAF if u.side == 0 else Ui.BLOOD)
+		if u.out or not rigs.has(u.id): continue
+		var p := cam.unproject_position(rigs[u.id].position + Vector3(0, 2.05, 0)); var w := 92.0; var x := p.x - w * .5; plates.draw_rect(Rect2(x - 2, p.y - 2, w + 4, 11), Color(0, 0, 0, .7)); plates.draw_rect(Rect2(x, p.y, w * u.hp / u.max, 7), Ui.LEAF if u.side == 0 else Ui.BLOOD)
 		if u.side == 1: plates.draw_rect(Rect2(x - 2, p.y + 9, w + 4, 9), Color(0, 0, 0, .7)); plates.draw_rect(Rect2(x, p.y + 10, w * u.link / 100.0, 6), Ui.AMBER)
 		var t: String = "Lv %d" % u.bug.level if u.side == 1 else u.bug.get("name", ""); plates.draw_string_outline(Ui.bold, Vector2(x - 40, p.y - 9), t, HORIZONTAL_ALIGNMENT_CENTER, w + 80, 21, 6, Color(0, 0, 0, .7)); plates.draw_string(Ui.bold, Vector2(x - 40, p.y - 9), t, HORIZONTAL_ALIGNMENT_CENTER, w + 80, 21, Ui.DIM if u.done else Ui.BONE)
 	for q in pops: var p := cam.unproject_position(q.p + Vector3(0, q.a, 0)); plates.draw_string_outline(Ui.display, p, q.t, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 8, Color(0, 0, 0, .7)); plates.draw_string(Ui.display, p, q.t, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color(Ui.AMBER, 1.0 - q.a))
@@ -108,4 +109,4 @@ func _process(d: float) -> void:
 	for u in rigs: if rigs[u].visible: rigs[u].animate(d)
 	for q in pops: q.a += d
 	pops = pops.filter(func(q): return q.a < 1.0)
-	look = look.lerp(want, 1 - exp(-d * 4)); var k := smoothstep(0, 1, close); var tgt := look + Vector3(0, lerpf(0, -.15, k), lerpf(.6, .5, k)); var pos := look * 1.0 + Vector3(0, lerpf(14.5, 3.3, k), lerpf(13.5, 6.4, k)); cam.position = cam.position.lerp(pos, 1 - exp(-d * 5)) if cam.position != Vector3.ZERO else pos; cam.look_at(tgt); if plates: plates.queue_redraw()
+	look = look.lerp(want, 1 - exp(-d * 4)); var k := smoothstep(0, 1, close); var tgt := look + Vector3(0, lerpf(0, -.15, k), lerpf(-.7, .5, k)); var pos := look * 1.0 + Vector3(0, lerpf(14.2, 3.5, k), lerpf(11.6, 6.8, k)); cam.position = cam.position.lerp(pos, 1 - exp(-d * 5)); cam.look_at(tgt); if plates: plates.queue_redraw()
