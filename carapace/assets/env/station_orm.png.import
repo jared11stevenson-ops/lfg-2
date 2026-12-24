@@ -2,28 +2,30 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dw3epdlf8jaaj"
-path="res://.godot/imported/station_orm.png-6aa74053cbc50d050bde1d9dc162c909.ctex"
+uid="uid://ctw2ucfsulisu"
+path.s3tc="res://.godot/imported/station_orm.png-6aa74053cbc50d050bde1d9dc162c909.s3tc.ctex"
+path.etc2="res://.godot/imported/station_orm.png-6aa74053cbc50d050bde1d9dc162c909.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/env/station_orm.png"
-dest_files=["res://.godot/imported/station_orm.png-6aa74053cbc50d050bde1d9dc162c909.ctex"]
+dest_files=["res://.godot/imported/station_orm.png-6aa74053cbc50d050bde1d9dc162c909.s3tc.ctex", "res://.godot/imported/station_orm.png-6aa74053cbc50d050bde1d9dc162c909.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

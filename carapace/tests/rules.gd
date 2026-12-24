@@ -24,6 +24,8 @@ func _run(s: FightSim, n: int, a := FightSim.Cmd.new(), b := FightSim.Cmd.new())
 	var ev := []; for k in n: s.step([a if k == 0 else FightSim.Cmd.new(a.move), b if k == 0 else FightSim.Cmd.new(b.move)]); ev.append_array(s.events.map(func(e): return e.e)); s.events.clear()
 	return ev
 func _species_rules() -> void:
+	var raw := []; for d in ["res://assets/bugs", "res://assets/env"]: for f in DirAccess.get_files_at(d): if f.ends_with(".png.import") and FileAccess.get_file_as_string(d + "/" + f).contains("compress/mode=0"): raw.append(f)
+	ok(raw.is_empty(), "every model texture is compressed for phones %s" % [raw])
 	var St := FightSim.St; var C := FightSim.Cmd; ok(Data.SPECIES.size() == 16 and Data.RIVALS.map(func(r): return r.species).filter(func(x): return Data.SPECIES.has(x)).size() == 16, "sixteen species"); var by := {}; for r in Data.RIVALS: by[r.species] = 1
 	ok(by.size() == 16, "every species has a keeper of its own"); for k in Data.SPECIES: if not Data.REGIONS.any(func(r): return r.wild.has(k)): ok(false, k + " cannot be found in the wild")
 	for k in Data.SPECIES: for f in ["res://assets/bugs/%s.glb", "res://assets/icons/%s.png", "res://assets/audio/voice_%s.wav"]: if not ResourceLoader.exists(f % k): ok(false, f % k + " is missing")
