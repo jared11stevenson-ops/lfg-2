@@ -1,0 +1,24 @@
+extends Node
+## Autoload "Sfx": pooled one-shots plus one crossfading music channel.
+var pool: Array[AudioStreamPlayer] = []; var idx := 0; var music: AudioStreamPlayer; var amb: AudioStreamPlayer; var track := ""; var bank := {}; var last := {}
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in 14: var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
+	music = AudioStreamPlayer.new(); add_child(music); amb = AudioStreamPlayer.new(); add_child(amb)
+func stream(n: String, loop := false) -> AudioStream:
+	var id := n + str(loop)
+	if not bank.has(id):
+		var s: AudioStreamWAV = load("res://assets/audio/%s.wav" % n); if loop: s = s.duplicate(); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_begin = 0; s.loop_end = int(s.get_length() * s.mix_rate)
+		bank[id] = s
+	return bank[id]
+func play(n: String, vol := 0.0, pitch := 1.0, jitter := .06) -> void:
+	var now := Time.get_ticks_msec(); if now - int(last.get(n, -99)) < 28: return
+	last[n] = now; if Game.cfg.sfx <= 0: return
+	var p := pool[idx % pool.size()]; idx += 1; p.stream = stream(n); p.volume_db = vol + linear_to_db(Game.cfg.sfx); p.pitch_scale = pitch * randf_range(1 - jitter, 1 + jitter); p.play()
+func play_music(n: String, vol := -9.0) -> void:
+	if n == track: return
+	track = n; var tw := create_tween(); tw.tween_property(music, "volume_db", -50.0, .5); tw.tween_callback(func(): music.stop(); if n != "": music.stream = stream(n, true); music.play()); if n != "": tw.tween_property(music, "volume_db", vol + linear_to_db(maxf(.001, Game.cfg.music)), .7)
+func ambience(on: bool) -> void:
+	if on: amb.stream = stream("crowd", true); amb.volume_db = -20 + linear_to_db(maxf(.001, Game.cfg.sfx)); amb.play()
+	else: amb.stop()
+func haptic(ms: int) -> void: if Game.cfg.haptics: Input.vibrate_handheld(ms)

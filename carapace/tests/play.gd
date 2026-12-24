@@ -1,0 +1,65 @@
+extends Node
+# end-to-end journeys through the real UI with synthetic touches. godot tests/play.tscn -- <journey> <outprefix>
+var main: Node; var out := ""; var shots := 0; var fails := 0
+func ok(c: bool, m: String) -> void: print("  %s %s" % ["PASS" if c else "FAIL", m]); if not c: fails += 1
+func wait(s: float) -> void: await get_tree().create_timer(s, true).timeout
+func shot(n: String) -> void:
+	await wait(.35); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s%s.png" % [out, n]); shots += 1
+func touch(p: Vector2, down: bool, i := 0) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = get_viewport().get_screen_transform() * get_viewport().get_canvas_transform() * p; e.pressed = down; Input.parse_input_event(e)
+func tap(p: Vector2) -> void: touch(p, true); await get_tree().process_frame; await get_tree().process_frame; touch(p, false); await get_tree().process_frame; await get_tree().process_frame
+func find(t: String, n: Node = null) -> Button:
+	n = n if n else get_tree().root; var r: Button = null
+	for c in n.find_children("*", "Button", true, false): if c.is_visible_in_tree() and not c.disabled and c.text.begins_with(t) and not c.is_queued_for_deletion() and (main.modal == null or main.modal.is_ancestor_of(c)): r = c; break
+	return r
+func press(t: String) -> bool:
+	for i in 60:
+		if find(t): break
+		await get_tree().process_frame
+	var b := find(t); if b == null: ok(false, "button '%s' on screen %s" % [t, main.screen]); return false
+	var r := b.get_global_rect(); ok(get_viewport().get_visible_rect().encloses(r.grow(-2)), "'%s' fits on screen" % t); await tap(r.get_center()); return true
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args(); out = a[1]; Game.path = "user://test_%s.save" % a[0]; DirAccess.remove_absolute(Game.path); DirAccess.remove_absolute(Game.path + ".bak"); Game.load_game(); Game.rng.seed = 5
+	if a[0] != "new": seed_profile()
+	main = load("res://scenes/main.tscn").instantiate(); add_child(main); await wait(.5); await call(a[0]); print("%s: %d failures, %d shots" % [a[0], fails, shots]); get_tree().quit(mini(fails, 1))
+func seed_profile() -> void:
+	for s in [["goliarch", 9], ["manthrax", 7], ["lunath", 6], ["stagmaw", 5], ["vespyr", 4]]: Game.add_bug(Game.new_bug(s[0], s[1]))
+	Game.p.hunts = 3; Game.p.wins = 4; Game.p.bouts = 6; Game.p.amber = 640; Game.p.beaten = ["moss", "pell", "brakka", "root", "saff"]; for k in [["mandible_greatblade", 2], ["bronze_helm", 1], ["bronze_plate", 1], ["bronze_greave", 1], ["wing_katana", 3], ["thorn_axe", 0], ["geode_back", 2], ["scythe_tail", 1]]: Game.p.stash.append(Game.item(k[0], k[1]))
+	var b := Game.active(); for i in 4: Game.equip(b, Game.p.stash[0])
+	Game.p.taken = {"pell": [Game.new_bug("skorvane", 6)]}; Game.p.graves = [{"name": "Husk", "species": "formaul", "level": 5, "wins": 3, "by": "Brakka"}]; Game.save()
+
+func new() -> void:
+	await shot("title"); await press("Begin"); await shot("intro"); await press("Into the Rotwood"); await wait(1.5); var h: Hunt = main.stage; h.auto = true; ok(h.sim.units.size() == 4, "one loaner against three wild bugs"); await shot("field")
+	for turn in 14:
+		if not is_instance_valid(h) or h.finished_: break
+		while is_instance_valid(h) and h.busy and h.lane == null and not h.finished_: await get_tree().process_frame
+		if not is_instance_valid(h) or h.finished_ or h.sel.is_empty(): break
+		if find("Link with") == null:   # walk toward the nearest wild bug by tapping a tile
+			var u: Dictionary = h.sel; var best: Vector2i = u.pos; var bd := 99
+			for c in h.sim.reach(u): for o in h.sim.units: if o.side == 1 and not o.out and h.sim.dist(c, o.pos) < bd: bd = h.sim.dist(c, o.pos); best = c
+			if best != u.pos: await tap(h.cam.unproject_position(h.world(best))); await wait(.1)
+			while is_instance_valid(h) and h.busy: await get_tree().process_frame
+		if find("Link with"): await press("Link with"); await wait(1.7); if turn < 3: await shot("lane%d" % turn)
+		elif find("Wait"): await press("Wait")
+		await wait(.2); while is_instance_valid(h) and h.busy and not h.finished_: await get_tree().process_frame
+		if is_instance_valid(h) and h.sim.caught.size() >= 1:
+			if find("Leave"): await press("Leave")
+			break
+	await wait(1.2); ok(Game.p.roster.size() >= 1, "caught %d in the first hunt" % Game.p.roster.size()); await shot("caught"); await press("Bring them home"); await shot("den"); ok(main.screen == "den", "reached the den"); ok(FileAccess.file_exists(Game.path), "progress saved")
+
+func menus() -> void:
+	await press("Continue"); await shot("den"); await press("Outfit"); await shot("outfit"); var n: int = Game.active().gear.size(); main.sel_slot = "dorsal"; main.outfit(); await press("Equip"); ok(Game.active().gear.size() == n + 1, "equipped a graft"); await shot("outfit2"); var am: int = Game.p.amber; await press("Temper"); ok(Game.p.amber < am, "tempering costs amber"); await press("Back"); await press("Hunt"); await shot("hunts"); await press("Back"); await press("Enter the pit"); await shot("circuit"); main.rivals(1); await shot("rivals"); await press("Challenge"); await shot("stakes"); await press("Not yet"); main.rivals(0); await shot("rivals0"); await press("Back"); await press("Back"); await press("Memorial"); await shot("memorial"); await press("Back"); await press("Wi-Fi duel"); await shot("lan"); await press("Back"); await press("Settings"); await shot("settings"); await press("Done")
+
+func pit() -> void:
+	await press("Continue"); main.rivals(1); var ch: Button = null; await get_tree().process_frame; for b in main.ui.find_children("*", "Button", true, false): if b.text == "Challenge" and not b.disabled: ch = b
+	await tap(ch.get_global_rect().get_center()); await press("Fight"); ok(Game.p.pending.size() > 0, "stakes are saved before the first blow"); var f: Fight = main.fight; while f.phase == "intro": await get_tree().process_frame
+	# drive with real touches: stick, swipe-attack, button taps
+	var hud := f.hud; var p0 := Vector2(180, 560); touch(p0, true, 1); for i in 10: var e := InputEventScreenDrag.new(); e.index = 1; e.position = get_viewport().get_screen_transform() * (p0 + Vector2(0, -8 * i)); Input.parse_input_event(e); await get_tree().process_frame
+	ok(hud.stick.y < -.7, "stick reads up: %s" % hud.stick); var y0: float = f.sim.f[0].pos.y; await wait(.8); ok(f.sim.f[0].pos.distance_to(Vector2(0, 7.5)) > .5, "stick moves the bug"); touch(p0, false, 1); await shot("fight0")
+	var b := hud._bpos("light"); f.sim.f[0].set_st(0, 0); touch(b, true, 2); await get_tree().process_frame; var e := InputEventScreenDrag.new(); e.index = 2; e.position = get_viewport().get_screen_transform() * (b + Vector2(-60, 0)); Input.parse_input_event(e); for i in 6: await get_tree().process_frame
+	touch(b, false, 2); ok(f.sim.f[0].stance == 1 and f.sim.f[0].serial > 0, "swipe left on LIGHT strikes from the left (stance %d, swings %d)" % [f.sim.f[0].stance, f.sim.f[0].serial]); await tap(Vector2(800, 90)); await wait(.2); ok(get_tree().paused, "pause pauses"); await shot("pause"); await press("Resume"); ok(not get_tree().paused, "resume resumes")
+	f.brains[0] = AiBrain.new(0, .95, 3); f.sim.f[1].hp *= .12; f.hud.show_controls = true; var t := 0; while f.phase == "fight" and t < 900: await get_tree().process_frame; t += 1; if t == 60: await shot("fight1")
+	ok(f.phase != "fight", "bout ends")
+	if f.sim.winner == 0:
+		while main.screen != "verdict": await get_tree().process_frame
+		await shot("verdict"); var r: int = Game.p.roster.size(); await press("Take it"); await wait(1.7); await shot("claim"); while main.screen != "spoils": await get_tree().process_frame
+		ok(Game.p.roster.size() == r + 1, "claimed bug joined the roster"); await shot("spoils"); var st: int = Game.p.stash.size(); await press("Take"); ok(Game.p.stash.size() == st + 1, "spoil went to the stash"); ok(Game.p.pending.is_empty(), "bout closed")

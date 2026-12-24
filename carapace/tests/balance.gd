@@ -1,0 +1,34 @@
+extends SceneTree
+# headless bot fights: godot --headless --path . -s tests/balance.gd -- <mode> <n> <seed>
+func _bug(sp: String, lv := 8, gear := {}) -> Dictionary: return {"species": sp, "level": lv, "gear": gear}
+func fight(a: Dictionary, b: Dictionary, sa: float, sb: float, sd: int, swarm := true) -> FightSim:
+	var s := FightSim.new(); s.setup(Data.stats(a), Data.stats(b), sd, swarm); var x := AiBrain.new(0, sa, sd * 3 + 1); var y := AiBrain.new(1, sb, sd * 5 + 2)
+	while not s.over: s.step([x.think(s), y.think(s)]); _t(s)
+	return s
+func _t(s: FightSim) -> void:
+	for e in s.events: tally[e.e] = tally.get(e.e, 0) + 1
+	s.events.clear()
+var tally := {}
+func _init() -> void:
+	var a := OS.get_cmdline_user_args(); var n := int(a[1]); var sd := int(a[2]); var t0 := Time.get_ticks_msec(); var ticks := 0; var m := 0
+	if a[0] == "species":
+		var win := {}; var cnt := {}; var ks := Data.SPECIES.keys()
+		for k in n: for i in ks.size(): for j in range(i + 1, ks.size()):
+			var flip := (k + i + j) % 2 == 0; var p: String = ks[i] if flip else ks[j]; var q: String = ks[j] if flip else ks[i]
+			var s := fight(_bug(p), _bug(q), .6, .6, sd + k * 101 + i * 11 + j); m += 1; ticks += s.tick
+			var w: String = [p, q][s.winner]; win[w] = win.get(w, 0) + 1; cnt[p] = cnt.get(p, 0) + 1; cnt[q] = cnt.get(q, 0) + 1
+		for k in ks: print("SP %s %d %d" % [k, win.get(k, 0), cnt[k]])
+	elif a[0] == "weapon":
+		var win := {}; var cnt := {}; var ks := Data.GEAR.keys().filter(func(k): return Data.GEAR[k].slot == "weapon")
+		for k in n: for i in ks.size(): for j in range(i + 1, ks.size()):
+			var flip := (k + i + j) % 2 == 0; var pr := [ks[i], ks[j]] if flip else [ks[j], ks[i]]; var sp: String = Data.SPECIES.keys()[(k + i * 3 + j) % 8]
+			var g := pr.map(func(w): return {} if w == "claws" else {"weapon": {"key": w, "rarity": 1}})
+			var s := fight(_bug(sp, 8, g[0]), _bug(sp, 8, g[1]), .6, .6, sd + k * 101 + i * 11 + j); m += 1; ticks += s.tick
+			var w: String = pr[s.winner]; win[w] = win.get(w, 0) + 1; cnt[pr[0]] = cnt.get(pr[0], 0) + 1; cnt[pr[1]] = cnt.get(pr[1], 0) + 1
+		for k in ks: print("SP %s %d %d" % [k, win.get(k, 0), cnt[k]])
+	elif a[0] == "skill":
+		for pr in [[.8, .3], [.6, .4], [.95, .1], [.5, .5]]:
+			var w := 0
+			for k in n: var s := fight(_bug("formaul"), _bug("formaul"), pr[0], pr[1], sd + k); m += 1; ticks += s.tick; if s.winner == 0: w += 1
+			print("SP skill%.2fv%.2f %d %d" % [pr[0], pr[1], w, n])
+	print("TIME fights=%d avg_s=%.1f real_ms=%d tally=%s" % [m, ticks / 60.0 / maxi(1, m), Time.get_ticks_msec() - t0, tally]); quit()

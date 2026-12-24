@@ -1,0 +1,130 @@
+extends Node
+## Autoload "Game": the profile, its rules (capture, spoils, permadeath) and crash-safe saving.
+signal changed
+const VERSION := 1; const MAX_ROSTER := 12
+var path := "user://carapace.save"; var p := {}; var cfg := {"music": .8, "sfx": .9, "haptics": true, "shake": true, "assist": true}; var rng := RandomNumberGenerator.new()
+
+func _ready() -> void: rng.randomize(); load_game()
+func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "seen": {}, "cfg": cfg}
+
+# ---- persistence: write to temp, keep one backup, so a kill mid-write never costs the roster
+func save() -> void:
+	p.cfg = cfg; var tmp := path + ".tmp"; var f := FileAccess.open(tmp, FileAccess.WRITE); if f == null: push_error("save failed: %s" % error_string(FileAccess.get_open_error())); return
+	f.store_string(JSON.stringify(p)); f.close()
+	if FileAccess.file_exists(path): DirAccess.copy_absolute(path, path + ".bak")
+	DirAccess.rename_absolute(tmp, path); changed.emit()
+func _read(q: String) -> Dictionary:
+	if not FileAccess.file_exists(q): return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(q)); return _ints(d) if d is Dictionary and d.has("roster") else {}
+func load_game() -> void:
+	var d := _read(path); if d.is_empty(): d = _read(path + ".bak")
+	p = fresh(); for k in d: p[k] = d[k]
+	for k in p.cfg: cfg[k] = p.cfg[k]
+func _ints(v: Variant) -> Variant:   # JSON turns ints into floats; ids and levels must stay ints
+	if v is Dictionary:
+		for k in v: v[k] = _ints(v[k])
+	elif v is Array:
+		for i in v.size(): v[i] = _ints(v[i])
+	elif v is float and v == floorf(v) and absf(v) < 1e15: return int(v)
+	return v
+func wipe() -> void: var c := cfg.duplicate(); p = fresh(); cfg = c; save()
+
+# ---- bugs
+func new_bug(species: String, level: int, grade := 0) -> Dictionary:
+	var used: Array = p.roster.map(func(b): return b.name); var names: Array = Data.BUG_NAMES.filter(func(n): return n not in used); var id: int = p.next; p.next += 1
+	return {"id": id, "species": species, "name": names[rng.randi() % names.size()], "level": level, "xp": 0, "grade": grade, "gear": {}, "wins": 0, "tint": _tint()}
+func _tint() -> String: var c := Color.from_hsv(rng.randf(), rng.randf_range(0, .16), 1.0); return c.to_html(false)
+func bug(id: int) -> Dictionary:
+	for b in p.roster: if b.id == id: return b
+	return {}
+func active() -> Dictionary:
+	var b := bug(p.active); if b.is_empty() and p.roster.size(): p.active = p.roster[0].id; b = p.roster[0]
+	return b
+func add_bug(b: Dictionary) -> bool:
+	if p.roster.size() >= MAX_ROSTER: return false
+	p.roster.append(b); if p.active < 0 or bug(p.active).is_empty(): p.active = b.id
+	return true
+func release(id: int) -> void: var b := bug(id); _strip(b); p.roster.erase(b); p.amber += 15 + b.level * 4; if p.active == id: p.active = p.roster[0].id if p.roster.size() else -1
+func _strip(b: Dictionary) -> void:
+	for s in b.gear: p.stash.append(b.gear[s])
+	b.gear = {}
+func xp_need(lv: int) -> int: return 40 + lv * 22
+func give_xp(b: Dictionary, amt: int) -> int:
+	var ups := 0; b.xp += amt
+	while b.level < Data.MAX_LEVEL and b.xp >= xp_need(b.level): b.xp -= xp_need(b.level); b.level += 1; ups += 1
+	return ups
+
+# ---- gear
+func item(key: String, rarity: int) -> Dictionary: var id: int = p.next; p.next += 1; return {"id": id, "key": key, "rarity": rarity}
+func equip(b: Dictionary, it: Dictionary) -> void:
+	var slot: String = Data.GEAR[it.key].slot; p.stash.erase(it); if b.gear.get(slot): p.stash.append(b.gear[slot])
+	b.gear[slot] = it; save()
+func unequip(b: Dictionary, slot: String) -> void: if b.gear.get(slot): p.stash.append(b.gear[slot]); b.gear.erase(slot); save()
+func temper_cost(it: Dictionary) -> int: return [70, 180, 420][it.rarity] if it.rarity < 3 else -1
+func temper(it: Dictionary) -> bool:
+	var c := temper_cost(it); if c < 0 or p.amber < c: return false
+	p.amber -= c; it.rarity += 1; save(); return true
+func scrap(it: Dictionary) -> void: p.stash.erase(it); p.amber += [18, 45, 110, 260][it.rarity]; save()
+
+# ---- circuit
+func unlocked_region(r: int) -> bool: return r == 0 or _champ(r - 1) in p.beaten
+func _champ(r: int) -> String:
+	var id := ""
+	for x in Data.RIVALS: if x.region == r: id = x.id
+	return id
+func rival_open(id: String) -> bool:
+	var r := Data.rival(id); if not unlocked_region(r.region): return false
+	for x in Data.RIVALS:
+		if x.id == id: return true
+		if x.region == r.region and x.id not in p.beaten: return false
+	return false
+## A rival who took one of your bugs fields it in the rematch: beat them and it can come home.
+func rival_bug(id: String) -> Dictionary:
+	var r := Data.rival(id); var held: Array = p.taken.get(id, [])
+	if held.size(): var b: Dictionary = held[-1].duplicate(true); b.stolen = true; b.level = maxi(b.level, r.level); return b
+	var g := {}; for s in r.gear: g[s] = {"id": 0, "key": r.gear[s], "rarity": clampi(r.region + (1 if _champ(r.region) == id else 0) - 1, 0, 3)}
+	var again: bool = id in p.beaten; return {"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": mini(20, r.level + (1 if again else 0)), "xp": 0, "grade": r.region / 2, "gear": g, "wins": 0}
+func fate_of(id: String) -> String: var f: String = Data.rival(id).fate; return f if f != "coin" else ("claim" if rng.randf() < .5 else "kill")
+
+func begin_bout(rid: String) -> void:   # written before the first blow, so quitting never dodges the stakes
+	var b := active(); p.pending = {"rival": rid, "bug": b.id, "hp": [1.0, 1.0], "gauge": [0, 0], "tick": 0, "seed": rng.randi() % 100000, "fate": fate_of(rid)}; save()
+func checkpoint(sim: FightSim) -> void:
+	if p.pending.is_empty() or sim.over: return
+	p.pending.hp = [sim.f[0].hp / sim.f[0].hpmax, sim.f[1].hp / sim.f[1].hpmax]; p.pending.gauge = [sim.f[0].gauge, sim.f[1].gauge]; p.pending.tick = sim.tick; save()
+
+## Player won. verdict: claim | kill | spare. Returns what happened, for the result screen.
+func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Dictionary:
+	var r := Data.rival(rid); var b := active(); var foe := rival_bug(rid); var first: bool = rid not in p.beaten; var out := {"verdict": verdict, "first": first}
+	var purse := int((40 + r.level * 14) * (1.0 if first else .5)) + kos; if flawless: purse = int(purse * 1.25)
+	if verdict == "spare": purse = int(purse * 1.6)
+	if verdict == "kill": purse += 25 + r.level * 6
+	var held: Array = p.taken.get(rid, [])
+	if foe.get("stolen", false):   # it was yours: any verdict brings it home
+		var mine: Dictionary = held.pop_back(); out.home = mine; out.verdict = "home"; if not add_bug(mine): p.amber += 100
+	elif verdict == "claim":
+		var g: Dictionary = foe.gear; foe.erase("stolen"); foe.id = p.next; p.next += 1; foe.name = new_bug(foe.species, 1).name; foe.level = maxi(1, foe.level - 1); foe.gear = {}; foe.tint = _tint(); out.claimed = foe
+		if g.has("weapon"): out.weapon = item(g.weapon.key, 0); p.stash.append(out.weapon)
+		if not add_bug(foe): out.erase("claimed"); purse += 120
+	if held.is_empty(): p.taken.erase(rid)
+	b.wins += 1; p.wins += 1; p.bouts += 1; out.xp = int((30 + r.level * 9) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
+	if first: p.beaten.append(rid)
+	p.amber += purse; out.purse = purse; out.spoils = spoils(r.region, verdict == "kill"); p.pending = {}; p.spoils = out.spoils; save(); return out
+func spoils(region: int, grafts := false) -> Array:   # pick one of three
+	var o := []; var keys := []
+	while o.size() < 3:
+		var pool := Data.GEAR.keys().filter(func(k): var g: Dictionary = Data.GEAR[k]; return g.has("tier") and g.tier <= region + (1 if rng.randf() < .3 else 0) and k not in keys and (not grafts or o.size() > 0 or g.slot in ["crown", "dorsal", "tail"]))
+		if o.size() == 1: pool = pool.filter(func(k): return Data.GEAR[k].slot == "weapon") if rng.randf() < .7 else pool
+		if pool.is_empty(): pool = Data.GEAR.keys().filter(func(k): return Data.GEAR[k].has("tier") and k not in keys)
+		var k: String = pool[rng.randi() % pool.size()]; keys.append(k); var x := rng.randf() + region * .13; o.append(item(k, 0 if x < .62 else (1 if x < .93 else (2 if x < 1.2 else 3))))
+	return o
+func take_spoil(it: Dictionary) -> void: p.stash.append(it); p.erase("spoils"); save()
+
+## Player lost. The bug leaves the roster for good (killed) or until won back (claimed, with everything it wore).
+func lose_bout(rid: String) -> Dictionary:
+	var fate: String = p.pending.get("fate", "claim"); var b := bug(p.pending.get("bug", p.active)); p.roster.erase(b); p.bouts += 1; var out := {"fate": fate, "bug": b}
+	if fate == "claim" and not p.taken.has(rid): p.taken[rid] = []
+	if fate == "claim": p.taken[rid].append(b)
+	else:
+		out.salvage = b.gear.values(); var by: String = Data.rival(rid).name; p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": by}); _strip(b)
+	p.active = p.roster[0].id if p.roster.size() else -1; p.pending = {}; save(); return out
+func capture(b: Dictionary) -> bool: var ok := add_bug(b); save(); return ok

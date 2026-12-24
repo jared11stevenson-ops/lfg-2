@@ -1,0 +1,62 @@
+class_name AiBrain
+extends RefCounted
+## Plays by the same inputs a person has. Skill changes reaction time and choices, never the rules.
+var skill := .5; var me := 1; var rng := RandomNumberGenerator.new()
+var seen := -1; var plan := ""; var plan_dir := 0; var cool := 40; var held := -1; var feint := false; var strafe := 1.0; var strafe_t := 0; var mood := 0; var mood_t := 0; var stance_cd := 0; var stance := 0
+
+func _init(who := 1, sk := .5, sd := 7) -> void: me = who; skill = sk; rng.seed = sd
+
+func think(sim: FightSim) -> FightSim.Cmd:
+	var c := FightSim.Cmd.new(); var q := sim.f[me]; var o := sim.f[1 - me]; var S := FightSim.St; if sim.over: return c
+	var to := o.pos - q.pos; var d := to.length(); var dir := to / maxf(d, .01); var inc := sim.threat(me); cool -= 1; stance_cd -= 1; strafe_t -= 1; mood_t -= 1
+	if strafe_t <= 0: strafe_t = rng.randi_range(40, 130); strafe = [-1.0, 1.0, .0].pick_random() if rng.randf() < .2 else (1.0 if rng.randf() < .5 else -1.0)
+	if mood_t <= 0: mood_t = rng.randi_range(240, 520); mood = 1 if sim.swarm_on and q.gauge < 85 and rng.randf() < .30 else 0
+	if q.gauge >= 100 and d < 3.6 and q.st == S.FREE and o.st not in [S.DODGE] and rng.randf() < .02 + .05 * skill: c.press = FightSim.FRENZY; return c
+	# --- defence: one decision per incoming attack, made after a human-scale reaction delay
+	var react := int(lerpf(25, 12, skill))
+	if inc.on and d < o.s.reach + 1.0 and q.st in [S.FREE, S.RECOIL]:
+		if o.serial != seen and o.t >= react:
+			seen = o.serial; var r := rng.randf(); plan = "eat"; plan_dir = inc.dir
+			var pb := lerpf(.30, .86, skill) - (.12 if not inc.heavy else 0.0)
+			if inc.unblock: plan = "dodge" if r < lerpf(.35, .85, skill) else "eat"
+			elif r < pb:
+				var r2 := rng.randf(); plan = "parry" if r2 < lerpf(.03, .36, skill) * (1.0 if inc.heavy else .45) else ("dodge" if r2 > (.72 if q.s.species in ["manthrax", "lunath"] else .90) else "block")
+		if o.serial == seen:
+			if plan in ["block", "parry"]: c.stance = plan_dir; stance = plan_dir; stance_cd = 20
+			if plan == "parry" and inc.left <= rng.randi_range(4, 10): c.press = FightSim.HEAVY; plan = "block"
+			elif plan == "dodge" and inc.left <= 7: c.press = FightSim.DODGE; c.move = dir.orthogonal() * strafe if q.s.species != "manthrax" else dir; plan = "done"
+			return c
+	if q.st == S.HELD:
+		if held < 0: held = rng.randi_range(4, 13) if rng.randf() < lerpf(.12, .72, skill) else 99
+		if q.t == held: c.press = FightSim.BREAK
+		return c
+	held = -1
+	if q.st == S.PARRY and q.t > 10: c.press = FightSim.HEAVY if o.st == S.STUN and o.kind == 0 else FightSim.LIGHT; c.stance = _open(o); return c
+	if q.st == S.ATTACK:
+		if feint and q.kind == 1 and q.t > q.wind - 22: c.press = FightSim.BREAK; feint = false; cool = 1
+		elif q.t > q.wind + q.act + 4 and q.landed and rng.randf() < .10 + .18 * skill: c.stance = _open(o); c.press = FightSim.HEAVY if rng.randf() < .4 else FightSim.LIGHT
+		return c
+	if q.st != S.FREE: return c
+	# --- offence
+	var reach: float = q.s.reach + .1
+	if mood == 1 and d > 4.6:
+		var best := Vector2.INF; var bd := 99.0
+		for g in sim.gp.size(): if g / FightSim.PER_SIDE != me and sim.gs[g] < 3: var l := sim.gp[g].distance_to(q.pos); if l < bd: bd = l; best = sim.gp[g]
+		if bd < 90: c.move = (best - q.pos).normalized() if bd > 1.3 else Vector2.ZERO; if bd < 2.0 and rng.randf() < .12: c.press = FightSim.LIGHT if rng.randf() < .75 else FightSim.HEAVY
+		return c
+	if d > reach + .3: c.move = (dir + dir.orthogonal() * strafe * .45).normalized()
+	elif d < reach * .55: c.move = -dir * .7 + dir.orthogonal() * strafe * .5
+	else: c.move = dir.orthogonal() * strafe * .55
+	if stance_cd <= 0: stance_cd = rng.randi_range(28, 80); stance = rng.randi_range(0, 2); c.stance = stance
+	if o.st in [S.BROKEN, S.DOWN] and d < reach + .5: c.stance = _open(o); c.press = FightSim.HEAVY; return c
+	if o.st == S.STUN and d < reach + .4 and rng.randf() < .05 + .2 * skill: c.stance = _open(o); c.press = FightSim.LIGHT; return c
+	if cool > 0 or q.spent or q.stam < 22: return c
+	if d < reach + .35:
+		cool = int(rng.randf_range(34, 125) * lerpf(1.6, .78, skill)); var r := rng.randf(); feint = false
+		if r < .17 + .06 * skill and d < 2.3: c.press = FightSim.BREAK
+		elif r < .58: c.stance = _open(o); c.press = FightSim.LIGHT
+		else: c.stance = _open(o); c.press = FightSim.HEAVY; feint = rng.randf() < .30 * skill
+	return c
+
+func _open(o: FightSim.Fighter) -> int:   # a side the opponent is not guarding right now
+	var ds := [0, 1, 2]; ds.erase(FightSim.mirror(o.stance)); return ds[rng.randi() % 2] if rng.randf() < .55 + .4 * skill else rng.randi_range(0, 2)
