@@ -13,7 +13,7 @@ Then open http://localhost:8000. Opening `index.html` straight from disk won't w
 
 ## Android app
 
-`android/` wraps this folder in a small full-screen app. It works offline and asks for no internet permission.
+`android/` wraps this folder in a small full-screen app. It works offline: every file it loads is inside the app.
 
     ANDROID_HOME=/path/to/sdk silverback/android/build.sh
 

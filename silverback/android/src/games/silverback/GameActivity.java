@@ -33,6 +33,7 @@ public class GameActivity extends Activity {
     private static final int MIN_CHROMIUM = 89;
 
     private WebView web;
+    private int crashes;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -63,12 +64,20 @@ public class GameActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         hideBars();
         if (tooOld(s.getUserAgentString())) {
-            new AlertDialog.Builder(this).setMessage(R.string.old_webview).setCancelable(false)
-                    .setPositiveButton(R.string.close, (d, w) -> finish()).show();
+            stop(R.string.old_webview);
+            return;
+        }
+        if (crashes > 3) {
+            stop(R.string.crashed);
             return;
         }
         web.loadUrl(START);
         web.requestFocus();
+    }
+
+    private void stop(int message) {
+        new AlertDialog.Builder(this).setMessage(message).setCancelable(false)
+                .setPositiveButton(R.string.close, (d, w) -> finish()).show();
     }
 
     private static boolean tooOld(String agent) {
@@ -157,6 +166,7 @@ public class GameActivity extends Activity {
             if (v == web) {
                 ((ViewGroup) v.getParent()).removeView(v);
                 v.destroy();
+                if (d.didCrash()) crashes++;
                 open();
             }
             return true;

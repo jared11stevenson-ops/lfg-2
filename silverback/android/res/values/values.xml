@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Silverback</string>
     <string name="old_webview">This game needs a newer Android System WebView. Update it in the Play Store, then open Silverback again.</string>
+    <string name="crashed">The game keeps stopping on this device. Update Android System WebView in the Play Store and try again.</string>
     <string name="close">Close</string>
     <color name="night">#0A0F0C</color>
     <style name="Game" parent="android:Theme.Material.NoActionBar">
