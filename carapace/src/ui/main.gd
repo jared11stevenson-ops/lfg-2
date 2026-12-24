@@ -1,11 +1,11 @@
 extends Node
 ## Screen router and every menu. One 3D stage at a time (den, hunt or fight) with UI on top.
-var stage: Node; var layer: CanvasLayer; var ui: Control; var screen := ""; var rig: BugRig; var den_cam: Camera3D; var spin := -.35; var spin_v := 0.0; var fight: Fight; var lan: Lan; var modal: Control; var back_to: Callable; var toast_l: Label; var warm := 0.0; var sel_slot := "weapon"
+var stage: Node; var layer: CanvasLayer; var ui: Control; var screen := ""; var rig: BugRig; var den_cam: Camera3D; var spin := -.35; var spin_v := 0.0; var fight: Fight; var lan: Lan; var gov: Gov; var modal: Control; var back_to: Callable; var toast_l: Label; var warm := 0.0; var sel_slot := "weapon"
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false; layer = CanvasLayer.new(); layer.layer = 5; add_child(layer); lan = Lan.new(); lan.name = "Lan"; add_child(lan); process_mode = Node.PROCESS_MODE_ALWAYS
-	lan.lost.connect(_lan_lost); _res(); title()
-func _res() -> void: get_viewport().scaling_3d_scale = 1.0 if Game.cfg.fine else .67
+	lan.lost.connect(_lan_lost); gov = Gov.new(); add_child(gov); title()
+func watch_stage() -> void: if gov.stage != stage: gov.watch(stage)
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED and fight and is_instance_valid(fight): Game.checkpoint(fight.sim); if screen == "fight" and fight.mode == "ai": pause()
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -56,6 +56,7 @@ func den_stage(bug: Dictionary, region := 0) -> void:
 	if rig and is_instance_valid(rig): rig.queue_free(); rig = null
 	if not bug.is_empty(): rig = BugRig.new(); stage.add_child(rig); rig.build(bug); rig.position = Vector3(0, .13, 0); warm = 0
 func _process(d: float) -> void:
+	if gov: watch_stage()
 	if stage is ArenaSet and den_cam and is_instance_valid(den_cam):
 		var off := {"den": .0, "outfit": 1.0, "title": -1.2}.get(screen, 0.0) as float; var p := Vector3(off * .9, 1.55, 6.3); den_cam.look_at_from_position(p, Vector3(off * .9, 1.25, 0))
 		if rig and is_instance_valid(rig): spin += spin_v * d; spin_v = lerpf(spin_v, 0, 1 - exp(-d * 3)); rig.rotation.y = spin; rig.idle(rig.weapon_nodes.size() > 0); rig.animate(d)
@@ -72,11 +73,14 @@ func title() -> void:
 	elif Game.p.hunts == 0: bs.add_child(Ui.button("Begin", first_hunt, true, 76))
 	else: bs.add_child(Ui.button("Continue", den, true, 76))
 	bs.add_child(Ui.button("Settings", settings))
+const GFX := [["auto", "Automatic"], ["sharp", "Sharpest"], ["balanced", "Balanced"], ["battery", "Battery saver, 30 fps"]]
 func settings() -> void:
 	var v := vb(14); v.custom_minimum_size.x = 560; v.add_child(Ui.label("Settings", 42, Ui.BONE, true))
 	for k in [["Music", "music"], ["Sound", "sfx"]]:
 		var h := hb(); h.add_child(Ui.wrap(k[0], 26, Ui.BONE, 190)); var s := HSlider.new(); s.max_value = 1; s.step = .05; s.value = Game.cfg[k[1]]; s.custom_minimum_size = Vector2(320, 56); s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.value_changed.connect(func(x): Game.cfg[k[1]] = x; if k[1] == "music": Sfx.music.volume_db = -9 + linear_to_db(maxf(.001, x))); h.add_child(s); v.add_child(h)
-	for k in [["Vibration", "haptics"], ["Camera shake", "shake"], ["Attack labels", "assist"], ["Full resolution", "fine"]]: var c := CheckButton.new(); c.text = k[0]; c.button_pressed = Game.cfg[k[1]]; c.custom_minimum_size.y = 56; c.add_theme_font_size_override("font_size", 26); c.toggled.connect(func(x): Game.cfg[k[1]] = x; _res()); v.add_child(c)
+	for k in [["Vibration", "haptics"], ["Camera shake", "shake"], ["Attack labels", "assist"], ["Damage numbers", "numbers"]]: var c := CheckButton.new(); c.text = k[0]; c.button_pressed = Game.cfg[k[1]]; c.custom_minimum_size.y = 56; c.add_theme_font_size_override("font_size", 26); c.toggled.connect(func(x): Game.cfg[k[1]] = x); v.add_child(c)
+	var hg := hb(); hg.add_child(Ui.wrap("Graphics", 26, Ui.BONE, 190)); var ob := OptionButton.new(); ob.custom_minimum_size = Vector2(320, 56); for g in GFX: ob.add_item(g[1])
+	ob.selected = GFX.map(func(g): return g[0]).find(Game.cfg.get("gfx", "auto")); ob.get_popup().add_theme_font_size_override("font_size", 28); ob.item_selected.connect(func(i): Game.cfg.gfx = GFX[i][0]; gov.set_mode()); hg.add_child(ob); v.add_child(hg)
 	var h2 := hb(); if screen != "fight": h2.add_child(Ui.button("Erase progress", func(): ask("Erase everything?", "Every bug, item and win on this device is deleted. This cannot be undone.", "Erase", func(): Game.wipe(); clear_stage(); title())))
 	gap(h2); h2.add_child(Ui.button("Done", func(): Game.save(); close_modal(); if screen == "fight": pause(), true)); v.add_child(h2); open_modal(v, false)
 

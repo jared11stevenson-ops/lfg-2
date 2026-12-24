@@ -22,7 +22,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); out = a[1]; Game.path = "user://test_%s.save" % a[0]; DirAccess.remove_absolute(Game.path); DirAccess.remove_absolute(Game.path + ".bak"); Game.load_game(); Game.rng.seed = 5
 	if a[0] != "new": seed_profile()
 	if a[0] in ["lan_host", "lan_guest"]: Game.rng.randomize()
-	main = load("res://scenes/main.tscn").instantiate(); add_child(main); get_viewport().scaling_3d_scale = .3; await wait(.5); await call(a[0]); print("%s: %d failures, %d shots" % [a[0], fails, shots]); get_tree().quit(mini(fails, 1))
+	main = load("res://scenes/main.tscn").instantiate(); add_child(main); main.gov.frozen = true; get_viewport().scaling_3d_scale = .3; await wait(.5); await call(a[0]); print("%s: %d failures, %d shots" % [a[0], fails, shots]); get_tree().quit(mini(fails, 1))
 func seed_profile() -> void:
 	for s in [["goliarch", 9], ["manthrax", 7], ["lunath", 6], ["stagmaw", 5], ["vespyr", 4]]: Game.add_bug(Game.new_bug(s[0], s[1]))
 	Game.p.hunts = 3; Game.p.wins = 4; Game.p.bouts = 6; Game.p.amber = 640; Game.p.beaten = ["moss", "pell", "brakka", "root", "saff"]; for k in [["mandible_greatblade", 2], ["bronze_helm", 1], ["bronze_plate", 1], ["bronze_greave", 1], ["wing_katana", 3], ["thorn_axe", 0], ["geode_back", 2], ["scythe_tail", 1]]: Game.p.stash.append(Game.item(k[0], k[1]))

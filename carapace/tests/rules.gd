@@ -2,7 +2,8 @@ extends SceneTree
 # headless: save safety, economy and a whole career. godot --headless -s tests/rules.gd
 var fails := 0
 func ok(c: bool, m: String) -> void: print("  %s %s" % ["PASS" if c else "FAIL", m]); fails += int(not c)
-func _init() -> void:
+func _init() -> void: _go.call_deferred()   # autoloads exist only after init
+func _go() -> void:
 	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_rules.save"
 	for x in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(g.path + x)
 	g.rng.seed = 4; g.load_game(); ok(g.p.roster.is_empty(), "fresh profile")
@@ -23,4 +24,11 @@ func _init() -> void:
 	# hostile LAN payloads
 	var lan: GDScript = load("res://src/net/lan.gd"); ok(lan.clean({"species": "goliarch", "level": 999, "gear": {"weapon": {"key": "bronze_helm", "rarity": 9}, "helm": {"key": "bronze_helm", "rarity": 9}}}).hash() != 0 and lan.clean({"species": "goliarch", "level": 999, "gear": {}}).level <= Data.MAX_LEVEL, "level clamped"); var q: Dictionary = lan.clean({"species": "goliarch", "gear": {"weapon": {"key": "bronze_helm", "rarity": 9}, "helm": {"key": "bronze_helm", "rarity": 9}}}); ok(not q.gear.has("weapon") and q.gear.helm.rarity == 3, "wrong-slot gear dropped, rarity clamped")
 	for bad in [null, 5, "x", [], {"species": 7}, {"species": "nope"}, {"species": "goliarch", "level": "z", "gear": []}, {"species": "goliarch", "gear": {"helm": {"key": 4}}}]: lan.clean(bad)
-	ok(true, "malformed payloads survive"); print("rules: %d failures" % fails); quit(mini(fails, 1))
+	ok(true, "malformed payloads survive")
+	var gv: Node = load("res://src/view/gov.gd").new(); gv.level = 0
+	for z in 9: gv.level = gv.judge(28.0 - gv.level * 3.5, 20.0)
+	ok(gv.level == 3, "slow phone settles at step 3 (%d)" % gv.level)
+	for z in 2: gv.level = gv.judge(16.7, 6.0)
+	ok(gv.level == 2, "headroom steps back up"); gv.level = gv.judge(24.0, 20.0)
+	for z in 40: gv.level = gv.judge(16.7, 6.0)
+	ok(gv.level == 3, "a failed step up is not retried"); print("rules: %d failures" % fails); quit(mini(fails, 1))
