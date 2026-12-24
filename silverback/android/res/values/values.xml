@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Silverback</string>
+    <string name="old_webview">This game needs a newer Android System WebView. Update it in the Play Store, then open Silverback again.</string>
+    <string name="close">Close</string>
+    <color name="night">#0A0F0C</color>
+    <style name="Game" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

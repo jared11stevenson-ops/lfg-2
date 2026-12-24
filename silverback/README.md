@@ -11,6 +11,14 @@ It has no build step and makes no network requests. Serve this folder with any s
 
 Then open http://localhost:8000. Opening `index.html` straight from disk won't work, because browsers block module scripts on `file://`.
 
+## Android app
+
+`android/` wraps this folder in a small full-screen app. It works offline and asks for no internet permission.
+
+    ANDROID_HOME=/path/to/sdk silverback/android/build.sh
+
+That writes `android/build/silverback.apk`. It needs Android 8 or later. The build is signed with a public sideload key, so use your own key for a store release.
+
 ## Controls
 
 The full list for keyboard, gamepad and touch is under Controls on the title screen and in the pause menu.
