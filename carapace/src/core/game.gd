@@ -58,7 +58,14 @@ func give_xp(b: Dictionary, amt: int) -> int:
 	return ups
 
 # ---- gear
-func item(key: String, rarity: int) -> Dictionary: var id: int = p.next; p.next += 1; return {"id": id, "key": key, "rarity": rarity}
+func item(key: String, rarity: int) -> Dictionary:
+	var id: int = p.next; p.next += 1; var it := {"id": id, "key": key, "rarity": rarity}; if rarity > 0: _etch(it)
+	return it
+func _etch(it: Dictionary) -> void: var pool: Array = Data.etch_pool(it.key).filter(func(k): return k != it.get("etch", "")); it.etch = pool[rng.randi() % pool.size()]
+func etch_cost(it: Dictionary) -> int: return 0 if it.rarity == 0 else 30 + 25 * int(it.rarity)
+func re_etch(it: Dictionary) -> bool:
+	var c := etch_cost(it); if c <= 0 or p.amber < c: return false
+	p.amber -= c; _etch(it); save(); return true
 func equip(b: Dictionary, it: Dictionary) -> void:
 	var slot: String = Data.GEAR[it.key].slot; p.stash.erase(it); if b.gear.get(slot): p.stash.append(b.gear[slot])
 	b.gear[slot] = it; save()
@@ -66,7 +73,8 @@ func unequip(b: Dictionary, slot: String) -> void: if b.gear.get(slot): p.stash.
 func temper_cost(it: Dictionary) -> int: return [70, 180, 420][it.rarity] if it.rarity < 3 else -1
 func temper(it: Dictionary) -> bool:
 	var c := temper_cost(it); if c < 0 or p.amber < c: return false
-	p.amber -= c; it.rarity += 1; save(); return true
+	p.amber -= c; it.rarity += 1; if not it.has("etch"): _etch(it)
+	save(); return true
 func scrap(it: Dictionary) -> void: p.stash.erase(it); p.amber += [18, 45, 110, 260][it.rarity]; save()
 
 # ---- circuit
@@ -92,7 +100,8 @@ func rival_open(id: String) -> bool:
 func rival_bug(id: String) -> Dictionary:
 	var r := Data.rival(id); var held: Array = p.taken.get(id, [])
 	if held.size(): var b: Dictionary = Data.grow(held[-1].duplicate(true)); b.stolen = true; b.level = maxi(1, maxi(b.level, r.level) - wear(id)); return b
-	var g := {}; for s in r.gear: g[s] = {"id": 0, "key": r.gear[s], "rarity": clampi(r.region + (1 if _champ(r.region) == id else 0) - 1, 0, 3)}
+	var g := {}; for s in r.gear:
+		g[s] = {"id": 0, "key": r.gear[s], "rarity": clampi(r.region + (1 if _champ(r.region) == id else 0) - 1, 0, 3)}; var ep := Data.etch_pool(r.gear[s]); if g[s].rarity > 0: g[s].etch = ep[absi(hash(id + s)) % ep.size()]
 	var again: bool = id in p.beaten; return Data.grow({"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": maxi(1, mini(20, r.level + (1 if again else 0)) - wear(id)), "xp": 0, "grade": r.region / 2, "gear": g, "wins": 0})
 ## Every win over you costs a keeper something: a level and an edge per bout in a row, up to five. Beating them resets it.
 func wear(id: String) -> int: return mini(5, int(p.get("worn", {}).get(id, 0)))

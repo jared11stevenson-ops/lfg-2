@@ -55,6 +55,25 @@ const GEAR := {
 	"ember_gland": {"slot": "tail", "name": "Ember Gland", "frenzy": .30, "tier": 1, "text": "Burns fear as fuel."},
 }
 
+## Etchings: a trait cut into anything Tempered or better. Weapons and shells draw from different lists.
+const ETCH := {
+	"keen": {"name": "Keen", "on": "weapon", "text": "damage +5%"}, "light": {"name": "Light", "on": "weapon", "text": "speed +4%"}, "long": {"name": "Long", "on": "weapon", "text": "reach +0.2 m"},
+	"thirsty": {"name": "Thirsty", "on": "weapon", "text": "hits heal"}, "brutal": {"name": "Brutal", "on": "weapon", "text": "bleeds through blocks"},
+	"stout": {"name": "Stout", "on": "shell", "text": "vitality +9"}, "braced": {"name": "Braced", "on": "shell", "text": "guard +1.5"}, "tireless": {"name": "Tireless", "on": "shell", "text": "stamina +9"},
+	"furious": {"name": "Furious", "on": "shell", "text": "Frenzy gain +8%"}, "barbed": {"name": "Barbed", "on": "shell", "text": "thorns +1.5"}, "nimble": {"name": "Nimble", "on": "shell", "text": "swift +0.8"},
+}
+static func etch_pool(key: String) -> Array: var on := "weapon" if GEAR[key].slot == "weapon" else "shell"; return ETCH.keys().filter(func(k): return ETCH[k].on == on)
+const SETS := {
+	"bark": {"name": "Ironbark", "text": "Full set: vitality +8%, stamina +10"}, "bronze": {"name": "Arena", "text": "Full set: guard +12%, might +1"}, "amber": {"name": "Amber", "text": "Full set: Frenzy gain +25%, swift +1"},
+}
+static func set_of(worn: Dictionary) -> String:   # helm, plate and greaves from one maker
+	var k := ""
+	for s in ["helm", "plate", "greaves"]:
+		var it: Variant = worn.get(s); if not it: return ""
+		var m: String = str(it.key).split("_")[0]; if not SETS.has(m) or (k != "" and m != k): return ""
+		k = m
+	return k
+
 ## Molts: at levels 5, 10 and 15 a bug sheds its shell and grows one of two changes, for good.
 const MOLT_AT := [5, 10, 15]
 const MOLTS := {
@@ -130,6 +149,24 @@ static func stats(bug: Dictionary) -> Dictionary:
 		for f in ["hp", "might", "guard", "swift", "stam", "chip", "leech", "frenzy", "thorns", "sweep"]:
 			if g.has(f): s[f] += float(g[f]) * (k if g[f] > 0 else 1.0)
 		if slot == "weapon": s.dmg = g.dmg * (1.0 + .05 * float(it.rarity if it else 0)); s.speed = g.speed; s.reach = g.reach
+	for slot in SLOTS:
+		var it: Variant = worn.get(slot); if not it: continue
+		match it.get("etch", ""):
+			"keen": s.dmg *= 1.05
+			"light": s.speed *= 1.04
+			"long": s.reach += .2
+			"thirsty": s.leech += .02
+			"brutal": s.chip += .06
+			"stout": s.hp += 9
+			"braced": s.guard += 1.5
+			"tireless": s.stam += 9
+			"furious": s.frenzy += .08
+			"barbed": s.thorns += 1.5
+			"nimble": s.swift += .8
+	match set_of(worn):
+		"bark": s.hp *= 1.08; s.stam += 10
+		"bronze": s.guard *= 1.12; s.might += 1
+		"amber": s.frenzy += .25; s.swift += 1
 	for m in s.molts:
 		match m:
 			"thick_shell": s.hp *= 1.12

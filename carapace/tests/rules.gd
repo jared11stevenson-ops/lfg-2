@@ -26,6 +26,9 @@ func _go() -> void:
 	var lan: GDScript = load("res://src/net/lan.gd"); ok(lan.clean({"species": "goliarch", "level": 999, "gear": {"weapon": {"key": "bronze_helm", "rarity": 9}, "helm": {"key": "bronze_helm", "rarity": 9}}}).hash() != 0 and lan.clean({"species": "goliarch", "level": 999, "gear": {}}).level <= Data.MAX_LEVEL, "level clamped"); var q: Dictionary = lan.clean({"species": "goliarch", "gear": {"weapon": {"key": "bronze_helm", "rarity": 9}, "helm": {"key": "bronze_helm", "rarity": 9}}}); ok(not q.gear.has("weapon") and q.gear.helm.rarity == 3, "wrong-slot gear dropped, rarity clamped")
 	for bad in [null, 5, "x", [], {"species": 7}, {"species": "nope"}, {"species": "goliarch", "level": "z", "gear": []}, {"species": "goliarch", "gear": {"helm": {"key": 4}}}]: lan.clean(bad)
 	ok(lan.clean({"species": "goliarch", "level": 5, "molts": ["drinker", "drinker", "nope", 4, "iron_gut"]}).molts == ["drinker"], "molts capped by level")
+	var sb := {"species": "goliarch", "level": 5, "gear": {}}; for z in [["helm", "bark_helm"], ["plate", "bark_plate"]]: sb.gear[z[0]] = {"key": z[1], "rarity": 0}
+	ok(Data.set_of(sb.gear) == "", "two pieces are no set"); sb.gear.greaves = {"key": "bark_greave", "rarity": 0}; ok(Data.set_of(sb.gear) == "bark", "three pieces are")
+	ok(not lan.clean({"species": "goliarch", "gear": {"helm": {"key": "bark_helm", "rarity": 2, "etch": "keen"}}}).gear.helm.has("etch"), "weapon etching refused on a helm")
 	ok(true, "malformed payloads survive")
 	var gv: Node = load("res://src/view/gov.gd").new(); gv.level = 0
 	for z in 9: gv.level = gv.judge(28.0 - gv.level * 3.5, 20.0)

@@ -137,7 +137,7 @@ func outfit() -> void:
 	if cur: list.add_child(item_row(cur, b, true))
 	var have: Array = Game.p.stash.filter(func(i): return Data.GEAR[i.key].slot == sel_slot); have.sort_custom(func(x, y): return x.rarity > y.rarity); for i in have: list.add_child(item_row(i, b, false))
 	if not cur and have.is_empty(): list.add_child(Ui.wrap("Nothing for this slot yet. Win bouts to earn weapons, armour and grafts.", 24, Ui.DIM, 430))
-	var pw := Ui.label("Power %d" % Data.power(b), 30, Ui.AMBER, true); v.add_child(pw)
+	var st := Data.set_of(b.gear); var pw := Ui.label("Power %d%s" % [Data.power(b), "    %s armour. %s" % [Data.SETS[st].name, Data.SETS[st].text] if st != "" else ""], 30, Ui.AMBER, true); v.add_child(pw)
 func scroll_fixed(c: Control, w: float) -> ScrollContainer: var s := scroll(c); s.custom_minimum_size.x = w; s.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; return s
 func gear_text(it: Dictionary) -> String:
 	var g: Dictionary = Data.GEAR[it.key]; var k: float = 1.0 + .22 * it.rarity; var o := []
@@ -147,12 +147,14 @@ func gear_text(it: Dictionary) -> String:
 	if g.has("chip"): o.append("Bleeds through blocks")
 	if g.has("leech"): o.append("Hits heal")
 	if g.has("sweep"): o.append("Wider sweeps")
+	if it.has("etch"): o.append("%s: %s" % [Data.ETCH[it.etch].name, Data.ETCH[it.etch].text])
 	return ", ".join(o)
 func item_row(it: Dictionary, b: Dictionary, worn: bool) -> Control:
-	var g: Dictionary = Data.GEAR[it.key]; var h := hb(12); h.add_child(icon("res://assets/icons/%s.png" % it.key, 84)); var t := vb(0); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(t); t.add_child(Ui.label(g.name, 25, Data.RARITY_COLOR[it.rarity])); t.add_child(Ui.wrap("%s. %s" % [Data.RARITY[it.rarity], gear_text(it)], 20, Ui.DIM, 300)); var r := hb(8); t.add_child(r)
+	var g: Dictionary = Data.GEAR[it.key]; var h := hb(12); h.add_child(icon("res://assets/icons/%s.png" % it.key, 84)); var t := vb(0); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(t); t.add_child(Ui.label(g.name, 25, Data.RARITY_COLOR[it.rarity])); t.add_child(Ui.wrap("%s. %s" % [Data.RARITY[it.rarity], gear_text(it)], 20, Ui.DIM, 300)); var r := HFlowContainer.new(); r.add_theme_constant_override("h_separation", 8); r.add_theme_constant_override("v_separation", 6); t.add_child(r)
 	if worn: r.add_child(Ui.button("Remove", func(): Game.unequip(b, g.slot); outfit(), false, 52))
 	else: r.add_child(Ui.button("Equip", func(): Game.equip(b, it); Sfx.play("grab", -6); outfit(), true, 52)); r.add_child(Ui.button("Scrap +%d" % [18, 45, 110, 260][it.rarity], func(): Game.scrap(it); Sfx.play("coin"); outfit(), false, 52))
 	var c := Game.temper_cost(it); if c > 0: var tb := Ui.button("Temper %d" % c, func(): if Game.temper(it): Sfx.play("parry", -8); toast("%s is now %s." % [g.name, Data.RARITY[it.rarity]]); outfit(), false, 52); tb.disabled = Game.p.amber < c; r.add_child(tb)
+	var ec := Game.etch_cost(it); if ec > 0 and it.id > 0: var eb := Ui.button("Re-etch %d" % ec, func(): if Game.re_etch(it): Sfx.play("grab", -4, 1.4); toast("%s: %s." % [Data.ETCH[it.etch].name, Data.ETCH[it.etch].text]); outfit(), false, 52); eb.disabled = Game.p.amber < ec; r.add_child(eb)
 	return h
 
 # ------------------------------------------------------------------ hunting
