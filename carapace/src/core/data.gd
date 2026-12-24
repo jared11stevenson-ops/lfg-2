@@ -13,17 +13,17 @@ const SPECIES := {
 		"trait": "Unmoved", "trait_text": "Heavy attacks cannot be interrupted.", "art": "Continent Breaker", "art_text": "Three charging slams that shake the whole ring.", "glow": Color("ffb23c"), "film_a": Color("c9571f"), "film_b": Color("7a2bbd"), "gs": 1.10, "waves": 0},
 	"manthrax": {"name": "Manthrax", "kind": "Orchid mantis", "role": "Assassin", "hp": 117, "might": 13.6, "guard": 8, "swift": 12, "stam": 112, "scale": 1.04,
 		"trait": "Deflect", "trait_text": "Dodging into a strike turns it aside and opens a bleeding wound.", "art": "Thousand Petals", "art_text": "Vanishes, reappears behind the foe and cuts eleven times.", "glow": Color("ff4f7a"), "film_a": Color("8fe07a"), "film_b": Color("ff9ab8"), "gs": .84, "waves": 1},
-	"stagmaw": {"name": "Stagmaw", "kind": "Stag beetle", "role": "Heavy", "hp": 144, "might": 12.8, "guard": 12, "swift": 8, "stam": 98, "scale": 1.06,
+	"stagmaw": {"name": "Stagmaw", "kind": "Stag beetle", "role": "Heavy", "hp": 148, "might": 13.4, "guard": 12, "swift": 8.5, "stam": 98, "scale": 1.06,
 		"trait": "Crushing Jaws", "trait_text": "Guard breaks bite for damage and stun for longer.", "art": "Gallows Lift", "art_text": "Bites, lifts the foe overhead and drives it down. Whiff and you stand exposed.", "glow": Color("58e0ff"), "film_a": Color("2fd0d8"), "film_b": Color("5a4bff"), "gs": 1.06, "waves": 0},
-	"vespyr": {"name": "Vespyr", "kind": "Royal hornet", "role": "Assassin", "hp": 105, "might": 11.3, "guard": 9, "swift": 13, "stam": 116, "scale": 1.0,
+	"vespyr": {"name": "Vespyr", "kind": "Royal hornet", "role": "Assassin", "hp": 103, "might": 11.0, "guard": 9, "swift": 13, "stam": 116, "scale": 1.0,
 		"trait": "Venom", "trait_text": "Clean light hits poison. Light attacks start sooner.", "art": "Queen's Decree", "art_text": "Takes to the air and rains venom from out of reach.", "glow": Color("ffc21a"), "film_a": Color("ffcf4a"), "film_b": Color("ff5a1f"), "gs": .92, "waves": 1},
 	"skorvane": {"name": "Skorvane", "kind": "Emperor scorpion", "role": "Hybrid", "hp": 132, "might": 14.3, "guard": 11, "swift": 8, "stam": 100, "scale": 1.02,
 		"trait": "Overhead Sting", "trait_text": "The heavy that ends a chain cannot be blocked, only parried or dodged.", "art": "Noon Execution", "art_text": "Two sweeps, then an overhead sting no guard can stop.", "glow": Color("7dff5a"), "film_a": Color("ffc86a"), "film_b": Color("6aff9a"), "gs": 1.03, "waves": 0},
-	"formaul": {"name": "Formaul", "kind": "Bullet ant", "role": "Vanguard", "hp": 118, "might": 12, "guard": 10, "swift": 10, "stam": 108, "scale": .98,
+	"formaul": {"name": "Formaul", "kind": "Bullet ant", "role": "Vanguard", "hp": 126, "might": 12.6, "guard": 10, "swift": 10, "stam": 108, "scale": .98,
 		"trait": "Legion", "trait_text": "Your swarm hits harder, and swarm kills give double Frenzy.", "art": "March of the Red Line", "art_text": "Your fallen swarm returns and fights in a rage.", "glow": Color("ff5a2a"), "film_a": Color("ff6a3a"), "film_b": Color("ffb03a"), "gs": .96, "waves": 2},
 	"lunath": {"name": "Lunath", "kind": "Moon moth", "role": "Hybrid", "hp": 119, "might": 12.8, "guard": 10, "swift": 11, "stam": 122, "scale": 1.0,
 		"trait": "Moonveil", "trait_text": "Longer untouchable dodges that cost half the stamina.", "art": "Eclipse Waltz", "art_text": "A circling dance that heals you and drains the foe.", "glow": Color("8be9ff"), "film_a": Color("b8a8ff"), "film_b": Color("8bf0ff"), "gs": .90, "waves": 1},
-	"bastillid": {"name": "Bastillid", "kind": "Armoured isopod", "role": "Heavy", "hp": 148, "might": 10, "guard": 13.5, "swift": 6, "stam": 96, "scale": 1.06,
+	"bastillid": {"name": "Bastillid", "kind": "Armoured isopod", "role": "Heavy", "hp": 143, "might": 9.8, "guard": 13.5, "swift": 6, "stam": 96, "scale": 1.06,
 		"trait": "Bastion", "trait_text": "Blocks take no chip damage and drain the attacker's stamina.", "art": "Closing of the Wall", "art_text": "A seven second shell: half damage in, half of that sent back.", "glow": Color("b48cff"), "film_a": Color("8fb8c9"), "film_b": Color("b48cff"), "gs": 1.14, "waves": 0},
 }
 
@@ -57,9 +57,9 @@ const GEAR := {
 
 ## Etchings: a trait cut into anything Tempered or better. Weapons and shells draw from different lists.
 const ETCH := {
-	"keen": {"name": "Keen", "on": "weapon", "text": "damage +5%"}, "light": {"name": "Light", "on": "weapon", "text": "speed +4%"}, "long": {"name": "Long", "on": "weapon", "text": "reach +0.2 m"},
+	"keen": {"name": "Keen", "on": "weapon", "text": "damage +7%"}, "light": {"name": "Light", "on": "weapon", "text": "speed +4%"}, "long": {"name": "Long", "on": "weapon", "text": "reach +0.2 m"},
 	"thirsty": {"name": "Thirsty", "on": "weapon", "text": "hits heal"}, "brutal": {"name": "Brutal", "on": "weapon", "text": "bleeds through blocks"},
-	"stout": {"name": "Stout", "on": "shell", "text": "vitality +9"}, "braced": {"name": "Braced", "on": "shell", "text": "guard +1.5"}, "tireless": {"name": "Tireless", "on": "shell", "text": "stamina +9"},
+	"stout": {"name": "Stout", "on": "shell", "text": "vitality +9"}, "braced": {"name": "Braced", "on": "shell", "text": "guard +1.5"}, "tireless": {"name": "Tireless", "on": "shell", "text": "stamina +16"},
 	"furious": {"name": "Furious", "on": "shell", "text": "Frenzy gain +8%"}, "barbed": {"name": "Barbed", "on": "shell", "text": "thorns +1.5"}, "nimble": {"name": "Nimble", "on": "shell", "text": "swift +0.8"},
 }
 static func etch_pool(key: String) -> Array: var on := "weapon" if GEAR[key].slot == "weapon" else "shell"; return ETCH.keys().filter(func(k): return ETCH[k].on == on)
@@ -81,10 +81,10 @@ const MOLTS := {
 	"razor_edge": {"name": "Razor Edge", "text": "Damage +7%.", "tint": Color("ff7a5a")},
 	"long_limbs": {"name": "Long Limbs", "text": "Reach +0.3 m.", "tint": Color("8fd0ff")},
 	"second_heart": {"name": "Second Heart", "text": "Once a bout, a killing blow leaves it standing with a tenth of its vitality.", "tint": Color("ff4f7a")},
-	"hot_blood": {"name": "Hot Blood", "text": "Starts every bout with Frenzy 40% full.", "tint": Color("ff8a2a")},
+	"hot_blood": {"name": "Hot Blood", "text": "Starts every bout with Frenzy 30% full.", "tint": Color("ff8a2a")},
 	"iron_gut": {"name": "Iron Gut", "text": "Venom and bleeding do nothing.", "tint": Color("9ad06a")},
 	"quick_eyes": {"name": "Quick Eyes", "text": "The parry window is a third longer.", "tint": Color("fff0b8")},
-	"deep_lungs": {"name": "Deep Lungs", "text": "Stamina returns 25% faster.", "tint": Color("8be9ff")},
+	"deep_lungs": {"name": "Deep Lungs", "text": "Stamina returns 45% faster.", "tint": Color("8be9ff")},
 	"brood_call": {"name": "Brood Call", "text": "30 more swarm in reserve, and your captain comes sooner.", "tint": Color("ffb03a")},
 	"drinker": {"name": "Drinker", "text": "Clean hits heal a little.", "tint": Color("c04fff")},
 }
@@ -152,14 +152,14 @@ static func stats(bug: Dictionary) -> Dictionary:
 	for slot in SLOTS:
 		var it: Variant = worn.get(slot); if not it: continue
 		match it.get("etch", ""):
-			"keen": s.dmg *= 1.05
+			"keen": s.dmg *= 1.07
 			"light": s.speed *= 1.04
 			"long": s.reach += .2
 			"thirsty": s.leech += .02
 			"brutal": s.chip += .06
 			"stout": s.hp += 9
 			"braced": s.guard += 1.5
-			"tireless": s.stam += 9
+			"tireless": s.stam += 16
 			"furious": s.frenzy += .08
 			"barbed": s.thorns += 1.5
 			"nimble": s.swift += .8

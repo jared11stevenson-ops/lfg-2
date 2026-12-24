@@ -43,7 +43,7 @@ func setup(a: Dictionary, b: Dictionary, sd := 1, swarm := true) -> void:
 	rng.seed = sd; swarm_on = swarm
 	for i in 2:
 		var q := f[i]; q.s = [a, b][i]; q.hpmax = q.s.hp; q.hp = q.hpmax; q.stam = q.s.stam; q.pos = Vector2(0, 7.5 if i == 0 else -7.5); q.yaw = _yaw(-q.pos); q.molts = q.s.get("molts", []); q.heart = "second_heart" in q.molts
-		if "hot_blood" in q.molts: q.gauge = 40.0
+		if "hot_blood" in q.molts: q.gauge = 30.0
 		if "brood_call" in q.molts: reserve[i] += 30; cap_t[i] = 700
 	if swarm:
 		for i in PER_SIDE * 2:
@@ -100,7 +100,7 @@ func _control(i: int, c: Cmd) -> void:
 		if q.st == St.FREE or (q.st == St.ATTACK and q.t > q.wind + q.act): p |= q.buffered
 	if q.rest > 0: q.rest -= 1
 	elif q.st in [St.FREE, St.RECOIL, St.HELD]:
-		q.stam = minf(q.s.stam, q.stam + (24.0 if not q.spent else 30.0) * (1.25 if "deep_lungs" in q.molts else 1.0) / 60.0)
+		q.stam = minf(q.s.stam, q.stam + (24.0 if not q.spent else 30.0) * (1.45 if "deep_lungs" in q.molts else 1.0) / 60.0)
 		if q.spent and q.stam > q.s.stam * .45: q.spent = false
 	var inc := threat(i)
 	match q.st:

@@ -33,6 +33,26 @@ func _init() -> void:
 			print("SP %02d_%s_L%dvL%d %d %d" % [Data.RIVALS.find(r) + 1, r.id, g.active().level, foe.level, w, n]); g.begin_bout(r.id); var o: Dictionary = g.win_bout(r.id, "spare", 15, false)
 			for it in o.spoils: if not g.active().gear.has(Data.GEAR[it.key].slot): g.equip(g.active(), it); break
 			for sl in g.active().gear: g.temper(g.active().gear[sl])
+	elif a[0] == "molt":   # each molt and etching against a plain twin
+		var ks := Data.MOLTS.keys() + Data.ETCH.keys()
+		for k in ks:
+			var w := 0
+			for z in n:
+				var sp: String = Data.SPECIES.keys()[z % 8]; var x := _bug(sp, 8, {"weapon": {"key": "thorn_axe", "rarity": 0}, "plate": {"key": "bark_plate", "rarity": 0}}); var y: Dictionary = x.duplicate(true)
+				if Data.MOLTS.has(k): x.molts = [k]
+				else: x.gear["weapon" if Data.ETCH[k].on == "weapon" else "plate"].etch = k
+				var flip := z % 2 == 1; var s := fight(y if flip else x, x if flip else y, .6, .6, sd + z * 37); m += 1; ticks += s.tick; if s.winner == int(flip): w += 1
+			print("SP %s %d %d" % [k, w, n])
+	elif a[0] == "arena":   # how much of the damage comes from the ground, and how long bouts last
+		for r in 4:
+			var hz := 0.0; var t := 0
+			for z in n:
+				var s := FightSim.new(); s.setup(Data.stats(_bug("goliarch")), Data.stats(_bug("lunath")), sd + z); s.arena = Data.REGIONS[r].key; var x := AiBrain.new(0, .6, z); var y := AiBrain.new(1, .6, z + 9)
+				while not s.over:
+					s.step([x.think(s), y.think(s)]); for e in s.events: if e.has("hz"): hz += e.a
+					s.events.clear()
+				t += s.tick; m += 1; ticks += s.tick
+			print("ARENA %s hazard_damage=%.1f secs=%.1f" % [Data.REGIONS[r].key, hz / n, t / 60.0 / n])
 	elif a[0] == "skill":
 		for pr in [[.8, .3], [.6, .4], [.95, .1], [.5, .5]]:
 			var w := 0
