@@ -82,7 +82,7 @@ func _process(d: float) -> void:
 
 func _txt(p: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_LEFT, f: Font = null, w := 600.0) -> void:
 	f = f if f else Ui.bold; var x := p.x - (w * .5 if al == HORIZONTAL_ALIGNMENT_CENTER else (w if al == HORIZONTAL_ALIGNMENT_RIGHT else 0.0))
-	draw_string_outline(f, Vector2(x, p.y), t, al, w, s, 6, Color(0, 0, 0, .65 * c.a)); draw_string(f, Vector2(x, p.y), t, al, w, s, c)
+	draw_string_outline(f, Vector2(x, p.y), t, al, w, s, maxi(6, s / 4), Color(.03, .02, .02, .8 * c.a)); draw_string(f, Vector2(x, p.y), t, al, w, s, c)
 
 func _states(q: FightSim.Fighter) -> Array:
 	var o := []

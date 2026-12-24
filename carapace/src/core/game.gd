@@ -138,8 +138,8 @@ func rival_bug(id: String) -> Dictionary:
 		var bare: Array = Data.SLOTS.filter(func(s): return not g.has(s)); for s in bare.slice(0, 2): var pool: Array = Data.GEAR.keys().filter(func(k): return Data.GEAR[k].slot == s and Data.GEAR[k].has("tier")); var ep := Data.etch_pool(pool[0]); g[s] = {"id": 0, "key": pool[absi(hash(id + s)) % pool.size()], "rarity": mini(3, r.region + int(p.circuit) - 1)}; if g[s].rarity > 0: g[s].etch = ep[absi(hash(s + id)) % ep.size()]
 	var again: bool = id in p.beaten; return Data.grow({"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": maxi(1, mini(Data.MAX_LEVEL, keeper_level(id) + (1 if again else 0)) - wear(id)), "xp": 0, "grade": mini(2, r.region / 2 + int(p.circuit)), "gear": g, "wins": 0})
 ## Every win over you costs a keeper something: a level and an edge per bout in a row, up to five. Beating them resets it.
-func wear(id: String) -> int: return mini(5, int(p.get("worn", {}).get(id, 0)))
-func rival_skill(id: String) -> float: return minf(.95, float(Data.rival(id).skill) + .13 * int(p.circuit)) * (1.0 - .08 * wear(id))
+func wear(id: String) -> int: return mini(12, int(p.get("worn", {}).get(id, 0)))
+func rival_skill(id: String) -> float: return minf(.95, float(Data.rival(id).skill) + .13 * int(p.circuit)) * (1.0 - .08 * mini(8, wear(id)))
 func odds(id: String) -> String:
 	var k := float(Data.power(active())) / Data.power(rival_bug(id)); return "You are favoured" if k > 1.12 else ("An even match" if k > .93 else ("You are the underdog" if k > .78 else "Close to hopeless"))
 func fate_of(id: String) -> String: var f: String = Data.rival(id).fate; return f if f != "coin" else ("claim" if rng.randf() < .5 else "kill")

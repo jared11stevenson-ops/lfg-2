@@ -190,7 +190,7 @@ func animate(dt: float) -> void:
 	skel.set_bone_pose_position(hb, hp)
 	_legs(gait)
 	if flash_t > 0: flash_t -= dt
-	var fa := clampf(flash_t * 9.0, 0, 1); mat.set_shader_parameter("flash", Color(flash_c, fa)); for m in gear_mats: m.set_shader_parameter("flash", Color(flash_c, fa * .6))
+	var fa := clampf(flash_t * 9.0, 0, 1) * .7; mat.set_shader_parameter("flash", Color(flash_c, fa)); for m in gear_mats: m.set_shader_parameter("flash", Color(flash_c, fa * .6))
 	_trail(dt)
 
 func _rot(n: String, e: Vector3) -> void:

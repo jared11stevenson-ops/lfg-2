@@ -35,3 +35,13 @@ Written after auditing 1.3.0: every source file read, every screen looked at, an
 8. **Balance and playtest**: species, weapons, molts, champions, careers with den works; every journey on the packaged build (11).
 
 A build and commit after each step. Ship as 1.4.0.
+
+## Outcome
+
+All eight steps shipped in 1.4.0.
+
+- **Memory:** textures stay between 70 and 79 MB in every region (they climbed from 171 to 273 MB). They are ASTC and ETC2 on phones, and the caches let go of the last region.
+- **Hunts:** 153,000 to 192,000 triangles, down from 194,000 to 241,000. Still more than a fight (about 118,000).
+- **Shader warm-up:** nothing of our own was added. Godot's Mobile renderer builds its pipelines as meshes load, and the next pit's files now load while you are in the den. Whether the first fight stutters can only be seen on a phone.
+- **Amber:** a bot career of one circuit ends with 474 to 936 unspent, with 4 to 7 den works built.
+- **Found on the way:** fights after the first change of region would have been silent, and a tap on Leave during a catch was dropped. Both fixed and covered by tests.
