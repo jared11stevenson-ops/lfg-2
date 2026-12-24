@@ -57,7 +57,7 @@ func outfit(id: String) -> void:   # strongest bug, best gear by power, temper w
 	while g.p.amber > 900 and g.feed(b): secs += 3
 	for sl in b.gear.keys(): if g.p.amber > 120: g.temper(b.gear[sl])
 func bout(id: String, r: Dictionary) -> bool:
-	S.bouts += 1; g.begin_bout(id); var foe: Dictionary = g.rival_bug(id); var s := FightSim.new(); s.setup(Data.stats(g.active()), Data.stats(foe), rng.randi() % 99999); s.arena = Data.REGIONS[r.region].key; var learn := minf(.12, S.bouts * .004); var x := AiBrain.new(0, clampf(sk + learn, 0, 1), rng.randi()); var y := AiBrain.new(1, g.rival_skill(id), rng.randi())
+	S.bouts += 1; g.begin_bout(id); var foe: Dictionary = g.rival_bug(id); var s := FightSim.new(); s.setup(Data.stats(g.active()), Data.stats(foe), rng.randi() % 99999); s.arena = Data.REGIONS[r.region].key; var learn := minf(.12, S.bouts * .004); var x := AiBrain.new(0, clampf(sk + learn, 0, 1), rng.randi()); var y := AiBrain.new(1, g.rival_skill(id), rng.randi()); y.h = Data.HABITS[r.habit]; s.f[1].champ = id if Data.SECOND_WIND.has(id) else ""
 	while not s.over: s.step([x.think(s), y.think(s)]); s.events.clear()
 	secs += s.tick / 60.0 * 1.15 + 16; var left: float = s.f[s.winner].hp / s.f[s.winner].hpmax; if left < .25: S.tight += 1
 	if left > .75: S.rout += 1

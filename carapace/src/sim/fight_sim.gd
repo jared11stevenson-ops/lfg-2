@@ -30,7 +30,7 @@ class Fighter:
 	var hp := 100.0; var hpmax := 100.0; var stam := 100.0; var rest := 0; var spent := false; var gauge := 0.0
 	var stance := 0; var stance_t := 99; var st := St.FREE; var t := 0; var dur := 0; var locked := false; var want_lock := true
 	var kind := 0; var dir := 0; var wind := 0; var act := 4; var chain := 0; var unblock := false; var landed := false; var serial := 0
-	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0; var ward := 0; var lift := 0; var mire := 0; var molts: Array = []; var heart := false; var fury := 0
+	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0; var ward := 0; var lift := 0; var mire := 0; var molts: Array = []; var heart := false; var fury := 0; var champ := ""; var phase := 0; var roar := 0
 	func set_st(v: int, d: int) -> void: st = v as St; t = 0; dur = d
 
 var f: Array[Fighter] = [Fighter.new(), Fighter.new()]
@@ -59,7 +59,7 @@ func _spawn(side: int) -> Vector2: return Vector2(rng.randf_range(-7, 7), (1 if 
 func ev(type: String, who: int, extra := {}) -> void: extra["e"] = type; extra["w"] = who; events.append(extra)
 func dist() -> float: return f[0].pos.distance_to(f[1].pos)
 func spd(q: Fighter) -> float: return (.82 + q.s.swift * .02) * (.5 if q.mire > 0 else 1.0)
-func _rate(q: Fighter) -> float: return q.s.speed * (.92 + q.s.swift * .008) * (.78 if q.spent else 1.0)
+func _rate(q: Fighter) -> float: return q.s.speed * (.92 + q.s.swift * .008) * (.78 if q.spent else 1.0) * (1.10 if q.phase and q.champ == "khepra" else 1.0)
 
 func step(cmds: Array) -> void:
 	if over: return
@@ -78,6 +78,8 @@ func step(cmds: Array) -> void:
 		if "iron_gut" in q.molts: q.venom = 0; q.bleed = 0
 		if q.venom > 0: q.venom -= 1; if q.venom % 30 == 0: _hurt(i, 1.0, false)
 		if q.mire > 0: q.mire -= 1
+		if q.roar > 0: q.roar -= 1
+		if q.phase and q.champ == "emperor" and q.st != St.FRENZY: q.gauge = minf(100, q.gauge + .035)
 		if q.ward > 0: q.ward -= 1
 		if q.fury > 0: q.fury -= 1
 		if q.bleed > 0: q.bleed -= 1; if q.bleed % 20 == 0: _hurt(i, 1.5, false)
@@ -173,9 +175,11 @@ func _attack(i: int, heavy: int, chain := 0) -> void:
 func _dodge(i: int, m: Vector2) -> void:
 	var q := f[i]; var moon: bool = q.s.species == "lunath"; _spend(q, 7.0 if moon else 14.0); q.buffer_t = 0; q.chain = 0
 	q.dash = m.normalized() if m.length() > .2 else -fwd(q.yaw); q.set_st(St.DODGE, 27 if moon else 24); ev("dodge", i)
+	if q.phase and q.champ == "nyx" and dist() < 6.0:   # she steps through the dark and comes out beside you
+		var o := f[1 - i]; var sd := fwd(o.yaw).orthogonal() * (1.0 if rng.randf() < .5 else -1.0); q.pos = (o.pos + sd * 2.6 - fwd(o.yaw) * .8).limit_length(RADIUS - .6); q.yaw = _yaw(o.pos - q.pos); q.dash = Vector2.ZERO; ev("blink", i)
 
 func _untouchable(q: Fighter) -> bool:
-	return q.st == St.FRENZY or q.st == St.DOWN and q.t > 30 or (q.st == St.DODGE and q.t >= 2 and q.t <= (20 if q.s.species == "lunath" else 14))
+	return q.roar > 0 or q.st == St.FRENZY or q.st == St.DOWN and q.t > 30 or (q.st == St.DODGE and q.t >= 2 and q.t <= (20 if q.s.species == "lunath" else 14))
 
 func _break(i: int) -> void: _spend(f[i], 11.0); f[i].buffer_t = 0; f[i].chain = 0; f[i].landed = false; f[i].set_st(St.BREAK, 46); f[i].vel = fwd(f[i].yaw) * 5.0; ev("lunge", i)
 
@@ -258,10 +262,12 @@ func _strike(i: int) -> void:
 	q.gauge = minf(100, q.gauge + (11.0 if heavy else 7.0) * (1.0 + q.s.frenzy)); o.gauge = minf(100, o.gauge + 5.0 * (1.0 + o.s.frenzy))
 	if q.s.leech > 0: q.hp = minf(q.hpmax, q.hp + dm * q.s.leech * 2.0)
 	if q.s.species == "vespyr" and not heavy: o.venom = 150
+	if q.phase and q.champ == "khepra" and heavy: o.bleed = maxi(o.bleed, 150)
 	if q.s.species == "threnody" and heavy: o.mire = maxi(o.mire, 110); ev("web", 1 - i)
 	ev("hit", 1 - i, {"h": heavy, "d": q.dir, "a": dm})
 	if o.s.thorns > 0 and not heavy: _hurt(i, o.s.thorns, false)
 	var armored: bool = o.st == St.ATTACK and o.kind == 1 and o.s.species == "goliarch" and o.t > 8
+	if o.phase and o.champ == "emperor" and not heavy and o.st in [St.ATTACK, St.FREE, St.RECOIL]: armored = true   # light blows no longer stop him
 	if not armored:
 		var was_down := o.st == St.DOWN; o.riposte = 0; o.chain = 0
 		if not was_down: o.set_st(St.STUN, 30 if heavy else 20)
@@ -290,13 +296,22 @@ func _frenzy_hit(i: int, last: bool) -> void:
 
 func st_near(i: int) -> bool: return dist() < 4.5 and f[1 - i].st != St.FALLEN
 func _hurt(i: int, a: float, direct := true) -> void:
-	var o := f[i]; if o.st == St.FALLEN or over: return
+	var o := f[i]; if o.st == St.FALLEN or over or o.roar > 0: return
 	if o.ward > 0: a *= .5; if direct and st_near(i): f[1 - i].hp = maxf(1.0, f[1 - i].hp - a * .5)   # the wall gives half of it back
 	o.hp -= a
 	if not direct: o.hp = maxf(o.hp, 1.0)   # damage over time never steals the finish
 	if o.hp <= 0 and o.heart: o.heart = false; o.hp = o.hpmax * .10; o.gauge = minf(100, o.gauge + 30); ev("heart", i); return
 	if o.hp <= 0: o.hp = 0; _fall(i)
+	elif o.champ != "" and o.phase == 0 and o.hp <= o.hpmax * .5: _second_wind(i)
 
+## Champions do not fade. At half vitality they throw you off and fight by a different rule until the end.
+func _second_wind(i: int) -> void:
+	var q := f[i]; var o := f[1 - i]; q.phase = 1; q.roar = 44; q.set_st(St.RECOIL, 44); q.spent = false; q.stam = q.s.stam; q.gauge = minf(100, q.gauge + 25); q.buffer_t = 0; q.venom = 0; q.bleed = 0; q.mire = 0; q.lift = 0; o.lift = 0
+	if o.st != St.FALLEN: o.set_st(St.RECOIL, 34); o.vel = (o.pos - q.pos).normalized() * 9.0; o.buffer_t = 0; o.chain = 0
+	if q.champ == "root": hz_t = 90
+	if swarm_on and q.champ in ["khepra", "emperor"]: cap_t[i] = mini(cap_t[i], 60); reserve[i] += 20
+	hitstop = 0; ev("phase", i)
+func yield_bout(i: int) -> void: if not over: f[i].hp = 0; _fall(i)   # giving up ends it; no molt argues with that
 func _fall(i: int) -> void: f[i].set_st(St.FALLEN, 0); over = true; winner = 1 - i; hitstop = 0; ev("fallen", i)
 
 func _separate() -> void:
@@ -325,7 +340,9 @@ var arena := ""; var hz: Array = []; var hz_t := 1100   # [x, y, age]
 func _hazards() -> void:
 	var h: Dictionary = HAZARDS[arena]; hz_t -= 1
 	if hz_t <= 0:
-		hz_t = rng.randi_range(620, 900); var c := f[rng.randi() % 2].pos.lerp(f[0].pos.lerp(f[1].pos, .5), rng.randf_range(0, .6)); var a := rng.randf_range(0, TAU)
+		hz_t = rng.randi_range(620, 900); var hunt := -1; for i in 2: if f[i].phase and f[i].champ == "root": hunt = 1 - i
+		if hunt >= 0: hz_t = rng.randi_range(230, 330)
+		var c := f[rng.randi() % 2 if hunt < 0 else hunt].pos.lerp(f[0].pos.lerp(f[1].pos, .5), rng.randf_range(0, .6)); var a := rng.randf_range(0, TAU)
 		for k in int(h.n): var p: Vector2 = (c + Vector2.from_angle(a) * (k - (h.n - 1) * .5) * 2.7).limit_length(RADIUS - 2.0); hz.append([p.x, p.y, -k * 14])
 		ev("omen", 0, {"p": c})
 	for z in hz:
@@ -334,7 +351,7 @@ func _hazards() -> void:
 			ev("quake", 0, {"p": p}); if swarm_on: for g in gp.size(): if gs[g] < 3 and gp[g].distance_to(p) < h.r and g not in cap and h.hit > 0: gs[g] = 3; gt[g] = 0; gv[g] = (gp[g] - p).normalized() * 6.0
 		if age < 0 or age > h.live: continue
 		for i in 2:
-			var q := f[i]; if q.pos.distance_to(p) > h.r or q.st == St.FALLEN: continue
+			var q := f[i]; if q.pos.distance_to(p) > h.r or q.st == St.FALLEN or (q.phase and q.champ == "root"): continue   # her own roots know her
 			if h.hit > 0:
 				if age == 0 and not _untouchable(q):
 					_hurt(i, h.hit, false); ev("hit", i, {"h": true, "d": 0, "a": h.hit, "hz": true})
@@ -400,7 +417,7 @@ func _swarm() -> void:
 # ---- LAN: the host simulates, the guest renders these
 func snapshot() -> Array:
 	var a := [tick, over, winner, hitstop, reserve + cap + [gh[cap[0]] if cap[0] >= 0 else 0.0, gh[cap[1]] if cap[1] >= 0 else 0.0]]
-	for q in f: a.append([q.pos, q.yaw, q.vel, q.hp, q.stam, q.spent, q.gauge, q.stance, q.st, q.t, q.dur, q.locked, q.kind, q.dir, q.wind, q.act, q.chain, q.unblock, q.riposte, q.kos, q.morale, q.serial, q.venom, q.bleed, q.ward, q.fury, q.lift])
+	for q in f: a.append([q.pos, q.yaw, q.vel, q.hp, q.stam, q.spent, q.gauge, q.stance, q.st, q.t, q.dur, q.locked, q.kind, q.dir, q.wind, q.act, q.chain, q.unblock, q.riposte, q.kos, q.morale, q.serial, q.venom, q.bleed, q.ward, q.fury, q.lift, q.mire])
 	var m := PackedByteArray(); m.resize(gp.size() * 7)   # 7 bytes a mite keeps a frame under one UDP packet
 	for g in gp.size(): m.encode_s16(g * 7, int(gp[g].x * 2000)); m.encode_s16(g * 7 + 2, int(gp[g].y * 2000)); m[g * 7 + 4] = gs[g]; m[g * 7 + 5] = clampi(gt[g], 0, 255); m[g * 7 + 6] = int(fposmod(gyaw[g], TAU) / TAU * 255)
 	a.append(m); a.append(hz); return a
@@ -410,7 +427,7 @@ func apply(a: Array) -> void:
 	for i in 2: if cap[i] >= 0 and cap[i] < gh.size(): gh[cap[i]] = a[4][4 + i]
 	for i in 2:
 		var q := f[i]; var v: Array = a[5 + i]
-		q.pos = v[0]; q.yaw = v[1]; q.vel = v[2]; q.hp = v[3]; q.stam = v[4]; q.spent = v[5]; q.gauge = v[6]; q.stance = v[7]; q.st = v[8]; q.t = v[9]; q.dur = v[10]; q.locked = v[11]; q.kind = v[12]; q.dir = v[13]; q.wind = v[14]; q.act = v[15]; q.chain = v[16]; q.unblock = v[17]; q.riposte = v[18]; q.kos = v[19]; q.morale = v[20]; q.serial = v[21]; q.venom = v[22]; q.bleed = v[23]; q.ward = v[24]; q.fury = v[25]; q.lift = v[26]
+		q.pos = v[0]; q.yaw = v[1]; q.vel = v[2]; q.hp = v[3]; q.stam = v[4]; q.spent = v[5]; q.gauge = v[6]; q.stance = v[7]; q.st = v[8]; q.t = v[9]; q.dur = v[10]; q.locked = v[11]; q.kind = v[12]; q.dir = v[13]; q.wind = v[14]; q.act = v[15]; q.chain = v[16]; q.unblock = v[17]; q.riposte = v[18]; q.kos = v[19]; q.morale = v[20]; q.serial = v[21]; q.venom = v[22]; q.bleed = v[23]; q.ward = v[24]; q.fury = v[25]; q.lift = v[26]; q.mire = v[27]
 	hz = a[8]; var m: PackedByteArray = a[7]; if m.size() != gp.size() * 7: return
 	for g in gp.size():
 		var np := Vector2(m.decode_s16(g * 7), m.decode_s16(g * 7 + 2)) / 2000.0; gv[g] = gv[g].lerp((np - gp[g]) * 30.0, .4) if np.distance_to(gp[g]) < 1.0 else Vector2.ZERO

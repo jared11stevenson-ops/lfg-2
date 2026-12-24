@@ -3,24 +3,27 @@ extends RefCounted
 ## Plays by the same inputs a person has. Skill changes reaction time and choices, never the rules.
 var skill := .5; var me := 1; var rng := RandomNumberGenerator.new()
 var seen := -1; var plan := ""; var plan_dir := 0; var cool := 40; var held := -1; var feint := false; var strafe := 1.0; var strafe_t := 0; var mood := 0; var mood_t := 0; var stance_cd := 0; var stance := 0
+## What this keeper cannot help doing. Shown on the stakes screen, and meant to be punished. See Data.HABITS.
+var h := {}
+func hb(k: String, d := 0.0) -> float: return float(h.get(k, d))
 
 func _init(who := 1, sk := .5, sd := 7) -> void: me = who; skill = sk; rng.seed = sd
 
 func think(sim: FightSim) -> FightSim.Cmd:
 	var c := FightSim.Cmd.new(); var q := sim.f[me]; var o := sim.f[1 - me]; var S := FightSim.St; if sim.over: return c
 	var to := o.pos - q.pos; var d := to.length(); var dir := to / maxf(d, .01); var inc := sim.threat(me); cool -= 1; stance_cd -= 1; strafe_t -= 1; mood_t -= 1
-	if strafe_t <= 0: strafe_t = rng.randi_range(40, 130); strafe = [-1.0, 1.0, .0].pick_random() if rng.randf() < .2 else (1.0 if rng.randf() < .5 else -1.0)
-	if mood_t <= 0: mood_t = rng.randi_range(240, 520); mood = 1 if sim.swarm_on and q.gauge < 85 and rng.randf() < (.30 if sim.cap[1 - me] < 0 else .30 + .3 * skill) else 0
+	if strafe_t <= 0: strafe_t = rng.randi_range(40, 130); strafe = [-1.0, 1.0, .0][rng.randi() % 3] if rng.randf() < .2 else (1.0 if rng.randf() < .5 else -1.0)
+	if mood_t <= 0: mood_t = rng.randi_range(240, 520); mood = 1 if sim.swarm_on and q.gauge < 85 and rng.randf() < hb("swarm") + (.30 if sim.cap[1 - me] < 0 else .30 + .3 * skill) else 0
 	if q.gauge >= 100 and d < 3.6 and q.st == S.FREE and o.st not in [S.DODGE] and rng.randf() < .02 + .05 * skill: c.press = FightSim.FRENZY; return c
 	# --- defence: one decision per incoming attack, made after a human-scale reaction delay
 	var react := int(lerpf(25, 12, skill))
 	if inc.on and d < o.s.reach + 1.6 and q.st in [S.FREE, S.RECOIL]:
 		if o.serial != seen and o.t >= react:
 			seen = o.serial; var r := rng.randf(); plan = "eat"; plan_dir = inc.dir
-			var pb := lerpf(.30, .86, skill) - (.12 if not inc.heavy else 0.0)
+			var pb := minf(.94, lerpf(.30, .86, skill) - (.12 if not inc.heavy else 0.0) + hb("block"))
 			if inc.unblock: plan = "dodge" if r < lerpf(.35, .85, skill) else "eat"
 			elif r < pb:
-				var r2 := rng.randf(); plan = "parry" if r2 < lerpf(.03, .36, skill) * (1.0 if inc.heavy else .45) else ("dodge" if r2 > (.72 if q.s.species in ["manthrax", "lunath"] else .90) else "block")
+				var r2 := rng.randf(); plan = "parry" if r2 < lerpf(.03, .36, skill) * (1.0 if inc.heavy else .45) * hb("parry", 1.0) else ("dodge" if r2 > (.72 if q.s.species in ["manthrax", "lunath"] else .90) - hb("dodge") else "block")
 		if o.serial == seen:
 			if plan in ["block", "parry"]: c.stance = plan_dir; stance = plan_dir; stance_cd = 20
 			if plan == "parry" and inc.left <= rng.randi_range(4, 10): c.press = FightSim.HEAVY; plan = "block"
@@ -55,10 +58,11 @@ func think(sim: FightSim) -> FightSim.Cmd:
 	if o.st == S.STUN and d < reach + .4 and rng.randf() < .05 + .2 * skill: c.stance = _open(o); c.press = FightSim.LIGHT; return c
 	if cool > 0 or q.spent or q.stam < 22: return c
 	if d < reach + .35:
-		cool = int(rng.randf_range(34, 125) * lerpf(1.6, .78, skill)); var r := rng.randf(); feint = false
-		if r < .17 + .06 * skill and d < 2.3: c.press = FightSim.BREAK
-		elif r < .58: c.stance = _open(o); c.press = FightSim.LIGHT
-		else: c.stance = _open(o); c.press = FightSim.HEAVY; feint = rng.randf() < .30 * skill
+		cool = int(rng.randf_range(34, 125) * lerpf(1.6, .78, skill) * hb("pace", 1.0)); var r := rng.randf(); feint = false
+		if r < .17 + .06 * skill + hb("grab") and d < 2.3: c.press = FightSim.BREAK
+		elif r < .58 - hb("heavy"): c.stance = _open(o); c.press = FightSim.LIGHT
+		else: c.stance = _open(o); c.press = FightSim.HEAVY; feint = rng.randf() < .30 * skill + hb("feint")
+		if h.has("side") and rng.randf() < .62: c.stance = int(h.side) if c.press != FightSim.BREAK else -1
 	return c
 
 func _open(o: FightSim.Fighter) -> int:   # a side the opponent is not guarding right now

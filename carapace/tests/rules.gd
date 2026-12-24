@@ -3,6 +3,21 @@ extends SceneTree
 var fails := 0
 func ok(c: bool, m: String) -> void: print("  %s %s" % ["PASS" if c else "FAIL", m]); fails += int(not c)
 func _init() -> void: _go.call_deferred()   # autoloads exist only after init
+func _pair(sd := 3, molt := [], swarm := false) -> FightSim: var s := FightSim.new(); s.setup(Data.stats({"species": "goliarch", "level": 9, "gear": {}, "molts": molt}), Data.stats({"species": "lunath", "level": 9, "gear": {}}), sd, swarm); return s
+func _sim_rules() -> void:
+	var s := _pair(3, ["second_heart"]); s._hurt(0, 9999); ok(not s.over and s.f[0].hp > 0, "second heart survives a killing blow"); s = _pair(3, ["second_heart"]); s.yield_bout(0); ok(s.over and s.winner == 1, "but yielding still ends the bout")
+	s = _pair(); s.f[0].mire = 50; var t := _pair(); t.apply(s.snapshot()); ok(t.f[0].mire == 50, "a Wi-Fi guest sees the slow")
+	var ends := []
+	for k in 2:
+		seed(k * 991 + 5); var z := _pair(8, [], true); var x := AiBrain.new(0, .6, 4); var y := AiBrain.new(1, .6, 5)
+		while not z.over and z.tick < 2400: z.step([x.think(z), y.think(z)]); z.events.clear()
+		ends.append([z.tick, z.f[0].hp, z.f[1].hp])
+	ok(ends[0] == ends[1], "same seed, same bout %s" % str(ends[0]))
+	for id in Data.SECOND_WIND:
+		s = _pair(); s.f[1].champ = id; s._hurt(1, s.f[1].hpmax * .55); ok(s.f[1].phase == 1 and s.f[1].roar > 0 and s.f[0].st == FightSim.St.RECOIL, "%s: second wind at half" % id); var h := s.f[1].hp; s._hurt(1, 30); ok(s.f[1].hp == h, "untouchable while roaring")
+		for k in 60: s.step([FightSim.Cmd.new(), FightSim.Cmd.new()])
+		s._hurt(1, 9999); ok(s.over, "and then beatable")
+	for r in Data.RIVALS: if not Data.HABITS.has(r.habit): ok(false, r.id + " has no habit")
 func _go() -> void:
 	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_rules.save"
 	for x in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(g.path + x)
@@ -32,7 +47,7 @@ func _go() -> void:
 	var sb := {"species": "goliarch", "level": 5, "gear": {}}; for z in [["helm", "bark_helm"], ["plate", "bark_plate"]]: sb.gear[z[0]] = {"key": z[1], "rarity": 0}
 	ok(Data.set_of(sb.gear) == "", "two pieces are no set"); sb.gear.greaves = {"key": "bark_greave", "rarity": 0}; ok(Data.set_of(sb.gear) == "bark", "three pieces are")
 	ok(not lan.clean({"species": "goliarch", "gear": {"helm": {"key": "bark_helm", "rarity": 2, "etch": "keen"}}}).gear.helm.has("etch"), "weapon etching refused on a helm")
-	ok(true, "malformed payloads survive")
+	ok(true, "malformed payloads survive"); _sim_rules()
 	var gv: Node = load("res://src/view/gov.gd").new(); gv.level = 0
 	for z in 9: gv.level = gv.judge(28.0 - gv.level * 3.5, 20.0)
 	ok(gv.level == 3, "slow phone settles at step 3 (%d)" % gv.level)

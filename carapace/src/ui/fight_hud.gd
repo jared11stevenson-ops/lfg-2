@@ -67,7 +67,7 @@ func command(cam_yaw: float) -> FightSim.Cmd:
 	var f := FightSim.fwd(cam_yaw); var rt := Vector2(-f.y, f.x); var c := FightSim.Cmd.new((rt * m.x - f * m.y).limit_length(1.0), stance_req, press); press = 0; stance_req = -1; return c
 
 func call_out(t: String, c := Ui.BONE, big := false) -> void: calls.append({"t": t, "c": c, "b": big, "a": 0.0}); if calls.size() > 3: calls.pop_front()
-var task := {}; var nums: Array = []
+var cine := false; var task := {}; var nums: Array = []
 func number(p: Vector3, a: float, mine: bool, heavy: bool) -> void: nums.append({"p": p, "t": str(maxi(1, int(round(a)))), "c": Ui.BLOOD if mine else Color("fff0c8"), "a": 0.0, "s": 40 if heavy else 28, "x": randf_range(-26, 26)}); if nums.size() > 8: nums.pop_front()
 func tip(t: String, d := 3.5) -> void: hint = t; hint_t = d
 
@@ -84,6 +84,16 @@ func _txt(p: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_LE
 	f = f if f else Ui.bold; var x := p.x - (w * .5 if al == HORIZONTAL_ALIGNMENT_CENTER else (w if al == HORIZONTAL_ALIGNMENT_RIGHT else 0.0))
 	draw_string_outline(f, Vector2(x, p.y), t, al, w, s, 6, Color(0, 0, 0, .65 * c.a)); draw_string(f, Vector2(x, p.y), t, al, w, s, c)
 
+func _states(q: FightSim.Fighter) -> Array:
+	var o := []
+	if q.phase: o.append(["Second wind", Color("ff7a4a")])
+	if q.venom > 0: o.append(["Venom", Color("a7e05a")])
+	if q.bleed > 0: o.append(["Bleeding", Color("ff6a5a")])
+	if q.mire > 0: o.append(["Slowed", Color("d9c39a")])
+	if q.ward > 0: o.append(["Warded", Color("c0a8ff")])
+	if q.fury > 0: o.append(["Swarm fury", Color("ffb43a")])
+	if q.spent: o.append(["Exhausted", Color("b9aa98")])
+	return o
 func _bar(p: Vector2, w: float, h: float, v: float, g: float, c: Color, flip: bool, seg := 0) -> void:
 	var sl := h * .55; var q := func(a: float, b: float, col: Color) -> void:
 		var x0 := p.x + (w * a if not flip else w * (1 - b)); var x1 := p.x + (w * b if not flip else w * (1 - a)); var s := sl if not flip else -sl; if x1 - x0 > .5: draw_colored_polygon(PackedVector2Array([Vector2(x0 + s, p.y), Vector2(x1 + s, p.y), Vector2(x1, p.y + h), Vector2(x0, p.y + h)]), col)
@@ -97,6 +107,7 @@ func _arc(c: Vector2, r: float, d: int, half: float, col: Color, w: float) -> vo
 
 func _draw() -> void:
 	if sim == null: return
+	if cine: _draw_calls(); return
 	var W := size.x; var top := ins.y + 12; var bw := minf(W * .36, 560.0)
 	for k in 6: draw_rect(Rect2(0, 0, W, top + 118 - k * 20), Color(.05, .03, .02, .085))   # soft shade so names read over bright sand
 	for n in 2:
@@ -104,11 +115,12 @@ func _draw() -> void:
 		var low: bool = shown[i] < .25; var col := (Ui.LEAF if not fl else Ui.BLOOD).lerp(Color.WHITE, .35 * absf(sin(clock * 7)) if low else 0.0)
 		_bar(Vector2(x, top), bw, 24, shown[i], ghost[i], col, fl, 5); _bar(Vector2(x + (0.0 if not fl else bw * .28), top + 29), bw * .72, 8, q.stam / q.s.stam, 0, Color("e8d9a8") if not q.spent else Color("77685a").lerp(Ui.BLOOD, absf(sin(clock * 9))), fl)
 		_txt(Vector2(ax, top + 68), names[i], 30, Ui.BONE, al, Ui.display); if q.kos: _txt(Vector2(ax + (0 if not fl else 0), top + 94), "%d swarm KO" % q.kos, 20, Ui.DIM, al)
-		if q.venom > 0 or q.bleed > 0: _txt(Vector2(ax + (190 if not fl else -190), top + 94), "Venom" if q.venom > 0 else "Bleeding", 20, Color("a7e05a") if q.venom > 0 else Ui.BLOOD, al)
+		var cx := ax + (0.0 if not fl else -0.0); for t in _states(q):   # what is on this bug right now, soonest to matter first
+			var tw := Ui.bold.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 20; var r := Rect2(cx if not fl else cx - tw, top + 104, tw, 25); draw_rect(r, Color(0, 0, 0, .62)); draw_rect(Rect2(r.position, Vector2(3, 25)) if not fl else Rect2(r.end.x - 3, r.position.y, 3, 25), t[1]); draw_string(Ui.bold, r.position + Vector2(10, 19), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, t[1]); cx += (tw + 6) * (-1 if fl else 1)
 	if task.is_empty(): var left := maxi(0, (FightSim.TIME_LIMIT - sim.tick) / 60); _txt(Vector2(W * .5, top + 30), "%d:%02d" % [left / 60, left % 60], 36, Ui.BONE if left > 20 else Ui.BLOOD, HORIZONTAL_ALIGNMENT_CENTER, Ui.display)
 	if show_controls: for k in 2: draw_rect(Rect2(W * .5 - 9 + k * 12, ins.y + 64, 6, 20), Color(Ui.BONE, .55))
 	_draw_captains(); _draw_guard(); _draw_calls()
-	if show_controls: _draw_controls()
+	if show_controls and not cine: _draw_controls()
 	if flash > 0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, .95, .85, flash * .5))
 	if sim.f[me].hp / sim.f[me].hpmax < .25 and not sim.over: for k in 3: draw_rect(Rect2(Vector2.ONE * k * 7, size - Vector2.ONE * k * 14), Color(Ui.BLOOD, .16 * absf(sin(clock * 3.5))), false, 14)
 
@@ -161,7 +173,7 @@ func _draw_controls() -> void:
 		draw_circle(p, r, Color(Ui.INK, .62) if not on else Color(col, .85)); draw_arc(p, r, 0, TAU, 48, Color(col, .85 if ready else .3), 3, true)
 		if k == "frenzy":
 			draw_arc(p, r - 5, -PI / 2, -PI / 2 + TAU * q.gauge / 100.0, 48, col, 8, true); if ready: draw_circle(p, r - 9, Color(col, .35 + .3 * sin(clock * 9)))
-		_glyph(k, p + Vector2(0, -8 if k != "lock" else 0), r * .40, Ui.INK if on else Color(col, 1.0 if ready else .5)); if k != "lock": _txt(p + Vector2(0, r * .66), BTN[k][2], 17, Color(col, .95 if ready else .5), HORIZONTAL_ALIGNMENT_CENTER)
+		_glyph(k, p + Vector2(0, -8 if k != "lock" else 0), r * .40, Ui.INK if on else Color(col, 1.0 if ready else .5)); if k != "lock": _txt(p + Vector2(0, r * .66), BTN[k][2], 17, Color(col if k != "frenzy" else Ui.BONE, .95 if ready else .7), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _glyph(k: String, c: Vector2, s: float, col: Color) -> void:
 	match k:

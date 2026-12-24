@@ -237,7 +237,8 @@ func _nth(n: int) -> String: return "%d%s" % [n, "th" if n % 100 in [11, 12, 13]
 func night_won(sim: FightSim) -> Dictionary:
 	var n: Dictionary = p.night; var b := bug(n.bug); var pay: int = 24 + n.wave * 14 + sim.f[0].kos / 2; var o := {"pay": pay, "wave": n.wave, "xp": 14 + n.wave * 7}; n.purse += pay; o.ups = give_xp(b, o.xp); b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump("watch")
 	n.hp = minf(1.0, sim.f[0].hp / sim.f[0].hpmax + .24); n.gauge = sim.f[0].gauge * .5; n.wave += 1; p.best.night = maxi(p.best.get("night", 0), o.wave)
-	var ks: Array = Data.BOONS.keys(); ks.shuffle(); n.offer = ks.slice(0, 3); if n.hp < .5 and "mend" not in n.offer: n.offer[0] = "mend"
+	var ks: Array = Data.BOONS.keys(); for k in range(ks.size() - 1, 0, -1): var j := rng.randi() % (k + 1); var t: String = ks[k]; ks[k] = ks[j]; ks[j] = t
+	n.offer = ks.slice(0, 3); if n.hp < .5 and "mend" not in n.offer: n.offer[0] = "mend"
 	p.pending = {}; save(); return o
 func night_boon(k: String) -> void:
 	var n: Dictionary = p.night; if k not in n.offer: return

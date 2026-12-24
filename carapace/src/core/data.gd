@@ -147,23 +147,43 @@ const REGIONS := [
 
 # fate: what this keeper does with your bug if it falls. claim = taken, kill = gone, coin = either.
 const RIVALS := [
-	{"id": "moss", "region": 0, "name": "Old Moss", "title": "Gate Warden", "species": "formaul", "level": 2, "skill": .10, "fate": "claim", "gear": {}, "line": "First time? Watch the horn, not the eyes."},
-	{"id": "pell", "region": 0, "name": "Pell Thistle", "title": "Beetle Thief", "species": "goliarch", "level": 2, "skill": .08, "fate": "claim", "gear": {"weapon": "thorn_axe"}, "line": "I don't kill them. I just keep them."},
-	{"id": "brakka", "region": 0, "name": "Brakka", "title": "The Pruner", "species": "manthrax", "level": 4, "skill": .30, "fate": "kill", "gear": {"weapon": "reaper_sickle", "helm": "bark_helm"}, "line": "Weak stock gets cut back."},
-	{"id": "root", "region": 0, "name": "Mother Root", "title": "Champion of Rotwood", "species": "bastillid", "level": 5, "skill": 0.4, "fate": "coin", "gear": {"weapon": "geode_maul", "helm": "bark_helm", "plate": "bark_plate", "greaves": "bark_greave"}, "line": "The pit was a stump once. I remember it."},
-	{"id": "saff", "region": 1, "name": "Saff the Dry", "title": "Dune Runner", "species": "skorvane", "level": 7, "skill": .42, "fate": "kill", "gear": {"weapon": "stinger_pike"}, "line": "Sand drinks quickly."},
-	{"id": "twins", "region": 1, "name": "Ode & Ade", "title": "The Coin Twins", "species": "stagmaw", "level": 8, "skill": .50, "fate": "coin", "gear": {"weapon": "mandible_greatblade", "crown": "titan_horn"}, "line": "Heads we keep it. Tails, well."},
-	{"id": "marrow", "region": 1, "name": "Marrow", "title": "Bone Tailor", "species": "bastillid", "level": 9, "skill": .56, "fate": "claim", "gear": {"weapon": "censer_mace", "plate": "bronze_plate", "dorsal": "thorn_ridge"}, "line": "Your bug would look lovely in my collection."},
-	{"id": "khepra", "region": 1, "name": "Khepra Voss", "title": "Champion of the Bone Circus", "species": "skorvane", "level": 11, "skill": .64, "fate": "kill", "gear": {"weapon": "tide_trident", "helm": "bronze_helm", "plate": "bronze_plate", "greaves": "bronze_greave"}, "line": "I have never needed a second bout."},
-	{"id": "wick", "region": 2, "name": "Wick", "title": "Lamplighter", "species": "lunath", "level": 12, "skill": .62, "fate": "claim", "gear": {"weapon": "wing_katana"}, "line": "Mind your step. And your wings."},
-	{"id": "hush", "region": 2, "name": "Hush", "title": "The Unheard", "species": "threnody", "level": 13, "skill": .70, "fate": "kill", "gear": {"weapon": "reaper_sickle", "helm": "bronze_helm", "tail": "scythe_tail"}, "line": "..."},
-	{"id": "ulm", "region": 2, "name": "Doctor Ulm", "title": "Graft Surgeon", "species": "vespyr", "level": 14, "skill": .74, "fate": "claim", "gear": {"weapon": "stinger_pike", "crown": "antler_crown", "dorsal": "geode_back", "tail": "ember_gland"}, "line": "Interesting specimen. I'll take it from here."},
-	{"id": "nyx", "region": 2, "name": "Nyx Gloam", "title": "Champion of the Lantern Well", "species": "lunath", "level": 15, "skill": 0.76, "fate": "coin", "gear": {"weapon": "wing_katana", "helm": "amber_helm", "plate": "bronze_plate", "greaves": "bronze_greave", "tail": "ember_gland"}, "line": "It is always night for one of us."},
-	{"id": "aurel", "region": 3, "name": "Aurel", "title": "Resin Prince", "species": "stagmaw", "level": 16, "skill": 0.76, "fate": "claim", "gear": {"weapon": "mandible_greatblade", "plate": "amber_plate"}, "line": "Kneel it nicely and I'll feed it well."},
-	{"id": "tamsin", "region": 3, "name": "Tamsin Red", "title": "The Red Line", "species": "formaul", "level": 17, "skill": 0.82, "fate": "kill", "gear": {"weapon": "tide_trident", "helm": "bronze_helm", "plate": "bronze_plate", "tail": "scythe_tail"}, "line": "My ants outnumber your excuses."},
-	{"id": "vow", "region": 3, "name": "Sister Vow", "title": "Queen's Voice", "species": "cicadon", "level": 18, "skill": 0.84, "fate": "coin", "gear": {"weapon": "wing_katana", "helm": "amber_helm", "greaves": "amber_greave", "crown": "antler_crown"}, "line": "She has already decided."},
-	{"id": "emperor", "region": 3, "name": "The Carapace Emperor", "title": "Undefeated", "species": "goliarch", "level": 17, "skill": .78, "fate": "kill", "gear": {"weapon": "geode_maul", "helm": "amber_helm", "plate": "amber_plate", "greaves": "amber_greave", "dorsal": "geode_back"}, "line": "Every name on that gate is mine."},
+	{"id": "moss", "habit": "patient", "region": 0, "name": "Old Moss", "title": "Gate Warden", "species": "formaul", "level": 2, "skill": .10, "fate": "claim", "gear": {}, "line": "First time? Watch the horn, not the eyes."},
+	{"id": "pell", "habit": "overhead", "region": 0, "name": "Pell Thistle", "title": "Beetle Thief", "species": "goliarch", "level": 2, "skill": .08, "fate": "claim", "gear": {"weapon": "thorn_axe"}, "line": "I don't kill them. I just keep them."},
+	{"id": "brakka", "habit": "rusher", "region": 0, "name": "Brakka", "title": "The Pruner", "species": "manthrax", "level": 4, "skill": .30, "fate": "kill", "gear": {"weapon": "reaper_sickle", "helm": "bark_helm"}, "line": "Weak stock gets cut back."},
+	{"id": "root", "habit": "wall", "region": 0, "name": "Mother Root", "title": "Champion of Rotwood", "species": "bastillid", "level": 5, "skill": 0.4, "fate": "coin", "gear": {"weapon": "geode_maul", "helm": "bark_helm", "plate": "bark_plate", "greaves": "bark_greave"}, "line": "The pit was a stump once. I remember it."},
+	{"id": "saff", "habit": "darter", "region": 1, "name": "Saff the Dry", "title": "Dune Runner", "species": "skorvane", "level": 7, "skill": .42, "fate": "kill", "gear": {"weapon": "stinger_pike"}, "line": "Sand drinks quickly."},
+	{"id": "twins", "habit": "grabber", "region": 1, "name": "Ode & Ade", "title": "The Coin Twins", "species": "stagmaw", "level": 8, "skill": .50, "fate": "coin", "gear": {"weapon": "mandible_greatblade", "crown": "titan_horn"}, "line": "Heads we keep it. Tails, well."},
+	{"id": "marrow", "habit": "wall", "region": 1, "name": "Marrow", "title": "Bone Tailor", "species": "bastillid", "level": 9, "skill": .56, "fate": "claim", "gear": {"weapon": "censer_mace", "plate": "bronze_plate", "dorsal": "thorn_ridge"}, "line": "Your bug would look lovely in my collection."},
+	{"id": "khepra", "habit": "feinter", "region": 1, "name": "Khepra Voss", "title": "Champion of the Bone Circus", "species": "skorvane", "level": 11, "skill": .64, "fate": "kill", "gear": {"weapon": "tide_trident", "helm": "bronze_helm", "plate": "bronze_plate", "greaves": "bronze_greave"}, "line": "I have never needed a second bout."},
+	{"id": "wick", "habit": "darter", "region": 2, "name": "Wick", "title": "Lamplighter", "species": "lunath", "level": 12, "skill": .62, "fate": "claim", "gear": {"weapon": "wing_katana"}, "line": "Mind your step. And your wings."},
+	{"id": "hush", "habit": "grabber", "region": 2, "name": "Hush", "title": "The Unheard", "species": "threnody", "level": 13, "skill": .70, "fate": "kill", "gear": {"weapon": "reaper_sickle", "helm": "bronze_helm", "tail": "scythe_tail"}, "line": "..."},
+	{"id": "ulm", "habit": "reaper", "region": 2, "name": "Doctor Ulm", "title": "Graft Surgeon", "species": "vespyr", "level": 14, "skill": .74, "fate": "claim", "gear": {"weapon": "stinger_pike", "crown": "antler_crown", "dorsal": "geode_back", "tail": "ember_gland"}, "line": "Interesting specimen. I'll take it from here."},
+	{"id": "nyx", "habit": "feinter", "region": 2, "name": "Nyx Gloam", "title": "Champion of the Lantern Well", "species": "lunath", "level": 15, "skill": 0.76, "fate": "coin", "gear": {"weapon": "wing_katana", "helm": "amber_helm", "plate": "bronze_plate", "greaves": "bronze_greave", "tail": "ember_gland"}, "line": "It is always night for one of us."},
+	{"id": "aurel", "habit": "hammer", "region": 3, "name": "Aurel", "title": "Resin Prince", "species": "stagmaw", "level": 16, "skill": 0.76, "fate": "claim", "gear": {"weapon": "mandible_greatblade", "plate": "amber_plate"}, "line": "Kneel it nicely and I'll feed it well."},
+	{"id": "tamsin", "habit": "reaper", "region": 3, "name": "Tamsin Red", "title": "The Red Line", "species": "formaul", "level": 17, "skill": 0.82, "fate": "kill", "gear": {"weapon": "tide_trident", "helm": "bronze_helm", "plate": "bronze_plate", "tail": "scythe_tail"}, "line": "My ants outnumber your excuses."},
+	{"id": "vow", "habit": "mirror", "region": 3, "name": "Sister Vow", "title": "Queen's Voice", "species": "cicadon", "level": 18, "skill": 0.84, "fate": "coin", "gear": {"weapon": "wing_katana", "helm": "amber_helm", "greaves": "amber_greave", "crown": "antler_crown"}, "line": "She has already decided."},
+	{"id": "emperor", "habit": "hammer", "region": 3, "name": "The Carapace Emperor", "title": "Undefeated", "species": "goliarch", "level": 17, "skill": .78, "fate": "kill", "gear": {"weapon": "geode_maul", "helm": "amber_helm", "plate": "amber_plate", "greaves": "amber_greave", "dorsal": "geode_back"}, "line": "Every name on that gate is mine."},
 ]
+## Habits: what a keeper always does, and what beats it. Numbers feed AiBrain.
+const HABITS := {
+	"patient": {"name": "Patient", "tell": "Waits a long time between blows.", "beat": "Press him.", "pace": 1.35},
+	"overhead": {"name": "Overhead", "tell": "Most blows come from above.", "beat": "Hold your guard high.", "side": 0},
+	"rusher": {"name": "Rusher", "tell": "Attacks without rest and tires herself out.", "beat": "Block, then hit back when she is spent.", "pace": .55, "block": -.10},
+	"wall": {"name": "Wall", "tell": "Blocks nearly everything.", "beat": "Break the guard up close.", "block": .16, "pace": 1.2},
+	"darter": {"name": "Darter", "tell": "Steps out of blows instead of blocking.", "beat": "Feint, or strike as the step ends.", "dodge": .34},
+	"grabber": {"name": "Grabber", "tell": "Goes for your guard again and again.", "beat": "Tap BREAK the moment you are held.", "grab": .24},
+	"feinter": {"name": "Feinter", "tell": "Half of the heavy blows are lies.", "beat": "Wait for the arc to turn white.", "feint": .30, "heavy": .10},
+	"reaper": {"name": "Reaper", "tell": "Farms the swarm for Frenzy.", "beat": "Hit from behind while the swarm holds the eye.", "swarm": .28},
+	"hammer": {"name": "Hammer", "tell": "Nearly every blow is heavy.", "beat": "Slow and loud. Parry them.", "heavy": .26},
+	"mirror": {"name": "Mirror", "tell": "Lives for the parry.", "beat": "Light blows and guard breaks. Keep heavies for openings.", "parry": 1.7, "pace": 1.25},
+}
+## What a champion turns into at half vitality.
+const SECOND_WIND := {
+	"root": {"call": "The pit answers her", "text": "At half vitality the roots rise under your feet, again and again."},
+	"khepra": {"call": "Khepra stops playing", "text": "At half vitality she speeds up and her heavy blows open wounds."},
+	"nyx": {"call": "The lanterns go out", "text": "At half vitality she dodges through the dark and comes out beside you."},
+	"emperor": {"call": "The Emperor stands", "text": "At half vitality light blows no longer stop him."},
+}
 const FATE_TEXT := {"claim": "takes your bug", "kill": "kills your bug", "coin": "flips a coin: taken or killed"}
 const BUG_NAMES := ["Ash", "Bramble", "Cinder", "Dusk", "Ember", "Fen", "Gorse", "Husk", "Ivory", "Jet", "Knot", "Loam", "Mire", "Nettle", "Onyx", "Pike", "Quill", "Rust", "Sorrel", "Tarn", "Umber", "Vex", "Wren", "Yarrow", "Zeal", "Bodkin", "Cask", "Flint", "Grit", "Tallow"]
 

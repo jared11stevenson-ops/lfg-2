@@ -89,7 +89,7 @@ func feed() -> void:
 	await press("Continue"); var top := Game.active(); main.outfit(); ok(find("Feed") == null, "the strongest bug cannot be fed"); Game.p.active = Game.p.roster[4].id; var b := Game.active(); var l: int = b.level; var am: int = Game.p.amber; main.outfit(); await press("Feed"); ok(b.level == l + 1 and Game.p.amber == am - 60 - l * 20, "fed one level"); await shot("fed"); Game.p.amber = 99999; while Game.feed(b): pass
 	ok(b.level == top.level, "never past your strongest (%d)" % b.level)
 func books() -> void:   # feats, codex, records, and a den saved before any of them existed
-	await press("Continue"); ok("set" in Game.p.feats, "a full set pays its feat on arrival"); await wait(3.2); await press("Ledger"); await press("Feats"); await shot("feats"); await press("Back"); await press("Bugs"); await shot("bugs"); main.codex("cicadon"); await shot("unknown"); await press("Back"); Game.begin_bout("moss"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(1, 99999)
+	await press("Continue"); ok("set" in Game.p.feats, "a full set pays its feat on arrival"); await wait(3.2); await press("Ledger"); await press("Feats"); await shot("feats"); await press("Back"); await press("Bugs"); await shot("bugs"); main.codex("cicadon"); await shot("unknown"); await press("Back"); Game.begin_bout("moss"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim.yield_bout(1)
 	ok(await until(func(): return main.screen == "verdict", 12), "won"); ok(Game.p.best.streak == 1 and Game.p.best.has("fast") and Game.p.codex.formaul.beaten >= 1, "bests recorded"); await press("Spare it"); await until(func(): return main.screen == "spoils", 8); main.records(); await shot("records"); ok(Game.count("spare") == 1 and Game.count("wins") >= 1, "tallied")
 	Game.save(); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.path)); for k in ["codex", "tally", "daily", "feats", "best", "night"]: d.erase(k)
 	var f := FileAccess.open(Game.path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close(); Game.load_game(); ok(Game.count("wins") == Game.p.wins and Game.p.codex.has("goliarch"), "an older save is credited"); main.den(); ok(main.screen == "den", "and opens")
@@ -100,11 +100,11 @@ func night() -> void:
 	await press("Continue"); await press("Long Night"); await shot("gate"); await press("Open the gate"); ok(Game.p.pending.has("night"), "stakes written first"); var b := Game.active(); var am: int = Game.p.amber; var f: Fight
 	for w in 3:
 		await until(func(): return main.fight != null and main.fight.phase == "fight"); f = main.fight; if w == 0: f.sim._hurt(0, f.sim.f[0].hpmax * .3)
-		f.sim._hurt(1, 99999); ok(await until(func(): return main.screen == "night", 12), "watch %d won" % (w + 1)); if w == 0: ok(absf(Game.p.night.hp - .94) < .05, "wounds carry over with a little healing (%.2f)" % Game.p.night.hp)
+		f.sim.yield_bout(1); ok(await until(func(): return main.screen == "night", 12), "watch %d won" % (w + 1)); if w == 0: ok(absf(Game.p.night.hp - .94) < .05, "wounds carry over with a little healing (%.2f)" % Game.p.night.hp)
 		if w == 1: await shot("choose"); Game.load_game(); main.title(); await press("Return to the night"); ok(main.screen == "night" and Game.p.night.wave == 3, "relaunch between bouts returns here")
 		if w < 2: await press("Take it and fight")
 	ok(Game.p.night.boons.size() + int(Game.p.night.hp > 0) >= 2, "boons: %s" % [Game.p.night.boons]); await press("Walk out"); await shot("dawn"); ok(Game.p.amber > am and Game.p.night.is_empty() and not Game.bug(b.id).is_empty(), "dawn pays %d" % (Game.p.amber - am)); await press("Back to the den")
-	await press("Long Night"); await press("Open the gate"); await until(func(): return main.fight != null and main.fight.phase == "fight"); main.fight.sim._hurt(0, 99999); ok(await until(func(): return main.screen == "loss", 12), "loss screen"); ok(Game.bug(b.id).is_empty() and Game.p.graves[-1].by == "the Long Night", "the night keeps what falls"); await shot("loss")
+	await press("Long Night"); await press("Open the gate"); await until(func(): return main.fight != null and main.fight.phase == "fight"); main.fight.sim.yield_bout(0); ok(await until(func(): return main.screen == "loss", 12), "loss screen"); ok(Game.bug(b.id).is_empty() and Game.p.graves[-1].by == "the Long Night", "the night keeps what falls"); await shot("loss")
 func molt() -> void:
 	await press("Continue"); var b := Game.active(); b.level = 10; main.den(); await shot("den"); for i in 2: await press("%s is ready" % b.name); await shot("choice%d" % i); await press("Grow this"); await until(func(): return main.screen == "den"); await wait(.3)
 	ok(b.molts.size() == 2 and Data.molts_due(b) == 0, "two molts at level ten: %s" % [b.molts]); await shot("after"); var had: Array = b.molts.duplicate(); Game.load_game(); ok(Game.active().molts == had, "molts are saved")
@@ -137,11 +137,11 @@ class YardBot:
 func loss() -> void:
 	await press("Continue")
 	for want in ["kill", "claim"]:
-		var b := Game.active(); var n: int = Game.p.roster.size(); var worn: int = b.gear.size(); var st: int = Game.p.stash.size(); Game.begin_bout("pell"); Game.p.taken.erase("pell"); Game.p.pending.fate = want; main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(0, 99999); ok(await until(func(): return main.screen == "loss"), "%s: loss screen" % want); ok(Game.p.roster.size() == n - 1 and Game.bug(b.id).is_empty(), "%s: bug left the roster" % want)
+		var b := Game.active(); var n: int = Game.p.roster.size(); var worn: int = b.gear.size(); var st: int = Game.p.stash.size(); Game.begin_bout("pell"); Game.p.taken.erase("pell"); Game.p.pending.fate = want; main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim.yield_bout(0); ok(await until(func(): return main.screen == "loss"), "%s: loss screen" % want); ok(Game.p.roster.size() == n - 1 and Game.bug(b.id).is_empty(), "%s: bug left the roster" % want)
 		if want == "kill": ok(Game.p.graves[-1].name == b.name and Game.p.stash.size() == st + worn, "killed: grave dug, %d pieces salvaged" % worn)
 		else: ok(Game.p.taken.pell[-1].id == b.id, "taken: Pell holds it"); ok(Game.rival_bug("pell").get("stolen", false) and Game.rival_bug("pell").name == b.name, "Pell fields it next time"); ok(Game.wear("pell") >= 1, "Pell is worn")
 		await shot("loss_" + want); await press("Back to the den")
-	var c := Game.active(); Game.begin_bout("moss"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(0, 99999); await until(func(): return main.fight.phase == "end"); Game.load_game()   # app killed in the death animation
+	var c := Game.active(); Game.begin_bout("moss"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim.yield_bout(0); await until(func(): return main.fight.phase == "end"); Game.load_game()   # app killed in the death animation
 	ok(Game.p.pending.size() > 0 and Game.p.pending.hp[0] <= 0, "loss already on disk"); main.resume_bout(); await get_tree().process_frame; ok(main.screen == "loss" and Game.bug(c.id).is_empty(), "relaunch cannot undo it")
 ## app killed mid-bout: the title offers the bout back at the same health
 func resume() -> void:

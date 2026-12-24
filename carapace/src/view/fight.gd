@@ -6,7 +6,7 @@ signal pause_pressed
 signal lesson_done(all: bool)
 var sim := FightSim.new(); var rigs: Array[BugRig] = []; var bugs: Array = []; var brains: Array = [null, null]; var me := 0; var mode := "ai"; var remote: Object
 var arena: ArenaSet; var cam: Camera3D; var hud: FightHud; var layer: CanvasLayer; var fx: Fx; var swarm: MultiMeshInstance3D; var phase := "intro"; var pt := 0.0; var acc := 0.0
-var cam_yaw := 0.0; var cam_pos := Vector3.ZERO; var cam_look := Vector3.ZERO; var shake := 0.0; var zoom := 0.0; var slow := 0.0; var gph := PackedFloat32Array(); var ghost := 0.0; var combo := 0; var combo_t := 0.0; var teach := 0; var check_t := 0.0; var remote_cmd := FightSim.Cmd.new(); var ko_mark := 25; var verdict := ""; var team := [Color("ffb43a"), Color("d8321f")]
+var cam_yaw := 0.0; var cam_pos := Vector3.ZERO; var cam_look := Vector3.ZERO; var shake := 0.0; var zoom := 0.0; var slow := 0.0; var gph := PackedFloat32Array(); var ghost := 0.0; var combo := 0; var combo_t := 0.0; var teach := 0; var check_t := 0.0; var remote_cmd := FightSim.Cmd.new(); var ko_mark := 25; var verdict := ""; var focus := 0.0; var team := [Color("ffb43a"), Color("d8321f")]
 
 func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: String, opt := {}) -> void:
 	mode = opt.get("mode", "ai"); me = opt.get("me", 0); bugs = [a, b]; sim.setup(Data.stats(a), Data.stats(b), opt.get("seed", 1), opt.get("swarm", true)); teach = opt.get("teach", 0)
@@ -14,6 +14,7 @@ func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: Str
 	if opt.has("resume"): var r: Dictionary = opt.resume; for i in 2: sim.f[i].hp = maxf(1, sim.f[i].hpmax * r.hp[i]); sim.f[i].gauge = r.gauge[i]
 	if opt.has("resume"): sim.tick = opt.resume.tick
 	if mode == "ai" or mode == "demo": brains[1] = AiBrain.new(1, opt.get("skill", .5), opt.get("seed", 1) + 5)
+	if mode == "ai" and brains[1]: brains[1].h = Data.HABITS.get(opt.get("habit", ""), {}); sim.f[1].champ = opt.get("champ", ""); if sim.f[1].hp < sim.f[1].hpmax * .5 and sim.f[1].champ != "": sim.f[1].phase = 1
 	if mode in ["ai", "yard"] and Game.cfg.get("ease", false): sim.slow_foe = 1.3
 	if mode == "yard": brains[1] = YardBrain.new()
 	if mode == "demo": brains[0] = AiBrain.new(0, opt.get("skill", .6), opt.get("seed", 1) + 9)
@@ -31,6 +32,7 @@ func _physics_process(_d: float) -> void:
 	if phase != "fight": return
 	if mode == "guest": remote.send_cmd(hud.command(cam_yaw)); return
 	if slow > 0 and Engine.get_physics_frames() % 4 != 0: return
+	if focus > 0: return   # the whole pit holds its breath
 	var c: Array = [null, null]
 	for i in 2: c[i] = brains[i].think(sim) if brains[i] else (hud.command(cam_yaw) if i == me else _take_remote())
 	sim.step(c); if mode == "host" and remote: remote.send_state(sim.snapshot(), sim.events)
@@ -64,10 +66,10 @@ func _events(evs: Array) -> void:
 				if Game.cfg.get("numbers", true): hud.number(chest(w) + Vector3(0, .9, 0), e.a, mine, e.h)
 				var dir := (chest(w) - chest(1 - w)).normalized(); Sfx.play("hit_heavy" if e.h else "hit_light", 0 if e.h else -3); r.hit_flash(Color(1, .5, .3) if mine else Color(1, .95, .8)); fx.burst("blood", chest(w), Color(_ichor(w), .95), dir + Vector3(0, .5, 0)); fx.burst("star", chest(w) - dir * .3, Color(1, .85, .6), Vector3.UP, 1.5 if e.h else 1.0); shake = maxf(shake, .5 if e.h else .22); if mine: Sfx.haptic(60 if e.h else 30)
 				if e.h: fx.ring(chest(w), Color(1, .8, .5, .8), 3.2, .3, dir)
-				if not mine:
+				if not mine and not e.has("hz"):   # the pit's own blows are not your combo
 					combo += 1; combo_t = 1.6
 					if combo >= 3: hud.call_out("%d hits" % combo, Ui.AMBER)
-				else: combo = 0
+				elif mine: combo = 0
 			"block": Sfx.play("block", -3 if e.h else -7); fx.burst("spark", mid, Color(1, .85, .5), Vector3.UP); shake = maxf(shake, .16); r.hit_flash(Color(.8, .9, 1), .07); if mine: Sfx.haptic(15)
 			"parry":
 				Sfx.play("parry", 0); fx.burst("spark", mid, Color(1, .95, .7), Vector3.UP, 1.4); fx.burst("star", mid, Color(1, .95, .8), Vector3.UP, 2.4); fx.ring(mid, Color(1, .9, .6), 4.5, .4, chest(0) - chest(1)); shake = .5; zoom = 1.0; hud.flash = .35; hud.call_out("Parry", Color("fff0b8") if mine else Ui.BLOOD, true); Sfx.haptic(50); if mine: hud.tip("Free counter: strike now", 1.4)
@@ -90,6 +92,8 @@ func _events(evs: Array) -> void:
 					"ossuary": fx.burst("dust", hp, Color(arena.region.ground_b, .6), Vector3.UP, 2.0)
 					"gloamcap": fx.burst("petal", hp + Vector3(0, .6, 0), Color("5affd0"), Vector3.UP, 1.6)
 					"amber": fx.burst("spark", hp, Color("ffb03a"), Vector3.UP, 2.0); fx.burst("star", hp + Vector3(0, .8, 0), Color("ff9a2a"), Vector3.UP, 2.4); spikes.append([hp, 0.0])
+			"phase":
+				focus = 1.5; hud.call_out(Data.SECOND_WIND[q.champ].call, Ui.BLOOD.lightened(.15), true); Sfx.play("frenzy", 2, .8); Sfx.play("gong", -4, .8); Sfx.play("cheer", -4); Sfx.haptic(200); shake = 1.0; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 12, 1.0); fx.burst("petal", chest(w), Color(glow, .9), Vector3.UP, 1.6); fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2.4)
 			"heart": hud.call_out("Second heart", Ui.BLOOD if not mine else Ui.LEAF, true); Sfx.play("link_done", 0, .7); fx.burst("star", chest(w), Color("ff4f7a"), Vector3.UP, 2.4); shake = .6
 			"web": fx.burst("petal", r.global_position + Vector3(0, .4, 0), Color(1, 1, 1, .75), Vector3.UP, .9); hud.call_out("Webbed", Ui.BLOOD if mine else Ui.LEAF)
 			"captain": hud.call_out("Their captain takes the field" if w != me else "Your captain takes the field", Ui.BLOOD if w != me else Ui.LEAF); Sfx.play("roar_high", -8, 1.5)
@@ -136,7 +140,7 @@ func _thread(a: Vector3, b: Vector3) -> void:   # silk line that snaps out and f
 func _ichor(i: int) -> Color: return (Data.SPECIES[bugs[i].species].film_a as Color).lerp(Color("7fae3a"), .45)
 
 func _process(d: float) -> void:
-	pt += d; slow = maxf(0, slow - d); combo_t -= d; if combo_t <= 0: combo = 0
+	focus = maxf(0, focus - d); hud.cine = focus > 0; rigs[me].visible = focus <= 0; pt += d; slow = maxf(0, slow - d); combo_t -= d; if combo_t <= 0: combo = 0
 	match phase:
 		"intro":
 			for i in 2:
@@ -199,11 +203,12 @@ func _sync(d: float) -> void:
 		r.global_position = p if d == 0 else r.global_position.lerp(p, 1 - exp(-d * 28)); r.rotation.y = lerp_angle(r.rotation.y, q.yaw, 1.0 if d == 0 else 1 - exp(-d * 22))
 		if phase == "fight" or phase == "end" or (phase == "hold" and verdict == ""):
 			if sim.over and i == sim.winner: r.idle()
+			elif focus > 0 and sim.f[i].phase == 1: r.roar(1.5 - focus)
 			else: r.pose_from(q)
 		elif phase == "hold": _verdict_pose(i, r)
 		if sim.hitstop <= 0 or phase != "fight": r.animate(maxf(d, .0001))
 	for i in 2:   # a raised wall glows; so does the red rim that marks the foe
-		var on := sim.f[i].ward > 0; if on != bool(rigs[i].get_meta("ward", false)): rigs[i].set_meta("ward", on); rigs[i].set_all("edge", Color(.70, .55, 1, .9) if on else (Color(1, .16, .07, .32) if i != me else Color(0, 0, 0, 0)))
+		var on := sim.f[i].ward > 0 or sim.f[i].phase == 1; if on != bool(rigs[i].get_meta("ward", false)): rigs[i].set_meta("ward", on); rigs[i].set_all("edge", (Color(.70, .55, 1, .9) if sim.f[i].ward > 0 else Color(1, .22, .05, 1.1)) if on else (Color(1, .16, .07, .32) if i != me else Color(0, 0, 0, 0)))
 	if not sim.swarm_on: return
 	var mm := swarm.multimesh
 	for g in sim.gp.size():
@@ -219,8 +224,10 @@ func _camera(d: float) -> void:
 		if pt < .02 or (pt >= 1.5 and pt - d < 1.5): cam_pos = want; cam_look = look
 	elif phase in ["end", "hold"]:
 		var l := rigs[1 - sim.winner].global_position if sim.winner >= 0 else a; var w: Vector3 = rigs[maxi(0, sim.winner)].global_position; var m := l.lerp(w, .5); var ang := pt * .22 + .9; var f := (l - w).normalized().rotated(Vector3.UP, ang); want = m + f * 4.4 + Vector3(0, 1.5, 0); look = m + Vector3(0, 1.05, 0); fov = 46
+	elif focus > 0:   # look the champion in the eye
+		var c := b; var f := Vector3(sin(o.yaw), 0, cos(o.yaw)); var k := 1.5 - focus; want = c + f * (4.0 - k * .5) + f.cross(Vector3.UP) * (1.4 - k * .5) + Vector3(0, .8 + k * .2, 0); look = c + Vector3(0, 1.6, 0); fov = 44
 	elif q.locked:
-		var f := (b - a); f.y = 0; var l := f.length(); f = f.normalized(); cam_yaw = lerp_angle(cam_yaw, atan2(f.x, f.z), 1 - exp(-d * 9)); var cf := Vector3(sin(cam_yaw), 0, cos(cam_yaw)); var side := cf.cross(Vector3.UP); want = a - cf * (3.5 + l * .20) + side * (2.75 + l * .05) + Vector3(0, 2.9 + l * .08, 0); look = a.lerp(b, .52) + side * .1 + Vector3(0, 1.05, 0); fov = 54 - zoom * 9
+		var f := (b - a); f.y = 0; var l := f.length(); f = f.normalized(); cam_yaw = lerp_angle(cam_yaw, atan2(f.x, f.z), 1 - exp(-d * 9)); var cf := Vector3(sin(cam_yaw), 0, cos(cam_yaw)); var side := cf.cross(Vector3.UP); want = a - cf * (2.9 + l * .22) + side * (3.55 + l * .06) + Vector3(0, 3.0 + l * .08, 0); look = a.lerp(b, .55) + side * .05 + Vector3(0, 1.05, 0); fov = 54 - zoom * 9
 	else:
 		var tgt := q.yaw if q.vel.length() > 1.5 else cam_yaw; var diff := angle_difference(cam_yaw, tgt); if absf(diff) < 2.4: cam_yaw += diff * (1 - exp(-d * 1.6))
 		var cf := Vector3(sin(cam_yaw), 0, cos(cam_yaw)); want = a - cf * 6.2 + Vector3(0, 3.9, 0); look = a + cf * 2.6 + Vector3(0, .9, 0); fov = 58 - zoom * 8

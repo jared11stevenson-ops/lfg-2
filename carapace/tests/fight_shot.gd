@@ -15,6 +15,12 @@ func _ready() -> void:
 				for k in int(t.substr(1)): s.hitstop = 0; s.step([FightSim.Cmd.new(), FightSim.Cmd.new()]); f._events(s.events); s.events = []; f._sync(.0167); if k % 6 == 0: await get_tree().process_frame
 				for k in 2: await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png(a[0] + t + ".png"); get_tree().quit(); return
+			if t.begins_with("p"):   # pN: B's second wind as champion <a[2] is the bug you play>, N tenths into the roar
+				var id: String = {"0": "root", "1": "khepra", "2": "nyx", "3": "emperor"}[a[1]]; f.mode = "ai"; f.sim.f[1].champ = id; Game.path = "user://shot.save"; f.sim.f[0].pos = Vector2(0, 1.4); f.sim.f[1].pos = Vector2(0, -1.4); f._sync(0); for k in 30: f._camera(.05)
+				f.set_physics_process(false); f.set_process(false); f.sim.f[0].venom = 60; f.sim._hurt(1, f.sim.f[1].hpmax * .55); f._events(f.sim.events); f.sim.events = []; for k in int(t.substr(1)): f._process(.1); await get_tree().process_frame
+				if int(t.substr(1)) > 15: for k in 20: f._camera(.05)
+				for k in 2: await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png(a[0] + t + ".png"); get_tree().quit(); return
 			if t.begins_with("h"):   # hN: hazard photographed N ticks after its omen
 				var s := f.sim; f.brains = [null, null]; f.set_physics_process(false); s.f[0].pos = Vector2(0, 1.8); s.f[1].pos = Vector2(0, -1.8); s.hz_t = 1; s.step([FightSim.Cmd.new(), FightSim.Cmd.new()]); f._events(s.events); s.events = []; f._sync(0); for k in 30: f._camera(.05)
 				for k in int(t.substr(1)): s.hitstop = 0; s.step([FightSim.Cmd.new(), FightSim.Cmd.new()]); f._events(s.events); s.events = []; if k % 6 == 0: await get_tree().process_frame
