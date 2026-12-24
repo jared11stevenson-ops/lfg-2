@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tooth and Tend</title>
+<meta name="claude:search" content="A 3D animal fighting game crossed with a virtual pet. Raise wolves, tigers, bears, lions, rhinos and gorillas at a sanctuary, where you feed, water, groom, play with, train and heal them, then fight a twelve-bout circuit with combos, parries, specials and ultimates. Neglected animals die for good. Furry animals, painted sunset arenas, single player against the computer or two players on one keyboard. Similar to Tekken meets Tamagotchi.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="gl" aria-label="Game view"></canvas>
+<div id="fade"><div><b id="loadT">Tooth and Tend</b><span id="loadS">Waking the animals</span></div></div>
+
+<section id="title" class="screen" hidden><div class="tcol"><h1>Tooth<br>and Tend</h1><p>Win the circuit with animals you raise by hand. They fight as well as you look after them, and if you stop looking after them, they die.</p><nav id="tmenu"></nav></div></section>
+
+<section id="choose" class="screen" hidden><div class="cinfo"><h2 id="cName"></h2><p id="cBlurb"></p><div id="cStats"></div><label for="cInput">Name</label><div class="row"><input id="cInput" maxlength="14" autocomplete="off" spellcheck="false"><button id="cRand" class="ghost">Another</button></div><div class="row"><button id="cGo" class="hot"></button><button id="cBack" class="ghost">Back</button></div></div><div id="cList" class="picks"></div></section>
+
+<section id="care" class="screen" hidden><div id="plate"></div><div id="purse"></div><div id="dock"></div></section>
+
+<section id="hud" class="screen" hidden>
+  <div class="hbar a"><div class="nm"><b></b><i class="pips"></i></div><div class="hp"><u></u><s></s></div><div class="gd"><s></s></div></div>
+  <div id="clock">60</div>
+  <div class="hbar b"><div class="nm"><i class="pips"></i><b></b></div><div class="hp"><u></u><s></s></div><div class="gd"><s></s></div></div>
+  <div class="fury a"><s></s><span></span></div><div class="fury b"><s></s><span></span></div>
+  <div class="combo a"></div><div class="combo b"></div><div class="pop a"></div><div class="pop b"></div>
+  <div id="card"></div><div id="big"></div><div id="ultN"></div>
+</section>
+
+<div id="ring" hidden><svg viewBox="-100 -100 200 200"><circle r="44" class="mk"/><circle r="100" class="mv"/></svg><div id="rdots"></div></div>
+<div id="modebar" hidden><span></span><button class="hot"></button></div>
+<div id="touch" hidden></div>
+<div id="sheet" hidden role="dialog" aria-modal="true"><div id="sheetIn"></div></div>
+<div id="toasts" aria-live="polite"></div>
+<button id="menuBtn" aria-label="Menu" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/util.js"></script><script src="js/species.js"></script><script src="js/beast.js"></script><script src="js/world.js"></script><script src="js/fx.js"></script><script src="js/audio.js"></script><script src="js/fight.js"></script><script src="js/care.js"></script><script src="js/ui.js"></script><script src="js/main.js"></script>
+</body></html>
