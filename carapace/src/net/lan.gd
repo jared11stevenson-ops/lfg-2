@@ -5,7 +5,10 @@ signal found(ip: String, who: String); signal met(info: Dictionary); signal read
 const PORT := 24590; const BEACON := 24591; const PROTO := 5
 var peer: ENetMultiplayerPeer; var hosting := false; var beacon: PacketPeerUDP; var ears: PacketPeerUDP; var bt := 0.0; var other := {}; var mine := {}; var n := 0; var pend: Array = []; var oks := {}
 func _ready() -> void: multiplayer.peer_disconnected.connect(func(_i): _lost()); multiplayer.server_disconnected.connect(_lost); multiplayer.connection_failed.connect(_lost); multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, PROTO, mine)); multiplayer.peer_connected.connect(func(i): if hosting: hello.rpc_id(i, PROTO, mine))
-func _lost() -> void: if peer: lost.emit()
+## Whatever arrives is handed on once the engine has finished reading. Closing the connection from inside one of its own callbacks crashes the game.
+func _tell(s: Signal, args := []) -> void: _tell_now.call_deferred(s, args, peer)
+func _tell_now(s: Signal, args: Array, from: ENetMultiplayerPeer) -> void: if from and from == peer: s.emit.callv(args)   # nothing from a connection already dropped
+func _lost() -> void: _tell(lost)
 func host(info: Dictionary) -> int:
 	mine = info; hosting = true; peer = ENetMultiplayerPeer.new(); var e := peer.create_server(PORT, 1); if e: peer = null; return e
 	multiplayer.multiplayer_peer = peer; beacon = PacketPeerUDP.new(); beacon.set_broadcast_enabled(true); beacon.set_dest_address("255.255.255.255", BEACON); return OK
@@ -41,23 +44,23 @@ static func clean(b: Variant) -> Dictionary:
 	return o
 @rpc("any_peer", "reliable") func hello(proto: int, info: Dictionary) -> void:
 	var b := clean(info.get("bug")); if proto != PROTO or b.is_empty(): _lost(); return
-	other = {"keeper": str(info.get("keeper", "Keeper")).left(24), "bug": b, "seed": int(info.get("seed", 1))}; met.emit(other)
+	other = {"keeper": str(info.get("keeper", "Keeper")).left(24), "bug": b, "seed": int(info.get("seed", 1))}; _tell(met, [other])
 func agree() -> void: _ok(true); agreed.rpc()
 @rpc("any_peer", "reliable") func agreed() -> void: _ok(false)
-func _ok(me_: bool) -> void: oks[me_] = true; if oks.size() == 2: ready_both.emit()
+func _ok(me_: bool) -> void: oks[me_] = true; if oks.size() == 2: _tell(ready_both)
 func send_state(a: Array, ev: Array) -> void:
 	pend.append_array(ev); n += 1; if n % 2 and not a[1]: return
 	state.rpc(a); if pend.size(): evs.rpc(pend); pend = []
 	if a[1]: final_state.rpc(a)
-@rpc("authority", "unreliable_ordered") func state(a: Array) -> void: got_state.emit(a, [])
-@rpc("authority", "reliable") func final_state(a: Array) -> void: got_state.emit(a, [])
-@rpc("authority", "reliable") func evs(e: Array) -> void: got_state.emit([], e)
+@rpc("authority", "unreliable_ordered") func state(a: Array) -> void: _tell(got_state, [a, []])
+@rpc("authority", "reliable") func final_state(a: Array) -> void: _tell(got_state, [a, []])
+@rpc("authority", "reliable") func evs(e: Array) -> void: _tell(got_state, [[], e])
 func send_cmd(c: FightSim.Cmd) -> void:
 	if c.press or c.stance >= 0: act.rpc_id(1, c.move, c.stance, c.press)
 	else: steer.rpc_id(1, c.move)
-@rpc("any_peer", "unreliable_ordered") func steer(m: Vector2) -> void: got_cmd.emit(m.limit_length(1), -1, 0)
-@rpc("any_peer", "reliable") func act(m: Vector2, s: int, p: int) -> void: got_cmd.emit(m.limit_length(1), clampi(s, -1, 2), p & 63)
+@rpc("any_peer", "unreliable_ordered") func steer(m: Vector2) -> void: _tell(got_cmd, [m.limit_length(1), -1, 0])
+@rpc("any_peer", "reliable") func act(m: Vector2, s: int, p: int) -> void: _tell(got_cmd, [m.limit_length(1), clampi(s, -1, 2), p & 63])
 func send_verdict(v: String) -> void: judged.rpc(v)
-@rpc("any_peer", "reliable") func judged(v: String) -> void: if v in ["claim", "kill", "spare"]: verdict.emit(v)
+@rpc("any_peer", "reliable") func judged(v: String) -> void: if v in ["claim", "kill", "spare"]: _tell(verdict, [v])
 func send_yield() -> void: gave_up.rpc_id(1)
-@rpc("any_peer", "reliable") func gave_up() -> void: yielded.emit()
+@rpc("any_peer", "reliable") func gave_up() -> void: _tell(yielded)

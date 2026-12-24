@@ -8,6 +8,7 @@
 - One session a day in each habitat: lead a rhythm drill for everyone, or spar with two residents and nothing at stake.
 - When the den is full, a new catch goes to a habitat instead of being turned away.
 - Wild lists rewritten so every region has new things to find. Two new feats and two new bounties.
+- Fixed: a Wi-Fi duel could crash the game when the other phone dropped out. Every earlier version with Wi-Fi duels had this.
 
 ## 1.4 Home Ground
 - Four real arenas: a split-log pit in Rotwood, a circus of ribs and skulls in the Ossuary, a cave of glowing shelves in Gloamcap, and the resin colosseum kept for the Amber Throne. Each has its own floor.

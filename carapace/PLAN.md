@@ -85,6 +85,7 @@ Built as planned. What the playtests (bots and scripted touches, no people) chan
 | Training took 34 days to finish, longer than a circuit, and was worth a fifth of what it should be. Bots parked bugs and never fetched them. | Faster days, bigger points, quicker catching up. Twelve points now take about 22 days on home ground and are worth about three levels. |
 | Scarabast and Phasmora lost seven bouts in ten: their stored blow almost never came off. | Charges fill twice as fast and drain slower. |
 | All eighteen new body textures and the stations were stored uncompressed, 142 MB in one habitat. | Compressed, under 100 MB, and a rule test that fails if it happens again. |
+| One Wi-Fi playthrough crashed: closing the connection inside a network callback. Reproduced by dropping links on purpose. | Events are handed on after the engine finishes reading. 200 drops, no crash; kept as `tests/lanstress.gd`. |
 | The selected bug's panel pushed the bottom row off the screen. | Two columns, checked at 20:9 and 4:3. |
 
 Twelve matched bot careers each way: 10.6 lost bouts a circuit with habitats, 12.8 without. All nine two-circuit careers finish, each with a fully trained champion.

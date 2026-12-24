@@ -37,6 +37,7 @@ A store release needs your own upload key and an `.aab` export.
     godot --headless -s tests/compile.gd      # every script compiles; no dangling else
     godot --headless -s tests/rules.gd        # saves, economy, whole circuit, hostile network data
     godot tests/play.tscn -- <journey> <out>  # new menus pit loss resume yard comfort molt night second ledger books feed field works habitat spar keepers; lan_host with lan_guest
+    godot --headless -s tests/lanstress.gd -- 200   # connect and drop a Wi-Fi duel in every way, 200 times
     godot --headless -s tests/sound.gd        # every cue exists, fight layers match
     godot tests/audit.tscn -- quick           # draw calls, triangles, memory, leaks (leave out quick for every region)
     tests/bal.sh species|weapon|skill|career|molt|arena|night 3
