@@ -13,7 +13,7 @@ func _ready() -> void:
 	for sp in Data.SPECIES:
 		if only.size() and sp not in only: continue
 		var v := stage(256); var b := BugRig.new(); v.add_child(b); b.build({"species": sp, "gear": {}}); b.rotation.y = -.45; for i in 40: b.idle(false); b.animate(.03)
-		var c := Camera3D.new(); v.add_child(c); c.fov = 24; var y: float = b.bone_pos("head").y + (.16 if sp in ["goliarch", "manthrax", "lunath"] else .06); c.look_at_from_position(Vector3(0, y + .1, 3.0 if sp not in ["goliarch", "stagmaw"] else 3.5), Vector3(0, y, .15)); c.current = true; await shoot(v, "res://assets/icons/%s.png" % sp)
+		var c := Camera3D.new(); v.add_child(c); c.fov = 24; var y: float = b.bone_pos("head").y + ({"goliarch": .16, "manthrax": .16, "lunath": .16, "scarabast": .20, "phasmora": .16, "lampyra": .0}.get(sp, .06) as float); c.look_at_from_position(Vector3(0, y + .1, {"goliarch": 3.5, "stagmaw": 3.5, "scarabast": 3.7, "phasmora": 3.5}.get(sp, 3.0)), Vector3(0, y, .15)); c.current = true; await shoot(v, "res://assets/icons/%s.png" % sp)
 	for k in Data.GEAR:
 		if k == "claws" or only.size(): continue
 		var v := stage(192); var g: Dictionary = Data.GEAR[k]; var grp: String = "weapons" if g.slot == "weapon" else ("mutations" if g.slot in ["crown", "dorsal", "tail"] else "armour"); var n: Node3D = load("res://assets/gear/%s.glb" % k).instantiate(); var h := Node3D.new(); v.add_child(h); h.add_child(n)

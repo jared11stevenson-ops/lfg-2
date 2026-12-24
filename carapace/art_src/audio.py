@@ -95,6 +95,7 @@ theme('rotwood',126,55.0,[0,2,3,5,7,8,10],'O  to  to t O t ','O x to xxo  ttxt'+
 theme('ossuary',134,49.0,[0,1,4,5,7,8,10],'O  o  O o t O tt','O xxo xxO xOoxxx'+'O xxo xxOoOoOOOO',[0,0,1,1,0,0,-2,1],[0,_,1,2,_,1,0,_,_,4,_,5,4,2,1,_,0,1,2,4,_,5,7,_,5,_,4,2,1,_,0,_],lambda f:horn(f,.62),bone,52)
 theme('gloamcap',112,51.9,[0,2,3,5,7,8,11],'O     t o   t   ','O - x - o - x -t'+'O - x -oo - xt-t',[0,_,5,_,3,_,6,_],[4,_,_,2,_,_,0,_,6,_,_,4,_,3,_,_,2,_,4,_,7,_,_,6,_,4,_,2,_,0,_,_],lambda f:bell(f)*.9,lambda f:bell(f*2,.5),53)
 theme('amber',142,55.0,[0,2,4,5,7,9,10],'O  oO  oO t o tt','O xoOxxoO xoOxOx'+'O xoOxxoOoxoOOOO',[0,0,-1,-1,3,3,4,4],[0,_,2,4,7,_,6,4,5,_,4,2,4,_,_,_,0,_,2,4,7,_,8,9,7,_,6,4,2,_,0,_],lambda f:horn(f,.55)+.4*horn(f*1.5,.55),wood,54)
+loop('mus_home',84,8,[('        x       ',.14)],[0,0,3,3,4,4,0,0],[4,None,None,2,None,None,0,None,2,None,None,4,None,5,None,None,7,None,None,5,None,4,None,None,2,None,4,None,0,None,None],[0,2,4,5,7,9,11],.5,[130.8,196,261.6])
 # ---- endings
 g=np.random.default_rng(60)
 def sting(n,notes,v): m=np.zeros(int(SR*4.2)); [np.add.at(m,int(t*SR)+np.arange(len(q)),q*a) for t,q,a in notes if int(t*SR)+len(q)<=len(m)]; save(n,m,v)
@@ -109,3 +110,5 @@ def voice(n,d,f0,f1,rasp,beat,duty,lo,hi,ring=0,v=.75):
 voice('goliarch',1.5,58,40,.25,21,-.2,60,1500); voice('manthrax',.9,310,170,.45,54,.1,240,5200); voice('stagmaw',1.3,84,52,.30,33,0,80,2200,3)
 voice('vespyr',1.1,205,290,.18,90,-.4,180,4200); voice('skorvane',1.2,120,66,.70,27,.3,300,6000); voice('formaul',.8,260,210,.55,72,.2,500,6500,9)
 voice('lunath',1.4,420,300,.40,12,-.5,350,3800,14,.55); voice('bastillid',1.6,46,36,.35,14,.1,50,1100,2); voice('threnody',1.3,380,620,.62,38,.35,700,7500,0,.6); voice('cicadon',1.3,520,560,.35,110,.0,900,8000,0,.55)
+voice('akridon',1.0,150,240,.60,64,.25,250,6500,6); voice('scarabast',1.5,66,48,.40,18,-.1,70,1600,5); voice('phasmora',1.4,96,150,.80,9,.45,180,3200,7,.7); voice('scolopex',1.2,140,90,.75,96,.45,400,7000)
+voice('lampyra',1.2,520,390,.25,10,-.3,400,5200,18,.55); voice('odonax',1.0,240,330,.22,120,-.5,220,5600,0,.7)

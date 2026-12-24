@@ -3,8 +3,9 @@ extends Control
 ## The link: discs drift along a silk thread toward your ring. Tap as each one lands. Bolt discs count triple,
 ## thorn discs must be left alone.
 signal done(score: float)
+signal struck(good: bool)
 const PERFECT := .060; const GOOD := .135; const TRAVEL := 1.65
-var notes: Array = []; var t := -1.0; var total := 0.0; var got := 0.0; var streak := 0; var pops: Array = []; var from := 0.0; var power := 60.0; var title := ""; var col := Ui.AMBER; var ended := false; var ring_k := 0.0; var auto := false; var ended_t := 0.0; var err := 0.0
+var notes: Array = []; var t := -1.0; var total := 0.0; var got := 0.0; var streak := 0; var pops: Array = []; var from := 0.0; var power := 60.0; var title := ""; var col := Ui.AMBER; var ended := false; var ring_k := 0.0; var auto := false; var ended_t := 0.0; var err := 0.0; var word := "Link"
 func start(level: int, link_from: float, link_gain: float, name_: String, c: Color, sd: int, easy := false) -> void:
 	Ui.fonts(); from = link_from; power = link_gain; title = name_; col = c; var rng := RandomNumberGenerator.new(); rng.seed = sd; var beat := 60.0 / clampf(92 + level * 3.0, 92, 150); var at := .9
 	var n := 10 if easy else 14; var i := 0
@@ -18,8 +19,8 @@ func _input(e: InputEvent) -> void:
 func tap() -> void:
 	ring_k = 1.0; var b: Dictionary = {}; for n in notes: if n.s == 0 and absf(n.t - t) < GOOD and (b.is_empty() or absf(n.t - t) < absf(b.t - t)): b = n
 	if b.is_empty(): Sfx.play("tick", -10); return
-	if b.k == "thorn": b.s = 3; got = maxf(0, got - 1.0); streak = 0; Sfx.play("deny"); Sfx.haptic(60); _pop("Thorn", Ui.BLOOD); return
-	var w := 3.0 if b.k == "bolt" else 1.0; var p := absf(b.t - t) < PERFECT; b.s = 1; got += w * (1.0 if p else .6); streak += 1; Sfx.play("link%d" % (mini(streak, 9) / 3 % 3), -4, 1.0 + minf(streak, 12) * .02, 0); Sfx.haptic(12); _pop("Perfect" if p else "Good", Ui.AMBER if p else Ui.BONE)
+	if b.k == "thorn": b.s = 3; got = maxf(0, got - 1.0); streak = 0; Sfx.play("deny"); Sfx.haptic(60); _pop("Thorn", Ui.BLOOD); struck.emit(false); return
+	var w := 3.0 if b.k == "bolt" else 1.0; var p := absf(b.t - t) < PERFECT; b.s = 1; got += w * (1.0 if p else .6); streak += 1; Sfx.play("link%d" % (mini(streak, 9) / 3 % 3), -4, 1.0 + minf(streak, 12) * .02, 0); Sfx.haptic(12); _pop("Perfect" if p else "Good", Ui.AMBER if p else Ui.BONE); struck.emit(true)
 func _pop(s: String, c: Color) -> void: pops.append({"s": s, "c": c, "a": 0.0})
 func score() -> float: return clampf(got / maxf(1, total), 0, 1)
 func _process(d: float) -> void:
@@ -48,5 +49,5 @@ func _draw() -> void:
 	var c := Vector2(x0, y); draw_arc(c, 42 + ring_k * 10, 0, TAU, 48, Color(1, .97, .9, .95), 6, true); draw_arc(c, 54 + ring_k * 14, 0, TAU, 48, Color(col, .4), 3, true)
 	for p in pops: var k: float = p.a / .6; draw_string(Ui.bold, c + Vector2(-100, -66 - k * 30), p.s, HORIZONTAL_ALIGNMENT_CENTER, 200, 30, Color(p.c, 1 - k))
 	var bw := w * .5; var bx := w * .25; var by := y - 176; var v := clampf((from + power * score()) / 100.0, 0, 1); draw_rect(Rect2(bx - 3, by - 3, bw + 6, 28), Color(0, 0, 0, .7)); draw_rect(Rect2(bx, by, bw, 22), Color("2a1f17")); draw_rect(Rect2(bx, by, bw * v, 22), col if v < 1 else Color.WHITE.lerp(col, .5 + .5 * sin(t * 14))); draw_rect(Rect2(bx, by, bw * from / 100.0, 22), Color(0, 0, 0, .25))
-	draw_string_outline(Ui.display, Vector2(bx, by - 14), title, HORIZONTAL_ALIGNMENT_LEFT, bw, 34, 6, Color(0, 0, 0, .7)); draw_string(Ui.display, Vector2(bx, by - 14), title, HORIZONTAL_ALIGNMENT_LEFT, bw, 34, Ui.BONE); draw_string_outline(Ui.bold, Vector2(bx, by - 14), "Link %d%%" % int(v * 100), HORIZONTAL_ALIGNMENT_RIGHT, bw, 28, 6, Color(0, 0, 0, .7)); draw_string(Ui.bold, Vector2(bx, by - 14), "Link %d%%" % int(v * 100), HORIZONTAL_ALIGNMENT_RIGHT, bw, 28, col)
+	draw_string_outline(Ui.display, Vector2(bx, by - 14), title, HORIZONTAL_ALIGNMENT_LEFT, bw, 34, 6, Color(0, 0, 0, .7)); draw_string(Ui.display, Vector2(bx, by - 14), title, HORIZONTAL_ALIGNMENT_LEFT, bw, 34, Ui.BONE); draw_string_outline(Ui.bold, Vector2(bx, by - 14), "%s %d%%" % [word, int(v * 100)], HORIZONTAL_ALIGNMENT_RIGHT, bw, 28, 6, Color(0, 0, 0, .7)); draw_string(Ui.bold, Vector2(bx, by - 14), "%s %d%%" % [word, int(v * 100)], HORIZONTAL_ALIGNMENT_RIGHT, bw, 28, col)
 	if t < 1.2: draw_string(Ui.body, Vector2(0, y + 98), "Tap when a disc reaches the ring. Bolts count triple. Leave the thorns.", HORIZONTAL_ALIGNMENT_CENTER, w, 26, Color(Ui.BONE, clampf((1.2 - t) * 3, 0, 1)))

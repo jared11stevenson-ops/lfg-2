@@ -91,6 +91,10 @@ func _states(q: FightSim.Fighter) -> Array:
 	if q.bleed > 0: o.append(["Bleeding", Color("ff6a5a")])
 	if q.mire > 0: o.append(["Slowed", Color("d9c39a")])
 	if q.ward > 0: o.append(["Warded", Color("c0a8ff")])
+	if q.dazzle > 0: o.append(["Dazzled", Color("d6ff3a")])
+	if q.charge > 0:   # what the body has saved up
+		if q.s.species == "odonax": o.append(["Slipstream", Color("8fd6ff")])
+		elif q.charge >= FightSim.CHARGE: o.append(["Full weight" if q.s.species == "scarabast" else "Unseen", Color("ffd98a")])
 	if q.fury > 0: o.append(["Swarm fury", Color("ffb43a")])
 	if q.spent: o.append(["Exhausted", Color("b9aa98")])
 	return o

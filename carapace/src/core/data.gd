@@ -29,6 +29,18 @@ const SPECIES := {
 		"trait": "Snare", "trait_text": "Clean heavy hits web the foe and halve its footwork.", "art": "Silk Gallows", "art_text": "Reels the foe in from across the ring, then bites until the thread snaps.", "glow": Color("ff2540"), "film_a": Color("6a3aa0"), "film_b": Color("ff4f6a"), "gs": .90, "waves": 1},
 	"cicadon": {"name": "Cicadon", "kind": "Periodical cicada", "role": "Hybrid", "hp": 119, "might": 11.0, "guard": 10, "swift": 9, "stam": 104, "scale": 1.03,
 		"trait": "Din", "trait_text": "Every block and parry shakes Frenzy out of the attacker.", "art": "Seventeen Summers", "art_text": "Four walls of sound, each wider than the last. They empty the foe's Frenzy.", "glow": Color("ff4fd8"), "film_a": Color("4fe08a"), "film_b": Color("ffd24a"), "gs": 1.05, "waves": 0},
+	"akridon": {"name": "Akridon", "kind": "Desert locust", "role": "Vanguard", "hp": 122, "might": 13.0, "guard": 9.5, "swift": 11, "stam": 110, "scale": 1.02,
+		"trait": "Spring Heel", "trait_text": "Heavy attacks leap. They land from well outside normal reach.", "art": "Three Landings", "art_text": "Jumps clear of the ring and comes down on the foe three times.", "glow": Color("e6ff5a"), "film_a": Color("ffd24a"), "film_b": Color("8fd06a"), "gs": .96, "waves": 0},
+	"scarabast": {"name": "Scarabast", "kind": "Sacred scarab", "role": "Heavy", "hp": 140, "might": 13.0, "guard": 12, "swift": 7.5, "stam": 104, "scale": 1.07,
+		"trait": "Momentum", "trait_text": "Keep moving to gather weight. The next heavy hits up to a third harder.", "art": "Burden of the Sun", "art_text": "Rolls a burning ball through the foe three times. It grows with each pass.", "glow": Color("5affc8"), "film_a": Color("ffcf5a"), "film_b": Color("2fd0a0"), "gs": 1.10, "waves": 0},
+	"phasmora": {"name": "Phasmora", "kind": "Stick insect", "role": "Hybrid", "hp": 121, "might": 13.6, "guard": 9.5, "swift": 9.5, "stam": 106, "scale": 1.06,
+		"trait": "Deadwood", "trait_text": "Stand still to vanish from the swarm. The next blow hits far harder.", "art": "Burial Grove", "art_text": "Roots break the sand under the foe, however far away it stands.", "glow": Color("d8ff8a"), "film_a": Color("9ab05a"), "film_b": Color("c98a4a"), "gs": .86, "waves": 0},
+	"scolopex": {"name": "Scolopex", "kind": "Giant centipede", "role": "Vanguard", "hp": 127, "might": 12.4, "guard": 9.5, "swift": 11, "stam": 116, "scale": 1.02,
+		"trait": "Hundred Legs", "trait_text": "Each blow in a chain is quicker than the last, and chains run to four.", "art": "The Long Embrace", "art_text": "Coils round the foe and squeezes the breath out of it. Miss and it stands exposed.", "glow": Color("ff7a2a"), "film_a": Color("ff8a3a"), "film_b": Color("2fb0c8"), "gs": .96, "waves": 0},
+	"lampyra": {"name": "Lampyra", "kind": "Firefly", "role": "Hybrid", "hp": 122, "might": 13.2, "guard": 10.5, "swift": 10, "stam": 110, "scale": 1.0,
+		"trait": "Afterglow", "trait_text": "Blocks and parries dazzle the attacker, whose blows land a quarter softer.", "art": "Midnight Lantern", "art_text": "A flash that dazzles the foe for seven seconds, then three burning rings.", "glow": Color("d6ff3a"), "film_a": Color("ff7a5c"), "film_b": Color("d6ff3a"), "gs": .94, "waves": 1},
+	"odonax": {"name": "Odonax", "kind": "Emperor dragonfly", "role": "Assassin", "hp": 112, "might": 12.8, "guard": 8.5, "swift": 13, "stam": 118, "scale": 1.0,
+		"trait": "Slipstream", "trait_text": "A clean dodge readies a counter that lands almost at once.", "art": "Five Crossings", "art_text": "Cuts straight through the foe five times, turning on a wingtip.", "glow": Color("4aa8ff"), "film_a": Color("5ac8ff"), "film_b": Color("8a5aff"), "gs": .86, "waves": 1},
 }
 
 # dmg/speed are multipliers, reach in metres. style picks the swing set. two: also shown in the off hand.
@@ -94,6 +106,7 @@ const BOUNTIES := [
 	{"k": "wins", "n": [2, 3], "t": "Win %d bouts", "pay": 90}, {"k": "parry", "n": [6, 12], "t": "Parry %d blows", "pay": 70}, {"k": "ko", "n": [40, 80], "t": "Cut down %d of the swarm", "pay": 60},
 	{"k": "captain", "n": [2, 3], "t": "Kill %d swarm captains", "pay": 80}, {"k": "broken", "n": [4, 8], "t": "Break %d guards", "pay": 70}, {"k": "evade", "n": [5, 10], "t": "Dodge %d blows", "pay": 60},
 	{"k": "frenzy", "n": [3, 5], "t": "Unleash Frenzy %d times", "pay": 60}, {"k": "link", "n": [2, 4], "t": "Link %d wild bugs", "pay": 80}, {"k": "gold", "n": [1, 2], "t": "Make %d gold links", "pay": 90},
+	{"k": "point", "n": [2, 4], "t": "Train %d points in the habitats", "pay": 70}, {"k": "session", "n": [1, 2], "t": "Hold %d habitat sessions", "pay": 60},
 	{"k": "watch", "n": [2, 4], "t": "Survive %d watches of the Long Night", "pay": 110},
 ]
 
@@ -105,7 +118,8 @@ const FEATS := [
 	{"id": "home", "name": "Nobody Left Behind", "t": "Win back a taken bug", "k": "home", "n": 1, "pay": 120}, {"id": "spare", "name": "Soft Shell", "t": "Spare 5 beaten bugs", "k": "spare", "n": 5, "pay": 150},
 	{"id": "molt", "name": "Unrecognisable", "t": "Give one bug three molts", "k": "molts3", "n": 1, "pay": 150}, {"id": "set", "name": "Dressed for It", "t": "Wear a full armour set", "k": "set", "n": 1, "pay": 100},
 	{"id": "streak", "name": "Unbroken", "t": "Win 10 bouts in a row", "k": "streak", "n": 10, "pay": 250}, {"id": "night5", "name": "Small Hours", "t": "Survive 5 watches in one night", "k": "night", "n": 5, "pay": 200},
-	{"id": "night8", "name": "Before Dawn", "t": "Survive 8 watches in one night", "k": "night", "n": 8, "pay": 500}, {"id": "all", "name": "Entomologist", "t": "Link every species", "k": "species", "n": 10, "pay": 400},
+	{"id": "night8", "name": "Before Dawn", "t": "Survive 8 watches in one night", "k": "night", "n": 8, "pay": 500}, {"id": "all", "name": "Entomologist", "t": "Link every species", "k": "species", "n": 16, "pay": 400},
+	{"id": "eight", "name": "Full House", "t": "House 8 bugs in your habitats", "k": "housed", "n": 8, "pay": 200}, {"id": "peak", "name": "In Its Prime", "t": "Train one bug as far as it will go", "k": "prime", "n": 1, "pay": 300}, {"id": "spar", "name": "House Rules", "t": "Hold 20 habitat sessions", "k": "session", "n": 20, "pay": 200},
 	{"id": "morph", "name": "One in Sixteen", "t": "Link a rare morph", "k": "morph", "n": 1, "pay": 200}, {"id": "works", "name": "Built to Last", "t": "Finish one of the den works", "k": "works3", "n": 1, "pay": 300}, {"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
 ]
 
@@ -148,32 +162,45 @@ const WORKS := {
 	"infirmary": {"name": "Infirmary", "text": "Between watches of the Long Night, %s more vitality comes back.", "by": ["4%", "8%", "12%"], "none": "Between watches of the Long Night, 4% more vitality comes back."},
 	"trophies": {"name": "Trophy Wall", "text": "Purses from the pit are %s bigger.", "by": ["8%", "16%", "24%"], "none": "Purses from the pit are 8% bigger."},
 }
+## Habitats: one per region. Residents train a point at a time; a day passes with every bout, hunt and watch, never by the clock.
+const TRAIN := {
+	"hp": {"name": "Vitality", "per": 3.0, "verb": "Eating well"}, "might": {"name": "Might", "per": .34, "verb": "Shoving stumps"}, "guard": {"name": "Guard", "per": .40, "verb": "Taking knocks"},
+	"swift": {"name": "Swift", "per": .30, "verb": "Running rings"}, "stam": {"name": "Stamina", "per": 3.0, "verb": "Going the distance"},
+}
+const TRAIN_EACH := 5; const TRAIN_ALL := 12   # most points in one stat, and in one bug
+const HABITATS := [
+	{"name": "Rotwood Hollow", "station": "Ramming Post", "stat": "might", "text": "A sunlit clearing under a fallen giant."},
+	{"name": "Dune Burrow", "station": "Bone Gauntlet", "stat": "guard", "text": "Warm sand and shade between old ribs."},
+	{"name": "Lantern Pool", "station": "Healing Spring", "stat": "hp", "text": "Still water, soft light, nobody shouting."},
+	{"name": "Resin Terrace", "station": "Wind Rings", "stat": "swift", "text": "High, bright and always a little windy."},
+]
+const HAB_COST := [200, 600, 1500]; const HAB_ROOM := 3   # residents before upgrades; each level adds one
 const REGIONS := [
 	{"key": "rotwood", "name": "Rotwood", "arena": "The Rotwood Pit", "blurb": "Fallen trees, wet light. Every keeper starts here.",
-		"wild": {"goliarch": 3, "formaul": 4, "manthrax": 2, "bastillid": 2}, "levels": [1, 4],
+		"wild": {"goliarch": 3, "formaul": 4, "manthrax": 2, "phasmora": 3, "bastillid": 1}, "levels": [1, 4],
 		"sun": Color("ffd9a0"), "sun_e": 2.0, "sun_rot": Vector3(-38, 48, 0), "sky_top": Color("4a6f7c"), "sky_hor": Color("d8c49a"), "fog": Color("8a9a86"), "fog_d": .007, "ground_a": Color("453628"), "ground_b": Color("8a7450"), "stone": Color("b5b0a2"), "flora": Color("9fc05a"), "ember": Color("ffb23c"), "amb": .75},
 	{"key": "ossuary", "name": "Ossuary Sands", "arena": "The Bone Circus", "blurb": "Something enormous died here. The arena is built inside it.",
-		"wild": {"skorvane": 4, "stagmaw": 3, "bastillid": 2, "formaul": 1}, "levels": [4, 8],
+		"wild": {"akridon": 4, "scarabast": 3, "skorvane": 3, "stagmaw": 3, "bastillid": 1}, "levels": [4, 8],
 		"sun": Color("ffe6bf"), "sun_e": 1.4, "sun_rot": Vector3(-46, -38, 0), "sky_top": Color("4f7898"), "sky_hor": Color("e0b880"), "fog": Color("c9a26e"), "fog_d": .006, "ground_a": Color("7a5632"), "ground_b": Color("b48a56"), "stone": Color("cdb58a"), "flora": Color("b0a05a"), "ember": Color("ff7a2a"), "amb": .6},
 	{"key": "gloamcap", "name": "Gloamcap Deep", "arena": "The Lantern Well", "blurb": "No sun. The mushrooms do their best.",
-		"wild": {"lunath": 4, "threnody": 3, "vespyr": 2, "manthrax": 2, "skorvane": 1}, "levels": [8, 12],
+		"wild": {"lunath": 3, "scolopex": 3, "lampyra": 3, "threnody": 3, "vespyr": 2, "manthrax": 1}, "levels": [8, 12],
 		"sun": Color("a9c0ee"), "sun_e": 2.0, "sun_rot": Vector3(-60, 20, 0), "sky_top": Color("0d1230"), "sky_hor": Color("2c5a78"), "fog": Color("1f4a66"), "fog_d": .020, "ground_a": Color("2e3a44"), "ground_b": Color("5d7670"), "stone": Color("7a8fb0"), "flora": Color("6a8fd0"), "ember": Color("4ff0ff"), "amb": 1.0},
 	{"key": "amber", "name": "Amber Throne", "arena": "The Colosseum of Resin", "blurb": "Win here and they carve your bug's name into the gate.",
-		"wild": {"vespyr": 3, "cicadon": 4, "stagmaw": 2, "threnody": 1, "goliarch": 2}, "levels": [12, 16],
+		"wild": {"odonax": 4, "cicadon": 4, "vespyr": 2, "scarabast": 1, "scolopex": 1, "goliarch": 1}, "levels": [12, 16],
 		"sun": Color("ffd2a0"), "sun_e": 2.0, "sun_rot": Vector3(-30, 62, 0), "sky_top": Color("232a5c"), "sky_hor": Color("d98a72"), "fog": Color("7a6284"), "fog_d": .009, "ground_a": Color("41323c"), "ground_b": Color("8f7a72"), "stone": Color("dcd0c4"), "flora": Color("d0902f"), "ember": Color("ffa02e"), "amb": .95},
 ]
 
 # fate: what this keeper does with your bug if it falls. claim = taken, kill = gone, coin = either.
 const RIVALS := [
-	{"id": "moss", "habit": "patient", "region": 0, "name": "Old Moss", "title": "Gate Warden", "species": "formaul", "level": 2, "skill": .10, "fate": "claim", "gear": {}, "line": "First time? Watch the horn, not the eyes."},
-	{"id": "pell", "habit": "overhead", "region": 0, "name": "Pell Thistle", "title": "Beetle Thief", "species": "goliarch", "level": 2, "skill": .08, "fate": "claim", "gear": {"weapon": "thorn_axe"}, "line": "I don't kill them. I just keep them."},
+	{"id": "moss", "habit": "patient", "region": 0, "name": "Old Moss", "title": "Gate Warden", "species": "phasmora", "level": 2, "skill": .10, "fate": "claim", "gear": {}, "line": "First time? Mind the stick. It bites."},
+	{"id": "pell", "habit": "overhead", "region": 0, "name": "Pell Thistle", "title": "Net Thief", "species": "odonax", "level": 2, "skill": .08, "fate": "claim", "gear": {"weapon": "thorn_axe"}, "line": "I don't kill them. I just keep them."},
 	{"id": "brakka", "habit": "rusher", "region": 0, "name": "Brakka", "title": "The Pruner", "species": "manthrax", "level": 4, "skill": .30, "fate": "kill", "gear": {"weapon": "reaper_sickle", "helm": "bark_helm"}, "line": "Weak stock gets cut back."},
 	{"id": "root", "habit": "wall", "region": 0, "name": "Mother Root", "title": "Champion of Rotwood", "species": "bastillid", "level": 5, "skill": 0.4, "fate": "coin", "gear": {"weapon": "geode_maul", "helm": "bark_helm", "plate": "bark_plate", "greaves": "bark_greave"}, "line": "The pit was a stump once. I remember it."},
-	{"id": "saff", "habit": "darter", "region": 1, "name": "Saff the Dry", "title": "Dune Runner", "species": "skorvane", "level": 7, "skill": .42, "fate": "kill", "gear": {"weapon": "stinger_pike"}, "line": "Sand drinks quickly."},
-	{"id": "twins", "habit": "grabber", "region": 1, "name": "Ode & Ade", "title": "The Coin Twins", "species": "stagmaw", "level": 8, "skill": .50, "fate": "coin", "gear": {"weapon": "mandible_greatblade", "crown": "titan_horn"}, "line": "Heads we keep it. Tails, well."},
-	{"id": "marrow", "habit": "wall", "region": 1, "name": "Marrow", "title": "Bone Tailor", "species": "bastillid", "level": 9, "skill": .56, "fate": "claim", "gear": {"weapon": "censer_mace", "plate": "bronze_plate", "dorsal": "thorn_ridge"}, "line": "Your bug would look lovely in my collection."},
+	{"id": "saff", "habit": "darter", "region": 1, "name": "Saff the Dry", "title": "Dune Runner", "species": "akridon", "level": 7, "skill": .42, "fate": "kill", "gear": {"weapon": "stinger_pike"}, "line": "Sand drinks quickly."},
+	{"id": "twins", "habit": "grabber", "region": 1, "name": "Ode & Ade", "title": "The Coin Twins", "species": "scolopex", "level": 8, "skill": .50, "fate": "coin", "gear": {"weapon": "mandible_greatblade", "crown": "titan_horn"}, "line": "Heads we keep it. Tails, well."},
+	{"id": "marrow", "habit": "wall", "region": 1, "name": "Marrow", "title": "Bone Tailor", "species": "scarabast", "level": 9, "skill": .56, "fate": "claim", "gear": {"weapon": "censer_mace", "plate": "bronze_plate", "dorsal": "thorn_ridge"}, "line": "Your bug would look lovely in my collection."},
 	{"id": "khepra", "habit": "feinter", "region": 1, "name": "Khepra Voss", "title": "Champion of the Bone Circus", "species": "skorvane", "level": 11, "skill": .64, "fate": "kill", "gear": {"weapon": "tide_trident", "helm": "bronze_helm", "plate": "bronze_plate", "greaves": "bronze_greave"}, "line": "I have never needed a second bout."},
-	{"id": "wick", "habit": "darter", "region": 2, "name": "Wick", "title": "Lamplighter", "species": "lunath", "level": 12, "skill": .62, "fate": "claim", "gear": {"weapon": "wing_katana"}, "line": "Mind your step. And your wings."},
+	{"id": "wick", "habit": "darter", "region": 2, "name": "Wick", "title": "Lamplighter", "species": "lampyra", "level": 12, "skill": .62, "fate": "claim", "gear": {"weapon": "wing_katana"}, "line": "Mind your step. And your wings."},
 	{"id": "hush", "habit": "grabber", "region": 2, "name": "Hush", "title": "The Unheard", "species": "threnody", "level": 13, "skill": .70, "fate": "kill", "gear": {"weapon": "reaper_sickle", "helm": "bronze_helm", "tail": "scythe_tail"}, "line": "..."},
 	{"id": "ulm", "habit": "reaper", "region": 2, "name": "Doctor Ulm", "title": "Graft Surgeon", "species": "vespyr", "level": 14, "skill": .74, "fate": "claim", "gear": {"weapon": "stinger_pike", "crown": "antler_crown", "dorsal": "geode_back", "tail": "ember_gland"}, "line": "Interesting specimen. I'll take it from here."},
 	{"id": "nyx", "habit": "feinter", "region": 2, "name": "Nyx Gloam", "title": "Champion of the Lantern Well", "species": "lunath", "level": 15, "skill": 0.76, "fate": "coin", "gear": {"weapon": "wing_katana", "helm": "amber_helm", "plate": "bronze_plate", "greaves": "bronze_greave", "tail": "ember_gland"}, "line": "It is always night for one of us."},
@@ -203,7 +230,7 @@ const SECOND_WIND := {
 	"emperor": {"call": "The Emperor stands", "text": "At half vitality light blows no longer stop him."},
 }
 const FATE_TEXT := {"claim": "takes your bug", "kill": "kills your bug", "coin": "flips a coin: taken or killed"}
-const BUG_NAMES := ["Ash", "Bramble", "Cinder", "Dusk", "Ember", "Fen", "Gorse", "Husk", "Ivory", "Jet", "Knot", "Loam", "Mire", "Nettle", "Onyx", "Pike", "Quill", "Rust", "Sorrel", "Tarn", "Umber", "Vex", "Wren", "Yarrow", "Zeal", "Bodkin", "Cask", "Flint", "Grit", "Tallow"]
+const BUG_NAMES := ["Ash", "Bramble", "Cinder", "Dusk", "Ember", "Fen", "Gorse", "Husk", "Ivory", "Jet", "Knot", "Loam", "Mire", "Nettle", "Onyx", "Pike", "Quill", "Rust", "Sorrel", "Tarn", "Umber", "Vex", "Wren", "Yarrow", "Zeal", "Bodkin", "Cask", "Flint", "Grit", "Tallow", "Bracken", "Copper", "Dregs", "Fathom", "Hollow", "Inkwell", "Kestrel", "Marl", "Nimbus", "Ochre", "Peat", "Rook", "Sable", "Thimble", "Vesper", "Wick"]
 
 static func rival(id: String) -> Dictionary:
 	for r in RIVALS: if r.id == id: return r
@@ -216,6 +243,7 @@ static func stats(bug: Dictionary) -> Dictionary:
 	var s := {"hp": sp.hp * iv + lv * 4.0, "might": sp.might * iv + lv * .32, "guard": sp.guard * iv + lv * .30, "swift": sp.swift * iv + lv * .08, "stam": sp.stam + lv * .8,
 		"dmg": 1.0, "speed": 1.0, "reach": 2.0, "chip": 0.0, "leech": 0.0, "frenzy": 0.0, "thorns": 0.0, "sweep": 0.0, "species": bug.species, "molts": bug.get("molts", [])}
 	var worn: Dictionary = bug.get("gear", {})
+	for k in bug.get("trained", {}): if TRAIN.has(k): s[k] += TRAIN[k].per * int(bug.trained[k])
 	for slot in SLOTS:
 		var it: Variant = worn.get(slot); var key: String = it.key if it else ("claws" if slot == "weapon" else "")
 		if key == "": continue

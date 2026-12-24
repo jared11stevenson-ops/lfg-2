@@ -24,7 +24,9 @@ func _load_ahead() -> void:   # one file at a time, on a loader thread
 		ResourceLoader.THREAD_LOAD_FAILED: queue_.pop_front()
 func watch_stage() -> void: if gov.stage != stage: gov.watch(stage)
 func _notification(w: int) -> void:
-	if w == NOTIFICATION_APPLICATION_PAUSED and fight and is_instance_valid(fight): Game.checkpoint(fight.sim); if screen == "fight" and fight.mode == "ai": pause()
+	if w == NOTIFICATION_APPLICATION_PAUSED and fight and is_instance_valid(fight):
+		if fight.mode == "ai": Game.checkpoint(fight.sim)
+		if screen == "fight" and fight.mode in ["ai", "yard", "spar"]: pause()
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if modal: close_modal()
 		elif screen == "fight": pause()
@@ -113,6 +115,7 @@ func stat_line(p: Control, n: String, v: float, mx: float, txt := "") -> void:
 func bug_card(b: Dictionary) -> VBoxContainer:
 	var sp: Dictionary = Data.SPECIES[b.species]; var s := Data.stats(b); var v := vb(5); v.add_child(Ui.label(b.name, 46, Ui.BONE, true)); if b.has("morph"): v.add_child(Ui.label("%s morph" % Data.MORPHS[b.morph].name, 24, (Data.MORPHS[b.morph].col as Color).lerp(Ui.BONE, .45)))
 	v.add_child(Ui.label("%s, level %d%s" % [sp.name, b.level, ["", "  Silver link", "  Gold link"][b.get("grade", 0)]], 24, Ui.AMBER)); v.add_child(Ui.label("%s  %s" % [sp.role, sp.kind], 21, Ui.DIM))
+	var tr := Game.points(b); if tr: v.add_child(Ui.label("Trained %d of %d points" % [tr, Data.TRAIN_ALL], 21, Ui.LEAF))
 	stat_line(v, "Vitality", s.hp, 280); stat_line(v, "Might", s.might * s.dmg, 36); stat_line(v, "Guard", s.guard, 34); stat_line(v, "Swift", s.swift, 20); stat_line(v, "Stamina", s.stam, 170)
 	if b.has("xp") and b.level < Data.MAX_LEVEL: stat_line(v, "Next level", b.xp, Game.xp_need(b.level), "%d / %d" % [b.xp, Game.xp_need(b.level)])
 	v.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 20, Ui.BONE, 350)); v.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 20, Ui.AMBER.lerp(Ui.BONE, .4), 350)); if b.get("molts", []).size(): v.add_child(Ui.wrap("Molts: %s" % ", ".join(b.molts.map(func(m): return Data.MOLTS[m].name)), 20, Ui.ICE, 350))
@@ -122,14 +125,15 @@ func den() -> void:
 	if Game.p.roster.is_empty(): empty_den(); return
 	var b := Game.active(); clear_ui("den", title); den_stage(b); Sfx.play_music("mus_den"); var m := margin(ui); var v := vb(10); m.add_child(v); var top := hb(); v.add_child(top); top.add_child(_amber()); gap(top); top.add_child(Ui.button("Settings", settings))
 	var mid := hb(); mid.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(mid); var card := panel(bug_card(b), Color(Ui.PANEL, .82)); card.size_flags_vertical = Control.SIZE_SHRINK_CENTER; mid.add_child(card); gap(mid)
-	var due := Data.molts_due(b) > 0; var act := vb(12); act.alignment = BoxContainer.ALIGNMENT_CENTER; act.custom_minimum_size.x = 300; mid.add_child(act); if due: act.add_child(Ui.button("%s is ready to molt" % b.name, molt_screen, true, 80))
+	var due := Data.molts_due(b) > 0; var act := vb(12); act.alignment = BoxContainer.ALIGNMENT_CENTER; act.custom_minimum_size.x = 372; mid.add_child(act); if due: act.add_child(Ui.button("%s is ready to molt" % b.name, molt_screen, true, 80))
 	act.add_child(Ui.button("Enter the pit", circuit, not due, 92 if not due else 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 72))
-	for y in [[["Hunt", hunts], ["Long Night", night_gate]], [["Train", yard], ["Wi-Fi duel", lan_menu]]]:
+	for y in [[["Hunt", hunts], ["Habitats", habitats]], [["Train", yard], ["Long Night", night_gate]]]:
 		var r1 := hb(10); act.add_child(r1); for x in y: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
 	var r2 := hb(10); act.add_child(r2)
-	for x in [["Den works", works], ["Ledger", ledger]]: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(bt)
+	for x in [["Works", works], ["Ledger", ledger], ["Wi-Fi", lan_menu]]: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(bt)
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("voice_" + str(x.species), -7); den()))
 	var paid := Game.settle(); if paid.size(): toast("\n".join(paid.slice(0, 3)) + ("\nand %d more in the ledger" % (paid.size() - 3) if paid.size() > 3 else "")); Sfx.play("coin")
+	elif Game.p.get("news", []).size(): toast("\n".join(Game.p.news)); Game.p.news = []; Game.save()
 	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. New to this? Tap Train first; nothing is at stake there.")
 func works() -> void:
 	clear_ui("works", den); den_stage(Game.active()); var v := header(margin(ui), "Den works", "Built once, kept for good. They serve every bug you will ever own.", den); var g := GridContainer.new(); g.columns = 3; g.size_flags_vertical = Control.SIZE_EXPAND_FILL; g.add_theme_constant_override("h_separation", 14); g.add_theme_constant_override("v_separation", 14); v.add_child(g)
@@ -146,7 +150,8 @@ func roster_strip(pick: Callable, chosen := Callable()) -> Control:
 	var s := scroll(h, false); s.size_flags_vertical = Control.SIZE_SHRINK_END; s.custom_minimum_size.y = 112; return s
 func empty_den() -> void:
 	clear_ui("empty", title); den_stage({}); var v := vb(16); v.add_child(Ui.label("The den is quiet", 54, Ui.BONE, true)); var held := 0; for k in Game.p.taken: held += Game.p.taken[k].size()
-	v.add_child(Ui.wrap("You have no bugs left. Old Moss lends you one for the field, and only for the field." + ("\n%d of yours are alive in other keepers' dens. Win them back." % held if held else ""), 26, Ui.DIM, 560)); v.add_child(Ui.button("Hunt", hunts, true, 80)); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); c.add_child(panel(v))
+	v.add_child(Ui.wrap("You have no bugs left. Old Moss lends you one for the field, and only for the field." + ("\n%d of yours are alive in other keepers' dens. Win them back." % held if held else ""), 26, Ui.DIM, 560)); v.add_child(Ui.button("Hunt", hunts, true, 80)); if Game.residents().size(): v.add_child(Ui.button("Call one home from a habitat", habitats, false, 72))
+	var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); c.add_child(panel(v))
 
 func molt_screen() -> void:
 	var b := Game.active(); clear_ui("molt", den); den_stage(b); var v := header(margin(ui), "%s molts" % b.name, "The old shell splits. Choose what grows underneath. This is for life.", den); gap(v); var h := hb(18); h.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(h)
@@ -213,7 +218,7 @@ func region_cards(fn: Callable, detail: Callable, art := true) -> Control:
 		var ch := icon("res://assets/icons/%s.png" % Data.rival(Game._champ(i)).species, 190 if art else 60); ch.modulate = Color(1, 1, 1, float(art)) if open else Color(.12, .10, .09); ch.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(ch); var bt := Ui.button("Go", fn.bind(i), true); bt.disabled = not open; v.add_child(bt); var p := panel(v, Color((r.ground_a as Color).lerp(Ui.PANEL, .72), .95), (r.ember as Color).darkened(.35) if open else Ui.EDGE); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(p)
 	return h
 func hunts() -> void:
-	if Game.p.roster.size() >= Game.MAX_ROSTER: ask("The den is full", "You keep %d bugs, the most one den can feed. Release one from the Memorial screen first." % Game.MAX_ROSTER, "Open memorial", memorial); return
+	if Game.full(): ask("No room for more", "The den and every open habitat are full. Improve a habitat for another place, or release a bug from the Memorial screen.", "Open habitats", habitats); return
 	clear_ui("hunts", den); den_stage(Game.active()); var v := header(margin(ui), "Hunting grounds", "Out here your bugs can be driven off, never killed.", den)
 	v.add_child(region_cards(func(i): begin_hunt(i), _wild_icons, false)); if Game.p.roster.size() > 3: var th := hb(14); v.add_child(th); th.add_child(Ui.wrap("Pick up to three to take along", 22, Ui.DIM, 170)); var on: Array = hunt_team().map(func(b): return b.id); th.add_child(roster_strip(_toggle_team, func(x): return x.id in on))
 func _toggle_team(x: Dictionary) -> void:
@@ -232,10 +237,12 @@ func first_hunt() -> void:
 func begin_hunt(i: int, first := false) -> void:
 	clear_stage(); clear_ui("hunt"); ui.visible = false; var h := Hunt.new(); stage = h; add_child(h); h.start(Game.region(i), hunt_team(), Game.rng.randi(), first, Game.morph_luck(), Game.work("larder")); h.finished.connect(func(got): hunt_done(got, i))
 func hunt_done(got: Array, i: int) -> void:
-	Game.p.hunts += 1; Game.p.dry = int(Game.p.get("dry", 0)) + 1; var names := []; var pay := 0
+	Game.p.hunts += 1; Game.pass_day(); Game.p.dry = int(Game.p.get("dry", 0)) + 1; var names := []; var pay := 0
 	for u in got:
 		pay += Game.linked(i, u.grade); var b := Game.new_bug(u.bug.species, Game.arrival(u.bug.level), u.grade); if u.bug.has("morph"): b.morph = u.bug.morph; Game.bump("morph"); Game.p.dry = 0
-		if Game.capture(b): names.append(b); Game.p.active = b.id if Game.p.roster.size() == 1 else Game.p.active
+		var where := Game.place(b); Game.save()
+		if where != "": names.append(b); if where != "den": b.sent = where
+		if where == "den": Game.p.active = b.id if Game.p.roster.size() == 1 else Game.p.active
 	Game.save(); clear_stage()
 	if Game.p.roster.is_empty():
 		if Game.p.bouts == 0: Game.p.hunts = 0
@@ -244,10 +251,92 @@ func hunt_done(got: Array, i: int) -> void:
 	clear_ui("caught", den); den_stage(names[0]); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); c.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); c.offset_left = -620; var v := vb(12); v.add_child(Ui.label("Caught", 52, Ui.AMBER, true)); if names.any(func(b): return b.has("morph")): Sfx.play("sting_morph", -2, 1.0, 0)
 	for b in names:
 		var h := hb(14); h.add_child(icon("res://assets/icons/%s.png" % b.species, 96)); var t := vb(0); t.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(t); t.add_child(Ui.label(b.name, 32, Ui.BONE, true)); if b.has("morph"): t.add_child(Ui.label("%s, a rare morph" % Data.MORPHS[b.morph].name, 22, (Data.MORPHS[b.morph].col as Color).lerp(Ui.BONE, .45)))
-		t.add_child(Ui.label("%s, level %d, %s link" % [Data.SPECIES[b.species].name, b.level, ["bronze", "silver", "gold"][b.grade]], 23, Ui.DIM)); v.add_child(h)
+		t.add_child(Ui.label("%s, level %d, %s link" % [Data.SPECIES[b.species].name, b.level, ["bronze", "silver", "gold"][b.grade]], 23, Ui.DIM)); if b.has("sent"): t.add_child(Ui.label("The den is full, so it went to %s" % b.sent, 21, Ui.LEAF)); b.erase("sent")
+		v.add_child(h)
 	v.add_child(Ui.label("+%d amber for the links" % pay, 24, Ui.AMBER)); var ch := Game._champ(i); if ch not in Game.p.beaten: var left := Game.needs_links(ch); v.add_child(Ui.wrap("%s will meet you now." % Data.rival(ch).name if left == 0 else "Link %d more here and %s will meet you." % [left, Data.rival(ch).name], 22, Ui.DIM, 380))
 	v.add_child(Ui.button("Bring them home", den, true, 76)); c.add_child(panel(v))
 func first_miss(i: int) -> void: clear_ui("miss", title); den_stage({}); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); var v := vb(14); v.add_child(Ui.label("It got away", 46, Ui.BONE, true)); v.add_child(Ui.wrap("Get beside it, tap Link, and hit the ring as each disc lands. A link keeps most of its progress between turns.", 26, Ui.DIM, 560)); v.add_child(Ui.button("Try again", func(): begin_hunt(i, Game.p.bouts == 0), true, 76)); c.add_child(panel(v))
+
+# ------------------------------------------------------------------ habitats
+var hab_i := 0; var hab_sel := -1
+func habitats(i := -1) -> void:
+	if i < 0: i = hab_i if Game.hab_open(hab_i) else 0
+	hab_i = i; Game.p.seen.habitat = true; var h: Dictionary = Game.hab(i); var info: Dictionary = Data.HABITATS[i]; clear_ui("habitat", den); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; Sfx.play_music("mus_home")
+	if not h.bugs.any(func(b): return b.id == hab_sel): hab_sel = -1
+	var key := "%d/%d" % [i, h.level]
+	if not (stage is Habitat) or stage.get_meta("key", "") != key: clear_stage(); var hs := Habitat.new(); hs.set_meta("key", key); stage = hs; add_child(hs); hs.start(i, h.bugs, h.level, Game.hab_room(i)); hs.picked.connect(func(b): _hab_pick(b.id))
+	var hs2: Habitat = stage; hs2.select(hab_sel); hs2.drill = false
+	for p in hs2.pets.duplicate(): if not h.bugs.any(func(b): return b.id == p.b.id): hs2.remove_pet(p.b.id)
+	for b in h.bugs: if not hs2.pets.any(func(p): return p.b.id == b.id): hs2.add_pet(b)
+	var v := header(margin(ui), info.name, "Day %d.  %s" % [int(Game.p.get("days", 0)) + 1, info.text], den); v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := hb(12); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(row); var left := vb(10); left.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(left); var right := vb(10); right.custom_minimum_size.x = 440; row.add_child(right); var tabs := HFlowContainer.new(); tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE; left.add_child(tabs)
+	for k in Data.HABITATS.size():
+		var open := Game.hab_open(k); var tb := Ui.button("%s  %d/%d" % [Data.HABITATS[k].name, Game.hab(k).bugs.size(), Game.hab_room(k)] if open else "%s, locked" % Data.REGIONS[k].name, habitats.bind(k), false, 56); tb.disabled = not open; tb.add_theme_font_size_override("font_size", 22); if k == i: tb.add_theme_stylebox_override("normal", Ui.box(Color("3a2a18"), Ui.AMBER, 3, 5, 12))
+		tabs.add_child(tb)
+	gap(right); right.add_child(panel(_hab_card(i) if hab_sel < 0 else _hab_bug(i), Color(Ui.PANEL, .90))); gap(left); var ft := HFlowContainer.new(); ft.mouse_filter = Control.MOUSE_FILTER_IGNORE; ft.add_theme_constant_override("h_separation", 10); left.add_child(ft)
+	for x in h.bugs: ft.add_child(_face_button(x, x.id == hab_sel, _hab_pick.bind(x.id)))
+	for k in Game.hab_room(i) - h.bugs.size(): var e := Ui.button("+", _hab_choose, false, 104); e.custom_minimum_size.x = 104; e.add_theme_font_size_override("font_size", 44); ft.add_child(e)
+	var ready := Game.session_ready(i); var sb := Ui.button("Hold a session" if ready or h.bugs.is_empty() else "Session done today", _session_menu, ready, 72); sb.disabled = not ready; right.add_child(sb)
+	if not Game.p.seen.has("hab_tip"): Game.p.seen.hab_tip = true; Game.save(); toast("Tap + to move a bug in. It trains a little with every bout and hunt.")
+func _face_button(x: Dictionary, on: bool, fn: Callable) -> Button:
+	var bt := Button.new(); bt.custom_minimum_size = Vector2(104, 104); bt.add_theme_stylebox_override("normal", Ui.box(Color(Ui.PANEL, .9), Ui.AMBER if on else Ui.EDGE, 3 if on else 2, 6, 4)); bt.pressed.connect(func(): Sfx.play("tick"); fn.call()); var ic := icon("res://assets/icons/%s.png" % x.species, 92); bt.add_child(ic); Ui.full(ic); var l := Ui.label("%d" % x.level, 22, Ui.BONE); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color.BLACK); l.position = Vector2(10, 4); bt.add_child(l)
+	if x.has("morph"): var dm := ColorRect.new(); dm.color = Data.MORPHS[x.morph].col; dm.size = Vector2(14, 14); dm.pivot_offset = Vector2(7, 7); dm.rotation = PI / 4; dm.position = Vector2(82, 10); dm.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(dm)
+	return bt
+func _hab_pick(id: int) -> void:
+	if screen != "habitat" or modal: return
+	var again := id == hab_sel; hab_sel = id; if stage is Habitat: stage.select(id, true)
+	if not again: habitats(hab_i)
+func _pips(n: int, mx: int) -> Control:
+	var h := hb(4); for k in mx: var c := ColorRect.new(); c.color = Ui.AMBER if k < n else Color("3a2f25"); c.custom_minimum_size = Vector2(14, 10); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(c)
+	return h
+func _hab_card(i: int) -> Control:
+	var h: Dictionary = Game.hab(i); var d: Dictionary = Data.HABITATS[i]; var v := vb(8); var top := hb(12); v.add_child(top); top.add_child(Ui.label(d.station, 38, Ui.BONE, true)); gap(top); top.add_child(_pips(h.level, 3)); var st: String = Data.TRAIN[d.stat].name
+	v.add_child(Ui.wrap("%s trains %d%% faster here." % [st, 30 * int(h.level)] if h.level else "The place for %s, once it is built up." % st.to_lower(), 23, Ui.BONE, 380)); v.add_child(Ui.wrap("Bugs that live in %s in the wild train half as fast again." % Data.REGIONS[i].name, 21, Ui.DIM, 380))
+	var fl := HFlowContainer.new(); for k in Data.REGIONS[i].wild: if Game.p.codex.has(k): fl.add_child(icon("res://assets/icons/%s.png" % k, 60))
+	v.add_child(fl); var c := Game.hab_cost(i)
+	if c > 0: v.add_child(Ui.wrap("Next: one more place, and %s trains %d%% faster." % [st.to_lower(), 30 * (int(h.level) + 1)], 21, Ui.LEAF, 380)); var bt := Ui.button("%s for %d" % ["Build up" if h.level == 0 else "Improve", c], _hab_upgrade.bind(i), false, 66); bt.disabled = Game.p.amber < c; v.add_child(bt)
+	else: v.add_child(Ui.label("Built as far as it goes.", 21, Ui.AMBER))
+	if h.bugs.is_empty(): v.add_child(Ui.wrap("Nobody lives here yet. Tap + below to move a bug in from the den.", 22, Ui.AMBER, 380))
+	return v
+func _hab_upgrade(i: int) -> void:
+	if Game.hab_build(i): Sfx.play("coin"); Sfx.play("hit_heavy", -8, .8); habitats(i); toast("%s improved. Room for %d." % [Data.HABITATS[i].station, Game.hab_room(i)])
+func _hab_bug(i: int) -> Control:
+	var b: Dictionary = {}; for x in Game.hab(i).bugs: if x.id == hab_sel: b = x
+	var v := vb(6); v.custom_minimum_size.x = 404; var top := hb(10); v.add_child(top); top.add_child(Ui.label(b.name, 38, Ui.BONE, true)); gap(top); top.add_child(Ui.label("%d of %d points" % [Game.points(b), Data.TRAIN_ALL], 21, Ui.DIM)); v.add_child(Ui.label("%s, level %d.  Power %d%s" % [Data.SPECIES[b.species].name, b.level, Data.power(b), ".  On home ground" if Game.at_home(b, i) else ""], 22, Ui.AMBER))
+	for k in Data.TRAIN:
+		var on: bool = b.get("task", "") == k; var bt := Button.new(); bt.name = "train_" + str(k); bt.custom_minimum_size = Vector2(404, 50); bt.add_theme_stylebox_override("normal", Ui.box(Color("3a2a18") if on else Color(Ui.INK, .6), Ui.AMBER if on else Ui.EDGE, 3 if on else 1, 5, 8)); bt.disabled = not Game.can_train(b, k); bt.pressed.connect(func(): Sfx.play("tick"); Game.set_task(b, k); habitats(i)); var r := hb(10); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(r); Ui.full(r); r.offset_left = 12; r.offset_right = -12
+		var nm := Ui.wrap(Data.TRAIN[k].name, 24, Ui.BONE if not bt.disabled else Ui.DIM, 104); nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; r.add_child(nm); r.add_child(_pips(int(b.get("trained", {}).get(k, 0)), Data.TRAIN_EACH)); gap(r); var t := b.duplicate(); t.task = k; var rate := Game.train_rate(t, i)
+		if on: var pb := ProgressBar.new(); pb.max_value = 1.0; pb.value = float(b.get("prog", 0.0)); pb.show_percentage = false; pb.custom_minimum_size = Vector2(62, 12); pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pb.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.add_child(pb)
+		r.add_child(Ui.label("Done" if bt.disabled else "%d%% a day" % roundi(rate * 100), 21, Ui.LEAF if rate > .3 else Ui.DIM)); v.add_child(bt)
+	var f := hb(10); v.add_child(f); var hm := Ui.button("Bring home", func(): if Game.call_home(b, i): hab_sel = -1; Sfx.play("voice_" + str(b.species), -7); habitats(i); toast("%s is back in the den." % b.name) else: toast("The den is full. Send another bug out first."), true, 62); hm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; f.add_child(hm)
+	f.add_child(Ui.button("Set free", func(): ask("Set %s free?" % b.name, "It goes back to the wild for good. You keep its gear and get %d amber." % (15 + b.level * 4), "Set free", func(): Game.let_go(b, i); hab_sel = -1; habitats(i)), false, 62)); f.add_child(Ui.button("Close", func(): hab_sel = -1; habitats(i), false, 62)); return v
+func _hab_choose() -> void:
+	if Game.p.roster.size() < 2: toast("Your last bug stays in the den. Catch another first."); return
+	var v := vb(12); v.add_child(Ui.label("Who moves in?", 40, Ui.BONE, true)); v.add_child(Ui.wrap("It keeps its gear and is safe here, but cannot fight or hunt until you bring it home.", 23, Ui.DIM, 720)); var g := GridContainer.new(); g.columns = 6; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); v.add_child(g)
+	for b in Game.p.roster:
+		var c := vb(2); c.add_child(_face_button(b, false, func(): close_modal(); if Game.settle_in(b, hab_i): hab_sel = b.id; Sfx.play("voice_" + str(b.species), -7); habitats(hab_i))); var l := Ui.label(b.name, 20, Ui.LEAF if Game.at_home(b, hab_i) else Ui.BONE); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(l); g.add_child(c)
+	v.add_child(Ui.label("Green names are on home ground here.", 21, Ui.LEAF)); open_modal(v)
+func _session_menu() -> void:
+	var bugs: Array = Game.hab(hab_i).bugs; var h := hb(14); h.add_child(choice("Lead a drill", "Keep the beat for everyone who lives here. Each earns up to 60% of a point in what it is training.", _drill, bugs.size() < 2))
+	var sp := choice("Hold a spar", "Fight one of your own with another. Nobody gets hurt. Yours earns a whole point if it wins and most of one if not. Its partner earns half." if bugs.size() > 1 else "Needs two residents.", _spar_pick, bugs.size() > 1); h.add_child(sp); if bugs.size() < 2: for x in sp.find_children("*", "Button", true, false): x.disabled = true
+	var v := vb(12); v.add_child(Ui.label("Today's session", 40, Ui.BONE, true)); v.add_child(Ui.wrap("One a day in each habitat. A new day comes with every bout, hunt and watch.", 23, Ui.DIM, 660)); v.add_child(h); open_modal(v)
+func _drill() -> void:
+	close_modal(); var i := hab_i; clear_ui("drill"); var hs: Habitat = stage; hs.drill = true; hs.select(-1); hs.shift = 0.0; var top := 1; for b in Game.hab(i).bugs: top = maxi(top, b.level)
+	var lane := LinkLane.new(); lane.word = "Form"; lane.start(mini(top, 12), 0, 100, "Drill in %s" % Data.HABITATS[i].name, Data.REGIONS[i].ember, Game.rng.randi(), top < 4); lane.struck.connect(hs.strike_all); lane.auto = OS.get_cmdline_user_args().has("autodrill"); ui.add_child(lane)
+	var sc: float = await lane.done; if screen != "drill": return
+	hs.shift = 1.5; var sh := {}; for b in Game.hab(i).bugs: sh[b.id] = .15 + .45 * sc
+	_session_done(Game.session(i, sh), "Drill" if sc < .8 else "Fine form")
+func _spar_pick() -> void:
+	var v := vb(12); v.add_child(Ui.label("Who do you fight with?", 40, Ui.BONE, true)); v.add_child(Ui.wrap("It faces the resident closest to its own strength.", 23, Ui.DIM, 560)); var g := hb(10); v.add_child(g); for b in Game.hab(hab_i).bugs: var c := vb(2); c.add_child(_face_button(b, b.id == hab_sel, _spar.bind(b.id))); var l := Ui.label(b.name, 20, Ui.BONE); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(l); g.add_child(c)
+	open_modal(v)
+func _spar(id: int) -> void:
+	close_modal(); var i := hab_i; var bugs: Array = Game.hab(i).bugs; var b: Dictionary = bugs.filter(func(x): return x.id == id)[0]; var rest: Array = bugs.filter(func(x): return x.id != id); rest.sort_custom(func(x, y): return absi(Data.power(x) - Data.power(b)) < absi(Data.power(y) - Data.power(b))); var o: Dictionary = rest[0]
+	clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); fight.start(Data.REGIONS[i], b, o, b.name, o.name, {"mode": "spar", "seed": Game.rng.randi() % 99999, "skill": clampf(.25 + .02 * o.level, .25, .6), "swarm": false}); fight.pause_pressed.connect(pause)
+	fight.finished.connect(func(won, _s): var out := Game.session(i, {b.id: 1.0 if won else .7, o.id: .5}); hab_sel = b.id; _session_done(out, "Well fought" if won else "%s learned more by losing" % b.name))
+func _session_done(out: Array, t: String) -> void:
+	Sfx.play("link_done", -2); habitats(hab_i); var v := vb(10); v.add_child(Ui.label(t, 44, Ui.AMBER, true))
+	for o in out: var h := hb(14); h.add_child(icon("res://assets/icons/%s.png" % o.bug.species, 72)); var c := vb(0); c.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(c); c.add_child(Ui.label(o.bug.name, 28, Ui.BONE, true)); c.add_child(Ui.label("Fully trained" if o.task == "" else ("%s is up a point" % Data.TRAIN[o.task].name if o.up else "%d%% closer in %s" % [roundi(o.share * 100), Data.TRAIN[o.task].name.to_lower()]), 22, Ui.LEAF if o.up else Ui.DIM)); v.add_child(h); if stage is Habitat: stage.burst_at(o.bug.id, o.up)
+	v.add_child(Ui.button("Done", close_modal, true, 70)); open_modal(v)
 
 # ------------------------------------------------------------------ circuit
 func circuit() -> void:
@@ -304,6 +393,8 @@ func bout(res: Dictionary) -> void:
 	if nt or (res.size() and res.tick > 0): o.resume = pd
 	fight.start(Data.REGIONS[Game.night_region() if nt else r.region], b, foe, b.name, foe.name, o); fight.pause_pressed.connect(pause); fight.finished.connect(func(won, sim): if nt: night_verdict(won, sim) else: verdict(won, sim, pd.rival))
 func pause() -> void:
+	if screen == "fight" and fight and fight.mode == "spar":
+		get_tree().paused = true; var y := vb(12); y.custom_minimum_size.x = 420; y.add_child(Ui.label("Sparring", 44, Ui.BONE, true)); y.add_child(Ui.button("Resume", _resume, true, 76)); y.add_child(Ui.button("Settings", settings)); y.add_child(Ui.button("Call it off", func(): _resume(); habitats(hab_i))); y.add_child(Ui.wrap("Calling it off earns nothing, and you can hold the session again.", 21, Ui.DIM, 400)); open_modal(y, false); return
 	if screen == "fight" and fight and fight.mode == "yard":
 		get_tree().paused = true; var y := vb(12); y.custom_minimum_size.x = 420; y.add_child(Ui.label("Training", 44, Ui.BONE, true)); y.add_child(Ui.button("Resume", _resume, true, 76)); y.add_child(Ui.button("Skip this drill", func(): _resume(); fight.next_drill())); y.add_child(Ui.button("Settings", settings)); y.add_child(Ui.button("Leave the yard", func(): _resume(); den())); open_modal(y, false); return
 	if screen != "fight" or fight == null or fight.phase in ["end", "hold"]: return
@@ -324,7 +415,7 @@ func verdict(won: bool, sim: FightSim, rid: String) -> void:
 	var foe := Game.rival_bug(rid); var kos := sim.f[0].kos; var flawless := sim.f[0].hp / sim.f[0].hpmax > .8; var bar := hb(14)
 	if foe.get("stolen", false): bar.add_child(choice("Bring %s home" % foe.name, "Your bug comes back with everything it wore.", func(): decide("home", rid, kos, flawless), true))
 	else:
-		bar.add_child(choice("Take it", "%s joins your den, one level lower. You also keep its weapon." % Data.SPECIES[foe.species].name if Game.p.roster.size() < Game.MAX_ROSTER else "Your den is full. You get amber instead.", func(): decide("claim", rid, kos, flawless), true)); bar.add_child(choice("Kill it", "Gone for good. More amber, and a body graft among the spoils.", func(): decide("kill", rid, kos, flawless))); bar.add_child(choice("Spare it", "The crowd loves mercy. Much bigger purse.", func(): decide("spare", rid, kos, flawless)))
+		bar.add_child(choice("Take it", "%s joins you, one level lower. You also keep its weapon." % Data.SPECIES[foe.species].name if not Game.full() else "Your den and habitats are full. You get amber instead.", func(): decide("claim", rid, kos, flawless), true)); bar.add_child(choice("Kill it", "Gone for good. More amber, and a body graft among the spoils.", func(): decide("kill", rid, kos, flawless))); bar.add_child(choice("Spare it", "The crowd loves mercy. Much bigger purse.", func(): decide("spare", rid, kos, flawless)))
 	_verdict_ui("%s is at your mercy" % foe.name, bar)
 func choice(t: String, d: String, fn: Callable, pr := false) -> Control: var v := vb(8); v.custom_minimum_size.x = 330; v.add_child(Ui.wrap(d, 22, Ui.BONE, 310)); gap(v); v.add_child(Ui.button(t, fn, pr, 72)); return panel(v, Color(Ui.PANEL, .92))
 func _verdict_ui(t: String, bar: Control) -> void: clear_ui("verdict"); fight.hud.visible = false; var v := vb(12); margin(ui).add_child(v); gap(v); var l := Ui.label(t, 56, Ui.BONE, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("outline_size", 10); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); v.add_child(l); bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bar)
@@ -409,15 +500,15 @@ func lan_fight(o: Dictionary) -> void:
 	var b := Game.active(); var host := lan.hosting; clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; add_child(fight); fight.remote = lan; var sd: int = lan.mine.seed if host else o.seed; var pair := [b, o.bug] if host else [o.bug, b]; fight.start(Data.REGIONS[sd % 4], pair[0], pair[1], pair[0].name, pair[1].name, {"mode": "host" if host else "guest", "me": 0 if host else 1, "seed": sd})
 	lan.got_state.connect(fight.guest_state); lan.got_cmd.connect(fight.remote_input); lan.yielded.connect(func(): if fight and not fight.sim.over: fight.sim.yield_bout(1); fight._events(fight.sim.events); fight.sim.events = []; fight._end(); lan.send_state(fight.sim.snapshot(), [])); fight.pause_pressed.connect(pause); lan.verdict.connect(func(v): lan_lost(v)); fight.finished.connect(func(won, _s): if won: lan_won(o) else: lan_wait_fate())
 func lan_won(o: Dictionary) -> void:
-	var bar := hb(14); for x in [["Take it", "claim", "It joins your den, gear and all." if Game.p.roster.size() < Game.MAX_ROSTER else "Your den is full, so it cannot come with you."], ["Kill it", "kill", "Gone for good."], ["Spare it", "spare", "It goes home alive."]]: bar.add_child(choice(x[0], x[2], func(): lan_decide(x[1], o), x[1] == "claim"))
+	var bar := hb(14); for x in [["Take it", "claim", "It joins you, gear and all." if not Game.full() else "Your den and habitats are full, so it cannot come with you."], ["Kill it", "kill", "Gone for good."], ["Spare it", "spare", "It goes home alive."]]: bar.add_child(choice(x[0], x[2], func(): lan_decide(x[1], o), x[1] == "claim"))
 	_verdict_ui("%s is at your mercy" % o.bug.name, bar)
 func lan_decide(v: String, o: Dictionary) -> void:
-	if v == "claim" and Game.p.roster.size() >= Game.MAX_ROSTER: v = "spare"
+	if v == "claim" and Game.full(): v = "spare"
 	lan.send_verdict(v); clear_ui("wait"); fight.play_verdict(v); var b := Game.active(); b.wins += 1; Game.p.wins += 1; Game.p.bouts += 1; Game.give_xp(b, 60)
 	if v == "claim":
 		var n: Dictionary = o.bug.duplicate(true); n.id = Game.p.next; Game.p.next += 1
 		for s in n.gear: n.gear[s].id = Game.p.next; Game.p.next += 1
-		Game.add_bug(n)
+		Game.place(n)
 	Game.save(); await get_tree().create_timer(3.4).timeout; _lan_off(den)
 func lan_wait_fate() -> void: clear_ui("fate"); var l := Ui.label("The other keeper is deciding...", 40, Ui.BONE, true); ui.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); l.grow_horizontal = Control.GROW_DIRECTION_BOTH; l.position.y -= 60
 func lan_lost(v: String) -> void:

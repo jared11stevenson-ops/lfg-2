@@ -233,7 +233,62 @@ def cave_bay():
     for x,z in((-.35,3.0),(1.55,3.1),(-1.5,3.2)): s.tube([(x,.6,2.6),(x+.04,.55,z)],[.05,.04],B,k=.02,n=6); s.shell((x+.04,.55,z),(.24,.24,.20),.03,[((0,0,z),(0,0,-1))],C,k=.02); s.ell((x+.04,.55,z+.01),(.2,.2,.03),D,k=.01)
     s.disp(chips(.04,14)); return s
 
+# ---------------------------------------------------------------- habitats: one training station per region, a nest and a feeding bowl
+@item('station',2200)
+def ram_post():
+    """a stump someone has been headbutting for years"""
+    s=Sculpt(); s.tube([(0,0,-.1),(.02,0,.35),(0,.03,1.2),(.05,0,2.15)],[.62,.46,.40,.43],A,k=.04,n=22,rf=lambda t:1+.05*np.sin(23*t))
+    for i in range(6): a=i*1.05; o=V(np.cos(a),np.sin(a),0); s.tube([o*.35+V(0,0,.35),o*.75+V(0,0,.10),o*1.15+V(0,0,-.08)],[.17,.12,.03],A,k=.08,n=9)
+    for z in(.82,.94,1.06,1.18,1.30): s.torus((.01,.015,z),.43,.055,m=B,k=.012)
+    s.ell((0,-.40,1.62),(.24,.13,.24),np.zeros(4),op='s',k=.06); s.ell((.20,-.36,1.45),(.14,.12,.14),np.zeros(4),op='s',k=.05)
+    s.tube([(-.95,.05,1.86),(0,.0,1.92),(.95,.05,1.84)],[.11,.14,.11],A,k=.04,n=12); [s.tube([(x,.05,1.85),(x*1.12,.02,2.15),(x*1.05,-.12,2.5)],[.10,.075,.01],C,k=.03,n=10,rf=rings(4,.15)) for x in(-.92,.92)]
+    s.torus((.05,0,2.15),.36,.03,m=C); s.shell((.05,0,2.05),(.30,.30,.16),.03,[((0,0,2.10),(0,0,1))],A,k=.02); s.ell((.0,-.30,2.02),(.07,.05,.07),D,k=.01); s.disp(chips(.016,51)); return s
+@item('station',2400)
+def bone_gauntlet():
+    """two leaning ribs and a skull on a chain that swings back"""
+    s=Sculpt(); s.tube([(-1.25,.1,-.1),(-1.15,0,1.5),(-.55,0,2.75),(0,0,3.02)],[.22,.17,.14,.12],C,k=.05,n=20,rf=rings(7,.08)); s.tube([(1.25,-.1,-.1),(1.15,0,1.5),(.55,0,2.75),(0,0,3.02)],[.22,.17,.14,.12],C,k=.05,n=20,rf=rings(7,.08))
+    s.torus((0,0,3.0),.17,.06,(0,1,0),B,k=.02)
+    for i in range(6): s.torus((0,0,2.78-.17*i),.085,.026,(1,0,0) if i%2 else (0,1,0),C,k=.004)
+    h=V(0,0,1.42); s.ell(h,(.42,.46,.40),C,k=.06); s.ell(h+V(0,-.34,-.20),(.24,.26,.20),C,k=.10); s.ell(h+V(.18,-.38,.04),(.12,.16,.13),np.zeros(4),op='s',mirror=True,k=.03); s.ell(h+V(.17,-.27,.04),(.055,)*3,D,k=.01,mirror=True)
+    s.tube([h+V(.34,0,.14),h+V(.74,-.10,.36),h+V(.78,-.30,.72)],[.12,.085,.008],C,k=.04,mirror=True,n=12,rf=rings(5,.12)); [s.tube([h+V(x,-.55,-.28),h+V(x,-.60,-.46)],[.04,.006],C,n=4,k=.02) for x in(-.12,-.04,.04,.12)]
+    for x in(-1.2,1.2): s.ell((x,0,.05),(.42,.38,.24),A,k=.10); [s.torus((x*(1-.03*i),0,.72+.09*i),.21,.03,m=B,k=.01) for i in range(3)]
+    s.disp(chips(.012,52)); return s
+@item('station',2600)
+def lantern_spring():
+    """warm water in a ring of stones, lit from below"""
+    s=Sculpt(); r=np.random.default_rng(53)
+    for i in range(13): a=TAU_*i/13; q=r.uniform(.24,.36); s.ell((1.32*np.cos(a),1.32*np.sin(a),.10+r.uniform(-.03,.06)),(q,q*.9,q*.72),A,k=.07)
+    s.custom(lambda p:np.maximum(np.hypot(p[:,0],p[:,1])-1.24,np.abs(p[:,2]-.17-.010*np.sin(16*np.hypot(p[:,0],p[:,1])))-.035),V(-1.3,-1.3,.05),V(1.3,1.3,.30),D)
+    for x,y,q in((.45,.35,.30),(-.5,-.25,.24),(-.1,.62,.20)): s.custom(lambda p,x=x,y=y,q=q:np.maximum(np.maximum(np.hypot(p[:,0]-x,p[:,1]-y)-q,np.abs(p[:,2]-.225)-.018),-(np.abs(np.arctan2(p[:,1]-y,p[:,0]-x)-.6)-.22)*np.hypot(p[:,0]-x,p[:,1]-y)),V(x-q-.05,y-q-.05,.15),V(x+q+.05,y+q+.05,.30),B)
+    s.tube([(1.15,.75,.1),(1.22,.80,1.1),(.92,.62,1.75)],[.13,.085,.06],B,k=.05,n=14); s.shell((.90,.60,1.72),(.52,.52,.34),.04,[((0,0,1.74),(0,0,-1))],A,k=.02); s.ell((.90,.60,1.76),(.46,.46,.06),D,k=.03,fx=lambda u:.12*np.abs(np.sin(9*np.arctan2(u[:,1],u[:,0]))))
+    s.tube([(-1.1,.9,.1),(-1.16,.95,.55)],[.07,.05],B,k=.03,n=6); s.shell((-1.16,.95,.54),(.26,.26,.20),.03,[((0,0,.55),(0,0,-1))],A,k=.02); s.ell((-1.16,.95,.56),(.22,.22,.04),D,k=.02); s.disp(chips(.012,53)); return s
+@item('station',2400)
+def wind_rings():
+    """three resin hoops to jump through, each higher than the last"""
+    s=Sculpt()
+    for x,y,h,q in((-1.35,.35,1.05,.52),(0,-.15,1.55,.56),(1.35,.35,2.10,.60)):
+        s.tube([(x,y,-.1),(x+.03,y+.02,h*.4),(x,y,h-q)],[.15,.09,.075],A,k=.03,n=12,rf=rings(5,.12)); s.torus((x,y,h),q,.055,(.25,1,0),C,k=.02); s.torus((x,y,h),q*.86,.022,(.25,1,0),D,k=.006)
+        for k in range(5): a=k*TAU_/5+.3; o=V(np.cos(a),0,np.sin(a)); s.tube([V(x,y,h)+o*q,V(x,y,h)+o*(q+.17)],[.045,.006],C,k=.02,n=5)
+        s.ell((x,y,.03),(.36,.36,.13),A,k=.08); s.tube([(x+q*.7,y-.05,h-q*.72),(x+q*.95,y-.06,h-q*1.2),(x+q*.85,y-.02,h-q*1.7)],[.012,.06,.004],B,k=.01,n=10,flat=((0,1,0),5))
+    s.disp(chips(.008,54)); return s
+@item('station',1800)
+def nest():
+    """a woven bower with a leaf roof"""
+    s=Sculpt(); r=np.random.default_rng(55)
+    for i in range(9): z=.06+.055*i; q=.86+.10*np.sin(i*.42); s.torus((0,0,z),q,.075,(.05*np.sin(i*2.1),.05*np.cos(i*2.1),1),A if i%2 else C,k=.012)
+    s.custom(lambda p:np.maximum(np.maximum(np.abs(p[:,0])-.42,p[:,1]+.35),np.abs(p[:,2]-.55)-.28),V(-.5,-1.2,.2),V(.5,-.3,.9),np.zeros(4),op='s',k=.05); s.ell((0,.05,.08),(.80,.78,.14),B,k=.05)
+    for a in(.5,1.35,2.2,2.95): o=V(np.cos(a),np.sin(a),0); s.tube([o*.88+V(0,0,.1),o*.95+V(0,0,.95),o*.35+V(0,.1,1.72)],[.05,.045,.03],C,k=.02,n=14)
+    for a,l in((.35,1),(1.1,1.1),(1.85,1.1),(2.6,1),(3.15,.8)): o=V(np.cos(a),np.sin(a),0); s.tube([V(0,.15,1.80),o*.65*l+V(0,.05,1.62),o*1.25*l+V(0,0,1.02)],[.05,.40,.01],B,k=.02,n=16,flat=(o*.45+V(0,0,.9),9))
+    s.tube([(0,.12,1.75),(0,-.35,1.72),(0,-.52,1.50)],[.03,.02,.012],C,k=.01,n=9); s.ell((0,-.52,1.38),(.085,.085,.11),D,k=.01); return s
+@item('station',1100)
+def nectar_bowl():
+    s=Sculpt(); s.shell((0,0,.42),(.62,.62,.38),.05,[((0,0,.40),(0,0,1))],A,k=.02,fx=lambda u:.05*np.abs(np.sin(4*np.arctan2(u[:,1],u[:,0])))); s.torus((0,0,.40),.60,.045,m=C,k=.02); s.custom(lambda p:np.maximum(np.hypot(p[:,0],p[:,1])-.55,np.abs(p[:,2]-.33)-.03),V(-.6,-.6,.25),V(.6,.6,.42),D)
+    for i in range(3): a=i*TAU_/3; o=V(np.cos(a),np.sin(a),0); s.tube([o*.35+V(0,0,.18),o*.60+V(0,0,.06),o*.72+V(0,0,-.05)],[.09,.075,.04],C,k=.03,n=8)
+    r=np.random.default_rng(56); [s.ell((*r.uniform(-.28,.28,2),.38),(.10,.10,.09),B,k=.01) for _ in range(5)]; return s
+TAU_=2*np.pi
+
 PAL = dict(
+ station=dict(c1='4c3a28',c2='8a6a44',ed='e8cfa0',fl='6f8f3a',hn='d9c8a4',gl='ffb84a',metal=.0,rough=.66,pit=.35,pitscale=13,scale=.42,aod=.6,wear=.6,bump=.9,gr='26241a'),
  weapons=dict(c1='4b4d52',c2='8d9097',ed='f1e6c8',fl='4a2616',hn='c9b487',gl='ffb23c',metal=.95,rough=.30,pit=.25,wear=.9),
  armour=dict(c1='5a3e1e',c2='9c7434',ed='f6dc96',fl='6b1a1a',hn='d8c49a',gl='ffb23c',metal=.9,rough=.34,pit=.35,wear=.9),
  mutations=dict(c1='3a2420',c2='6e4230',ed='e8c48a',fl='7a2f2a',hn='b79c74',gl='ff8a3c',metal=.2,rough=.36,pit=.4,wear=.7),
@@ -246,7 +301,7 @@ PAL = dict(
 if __name__=='__main__':
     import blend
     from concurrent.futures import ThreadPoolExecutor
-    g=sys.argv[1]; size=int(sys.argv[2]) if len(sys.argv)>2 else 1024; t0=time.time(); names=GR[g]; big=g in('stone','flora','timber','bone','cavern'); blend.reset()
+    g=sys.argv[1]; size=int(sys.argv[2]) if len(sys.argv)>2 else 1024; t0=time.time(); names=GR[g]; big=g in('stone','flora','timber','bone','cavern','station'); blend.reset()
     def go(n):
         s=IT[n][0](); e=(s.hi-s.lo).max(); return s.mesh(max(.012,e/190) if big else .0042)
     with ThreadPoolExecutor(2) as ex: ms=list(ex.map(go,names))

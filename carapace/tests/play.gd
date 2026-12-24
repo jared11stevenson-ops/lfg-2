@@ -179,3 +179,28 @@ func _duel(skill: float) -> void:
 	if me == 1: await shot("fight")
 	ok(await until(func(): return f.sim.over, 60), "duel ends")
 
+
+func habitat() -> void:   # move in, train, upgrade, drill, spar, come home
+	await press("Continue"); await press("Habitats"); ok(main.screen == "habitat", "habitats open"); await wait(.4); await shot("empty"); ok(find("Gloamcap Deep, locked") == null, "a shut region cannot be entered")
+	for k in 3: await press("+"); await wait(.1); var faces: Array = main.modal.find_children("*", "Button", true, false); await tap(faces[1].get_global_rect().get_center()); await wait(.1)
+	var h: Dictionary = Game.hab(0); ok(h.bugs.size() == 3 and Game.p.roster.size() == 2 and main.stage.pets.size() == 3, "three bugs moved in"); await wait(2.0); await shot("three"); var b: Dictionary = h.bugs[-1]; ok(main.hab_sel == b.id, "the newest is selected")
+	await tap((main.ui.find_child("train_swift", true, false) as Button).get_global_rect().get_center()); await wait(.1); ok(b.task == "swift", "told to train swift"); var hs: Habitat = main.stage; ok(hs == main.stage, "the scene is not rebuilt for a tap"); await wait(1.0)
+	var o: Dictionary = h.bugs[0]; for p in hs.pets: if p.b.id == o.id: await tap(hs.cam.unproject_position(p.rig.bone_pos("chest")))
+	await wait(.2); ok(main.hab_sel in h.bugs.map(func(x): return x.id), "tapping a bug in the habitat selects one")
+	main.hab_sel = -1; main.habitats(0); await wait(.1); var am: int = Game.p.amber; await press("Build up for 200"); ok(h.level == 1 and Game.p.amber == am - 200 and Game.hab_room(0) == 4, "station built"); await wait(4.0); await shot("station")
+	await press("Hold a session"); await wait(.1); await shot("session"); await press("Lead a drill"); await wait(.2); var lane: LinkLane = main.ui.find_children("*", "Control", true, false).filter(func(c): return c is LinkLane)[0]; lane.auto = true; await wait(3.0); await shot("drill")
+	ok(await until(func(): return main.screen == "habitat" and main.modal != null, 40), "drill ends"); await shot("drilled"); await press("Done"); ok(not Game.session_ready(0) and h.bugs.all(func(x): return float(x.prog) > .4 or Game.points(x) > 0), "everyone learned something"); ok(find("Hold a session") == null, "one session a day")
+	main.hab_sel = h.bugs[0].id; main.habitats(0); await wait(.1); await shot("one"); await press("Bring home"); ok(Game.p.roster.size() == 3 and h.bugs.size() == 2, "one came home"); await press("Dune Burrow"); await wait(.5); ok(main.stage.index == 1, "the second habitat opens"); await press("Back"); ok(main.screen == "den", "back in the den"); await wait(.3); await shot("den")
+func spar() -> void:   # two residents, no stakes
+	for k in 2: Game.settle_in(Game.p.roster[1], 0)
+	Game.p.seen.hab_tip = true; var h: Dictionary = Game.hab(0); await press("Continue"); main.habitats(0); await press("Hold a session"); await press("Hold a spar"); await wait(.1); var f2: Array = main.modal.find_children("*", "Button", true, false); await tap(f2[0].get_global_rect().get_center()); await wait(.3); ok(main.fight != null and main.fight.mode == "spar", "spar begins"); var n: int = Game.p.graves.size() + Game.p.bouts; await until(func(): return main.fight.phase == "fight"); await shot("spar")
+	main.pause(); await wait(.1); await press("Call it off"); ok(main.screen == "habitat" and Game.session_ready(0), "calling it off costs nothing"); await press("Hold a session"); await press("Hold a spar"); await wait(.1); f2 = main.modal.find_children("*", "Button", true, false); await tap(f2[0].get_global_rect().get_center()); await wait(.2)
+	main.fight.brains[0] = AiBrain.new(0, .9, 4); ok(await until(func(): return main.screen == "habitat" and main.modal != null, 95), "spar ends"); await shot("sparred"); await press("Done"); ok(h.bugs.size() == 2 and Game.p.graves.size() + Game.p.bouts == n and Game.p.pending.is_empty(), "nobody was hurt")
+func keepers() -> void:   # every tab of the four habitats, full of the new species
+	for k in ["root", "saff", "twins", "marrow", "khepra", "wick", "hush", "ulm", "nyx"]: if k not in Game.p.beaten: Game.p.beaten.append(k)
+	Game.p.days = 12; Game.p.seen.hab_tip = true; var ks := ["phasmora", "goliarch", "akridon", "scarabast", "skorvane", "scolopex", "lampyra", "lunath", "odonax", "cicadon", "vespyr"]; var at := [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3]
+	for i in ks.size(): var b := Game.new_bug(ks[i], 9 + i % 4); b.trained = {"might": i % 4, "swift": 1}; b.gear = {"weapon": {"id": 900 + i, "key": Data.GEAR.keys()[1 + i % 8], "rarity": i % 3}}; Game._house(b, at[i]); b.prog = .35
+	Game.hab(2).level = 2; Game.hab(3).level = 3; Game.hab(1).level = 1; Game.save(); await press("Continue")
+	for i in 4: main.hab_sel = Game.hab(i).bugs[0].id if i % 2 else -1; main.habitats(i); await wait(3.0); ok(main.stage.pets.size() == Game.hab(i).bugs.size(), "%s holds %d" % [Data.HABITATS[i].name, Game.hab(i).bugs.size()]); await shot("hab%d" % i)
+	await press("Back"); await press("Ledger"); await press("Bugs"); for k in ["akridon", "odonax"]: Game.note(k, "linked")
+	main.codex("odonax"); await wait(.2); await shot("codex"); main.hunts(); await wait(.1); await shot("hunts"); main.rivals(1); await wait(.1); await shot("rivals")

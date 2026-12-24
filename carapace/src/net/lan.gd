@@ -2,7 +2,7 @@ class_name Lan
 extends Node
 ## Two keepers on one Wi-Fi. The host simulates; the guest sends inputs and renders snapshots.
 signal found(ip: String, who: String); signal met(info: Dictionary); signal ready_both(); signal got_state(a: Array, ev: Array); signal got_cmd(m: Vector2, s: int, p: int); signal verdict(v: String); signal lost(); signal yielded()
-const PORT := 24590; const BEACON := 24591; const PROTO := 4
+const PORT := 24590; const BEACON := 24591; const PROTO := 5
 var peer: ENetMultiplayerPeer; var hosting := false; var beacon: PacketPeerUDP; var ears: PacketPeerUDP; var bt := 0.0; var other := {}; var mine := {}; var n := 0; var pend: Array = []; var oks := {}
 func _ready() -> void: multiplayer.peer_disconnected.connect(func(_i): _lost()); multiplayer.server_disconnected.connect(_lost); multiplayer.connection_failed.connect(_lost); multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, PROTO, mine)); multiplayer.peer_connected.connect(func(i): if hosting: hello.rpc_id(i, PROTO, mine))
 func _lost() -> void: if peer: lost.emit()
@@ -31,6 +31,10 @@ static func clean(b: Variant) -> Dictionary:
 	if b.get("tint") is String and Color.html_is_valid(b.tint): o.tint = b.tint
 	if b.get("gear") is Dictionary:
 		for s in Data.SLOTS: var g: Variant = b.gear.get(s); if g is Dictionary and Data.GEAR.has(g.get("key", "")) and Data.GEAR[g.key].slot == s and Data.GEAR[g.key].has("tier"): o.gear[s] = {"id": 0, "key": str(g.key), "rarity": clampi(int(g.get("rarity", 0)), 0, 3)}; if g.get("etch") is String and g.etch in Data.etch_pool(g.key) and o.gear[s].rarity > 0: o.gear[s].etch = g.etch
+	if b.get("trained") is Dictionary:   # points are capped here too, so a doctored save gains nothing
+		var tr := {}; var left := Data.TRAIN_ALL
+		for k in Data.TRAIN: var v := clampi(int(b.trained.get(k, 0)) if (b.trained.get(k, 0) is int or b.trained.get(k, 0) is float) else 0, 0, mini(Data.TRAIN_EACH, left)); left -= v; if v: tr[k] = v
+		o.trained = tr
 	if b.get("molts") is Array:
 		var ms := []; for m in b.molts: if m is String and Data.MOLTS.has(m) and m not in ms and ms.size() < Data.MOLT_AT.filter(func(l): return o.level >= l).size(): ms.append(m)
 		o.molts = ms

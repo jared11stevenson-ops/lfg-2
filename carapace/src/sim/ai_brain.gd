@@ -16,14 +16,14 @@ func think(sim: FightSim) -> FightSim.Cmd:
 	if mood_t <= 0: mood_t = rng.randi_range(240, 520); mood = 1 if sim.swarm_on and q.gauge < 85 and rng.randf() < hb("swarm") + (.30 if sim.cap[1 - me] < 0 else .30 + .3 * skill) else 0
 	if q.gauge >= 100 and d < 3.6 and q.st == S.FREE and o.st not in [S.DODGE] and rng.randf() < .02 + .05 * skill: c.press = FightSim.FRENZY; return c
 	# --- defence: one decision per incoming attack, made after a human-scale reaction delay
-	var react := int(lerpf(25, 12, skill))
+	var react := int(lerpf(25, 12, skill)) + (4 if q.dazzle > 0 else 0)
 	if inc.on and d < o.s.reach + 1.6 and q.st in [S.FREE, S.RECOIL]:
 		if o.serial != seen and o.t >= react:
 			seen = o.serial; var r := rng.randf(); plan = "eat"; plan_dir = inc.dir
 			var pb := minf(.94, lerpf(.30, .86, skill) - (.12 if not inc.heavy else 0.0) + hb("block"))
 			if inc.unblock: plan = "dodge" if r < lerpf(.35, .85, skill) else "eat"
 			elif r < pb:
-				var r2 := rng.randf(); plan = "parry" if r2 < lerpf(.03, .36, skill) * (1.0 if inc.heavy else .45) * hb("parry", 1.0) else ("dodge" if r2 > (.72 if q.s.species in ["manthrax", "lunath"] else .90) - hb("dodge") else "block")
+				var r2 := rng.randf(); plan = "parry" if r2 < lerpf(.03, .36, skill) * (1.0 if inc.heavy else .45) * hb("parry", 1.0) else ("dodge" if r2 > ({"manthrax": .72, "lunath": .72, "odonax": .62}.get(q.s.species, .90) as float) - hb("dodge") else "block")
 		if o.serial == seen:
 			if plan in ["block", "parry"]: c.stance = plan_dir; stance = plan_dir; stance_cd = 20
 			if plan == "parry" and inc.left <= rng.randi_range(4, 10): c.press = FightSim.HEAVY; plan = "block"
@@ -45,6 +45,9 @@ func think(sim: FightSim) -> FightSim.Cmd:
 		if q.pos.distance_to(p) < hr and z[2] > lerpf(90, 30, skill) and (skill > .25 or strafe > 0): c.move = (q.pos - p).normalized() if q.pos.distance_to(p) > .1 else Vector2.RIGHT; return c
 	# --- offence
 	var reach: float = q.s.reach + .7
+	if q.s.species == "odonax" and q.charge > 0 and d < reach + .6: c.stance = _open(o); c.press = FightSim.HEAVY if q.charge > 24 else FightSim.LIGHT; return c
+	if q.s.species == "akridon" and cool <= 0 and d > reach and d < reach + 1.5 and q.stam > 40 and rng.randf() < .10: cool = 50; c.stance = _open(o); c.press = FightSim.HEAVY; return c
+	if q.s.species == "phasmora" and q.charge < FightSim.CHARGE and d > 2.2 and d < 6.5 and mood == 0 and strafe >= 0 and stance_cd > 0 and cool > 0: return c   # it waits, very still
 	if mood == 1 and d > 4.6:
 		var best := Vector2.INF; var bd := 99.0; var cg: int = sim.cap[1 - me]
 		for g in sim.gp.size(): if g / FightSim.PER_SIDE != me and sim.gs[g] < 3: var l := sim.gp[g].distance_to(q.pos) - (6.0 if g == cg else 0.0); if l < bd: bd = l; best = sim.gp[g]

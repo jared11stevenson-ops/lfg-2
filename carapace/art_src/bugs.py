@@ -1,4 +1,4 @@
-"""Eight gladiator species + the swarm miteling. usage: python bugs.py <species> [size]"""
+"""Sixteen gladiator species + the swarm miteling. usage: python bugs.py <species> [size]"""
 import sys, time, numpy as np
 from sculpt import *
 sq = lambda x: x*x
@@ -349,6 +349,164 @@ def cicadon():
     X['uarm']=limb(j['uarmL'],j['farmL'],.092,.066,1.25,spk=1); X['farm']=limb(j['farmL'],j['handL'],.080,.060,1.5,spk=2,out=V(1,.2,0),spl=.09); X['hand']=claw(j['handL'],r=.055)
     X['thigh']=limb(j['thighL'],j['shinL'],.110,.074,1.25); X['shin']=limb(j['shinL'],j['footL'],.078,.054,1.25,spk=1,out=V(.3,-1,0)); X['foot']=foot(j['footL'],.060)
     return j, X, dict(c1='0c2a1e',c2='2c6e48',ed='e8d27a',fl='5a4a22',hn='c9a65a',gl='ff4fd8',metal=.42,rough=.26,pit=.3,wear=.6), 1.03
+
+@species
+def akridon():
+    """desert locust - vanguard with sprung legs folded above its back"""
+    j = dict(J0, head=(0,-.10,1.70), mandL=(.045,-.33,1.60), wingL=(.11,.20,1.40)); X = {}
+    s=Sculpt(); h=V(0,-.23,1.80)
+    s.ell(h,(.115,.125,.13),A,k=.03); s.tube([h+V(0,-.07,.05),h+V(0,-.115,-.08),h+V(0,-.09,-.20)],[.085,.080,.055],A,k=.04,n=12); s.tube([(0,-.07,1.70),(0,-.18,1.77)],[.09,.10],B,k=.04,n=5)
+    for x in (.022,.060): s.tube([h+V(x,-.135,.08),h+V(x*1.15,-.200,-.06),h+V(x*1.3,-.160,-.18)],[.008,.013,.006],C,k=.010,mirror=True,n=10)      # ridged horse face
+    eyes(s,h+V(.105,-.050,.065),(.042,.058,.070),brow=False,R=rot(18,0,0)); s.shell(h+V(0,.03,.03),(.135,.145,.145),.013,[(h+V(0,-.02,0),(0,-1,-.45))],A,k=.012)
+    s.tube([h+V(0,-.06,.12),h+V(0,.04,.20),h+V(0,.16,.22)],[.030,.034,.004],C,k=.03,n=10,rf=rings(4,.2)); maw(s,h+V(0,-.10,-.21),.035,.06,1); antenna(s,h+V(.045,-.12,.10),[h+V(.10,-.22,.24),h+V(.17,-.25,.42)],.013,rf=rings(8,.2)); X['head']=s
+    s=Sculpt(); m=V(*j['mandL']); s.ell(m,(.030,)*3,B); s.tube([m,m+V(.030,-.05,-.03),m+V(-.005,-.085,-.09)],[.032,.036,.006],C,n=10,flat=((0,1,0),1.4)); X['mand']=s
+    s=Sculpt(); chest_base(s,1.0,1.0); s.shell((0,.10,1.56),(.31,.33,.24),.018,[((0,0,1.44),(0,.2,-1)),((0,-.10,0),(0,-1,.35))],A,k=.012,fx=lambda u:.10*np.clip(1-np.abs(u[:,0])*3.2,0,1)+.05*np.abs(np.sin(5*u[:,1]))**.6)
+    s.tube([(0,-.02,1.79),(0,.18,1.84),(0,.40,1.70),(0,.52,1.50)],[.020,.040,.036,.004],C,k=.03,n=14,rf=rings(6,.25)); s.shell((.28,.0,1.60),(.13,.15,.11),.012,[((0,0,1.56),(-.2,0,-1))],A,k=.01,mirror=True); spikes(s,[(.34,.04,1.66)],[.12],.026,[(1,.1,.7)],mirror=True); X['chest']=s
+    s=Sculpt(); abd_base(s,(.10,.175,.150,.035),((0,.17,1.0),(0,.36,.90),(0,.60,.72),(0,.80,.56)),8,amp=.2); s.ell((0,.80,.56),(.045,.06,.045),C,k=.02); X['abd']=s
+    s=Sculpt(); a=V(*j['wingL']); ax=V(1,.25,.15); s.ell(a,(.05,)*3,B)
+    s.tube([a+V(0,0,.12),(.20,.40,1.34),(.22,.66,1.06),(.16,.92,.74)],[.03,.10,.095,.012],A,k=.015,flat=(ax,9),n=20)      # leathery forewing
+    for q in (-.045,.0,.045): s.tube([a+V(.02,0,.12),V(.215,.40,1.34+q),V(.235,.66,1.06+q),V(.165,.90,.76)],[.008,.008,.007,.003],C,k=.006,n=12)
+    hip=V(.17,.24,1.02); kn=V(.40,.56,1.98); an=V(.38,.92,.86); d=(kn-hip)/np.linalg.norm(kn-hip)      # the jumping leg
+    s.ell(hip,(.070,)*3,B,k=.02); s.tube([a,(a+hip)/2+V(.03,.02,0),hip],[.035,.045,.050],B,k=.02,n=8); s.tube([hip,hip+d*.28,hip+d*.66,kn],[.055,.125,.080,.045],A,k=.012,n=22,flat=((1,-.3,0),1.5),rf=rings(9,.10,2)); s.tube([hip+d*.1+V(.0,-.10,.02),hip+d*.45+V(.0,-.115,.03),kn+V(0,-.03,.02)],[.006,.020,.010],C,k=.012,n=12)
+    s.ell(kn,(.058,)*3,A,k=.015); s.tube([kn,(kn+an)/2+V(.02,.04,0),an],[.040,.030,.018],A,k=.010,n=14); s.tube([an,an+V(.02,.08,-.10),an+V(.04,.20,-.14)],[.020,.018,.003],C,n=8,k=.01)
+    for i in range(5): t=.22+.16*i; p=kn+(an-kn)*t+V(0,.045,0); spikes(s,[p],[.085-.006*i],.014,[(.2,1,-.35)])
+    X['wing']=s
+    X['uarm']=limb(j['uarmL'],j['farmL'],.080,.056,1.2); X['farm']=limb(j['farmL'],j['handL'],.066,.050,1.3,spk=2,out=V(1,.3,0),spl=.08); X['hand']=claw(j['handL'],r=.050)
+    X['thigh']=limb(j['thighL'],j['shinL'],.120,.066,1.35,spk=1); X['shin']=limb(j['shinL'],j['footL'],.068,.046,1.15,spk=4,out=V(.2,1,0),spl=.07); X['foot']=foot(j['footL'],.056,toe=.24)
+    return j, X, dict(c1='3c2f16',c2='94823c',ed='f3e2a4',fl='6a3f22',hn='4a3418',gl='e6ff5a',metal=.10,rough=.38,pit=.35,wear=.6), 1.02
+
+@species
+def scarabast():
+    """sacred scarab - heavy, sun disc behind the head and a digging rake for a brow"""
+    j = dict(J0, head=(0,-.10,1.68), uarmL=(.36,0,1.55)); X = {}
+    s=Sculpt(); h=V(0,-.24,1.73)
+    s.ell(h,(.17,.14,.095),A,k=.03); s.tube([(0,-.08,1.68),(0,-.18,1.72)],[.12,.13],B,k=.04,n=5)
+    s.shell(h+V(0,-.02,.0),(.215,.20,.085),.016,[(h+V(0,0,-.005),(0,.0,-1)),(h+V(0,.06,0),(0,1,0))],A,k=.010,fx=ribs(6,.05))      # shovel brow
+    for i in range(3): a=.0+.44*i; o=V(np.sin(a),-np.cos(a),0); spikes(s,[h+V(0,-.02,.01)+o*V(.205,.19,0)],[.115-.012*i],.034,[o+V(0,0,-.10)],mirror=i>0)
+    eyes(s,h+V(.135,-.02,-.035),(.034,.036,.026),brow=False); s.ell(h+V(.135,-.015,.05),(.030,.034,.020),D,k=.006,mirror=True); maw(s,h+V(0,-.10,-.085),.045,.07)
+    for i in range(3): s.tube([h+V(.15,-.06,-.03),h+V(.23,-.13,-.02+.02*i),h+V(.29,-.17+.03*i,.03+.035*i)],[.012,.011,.016],C,k=.008,mirror=True,n=9)      # fan antennae
+    X['head']=s
+    s=Sculpt(); chest_base(s,1.22,1.18); pronotum(s,1.20,1.16,fx=lambda u:.045*np.abs(np.sin(7*u[:,0])*np.sin(6*u[:,1]+1))+.06*np.clip(1-np.abs(u[:,0])*4,0,1))
+    s.ell((.19,.07,1.765),(.075,.075,.04),A,k=.02,mirror=True); s.ell((.19,.05,1.795),(.030,.030,.018),D,k=.006,mirror=True); spikes(s,[(.45,.02,1.58),(.42,.18,1.58)],[.10,.09],.034,[(1,-.2,.2),(1,.6,.2)],mirror=True)
+    c=V(0,.27,1.98); s.torus(c,.235,.026,(0,1,-.12),C,k=.012); s.torus(c,.175,.010,(0,1,-.12),D,k=.006); s.tube([(0,.22,1.68),(0,.27,1.76)],[.060,.040],C,k=.03,n=6)
+    for i in range(9): a=(i-4)*.42; o=V(np.sin(a),0,np.cos(a)); spikes(s,[c+o*.25],[.115 if i%2==0 else .070],.026,[o])
+    for i in range(4): a=np.pi/4+i*np.pi/2; o=V(np.sin(a),0,np.cos(a)); s.tube([c+o*.07,c+o*.235],[.010,.014],C,k=.010,n=5)
+    s.ell(c,(.075,.030,.075),D,k=.010); X['chest']=s
+    s=Sculpt(); abd_base(s,(.12,.25,.24,.06)); X['abd']=s
+    s=Sculpt(); elytron(s,1.20,.96,ribs(13,.028)); s.tube([(.10,.40,1.60),(.20,.44,1.38),(.12,.47,1.10)],[.010,.018,.006],D,k=.008,n=12); X['wing']=s
+    X['uarm']=limb(j['uarmL'],j['farmL'],.112,.080,1.2,spk=1,spl=.08); f=limb(j['farmL'],j['handL'],.098,.074,1.55,out=V(1,.2,0)); a,b=V(*j['farmL']),V(*j['handL'])
+    for i in range(4): t=.12+.24*i; spikes(f,[a+(b-a)*t+V(.085,.02,0)],[.15-.012*i],.036,[(1,.05,-.25)])      # digging rake
+    X['farm']=f; X['hand']=claw(j['handL'],r=.064)
+    X['thigh']=limb(j['thighL'],j['shinL'],.130,.090,1.2,spk=1); X['shin']=limb(j['shinL'],j['footL'],.096,.066,1.25,spk=3,out=V(.6,-.8,0),spl=.08); X['foot']=foot(j['footL'],.072)
+    return j, X, dict(c1='4a2c0a',c2='c08a2c',ed='fff0b4',fl='23404a',hn='173a4a',gl='5affc8',metal=.82,rough=.24,pit=.25,wear=.5), 1.07
+
+@species
+def phasmora():
+    """stick insect - hybrid, a dead tree that has learned to stand"""
+    j = dict(J0, chest=(0,.03,1.20), head=(0,-.09,1.94), uarmL=(.24,-.01,1.72), farmL=(.46,.05,1.32), handL=(.56,-.14,.94), marmL=(.17,-.10,1.36), mforL=(.33,-.24,1.10), wingL=(.07,.17,1.66), mandL=(.03,-.26,1.90)); X = {}
+    s=Sculpt(); h=V(0,-.19,2.02)
+    s.ell(h,(.075,.10,.085),A,k=.03); s.tube([h+V(0,-.05,.02),h+V(0,-.13,-.06),h+V(0,-.13,-.14)],[.060,.045,.022],A,k=.03,n=9,rf=rings(4,.2)); s.tube([(0,-.06,1.90),(0,-.14,1.98)],[.050,.055],B,k=.03,n=5)
+    eyes(s,h+V(.068,-.050,.025),(.024,.034,.030),brow=True)
+    s.tube([h+V(.03,.0,.06),h+V(.07,.05,.20),h+V(.05,.14,.34),h+V(.11,.20,.50)],[.030,.024,.018,.004],A,k=.025,mirror=True,n=16,rf=rings(7,.3)); s.tube([h+V(.062,.08,.25),h+V(.15,.08,.33),h+V(.19,.05,.43)],[.016,.012,.003],A,k=.015,mirror=True,n=9)      # twig horns
+    s.tube([h+V(.16,.08,.35),h+V(.23,.05,.36),h+V(.29,.02,.31)],[.004,.030,.003],D*.35+C*.65,k=.004,mirror=True,n=9,flat=((0,.3,1),5)); antenna(s,h+V(.035,-.09,.06),[h+V(.10,-.26,.16),h+V(.15,-.44,.12)],.009,rf=rings(9,.3)); X['head']=s
+    s=Sculpt(); m=V(*j['mandL']); s.tube([m,m+V(.02,-.05,-.05),m+V(-.01,-.06,-.11)],[.020,.018,.003],C,n=8); X['mand']=s
+    s=Sculpt(); s.tube([(0,.03,1.12),(0,.0,1.34),(0,.02,1.58),(0,-.03,1.80),(0,-.07,1.92)],[.085,.080,.120,.085,.050],B,k=.03,n=16)
+    bark=lambda f,a:(lambda u:a*np.abs(np.sin(f*np.arctan2(u[:,0],u[:,1])+3*np.sin(4*u[:,2])))**.6)
+    s.tube([(0,.035,1.18),(0,.01,1.36),(0,.03,1.58),(0,-.02,1.84)],[.095,.095,.140,.075],A,k=.015,n=24,rf=rings(6,.18)); s.shell((0,.03,1.66),(.24,.16,.19),.016,[((0,0,1.62),(0,.2,-1)),((0,-.06,0),(0,-1,.3))],A,k=.012,fx=bark(7,.09))
+    s.ell((.215,0,1.72),(.070,)*3,B,k=.03,mirror=True); spikes(s,[(.20,.04,1.80),(.13,.12,1.82),(.05,.17,1.60),(.05,.15,1.40)],[.20,.13,.10,.09],.024,[(.7,.2,1),(.3,.7,.9),(.3,1,.4),(.3,1,.3)],mirror=True)
+    s.ell((0,-.125,1.56),(.022,.018,.085),D,k=.008); s.ell((.045,-.105,1.44),(.012,.014,.045),D,k=.006,mirror=True); X['chest']=s
+    s=Sculpt(); abd_base(s,(.065,.085,.075,.020),((0,.17,1.0),(0,.38,.80),(0,.62,.62),(0,.92,.54)),8,amp=.3); s.tube([(.02,.90,.54),(.08,1.02,.58),(.06,1.12,.50)],[.018,.012,.003],C,k=.01,mirror=True,n=8); spikes(s,[(.03,.40,.86),(.03,.62,.68)],[.10,.09],.016,[(.3,.3,1),(.3,.4,1)],mirror=True); X['abd']=s
+    s=Sculpt(); a=V(*j['wingL']); s.ell(a,(.045,)*3,B)      # a broken crown of branches with a few leaves left
+    br=((V(.07,.17,1.66),V(.28,.30,1.98),V(.40,.34,2.24),V(.64,.32,2.44),.036),(V(.08,.19,1.60),V(.42,.36,1.72),V(.70,.38,1.90),V(.94,.30,1.92),.032),(V(.07,.20,1.52),V(.32,.42,1.36),V(.50,.54,1.12),V(.72,.54,.98),.028))
+    for p0,p1,p2,p3,r in br:
+        s.tube([p0,p1,p2,p3],[r*1.1,r,r*.65,.003],A,k=.012,n=20,rf=rings(8,.28)); q=(p1+p2)/2; s.tube([q,q+V(.02,.06,.13),q+V(.09,.09,.25)],[r*.55,r*.4,.003],A,k=.012,n=9)
+        for b in (p3*.55+p2*.45,q+V(.07,.08,.21)): s.tube([b,b+V(.055,-.02,.03),b+V(.13,-.03,-.02)],[.005,.036,.003],D*.30+C*.70,k=.004,n=9,flat=((.2,.3,1),5))
+    X['wing']=s
+    X['uarm']=limb(j['uarmL'],j['farmL'],.056,.044,1.25,n=4,spk=2,spl=.06); X['farm']=limb(j['farmL'],j['handL'],.050,.040,1.25,n=4,spk=3,out=V(1,.4,0),spl=.08); X['hand']=claw(j['handL'],r=.042)
+    X['thigh']=limb(j['thighL'],j['shinL'],.074,.050,1.25,n=4,spk=2,spl=.07); X['shin']=limb(j['shinL'],j['footL'],.054,.040,1.2,n=4,spk=2,out=V(.4,-1,0),spl=.06); X['foot']=foot(j['footL'],.046,toe=.22)
+    return j, X, dict(c1='2a2115',c2='71603a',ed='c4c98a',fl='4a3a22',hn='8a9a4a',gl='d8ff8a',metal=.02,rough=.62,pit=.75,wear=.8), 1.06
+
+@species
+def scolopex():
+    """giant centipede - vanguard, thirty legs and a tail that walks on its own"""
+    j = dict(J0, head=(0,-.10,1.72), mandL=(.09,-.27,1.68), marmL=(.25,-.12,1.30), mforL=(.43,-.26,1.08), wingL=(.16,.17,1.46), abd=(0,.15,1.0), tail1=(0,.44,.78), tail2=(0,.80,.52), tail3=(0,1.16,.56)); X = {}
+    leg=lambda s,a,o,l,up=.10,r=.020,mir=True: s.tube([a,a+o*l*.45+V(0,0,up),a+o*l*.85+V(0,0,-.02),a+o*l+V(0,0,-l*.45)],[r,r*.95,r*.7,.002],C,k=.008,n=11,mirror=mir,rf=rings(3,.3))
+    s=Sculpt(); h=V(0,-.24,1.78)
+    s.ell(h,(.155,.155,.080),A,k=.03); s.tube([(0,-.07,1.71),(0,-.19,1.76)],[.10,.11],B,k=.04,n=5); s.shell(h+V(0,.01,.01),(.180,.185,.100),.014,[(h+V(0,0,-.005),(0,-.15,-1))],A,k=.010,fx=ribs(4,.05))
+    for q in ((.120,-.085,.030),(.142,-.050,.020),(.105,-.055,.062),(.128,-.020,.050)): s.ell(h+V(*q),(.019,)*3,D,k=.004,mirror=True)
+    maw(s,h+V(0,-.12,-.06),.035,.06); antenna(s,h+V(.070,-.13,.04),[h+V(.16,-.30,.14),h+V(.30,-.38,.10),h+V(.42,-.34,-.06)],.017,rf=rings(14,.35)); X['head']=s
+    s=Sculpt(); m=V(*j['mandL']); s.ell(m,(.055,)*3,A,k=.02); s.tube([m,m+V(.11,-.06,-.03),m+V(.135,-.20,-.06),m+V(.04,-.30,-.08)],[.055,.062,.046,.030],A,k=.015,n=16,rf=rings(3,.2)); s.tube([m+V(.06,-.285,-.08),m+V(.0,-.34,-.09),m+V(-.065,-.325,-.10)],[.032,.022,.002],C,k=.012,n=10); X['mand']=s      # venom claws
+    s=Sculpt(); chest_base(s,.95,1.0,1.0)
+    for i in range(5):
+        z=1.24+.115*i; w=.25+.055*min(i,3)-.03*(i==4); s.shell((0,.06,z),(w,.225,.125),.016,[((0,0,z-.005),(0,.2,-1)),((0,-.05,0),(0,-1,.2))],A,k=.008)
+        if i<4: leg(s,V(w*.86,.12,z+.01),V(.85,.52,.10),.36-.02*i,.09)
+    s.shell((.29,.0,1.60),(.13,.15,.11),.012,[((0,0,1.56),(-.2,0,-1))],A,k=.01,mirror=True); spikes(s,[(.05,.24,1.70),(.05,.27,1.50)],[.10,.10],.022,[(.2,1,.6),(.2,1,.4)],mirror=True); X['chest']=s
+    def seg(a,b,r,n,l):
+        s=Sculpt(); a,b=V(*a),V(*b); d=(b-a); s.ell(a,(r*.8,)*3,B); s.tube([a,(a+b)/2,b],[r*.75,r*.78,r*.7],B,k=.02,n=8)
+        for i in range(n):
+            t=(i+.5)/n; c=a+d*t; pit=np.degrees(np.arctan2(d[2],d[1])); s.shell(c+V(0,0,.012),(r*1.45,np.linalg.norm(d)/n*.68,r*.95),.013,[(c+V(0,0,-.012),(0,0,-1))],A,k=.008,R=rot(pit,0,0)); leg(s,c+V(r*1.15,0,0),V(1,.12+.25*t,0),l,.11,.021)
+        return s
+    X['abd']=seg(j['abd'],j['tail1'],.135,3,.34); X['tail1']=seg(j['tail1'],j['tail2'],.125,4,.36); X['tail2']=seg(j['tail2'],j['tail3'],.110,3,.34)
+    s=Sculpt(); t=V(*j['tail3']); s.ell(t,(.085,)*3,B); s.shell(t+V(0,.10,.04),(.135,.15,.085),.013,[(t+V(0,0,.02),(0,0,-1))],A,k=.008); s.tube([t,t+V(0,.14,.05)],[.080,.060],B,k=.02,n=5)      # the last pair is a weapon
+    s.tube([t+V(.05,.15,.05),t+V(.17,.36,.22),t+V(.20,.56,.44),t+V(.12,.68,.70)],[.042,.044,.030,.003],C,k=.012,mirror=True,n=18,rf=rings(5,.25)); spikes(s,[t+V(.155,.36,.24),t+V(.185,.52,.42)],[.07,.06],.016,[(-1,.2,.4),(-1,.1,.3)],mirror=True); X['tail3']=s
+    s=Sculpt(); a=V(*j['wingL']); s.ell(a,(.045,)*3,B)      # long back legs that fan out when it roars
+    for i,(e,u) in enumerate(((V(.86,.26,1.98),.26),(V(.98,.34,1.62),.16),(V(.92,.42,1.24),.06))): b=a+V(.02,.02,.08-.09*i); s.tube([b,b+(e-b)*.42+V(0,.06,u*.6),b+(e-b)*.78+V(0,.02,u*.35),e+V(0,-.08,-.12)],[.034,.036,.026,.002],C,k=.010,n=18,rf=rings(5,.28))
+    X['wing']=s
+    X['uarm']=limb(j['uarmL'],j['farmL'],.086,.060,1.2,n=3,spk=1); X['farm']=limb(j['farmL'],j['handL'],.072,.054,1.35,n=3,spk=3,out=V(1,.3,0),spl=.08); X['hand']=claw(j['handL'],r=.053)
+    X['thigh']=limb(j['thighL'],j['shinL'],.104,.070,1.2,n=3,spk=1); X['shin']=limb(j['shinL'],j['footL'],.074,.050,1.2,n=3,spk=2,out=V(.4,-1,0)); X['foot']=foot(j['footL'],.058)
+    return j, X, dict(c1='0b1e2a',c2='1d4a58',ed='ffb05a',fl='5a2414',hn='c8601c',gl='ff7a2a',metal=.35,rough=.26,pit=.25,wear=.45), 1.02
+
+@species
+def lampyra():
+    """firefly - hybrid lamp-bearer under a hooded shield"""
+    j = dict(J0, head=(0,-.09,1.70), mandL=(.035,-.30,1.66), wingL=(.09,.19,1.64), abd=(0,.17,1.02)); X = {}
+    s=Sculpt(); h=V(0,-.22,1.76)
+    s.ell(h,(.115,.105,.105),B,k=.03); s.tube([(0,-.06,1.70),(0,-.16,1.74)],[.075,.085],B,k=.04,n=5); eyes(s,h+V(.088,-.055,.005),(.062,.062,.070),brow=False)
+    s.shell(h+V(0,-.03,-.01),(.085,.105,.105),.012,[(h+V(0,-.04,0),(0,1,0))],A,k=.012); maw(s,h+V(0,-.10,-.075),.028,.05,1); antenna(s,h+V(.035,-.10,.06),[h+V(.12,-.24,.12),h+V(.25,-.30,.04),h+V(.33,-.26,-.12)],.015,rf=serr(16,.5))
+    s.shell(h+V(0,.09,.03),(.265,.285,.205),.016,[(h+V(0,.10,.045),(0,-.30,-1)),(h+V(0,.22,0),(0,1,-.2))],A,k=.012,fx=lambda u:.035*np.abs(np.sin(4*np.arctan2(u[:,0],-u[:,1])))**.7)      # hood
+    s.paint(lambda p:(np.abs(np.hypot(p[:,0],(p[:,1]+.10)*.9)-.075)<.032)*(p[:,2]>1.86)*1.,D*.6+C*.4); X['head']=s
+    s=Sculpt(); chest_base(s,.92,.95); s.shell((0,.06,1.55),(.30,.24,.21),.016,[((0,0,1.48),(0,.25,-1)),((0,-.09,0),(0,-1,.35))],A,k=.012,fx=ribs(5,.04)); s.shell((.28,.0,1.60),(.14,.16,.12),.013,[((0,0,1.56),(-.2,0,-1))],A,k=.01,mirror=True)
+    s.shell((.30,.0,1.545),(.145,.165,.10),.011,[((0,0,1.51),(-.2,0,-1))],A,k=.01,mirror=True)
+    for i in range(3): s.ell((0,-.175+.012*i,1.45-.075*i),(.060-.010*i,.022,.022),D,k=.010)
+    X['chest']=s
+    s=Sculpt(); s.ell((0,.17,1.02),(.085,)*3,B,k=.02); path=((0,.17,1.02),(0,.36,.92),(0,.58,.70),(0,.68,.40)); s.tube(path[:2],[.10,.18],A,k=.02,n=8,rf=rings(2,.2))      # the lantern
+    s.tube([(0,.32,.94),(0,.48,.82),(0,.64,.58),(0,.68,.36)],[.17,.225,.200,.030],D,k=.02,n=26,rf=rings(5,.13))
+    for i in range(4): t=i/3; c=V(0,.38+.27*t,.90-.40*t); s.torus(c,.215-.035*abs(i-1),.020,(0,.62,-.78),A,k=.012)
+    s.tube([(0,.46,1.05),(0,.72,.84),(0,.86,.52),(0,.80,.32)],[.030,.075,.065,.005],A,k=.02,n=16,flat=((0,.8,.6),2.2)); spikes(s,[(.03,.69,.38)],[.14],.022,[(.3,.3,-1)],mirror=True); X['abd']=s
+    s=Sculpt(); a=V(*j['wingL']); ax=V(.55,1,.10); s.ell(a,(.045,)*3,B)
+    s.tube([a,(.30,.32,1.54),(.40,.46,1.16),(.30,.62,.74)],[.03,.115,.125,.012],A,k=.015,flat=(ax,8),n=22,rf=rings(1,.0)); s.tube([a+V(.02,-.01,0),(.40,.29,1.56),(.525,.44,1.15),(.34,.62,.72)],[.010,.015,.012,.004],C,k=.010,n=16)
+    s.tube([a+V(0,.02,-.03),(.46,.42,1.62),(.74,.56,1.44),(.94,.66,1.06)],[.02,.115,.130,.015],B*.6+A*.4,k=.006,flat=((.35,1,.35),15),n=18)      # under-wing
+    for q in (-.06,0,.06): s.tube([a+V(0,.02,-.03),V(.46,.42,1.62+q),V(.74,.56,1.44+q),V(.90,.64,1.12)],[.010,.008,.007,.003],C,k=.006,n=12)
+    X['wing']=s
+    X['uarm']=limb(j['uarmL'],j['farmL'],.080,.058,1.2); X['farm']=limb(j['farmL'],j['handL'],.068,.052,1.4,spk=1,out=V(1,.3,0),spl=.10); X['farm'].ell(V(*j['farmL'])*.5+V(*j['handL'])*.5+V(.065,0,0),(.018,.030,.075),D,k=.008); X['hand']=claw(j['handL'],r=.049)
+    X['thigh']=limb(j['thighL'],j['shinL'],.096,.064,1.25); X['shin']=limb(j['shinL'],j['footL'],.068,.048,1.2,spk=1,out=V(.3,-1,0)); X['foot']=foot(j['footL'],.054)
+    return j, X, dict(c1='17131c',c2='41303c',ed='ff7a5c',fl='6a2a34',hn='c8584a',gl='d6ff3a',metal=.18,rough=.34,pit=.2,wear=.75), 1.0
+
+@species
+def odonax():
+    """emperor dragonfly - assassin, four blades of glass and a needle for a tail"""
+    j = dict(J0, head=(0,-.08,1.72), mandL=(.04,-.29,1.64), wingL=(.07,.17,1.62), abd=(0,.15,1.02), tail1=(0,.40,.98), tail2=(0,.76,.92), tail3=(0,1.12,.92)); X = {}
+    s=Sculpt(); h=V(0,-.21,1.79)
+    s.ell(h,(.10,.09,.10),A,k=.03); s.tube([(0,-.06,1.71),(0,-.15,1.77)],[.045,.055],B,k=.04,n=5); eyes(s,h+V(.078,-.030,.045),(.092,.100,.105),brow=False,R=rot(0,-18,0))      # all eye
+    s.tube([h+V(0,-.115,.10),h+V(0,-.125,.0),h+V(0,-.11,-.10)],[.020,.040,.045],A,k=.02,n=9,rf=rings(3,.2)); s.shell(h+V(0,.06,.02),(.125,.075,.125),.012,[(h+V(0,.055,0),(0,-1,0))],A,k=.012); maw(s,h+V(0,-.085,-.12),.035,.06,1); spikes(s,[h+V(.03,.08,.13)],[.15],.020,[(.35,.9,.7)],mirror=True); X['head']=s
+    s=Sculpt(); m=V(*j['mandL']); s.ell(m,(.028,)*3,B); s.tube([m,m+V(.05,-.05,-.04),m+V(.02,-.09,-.10),m+V(-.03,-.09,-.13)],[.028,.030,.020,.003],C,n=11); X['mand']=s
+    s=Sculpt(); chest_base(s,.88,.95); s.ell((0,.09,1.52),(.215,.205,.215),A,k=.02)
+    for i in range(3): s.tube([(.10+.05*i,-.09+.09*i,1.70),(.205+.012*i,-.01+.09*i,1.54),(.16,.04+.08*i,1.36)],[.008,.017,.006],C if i!=1 else D,k=.010,mirror=True,n=11)      # racing stripes
+    s.shell((.265,.0,1.60),(.115,.14,.10),.012,[((0,0,1.56),(-.2,0,-1))],A,k=.01,mirror=True); spikes(s,[(.30,.02,1.665)],[.15],.022,[(.8,.5,.7)],mirror=True); s.ell((.05,.25,1.66),(.045,.05,.045),C,k=.02,mirror=True); X['chest']=s
+    def seg(a,b,r0,r1):
+        s=Sculpt(); a,b=V(*a),V(*b); d=b-a; s.ell(a,(r0*.85,)*3,B); s.tube([a,(a+b)/2,b],[r0,(r0+r1)*.46,r1],A,k=.012,n=18,rf=rings(2,.22)); s.tube([a+d*.12+V(0,0,r0*.92),(a+b)/2+V(0,0,r0*.86),b-d*.12+V(0,0,r1*.9)],[.004,.013,.004],D,k=.008,n=9); return s
+    X['abd']=seg(j['abd'],j['tail1'],.105,.070); X['tail1']=seg(j['tail1'],j['tail2'],.070,.058); X['tail2']=seg(j['tail2'],j['tail3'],.058,.056)
+    s=Sculpt(); t=V(*j['tail3']); s.tube([t,t+V(0,.16,.01),t+V(0,.30,.0)],[.056,.066,.040],A,k=.015,n=12,rf=rings(3,.2)); s.ell(t,(.05,)*3,B); s.tube([t+V(.03,.28,.01),t+V(.10,.40,.05),t+V(.07,.56,.03),t+V(.01,.62,.0)],[.026,.026,.018,.002],C,k=.012,mirror=True,n=14); s.tube([t+V(0,.28,-.02),t+V(0,.46,-.08)],[.022,.002],C,n=6,k=.012); X['tail3']=s
+    s=Sculpt(); a=V(*j['wingL']); s.ell(a,(.05,)*3,B)
+    for z0,e,w,up in ((.03,V(1.16,.44,2.06),.125,V(0,.25,1)),(-.05,V(1.06,.62,1.50),.155,V(0,.30,1))):
+        b=a+V(0,.03,z0); d=e-b; L=d/np.linalg.norm(d); up=up-L*(up@L); up=up/np.linalg.norm(up); ax=np.cross(L,up)
+        s.tube([b,b+d*.30-up*w*.30,b+d*.72-up*w*.12,e],[.022,w*.82,w,.030],A,k=.004,flat=(ax,17),n=20); s.tube([b+up*.02,b+d*.35+up*w*.50,b+d*.75+up*w*.86,e+up*.01],[.024,.018,.013,.004],C,k=.008,n=18)      # leading spar
+        for q in (-.75,-.35,.15): s.tube([b,b+d*.40+up*w*q,b+d*(.92-.1*abs(q))+up*w*q*.9],[.012,.008,.003],C,k=.006,n=12)
+        c=b+d*.86+up*w*.55; s.paint(lambda p,c=c,L=L:((np.abs((p-c)@L)<.055)*(np.linalg.norm(p-c,axis=1)<.10))*1.,D)
+    X['wing']=s
+    X['uarm']=limb(j['uarmL'],j['farmL'],.070,.050,1.2); X['farm']=limb(j['farmL'],j['handL'],.060,.046,1.3,spk=3,out=V(1,.4,0),spl=.08); X['hand']=claw(j['handL'],r=.045)
+    X['thigh']=limb(j['thighL'],j['shinL'],.086,.056,1.3); X['shin']=limb(j['shinL'],j['footL'],.060,.042,1.2,spk=3,out=V(.3,-1,0),spl=.07); X['foot']=foot(j['footL'],.050)
+    return j, X, dict(c1='0a1c4a',c2='1f6fb0',ed='c8f4ff',fl='28324a',hn='123048',gl='4aa8ff',metal=.55,rough=.20,pit=.12,wear=.45), 1.0
 
 @species
 def miteling():

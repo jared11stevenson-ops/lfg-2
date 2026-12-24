@@ -18,6 +18,47 @@ func _sim_rules() -> void:
 		for k in 60: s.step([FightSim.Cmd.new(), FightSim.Cmd.new()])
 		s._hurt(1, 9999); ok(s.over, "and then beatable")
 	for r in Data.RIVALS: if not Data.HABITS.has(r.habit): ok(false, r.id + " has no habit")
+func _duel(a: String, b: String) -> FightSim:
+	var s := FightSim.new(); s.setup(Data.stats({"species": a, "level": 9, "gear": {}}), Data.stats({"species": b, "level": 9, "gear": {}}), 3, false); s.f[0].pos = Vector2(0, 1.2); s.f[1].pos = Vector2(0, -1.2); return s
+func _run(s: FightSim, n: int, a := FightSim.Cmd.new(), b := FightSim.Cmd.new()) -> Array:
+	var ev := []; for k in n: s.step([a if k == 0 else FightSim.Cmd.new(a.move), b if k == 0 else FightSim.Cmd.new(b.move)]); ev.append_array(s.events.map(func(e): return e.e)); s.events.clear()
+	return ev
+func _species_rules() -> void:
+	var St := FightSim.St; var C := FightSim.Cmd; ok(Data.SPECIES.size() == 16 and Data.RIVALS.map(func(r): return r.species).filter(func(x): return Data.SPECIES.has(x)).size() == 16, "sixteen species"); var by := {}; for r in Data.RIVALS: by[r.species] = 1
+	ok(by.size() == 16, "every species has a keeper of its own"); for k in Data.SPECIES: if not Data.REGIONS.any(func(r): return r.wild.has(k)): ok(false, k + " cannot be found in the wild")
+	for k in Data.SPECIES: for f in ["res://assets/bugs/%s.glb", "res://assets/icons/%s.png", "res://assets/audio/voice_%s.wav"]: if not ResourceLoader.exists(f % k): ok(false, f % k + " is missing")
+	var s := _duel("akridon", "goliarch"); s.f[0].pos = Vector2(0, 2.6); s.f[1].pos = Vector2(0, -2.6); s.f[1].want_lock = false; s.f[0].locked = true; s.f[0].want_lock = true; var d0 := s.dist(); s._attack(0, 1); _run(s, 60); var leap := d0 - s.dist(); s = _duel("goliarch", "goliarch"); s.f[0].pos = Vector2(0, 2.6); s.f[1].pos = Vector2(0, -2.6); s.f[0].locked = true; s._attack(0, 1); _run(s, 60); ok(leap > (d0 - s.dist()) + .5, "Spring Heel leaps %.1f m further" % (leap - d0 + s.dist()))
+	s = _duel("scarabast", "goliarch"); s.f[0].charge = 60; s.f[1].stance = 1; s.f[1].locked = false; s.f[1].want_lock = false; s._attack(0, 1); var ev := _run(s, 60); ok("ready_hit" in ev and s.f[0].charge < 60, "Momentum spends itself on a heavy")
+	s = _duel("scarabast", "goliarch"); s.f[0].pos = Vector2(0, 8); s.f[1].pos = Vector2(0, -8); _run(s, 80, C.new(Vector2(1, 0))); ok(s.f[0].charge >= 55, "and gathers while moving (%d)" % s.f[0].charge); _run(s, 70); ok(s.f[0].charge < 20, "and drains while standing (%d)" % s.f[0].charge)
+	s = _duel("phasmora", "goliarch"); s.f[0].pos = Vector2(0, 9); s.f[1].pos = Vector2(0, -9); _run(s, 70); ok(s.charged(s.f[0]), "Deadwood fills while standing still"); _run(s, 30, C.new(Vector2(1, 0))); ok(not s.charged(s.f[0]), "and empties on the move")
+	s = _duel("phasmora", "goliarch"); s.f[0].pos = Vector2(0, 11); s.f[1].pos = Vector2(0, -11); s._frenzy(0); var hp := s.f[1].hp; s.hitstop = 0; _run(s, 150); ok(s.f[1].hp < hp and s.dist() > 14, "Burial Grove reaches across the pit")
+	s = _duel("scolopex", "goliarch"); s.f[0].locked = true; s._attack(0, 0, 0); var w0 := s.f[0].wind; s._attack(0, 0, 3); ok(s.f[0].wind < w0 - 6, "Hundred Legs quickens a chain (%d to %d ticks)" % [w0, s.f[0].wind])
+	s = _duel("scolopex", "goliarch"); s._frenzy(0); s.hitstop = 0; hp = s.f[1].hp; _run(s, 60); ok(s.f[1].st == St.HELD, "The Long Embrace holds"); _run(s, 90); ok(s.f[1].lift == 0 and s.f[1].hp < hp, "and lets go")
+	s = _duel("scolopex", "goliarch"); s.f[0].pos = Vector2(0, 11); s.f[1].pos = Vector2(0, -11); s._frenzy(0); s.hitstop = 0; hp = s.f[1].hp; ev = _run(s, 150); ok(s.f[1].hp == hp and "whiff" in ev, "or misses and stops")
+	s = _duel("goliarch", "lampyra"); s.f[0].locked = true; s.f[1].locked = true; s.f[0].yaw = FightSim._yaw(s.f[1].pos - s.f[0].pos); s.f[1].yaw = FightSim._yaw(s.f[0].pos - s.f[1].pos); s.f[0].stance = 0; s.f[1].stance = 0; s._attack(0, 0); _run(s, 50); ok(s.f[0].dazzle > 0, "Afterglow dazzles whoever it blocks"); var dz := s._dmg(s.f[0], s.f[1], 10); s.f[0].dazzle = 0; ok(dz < s._dmg(s.f[0], s.f[1], 10) * .8, "and a dazzled blow lands softer")
+	s = _duel("odonax", "goliarch"); s.f[0].charge = 40; s.f[0].locked = true; s._attack(0, 1); ok(s.f[0].wind < 26 and s.f[0].charge == 0, "Slipstream counters at once")
+	for k in Data.SPECIES:   # every Frenzy ends, harms, and leaves nobody outside the ring or stuck
+		s = _duel(k, "goliarch"); s._frenzy(0); hp = s.f[1].hp; _run(s, 260); ok(s.f[1].hp < hp and s.f[0].st != St.FRENZY and s.f[1].st in [St.FREE, St.FALLEN, St.RECOIL] and s.f[1].lift == 0 and maxf(s.f[0].pos.length(), s.f[1].pos.length()) <= FightSim.RADIUS, "%s: Frenzy lands for %d and ends" % [k, hp - s.f[1].hp])
+	s = _duel("lampyra", "odonax"); s.f[0].dazzle = 9; s.f[1].charge = 12; var t := _duel("lampyra", "odonax"); t.apply(s.snapshot()); ok(t.f[0].dazzle == 9 and t.f[1].charge == 12, "a Wi-Fi guest sees both")
+func _habitat_rules() -> void:
+	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_hab.save"; g.p = g.fresh(); g.rng.seed = 3; g.p.erase("habitats")
+	for k in 3: g.add_bug(g.new_bug(["goliarch", "manthrax", "lunath"][k], [9, 4, 6][k]))
+	var a: Dictionary = g.p.roster[0]; var b: Dictionary = g.p.roster[1]; var c: Dictionary = g.p.roster[2]; ok(g.hab_open(0) and not g.hab_open(1), "only the first habitat is open at the start"); ok(not g.settle_in(b, 1), "a locked one takes nobody")
+	ok(g.settle_in(b, 0) and g.p.roster.size() == 2 and g.residents().size() == 1 and g.bug(b.id).is_empty(), "a bug moves in and leaves the den"); ok(b.task == "might", "and starts on what the place teaches"); var pw := Data.power(b); var lv: int = b.level
+	ok(is_equal_approx(g.train_rate(b, 0), .375), "home ground trains half as fast again"); for k in 3: g.pass_day()
+	ok(int(b.get("trained", {}).get("might", 0)) == 1 and Data.power(b) > pw, "three days make a point"); ok(b.level > lv and b.level <= 9, "and it catches up, never past the strongest (level %d)" % b.level)
+	for k in 200: g.pass_day()
+	ok(g.points(b) == Data.TRAIN_ALL and b.trained.values().max() == Data.TRAIN_EACH and b.task == "", "training stops at %d points, %d in one thing" % [Data.TRAIN_ALL, Data.TRAIN_EACH]); ok(b.level <= 9, "levels stop too"); ok(g.feat_count("prime") == 1, "and it is a feat")
+	ok(g.settle_in(c, 0) and not g.settle_in(a, 0), "the last bug stays in the den"); ok(c.task == "might" and g.session_ready(0), "a session is ready"); var o: Array = g.session(0, {c.id: 1.0}); ok(o.size() == 1 and o[0].up == 1 and not g.session_ready(0) and g.session(0, {c.id: 1.0}).is_empty(), "one a day"); g.pass_day(); ok(g.session_ready(0), "and again tomorrow")
+	g.save(); g.load_game(); ok(g.residents().size() == 2 and typeof(g.residents()[0].id) == TYPE_INT and g.points(g.residents()[0]) == Data.TRAIN_ALL, "residents survive a save"); b = g.residents()[0]
+	ok(g.call_home(b, 0) and not b.has("task") and g.bug(b.id).size() > 0, "a trained bug comes home"); g.begin_bout("moss"); g.p.pending.bug = b.id; ok(not g.settle_in(b, 0), "nobody slips out of a bout"); g.p.pending = {}
+	g.p.amber = 5000; for k in 3: ok(g.hab_build(0), "level %d" % (k + 1))
+	ok(not g.hab_build(0) and g.hab_room(0) == 6 and g.p.amber == 5000 - 2300, "three levels, six places"); ok(is_equal_approx(g.train_rate({"species": "vespyr", "task": "might"}, 0), .25 * 1.9), "the station pays off")
+	while g.p.roster.size() < g.MAX_ROSTER: g.add_bug(g.new_bug("formaul", 1))
+	var n: Dictionary = g.new_bug("goliarch", 2); ok(g.place(n) == Data.HABITATS[0].name and not g.full(), "a full den sends the next catch to a habitat"); while not g.full(): g.place(g.new_bug("formaul", 1))
+	ok(g.place(g.new_bug("formaul", 1)) == "" and g.residents().size() == 6 and not g.call_home(n, 0), "until those are full too"); var am: int = g.p.amber; g.let_go(n, 0); ok(g.p.amber > am and g.residents().size() == 5, "a resident can be set free")
+	g.p.circuit = 1; g.p.beaten = []; g.p.habitats["1"] = {"bugs": [], "level": 0, "last": -1}; ok(g.hab_open(1), "habitats stay open when a new circuit shuts the gates")
+	var lan: GDScript = load("res://src/net/lan.gd"); var cl: Dictionary = lan.clean({"species": "goliarch", "level": 5, "trained": {"might": 99, "hp": 99, "guard": 99, "nope": 9, "swift": "x"}}); ok(cl.trained == {"hp": 5, "might": 5, "guard": 2}, "trained points are capped on the wire")
 func _works_rules() -> void:
 	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_works.save"; g.p = g.fresh(); g.rng.seed = 2; g.add_bug(g.new_bug("goliarch", 9)); g.p.amber = 100000; var it: Dictionary = g.item("bronze_helm", 1); var c0: int = g.temper_cost(it); g.begin_bout("moss"); var p0: int = g.win_bout("moss", "claim", 0, false).purse; g.p.beaten = []
 	for k in Data.WORKS: for i in 3: ok(g.build(k), "%s %d built" % [k, i + 1])
@@ -53,7 +94,7 @@ func _go() -> void:
 	g.next_circuit(); ok(g.p.circuit == 2 and not g.circuit_open(), "third is the last"); g.p.circuit = 0; for r in Data.RIVALS: if r.id not in g.p.beaten: g.p.beaten.append(r.id)
 	# stolen and won back, gear intact
 	var b: Dictionary = g.active(); g.equip(b, g.item("bronze_helm", 1)); g.begin_bout("pell"); g.p.pending.fate = "claim"; g.lose_bout("pell"); ok(g.bug(b.id).is_empty(), "taken"); g.load_game(); g.begin_bout("pell"); var o: Dictionary = g.win_bout("pell", "claim", 0, false); ok(o.has("home") and g.p.taken.is_empty() and g.p.stash.any(func(x): return x.key == "bronze_helm"), "won back; armour was salvaged"); ok(g.wear("pell") == 0, "winning resets wear")
-	while g.p.roster.size() < g.MAX_ROSTER: g.capture(g.new_bug("formaul", 1))
+	while not g.full(): g.capture(g.new_bug("formaul", 1))
 	ok(not g.capture(g.new_bug("formaul", 1)), "den is capped"); g.begin_bout("moss"); var am: int = g.p.amber; g.win_bout("moss", "claim", 0, false); ok(g.p.roster.size() == g.MAX_ROSTER and g.p.amber > am + 100, "full den pays amber instead")
 	# hostile LAN payloads
 	var lan: GDScript = load("res://src/net/lan.gd"); ok(lan.clean({"species": "goliarch", "level": 999, "gear": {"weapon": {"key": "bronze_helm", "rarity": 9}, "helm": {"key": "bronze_helm", "rarity": 9}}}).hash() != 0 and lan.clean({"species": "goliarch", "level": 999, "gear": {}}).level <= Data.MAX_LEVEL, "level clamped"); var q: Dictionary = lan.clean({"species": "goliarch", "gear": {"weapon": {"key": "bronze_helm", "rarity": 9}, "helm": {"key": "bronze_helm", "rarity": 9}}}); ok(not q.gear.has("weapon") and q.gear.helm.rarity == 3, "wrong-slot gear dropped, rarity clamped")
@@ -62,7 +103,7 @@ func _go() -> void:
 	var sb := {"species": "goliarch", "level": 5, "gear": {}}; for z in [["helm", "bark_helm"], ["plate", "bark_plate"]]: sb.gear[z[0]] = {"key": z[1], "rarity": 0}
 	ok(Data.set_of(sb.gear) == "", "two pieces are no set"); sb.gear.greaves = {"key": "bark_greave", "rarity": 0}; ok(Data.set_of(sb.gear) == "bark", "three pieces are")
 	ok(not lan.clean({"species": "goliarch", "gear": {"helm": {"key": "bark_helm", "rarity": 2, "etch": "keen"}}}).gear.helm.has("etch"), "weapon etching refused on a helm")
-	ok(true, "malformed payloads survive"); _works_rules(); _sim_rules(); _hunt_rules()
+	ok(true, "malformed payloads survive"); _works_rules(); _species_rules(); _habitat_rules(); _sim_rules(); _hunt_rules()
 	var gv: Node = load("res://src/view/gov.gd").new(); gv.level = 0
 	for z in 9: gv.level = gv.judge(28.0 - gv.level * 3.5, 20.0)
 	ok(gv.level == 3, "slow phone settles at step 3 (%d)" % gv.level)

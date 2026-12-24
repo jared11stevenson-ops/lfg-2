@@ -10,13 +10,13 @@ var cam_yaw := 0.0; var cam_pos := Vector3.ZERO; var cam_look := Vector3.ZERO; v
 
 func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: String, opt := {}) -> void:
 	mode = opt.get("mode", "ai"); me = opt.get("me", 0); bugs = [a, b]; sim.setup(Data.stats(a), Data.stats(b), opt.get("seed", 1), opt.get("swarm", true)); teach = opt.get("teach", 0)
-	if mode != "yard": sim.arena = region.key
+	if mode not in ["yard", "spar"]: sim.arena = region.key
 	if opt.has("resume"): var r: Dictionary = opt.resume; for i in 2: sim.f[i].hp = maxf(1, sim.f[i].hpmax * r.hp[i]); sim.f[i].gauge = r.gauge[i]
 	if opt.has("lead"): sim.f[0].gauge = maxf(sim.f[0].gauge, float(opt.lead))
 	if opt.has("resume"): sim.tick = opt.resume.tick
-	if mode == "ai" or mode == "demo": brains[1] = AiBrain.new(1, opt.get("skill", .5), opt.get("seed", 1) + 5)
+	if mode in ["ai", "demo", "spar"]: brains[1] = AiBrain.new(1, opt.get("skill", .5), opt.get("seed", 1) + 5)
 	if mode == "ai" and brains[1]: brains[1].h = Data.HABITS.get(opt.get("habit", ""), {}); sim.f[1].champ = opt.get("champ", ""); if sim.f[1].hp < sim.f[1].hpmax * .5 and sim.f[1].champ != "": sim.f[1].phase = 1
-	if mode in ["ai", "yard"] and Game.cfg.get("ease", false): sim.slow_foe = 1.3
+	if mode in ["ai", "yard", "spar"] and Game.cfg.get("ease", false): sim.slow_foe = 1.3
 	if mode == "yard": brains[1] = YardBrain.new()
 	if mode == "demo": brains[0] = AiBrain.new(0, opt.get("skill", .6), opt.get("seed", 1) + 9)
 	arena = ArenaSet.new(); add_child(arena); arena.build_arena(region); fx = Fx.new(); add_child(fx)
@@ -103,6 +103,9 @@ func _events(evs: Array) -> void:
 				_voice(w, 2, .85); focus = 1.5; hud.call_out(Data.SECOND_WIND[q.champ].call, Ui.BLOOD.lightened(.15), true); Sfx.play("frenzy", 2, .8); Sfx.play("gong", -4, .8); Sfx.play("cheer", -4); Sfx.haptic(200); shake = 1.0; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 12, 1.0); fx.burst("petal", chest(w), Color(glow, .9), Vector3.UP, 1.6); fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2.4)
 			"heart": hud.call_out("Second heart", Ui.BLOOD if not mine else Ui.LEAF, true); Sfx.play("link_done", 0, .7); fx.burst("star", chest(w), Color("ff4f7a"), Vector3.UP, 2.4); shake = .6
 			"web": fx.burst("petal", r.global_position + Vector3(0, .4, 0), Color(1, 1, 1, .75), Vector3.UP, .9); hud.call_out("Webbed", Ui.BLOOD if mine else Ui.LEAF)
+			"dazzle": fx.burst("star", rigs[w].bone_pos("head"), Color("d6ff3a"), Vector3.UP, 1.5); if not bool(rigs[w].get_meta("dz", false)): hud.call_out("Dazzled", Ui.BLOOD if mine else Ui.LEAF)
+			"slip": fx.burst("petal", chest(w), Color(glow, .7), Vector3.UP, .8); hud.call_out("Slipstream", Ui.ICE if mine else Ui.BLOOD)
+			"ready_hit": fx.burst("star", mid, glow, Vector3.UP, 2.2); shake = maxf(shake, .5); hud.call_out("Full weight" if q.s.species == "scarabast" else "Out of nowhere", Ui.AMBER if mine else Ui.BLOOD)
 			"captain": hud.call_out("Their captain takes the field" if w != me else "Your captain takes the field", Ui.BLOOD if w != me else Ui.LEAF); Sfx.play("roar_high", -8, 1.5)
 			"rout": hud.call_out("Captain down. Their line breaks" if w == me else "Your captain fell", Ui.AMBER if w == me else Ui.BLOOD, true); Sfx.play("cheer", -5); Sfx.play("gong", -9, 1.3); shake = .5; if w == me: Sfx.haptic(90)
 			"mow": Sfx.play("hit_light", -8, 1.3); shake = maxf(shake, .10 + .02 * e.n)
@@ -112,8 +115,8 @@ func _events(evs: Array) -> void:
 			"fallen": Sfx.play("fall", 2); _voice(w, -3, .7); Sfx.play("cheer", -2); shake = 1.0; hud.flash = .6; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2); fx.burst("blood", chest(w), _ichor(w)); hud.call_out("Fallen" if mine else "Down", Ui.BLOOD if mine else Ui.AMBER, true); Sfx.haptic(250)
 var spikes: Array = []; var spike_m: MultiMeshInstance3D; var pads: Array = []
 func _hazard_view(d: float) -> void:   # ground pads for the warning and the lingering kinds, spikes for the ones that erupt
-	if sim.arena == "": return
-	var h: Dictionary = FightSim.HAZARDS[sim.arena]; var em: Color = arena.region.ember
+	if sim.arena == "" and spikes.is_empty(): return
+	var h: Dictionary = FightSim.HAZARDS[sim.arena if sim.arena != "" else "rotwood"]; var em: Color = arena.region.ember
 	while pads.size() < 4: var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2.ONE * 2; m.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/hazard.gdshader"); m.material_override = sm; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); pads.append(m)
 	for i in pads.size():
 		var on: bool = i < sim.hz.size() and sim.hz[i][2] >= 0; pads[i].visible = on; if not on: continue
@@ -123,7 +126,8 @@ func _hazard_view(d: float) -> void:   # ground pads for the warning and the lin
 		spike_m = arena.many("amber_cluster" if sim.arena == "amber" else "root_arch", ArenaSet.env_mat("flora", em if sim.arena == "amber" else Color("6a4c34"), em, .7), [Transform3D(Basis.from_scale(Vector3.ONE * .001), Vector3(0, -9, 0)), Transform3D(Basis.from_scale(Vector3.ONE * .001), Vector3(0, -9, 0)), Transform3D(Basis.from_scale(Vector3.ONE * .001), Vector3(0, -9, 0))])
 	for k in 3:
 		var xf := Transform3D(Basis.from_scale(Vector3.ONE * .001), Vector3(0, -9, 0))
-		if k < spikes.size(): spikes[k][1] += d; var t: float = spikes[k][1]; var u := smoothstep(0, .10, t) * (1.0 - smoothstep(.75, 1.3, t)); xf = Transform3D(Basis(Vector3.UP, spikes[k][0].x * 3.1) * Basis.from_scale(Vector3(1, maxf(.01, u), 1) * (.95 if sim.arena == "amber" else .55)), spikes[k][0] + Vector3(0, -.3 + .2 * u, 0))
+		if k < spikes.size():
+			spikes[k][1] += d; var t: float = spikes[k][1]; var u := smoothstep(0, .10, t) * (1.0 - smoothstep(.75, 1.3, t)); xf = Transform3D(Basis(Vector3.UP, spikes[k][0].x * 3.1) * Basis.from_scale(Vector3(1, maxf(.01, u), 1) * (.95 if sim.arena == "amber" else .55)), spikes[k][0] + Vector3(0, -.3 + .2 * u, 0))
 		spike_m.multimesh.set_instance_transform(k, xf)
 	spikes = spikes.filter(func(s): return s[1] < 1.4)
 func _art_fx(w: int, last: bool, glow: Color) -> void:   # each art leaves its own mark on the sand
@@ -137,6 +141,12 @@ func _art_fx(w: int, last: bool, glow: Color) -> void:   # each art leaves its o
 		"lunath": fx.ring(p + Vector3(0, 1.1, 0), glow, 5, .5, Vector3(sin(r.clock * 3), .4, cos(r.clock * 3)))
 		"threnody": _thread(chest(w), chest(1 - w)); fx.burst("petal", chest(1 - w), Color(1, 1, 1, .8), Vector3.UP, 1.4 if last else .8)
 		"cicadon": for i in 3: fx.ring(p + Vector3(0, .5 + .55 * i, 0), glow.lerp(Color("ffd24a"), i * .3), 6.0 + 2.5 * i + (4.0 if last else 0.0), .35 + .12 * i)
+		"akridon": fx.burst("dust", p, sand, Vector3.UP, 2.4 if last else 1.7); for i in 6: fx.burst("dust", p + Vector3(cos(i * 1.05), .05, sin(i * 1.05)) * 1.7, sand)
+		"scarabast": fx.burst("star", p + f * 1.9 + Vector3(0, 1.0, 0), glow, Vector3.UP, 2.6 if last else 1.7); fx.burst("spark", p + f * 1.9 + Vector3(0, .8, 0), Color("ffcf5a"), f, 1.5)
+		"phasmora": var t := rigs[1 - w].global_position; spikes.append([t, 0.0, true]); fx.burst("dust", t, sand, Vector3.UP, 2.0 if last else 1.4); fx.ring(t + Vector3(0, .1, 0), glow, 6 if last else 4, .4)
+		"scolopex": fx.ring(chest(1 - w), glow, 3.4 if not last else 6.0, .3); fx.burst("dust", rigs[1 - w].global_position, sand, Vector3.UP, 1.6 if last else .7)
+		"lampyra": fx.ring(p + Vector3(0, .9, 0), glow, 11 if last else 8, .5); fx.burst("star", p + Vector3(0, 1.3, 0), Color(glow.lerp(Color.WHITE, .4)), Vector3.UP, 4.5 if sim.f[w].t < 30 else 2.6); if sim.f[w].t < 30: hud.flash = maxf(hud.flash, .45)
+		"odonax": fx.burst("petal", chest(1 - w), Color(glow, .8), f, 1.0); fx.ring(chest(1 - w), glow, 4, .25, f)
 		"bastillid": fx.ring(p + Vector3(0, .1, 0), glow, 9, .6); fx.burst("star", chest(w), glow, Vector3.UP, 2)
 func _thread(a: Vector3, b: Vector3) -> void:   # silk line that snaps out and fades
 	for k in 3:
@@ -144,6 +154,20 @@ func _thread(a: Vector3, b: Vector3) -> void:   # silk line that snaps out and f
 		var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(1, .96, .98, .95); m.material_override = sm; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 		if d.length() > .05: m.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())), a + d * .5)
 		var t := create_tween(); t.tween_property(sm, "albedo_color:a", 0.0, .28 + .1 * k); t.tween_callback(m.queue_free)
+## The scarab's burden: a ball of sand and fire that swells with each pass. One mesh, made the first time it is needed.
+var ball: MeshInstance3D; var ball_r := 0.0
+func _ball(d: float) -> void:
+	for i in 2:
+		if bugs[i].species != "scarabast": continue
+		var q := sim.f[i]; var on := q.st == FightSim.St.FRENZY
+		if ball == null:
+			if not on: return
+			ball = MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 1.0; sm.height = 2.0; sm.radial_segments = 28; sm.rings = 14; ball.mesh = sm; ball.material_override = ArenaSet.env_mat("stone", Color("c08a3a"), Color("ff9a2a"), .75); ball.material_override.set_shader_parameter("rim", 1.2); add_child(ball)
+		var n := 0; for h in FightSim.ARTS.scarabast.hits: n += int(q.t > h)
+		ball_r = move_toward(ball_r, (.55 + .28 * n) * minf(1.0, q.t / 16.0) if on and n < 3 else 0.0, d * 3.5); ball.visible = ball_r > .02
+		if ball.visible:
+			var r := rigs[i]; var f := Vector3(sin(r.rotation.y), 0, cos(r.rotation.y)); ball.position = r.global_position + f * (1.0 + ball_r) + Vector3(0, ball_r * .96, 0); ball.basis = Basis(Vector3.UP, r.rotation.y) * Basis(Vector3.RIGHT, pt * 9.0) * Basis.from_scale(Vector3.ONE * ball_r)
+		return
 func _ichor(i: int) -> Color: return (Data.SPECIES[bugs[i].species].film_a as Color).lerp(Color("7fae3a"), .45)
 
 func _process(d: float) -> void:
@@ -207,16 +231,18 @@ func _teach() -> void: var n := int(pt / 6.5); if n != lesson and n < LESSONS.si
 
 func _sync(d: float) -> void:
 	for i in 2:
-		var q := sim.f[i]; var r := rigs[i]; var p := Vector3(q.pos.x, 0, q.pos.y); if q.lift > 0: p.y = 1.35 * smoothstep(0, 14, 96 - q.lift)
+		var q := sim.f[i]; var r := rigs[i]; var p := Vector3(q.pos.x, 0, q.pos.y); if q.lift > 0: p.y = (1.35 if sim.f[1 - i].s.species == "stagmaw" else .30) * smoothstep(0, 14, 96 - q.lift)
 		r.global_position = p if d == 0 else r.global_position.lerp(p, 1 - exp(-d * 28)); r.rotation.y = lerp_angle(r.rotation.y, q.yaw, 1.0 if d == 0 else 1 - exp(-d * 22))
 		if phase == "fight" or phase == "end" or (phase == "hold" and verdict == ""):
 			if sim.over and i == sim.winner: r.idle()
 			elif focus > 0 and sim.f[i].phase == 1: r.roar(1.5 - focus)
 			else: r.pose_from(q)
 		elif phase == "hold": _verdict_pose(i, r)
+		r.set_meta("dz", q.dazzle > 0)
 		if sim.hitstop <= 0 or phase != "fight": r.animate(maxf(d, .0001))
 	for i in 2:   # a raised wall glows; so does the red rim that marks the foe
 		var on := sim.f[i].ward > 0 or sim.f[i].phase == 1; if on != bool(rigs[i].get_meta("ward", false)): rigs[i].set_meta("ward", on); rigs[i].set_all("edge", (Color(.70, .55, 1, .9) if sim.f[i].ward > 0 else Color(1, .22, .05, 1.1)) if on else (Color(1, .16, .07, .32) if i != me else Color(0, 0, 0, 0)))
+	_ball(d)
 	if not sim.swarm_on: return
 	var mm := swarm.multimesh
 	for g in sim.gp.size():

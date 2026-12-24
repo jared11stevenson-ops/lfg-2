@@ -53,7 +53,7 @@ func _attach(bone: String, key: String, group: String, rarity: int, xf: Transfor
 
 func wear(gear: Dictionary) -> void:
 	for c in skel.get_children(): if c.has_meta("gear"): skel.remove_child(c); c.queue_free()
-	gear_mats.clear(); weapon_nodes.clear(); var gs: float = Data.SPECIES[species].gs; var head_drop := {"manthrax": Vector3(0, .02, .03), "lunath": Vector3(0, .02, .0), "goliarch": Vector3(0, -.03, .02), "bastillid": Vector3(0, -.03, 0)}.get(species, Vector3.ZERO) as Vector3
+	gear_mats.clear(); weapon_nodes.clear(); var gs: float = Data.SPECIES[species].gs; var head_drop := {"manthrax": Vector3(0, .02, .03), "lunath": Vector3(0, .02, .0), "goliarch": Vector3(0, -.03, .02), "bastillid": Vector3(0, -.03, 0), "akridon": Vector3(0, .05, -.02), "phasmora": Vector3(0, .05, .0), "lampyra": Vector3(0, .03, -.02)}.get(species, Vector3.ZERO) as Vector3
 	for slot in Data.SLOTS:
 		var it: Variant = gear.get(slot); if not it: continue
 		var key: String = it.key; var r: int = it.rarity; var S := Basis.from_scale(Vector3.ONE * gs)
@@ -147,13 +147,20 @@ func pose_from(q: FightSim.Fighter) -> void:
 		S.PARRY: var p: Dictionary = GUARD[q.stance].duplicate(); p["chest"] = p["chest"] * 1.6 + Vector3(12, 0, 0); P(p); goal["uarmR"] += Vector3(-26, 0, 0); goal["farmR"] *= .35; stiff = 1700.0; damp = 58.0; root_goal = Vector3(0, -.02, .16); tuck = .18; _alive(b); spread_wings(.3)
 		S.DOWN: _down(clampf(t / 14.0, 0, 1) * (1.0 - smoothstep(q.dur - 22, q.dur, t)))
 		S.FRENZY:
-			var art: Dictionary = FightSim.ARTS[q.s.species]; var n := 0; var prev := 0.0; var fly: float = {"vespyr": .75, "lunath": .5, "manthrax": .22, "formaul": .04, "threnody": .34, "cicadon": .30}.get(q.s.species, .10)
+			var art: Dictionary = FightSim.ARTS[q.s.species]; var n := 0; var prev := 0.0; var fly: float = {"vespyr": .75, "lunath": .5, "manthrax": .22, "formaul": .04, "threnody": .34, "cicadon": .30, "lampyra": .32, "odonax": .62, "phasmora": .0}.get(q.s.species, .10)
 			for x in art.hits: if t > x + 5: n += 1; prev = x + 5
 			var nxt: float = art.hits[mini(n, art.hits.size() - 1)]; var k := clampf((t - prev) / maxf(1.0, nxt - 4.0 - prev), 0, 1); var big: bool = n >= art.hits.size() - 1; var i := 0 if big else 1 + n % 2
 			if n >= art.hits.size(): P(mixp(SWING[0][2], GUARD[q.stance], clampf((t - prev) / 24.0, 0, 1))); stiff = 420.0
 			elif k < 1.0: P(SWING[i][0]); stiff = 700.0; damp = 40.0
 			else: P(SWING[i][1]); stiff = 2100.0; damp = 64.0
-			spread_wings(1.0 if fly > .2 else .5); wing_buzz = .12 if q.s.species == "threnody" else (1.0 if fly > .2 else .3); root_goal = Vector3(0, fly + (.28 * sin(k * PI * .5) if big and k < 1.0 else 0.0), 0); goal["hips"] = Vector3(0, sin(t * .21) * (40.0 if q.s.species == "lunath" else 14.0), 0); tuck = .1
+			match q.s.species:
+				"akridon":   # tucked in the air, legs thrown out for the landing
+					for x in art.hits: if t > x - 20 and t < x: var u: float = (t - x + 20.0) / 20.0; fly = 2.7 * sin(PI * u); P({"chest": Vector3(-10 + 40 * u, 0, 0), "head": Vector3(-20, 0, 0), "uarm": Vector3(-130 + 60 * u, 0, 24), "farm": Vector3(-50, 0, 0), "abd": Vector3(24 - 40 * u, 0, 0)}); stiff = 620.0; damp = 36.0; k = 0.0; big = false
+				"scarabast": P({"uarm": Vector3(-86, 0, -8), "farm": Vector3(-24, 0, 0), "chest": Vector3(22 + 5 * sin(t * .3), 0, 0), "head": Vector3(-20, 0, 0)}); stiff = 500.0; damp = 34.0; big = false
+				"phasmora": P({"uarm": Vector3(-160 if k < 1.0 else -40, 0, 30), "farm": Vector3(-20, 0, 0), "marm": Vector3(-80, 0, 30), "chest": Vector3(-14 if k < 1.0 else 20, 0, 0), "head": Vector3(-10, 0, 0)}); stiff = 420.0 if k < 1.0 else 1600.0; damp = 40.0; big = false
+				"scolopex": if t > art.hits[0] and t < art.hits[-1] - 14: P({"uarm": Vector3(-88, 0, -30 + 8 * sin(t * .5)), "farm": Vector3(-46, 0, 40), "marm": Vector3(-70, 0, -20), "chest": Vector3(16, 0, 0), "head": Vector3(10 + 8 * sin(t * .5), 0, 0), "abd": Vector3(-26, 0, 0), "tail1": Vector3(-30, 0, 0), "tail2": Vector3(-40, 0, 0), "tail3": Vector3(-50, 0, 0)}); stiff = 700.0; damp = 40.0; big = false
+				"odonax": P({"uarm": Vector3(-60, 0, -30), "farm": Vector3(-70, 0, 0), "chest": Vector3(46, 0, 0), "head": Vector3(-44, 0, 0), "abd": Vector3(34, 0, 0), "hips": Vector3(16, 0, 0)}); stiff = 700.0; damp = 40.0; big = false
+			spread_wings(1.0 if fly > .2 else .5); wing_buzz = .12 if q.s.species in ["threnody", "akridon", "phasmora"] else (1.0 if fly > .2 else .3); root_goal = Vector3(0, fly + (.28 * sin(k * PI * .5) if big and k < 1.0 else 0.0), 0); goal["hips"] += Vector3(0, sin(t * .21) * (40.0 if q.s.species == "lunath" else 14.0), 0); tuck = .1
 		S.FALLEN: kneel()
 
 func _down(k: float) -> void:

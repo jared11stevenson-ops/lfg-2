@@ -45,3 +45,34 @@ All eight steps shipped in 1.4.0.
 - **Shader warm-up:** nothing of our own was added. Godot's Mobile renderer builds its pipelines as meshes load, and the next pit's files now load while you are in the den. Whether the first fight stutters can only be seen on a phone.
 - **Amber:** a bot career of one circuit ends with 474 to 936 unspent, with 4 to 7 den works built.
 - **Found on the way:** fights after the first change of region would have been silent, and a tap on Leave during a catch was dropped. Both fixed and covered by tests.
+
+# 1.5.0 "Menagerie": six species and a place to keep them
+
+## Species
+
+Sixteen species, sixteen keepers: each species now has exactly one keeper who fields it.
+
+| Species | Kind | Trait | Frenzy |
+|---|---|---|---|
+| Akridon | Desert locust | Spring Heel: heavy blows leap | Three landings, each on top of the foe |
+| Scarabast | Sacred scarab | Momentum: keep moving and the next heavy hits harder | A growing ball rolled three times |
+| Phasmora | Stick insect | Deadwood: stand still and the next blow hits far harder | Roots erupt under the foe at any range |
+| Scolopex | Giant centipede | Hundred Legs: each blow in a chain is faster | Coils round the foe and squeezes |
+| Lampyra | Firefly | Afterglow: blocks and parries dazzle the attacker, who hits softer | A flash that dazzles the ring, then burns |
+| Odonax | Dragonfly | Slipstream: a clean dodge readies an instant counter | Five strafing passes |
+
+## Habitats
+
+One per region, opened with the region. Bugs you catch can live there: room beyond the den's twelve.
+Residents train. A day passes with every bout, hunt or watch, never by the clock, so nobody waits and nobody can cheat it.
+Each resident works on one stat; the habitat's station and a species' home ground make it quicker. Points are capped per bug.
+Once a day a habitat runs one session you play yourself: a drill (rhythm) or a spar between two residents (no stakes).
+
+## Work, in order
+
+1. Sculpt, bake and voice six species.
+2. Traits and Frenzies in the simulation, with rule tests, bots and the Wi-Fi snapshot.
+3. Effects, poses, icons, wild lists, keepers, codex.
+4. Habitat rules: housing, days, training, sessions, saves, tests.
+5. Habitat scenes, stations and screens, with journeys.
+6. Balance, careers, audit, packaged playtest, ship.

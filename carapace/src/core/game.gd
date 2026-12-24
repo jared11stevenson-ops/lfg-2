@@ -34,7 +34,9 @@ func wipe() -> void: var c := cfg.duplicate(); p = fresh(); cfg = c; save()
 
 # ---- bugs
 func new_bug(species: String, level: int, grade := 0) -> Dictionary:
-	var used: Array = p.roster.map(func(b): return b.name); var names: Array = Data.BUG_NAMES.filter(func(n): return n not in used); var id: int = p.next; p.next += 1
+	var used: Array = (p.roster + residents()).map(func(b): return b.name); var names: Array = Data.BUG_NAMES.filter(func(n): return n not in used)
+	if names.is_empty(): names = Data.BUG_NAMES
+	var id: int = p.next; p.next += 1
 	return {"id": id, "species": species, "name": names[rng.randi() % names.size()], "level": level, "xp": 0, "grade": grade, "gear": {}, "wins": 0, "tint": _tint()}
 func _tint() -> String: var c := Color.from_hsv(rng.randf(), rng.randf_range(0, .16), 1.0); return c.to_html(false)
 func bug(id: int) -> Dictionary:
@@ -65,12 +67,79 @@ func give_xp(b: Dictionary, amt: int) -> int:
 ## Feeding: amber for a level, up to the strongest thing you have raised or beaten. Brings a fresh catch up to the veterans.
 func feed_cap() -> int:
 	var m: int = p.best.get("giant", 0)
-	for b in p.roster: m = maxi(m, b.level)
+	for b in p.roster + residents(): m = maxi(m, b.level)
 	return mini(m, Data.MAX_LEVEL)
 func feed_cost(b: Dictionary) -> int: return 60 + b.level * 20
 func feed(b: Dictionary) -> bool:
 	if b.level >= feed_cap() or p.amber < feed_cost(b): return false
 	p.amber -= feed_cost(b); b.level += 1; save(); return true
+# ---- habitats: room beyond the den, where bugs train while others fight
+func hab(i: int) -> Dictionary:
+	if not p.has("habitats"): p.habitats = {}
+	if not p.habitats.has(str(i)): p.habitats[str(i)] = {"bugs": [], "level": 0, "last": -1}
+	return p.habitats[str(i)]
+func hab_open(i: int) -> bool: return unlocked_region(i) or p.get("habitats", {}).has(str(i))   # stays open when a new circuit shuts the gates
+func hab_room(i: int) -> int: return Data.HAB_ROOM + int(hab(i).level)
+func residents() -> Array:
+	var o := []; for k in p.get("habitats", {}): o.append_array(p.habitats[k].bugs)
+	return o
+func home_of(species: String) -> int:   # the region it is most often found in
+	var best := 0; var n := 0; for i in Data.REGIONS.size(): var w: int = Data.REGIONS[i].wild.get(species, 0); if w > n: n = w; best = i
+	return best
+func at_home(b: Dictionary, i: int) -> bool: return Data.REGIONS[i].wild.has(b.species)
+func points(b: Dictionary) -> int:
+	var n := 0; for k in b.get("trained", {}): n += int(b.trained[k])
+	return n
+func can_train(b: Dictionary, k: String) -> bool: return points(b) < Data.TRAIN_ALL and int(b.get("trained", {}).get(k, 0)) < Data.TRAIN_EACH
+func best_task(b: Dictionary, i: int) -> String:   # what this place teaches best, or whatever is still open
+	var want: String = Data.HABITATS[i].stat; if can_train(b, want): return want
+	for k in Data.TRAIN: if can_train(b, k): return k
+	return ""
+func train_rate(b: Dictionary, i: int) -> float:   # share of a point a day
+	var k: String = b.get("task", ""); if k == "" or not can_train(b, k): return 0.0
+	return .25 * (1.0 + (.30 * int(hab(i).level) if Data.HABITATS[i].stat == k else 0.0)) * (1.5 if at_home(b, i) else 1.0)
+func settle_in(b: Dictionary, i: int) -> bool:   # den -> habitat. The last bug, and one in the middle of a bout, stay put.
+	if not hab_open(i) or hab(i).bugs.size() >= hab_room(i) or p.roster.size() < 2 or b not in p.roster or p.pending.get("bug", -9) == b.id or p.night.get("bug", -9) == b.id: return false
+	p.roster.erase(b); _house(b, i); if p.active == b.id: p.active = p.roster[0].id
+	save(); return true
+func _house(b: Dictionary, i: int) -> void: hab(i).bugs.append(b); b.task = best_task(b, i); b.prog = 0.0
+func call_home(b: Dictionary, i: int) -> bool:
+	if p.roster.size() >= MAX_ROSTER or b not in hab(i).bugs: return false
+	hab(i).bugs.erase(b); b.erase("task"); b.erase("prog"); p.roster.append(b); if bug(p.active).is_empty(): p.active = b.id
+	save(); return true
+func set_task(b: Dictionary, k: String) -> void: if can_train(b, k) and b.get("task", "") != k: b.task = k; b.prog = 0.0; save()
+func let_go(b: Dictionary, i: int) -> void: _strip(b); hab(i).bugs.erase(b); p.amber += 15 + b.level * 4; save()
+func hab_cost(i: int) -> int: return Data.HAB_COST[hab(i).level] if hab(i).level < 3 else -1
+func hab_build(i: int) -> bool:
+	var c := hab_cost(i); if c < 0 or p.amber < c or not hab_open(i): return false
+	p.amber -= c; hab(i).level += 1; save(); return true
+func full() -> bool: return p.roster.size() >= MAX_ROSTER and vacancy("") < 0
+func vacancy(species: String) -> int:   # a free place, its own ground first
+	var ks := range(Data.HABITATS.size()); if species != "": ks.sort_custom(func(a, b): return int(Data.REGIONS[a].wild.get(species, 0)) > int(Data.REGIONS[b].wild.get(species, 0)))
+	for i in ks: if hab_open(i) and hab(i).bugs.size() < hab_room(i): return i
+	return -1
+func _teach(b: Dictionary, share: float) -> int:   # returns points gained
+	var k: String = b.get("task", ""); if k == "" or not can_train(b, k): return 0
+	var n := 0; b.prog = float(b.get("prog", 0.0)) + share
+	while b.prog >= .9999 and can_train(b, k): b.prog -= 1.0; n += 1; if not b.has("trained"): b.trained = {}
+	if n: b.trained[k] = int(b.trained.get(k, 0)) + n; bump("point", n)
+	if not can_train(b, k): b.prog = 0.0; b.task = ""
+	return n
+func pass_day() -> void:   # called once for every bout, hunt and watch
+	p.days = int(p.get("days", 0)) + 1; var news: Array = p.get("news", [])
+	for s in p.get("habitats", {}):
+		var i := int(s); for b in hab(i).bugs:
+			var k: String = b.get("task", ""); if _teach(b, train_rate(b, i)): news.append("%s trained %s in %s" % [b.name, Data.TRAIN[k].name.to_lower(), Data.HABITATS[i].name])
+			if b.get("task", "") == "": var t := best_task(b, i); if t != "": b.task = t; b.prog = 0.0   # nobody idles for want of being told
+			if b.level < feed_cap(): give_xp(b, 12 + feed_cap() * 4)
+	p.news = news.slice(-4)
+func session_ready(i: int) -> bool: return hab_open(i) and hab(i).bugs.size() > 0 and int(hab(i).last) != int(p.get("days", 0))
+## A session you play yourself. shares: resident id -> part of a point it earns. One a day in each habitat.
+func session(i: int, shares: Dictionary) -> Array:
+	if not session_ready(i): return []
+	hab(i).last = int(p.get("days", 0)); bump("session"); var o := []
+	for b in hab(i).bugs.duplicate(): if shares.has(b.id): var k: String = b.get("task", ""); var n := _teach(b, shares[b.id]); o.append({"bug": b, "task": k, "share": shares[b.id], "up": n}); if b.get("task", "") == "": b.task = best_task(b, i)
+	save(); return o
 # ---- den works
 func work(k: String) -> int: return clampi(int(p.get("works", {}).get(k, 0)), 0, 3)
 func work_cost(k: String) -> int: return Data.WORK_COST[work(k)] if work(k) < 3 else -1
@@ -162,17 +231,17 @@ func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Diction
 	if verdict == "kill": purse += 25 + lv * 6
 	var held: Array = p.taken.get(rid, [])
 	if foe.get("stolen", false):   # it was yours: any verdict brings it home
-		var mine: Dictionary = held.pop_back(); out.home = mine; out.verdict = "home"; if not add_bug(mine): p.amber += 100
+		var mine: Dictionary = held.pop_back(); out.home = mine; out.verdict = "home"; if place(mine) == "": p.stash.append_array(mine.gear.values()); p.amber += 100
 	elif verdict == "claim":
 		var g: Dictionary = foe.gear; foe.erase("stolen"); foe.id = p.next; p.next += 1; foe.name = new_bug(foe.species, 1).name; foe.level = maxi(1, foe.level - 1); foe.gear = {}; foe.molts = foe.get("molts", []).slice(0, Data.MOLT_AT.filter(func(l): return foe.level >= l).size()); foe.tint = _tint(); out.claimed = foe
 		if g.has("weapon"): out.weapon = item(g.weapon.key, 0); p.stash.append(out.weapon)
-		if not add_bug(foe): out.erase("claimed"); purse += 120
+		if place(foe) == "": out.erase("claimed"); purse += 120
 	if held.is_empty(): p.taken.erase(rid)
 	b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump(out.verdict); out.xp = int((38 + lv * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
 	for x in p.roster: if x.id != b.id and x.id != out.get("claimed", {}).get("id", -1): give_xp(x, out.xp / 2)   # the bench trains too
 	p.worn.erase(rid)
 	if first: p.beaten.append(rid)
-	p.amber += purse; out.purse = purse; out.spoils = spoils(r.region, verdict == "kill"); p.pending = {}; p.spoils = out.spoils; save(); return out
+	p.amber += purse; out.purse = purse; out.spoils = spoils(r.region, verdict == "kill"); pass_day(); p.pending = {}; p.spoils = out.spoils; save(); return out
 func spoils(region: int, grafts := false) -> Array:   # pick one of three
 	var o := []; var keys := []
 	while o.size() < 3:
@@ -193,7 +262,7 @@ func lose_bout(rid: String) -> Dictionary:
 		p.taken[rid].append(b)
 	else:
 		out.salvage = b.gear.values(); var by: String = Data.rival(rid).name; p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": by}); _strip(b)
-	p.active = p.roster[0].id if p.roster.size() else -1; p.pending = {}; save(); return out
+	pass_day(); p.active = p.roster[0].id if p.roster.size() else -1; p.pending = {}; save(); return out
 # ---- what you have done, ever. Bounties measure against it.
 func bump(k: String, n := 1) -> void: p.tally[k] = int(p.tally.get(k, 0)) + n
 func count(k: String) -> int: return int(p.tally.get(k, 0))
@@ -206,6 +275,8 @@ func feat_count(k: String) -> int:
 		"set": return int(p.roster.any(func(b): return Data.set_of(b.gear) != ""))
 		"works3": return int(p.get("works", {}).values().any(func(v): return int(v) >= 3))
 		"streak", "night": return int(p.best.get(k, 0))
+		"housed": return residents().size()
+		"prime": return int((p.roster + residents()).any(func(b): return points(b) >= Data.TRAIN_ALL))
 		"species": return Data.SPECIES.keys().filter(func(s): return int(p.codex.get(s, {}).get("linked", 0)) > 0).size()
 		"emperor": return int("emperor" in p.beaten or count("circuits") > 0)
 	return count(k)
@@ -249,7 +320,7 @@ func night_won(sim: FightSim) -> Dictionary:
 	n.hp = minf(1.0, sim.f[0].hp / sim.f[0].hpmax + .24 + .04 * work("infirmary")); n.gauge = sim.f[0].gauge * .5; n.wave += 1; p.best.night = maxi(p.best.get("night", 0), o.wave)
 	var ks: Array = Data.BOONS.keys(); for k in range(ks.size() - 1, 0, -1): var j := rng.randi() % (k + 1); var t: String = ks[k]; ks[k] = ks[j]; ks[j] = t
 	n.offer = ks.slice(0, 3); if n.hp < .5 and "mend" not in n.offer: n.offer[0] = "mend"
-	p.pending = {}; save(); return o
+	pass_day(); p.pending = {}; save(); return o
 func night_boon(k: String) -> void:
 	var n: Dictionary = p.night; if k not in n.offer: return
 	if k == "mend": n.hp = minf(1.0, n.hp + .45)
@@ -262,7 +333,13 @@ func night_leave() -> Dictionary:   # dawn: the whole purse, plus a piece of gea
 	p.stash.append_array(o.items); p.amber += n.purse; p.night = {}; p.pending = {}; save(); return o
 func night_fall() -> Dictionary:
 	var n: Dictionary = p.night; var b := bug(n.bug); var half: int = n.purse / 2; p.roster.erase(b); p.bouts += 1; p.amber += half; var o := {"bug": b, "wave": n.wave, "purse": half, "salvage": b.gear.values()}
-	p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": "the Long Night"}); _strip(b); p.active = p.roster[0].id if p.roster.size() else -1; p.night = {}; p.pending = {}; save(); return o
+	p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": "the Long Night"}); _strip(b); pass_day(); p.active = p.roster[0].id if p.roster.size() else -1; p.night = {}; p.pending = {}; save(); return o
+## Where a new bug ends up: "den", a habitat's name, or "" when there is no room anywhere.
+func place(b: Dictionary) -> String:
+	if add_bug(b): return "den"
+	var i := vacancy(b.species); if i < 0: return ""
+	if not b.has("noted"): b.noted = true; note(b.species, "linked")
+	_house(b, i); return Data.HABITATS[i].name
 func capture(b: Dictionary) -> bool:
-	var ok := add_bug(b)
+	var ok := place(b) != ""
 	save(); return ok
