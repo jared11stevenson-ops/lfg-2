@@ -7,7 +7,9 @@ func _ready() -> void:
 	for t in a.slice(5):
 		if t.begins_with("i"): while f.pt < float(t.substr(1)): await get_tree().process_frame
 		else:
+			var plain: bool = t.is_valid_float(); get_viewport().disable_3d = plain   # 3D only for the last frames: the software rasteriser is slow
 			while f.phase == "intro": f.pt += .1; await get_tree().process_frame
+			if not plain: get_viewport().disable_3d = false
 			f.hud.show_controls = true
 			# run the sim ahead without rendering, then let the springs settle
 			if t.begins_with("a"):   # aN: A opens its frenzy art next to B, photographed N ticks in
@@ -27,6 +29,7 @@ func _ready() -> void:
 				get_viewport().get_texture().get_image().save_png(a[0] + t + ".png"); get_tree().quit(); return
 			while f.sim.tick < float(t) * 60 - 12 and not f.sim.over: f.sim.step([f.brains[0].think(f.sim), f.brains[1].think(f.sim)]); f.sim.events.clear()
 			f._sync(0); for k in 40: f._camera(.05)
-			for k in 14: await get_tree().process_frame
+			for k in 12: await get_tree().process_frame
+			get_viewport().disable_3d = false; for k in 2: await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(a[0] + t + ".png")
 	get_tree().quit()
