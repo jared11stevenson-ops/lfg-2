@@ -28,15 +28,20 @@ func light(r: Dictionary) -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = r.sun_rot; sun.light_color = r.sun; sun.light_energy = r.sun_e; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 24; sun.shadow_blur = 1.2; add_child(sun)
 	var fill := DirectionalLight3D.new(); fill.rotation_degrees = Vector3(-18, r.sun_rot.y + 165, 0); fill.light_color = (r.sky_top as Color).lerp(Color.WHITE, .35); fill.light_energy = r.sun_e * .42; fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(fill)
 
-func ground(size := 90.0) -> void:
+func ground(size := 90.0, kind := -1.0) -> void:
 	var g := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(size, size); g.mesh = p; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader")
-	m.set_shader_parameter("g_nrm", load("res://assets/tex/ground_nrm.png")); m.set_shader_parameter("g_mask", load("res://assets/tex/ground_mask.png")); m.set_shader_parameter("col_a", region.ground_a); m.set_shader_parameter("col_b", region.ground_b); g.material_override = m; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
+	m.set_shader_parameter("g_nrm", load("res://assets/tex/ground_nrm.png")); m.set_shader_parameter("g_mask", load("res://assets/tex/ground_mask.png")); m.set_shader_parameter("col_a", region.ground_a); m.set_shader_parameter("col_b", region.ground_b); m.set_shader_parameter("kind", kind); m.set_shader_parameter("accent", (region.flora as Color).lerp(Color("5a5a30"), .45).darkened(.25)); m.set_shader_parameter("seam", region.ember); g.material_override = m; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 
 func build_arena(r: Dictionary) -> void:
-	light(r); ground(); var rng := RandomNumberGenerator.new(); rng.seed = 11; var stone := env_mat("stone", r.stone, r.ember); var flora := env_mat("flora", r.flora, r.ember, .35); var bone := env_mat("flora", Color("e9dcc0"), r.ember)
+	light(r); ground(90.0, {"rotwood": 0.0, "ossuary": 1.0, "gloamcap": 2.0, "amber": 3.0}[r.key]); var rng := RandomNumberGenerator.new(); rng.seed = 11; var stone := env_mat("stone", r.stone, r.ember); var flora := env_mat("flora", r.flora, r.ember, .35); var bone := env_mat("flora", Color("e9dcc0"), r.ember)
 	var N := 26; var bays := []; var gates := []
 	for i in N: var a := TAU * i / N; (gates if i in [0, N / 2] else bays).append(at(a, 16.9, 1.04))
-	many("colosseum_bay", stone, bays, false); many("beetle_gate", stone, gates, false)
+	match r.key:   # every region built its pit out of what it had
+		"rotwood": var lm := env_mat("timber", Color("d8c8a8"), r.ember); lm.set_shader_parameter("glow", .7); many("log_bay", lm, bays, false)
+		"ossuary": many("bone_bay", env_mat("bone", Color("f0e2c4"), r.ember), bays, false)
+		"gloamcap": var cm := env_mat("cavern", Color("b8c8e0"), r.ember); cm.set_shader_parameter("glow", .9); many("cave_bay", cm, bays, false)
+		_: many("colosseum_bay", stone, bays, false)
+	many("beetle_gate", stone, gates, false)
 	var xs := []
 	for i in 6: var a := TAU * (i + .5) / 6; xs.append(at(a, 14.6, .92, 0, false, rng.randf() * TAU))
 	many("brazier", stone, xs)

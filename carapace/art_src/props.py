@@ -198,17 +198,55 @@ def rib_bones():
     for i in range(5): y=-1.4+.7*i; h=1.9-.35*abs(i-2); s.tube([(.1,y,.45),(.95,y,.7+h*.4),(1.0,y+.1,h),(.45,y+.15,h+.45)],[.10,.10,.08,.01],C,k=.05,mirror=True,n=16)
     s.disp(chips(.012,3)); return s
 
+# ---------------------------------------------------------------- one wall per region. 4 m wide, ledge for the crowd at 2.7 m
+@item('timber',2600)
+def log_bay():
+    s=Sculpt(); r=np.random.default_rng(21); xs=np.linspace(-1.85,1.85,9)
+    for i,x in enumerate(xs): h=2.45+r.uniform(-.12,.16); s.tube([(x,.30+r.uniform(-.05,.05),-.1),(x+r.uniform(-.05,.05),.26,1.2),(x,.32,h)],[.27,.235,.225],A,k=.02,n=9,rf=lambda t,q=r.uniform(0,6):1+.045*np.sin(17*t+q))
+    s.box((0,.75,2.58),(2.02,.55,.11),B,rd=.05,k=.03); [s.tube([(-2.05,-.02,z),(-.7,-.08,z+.10),(.6,-.05,z-.08),(2.05,-.02,z)],[.075,.09,.08,.075],C,k=.03,n=16) for z in(.62,1.75)]
+    for x,z,q in((-1.35,1.18,.36),(-1.05,.92,.26),(.85,1.32,.40),(1.25,1.02,.28),(1.55,2.05,.24)): s.ell((x,-.02,z),(q,q*.9,.085),D,k=.02); s.ell((x,.02,z+.05),(q*.96,q*.86,.075),B,k=.03)
+    for x,l in((-2.0,1),(0,-1)): s.tube([(x,.75,2.5),(x+.12*l,.72,3.9),(x+.75,.80,5.0),(x+1.3,.78,5.35)],[.24,.19,.13,.05],A,k=.05,n=18,rf=rings(9,.05)); s.tube([(x+2.0,.75,2.5),(x+1.85,.78,4.0),(x+1.25,.72,5.1),(x+.6,.8,5.65)],[.22,.17,.12,.03],A,k=.05,n=18,rf=rings(8,.05))
+    for i in range(12): x=r.uniform(-1.8,1.8); z=r.uniform(4.4,5.3); s.tube([(x,.75,z),(x+.05,.68,z-.4),(x-.03,.7,z-r.uniform(.7,1.3))],[.04,.03,.006],B,k=.02,n=7)
+    s.disp(chips(.028,9)); return s
+@item('bone',2800)
+def bone_bay():
+    s=Sculpt(); r=np.random.default_rng(31); s.box((0,.55,1.0),(2.02,.42,1.05),A,rd=.12,k=.05); s.box((0,.72,2.42),(2.02,.55,.20),A,rd=.08,k=.05)
+    s.tube([(-2.1,.05,2.62),(-1.7,.02,2.60),(0,.0,2.52),(1.7,.02,2.60),(2.1,.05,2.62)],[.24,.17,.13,.17,.24],C,k=.03,n=20)
+    for x in(-1.55,-.52,.52,1.55): s.tube([(x,.10,-.1),(x*1.02,-.16,1.2),(x*1.02,-.02,2.6),(x*1.0,.50,4.2),(x*.94,.95,5.5),(x*.86,.70,6.2)],[.15,.17,.155,.13,.09,.012],C,k=.03,n=24,rf=rings(5,.05))
+    for x,z,q in((-1.04,1.12,.42),(1.04,.92,.46)):
+        s.ell((x,.02,z),(q,q*.8,q*.86),C,k=.05); s.ell((x,-.12,z-q*.62),(q*.55,q*.6,q*.42),C,k=.08)
+        for e in(-1,1): s.ell((x+e*q*.42,-.30,z+.05),(q*.25,q*.36,q*.27),np.zeros(4),op='s',k=.03); s.ell((x+e*q*.40,-.10,z+.05),(q*.12,)*3,D,k=.01); s.tube([(x+e*q*.55,.0,z+q*.5),(x+e*q*1.05,-.12,z+q*.95),(x+e*q*.95,-.22,z+q*1.5)],[.10,.075,.008],C,k=.04,n=9)
+        s.tube([(x-.16,-.30,z-q*.8),(x,-.42,z-q*1.0),(x+.16,-.30,z-q*.8)],[.03,.05,.03],C,k=.02,n=7)
+    for i in range(16): x=r.uniform(-1.9,1.9); z=r.uniform(.1,2.2); a=r.uniform(-.5,.5); s.tube([(x-.22,.12,z-a*.2),(x+.22,.12,z+a*.2)],[.05,.05],C,k=.03,n=3)
+    for i in range(7): z=3.0+.42*i; s.ell((0,.90+.02*i,z),(.20-.012*i,.16,.15),C,k=.03); s.tube([(0,.85,z),(.34-.03*i,.80,z+.13)],[.06,.01],C,k=.03,n=5,mirror=True)
+    s.disp(chips(.022,12)); return s
+@item('cavern',2600)
+def cave_bay():
+    s=Sculpt(); r=np.random.default_rng(41); s.box((0,.75,1.25),(2.02,.45,1.3),A,rd=.2,k=.1)
+    for i in range(15): x=r.uniform(-1.9,1.9); z=r.uniform(.0,2.1); q=r.uniform(.28,.55); s.ell((x,.34+r.uniform(-.08,.12),z),(q,q*.6,q*.8),A,k=.10)
+    s.box((0,.72,2.56),(2.02,.6,.14),A,rd=.08,k=.08)
+    for x,z,q in((-1.45,1.55,.55),(-.75,1.05,.40),(.65,1.80,.50),(1.35,1.25,.62),(.10,.70,.34)):
+        s.shell((x,-.05,z),(q,q*.85,q*.42),.045,[((x,-.05,z),(0,0,-1))],A,k=.03); s.ell((x,-.05,z+.02),(q*.88,q*.74,.05),D,k=.02,fx=lambda u:.12*np.abs(np.sin(11*np.arctan2(u[:,1],u[:,0])))); s.ell((x,.12,z-.12),(q*.3,q*.4,.22),B,k=.08)
+    for x,h in((-2.0,3.4),(-1.0,1.1),(0.1,2.9),(1.05,1.5),(2.0,3.4)): s.tube([(x,.85,2.5),(x+.05,.85,2.6+h*.5),(x-.03,.9,2.6+h)],[.30,.19,.02 if h<3 else .24],A,k=.08,n=14,rf=lambda t,q=x:1+.12*np.sin(21*t+q))
+    for x,l in((-1.5,1.3),(-.55,1.8),(.6,1.5),(1.5,1.1)): s.tube([(x,.9,6.0),(x,.88,6.0-l*.6),(x+.03,.9,6.0-l)],[.26,.13,.01],A,k=.06,n=10)
+    s.box((0,.95,6.05),(2.04,.5,.22),A,rd=.14,k=.12)
+    for x,z in((-.35,3.0),(1.55,3.1),(-1.5,3.2)): s.tube([(x,.6,2.6),(x+.04,.55,z)],[.05,.04],B,k=.02,n=6); s.shell((x+.04,.55,z),(.24,.24,.20),.03,[((0,0,z),(0,0,-1))],C,k=.02); s.ell((x+.04,.55,z+.01),(.2,.2,.03),D,k=.01)
+    s.disp(chips(.04,14)); return s
+
 PAL = dict(
  weapons=dict(c1='4b4d52',c2='8d9097',ed='f1e6c8',fl='4a2616',hn='c9b487',gl='ffb23c',metal=.95,rough=.30,pit=.25,wear=.9),
  armour=dict(c1='5a3e1e',c2='9c7434',ed='f6dc96',fl='6b1a1a',hn='d8c49a',gl='ffb23c',metal=.9,rough=.34,pit=.35,wear=.9),
  mutations=dict(c1='3a2420',c2='6e4230',ed='e8c48a',fl='7a2f2a',hn='b79c74',gl='ff8a3c',metal=.2,rough=.36,pit=.4,wear=.7),
  stone=dict(c1='7d7466',c2='b3a68d',ed='e6dcc2',fl='2a1c14',hn='cdbb93',gl='ff8a2a',metal=.0,rough=.82,pit=.35,pitscale=9,scale=.28,aod=.6,wear=.6,bump=.9,gr='2e2a1c'),
+ timber=dict(c1='4a3826',c2='7d6240',ed='c9a870',fl='5c6e2c',hn='6b5232',gl='ffb84a',metal=.0,rough=.85,pit=.4,pitscale=14,scale=.40,aod=.7,wear=.5,bump=1.0,gr='23301a'),
+ bone=dict(c1='8a6e4a',c2='b8966a',ed='f0dcb4',fl='7a5a3a',hn='e6d8ba',gl='ff7a2a',metal=.0,rough=.72,pit=.35,pitscale=11,scale=.34,aod=.65,wear=.6,bump=.9,gr='4a3018'),
+ cavern=dict(c1='2c3844',c2='546878',ed='a8c4cc',fl='c8d4d0',hn='6a4a8c',gl='58f0ff',metal=.05,rough=.55,pit=.35,pitscale=9,scale=.36,aod=.7,wear=.5,bump=1.0,gr='14202c'),
  flora=dict(c1='3d4a26',c2='7a8a45',ed='c9d18a',fl='8a7a5c',hn='d6c9a6',gl='ffae3a',metal=.0,rough=.6,pit=.2,pitscale=12,scale=.45,aod=.4,wear=.4,bump=.8,gr='1c1a10'))
 
 if __name__=='__main__':
     import blend
     from concurrent.futures import ThreadPoolExecutor
-    g=sys.argv[1]; size=int(sys.argv[2]) if len(sys.argv)>2 else 1024; t0=time.time(); names=GR[g]; big=g in('stone','flora'); blend.reset()
+    g=sys.argv[1]; size=int(sys.argv[2]) if len(sys.argv)>2 else 1024; t0=time.time(); names=GR[g]; big=g in('stone','flora','timber','bone','cavern'); blend.reset()
     def go(n):
         s=IT[n][0](); e=(s.hi-s.lo).max(); return s.mesh(max(.012,e/190) if big else .0042)
     with ThreadPoolExecutor(2) as ex: ms=list(ex.map(go,names))

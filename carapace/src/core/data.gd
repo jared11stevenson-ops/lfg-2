@@ -150,7 +150,7 @@ const REGIONS := [
 		"sun": Color("a9c0ee"), "sun_e": 2.0, "sun_rot": Vector3(-60, 20, 0), "sky_top": Color("0d1230"), "sky_hor": Color("2c5a78"), "fog": Color("1f4a66"), "fog_d": .020, "ground_a": Color("2e3a44"), "ground_b": Color("5d7670"), "stone": Color("7a8fb0"), "flora": Color("6a8fd0"), "ember": Color("4ff0ff"), "amb": 1.0},
 	{"key": "amber", "name": "Amber Throne", "arena": "The Colosseum of Resin", "blurb": "Win here and they carve your bug's name into the gate.",
 		"wild": {"vespyr": 3, "cicadon": 4, "stagmaw": 2, "threnody": 1, "goliarch": 2}, "levels": [12, 16],
-		"sun": Color("ffb060"), "sun_e": 2.6, "sun_rot": Vector3(-24, 62, 0), "sky_top": Color("5a3050"), "sky_hor": Color("ff9a4a"), "fog": Color("d07a3a"), "fog_d": .010, "ground_a": Color("6a4222"), "ground_b": Color("b87a34"), "stone": Color("f0c98a"), "flora": Color("d0902f"), "ember": Color("ff9a2a"), "amb": .8},
+		"sun": Color("ffd2a0"), "sun_e": 2.0, "sun_rot": Vector3(-30, 62, 0), "sky_top": Color("232a5c"), "sky_hor": Color("d98a72"), "fog": Color("7a6284"), "fog_d": .009, "ground_a": Color("41323c"), "ground_b": Color("8f7a72"), "stone": Color("dcd0c4"), "flora": Color("d0902f"), "ember": Color("ffa02e"), "amb": .95},
 ]
 
 # fate: what this keeper does with your bug if it falls. claim = taken, kill = gone, coin = either.
