@@ -13,7 +13,7 @@ const SPECIES := {
 		"trait": "Unmoved", "trait_text": "Heavy attacks cannot be interrupted.", "art": "Continent Breaker", "art_text": "Three charging slams that shake the whole ring.", "glow": Color("ffb23c"), "film_a": Color("c9571f"), "film_b": Color("7a2bbd"), "gs": 1.10, "waves": 0},
 	"manthrax": {"name": "Manthrax", "kind": "Orchid mantis", "role": "Assassin", "hp": 117, "might": 13.6, "guard": 8, "swift": 12, "stam": 112, "scale": 1.04,
 		"trait": "Deflect", "trait_text": "Dodging into a strike turns it aside and opens a bleeding wound.", "art": "Thousand Petals", "art_text": "Vanishes, reappears behind the foe and cuts eleven times.", "glow": Color("ff4f7a"), "film_a": Color("8fe07a"), "film_b": Color("ff9ab8"), "gs": .84, "waves": 1},
-	"stagmaw": {"name": "Stagmaw", "kind": "Stag beetle", "role": "Heavy", "hp": 148, "might": 13.4, "guard": 12, "swift": 8.5, "stam": 98, "scale": 1.06,
+	"stagmaw": {"name": "Stagmaw", "kind": "Stag beetle", "role": "Heavy", "hp": 145, "might": 13.1, "guard": 12, "swift": 8.5, "stam": 98, "scale": 1.06,
 		"trait": "Crushing Jaws", "trait_text": "Guard breaks bite for damage and stun for longer.", "art": "Gallows Lift", "art_text": "Bites, lifts the foe overhead and drives it down. Whiff and you stand exposed.", "glow": Color("58e0ff"), "film_a": Color("2fd0d8"), "film_b": Color("5a4bff"), "gs": 1.06, "waves": 0},
 	"vespyr": {"name": "Vespyr", "kind": "Royal hornet", "role": "Assassin", "hp": 103, "might": 11.0, "guard": 9, "swift": 13, "stam": 116, "scale": 1.0,
 		"trait": "Venom", "trait_text": "Clean light hits poison. Light attacks start sooner.", "art": "Queen's Decree", "art_text": "Takes to the air and rains venom from out of reach.", "glow": Color("ffc21a"), "film_a": Color("ffcf4a"), "film_b": Color("ff5a1f"), "gs": .92, "waves": 1},
@@ -21,13 +21,13 @@ const SPECIES := {
 		"trait": "Overhead Sting", "trait_text": "The heavy that ends a chain cannot be blocked, only parried or dodged.", "art": "Noon Execution", "art_text": "Two sweeps, then an overhead sting no guard can stop.", "glow": Color("7dff5a"), "film_a": Color("ffc86a"), "film_b": Color("6aff9a"), "gs": 1.03, "waves": 0},
 	"formaul": {"name": "Formaul", "kind": "Bullet ant", "role": "Vanguard", "hp": 126, "might": 12.6, "guard": 10, "swift": 10, "stam": 108, "scale": .98,
 		"trait": "Legion", "trait_text": "Your swarm hits harder, and swarm kills give double Frenzy.", "art": "March of the Red Line", "art_text": "Your fallen swarm returns and fights in a rage.", "glow": Color("ff5a2a"), "film_a": Color("ff6a3a"), "film_b": Color("ffb03a"), "gs": .96, "waves": 2},
-	"lunath": {"name": "Lunath", "kind": "Moon moth", "role": "Hybrid", "hp": 119, "might": 12.8, "guard": 10, "swift": 11, "stam": 122, "scale": 1.0,
+	"lunath": {"name": "Lunath", "kind": "Moon moth", "role": "Hybrid", "hp": 124, "might": 13.3, "guard": 10, "swift": 11, "stam": 122, "scale": 1.0,
 		"trait": "Moonveil", "trait_text": "Longer untouchable dodges that cost half the stamina.", "art": "Eclipse Waltz", "art_text": "A circling dance that heals you and drains the foe.", "glow": Color("8be9ff"), "film_a": Color("b8a8ff"), "film_b": Color("8bf0ff"), "gs": .90, "waves": 1},
 	"bastillid": {"name": "Bastillid", "kind": "Armoured isopod", "role": "Heavy", "hp": 143, "might": 9.8, "guard": 13.5, "swift": 6, "stam": 96, "scale": 1.06,
 		"trait": "Bastion", "trait_text": "Blocks take no chip damage and drain the attacker's stamina.", "art": "Closing of the Wall", "art_text": "A seven second shell: half damage in, half of that sent back.", "glow": Color("b48cff"), "film_a": Color("8fb8c9"), "film_b": Color("b48cff"), "gs": 1.14, "waves": 0},
-	"threnody": {"name": "Threnody", "kind": "Orb weaver", "role": "Assassin", "hp": 131, "might": 15.0, "guard": 10, "swift": 11.5, "stam": 114, "scale": 1.02,
+	"threnody": {"name": "Threnody", "kind": "Orb weaver", "role": "Assassin", "hp": 133, "might": 15.7, "guard": 10, "swift": 11.5, "stam": 114, "scale": 1.02,
 		"trait": "Snare", "trait_text": "Clean heavy hits web the foe and halve its footwork.", "art": "Silk Gallows", "art_text": "Reels the foe in from across the ring, then bites until the thread snaps.", "glow": Color("ff2540"), "film_a": Color("6a3aa0"), "film_b": Color("ff4f6a"), "gs": .90, "waves": 1},
-	"cicadon": {"name": "Cicadon", "kind": "Periodical cicada", "role": "Hybrid", "hp": 122, "might": 11.5, "guard": 10.5, "swift": 9, "stam": 104, "scale": 1.03,
+	"cicadon": {"name": "Cicadon", "kind": "Periodical cicada", "role": "Hybrid", "hp": 119, "might": 11.0, "guard": 10, "swift": 9, "stam": 104, "scale": 1.03,
 		"trait": "Din", "trait_text": "Every block and parry shakes Frenzy out of the attacker.", "art": "Seventeen Summers", "art_text": "Four walls of sound, each wider than the last. They empty the foe's Frenzy.", "glow": Color("ff4fd8"), "film_a": Color("4fe08a"), "film_b": Color("ffd24a"), "gs": 1.05, "waves": 0},
 }
 
@@ -105,7 +105,7 @@ const FEATS := [
 	{"id": "home", "name": "Nobody Left Behind", "t": "Win back a taken bug", "k": "home", "n": 1, "pay": 120}, {"id": "spare", "name": "Soft Shell", "t": "Spare 5 beaten bugs", "k": "spare", "n": 5, "pay": 150},
 	{"id": "molt", "name": "Unrecognisable", "t": "Give one bug three molts", "k": "molts3", "n": 1, "pay": 150}, {"id": "set", "name": "Dressed for It", "t": "Wear a full armour set", "k": "set", "n": 1, "pay": 100},
 	{"id": "streak", "name": "Unbroken", "t": "Win 10 bouts in a row", "k": "streak", "n": 10, "pay": 250}, {"id": "night5", "name": "Small Hours", "t": "Survive 5 watches in one night", "k": "night", "n": 5, "pay": 200},
-	{"id": "night10", "name": "Before Dawn", "t": "Survive 10 watches in one night", "k": "night", "n": 10, "pay": 500}, {"id": "all", "name": "Entomologist", "t": "Link every species", "k": "species", "n": 10, "pay": 400},
+	{"id": "night8", "name": "Before Dawn", "t": "Survive 8 watches in one night", "k": "night", "n": 8, "pay": 500}, {"id": "all", "name": "Entomologist", "t": "Link every species", "k": "species", "n": 10, "pay": 400},
 	{"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
 ]
 

@@ -141,7 +141,12 @@ func outfit() -> void:
 	if cur: list.add_child(item_row(cur, b, true))
 	var have: Array = Game.p.stash.filter(func(i): return Data.GEAR[i.key].slot == sel_slot); have.sort_custom(func(x, y): return x.rarity > y.rarity); for i in have: list.add_child(item_row(i, b, false))
 	if not cur and have.is_empty(): list.add_child(Ui.wrap("Nothing for this slot yet. Win bouts to earn weapons, armour and grafts.", 24, Ui.DIM, 430))
-	var st := Data.set_of(b.gear); var pw := Ui.label("Power %d%s" % [Data.power(b), "    %s armour. %s" % [Data.SETS[st].name, Data.SETS[st].text] if st != "" else ""], 30, Ui.AMBER, true); v.add_child(pw)
+	var st := Data.set_of(b.gear); var pw := Ui.label("Power %d%s" % [Data.power(b), "    %s armour. %s" % [Data.SETS[st].name, Data.SETS[st].text] if st != "" else ""], 30, Ui.AMBER, true); var ft := hb(16); v.add_child(ft); ft.add_child(pw); gap(ft)
+	if b.level < Game.feed_cap():
+		var fb := Ui.button("Feed to level %d for %d" % [b.level + 1, Game.feed_cost(b)], _feed.bind(b), false, 60); fb.disabled = Game.p.amber < Game.feed_cost(b); ft.add_child(fb)
+	else: ft.add_child(Ui.label("Feeding is for bugs below your strongest", 21, Ui.DIM))
+func _feed(b: Dictionary) -> void:
+	if Game.feed(b): Sfx.play("coin"); outfit(); toast("%s is level %d.%s" % [b.name, b.level, " Ready to molt." if Data.molts_due(b) > 0 else ""])
 func scroll_fixed(c: Control, w: float) -> ScrollContainer: var s := scroll(c); s.custom_minimum_size.x = w; s.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; return s
 func gear_text(it: Dictionary) -> String:
 	var g: Dictionary = Data.GEAR[it.key]; var k: float = 1.0 + .22 * it.rarity; var o := []

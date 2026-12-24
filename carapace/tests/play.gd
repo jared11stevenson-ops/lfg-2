@@ -85,6 +85,9 @@ func ledger() -> void:
 	await press("Continue"); await press("Ledger"); var d: Array = Game.daily(); ok(d.size() == 3 and d[0].k != d[1].k and d[1].k != d[2].k, "three different bounties"); await shot("board"); for b in d: Game.bump(b.k, b.n)
 	var am: int = Game.p.amber; await press("Back"); await wait(.2); ok(Game.p.amber == am + d[0].pay + d[1].pay + d[2].pay, "all three paid once"); await shot("paid"); main.den(); ok(Game.p.amber == am + d[0].pay + d[1].pay + d[2].pay, "and never twice")
 	var t: String = Game.p.daily.day; Game.daily("2000-01-01"); ok(Game.p.daily.day == t, "turning the clock back does not reroll"); Game.daily("2999-01-01"); ok(Game.p.daily.day == "2999-01-01" and not Game.p.daily.list[0].paid, "a new day brings a new board")
+func feed() -> void:
+	await press("Continue"); var top := Game.active(); main.outfit(); ok(find("Feed") == null, "the strongest bug cannot be fed"); Game.p.active = Game.p.roster[4].id; var b := Game.active(); var l: int = b.level; var am: int = Game.p.amber; main.outfit(); await press("Feed"); ok(b.level == l + 1 and Game.p.amber == am - 60 - l * 20, "fed one level"); await shot("fed"); Game.p.amber = 99999; while Game.feed(b): pass
+	ok(b.level == top.level, "never past your strongest (%d)" % b.level)
 func books() -> void:   # feats, codex, records, and a den saved before any of them existed
 	await press("Continue"); ok("set" in Game.p.feats, "a full set pays its feat on arrival"); await wait(3.2); await press("Ledger"); await press("Feats"); await shot("feats"); await press("Back"); await press("Bugs"); await shot("bugs"); main.codex("cicadon"); await shot("unknown"); await press("Back"); Game.begin_bout("moss"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(1, 99999)
 	ok(await until(func(): return main.screen == "verdict", 12), "won"); ok(Game.p.best.streak == 1 and Game.p.best.has("fast") and Game.p.codex.formaul.beaten >= 1, "bests recorded"); await press("Spare it"); await until(func(): return main.screen == "spoils", 8); main.records(); await shot("records"); ok(Game.count("spare") == 1 and Game.count("wins") >= 1, "tallied")
@@ -97,7 +100,7 @@ func night() -> void:
 	await press("Continue"); await press("Long Night"); await shot("gate"); await press("Open the gate"); ok(Game.p.pending.has("night"), "stakes written first"); var b := Game.active(); var am: int = Game.p.amber; var f: Fight
 	for w in 3:
 		await until(func(): return main.fight != null and main.fight.phase == "fight"); f = main.fight; if w == 0: f.sim._hurt(0, f.sim.f[0].hpmax * .3)
-		f.sim._hurt(1, 99999); ok(await until(func(): return main.screen == "night", 12), "watch %d won" % (w + 1)); if w == 0: ok(absf(Game.p.night.hp - .88) < .05, "wounds carry over with a little healing (%.2f)" % Game.p.night.hp)
+		f.sim._hurt(1, 99999); ok(await until(func(): return main.screen == "night", 12), "watch %d won" % (w + 1)); if w == 0: ok(absf(Game.p.night.hp - .94) < .05, "wounds carry over with a little healing (%.2f)" % Game.p.night.hp)
 		if w == 1: await shot("choose"); Game.load_game(); main.title(); await press("Return to the night"); ok(main.screen == "night" and Game.p.night.wave == 3, "relaunch between bouts returns here")
 		if w < 2: await press("Take it and fight")
 	ok(Game.p.night.boons.size() + int(Game.p.night.hp > 0) >= 2, "boons: %s" % [Game.p.night.boons]); await press("Walk out"); await shot("dawn"); ok(Game.p.amber > am and Game.p.night.is_empty() and not Game.bug(b.id).is_empty(), "dawn pays %d" % (Game.p.amber - am)); await press("Back to the den")

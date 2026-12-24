@@ -4,7 +4,10 @@ Catch bugs, arm them, and send them into the pit. A landscape mobile game for Go
 
 - **Hunt.** Turn-based tile field. Walk next to a wild bug and Link with it: a rhythm lane whose score fills that bug's meter. The meter mostly survives between turns, and a wounded bug listens better.
 - **Fight.** Three-stance duels (up, left, right) with blocks, parries, guard breaks, feints, dodges and stamina, in the middle of a swarm you mow down to charge Frenzy.
-- **Keep or lose.** Beat a bug and you take it, kill it or spare it, then pick one of three weapons, armour pieces or body grafts. Lose, and the rival takes yours (win it back in a rematch, gear intact) or kills it for good.
+- **Keep or lose.** Beat a bug and you take it, kill it or spare it, then pick one of three weapons, armour pieces or body grafts. Lose, and the rival takes yours (win it back in a rematch) or kills it for good.
+- **Grow.** Bugs molt at set levels into one of two lasting changes; gear can be tempered, etched and worn as sets.
+- **The Long Night.** One bug, bout after bout, wounds and all. Walk out with the purse or lose the bug.
+- **Ledger and circuits.** Daily bounties, feats, a codex and records; beat the Emperor and a harder circuit opens.
 - **Wi-Fi duel.** Two phones on one network, real stakes on both sides.
 
 ## Controls
@@ -30,8 +33,9 @@ A store release needs your own upload key and an `.aab` export.
 
     godot --headless -s tests/compile.gd      # every script compiles; no dangling else
     godot --headless -s tests/rules.gd        # saves, economy, whole circuit, hostile network data
-    godot tests/play.tscn -- <journey> <out>  # new menus pit loss resume; lan_host with lan_guest
-    tests/bal.sh species|weapon|skill|career 3
+    godot tests/play.tscn -- <journey> <out>  # new menus pit loss resume yard comfort molt night second ledger books feed; lan_host with lan_guest
+    tests/bal.sh species|weapon|skill|career|molt|arena|night 3
+    CIRCUITS=2 tests/career.sh                # whole bot careers, permadeath included
 
 `tests/bal.sh` finds the engine through `GODOT`.
 

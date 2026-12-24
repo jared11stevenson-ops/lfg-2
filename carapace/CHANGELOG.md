@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3 The Long Night
+- Two new species, sculpted from scratch: Threnody the orb weaver and Cicadon the cicada. Two keepers now field them.
+- The Long Night: bout after bout with one bug. Wounds carry over, one boon between fights, walk out whenever you dare.
+- The ledger: three bounties a day, fifteen feats, a bug codex, personal records, and the memorial.
+- Second and Third Circuits: every keeper returns stronger. Levels to 30 and two more molts.
+- Feeding: spend amber to raise a fresh catch toward your strongest bug.
+- Playtest 3 (bots): gentler night, tougher second circuit, flatter late purses, species evened out.
+
 ## 1.2 Warband
 - Every species has its own Frenzy: eight different finishers instead of one shared move.
 - Swarm captains take the field. Kill one and its whole line breaks.
