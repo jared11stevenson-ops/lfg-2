@@ -66,11 +66,15 @@ func command(cam_yaw: float) -> FightSim.Cmd:
 	var f := FightSim.fwd(cam_yaw); var rt := Vector2(-f.y, f.x); var c := FightSim.Cmd.new((rt * m.x - f * m.y).limit_length(1.0), stance_req, press); press = 0; stance_req = -1; return c
 
 func call_out(t: String, c := Ui.BONE, big := false) -> void: calls.append({"t": t, "c": c, "b": big, "a": 0.0}); if calls.size() > 3: calls.pop_front()
+var nums: Array = []
+func number(p: Vector3, a: float, mine: bool, heavy: bool) -> void: nums.append({"p": p, "t": str(maxi(1, int(round(a)))), "c": Ui.BLOOD if mine else Color("fff0c8"), "a": 0.0, "s": 40 if heavy else 28, "x": randf_range(-26, 26)}); if nums.size() > 8: nums.pop_front()
 func tip(t: String, d := 3.5) -> void: hint = t; hint_t = d
 
 func _process(d: float) -> void:
 	clock += d; hint_t -= d; flash = maxf(0, flash - d * 3); for k in pulse: pulse[k] = maxf(0, pulse[k] - d)
 	for c in calls: c.a += d
+	for n in nums: n.a += d
+	nums = nums.filter(func(n): return n.a < .8)
 	calls = calls.filter(func(c): return c.a < 1.1)
 	if sim: for i in 2: var h: float = sim.f[i].hp / sim.f[i].hpmax; shown[i] = lerpf(shown[i], h, 1 - exp(-d * 18)); ghost[i] = move_toward(ghost[i], h, d * .28) if ghost[i] > h else h
 	queue_redraw()
@@ -125,6 +129,7 @@ func _draw_guard() -> void:
 	elif o.st in [FightSim.St.BROKEN, FightSim.St.STUN, FightSim.St.DOWN] and o.dur > 40: _txt(c + Vector2(0, 8), "OPEN", 28, Ui.AMBER, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_calls() -> void:
+	for n in nums: if cam and not cam.is_position_behind(n.p): _txt(cam.unproject_position(n.p) + Vector2(n.x, -70 * n.a), n.t, int(n.s * (1.0 + .6 * exp(-n.a * 16))), Color(n.c, clampf((.8 - n.a) * 4, 0, 1)), HORIZONTAL_ALIGNMENT_CENTER, Ui.display, 200)
 	for i in calls.size():
 		var c: Dictionary = calls[i]; var k: float = c.a; var a := minf(k * 9, 1) * clampf((1.1 - k) * 3, 0, 1); var s := int((64 if c.b else 40) * (1.0 + .5 * exp(-k * 14))); _txt(Vector2(size.x * .5, size.y * .27 + i * 46), c.t, s, Color(c.c, a), HORIZONTAL_ALIGNMENT_CENTER, Ui.display, 1200)
 	if hint_t > 0 and hint != "":

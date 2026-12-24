@@ -155,6 +155,8 @@ func roar(t: float) -> void:
 func execute(t: float) -> void:   # standing over a fallen rival
 	P(SWING[0][0] if t < .9 else SWING[0][2]); stiff = 160.0 if t < .9 else 2200.0; damp = 20.0 if t < .9 else 66.0; root_goal = Vector3(0, .05, -.1) if t < .9 else Vector3(0, -.08, .3); spread_wings(1.0 if t < .9 else .2)
 
+func set_all(k: String, v: Variant) -> void:
+	for m: ShaderMaterial in [mat] + gear_mats: m.set_shader_parameter(k, v)
 func hit_flash(c: Color, d := .14) -> void: flash_c = c; flash_t = d
 func dissolve(v: float, c := Color(1, .45, .1)) -> void:
 	for m: ShaderMaterial in [mat] + gear_mats: m.set_shader_parameter("dissolve", v); m.set_shader_parameter("dissolve_color", c)

@@ -5,7 +5,7 @@ signal finished(won: bool, sim: FightSim)
 signal pause_pressed
 var sim := FightSim.new(); var rigs: Array[BugRig] = []; var bugs: Array = []; var brains: Array = [null, null]; var me := 0; var mode := "ai"; var remote: Object
 var arena: ArenaSet; var cam: Camera3D; var hud: FightHud; var layer: CanvasLayer; var fx: Fx; var swarm: MultiMeshInstance3D; var phase := "intro"; var pt := 0.0; var acc := 0.0
-var cam_yaw := 0.0; var cam_pos := Vector3.ZERO; var cam_look := Vector3.ZERO; var shake := 0.0; var zoom := 0.0; var slow := 0.0; var gph := PackedFloat32Array(); var combo := 0; var combo_t := 0.0; var teach := 0; var check_t := 0.0; var remote_cmd := FightSim.Cmd.new(); var ko_mark := 25; var verdict := ""; var team := [Color("ffb43a"), Color("d8321f")]
+var cam_yaw := 0.0; var cam_pos := Vector3.ZERO; var cam_look := Vector3.ZERO; var shake := 0.0; var zoom := 0.0; var slow := 0.0; var gph := PackedFloat32Array(); var ghost := 0.0; var combo := 0; var combo_t := 0.0; var teach := 0; var check_t := 0.0; var remote_cmd := FightSim.Cmd.new(); var ko_mark := 25; var verdict := ""; var team := [Color("ffb43a"), Color("d8321f")]
 
 func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: String, opt := {}) -> void:
 	mode = opt.get("mode", "ai"); me = opt.get("me", 0); bugs = [a, b]; sim.setup(Data.stats(a), Data.stats(b), opt.get("seed", 1), opt.get("swarm", true)); teach = opt.get("teach", 0)
@@ -15,6 +15,8 @@ func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: Str
 	if mode == "demo": brains[0] = AiBrain.new(0, opt.get("skill", .6), opt.get("seed", 1) + 9)
 	arena = ArenaSet.new(); add_child(arena); arena.build_arena(region); fx = Fx.new(); add_child(fx)
 	for i in 2: var r := BugRig.new(); add_child(r); r.build(bugs[i]); r.trail_color = Data.SPECIES[bugs[i].species].glow; rigs.append(r)
+	rigs[1 - me].set_all("edge", Color(1, .16, .07, .32))   # the one you fight always carries a red rim
+	if a.species == b.species: rigs[1 - me].mat.set_shader_parameter("hue_mix", .55); rigs[1 - me].mat.set_shader_parameter("hue_color", (Data.SPECIES[a.species].film_b as Color).lerp(Color("5a6a8a"), .45))
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = ArenaSet.mesh_of("res://assets/bugs/miteling.glb"); mm.instance_count = FightSim.PER_SIDE * 2
 	swarm = MultiMeshInstance3D.new(); swarm.multimesh = mm; swarm.custom_aabb = AABB(Vector3(-20, -1, -20), Vector3(40, 6, 40)); swarm.material_override = arena.swarm_material(team[0] if me == 0 else team[1], team[1] if me == 0 else team[0]); add_child(swarm); gph.resize(mm.instance_count); swarm.visible = sim.swarm_on
 	cam = Camera3D.new(); cam.fov = 52; cam.far = 160; add_child(cam); cam.current = true; layer = CanvasLayer.new(); add_child(layer); hud = FightHud.new(); layer.add_child(hud); hud.sim = sim; hud.me = me; hud.cam = cam; hud.rigs = rigs; hud.names = [na, nb]; hud.pause_pressed.connect(func(): pause_pressed.emit())
@@ -50,6 +52,7 @@ func _events(evs: Array) -> void:
 		match e.e:
 			"swing": Sfx.play("swing_heavy" if e.h else "swing_light", -9 if not e.h else -6); r.trail_on = (q.wind + 12) / 60.0; r.trail_color = Color("ff8a1f") if e.u else glow
 			"hit":
+				if Game.cfg.get("numbers", true): hud.number(chest(w) + Vector3(0, .9, 0), e.a, mine, e.h)
 				var dir := (chest(w) - chest(1 - w)).normalized(); Sfx.play("hit_heavy" if e.h else "hit_light", 0 if e.h else -3); r.hit_flash(Color(1, .5, .3) if mine else Color(1, .95, .8)); fx.burst("blood", chest(w), Color(_ichor(w), .95), dir + Vector3(0, .5, 0)); fx.burst("star", chest(w) - dir * .3, Color(1, .85, .6), Vector3.UP, 1.5 if e.h else 1.0); shake = maxf(shake, .5 if e.h else .22); if mine: Sfx.haptic(60 if e.h else 30)
 				if e.h: fx.ring(chest(w), Color(1, .8, .5, .8), 3.2, .3, dir)
 				if not mine:
@@ -125,6 +128,12 @@ func _camera(d: float) -> void:
 	if Vector2(want.x, want.z).length() > 14.6: var h := Vector2(want.x, want.z).limit_length(14.6); want.x = h.x; want.z = h.y
 	var k := 1 - exp(-d * (9.0 if phase == "fight" else 5.0)); cam_pos = cam_pos.lerp(want, k) if cam_pos != Vector3.ZERO else want; cam_look = cam_look.lerp(look, k * 1.2 if k * 1.2 < 1 else 1.0) if cam_look != Vector3.ZERO else look
 	shake = maxf(0, shake - d * 2.6); var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake * shake * .32 * (1.0 if Game.cfg.shake else 0.0); cam.fov = lerpf(cam.fov, fov, 1 - exp(-d * 10)); if cam_pos.distance_to(cam_look) > .1: cam.look_at_from_position(cam_pos + sh, cam_look + sh * .5)
+
+	# fade my own shell while it stands between the camera and the foe
+	var hide := 0.0
+	if phase == "fight" and q.locked and not cam.is_position_behind(a) and not cam.is_position_behind(b):
+		var pa := cam.unproject_position(a + Vector3(0, 1.1, 0)); var pb := cam.unproject_position(b + Vector3(0, 1.1, 0)); var w := 560.0 / maxf(1.0, cam_pos.distance_to(a)); hide = clampf(1.35 - pa.distance_to(pb) / w, 0, 1) * .62
+	ghost = move_toward(ghost, hide, d * 3.0); rigs[me].set_all("ghost", ghost)
 
 func play_verdict(v: String) -> void:
 	verdict = v; phase = "hold"; pt = 0; hud.visible = false

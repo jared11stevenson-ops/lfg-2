@@ -64,7 +64,7 @@ const REGIONS := [
 		"sun": Color("ffe6bf"), "sun_e": 1.4, "sun_rot": Vector3(-46, -38, 0), "sky_top": Color("4f7898"), "sky_hor": Color("e0b880"), "fog": Color("c9a26e"), "fog_d": .006, "ground_a": Color("7a5632"), "ground_b": Color("b48a56"), "stone": Color("cdb58a"), "flora": Color("b0a05a"), "ember": Color("ff7a2a"), "amb": .6},
 	{"key": "gloamcap", "name": "Gloamcap Deep", "arena": "The Lantern Well", "blurb": "No sun. The mushrooms do their best.",
 		"wild": {"lunath": 4, "vespyr": 2, "manthrax": 3, "skorvane": 1}, "levels": [8, 12],
-		"sun": Color("7fa8ff"), "sun_e": 1.5, "sun_rot": Vector3(-60, 20, 0), "sky_top": Color("0d1230"), "sky_hor": Color("2c5a78"), "fog": Color("1f4a66"), "fog_d": .020, "ground_a": Color("1e2a3a"), "ground_b": Color("3a5a66"), "stone": Color("7a8fb0"), "flora": Color("6a8fd0"), "ember": Color("4ff0ff"), "amb": 1.0},
+		"sun": Color("a9c0ee"), "sun_e": 2.0, "sun_rot": Vector3(-60, 20, 0), "sky_top": Color("0d1230"), "sky_hor": Color("2c5a78"), "fog": Color("1f4a66"), "fog_d": .020, "ground_a": Color("2e3a44"), "ground_b": Color("5d7670"), "stone": Color("7a8fb0"), "flora": Color("6a8fd0"), "ember": Color("4ff0ff"), "amb": 1.0},
 	{"key": "amber", "name": "Amber Throne", "arena": "The Colosseum of Resin", "blurb": "Win here and they carve your bug's name into the gate.",
 		"wild": {"vespyr": 4, "stagmaw": 2, "lunath": 2, "goliarch": 2}, "levels": [12, 16],
 		"sun": Color("ffb060"), "sun_e": 2.6, "sun_rot": Vector3(-24, 62, 0), "sky_top": Color("5a3050"), "sky_hor": Color("ff9a4a"), "fog": Color("d07a3a"), "fog_d": .010, "ground_a": Color("6a4222"), "ground_b": Color("b87a34"), "stone": Color("f0c98a"), "flora": Color("d0902f"), "ember": Color("ff9a2a"), "amb": .8},
