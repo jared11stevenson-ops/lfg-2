@@ -48,6 +48,7 @@ func add_bug(b: Dictionary) -> bool:
 	if not b.has("noted"): b.noted = true; note(b.species, "linked")   # counted once in its life, however often it changes hands
 	p.roster.append(b); if p.active < 0 or bug(p.active).is_empty(): p.active = b.id
 	return true
+func morph_luck() -> float: return 0.0 if p.hunts == 0 else (.0625 if int(p.get("dry", 0)) < 6 else .5)   # a long dry spell ends
 func release(id: int) -> void: var b := bug(id); _strip(b); p.roster.erase(b); p.amber += 15 + b.level * 4; if p.active == id: p.active = p.roster[0].id if p.roster.size() else -1
 func _strip(b: Dictionary) -> void:
 	for s in b.gear: p.stash.append(b.gear[s])

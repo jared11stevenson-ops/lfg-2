@@ -106,7 +106,7 @@ const FEATS := [
 	{"id": "molt", "name": "Unrecognisable", "t": "Give one bug three molts", "k": "molts3", "n": 1, "pay": 150}, {"id": "set", "name": "Dressed for It", "t": "Wear a full armour set", "k": "set", "n": 1, "pay": 100},
 	{"id": "streak", "name": "Unbroken", "t": "Win 10 bouts in a row", "k": "streak", "n": 10, "pay": 250}, {"id": "night5", "name": "Small Hours", "t": "Survive 5 watches in one night", "k": "night", "n": 5, "pay": 200},
 	{"id": "night8", "name": "Before Dawn", "t": "Survive 8 watches in one night", "k": "night", "n": 8, "pay": 500}, {"id": "all", "name": "Entomologist", "t": "Link every species", "k": "species", "n": 10, "pay": 400},
-	{"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
+	{"id": "morph", "name": "One in Sixteen", "t": "Link a rare morph", "k": "morph", "n": 1, "pay": 200}, {"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
 ]
 
 ## Molts: at each of these levels a bug sheds its shell and grows one of two changes, for good.
@@ -130,6 +130,14 @@ static func grow(b: Dictionary) -> Dictionary:   # rivals and wild bugs have alr
 	while molts_due(b) > 0: b.molts = b.get("molts", []) + [molt_choice(b)[0]]
 	return b
 
+## Morphs: about one wild bug in sixteen. A colour nobody can buy, and a twentieth more of everything.
+const MORPHS := {
+	"gilded": {"name": "Gilded", "col": Color("ffc23a"), "mix": .82, "glow": Color("fff0a0")},
+	"cinder": {"name": "Cinderborn", "col": Color("8a2a18"), "mix": .85, "glow": Color("ff5a1a")},
+	"rime": {"name": "Rimeshell", "col": Color("8fd8ff"), "mix": .85, "glow": Color("d8f6ff")},
+	"pale": {"name": "Palebone", "col": Color("f2ead8"), "mix": .88, "glow": Color("ff6a8a")},
+	"void": {"name": "Nightglass", "col": Color("3a2a66"), "mix": .92, "glow": Color("b06aff")},
+}
 const REGIONS := [
 	{"key": "rotwood", "name": "Rotwood", "arena": "The Rotwood Pit", "blurb": "Fallen trees, wet light. Every keeper starts here.",
 		"wild": {"goliarch": 3, "formaul": 4, "manthrax": 2, "bastillid": 2}, "levels": [1, 4],
@@ -194,7 +202,7 @@ static func rival(id: String) -> Dictionary:
 const CIRCUIT_NAMES := ["First Circuit", "Second Circuit", "Third Circuit"]
 ## Combat-ready numbers for a bug: species + level + link quality + everything it wears.
 static func stats(bug: Dictionary) -> Dictionary:
-	var sp: Dictionary = SPECIES[bug.species]; var lv: int = bug.level - 1; var iv: float = 1.0 + .04 * float(bug.get("grade", 0))
+	var sp: Dictionary = SPECIES[bug.species]; var lv: int = bug.level - 1; var iv: float = 1.0 + .04 * float(bug.get("grade", 0)) + (.05 if MORPHS.has(bug.get("morph", "")) else 0.0)
 	var s := {"hp": sp.hp * iv + lv * 4.0, "might": sp.might * iv + lv * .32, "guard": sp.guard * iv + lv * .30, "swift": sp.swift * iv + lv * .08, "stam": sp.stam + lv * .8,
 		"dmg": 1.0, "speed": 1.0, "reach": 2.0, "chip": 0.0, "leech": 0.0, "frenzy": 0.0, "thorns": 0.0, "sweep": 0.0, "species": bug.species, "molts": bug.get("molts", [])}
 	var worn: Dictionary = bug.get("gear", {})

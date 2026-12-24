@@ -27,6 +27,7 @@ static func ips() -> Array: return Array(IP.get_local_addresses()).filter(func(a
 static func clean(b: Variant) -> Dictionary:
 	if not b is Dictionary or not Data.SPECIES.has(b.get("species", "")): return {}
 	var o := {"id": -1, "species": str(b.species), "name": str(b.get("name", "Bug")).left(16), "level": clampi(int(b.get("level", 1)), 1, Data.MAX_LEVEL), "xp": 0, "grade": clampi(int(b.get("grade", 0)), 0, 2), "wins": clampi(int(b.get("wins", 0)), 0, 9999), "gear": {}, "tint": "ffffff"}
+	if b.get("morph") is String and Data.MORPHS.has(b.morph): o.morph = b.morph
 	if b.get("tint") is String and Color.html_is_valid(b.tint): o.tint = b.tint
 	if b.get("gear") is Dictionary:
 		for s in Data.SLOTS: var g: Variant = b.gear.get(s); if g is Dictionary and Data.GEAR.has(g.get("key", "")) and Data.GEAR[g.key].slot == s and Data.GEAR[g.key].has("tier"): o.gear[s] = {"id": 0, "key": str(g.key), "rarity": clampi(int(g.get("rarity", 0)), 0, 3)}; if g.get("etch") is String and g.etch in Data.etch_pool(g.key) and o.gear[s].rarity > 0: o.gear[s].etch = g.etch

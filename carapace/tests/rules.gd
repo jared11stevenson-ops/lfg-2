@@ -18,6 +18,16 @@ func _sim_rules() -> void:
 		for k in 60: s.step([FightSim.Cmd.new(), FightSim.Cmd.new()])
 		s._hurt(1, 9999); ok(s.over, "and then beatable")
 	for r in Data.RIVALS: if not Data.HABITS.has(r.habit): ok(false, r.id + " has no habit")
+func _hunt_rules() -> void:
+	var team := [{"species": "goliarch", "level": 8, "gear": {}}]; var morphs := 0; var covers := 0; var n := 0
+	for sd in 400:
+		var h := HuntSim.new(); h.setup(Data.REGIONS[0], team, sd, false, .0625); covers += Array(h.cover).count(1)
+		for u in h.units: if u.side == 1: n += 1; morphs += int(u.bug.has("morph"))
+	ok(absf(float(morphs) / n - .0625) < .022, "morphs come about one in sixteen (%d of %d)" % [morphs, n]); ok(covers > 400 * 5, "every field has tall grass (%.1f tiles)" % (covers / 400.0))
+	var h := HuntSim.new(); h.setup(Data.REGIONS[0], team, 7); h.cover.fill(0); var me: Dictionary = h.units[0]; var w: Dictionary = h.units[1]; h.units = [me, w]; h.block.fill(0); h.height.fill(0)
+	me.pos = Vector2i(3, 3); w.pos = Vector2i(5, 3); w.mood = "bold"; var hp: float = me.hp; var p0 := h.link_power(me, w); h.cover[3 * HuntSim.W + 3] = 1; ok(is_equal_approx(h.link_power(me, w), p0 * 1.2), "a link from tall grass adds a fifth"); h.wild_turn(); ok(me.hp == hp, "a bold bug cannot find what the grass hides"); h.cover.fill(0); h.wild_turn(); ok(me.hp < hp, "and finds it in the open")
+	w.pos = Vector2i(8, 3); w.mood = "skittish"; me.pos = Vector2i(5, 3); ok(h.throw_bait(me, Vector2i(6, 3)) and not h.throw_bait(me, Vector2i(6, 4)), "one bait at a time"); h.wild_turn(); ok(w.mood == "calm" and h.dist(w.pos, Vector2i(6, 3)) <= 1 and h.bait.x < 0 and h.baits == 1, "bait calls a skittish bug in and calms it")
+	ok(Data.stats({"species": "goliarch", "level": 8, "gear": {}, "morph": "void"}).hp > Data.stats(team[0]).hp, "a morph is a little stronger")
 func _go() -> void:
 	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_rules.save"
 	for x in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(g.path + x)
@@ -47,7 +57,7 @@ func _go() -> void:
 	var sb := {"species": "goliarch", "level": 5, "gear": {}}; for z in [["helm", "bark_helm"], ["plate", "bark_plate"]]: sb.gear[z[0]] = {"key": z[1], "rarity": 0}
 	ok(Data.set_of(sb.gear) == "", "two pieces are no set"); sb.gear.greaves = {"key": "bark_greave", "rarity": 0}; ok(Data.set_of(sb.gear) == "bark", "three pieces are")
 	ok(not lan.clean({"species": "goliarch", "gear": {"helm": {"key": "bark_helm", "rarity": 2, "etch": "keen"}}}).gear.helm.has("etch"), "weapon etching refused on a helm")
-	ok(true, "malformed payloads survive"); _sim_rules()
+	ok(true, "malformed payloads survive"); _sim_rules(); _hunt_rules()
 	var gv: Node = load("res://src/view/gov.gd").new(); gv.level = 0
 	for z in 9: gv.level = gv.judge(28.0 - gv.level * 3.5, 20.0)
 	ok(gv.level == 3, "slow phone settles at step 3 (%d)" % gv.level)
