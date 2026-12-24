@@ -5,7 +5,7 @@ const VERSION := 1; const MAX_ROSTER := 12
 var path := "user://carapace.save"; var p := {}; var cfg := {"music": .8, "sfx": .9, "haptics": true, "shake": true, "assist": true, "numbers": true, "gfx": "auto", "gov": 0, "lefty": false, "hud": 1.0, "safe": false, "ease": false}; var rng := RandomNumberGenerator.new()
 
 func _ready() -> void: rng.randomize(); load_game()
-func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "seen": {}, "cfg": cfg}
+func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "cfg": cfg}
 
 # ---- persistence: write to temp, keep one backup, so a kill mid-write never costs the roster
 func save() -> void:
@@ -72,8 +72,15 @@ func _champ(r: int) -> String:
 	var id := ""
 	for x in Data.RIVALS: if x.region == r: id = x.id
 	return id
+const LINKS := 2
+## champions only meet keepers who know their ground: how many more bugs to link in that region
+func needs_links(id: String) -> int:
+	var r: int = Data.rival(id).region; return maxi(0, LINKS - int(p.linked.get(str(r), 0))) if _champ(r) == id and id not in p.beaten else 0
+func linked(region: int, grade: int) -> int:   # called once per bug linked in the field; pays by link quality
+	var k := str(region); p.linked[k] = int(p.linked.get(k, 0)) + 1; var pay: int = [8, 18, 34][grade] + region * 8; p.amber += pay; return pay
 func rival_open(id: String) -> bool:
 	var r := Data.rival(id); if not unlocked_region(r.region): return false
+	if id not in p.beaten and needs_links(id) > 0: return false
 	for x in Data.RIVALS:
 		if x.id == id: return true
 		if x.region == r.region and x.id not in p.beaten: return false
@@ -81,9 +88,14 @@ func rival_open(id: String) -> bool:
 ## A rival who took one of your bugs fields it in the rematch: beat them and it can come home.
 func rival_bug(id: String) -> Dictionary:
 	var r := Data.rival(id); var held: Array = p.taken.get(id, [])
-	if held.size(): var b: Dictionary = held[-1].duplicate(true); b.stolen = true; b.level = maxi(b.level, r.level); return b
+	if held.size(): var b: Dictionary = held[-1].duplicate(true); b.stolen = true; b.level = maxi(1, maxi(b.level, r.level) - wear(id)); return b
 	var g := {}; for s in r.gear: g[s] = {"id": 0, "key": r.gear[s], "rarity": clampi(r.region + (1 if _champ(r.region) == id else 0) - 1, 0, 3)}
-	var again: bool = id in p.beaten; return {"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": mini(20, r.level + (1 if again else 0)), "xp": 0, "grade": r.region / 2, "gear": g, "wins": 0}
+	var again: bool = id in p.beaten; return {"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": maxi(1, mini(20, r.level + (1 if again else 0)) - wear(id)), "xp": 0, "grade": r.region / 2, "gear": g, "wins": 0}
+## Every win over you costs a keeper something: a level and an edge per bout in a row, up to five. Beating them resets it.
+func wear(id: String) -> int: return mini(5, int(p.get("worn", {}).get(id, 0)))
+func rival_skill(id: String) -> float: return float(Data.rival(id).skill) * (1.0 - .08 * wear(id))
+func odds(id: String) -> String:
+	var k := float(Data.power(active())) / Data.power(rival_bug(id)); return "You are favoured" if k > 1.12 else ("An even match" if k > .93 else ("You are the underdog" if k > .78 else "Close to hopeless"))
 func fate_of(id: String) -> String: var f: String = Data.rival(id).fate; return f if f != "coin" else ("claim" if rng.randf() < .5 else "kill")
 
 func begin_bout(rid: String) -> void:   # written before the first blow, so quitting never dodges the stakes
@@ -111,6 +123,8 @@ func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Diction
 		if not add_bug(foe): out.erase("claimed"); purse += 120
 	if held.is_empty(): p.taken.erase(rid)
 	b.wins += 1; p.wins += 1; p.bouts += 1; out.xp = int((38 + r.level * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
+	for x in p.roster: if x.id != b.id and x.id != out.get("claimed", {}).get("id", -1): give_xp(x, out.xp / 2)   # the bench trains too
+	p.worn.erase(rid)
 	if first: p.beaten.append(rid)
 	p.amber += purse; out.purse = purse; out.spoils = spoils(r.region, verdict == "kill"); p.pending = {}; p.spoils = out.spoils; save(); return out
 func spoils(region: int, grafts := false) -> Array:   # pick one of three
@@ -127,7 +141,10 @@ func take_spoil(it: Dictionary) -> void: p.stash.append(it); p.erase("spoils"); 
 func lose_bout(rid: String) -> Dictionary:
 	var fate: String = p.pending.get("fate", "claim"); var b := bug(p.pending.get("bug", p.active)); p.roster.erase(b); p.bouts += 1; var out := {"fate": fate, "bug": b}
 	if fate == "claim" and not p.taken.has(rid): p.taken[rid] = []
-	if fate == "claim": p.taken[rid].append(b)
+	p.worn[rid] = int(p.worn.get(rid, 0)) + 1; for x in p.roster: give_xp(x, 12 + Data.rival(rid).level * 3)
+	if fate == "claim":   # they keep the bug and the weapon in its hands; the rest you cut loose
+		var wp: Variant = b.gear.get("weapon"); b.gear.erase("weapon"); out.salvage = b.gear.values(); _strip(b); if wp: b.gear.weapon = wp
+		p.taken[rid].append(b)
 	else:
 		out.salvage = b.gear.values(); var by: String = Data.rival(rid).name; p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": by}); _strip(b)
 	p.active = p.roster[0].id if p.roster.size() else -1; p.pending = {}; save(); return out

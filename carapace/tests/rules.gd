@@ -14,11 +14,12 @@ func _go() -> void:
 	# career: beat every keeper in order, taking, killing and sparing
 	g.capture(g.new_bug("goliarch", 3)); var i := 0; var levels := []
 	for r in Data.RIVALS:
+		if g._champ(r.region) == r.id: ok(not g.rival_open(r.id), "%s waits for links" % r.id); g.linked(r.region, 0); g.linked(r.region, 2)
 		ok(g.rival_open(r.id), "%s is open" % r.id); var later: Array = Data.RIVALS.slice(i + 1).filter(func(x): return g.rival_open(x.id)); if later.size(): ok(false, "%s opened early" % later[0].id)
 		g.begin_bout(r.id); var out: Dictionary = g.win_bout(r.id, ["claim", "kill", "spare"][i % 3], 20, false); ok(out.spoils.size() == 3 and g.p.pending.is_empty(), "%s: three spoils, bout closed" % r.id); g.take_spoil(out.spoils[0]); i += 1; levels.append(g.active().level)
 	ok(g.p.beaten.size() == Data.RIVALS.size(), "whole circuit beaten; level by bout %s, amber %d, roster %d" % [levels, g.p.amber, g.p.roster.size()])
 	# stolen and won back, gear intact
-	var b: Dictionary = g.active(); g.equip(b, g.item("bronze_helm", 1)); g.begin_bout("pell"); g.p.pending.fate = "claim"; g.lose_bout("pell"); ok(g.bug(b.id).is_empty(), "taken"); g.load_game(); g.begin_bout("pell"); var o: Dictionary = g.win_bout("pell", "claim", 0, false); ok(o.has("home") and g.bug(b.id).gear.has("helm") and g.p.taken.is_empty(), "won back with its gear")
+	var b: Dictionary = g.active(); g.equip(b, g.item("bronze_helm", 1)); g.begin_bout("pell"); g.p.pending.fate = "claim"; g.lose_bout("pell"); ok(g.bug(b.id).is_empty(), "taken"); g.load_game(); g.begin_bout("pell"); var o: Dictionary = g.win_bout("pell", "claim", 0, false); ok(o.has("home") and g.p.taken.is_empty() and g.p.stash.any(func(x): return x.key == "bronze_helm"), "won back; armour was salvaged"); ok(g.wear("pell") == 0, "winning resets wear")
 	while g.p.roster.size() < g.MAX_ROSTER: g.capture(g.new_bug("formaul", 1))
 	ok(not g.capture(g.new_bug("formaul", 1)), "den is capped"); g.begin_bout("moss"); var am: int = g.p.amber; g.win_bout("moss", "claim", 0, false); ok(g.p.roster.size() == g.MAX_ROSTER and g.p.amber > am + 100, "full den pays amber instead")
 	# hostile LAN payloads

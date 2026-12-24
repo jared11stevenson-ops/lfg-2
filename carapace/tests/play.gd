@@ -112,7 +112,7 @@ func loss() -> void:
 	for want in ["kill", "claim"]:
 		var b := Game.active(); var n: int = Game.p.roster.size(); var worn: int = b.gear.size(); var st: int = Game.p.stash.size(); Game.begin_bout("pell"); Game.p.taken.erase("pell"); Game.p.pending.fate = want; main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(0, 99999); ok(await until(func(): return main.screen == "loss"), "%s: loss screen" % want); ok(Game.p.roster.size() == n - 1 and Game.bug(b.id).is_empty(), "%s: bug left the roster" % want)
 		if want == "kill": ok(Game.p.graves[-1].name == b.name and Game.p.stash.size() == st + worn, "killed: grave dug, %d pieces salvaged" % worn)
-		else: ok(Game.p.taken.pell[-1].id == b.id, "taken: Pell holds it"); ok(Game.rival_bug("pell").get("stolen", false) and Game.rival_bug("pell").name == b.name, "Pell fields it next time")
+		else: ok(Game.p.taken.pell[-1].id == b.id, "taken: Pell holds it"); ok(Game.rival_bug("pell").get("stolen", false) and Game.rival_bug("pell").name == b.name, "Pell fields it next time"); ok(Game.wear("pell") >= 1, "Pell is worn")
 		await shot("loss_" + want); await press("Back to the den")
 	var c := Game.active(); Game.begin_bout("moss"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(0, 99999); await until(func(): return main.fight.phase == "end"); Game.load_game()   # app killed in the death animation
 	ok(Game.p.pending.size() > 0 and Game.p.pending.hp[0] <= 0, "loss already on disk"); main.resume_bout(); await get_tree().process_frame; ok(main.screen == "loss" and Game.bug(c.id).is_empty(), "relaunch cannot undo it")

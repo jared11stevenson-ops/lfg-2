@@ -161,14 +161,15 @@ func first_hunt() -> void:
 func begin_hunt(i: int, first := false) -> void:
 	clear_stage(); clear_ui("hunt"); ui.visible = false; var h := Hunt.new(); stage = h; add_child(h); h.start(Data.REGIONS[i], hunt_team(), Game.rng.randi(), first); h.finished.connect(func(got): hunt_done(got, i))
 func hunt_done(got: Array, i: int) -> void:
-	Game.p.hunts += 1; var names := []
-	for u in got: var b := Game.new_bug(u.bug.species, u.bug.level, u.grade); if Game.capture(b): names.append(b); Game.p.active = b.id if Game.p.roster.size() == 1 else Game.p.active
+	Game.p.hunts += 1; var names := []; var pay := 0
+	for u in got: pay += Game.linked(i, u.grade); var b := Game.new_bug(u.bug.species, u.bug.level, u.grade); if Game.capture(b): names.append(b); Game.p.active = b.id if Game.p.roster.size() == 1 else Game.p.active
 	Game.save(); clear_stage()
 	if Game.p.roster.is_empty():
 		if Game.p.bouts == 0: Game.p.hunts = 0
 		Game.save(); first_miss(i); return
 	if names.is_empty(): den(); toast("Nothing caught this time."); return
 	clear_ui("caught", den); den_stage(names[0]); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); c.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); c.offset_left = -620; var v := vb(12); v.add_child(Ui.label("Caught", 52, Ui.AMBER, true)); for b in names: var h := hb(14); h.add_child(icon("res://assets/icons/%s.png" % b.species, 96)); var t := vb(0); t.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(t); t.add_child(Ui.label(b.name, 32, Ui.BONE, true)); t.add_child(Ui.label("%s, level %d, %s link" % [Data.SPECIES[b.species].name, b.level, ["bronze", "silver", "gold"][b.grade]], 23, Ui.DIM)); v.add_child(h)
+	v.add_child(Ui.label("+%d amber for the links" % pay, 24, Ui.AMBER)); var ch := Game._champ(i); if ch not in Game.p.beaten: var left := Game.needs_links(ch); v.add_child(Ui.wrap("%s will meet you now." % Data.rival(ch).name if left == 0 else "Link %d more here and %s will meet you." % [left, Data.rival(ch).name], 22, Ui.DIM, 380))
 	v.add_child(Ui.button("Bring them home", den, true, 76)); c.add_child(panel(v))
 func first_miss(i: int) -> void: clear_ui("miss", title); den_stage({}); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); var v := vb(14); v.add_child(Ui.label("It got away", 46, Ui.BONE, true)); v.add_child(Ui.wrap("Get beside it, tap Link, and hit the ring as each disc lands. A link keeps most of its progress between turns.", 26, Ui.DIM, 560)); v.add_child(Ui.button("Try again", func(): begin_hunt(i, Game.p.bouts == 0), true, 76)); c.add_child(panel(v))
 
@@ -183,9 +184,10 @@ func rivals(i: int) -> void:
 		var open := Game.rival_open(r.id); var b := Game.rival_bug(r.id); var c := vb(6); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var top := hb(10); c.add_child(top); var tv := vb(-2); tv.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_child(tv); tv.add_child(Ui.label(r.name, 31, Ui.BONE if open else Color("6b5d4a"), true)); tv.add_child(Ui.label(r.title, 19, Ui.DIM))
 		if r.id in Game.p.beaten: tv.add_child(Ui.label("Beaten", 20, Ui.LEAF))
 		c.add_child(Ui.wrap("\u201c%s\u201d" % r.line, 22, Ui.BONE if open else Color("6b5d4a"), 220)); c.add_child(Ui.wrap("%s, level %d. Power %d" % [Data.SPECIES[b.species].name, b.level, Data.power(b)], 21, Ui.DIM, 220)); if b.get("stolen", false): c.add_child(Ui.wrap("Fights with your %s. Win it back." % b.name, 22, Ui.AMBER, 220))
-		var ic := icon("res://assets/icons/%s.png" % b.species, 150); ic.size_flags_vertical = Control.SIZE_EXPAND_FILL; ic.modulate = Color.WHITE if open else Color(.3, .27, .24); c.add_child(ic); c.add_child(Ui.wrap("If you lose: %s." % Data.FATE_TEXT[r.fate], 21, Ui.BLOOD.lightened(.2), 220)); var bt := Ui.button("Challenge", stakes.bind(r.id), true); bt.disabled = not open; c.add_child(bt); var p := panel(c); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(p)
+		var ic := icon("res://assets/icons/%s.png" % b.species, 150); ic.size_flags_vertical = Control.SIZE_EXPAND_FILL; ic.modulate = Color.WHITE if open else Color(.3, .27, .24); c.add_child(ic); c.add_child(Ui.wrap("If you lose: %s." % Data.FATE_TEXT[r.fate], 21, Ui.BLOOD.lightened(.2), 220)); var nl := Game.needs_links(r.id); if nl > 0: c.add_child(Ui.wrap("Will only meet you once you link %d more %s in %s." % [nl, "bug" if nl == 1 else "bugs", Data.REGIONS[i].name], 21, Ui.AMBER, 220))
+		var bt := Ui.button("Challenge", stakes.bind(r.id), true); bt.disabled = not open; c.add_child(bt); var p := panel(c); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(p)
 func stakes(id: String) -> void:
-	var r := Data.rival(id); var b := Game.active(); var worn: int = b.gear.size(); ask("Stake %s?" % b.name, "%s (power %d) against %s (power %d).\n\nIf %s falls, %s %s.%s" % [b.name, Data.power(b), r.name, Data.power(Game.rival_bug(id)), b.name, r.name, Data.FATE_TEXT[r.fate], "" if worn == 0 else "\nTaken: its gear goes with it. Killed: you salvage the gear."], "Fight", func(): Game.begin_bout(id); bout({}), "Not yet")
+	var r := Data.rival(id); var b := Game.active(); var worn: int = b.gear.size(); ask("Stake %s?" % b.name, "%s (power %d) against %s (power %d). %s.%s\n\nIf %s falls, %s %s.%s" % [b.name, Data.power(b), r.name, Data.power(Game.rival_bug(id)), Game.odds(id), "\n%s is worn from beating you: %d levels down." % [r.name, Game.wear(id)] if Game.wear(id) > 1 else ("\n%s is worn from beating you: one level down." % r.name if Game.wear(id) else ""), b.name, r.name, Data.FATE_TEXT[r.fate], "" if worn == 0 else "\nTaken: its weapon goes with it. Killed: you salvage everything."], "Fight", func(): Game.begin_bout(id); bout({}), "Not yet")
 func yard() -> void:   # no stakes: nothing here touches the profile except the "seen" flag
 	var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight)
 	fight.start(Data.REGIONS[0], b, {"id": -1, "species": "formaul", "name": "Old Moss", "level": maxi(1, b.level), "gear": {}}, b.name, "Old Moss", {"mode": "yard", "seed": 5}); fight.pause_pressed.connect(pause); Game.p.seen.yard = true
@@ -194,7 +196,7 @@ func resume_bout() -> void:
 	if Game.p.pending.hp[0] <= 0: var r := Data.rival(Game.p.pending.rival); loss_screen(Game.lose_bout(r.id), r); return
 	Game.p.active = Game.p.pending.bug; bout(Game.p.pending)
 func bout(res: Dictionary) -> void:
-	var pd: Dictionary = Game.p.pending; var r := Data.rival(pd.rival); var foe := Game.rival_bug(pd.rival); var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); var o := {"mode": "ai", "skill": r.skill, "seed": pd.seed, "teach": 1 if Game.p.wins == 0 else 0}; if res.size() and res.tick > 0: o.resume = res
+	var pd: Dictionary = Game.p.pending; var r := Data.rival(pd.rival); var foe := Game.rival_bug(pd.rival); var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); var o := {"mode": "ai", "skill": Game.rival_skill(pd.rival), "seed": pd.seed, "teach": 1 if Game.p.wins == 0 else 0}; if res.size() and res.tick > 0: o.resume = res
 	fight.start(Data.REGIONS[r.region], b, foe, b.name, foe.name, o); fight.pause_pressed.connect(pause); fight.finished.connect(func(won, sim): verdict(won, sim, pd.rival))
 func pause() -> void:
 	if screen == "fight" and fight and fight.mode == "yard":
@@ -237,7 +239,7 @@ func spoils_screen(items: Array, out: Dictionary, rid := "") -> void:
 func loss_screen(out: Dictionary, r: Dictionary) -> void:
 	clear_ui("loss", den); clear_stage(); den_stage(Game.active()); Sfx.play_music("mus_den"); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); var v := vb(14); c.add_child(panel(v, Color(Ui.PANEL, .95), Ui.BLOOD.darkened(.3))); var b: Dictionary = out.bug
 	if out.fate == "kill": v.add_child(Ui.label("%s is dead" % b.name, 56, Ui.BLOOD.lightened(.15), true)); v.add_child(Ui.wrap("%s ended it. Level %d, %d wins. Its name goes in the memorial.%s" % [r.name, b.level, b.wins, " You salvaged its gear." if out.salvage.size() else ""], 26, Ui.BONE, 600))
-	else: v.add_child(Ui.label("%s was taken" % b.name, 56, Ui.AMBER, true)); v.add_child(Ui.wrap("%s keeps it, gear and all, and will field it next time you meet. Win that bout and it comes home." % r.name, 26, Ui.BONE, 600))
+	else: v.add_child(Ui.label("%s was taken" % b.name, 56, Ui.AMBER, true)); v.add_child(Ui.wrap("%s keeps it, weapon in hand, and will field it next time you meet. Win that bout and it comes home. You kept the rest of its gear." % r.name, 26, Ui.BONE, 600))
 	v.add_child(Ui.button("Back to the den", den, true, 76))
 func memorial() -> void:
 	clear_ui("memorial", den); den_stage(Game.active()); var v := header(margin(ui), "Memorial", "%d bouts, %d wins" % [Game.p.bouts, Game.p.wins], den); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := vb(8); a.add_child(Ui.label("The dead", 32, Ui.BONE, true)); if Game.p.graves.is_empty(): a.add_child(Ui.wrap("Nobody yet.", 24))
