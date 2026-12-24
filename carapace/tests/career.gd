@@ -6,7 +6,8 @@ func _init() -> void: _go.call_deferred()
 func _go() -> void:
 	var a := OS.get_cmdline_user_args(); var sd := int(a[0]); sk = float(a[1]); var cap: float = float(a[3]) if a.size() > 3 else 360.0; rng.seed = sd; g = load("res://src/core/game.gd").new(); g.path = "user://test_career_%s_%d.save" % [a[2], sd]; g.p = g.fresh(); g.rng.seed = sd; var t0 := Time.get_ticks_msec()
 	var streak := {}; var region_at := {0: 0.0}; hunt(0, true)
-	while secs < cap * 60 and "emperor" not in g.p.beaten and Time.get_ticks_msec() - t0 < 100000:
+	if a.size() > 4: circuits = int(a[4])
+	while secs < cap * 60 and not done_() and Time.get_ticks_msec() - t0 < 100000:
 		if g.p.roster.is_empty(): S.empty += 1; hunt(best_region(), false); continue
 		if g.p.roster.size() < 3 and rng.randf() < .7: hunt(best_region(), false); continue
 		var id: String = next_rival(); var r := Data.rival(id); outfit(id); var mine := Data.power(g.active()); var foe := Data.power(g.rival_bug(id))
@@ -18,7 +19,12 @@ func _go() -> void:
 		if streak[id] > S.wall: S.wall = streak[id]; S.wallat = id
 		for k in 4: if g.unlocked_region(k) and not region_at.has(k): region_at[k] = secs / 60
 	var by := []; for k in region_at: by.append("%d" % region_at[k])
-	print("CAREER %s seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d" % [a[2], sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size()]); quit()
+	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size()]); quit()
+var circuits := 1; var first_at := 0.0
+func done_() -> bool:
+	if "emperor" not in g.p.beaten: return false
+	if g.p.circuit + 1 >= circuits: return true
+	first_at = secs / 60; g.next_circuit(); return false
 func best_region() -> int:
 	var b := 0; for i in 4: if g.unlocked_region(i): b = i
 	return b
@@ -30,7 +36,7 @@ func next_rival() -> String:
 	return "emperor"
 func hunt(i: int, first: bool) -> void:
 	S.hunts += 1; g.p.hunts += 1; var t: Array = g.p.roster.duplicate(); t.sort_custom(func(x, y): return x.level > y.level); t = t.slice(0, 3) if t.size() else [{"id": -5, "species": "formaul", "name": "Loaner", "level": 2, "gear": {}}]
-	var h := HuntSim.new(); h.setup(Data.REGIONS[i], t, rng.randi(), first)
+	var h := HuntSim.new(); h.setup(g.region(i), t, rng.randi(), first)
 	while not h.over():
 		for u in h.units:
 			if u.side == 1 or u.out or u.done: continue

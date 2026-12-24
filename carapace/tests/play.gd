@@ -90,6 +90,9 @@ func books() -> void:   # feats, codex, records, and a den saved before any of t
 	ok(await until(func(): return main.screen == "verdict", 12), "won"); ok(Game.p.best.streak == 1 and Game.p.best.has("fast") and Game.p.codex.formaul.beaten >= 1, "bests recorded"); await press("Spare it"); await until(func(): return main.screen == "spoils", 8); main.records(); await shot("records"); ok(Game.count("spare") == 1 and Game.count("wins") >= 1, "tallied")
 	Game.save(); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.path)); for k in ["codex", "tally", "daily", "feats", "best", "night"]: d.erase(k)
 	var f := FileAccess.open(Game.path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close(); Game.load_game(); ok(Game.count("wins") == Game.p.wins and Game.p.codex.has("goliarch"), "an older save is credited"); main.den(); ok(main.screen == "den", "and opens")
+func second() -> void:
+	for r in Data.RIVALS: if r.id not in Game.p.beaten: Game.p.beaten.append(r.id)
+	await press("Continue"); await press("Enter the pit"); await shot("offer"); await press("Open the Second"); await press("Open it"); ok(Game.p.circuit == 1 and Game.p.beaten.is_empty() and main.screen == "circuit", "second circuit open"); await wait(3.2); await shot("open"); main.rivals(0); await shot("rivals"); var l: Array = Game.region(0).levels; main.begin_hunt(0); await wait(1.0); ok(main.stage.sim.units.filter(func(u): return u.side == 1).all(func(u): return u.bug.level >= l[0]), "wild bugs grew too")
 func night() -> void:
 	await press("Continue"); await press("Long Night"); await shot("gate"); await press("Open the gate"); ok(Game.p.pending.has("night"), "stakes written first"); var b := Game.active(); var am: int = Game.p.amber; var f: Fight
 	for w in 3:

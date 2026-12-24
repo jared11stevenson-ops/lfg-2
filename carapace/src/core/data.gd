@@ -5,7 +5,7 @@ const SLOTS := ["weapon", "helm", "plate", "greaves", "crown", "dorsal", "tail"]
 const SLOT_NAMES := {"weapon": "Weapon", "helm": "Helm", "plate": "Plate", "greaves": "Greaves", "crown": "Crown graft", "dorsal": "Back graft", "tail": "Tail graft"}
 const RARITY := ["Worn", "Tempered", "Royal", "Mythic"]
 const RARITY_COLOR := [Color("a89f8e"), Color("6fb7c9"), Color("e0a63a"), Color("e8573f")]
-const MAX_LEVEL := 20
+const MAX_LEVEL := 30
 
 # might / guard / swift: base stats. wind/rec: attack speed multipliers. film_*: iridescence.
 const SPECIES := {
@@ -109,8 +109,8 @@ const FEATS := [
 	{"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
 ]
 
-## Molts: at levels 5, 10 and 15 a bug sheds its shell and grows one of two changes, for good.
-const MOLT_AT := [5, 10, 15]
+## Molts: at each of these levels a bug sheds its shell and grows one of two changes, for good.
+const MOLT_AT := [5, 10, 15, 20, 25]
 const MOLTS := {
 	"thick_shell": {"name": "Thick Shell", "text": "Vitality +12%.", "tint": Color("d9b27a")},
 	"razor_edge": {"name": "Razor Edge", "text": "Damage +7%.", "tint": Color("ff7a5a")},
@@ -171,6 +171,7 @@ static func rival(id: String) -> Dictionary:
 	for r in RIVALS: if r.id == id: return r
 	return {}
 
+const CIRCUIT_NAMES := ["First Circuit", "Second Circuit", "Third Circuit"]
 ## Combat-ready numbers for a bug: species + level + link quality + everything it wears.
 static func stats(bug: Dictionary) -> Dictionary:
 	var sp: Dictionary = SPECIES[bug.species]; var lv: int = bug.level - 1; var iv: float = 1.0 + .04 * float(bug.get("grade", 0))

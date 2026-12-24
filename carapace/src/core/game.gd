@@ -5,7 +5,7 @@ const VERSION := 1; const MAX_ROSTER := 12
 var path := "user://carapace.save"; var p := {}; var cfg := {"music": .8, "sfx": .9, "haptics": true, "shake": true, "assist": true, "numbers": true, "gfx": "auto", "gov": 0, "lefty": false, "hud": 1.0, "safe": false, "ease": false}; var rng := RandomNumberGenerator.new()
 
 func _ready() -> void: rng.randomize(); load_game()
-func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "night": {}, "best": {}, "tally": {}, "daily": {}, "feats": [], "codex": {}, "cfg": cfg}
+func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "circuit": 0, "night": {}, "best": {}, "tally": {}, "daily": {}, "feats": [], "codex": {}, "cfg": cfg}
 
 # ---- persistence: write to temp, keep one backup, so a kill mid-write never costs the roster
 func save() -> void:
@@ -82,6 +82,15 @@ func temper(it: Dictionary) -> bool:
 func scrap(it: Dictionary) -> void: p.stash.erase(it); p.amber += [18, 45, 110, 260][it.rarity]; save()
 
 # ---- circuit
+## Later circuits: every keeper is back, ten levels up, better armed and sharper. Your den, gear and records carry over.
+func circuit_open() -> bool: return p.circuit < Data.CIRCUIT_NAMES.size() - 1 and "emperor" in p.beaten and p.pending.is_empty() and p.night.is_empty()
+func next_circuit() -> void:
+	if not circuit_open(): return
+	p.circuit += 1; p.beaten = []; p.linked = {}; p.worn = {}; bump("circuits"); save()
+func keeper_level(id: String) -> int: return mini(Data.MAX_LEVEL, int(Data.rival(id).level) + 10 * int(p.circuit))
+func region(i: int) -> Dictionary:   # the wilds grow with the circuit
+	if p.circuit == 0: return Data.REGIONS[i]
+	var r: Dictionary = Data.REGIONS[i].duplicate(); r.levels = r.levels.map(func(l): return mini(Data.MAX_LEVEL - 2, l + 10 * int(p.circuit))); return r
 func unlocked_region(r: int) -> bool: return r == 0 or _champ(r - 1) in p.beaten
 func _champ(r: int) -> String:
 	var id := ""
@@ -104,13 +113,13 @@ func rival_open(id: String) -> bool:
 ## A rival who took one of your bugs fields it in the rematch: beat them and it can come home.
 func rival_bug(id: String) -> Dictionary:
 	var r := Data.rival(id); var held: Array = p.taken.get(id, [])
-	if held.size(): var b: Dictionary = Data.grow(held[-1].duplicate(true)); b.stolen = true; b.level = maxi(1, maxi(b.level, r.level) - wear(id)); return b
+	if held.size(): var b: Dictionary = Data.grow(held[-1].duplicate(true)); b.stolen = true; b.level = maxi(1, maxi(b.level, keeper_level(id)) - wear(id)); return b
 	var g := {}; for s in r.gear:
-		g[s] = {"id": 0, "key": r.gear[s], "rarity": clampi(r.region + (1 if _champ(r.region) == id else 0) - 1, 0, 3)}; var ep := Data.etch_pool(r.gear[s]); if g[s].rarity > 0: g[s].etch = ep[absi(hash(id + s)) % ep.size()]
-	var again: bool = id in p.beaten; return Data.grow({"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": maxi(1, mini(20, r.level + (1 if again else 0)) - wear(id)), "xp": 0, "grade": r.region / 2, "gear": g, "wins": 0})
+		g[s] = {"id": 0, "key": r.gear[s], "rarity": clampi(r.region + (1 if _champ(r.region) == id else 0) - 1 + int(p.circuit), 0, 3)}; var ep := Data.etch_pool(r.gear[s]); if g[s].rarity > 0: g[s].etch = ep[absi(hash(id + s)) % ep.size()]
+	var again: bool = id in p.beaten; return Data.grow({"id": -1, "species": r.species, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[r.species].name, "level": maxi(1, mini(Data.MAX_LEVEL, keeper_level(id) + (1 if again else 0)) - wear(id)), "xp": 0, "grade": mini(2, r.region / 2 + int(p.circuit)), "gear": g, "wins": 0})
 ## Every win over you costs a keeper something: a level and an edge per bout in a row, up to five. Beating them resets it.
 func wear(id: String) -> int: return mini(5, int(p.get("worn", {}).get(id, 0)))
-func rival_skill(id: String) -> float: return float(Data.rival(id).skill) * (1.0 - .08 * wear(id))
+func rival_skill(id: String) -> float: return minf(.95, float(Data.rival(id).skill) + .10 * int(p.circuit)) * (1.0 - .08 * wear(id))
 func odds(id: String) -> String:
 	var k := float(Data.power(active())) / Data.power(rival_bug(id)); return "You are favoured" if k > 1.12 else ("An even match" if k > .93 else ("You are the underdog" if k > .78 else "Close to hopeless"))
 func fate_of(id: String) -> String: var f: String = Data.rival(id).fate; return f if f != "coin" else ("claim" if rng.randf() < .5 else "kill")
@@ -128,9 +137,9 @@ func seal(won: bool) -> void:   # the result is on disk before the death animati
 ## Player won. verdict: claim | kill | spare. Returns what happened, for the result screen.
 func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Dictionary:
 	var r := Data.rival(rid); var b := active(); var foe := rival_bug(rid); var first: bool = rid not in p.beaten; var out := {"verdict": verdict, "first": first}
-	var purse := int((40 + r.level * 14) * (1.0 if first else .5)) + kos; if flawless: purse = int(purse * 1.25)
+	var lv := keeper_level(rid); var purse := int((40 + lv * 14) * (1.0 if first else .5)) + kos; if flawless: purse = int(purse * 1.25)
 	if verdict == "spare": purse = int(purse * 1.6)
-	if verdict == "kill": purse += 25 + r.level * 6
+	if verdict == "kill": purse += 25 + lv * 6
 	var held: Array = p.taken.get(rid, [])
 	if foe.get("stolen", false):   # it was yours: any verdict brings it home
 		var mine: Dictionary = held.pop_back(); out.home = mine; out.verdict = "home"; if not add_bug(mine): p.amber += 100
@@ -139,7 +148,7 @@ func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Diction
 		if g.has("weapon"): out.weapon = item(g.weapon.key, 0); p.stash.append(out.weapon)
 		if not add_bug(foe): out.erase("claimed"); purse += 120
 	if held.is_empty(): p.taken.erase(rid)
-	b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump(out.verdict); out.xp = int((38 + r.level * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
+	b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump(out.verdict); out.xp = int((38 + lv * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
 	for x in p.roster: if x.id != b.id and x.id != out.get("claimed", {}).get("id", -1): give_xp(x, out.xp / 2)   # the bench trains too
 	p.worn.erase(rid)
 	if first: p.beaten.append(rid)
@@ -150,7 +159,7 @@ func spoils(region: int, grafts := false) -> Array:   # pick one of three
 		var pool := Data.GEAR.keys().filter(func(k): var g: Dictionary = Data.GEAR[k]; return g.has("tier") and g.tier <= region + (1 if rng.randf() < .3 else 0) and k not in keys and (not grafts or o.size() > 0 or g.slot in ["crown", "dorsal", "tail"]))
 		if o.size() == 1: pool = pool.filter(func(k): return Data.GEAR[k].slot == "weapon") if rng.randf() < .7 else pool
 		if pool.is_empty(): pool = Data.GEAR.keys().filter(func(k): return Data.GEAR[k].has("tier") and k not in keys)
-		var k: String = pool[rng.randi() % pool.size()]; keys.append(k); var x := rng.randf() + region * .13; o.append(item(k, 0 if x < .62 else (1 if x < .93 else (2 if x < 1.2 else 3))))
+		var k: String = pool[rng.randi() % pool.size()]; keys.append(k); var x := rng.randf() + (region + 2 * int(p.circuit)) * .13; o.append(item(k, 0 if x < .62 else (1 if x < .93 else (2 if x < 1.2 else 3))))
 	return o
 func take_spoil(it: Dictionary) -> void: p.stash.append(it); p.erase("spoils"); save()
 
@@ -158,7 +167,7 @@ func take_spoil(it: Dictionary) -> void: p.stash.append(it); p.erase("spoils"); 
 func lose_bout(rid: String) -> Dictionary:
 	var fate: String = p.pending.get("fate", "claim"); var b := bug(p.pending.get("bug", p.active)); p.roster.erase(b); p.bouts += 1; var out := {"fate": fate, "bug": b}
 	if fate == "claim" and not p.taken.has(rid): p.taken[rid] = []
-	p.worn[rid] = int(p.worn.get(rid, 0)) + 1; for x in p.roster: give_xp(x, 12 + Data.rival(rid).level * 3)
+	p.worn[rid] = int(p.worn.get(rid, 0)) + 1; for x in p.roster: give_xp(x, 12 + keeper_level(rid) * 3)
 	if fate == "claim":   # they keep the bug and the weapon in its hands; the rest you cut loose
 		var wp: Variant = b.gear.get("weapon"); b.gear.erase("weapon"); out.salvage = b.gear.values(); _strip(b); if wp: b.gear.weapon = wp
 		p.taken[rid].append(b)
@@ -200,7 +209,7 @@ func settle() -> Array:   # pays whatever has been earned since last time and sa
 	if o.size(): save()
 	return o
 # ---- the Long Night: one bug, no rest, no rescue. Whatever falls there is dead.
-func night_open() -> bool: return "root" in p.beaten
+func night_open() -> bool: return "root" in p.beaten or p.circuit > 0
 func night_begin() -> void: p.night = {"bug": active().id, "wave": 1, "hp": 1.0, "gauge": 0.0, "purse": 0, "boons": [], "offer": [], "seed": rng.randi() % 1000000}; night_arm()
 func night_arm() -> void:   # the next opponent is at the gate; written down before the first blow
 	var n: Dictionary = p.night; n.offer = []; p.pending = {"night": true, "rival": "", "bug": n.bug, "hp": [n.hp, 1.0], "gauge": [n.gauge, 0.0], "tick": 0, "seed": int(n.seed) + int(n.wave) * 101, "fate": "kill"}; save()

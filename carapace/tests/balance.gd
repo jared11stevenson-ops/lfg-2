@@ -43,6 +43,19 @@ func _init() -> void:
 				else: x.gear["weapon" if Data.ETCH[k].on == "weapon" else "plate"].etch = k
 				var flip := z % 2 == 1; var s := fight(y if flip else x, x if flip else y, .6, .6, sd + z * 37); m += 1; ticks += s.tick; if s.winner == int(flip): w += 1
 			print("SP %s %d %d" % [k, w, n])
+	elif a[0] == "night":   # how deep each kind of player gets before falling, never walking out
+		for sk in [.32, .55, .8]:
+			var deep := []
+			for z in n:
+				var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_night_%d.save" % sd; g.p = g.fresh(); g.rng.seed = sd + z; var lv: int = [6, 12, 18][z % 3]; var b: Dictionary = Data.grow(g.new_bug(Data.SPECIES.keys()[(z * 3 + sd) % Data.SPECIES.size()], lv)); b.gear = {"weapon": g.item("thorn_axe", lv / 8), "plate": g.item("bronze_plate", lv / 8), "helm": g.item("bronze_helm", lv / 8)}; g.add_bug(b); g.night_begin()
+				while g.p.night.size() and g.p.night.wave < 40:
+					var s := FightSim.new(); s.setup(Data.stats(g.night_bug()), Data.stats(g.night_foe()), g.p.pending.seed); s.arena = Data.REGIONS[g.night_region()].key; s.f[0].hp *= g.p.night.hp; s.f[0].gauge = g.p.night.gauge; var x := AiBrain.new(0, sk, z); var y := AiBrain.new(1, g.night_skill(), z + 5)
+					while not s.over: s.step([x.think(s), y.think(s)]); s.events.clear()
+					m += 1; ticks += s.tick
+					if s.winner == 0: g.night_won(s); g.night_boon("mend" if g.p.night.hp < .55 and "mend" in g.p.night.offer else g.p.night.offer[z % 3])
+					else: deep.append(g.p.night.wave - 1); g.night_fall()
+				g.free()
+			print("NIGHT skill=%.2f watches=%s" % [sk, deep])
 	elif a[0] == "arena":   # how much of the damage comes from the ground, and how long bouts last
 		for r in 4:
 			var hz := 0.0; var t := 0

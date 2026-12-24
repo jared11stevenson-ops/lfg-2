@@ -18,6 +18,7 @@ func _notification(w: int) -> void:
 func clear_ui(name_: String, back := Callable()) -> Control:
 	close_modal()
 	if ui: ui.queue_free()
+	if toast_l and is_instance_valid(toast_l): toast_l.queue_free()   # a message belongs to the screen it was shown on
 	screen = name_; back_to = back; ui = Control.new(); ui.theme = Ui.theme(); layer.add_child(ui); Ui.full(ui); ui.mouse_filter = Control.MOUSE_FILTER_PASS; if name_ not in ["fight", "hunt", "wait", "verdict", "fate"]: _scrim()
 	return ui
 func clear_stage() -> void:
@@ -175,7 +176,7 @@ func hunt_team() -> Array: var t: Array = Game.p.roster.duplicate(); t.sort_cust
 func first_hunt() -> void:
 	clear_ui("intro"); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); var v := vb(16); v.add_child(Ui.label("Old Moss, Gate Warden", 40, Ui.AMBER, true)); v.add_child(Ui.wrap("No bug, no bout. Take mine out to the Rotwood and stand it next to something wild. They'll size each other up. You keep the rhythm. Get it right and the wild one follows you home.", 28, Ui.BONE, 640)); v.add_child(Ui.button("Into the Rotwood", func(): begin_hunt(0, true), true, 80)); c.add_child(panel(v))
 func begin_hunt(i: int, first := false) -> void:
-	clear_stage(); clear_ui("hunt"); ui.visible = false; var h := Hunt.new(); stage = h; add_child(h); h.start(Data.REGIONS[i], hunt_team(), Game.rng.randi(), first); h.finished.connect(func(got): hunt_done(got, i))
+	clear_stage(); clear_ui("hunt"); ui.visible = false; var h := Hunt.new(); stage = h; add_child(h); h.start(Game.region(i), hunt_team(), Game.rng.randi(), first); h.finished.connect(func(got): hunt_done(got, i))
 func hunt_done(got: Array, i: int) -> void:
 	Game.p.hunts += 1; var names := []; var pay := 0
 	for u in got: pay += Game.linked(i, u.grade); var b := Game.new_bug(u.bug.species, u.bug.level, u.grade); if Game.capture(b): names.append(b); Game.p.active = b.id if Game.p.roster.size() == 1 else Game.p.active
@@ -191,7 +192,8 @@ func first_miss(i: int) -> void: clear_ui("miss", title); den_stage({}); var c :
 
 # ------------------------------------------------------------------ circuit
 func circuit() -> void:
-	clear_ui("circuit", den); den_stage(Game.active()); var v := header(margin(ui), "The circuit", "Beat every keeper in a region to face its champion.", den)
+	clear_ui("circuit", den); den_stage(Game.active()); var v := header(margin(ui), "The %s" % Data.CIRCUIT_NAMES[Game.p.circuit], "Beat every keeper in a region to face its champion.", den)
+	if Game.circuit_open(): var nx: String = Data.CIRCUIT_NAMES[Game.p.circuit + 1]; v.add_child(Ui.button("Open the %s" % nx, func(): ask("Open the %s?" % nx, "Every keeper returns ten levels stronger, better armed and quicker to punish. So do the wild bugs. Your den, gear, amber and records stay with you. Bugs can now grow to level %d.\n\nThere is no way back to the %s." % [Data.MAX_LEVEL, Data.CIRCUIT_NAMES[Game.p.circuit]], "Open it", func(): Game.next_circuit(); Sfx.play("gong"); circuit(); toast("The gates are shut again. Start with Old Moss."), "Not yet"), true, 72))
 	v.add_child(region_cards(rivals, _region_progress))
 func rivals(i: int) -> void:
 	clear_ui("rivals", circuit); den_stage(Game.active()); var v := header(margin(ui), Data.REGIONS[i].arena, Data.REGIONS[i].name, circuit); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
@@ -275,7 +277,7 @@ func spoils_screen(items: Array, out: Dictionary, rid := "") -> void:
 		if out.has("claimed"): ln.append("%s the %s joined your den" % [out.claimed.name, Data.SPECIES[out.claimed.species].name])
 		if out.has("weapon"): ln.append("You keep its %s" % Data.GEAR[out.weapon.key].name)
 		if out.has("home"): ln.append("%s is home" % out.home.name)
-		v.add_child(Ui.wrap(".  ".join(ln) + ".", 26, Ui.BONE, 900)); if out.first and rid == "emperor": v.add_child(Ui.wrap("The gate has a new name on it. The circuit stays open; every keeper wants a rematch.", 26, Ui.AMBER, 900))
+		v.add_child(Ui.wrap(".  ".join(ln) + ".", 26, Ui.BONE, 900)); if out.first and rid == "emperor": v.add_child(Ui.wrap("The gate has a new name on it. %s" % ("Rematches stay open, or open the %s from the pit." % Data.CIRCUIT_NAMES[Game.p.circuit + 1] if Game.circuit_open() else "There is nobody left above you.") + "", 26, Ui.AMBER, 900))
 	v.add_child(Ui.label("Choose one", 28, Ui.DIM)); var h := hb(14); v.add_child(h)
 	for it in items:
 		var g: Dictionary = Data.GEAR[it.key]; var p := vb(6); p.custom_minimum_size = Vector2(280, 0); var ic := icon("res://assets/icons/%s.png" % it.key, 130); p.add_child(ic); p.add_child(Ui.label(g.name, 27, Data.RARITY_COLOR[it.rarity])); p.add_child(Ui.label("%s %s" % [Data.RARITY[it.rarity], Data.SLOT_NAMES[g.slot].to_lower()], 20, Ui.DIM)); p.add_child(Ui.wrap(gear_text(it), 20, Ui.BONE, 270)); p.add_child(Ui.wrap(g.text, 19, Ui.DIM, 270)); gap(p); p.add_child(Ui.button("Take", func(): Game.take_spoil(it); Sfx.play("coin"); sel_slot = g.slot; den(); toast("%s is in your stash. Fit it from Outfit." % g.name), true)); h.add_child(panel(p, Color(Ui.INK, .8), Data.RARITY_COLOR[it.rarity].darkened(.4)))
@@ -308,7 +310,7 @@ func codex(sel := "") -> void:
 	else:
 		c.add_child(Ui.label(sp.name, 46, Ui.BONE, true)); c.add_child(Ui.label("%s, %s" % [sp.kind, sp.role.to_lower()], 23, Ui.AMBER)); c.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 22, Ui.BONE, 390)); c.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 22, Ui.AMBER.lerp(Ui.BONE, .4), 390))
 		c.add_child(Ui.label("Linked %d.  Beaten %d." % [got.get("linked", 0), got.get("beaten", 0)], 22, Ui.DIM))
-	var wh := Data.REGIONS.filter(func(r): return r.wild.has(sel) and Game.unlocked_region(Data.REGIONS.find(r))).map(func(r): return r.name); c.add_child(Ui.wrap("Lives in %s." % " and ".join(wh) if wh.size() else "Lives somewhere you have not reached.", 22, Ui.LEAF if wh.size() else Ui.DIM, 390))
+	var wh := Data.REGIONS.filter(func(r): return r.wild.has(sel) and (Game.p.circuit > 0 or Game.unlocked_region(Data.REGIONS.find(r)))).map(func(r): return r.name); c.add_child(Ui.wrap("Lives in %s." % " and ".join(wh) if wh.size() else "Lives somewhere you have not reached.", 22, Ui.LEAF if wh.size() else Ui.DIM, 390))
 func records() -> void:
 	clear_ui("records", ledger); den_stage(Game.active()); var v := header(margin(ui), "Records", "%d bouts, %d wins, %d hunts" % [Game.p.bouts, Game.p.wins, Game.p.hunts], ledger); var b: Dictionary = Game.p.best; var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for x in [["Longest night", "%d %s" % [b.night, "watch" if b.night == 1 else "watches"] if b.get("night", 0) else "None yet"], ["Longest streak", "%d %s" % [b.streak, "win" if b.streak == 1 else "wins"] if b.get("streak", 0) else "None yet"], ["Fastest win", "%.1f s" % (b.fast / 60.0) if b.has("fast") else "None yet"], ["Most swarm in one bout", str(b.get("kos", 0))], ["Highest level beaten", str(b.giant) if b.has("giant") else "None yet"], ["Greatest veteran", "%s, %d %s" % [b.vet_name, b.vet, "win" if b.vet == 1 else "wins"] if b.has("vet_name") else "None yet"], ["Blows parried", str(Game.count("parry"))], ["Swarm cut down", str(Game.count("ko"))], ["Bugs lost", str(Game.p.graves.size())]]:

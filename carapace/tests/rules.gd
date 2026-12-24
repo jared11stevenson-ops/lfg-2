@@ -18,6 +18,9 @@ func _go() -> void:
 		ok(g.rival_open(r.id), "%s is open" % r.id); var later: Array = Data.RIVALS.slice(i + 1).filter(func(x): return g.rival_open(x.id)); if later.size(): ok(false, "%s opened early" % later[0].id)
 		g.begin_bout(r.id); var out: Dictionary = g.win_bout(r.id, ["claim", "kill", "spare"][i % 3], 20, false); ok(out.spoils.size() == 3 and g.p.pending.is_empty(), "%s: three spoils, bout closed" % r.id); g.take_spoil(out.spoils[0]); i += 1; levels.append(g.active().level)
 	ok(g.p.beaten.size() == Data.RIVALS.size(), "whole circuit beaten; level by bout %s, amber %d, roster %d" % [levels, g.p.amber, g.p.roster.size()])
+	ok(g.circuit_open(), "second circuit on offer"); var ros: int = g.p.roster.size(); var emp0 := Data.power(g.rival_bug("emperor")); g.next_circuit(); ok(g.p.beaten.is_empty() and g.p.roster.size() == ros and g.rival_open("moss") and not g.rival_open("pell"), "gates shut, den kept"); ok(Data.power(g.rival_bug("emperor")) > emp0 * 1.2, "the Emperor is back stronger (%d to %d)" % [emp0, Data.power(g.rival_bug("emperor"))]); ok(g.keeper_level("emperor") <= Data.MAX_LEVEL and g.region(3).levels[1] < Data.MAX_LEVEL, "levels stay in range")
+	for r in Data.RIVALS: g.p.beaten.append(r.id)
+	g.next_circuit(); ok(g.p.circuit == 2 and not g.circuit_open(), "third is the last"); g.p.circuit = 0; for r in Data.RIVALS: if r.id not in g.p.beaten: g.p.beaten.append(r.id)
 	# stolen and won back, gear intact
 	var b: Dictionary = g.active(); g.equip(b, g.item("bronze_helm", 1)); g.begin_bout("pell"); g.p.pending.fate = "claim"; g.lose_bout("pell"); ok(g.bug(b.id).is_empty(), "taken"); g.load_game(); g.begin_bout("pell"); var o: Dictionary = g.win_bout("pell", "claim", 0, false); ok(o.has("home") and g.p.taken.is_empty() and g.p.stash.any(func(x): return x.key == "bronze_helm"), "won back; armour was salvaged"); ok(g.wear("pell") == 0, "winning resets wear")
 	while g.p.roster.size() < g.MAX_ROSTER: g.capture(g.new_bug("formaul", 1))
