@@ -111,7 +111,7 @@ func _strike(o: Dictionary) -> void:
 	_next()
 func _link(o: Dictionary) -> void:
 	if busy: return
-	busy = true; _refresh(); tip(""); _face(sel, o); want = (rigs[sel.id].position + rigs[o.id].position) * .5; close = 1.0; var sp: Dictionary = Data.SPECIES[o.bug.species]; Sfx.play("chirp"); end_b.visible = false; lane = LinkLane.new(); lane.auto = auto; lane.start(o.bug.level, o.link, sim.link_power(sel, o), "%s, level %d" % [sp.name, o.bug.level], (sp.glow as Color).lerp(Ui.AMBER, .3), sim.rng.randi(), first); ui.add_child(lane)
+	busy = true; _refresh(); tip(""); _face(sel, o); want = (rigs[sel.id].position + rigs[o.id].position) * .5; close = 1.0; var sp: Dictionary = Data.SPECIES[o.bug.species]; Sfx.play("voice_" + str(o.bug.species), -6); end_b.visible = false; lane = LinkLane.new(); lane.auto = auto; lane.start(o.bug.level, o.link, sim.link_power(sel, o), "%s, level %d" % [sp.name, o.bug.level], (sp.glow as Color).lerp(Ui.AMBER, .3), sim.rng.randi(), first); ui.add_child(lane)
 	var score: float = await lane.done; lane.queue_free(); lane = null; end_b.visible = true; var ok := sim.link(sel, o, score)
 	if ok: Sfx.play("link_done"); fx.ring(rigs[o.id].position + Vector3(0, .1, 0), sp.glow, 7, .9); fx.burst("petal", rigs[o.id].position + Vector3(0, .8, 0), Color(sp.glow, .8)); Sfx.haptic(120); tip("%s is yours. %s link." % [sp.name, ["Bronze", "Silver", "Gold"][o.grade]]); await get_tree().create_timer(.5).timeout; await _gone(o, true); await get_tree().create_timer(.8).timeout
 	else: Sfx.play("deny", -4); tip("The link holds at %d%%. Try again next turn." % int(o.link)); await get_tree().create_timer(1.1).timeout

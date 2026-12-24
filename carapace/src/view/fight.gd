@@ -25,7 +25,7 @@ func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: Str
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = ArenaSet.mesh_of("res://assets/bugs/miteling.glb"); mm.instance_count = FightSim.PER_SIDE * 2
 	swarm = MultiMeshInstance3D.new(); swarm.multimesh = mm; swarm.custom_aabb = AABB(Vector3(-20, -1, -20), Vector3(40, 6, 40)); swarm.material_override = arena.swarm_material(team[0] if me == 0 else team[1], team[1] if me == 0 else team[0]); add_child(swarm); gph.resize(mm.instance_count); swarm.visible = sim.swarm_on
 	cam = Camera3D.new(); cam.fov = 52; cam.far = 160; add_child(cam); cam.current = true; layer = CanvasLayer.new(); add_child(layer); hud = FightHud.new(); layer.add_child(hud); hud.sim = sim; hud.me = me; hud.cam = cam; hud.rigs = rigs; hud.names = [na, nb]; hud.pause_pressed.connect(func(): pause_pressed.emit())
-	hud.shown = [sim.f[0].hp / sim.f[0].hpmax, sim.f[1].hp / sim.f[1].hpmax]; hud.ghost = hud.shown.duplicate(); hud.show_controls = false; _sync(0.0); cam_yaw = sim.f[me].yaw; Sfx.play_music("mus_fight"); Sfx.ambience(true); Sfx.play("gong", -4)
+	hud.shown = [sim.f[0].hp / sim.f[0].hpmax, sim.f[1].hp / sim.f[1].hpmax]; hud.ghost = hud.shown.duplicate(); hud.show_controls = false; _sync(0.0); cam_yaw = sim.f[me].yaw; Sfx.fight_music(region.key); Sfx.ambience(true); Sfx.play("gong", -4)
 	for r in rigs: r.prev_pos = r.global_position
 
 func _physics_process(_d: float) -> void:
@@ -39,6 +39,10 @@ func _physics_process(_d: float) -> void:
 	if mode == "yard": _yard(sim.events)
 	_events(sim.events); sim.events = []; check_t += 1 / 60.0; if mode == "ai" and check_t > 4.0: check_t = 0; Game.checkpoint(sim)
 	if sim.over: _end()
+func _heat() -> float:   # how close this is to going either way
+	var a := sim.f[0]; var b := sim.f[1]; var low := minf(a.hp / a.hpmax, b.hp / b.hpmax); var x := clampf((1.0 - low) * 1.15 - .15, 0, .8) + (.25 if a.locked or b.locked else 0.0) + .05 * mini(combo, 4)
+	if a.st == FightSim.St.FRENZY or b.st == FightSim.St.FRENZY or a.phase or b.phase: x = 1.0
+	return x
 func _take_remote() -> FightSim.Cmd: var c := remote_cmd; remote_cmd = FightSim.Cmd.new(c.move); return c
 func remote_input(m: Vector2, s: int, p: int) -> void:
 	remote_cmd.move = m; remote_cmd.press |= p
@@ -50,8 +54,10 @@ func guest_state(a: Array, ev: Array) -> void:
 	if sim.over and phase == "fight": _end()
 func _end() -> void:
 	if mode == "ai": Game.seal(sim.winner == me)
+	if mode != "demo": Sfx.sting("sting_win" if sim.winner == me else "sting_loss")
 	phase = "end"; pt = 0; slow = 1.1; hud.show_controls = false; hud.press = 0
 
+func _voice(i: int, vol := -2.0, pitch := 1.0) -> void: Sfx.play("voice_" + str(bugs[i].species), vol, pitch * (1.04 - .06 * (Data.SPECIES[bugs[i].species].scale as float)), .03)
 func chest(i: int) -> Vector3: return rigs[i].bone_pos("chest") + Vector3(0, .25, 0)
 func _events(evs: Array) -> void:
 	for e in evs:
@@ -81,7 +87,7 @@ func _events(evs: Array) -> void:
 			"counter": Sfx.play("block"); fx.burst("spark", mid, Color.WHITE); hud.call_out("Countered", Ui.LEAF if mine else Ui.BLOOD)
 			"broken", "throw": Sfx.play("break"); hud.call_out("Guard broken" if e.e == "broken" else "Thrown down", Ui.BLOOD if mine else Ui.AMBER, true); shake = .4; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .5))
 			"spent": if mine: hud.call_out("Exhausted", Ui.BLOOD)
-			"frenzy": Sfx.play("frenzy", 2); zoom = 1.6; shake = .6; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 9, .8); fx.burst("petal", chest(w), Color(glow, .8)); hud.call_out(Data.SPECIES[bugs[w].species].art, glow, true); r.trail_on = 2.4; Sfx.play("cheer", -8); Sfx.haptic(120)
+			"frenzy": Sfx.play("frenzy", -1); _voice(w, 0, 1.1); zoom = 1.6; shake = .6; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 9, .8); fx.burst("petal", chest(w), Color(glow, .8)); hud.call_out(Data.SPECIES[bugs[w].species].art, glow, true); r.trail_on = 2.4; Sfx.play("cheer", -8); Sfx.haptic(120)
 			"burst": Sfx.play("swing_heavy", -5, 1.2); fx.burst("petal", chest(w), Color(glow, .35), Vector3.UP, .7); fx.ring(r.global_position + Vector3(0, .15, 0), glow, e.r * (2.3 if e.l else 1.7), .35); _art_fx(w, e.l, glow); if e.l: Sfx.play("hit_heavy", 2, .8); shake = .8; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .6), Vector3.UP, 2)
 			"blink": fx.burst("petal", r.global_position + Vector3(0, 1, 0), Color(glow, .9), Vector3.UP, 1.3); r.global_position = Vector3(q.pos.x, 0, q.pos.y); r.prev_pos = r.global_position; fx.burst("petal", chest(w), Color(glow, .9)); Sfx.play("dodge", 0, 1.3)
 			"omen": Sfx.play("roar_low", -9, .55); hud.call_out({"rotwood": "The roots stir", "ossuary": "The sand gives way", "gloamcap": "Spores rising", "amber": "Resin boils"}[arena.region.key], Color(arena.region.ember)); shake = maxf(shake, .2)
@@ -93,7 +99,7 @@ func _events(evs: Array) -> void:
 					"gloamcap": fx.burst("petal", hp + Vector3(0, .6, 0), Color("5affd0"), Vector3.UP, 1.6)
 					"amber": fx.burst("spark", hp, Color("ffb03a"), Vector3.UP, 2.0); fx.burst("star", hp + Vector3(0, .8, 0), Color("ff9a2a"), Vector3.UP, 2.4); spikes.append([hp, 0.0])
 			"phase":
-				focus = 1.5; hud.call_out(Data.SECOND_WIND[q.champ].call, Ui.BLOOD.lightened(.15), true); Sfx.play("frenzy", 2, .8); Sfx.play("gong", -4, .8); Sfx.play("cheer", -4); Sfx.haptic(200); shake = 1.0; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 12, 1.0); fx.burst("petal", chest(w), Color(glow, .9), Vector3.UP, 1.6); fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2.4)
+				_voice(w, 2, .85); focus = 1.5; hud.call_out(Data.SECOND_WIND[q.champ].call, Ui.BLOOD.lightened(.15), true); Sfx.play("frenzy", 2, .8); Sfx.play("gong", -4, .8); Sfx.play("cheer", -4); Sfx.haptic(200); shake = 1.0; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 12, 1.0); fx.burst("petal", chest(w), Color(glow, .9), Vector3.UP, 1.6); fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2.4)
 			"heart": hud.call_out("Second heart", Ui.BLOOD if not mine else Ui.LEAF, true); Sfx.play("link_done", 0, .7); fx.burst("star", chest(w), Color("ff4f7a"), Vector3.UP, 2.4); shake = .6
 			"web": fx.burst("petal", r.global_position + Vector3(0, .4, 0), Color(1, 1, 1, .75), Vector3.UP, .9); hud.call_out("Webbed", Ui.BLOOD if mine else Ui.LEAF)
 			"captain": hud.call_out("Their captain takes the field" if w != me else "Your captain takes the field", Ui.BLOOD if w != me else Ui.LEAF); Sfx.play("roar_high", -8, 1.5)
@@ -102,7 +108,7 @@ func _events(evs: Array) -> void:
 			"ko": fx.burst("spark", Vector3(e.p.x, .5, e.p.y), team[1] if w == me else team[0]); Sfx.play("ko", -11); if w == me and q.kos >= ko_mark: hud.call_out("%d swarm KO" % ko_mark, Ui.AMBER, true); ko_mark += 25; Sfx.play("cheer", -10)
 			"nip": if mine: Sfx.play("nip", -8)
 			"time": hud.call_out("Time. The crowd decides.", Ui.BONE, true)
-			"fallen": Sfx.play("fall", 2); Sfx.play("cheer", -2); shake = 1.0; hud.flash = .6; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2); fx.burst("blood", chest(w), _ichor(w)); hud.call_out("Fallen" if mine else "Down", Ui.BLOOD if mine else Ui.AMBER, true); Sfx.haptic(250)
+			"fallen": Sfx.play("fall", 2); _voice(w, -3, .7); Sfx.play("cheer", -2); shake = 1.0; hud.flash = .6; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2); fx.burst("blood", chest(w), _ichor(w)); hud.call_out("Fallen" if mine else "Down", Ui.BLOOD if mine else Ui.AMBER, true); Sfx.haptic(250)
 var spikes: Array = []; var spike_m: MultiMeshInstance3D; var pads: Array = []
 func _hazard_view(d: float) -> void:   # ground pads for the warning and the lingering kinds, spikes for the ones that erupt
 	if sim.arena == "": return
@@ -146,11 +152,12 @@ func _process(d: float) -> void:
 			for i in 2:
 				if pt > .5 and i == (0 if pt < 1.5 else 1): rigs[i].roar(pt - (.5 if i == 0 else 1.5))
 				else: rigs[i].idle()
-			if pt > .5 and pt - d <= .5: Sfx.play("roar_low", -3, .9 + .02 * sim.f[0].s.swift)
-			if pt > 1.5 and pt - d <= 1.5: Sfx.play("roar_high" if sim.f[1].s.swift > 10 else "roar_low", -3)
+			if pt > .5 and pt - d <= .5: _voice(0)
+			if pt > 1.5 and pt - d <= 1.5: _voice(1)
 			if pt > 2.8: phase = "fight"; hud.show_controls = mode != "demo"; hud.call_out("Fight", Ui.AMBER, true); Sfx.play("gong", -8, 1.5)
 		"fight": if teach: _teach()
 		"end": if pt > 2.4 and verdict == "": phase = "hold"; finished.emit(sim.winner == me, sim)
+	if phase == "fight": Sfx.intensity(_heat())
 	_sync(d if slow <= 0 else d * .25); _hazard_view(d); _camera(d)
 
 ## The yard: each drill waits until you have actually done the thing.
@@ -244,7 +251,7 @@ func _camera(d: float) -> void:
 func play_verdict(v: String) -> void:
 	verdict = v; phase = "hold"; pt = 0; hud.visible = false
 	if v == "kill": Sfx.play("swing_heavy", -4, .6, 0)
-	else: Sfx.play("roar_low", -4)
+	elif sim.winner >= 0: _voice(sim.winner, -4)
 func _verdict_pose(i: int, r: BugRig) -> void:
 	var won := i == sim.winner
 	if won:

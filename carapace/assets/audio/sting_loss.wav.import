@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://caad0407yjvh7"
-path="res://.godot/imported/mus_fight.wav-180a1974372660117e4518e54be50719.sample"
+uid="uid://gpqbe2015dwo"
+path="res://.godot/imported/sting_loss.wav-8b847ba96cc2e53fd4404262ec61a1a7.sample"
 
 [deps]
 
-source_file="res://assets/audio/mus_fight.wav"
-dest_files=["res://.godot/imported/mus_fight.wav-180a1974372660117e4518e54be50719.sample"]
+source_file="res://assets/audio/sting_loss.wav"
+dest_files=["res://.godot/imported/sting_loss.wav-8b847ba96cc2e53fd4404262ec61a1a7.sample"]
 
 [params]
 
