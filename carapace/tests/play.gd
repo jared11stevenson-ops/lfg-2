@@ -31,7 +31,8 @@ func seed_profile() -> void:
 
 func lane_shot(n: int) -> void: if n < 3: await shot("lane%d" % n)
 func new() -> void:
-	await shot("title"); await press("Begin"); await shot("intro"); await press("Into the Rotwood"); await wait(1.5); var h: Hunt = main.stage; h.auto = true; ok(h.sim.units.size() == 4, "one loaner against three wild bugs"); await shot("field")
+	await shot("title"); await press("Begin"); await shot("intro"); await press("Into the Rotwood"); await wait(1.5); var h: Hunt = main.stage; h.auto = true; ok(h.sim.units.size() == 4, "one loaner against three wild bugs"); await shot("field"); var w0: Dictionary = h.sim.units[1]; await tap(h.cam.unproject_position(h.world(w0.pos))); ok(h.peek.get("id", -1) == w0.id, "tapping a wild bug shows its card"); await shot("peek"); await tap(h.cam.unproject_position(h.world(w0.pos))); ok(h.peek.is_empty(), "tapping it again closes the card")
+	var p1: Vector2i = h.sel.pos; var to: Vector2i = h.sim.reach(h.sel).keys()[-1]; await tap(h.cam.unproject_position(h.world(to))); await wait(.1); await until(func(): return not h.busy); ok(h.sel.pos == to, "moves"); await press("Step back"); ok(h.sel.pos == p1 and not h.sel.moved, "a step can be taken back")
 	for turn in 14:
 		if not is_instance_valid(h) or h.finished_: break
 		while is_instance_valid(h) and h.busy and h.lane == null and not h.finished_: await get_tree().process_frame

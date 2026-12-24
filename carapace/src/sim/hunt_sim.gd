@@ -50,6 +50,9 @@ func adjacent(u: Dictionary) -> Array: return units.filter(func(o): return o.sid
 func move(u: Dictionary, to: Vector2i) -> bool:
 	if u.moved or u.done or not reach(u).has(to): return false
 	u.pos = to; u.moved = true; return true
+func undo(u: Dictionary, back: Vector2i) -> bool:   # a step can be taken back until the bug acts
+	if not u.moved or u.done or not (vacant(back) or back == u.pos): return false
+	u.pos = back; u.moved = false; return true
 func strike(u: Dictionary, o: Dictionary) -> Dictionary:
 	var hi := 1.0 + .15 * (ht(u.pos) - ht(o.pos)); var d: float = u.atk * hi * (22.0 / (12.0 + o.guard)) * rng.randf_range(.9, 1.1); o.hp -= d; u.done = true; var r := {"dmg": int(round(d)), "out": false}
 	if o.hp <= 0: o.hp = 0; o.out = true; r.out = true   # wild: scared off. yours: too hurt to go on, but safe

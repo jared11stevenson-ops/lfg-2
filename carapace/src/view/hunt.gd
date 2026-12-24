@@ -2,8 +2,8 @@ class_name Hunt
 extends Node3D
 ## The capture field: turn-based tiles in the open, then the link lane.
 signal finished(caught: Array)
-const T := 2.0; const BUG := .80
-var sim := HuntSim.new(); var region: Dictionary; var arena: ArenaSet; var cam: Camera3D; var rigs := {}; var fx: Fx; var sel: Dictionary = {}; var busy := false; var layer: CanvasLayer; var ui: Control; var marks: Array = []; var bar: HBoxContainer; var info: Label; var turn_l: Label; var tip_l: Label; var plates: Control; var look := Vector3.ZERO; var want := Vector3.ZERO; var drag := -1; var drag_o := Vector2.ZERO; var clock := 0.0; var close := 0.0; var first := false; var finished_ := false; var auto := false; var end_b: Button; var lane: LinkLane
+const T := 2.0; const BUG := .96
+var sim := HuntSim.new(); var region: Dictionary; var arena: ArenaSet; var cam: Camera3D; var rigs := {}; var fx: Fx; var sel: Dictionary = {}; var busy := false; var layer: CanvasLayer; var ui: Control; var marks: Array = []; var bar: HBoxContainer; var info: Label; var turn_l: Label; var tip_l: Label; var plates: Control; var look := Vector3.ZERO; var want := Vector3.ZERO; var drag := -1; var drag_o := Vector2.ZERO; var clock := 0.0; var close := 0.0; var first := false; var finished_ := false; var auto := false; var from := Vector2i(-1, -1); var peek: Dictionary = {}; var pan := Vector3.ZERO; var press_p := Vector2.INF; var dragged := false; var card: PanelContainer; var end_b: Button; var lane: LinkLane
 func start(r: Dictionary, team: Array, sd: int, first_ := false) -> void:
 	region = r; first = first_; sim.setup(r, team, sd, first); arena = ArenaSet.new(); add_child(arena); arena.light(r); arena.ground(120); arena.env.fog_density *= .8; arena.sun.directional_shadow_max_distance = 34
 	fx = Fx.new(); add_child(fx); _board(); for u in sim.units: var b := BugRig.new(); add_child(b); b.build(u.bug); b.scale = Vector3.ONE * BUG * b.scale_base; b.position = world(u.pos); b.rotation.y = PI * .5 if u.side == 0 else -PI * .5; b.prev_pos = b.global_position; b.clock = randf() * 9; rigs[u.id] = b
@@ -15,7 +15,7 @@ func _board() -> void:
 		var p := Vector2i(x, y); var w := world(p); var h := w.y + .45; mm.set_instance_transform(y * HuntSim.W + x, Transform3D(Basis.from_scale(Vector3(1, h, 1)), Vector3(w.x, w.y - h * .5, w.z)))
 		if sim.block[y * HuntSim.W + x]: rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(.8, 1.05)), w))
 		elif rng.randf() < .28: var o := Vector3(rng.randf_range(-.7, .7), 0, rng.randf_range(.5, .8) * (1 if rng.randf() < .5 else -1)); grass.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(.10, .24)), w + o))
-	var n := MultiMeshInstance3D.new(); n.multimesh = mm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("g_nrm", load("res://assets/tex/ground_nrm.png")); m.set_shader_parameter("g_mask", load("res://assets/tex/ground_mask.png")); m.set_shader_parameter("col_a", (region.ground_a as Color).lerp(region.flora, .35)); m.set_shader_parameter("col_b", (region.ground_b as Color).lerp(region.flora, .30)); m.set_shader_parameter("ring", 60.0); n.material_override = m; add_child(n)
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("g_nrm", load("res://assets/tex/ground_nrm.png")); m.set_shader_parameter("g_mask", load("res://assets/tex/ground_mask.png")); m.set_shader_parameter("col_a", (region.ground_a as Color).lerp(region.flora, .35)); m.set_shader_parameter("col_b", (region.ground_b as Color).lerp(region.flora, .30)); m.set_shader_parameter("ring", 60.0); m.set_shader_parameter("tile", T); n.material_override = m; add_child(n)
 	var fl := ArenaSet.env_mat("flora", region.flora, region.ember, .35); var st := ArenaSet.env_mat("stone", region.stone, region.ember); arena.many("boulder", st, rocks); arena.many("grass_blades", fl, grass)
 	var big := []
 	for i in 34:
@@ -31,14 +31,14 @@ func _ui() -> void:
 	var top := HBoxContainer.new(); top.position = Vector2(s.x, s.y); ui.add_child(top); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); top.add_child(v); v.add_child(Ui.label(region.name, 44, Ui.BONE, true)); turn_l = Ui.label("", 24, Ui.DIM); v.add_child(turn_l)
 	tip_l = Ui.label("", 25, Ui.BONE); tip_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tip_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); tip_l.grow_horizontal = Control.GROW_DIRECTION_BOTH; tip_l.position.y = s.y + 10; tip_l.add_theme_constant_override("outline_size", 8); tip_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); ui.add_child(tip_l)
 	bar = HBoxContainer.new(); bar.alignment = BoxContainer.ALIGNMENT_CENTER; bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); bar.offset_top = -s.w - 76; bar.offset_bottom = -s.w; bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(bar)
-	end_b = Ui.button("End turn", _end_turn); end_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); end_b.offset_left = -s.z - 170; end_b.offset_right = -s.z; end_b.offset_top = s.y; end_b.offset_bottom = s.y + 64; ui.add_child(end_b)
-	var lv := Ui.button("Leave", _leave); lv.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); lv.offset_left = -s.z - 310; lv.offset_right = -s.z - 184; lv.offset_top = s.y; lv.offset_bottom = s.y + 64; ui.add_child(lv); _refresh()
+	end_b = Ui.button("End turn", _end_turn); end_b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); end_b.offset_left = -s.z - 170; end_b.offset_right = -s.z; end_b.offset_top = -s.w - 72; end_b.offset_bottom = -s.w; ui.add_child(end_b)
+	var lv := Ui.button("Leave", _leave); lv.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); lv.offset_left = -s.z - 126; lv.offset_right = -s.z; lv.offset_top = s.y; lv.offset_bottom = s.y + 64; ui.add_child(lv); _refresh()
 func _leave() -> void: if not busy: _finish()
 func _finish() -> void: if not finished_: finished_ = true; busy = true; finished.emit(sim.caught)
 func tip(t: String) -> void: if tip_l: tip_l.text = t
 func _next() -> void:
 	if sim.over(): tip("Nothing left to catch." if sim.turn <= HuntSim.TURNS else "Night falls."); await get_tree().create_timer(1.0).timeout; _finish(); return
-	sel = {}; for u in sim.units: if u.side == 0 and not u.out and not u.done: sel = u; break
+	sel = {}; peek = {}; from = Vector2i(-1, -1); pan = Vector3.ZERO; for u in sim.units: if u.side == 0 and not u.out and not u.done: sel = u; break
 	if sel.is_empty(): _end_turn(); return
 	want = world(sel.pos) * .45; _refresh()
 func _refresh() -> void:
@@ -46,24 +46,45 @@ func _refresh() -> void:
 	if bar == null: return
 	turn_l.text = "Turn %d of %d   Caught %d" % [mini(sim.turn, HuntSim.TURNS), HuntSim.TURNS, sim.caught.size()]; for c in bar.get_children(): bar.remove_child(c); c.queue_free()
 	end_b.disabled = busy; if sel.is_empty() or busy: return
-	var i := 0; if not sel.moved: for p in sim.reach(sel): if p != sel.pos and i < 62: _mark(i, p, Color(Ui.ICE, .30)); i += 1
+	var i := 0; if not sel.moved and peek.is_empty(): for p in sim.reach(sel): if p != sel.pos and i < 62: _mark(i, p, Color(Ui.ICE, .30)); i += 1
 	_mark(63, sel.pos, Color(Ui.AMBER, .65)); var adj := sim.adjacent(sel)
+	if not peek.is_empty(): for p in sim.reach(peek, -1 if peek.mood == "calm" else 0): if p != sel.pos and i < 62: _mark(i, p, Color(Ui.BLOOD, .34)); i += 1
 	for o in adj: if i < 62: _mark(i, o.pos, Color(Ui.BLOOD, .55)); i += 1
 	for o in adj:
 		var n: String = Data.SPECIES[o.bug.species].name; bar.add_child(Ui.button("Link with %s  +%d%%" % [n, int(sim.link_power(sel, o))], _link.bind(o), true, 72)); if not first or sim.turn > 1: bar.add_child(Ui.button("Strike %s" % n, _strike.bind(o), false, 72))
+	if sel.moved and from.x >= 0: bar.add_child(Ui.button("Step back", _undo, false, 72))
 	bar.add_child(Ui.button("Wait", func(): sel.done = true; _next(), false, 72))
 	if adj.is_empty(): tip("Move next to a wild bug." if not sel.moved else "No bug in reach. Wait, or pick another.")
 	else: tip("Link to start catching it. Strike first and a wounded bug listens better.")
 func _mark(i: int, p: Vector2i, c: Color) -> void: var m: MeshInstance3D = marks[i]; m.visible = true; m.position = world(p) + Vector3(0, .03, 0); m.material_override.albedo_color = c
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and not busy: _tap(e.position)
+func _undo() -> void:
+	if busy or not sim.undo(sel, from): return
+	rigs[sel.id].position = world(sel.pos); rigs[sel.id].prev_pos = rigs[sel.id].global_position; from = Vector2i(-1, -1); Sfx.play("dodge", -14); want = world(sel.pos) * .45; _refresh()
+const MOODS := {"calm": ["Calm", "Wanders. Links 15% better."], "bold": ["Bold", "Charges whoever is closest."], "skittish": ["Skittish", "Keeps away. Corner it."]}
+func _card() -> void:   # tap a wild bug: what it is, how it moves, what a link would add
+	if card: card.queue_free(); card = null
+	if peek.is_empty(): return
+	var sp: Dictionary = Data.SPECIES[peek.bug.species]; var s := Ui.safe(ui); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); v.add_child(Ui.label("%s, level %d" % [sp.name, peek.bug.level], 32, Ui.AMBER, true)); v.add_child(Ui.label("%s. %s" % [sp.role, sp.trait], 21, Ui.BONE)); v.add_child(Ui.wrap("%s. %s" % MOODS[peek.mood], 21, Ui.DIM, 280)); if not sel.is_empty(): v.add_child(Ui.label("A perfect link adds %d%%" % int(sim.link_power(sel, peek)), 21, Ui.BONE)); v.add_child(Ui.label("Red tiles: where it can go", 19, Ui.BLOOD.lightened(.25)))
+	card = PanelContainer.new(); card.add_child(v); card.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(card); card.position = Vector2(s.x, s.y + 118)
+func _unhandled_input(e: InputEvent) -> void:   # tap to act, drag to look around
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed: press_p = e.position; dragged = false
+		else:
+			if press_p != Vector2.INF and not dragged and not busy: _tap(e.position)
+			press_p = Vector2.INF
+	elif e is InputEventMouseMotion and press_p != Vector2.INF:
+		if e.position.distance_to(press_p) > 22: dragged = true
+		if dragged and close == 0: pan = (pan - Vector3(e.relative.x, 0, e.relative.y * 1.3) * .014).clamp(Vector3(-7, 0, -5), Vector3(7, 0, 5))
 func _tap(p: Vector2) -> void:
 	var best := Vector2i(-1, -1); var bd := 60.0   # nearest tile centre on screen: forgiving for thumbs
 	for y in HuntSim.H: for x in HuntSim.W: var c := Vector2i(x, y); var w := world(c); if not cam.is_position_behind(w): var d := cam.unproject_position(w + Vector3(0, .25 if not sim.at(c).is_empty() else 0.0, 0)).distance_to(p); if d < bd: bd = d; best = c
 	if best.x < 0: return
 	var u := sim.at(best)
+	if not u.is_empty() and u.side == 1: peek = {} if peek.get("id", -1) == u.id else u; Sfx.play("tick"); _refresh(); _card(); return
+	peek = {}; _card()
+	if not u.is_empty() and u.side == 0 and not u.done: if u != sel: from = Vector2i(-1, -1)
 	if not u.is_empty() and u.side == 0 and not u.done: sel = u; Sfx.play("tick"); _refresh(); return
-	if not sel.is_empty() and u.is_empty() and not sel.moved: var path := sim.path(sel, best); if path.size() and sim.move(sel, best): busy = true; _refresh(); await _walk(sel, path); busy = false; want = world(sel.pos) * .45; _refresh()
+	if not sel.is_empty() and u.is_empty() and not sel.moved: var path := sim.path(sel, best); var was: Vector2i = sel.pos; if path.size() and sim.move(sel, best): from = was; pan = Vector3.ZERO; busy = true; _refresh(); await _walk(sel, path); busy = false; want = world(sel.pos) * .45; _refresh()
 func _walk(u: Dictionary, path: Array) -> void:
 	var r: BugRig = rigs[u.id]
 	for p in path: var w := world(p); var d := w - r.position; r.rotation.y = atan2(d.x, d.z); var tw := create_tween(); tw.tween_property(r, "position", w, .24); Sfx.play("dodge", -20); await tw.finished
@@ -95,10 +116,16 @@ func _plates() -> void:
 	if lane: return
 	for u in sim.units:
 		if u.out or not rigs.has(u.id): continue
-		var p := cam.unproject_position(rigs[u.id].position + Vector3(0, 2.05, 0)); var w := 92.0; var x := p.x - w * .5; plates.draw_rect(Rect2(x - 2, p.y - 2, w + 4, 11), Color(0, 0, 0, .7)); plates.draw_rect(Rect2(x, p.y, w * u.hp / u.max, 7), Ui.LEAF if u.side == 0 else Ui.BLOOD)
-		if u.side == 1: plates.draw_rect(Rect2(x - 2, p.y + 9, w + 4, 9), Color(0, 0, 0, .7)); plates.draw_rect(Rect2(x, p.y + 10, w * u.link / 100.0, 6), Ui.AMBER)
+		var p := cam.unproject_position(rigs[u.id].position + Vector3(0, 2.05, 0)); p.y = maxf(p.y, 84.0); var w := 92.0; var x := p.x - w * .5; plates.draw_rect(Rect2(x - 2, p.y - 2, w + 4, 11), Color(0, 0, 0, .7)); plates.draw_rect(Rect2(x, p.y, w * u.hp / u.max, 7), Ui.LEAF if u.side == 0 else Ui.BLOOD)
+		if u.side == 1: plates.draw_rect(Rect2(x - 2, p.y + 9, w + 4, 9), Color(0, 0, 0, .7)); plates.draw_rect(Rect2(x, p.y + 10, w * u.link / 100.0, 6), Ui.AMBER); _mood(Vector2(x + w + 18, p.y + 3), u.mood)
 		var t: String = "Lv %d" % u.bug.level if u.side == 1 else u.bug.get("name", ""); plates.draw_string_outline(Ui.bold, Vector2(x - 40, p.y - 9), t, HORIZONTAL_ALIGNMENT_CENTER, w + 80, 21, 6, Color(0, 0, 0, .7)); plates.draw_string(Ui.bold, Vector2(x - 40, p.y - 9), t, HORIZONTAL_ALIGNMENT_CENTER, w + 80, 21, Ui.DIM if u.done else Ui.BONE)
 	for q in pops: var p := cam.unproject_position(q.p + Vector3(0, q.a, 0)); plates.draw_string_outline(Ui.display, p, q.t, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 8, Color(0, 0, 0, .7)); plates.draw_string(Ui.display, p, q.t, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color(Ui.AMBER, 1.0 - q.a))
+func _mood(c: Vector2, m: String) -> void:
+	plates.draw_circle(c, 13, Color(0, 0, 0, .7))
+	match m:
+		"calm": plates.draw_arc(c + Vector2(0, -3), 6, .3, PI - .3, 10, Ui.LEAF, 3, true)
+		"bold": plates.draw_line(c + Vector2(0, -8), c + Vector2(0, 2), Ui.BLOOD.lightened(.2), 4); plates.draw_circle(c + Vector2(0, 7), 2.4, Ui.BLOOD.lightened(.2))
+		"skittish": plates.draw_polyline(PackedVector2Array([c + Vector2(-7, 2), c + Vector2(-3, -4), c + Vector2(1, 3), c + Vector2(6, -4)]), Ui.ICE, 3, true)
 func _process(d: float) -> void:
 	clock += d
 	for u in rigs:
@@ -109,4 +136,4 @@ func _process(d: float) -> void:
 	for u in rigs: if rigs[u].visible: rigs[u].animate(d)
 	for q in pops: q.a += d
 	pops = pops.filter(func(q): return q.a < 1.0)
-	look = look.lerp(want, 1 - exp(-d * 4)); var k := smoothstep(0, 1, close); var tgt := look + Vector3(0, lerpf(0, -.15, k), lerpf(-.7, .5, k)); var pos := look * 1.0 + Vector3(0, lerpf(14.2, 3.5, k), lerpf(11.6, 6.8, k)); cam.position = cam.position.lerp(pos, 1 - exp(-d * 5)); cam.look_at(tgt); if plates: plates.queue_redraw()
+	look = look.lerp(want + pan * (1.0 - close), 1 - exp(-d * 4)); var k := smoothstep(0, 1, close); var tgt := look + Vector3(0, lerpf(0, -.15, k), lerpf(-2.1, .5, k)); var pos := look * 1.0 + Vector3(0, lerpf(12.0, 3.5, k), lerpf(9.6, 6.8, k)); cam.position = cam.position.lerp(pos, 1 - exp(-d * 5)); cam.look_at(tgt); if plates: plates.queue_redraw()
