@@ -10,6 +10,23 @@ static func mesh_of(path: String) -> Mesh:
 static func env_mat(group: String, tint: Color, glow: Color, hue := .0) -> ShaderMaterial:
 	var m := BugRig.material("env", group).duplicate() as ShaderMaterial; m.set_shader_parameter("tint", Color.WHITE.lerp(tint, .6)); m.set_shader_parameter("hue_color", tint); m.set_shader_parameter("hue_mix", hue); m.set_shader_parameter("glow_color", glow); m.set_shader_parameter("film", 0.0); m.set_shader_parameter("rim", .08); m.set_shader_parameter("glow", 2.2); return m
 
+## A tuft of bent blades: about 90 triangles where the sculpted grass spends 700.
+static func tuft() -> Mesh:
+	if cache.has("tuft"): return cache.tuft
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 12; var n := 0
+	for b in 11:
+		var a := r.randf() * TAU; var out := Vector3(cos(a), 0, sin(a)); var side := Vector3(-out.z, 0, out.x); var ht := r.randf_range(1.2, 2.3); var bend := r.randf_range(.35, .95); var base := out * r.randf_range(.05, .38); var w := r.randf_range(.07, .12); var v := r.randf()
+		for s in 5:
+			var k := s / 4.0; var c := base + Vector3(0, ht * (k - .28 * bend * k * k), 0) + out * bend * k * k; var hw := w * (1.0 - k * k * .97) * (.75 + .5 * k); var nm := (out * (-.4 - k * bend) + Vector3(0, .5 + k * .4, 0)).normalized()
+			for e in 2: st.set_uv(Vector2(e, k)); st.set_uv2(Vector2(v, 0)); st.set_normal((nm + side * (e - .5) * .7).normalized()); st.add_vertex(c + side * hw * (e * 2 - 1))
+			if s < 4: for q in [0, 1, 2, 1, 3, 2]: st.add_index(n + q)
+			n += 2
+	cache.tuft = st.commit(); return cache.tuft
+func grass(xfs: Array, tint: Color, wind := .10) -> void:
+	if xfs.is_empty(): return
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = tuft(); mm.instance_count = xfs.size(); for i in xfs.size(): mm.set_instance_transform(i, xfs[i])
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/grass.gdshader"); m.set_shader_parameter("tip_col", tint); m.set_shader_parameter("root_col", tint.darkened(.72)); m.set_shader_parameter("wind", wind)
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 func many(key: String, mat: Material, xfs: Array, shadow := true) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh_of("res://assets/env/%s.glb" % key); mm.instance_count = xfs.size()
 	for i in xfs.size(): mm.set_instance_transform(i, xfs[i])

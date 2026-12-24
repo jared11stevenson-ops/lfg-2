@@ -3,27 +3,29 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvrod5gr8u0t8"
-path="res://.godot/imported/goliarch_col.png-c17755f9b1bb5e95668b16dc7f92780f.ctex"
+path.bptc="res://.godot/imported/goliarch_col.png-c17755f9b1bb5e95668b16dc7f92780f.bptc.ctex"
+path.astc="res://.godot/imported/goliarch_col.png-c17755f9b1bb5e95668b16dc7f92780f.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/bugs/goliarch_col.png"
-dest_files=["res://.godot/imported/goliarch_col.png-c17755f9b1bb5e95668b16dc7f92780f.ctex"]
+dest_files=["res://.godot/imported/goliarch_col.png-c17755f9b1bb5e95668b16dc7f92780f.bptc.ctex", "res://.godot/imported/goliarch_col.png-c17755f9b1bb5e95668b16dc7f92780f.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

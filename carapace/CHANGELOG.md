@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4 Home Ground
+- Four real arenas: a split-log pit in Rotwood, a circus of ribs and skulls in the Ossuary, a cave of glowing shelves in Gloamcap, and the resin colosseum kept for the Amber Throne. Each has its own floor.
+- Champions no longer fade out. At half vitality each one gets a second wind and a new rule for the rest of the bout.
+- Every keeper has a habit you can read on the stakes screen and punish. Meet them once and you learn how.
+- Hunting: tall grass that hides you, bait, picking your own team, and rare colour morphs, about one wild bug in sixteen.
+- Fight music in two layers per region that follows the bout, a voice for every species, and win and loss stings.
+- Den works: six lasting improvements to spend amber on. Gear rows show what wearing them would change.
+- The duel camera sits wider so your bug no longer hides the rival. Status chips show venom, slow, wards and more.
+- Textures are compressed for phone GPUs, hunts draw lighter grass, and the next pit loads while you are in the den.
+- Fixed: yielding with a Second Heart, arena hazards feeding your combo, a slowed Wi-Fi guest not being told.
+
 ## 1.3 The Long Night
 - Two new species, sculpted from scratch: Threnody the orb weaver and Cicadon the cicada. Two keepers now field them.
 - The Long Night: bout after bout with one bug. Wounds carry over, one boon between fights, walk out whenever you dare.

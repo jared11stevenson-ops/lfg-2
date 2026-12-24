@@ -7,6 +7,7 @@ func _ready() -> void:
 	music = AudioStreamPlayer.new(); add_child(music); amb = AudioStreamPlayer.new(); add_child(amb)
 func stream(n: String, loop := false) -> AudioStream:
 	var id := n + str(loop)
+	for k in bank.keys(): if k.begins_with("fight_") and not k.begins_with(id): bank.erase(k)
 	if not bank.has(id):
 		var s: AudioStreamWAV = load("res://assets/audio/%s.wav" % n); if loop: s = s.duplicate(); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_begin = 0; s.loop_end = int(s.get_length() * s.mix_rate)
 		bank[id] = s

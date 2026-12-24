@@ -5,6 +5,23 @@ var stage: Node; var layer: CanvasLayer; var ui: Control; var screen := ""; var 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false; layer = CanvasLayer.new(); layer.layer = 5; add_child(layer); lan = Lan.new(); lan.name = "Lan"; add_child(lan); process_mode = Node.PROCESS_MODE_ALWAYS
 	lan.lost.connect(_lan_lost); gov = Gov.new(); add_child(gov); Ui.palette(Game.cfg.safe); title()
+## While you read a menu, the next place loads: the pit you are due in and what your bug wears.
+var ahead := {}; var queue_: Array = []
+func warm_up() -> void:
+	var r: Dictionary = Data.REGIONS[0]; for x in Data.REGIONS.size(): if Game.unlocked_region(x): r = Data.REGIONS[x]
+	var wall: Array = {"rotwood": ["log_bay", "timber"], "ossuary": ["bone_bay", "bone"], "gloamcap": ["cave_bay", "cavern"], "amber": ["colosseum_bay", "stone"]}[r.key]; var l := ["env/%s.glb" % wall[0]]
+	for t in ["col", "orm", "nrm"]: l.append_array(["env/%s_%s.png" % [wall[1], t], "env/flora_%s.png" % t, "bugs/miteling_%s.png" % t, "gear/weapons_%s.png" % t])
+	for v in Data.RIVALS: if Data.REGIONS[v.region].key == r.key: l.append("bugs/%s.glb" % v.species); for t in ["col", "orm", "nrm"]: l.append("bugs/%s_%s.png" % [v.species, t])
+	for k in ahead.keys(): if k not in l: ahead.erase(k)
+	queue_ = queue_.filter(func(k): return k in l)
+	for q in l: if not ahead.has(q) and q not in queue_: queue_.append(q)
+func _load_ahead() -> void:   # one file at a time, on a loader thread
+	if queue_.is_empty(): return
+	var q := "res://assets/" + str(queue_[0]); var st := ResourceLoader.load_threaded_get_status(q)
+	match st:
+		ResourceLoader.THREAD_LOAD_INVALID_RESOURCE: if ResourceLoader.load_threaded_request(q) != OK: queue_.pop_front()
+		ResourceLoader.THREAD_LOAD_LOADED: ahead[queue_[0]] = ResourceLoader.load_threaded_get(q); queue_.pop_front()
+		ResourceLoader.THREAD_LOAD_FAILED: queue_.pop_front()
 func watch_stage() -> void: if gov.stage != stage: gov.watch(stage)
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED and fight and is_instance_valid(fight): Game.checkpoint(fight.sim); if screen == "fight" and fight.mode == "ai": pause()
@@ -23,7 +40,7 @@ func clear_ui(name_: String, back := Callable()) -> Control:
 	return ui
 func clear_stage() -> void:
 	if stage: stage.queue_free(); stage = null
-	fight = null; rig = null
+	fight = null; rig = null; BugRig._mats.clear(); ArenaSet.cache.clear()   # the old stage lives to the end of the frame, so what the next one shares is not loaded twice
 func close_modal() -> void: if modal: modal.queue_free(); modal = null
 func margin(parent: Control) -> MarginContainer:
 	var m := MarginContainer.new(); var s := Ui.safe(ui); for k in [["left", s.x], ["top", s.y], ["right", s.z], ["bottom", s.w]]: m.add_theme_constant_override("margin_" + k[0], int(k[1]))
@@ -58,6 +75,7 @@ func den_stage(bug: Dictionary, region := 0) -> void:
 	if not bug.is_empty(): rig = BugRig.new(); stage.add_child(rig); rig.build(bug); rig.position = Vector3(0, .13, 0); warm = 0
 func _process(d: float) -> void:
 	if gov: watch_stage()
+	_load_ahead()
 	if stage is ArenaSet and den_cam and is_instance_valid(den_cam):
 		var off := {"den": .0, "outfit": 1.0, "title": -1.2}.get(screen, 0.0) as float; var p := Vector3(off * .9, 1.55, 6.3); den_cam.look_at_from_position(p, Vector3(off * .9, 1.25, 0))
 		if rig and is_instance_valid(rig): spin += spin_v * d; spin_v = lerpf(spin_v, 0, 1 - exp(-d * 3)); rig.rotation.y = spin; rig.idle(rig.weapon_nodes.size() > 0); rig.animate(d)
@@ -100,6 +118,7 @@ func bug_card(b: Dictionary) -> VBoxContainer:
 	v.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 20, Ui.BONE, 350)); v.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 20, Ui.AMBER.lerp(Ui.BONE, .4), 350)); if b.get("molts", []).size(): v.add_child(Ui.wrap("Molts: %s" % ", ".join(b.molts.map(func(m): return Data.MOLTS[m].name)), 20, Ui.ICE, 350))
 	return v
 func den() -> void:
+	warm_up()
 	if Game.p.roster.is_empty(): empty_den(); return
 	var b := Game.active(); clear_ui("den", title); den_stage(b); Sfx.play_music("mus_den"); var m := margin(ui); var v := vb(10); m.add_child(v); var top := hb(); v.add_child(top); top.add_child(_amber()); gap(top); top.add_child(Ui.button("Settings", settings))
 	var mid := hb(); mid.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(mid); var card := panel(bug_card(b), Color(Ui.PANEL, .82)); card.size_flags_vertical = Control.SIZE_SHRINK_CENTER; mid.add_child(card); gap(mid)
