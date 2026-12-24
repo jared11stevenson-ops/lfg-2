@@ -17,8 +17,8 @@ void fragment() {
 	float edge = m.g + (b - 0.5) * 0.3; float wt = smoothstep(0.47, 0.55, edge + (0.5 - h) * 0.12); float pd = puddle(m, a, b, t2.a); float damp = max(smoothstep(0.2, 0.5, edge), max(wet * 0.55, smoothstep(0.0, 0.6, pd) * 0.9)); c *= mix(1.0, 0.45, damp);
 	vec2 f1 = w.xz * 0.11 + fx_time * vec2(0.012, 0.007); vec2 f2 = w.zx * 0.17 - fx_time * vec2(0.009, 0.015); float r0 = texture(noise, f1).r + texture(noise, f2).r; vec2 rn = vec2(texture(noise, f1 + vec2(0.012, 0.0)).r + texture(noise, f2 + vec2(0.0, 0.012)).r, texture(noise, f1 + vec2(0.0, 0.012)).r + texture(noise, f2 + vec2(0.012, 0.0)).r) - r0;
 	vec3 sx = dFdx(VERTEX); vec3 sy = dFdy(VERTEX); vec3 r1 = cross(sy, NORMAL); vec3 r2 = cross(NORMAL, sx); float det = dot(sx, r1); float hh = h * 0.09 * (1.0 - max(wt, pd)); vec3 gr = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - clamp(gr, -abs(det), abs(det)) - (VIEW_MATRIX * vec4(rn.x, 0.0, rn.y, 0.0)).xyz * wt * 2.5 * abs(det));
-	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); float foam = smoothstep(0.45, 0.5, edge) * smoothstep(0.62, 0.52, edge) * smoothstep(0.95, 1.1, r0);
+	NORMAL = normalize(abs(det) * NORMAL - clamp(gr, -abs(det), abs(det)) - (VIEW_MATRIX * vec4(rn.x, 0.0, rn.y, 0.0)).xyz * wt * 2.5 * abs(det) + NORMAL * 1e-8);
+	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); float foam = smoothstep(0.45, 0.5, edge) * (1.0 - smoothstep(0.52, 0.62, edge)) * smoothstep(0.95, 1.1, r0);
 	c = mix(c, water * (0.45 + r0 * 0.5) + foam * 0.12, wt); c = mix(c, water * (0.3 + r0 * 0.2) + c * 0.3, pd * 0.75); ALBEDO = c * cloud_shade(w.xz); ROUGHNESS = mix(mix(0.95, 0.42, damp), 0.08, max(wt, pd)); SPECULAR = mix(mix(0.1, 0.45, damp), 0.7, max(wt, pd));
-	EMISSION = ember * vec3(1.0, 0.25, 0.04) * smoothstep(0.47, 0.5, b) * smoothstep(0.53, 0.5, b) * smoothstep(0.5, 0.62, a) * (1.0 - h) * 1.5 * (0.7 + 0.5 * sin(fx_time * 1.7 + a * 30.0)) * (1.0 - p) + max(wt, pd * 0.7) * (water * 0.12 + vec3(0.25, 0.32, 0.42) * fr * 0.5);
+	EMISSION = ember * vec3(1.0, 0.25, 0.04) * smoothstep(0.47, 0.5, b) * (1.0 - smoothstep(0.5, 0.53, b)) * smoothstep(0.5, 0.62, a) * (1.0 - h) * 1.5 * (0.7 + 0.5 * sin(fx_time * 1.7 + a * 30.0)) * (1.0 - p) + max(wt, pd * 0.7) * (water * 0.12 + vec3(0.25, 0.32, 0.42) * fr * 0.5);
 }

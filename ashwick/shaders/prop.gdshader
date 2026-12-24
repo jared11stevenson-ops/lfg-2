@@ -8,6 +8,7 @@ instance uniform vec4 tint : source_color = vec4(1.0);
 uniform vec3 hue : source_color = vec3(1.0);
 uniform float dull = 0.0; // 0 own colour, 1 grey (then hue)
 uniform float occlude = 0.0;
+uniform float stump = 1.2; // what is left standing when the rest fades
 uniform float sway = 0.0;
 uniform float moss = 0.0;
 varying vec3 op; varying vec3 on; varying vec3 wp; varying flat int id; varying flat int ori; varying float up; varying float vary;
@@ -21,8 +22,8 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; up = normalize(mat3(MODEL_MATRIX) * NORMAL).y; vec3 o2 = MODEL_MATRIX[3].xyz; vary = fract(sin(dot(o2.xz, vec2(12.99, 78.23))) * 43758.5);
 }
 void fragment() {
-	if (occlude > 0.5 && wp.y > 1.2 && distance(wp, player_pos) > 2.0 && hidden_by_hero(wp, CAMERA_POSITION_WORLD, FRAGCOORD.xy, 1.8, 5.0)) discard;
-	float em = 1.0 - COLOR.a; vec3 c; float rough = 0.95; float sp = 0.08; vec3 nn = NORMAL; vec3 add = vec3(0.0);
+	if (occlude > 0.5 && wp.y > stump && (stump < 1.0 || distance(wp, player_pos) > 2.0) && hidden_by_hero(wp, CAMERA_POSITION_WORLD, FRAGCOORD.xy, 2.7, 3.7)) discard;
+	float em = clamp(1.0 - COLOR.a, 0.0, 1.0); vec3 c; float rough = 0.95; float sp = 0.08; vec3 nn = NORMAL; vec3 add = vec3(0.0);
 	if (id == -1) {
 		vec4 t = texture(leaf, UV); float lod = textureQueryLod(leaf, UV).x; if (t.a * (1.0 + max(0.0, lod) * 0.35) < 0.45) discard;
 		c = t.rgb * COLOR.rgb; nn = FRONT_FACING ? NORMAL : -NORMAL; c *= mix(0.42, 1.06, smoothstep(0.0, 0.75, op.y)) * (0.78 + 0.44 * vary); c = mix(c, c * vec3(1.16, 1.0, 0.72), smoothstep(0.6, 1.0, vary) * 0.5); BACKLIGHT = c * vec3(0.6, 0.62, 0.45); nn = normalize(mix(nn, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.45)); rough = 0.72; sp = 0.18;
@@ -37,5 +38,5 @@ void fragment() {
 	}
 	c = mix(c, vec3(dot(c, vec3(0.4, 0.45, 0.15))), dull * (1.0 - em)) * mix(tint.rgb * hue, vec3(1.0), em);
 	float soak = wet * smoothstep(0.1, 0.9, up) * (1.0 - em); c *= 1.0 - 0.12 * soak; rough = mix(rough, 0.55, soak * 0.7); sp = mix(sp, 0.35, soak);
-	NORMAL = nn; ALBEDO = c * mix(cloud_shade(wp.xz), 1.0, em); ROUGHNESS = rough; SPECULAR = sp; EMISSION = COLOR.rgb * em * 2.2 + add;
+	NORMAL = nn; ALBEDO = c * mix(cloud_shade(wp.xz), 1.0, em); ROUGHNESS = rough; SPECULAR = sp; EMISSION = clamp(COLOR.rgb * em * 2.2 + add, vec3(0.0), vec3(6.0));
 }

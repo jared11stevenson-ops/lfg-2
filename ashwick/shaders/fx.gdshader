@@ -14,8 +14,8 @@ void fragment() {
 	else if (cu.z < 2.5) { a = step(r, 1.0) * (0.22 + 0.5 * step(r, t)) + smoothstep(0.93, 0.97, r) * step(r, 1.0); a *= 0.7; }
 	else if (cu.z < 3.5) { a = 0.2 + 0.45 * step(UV.y, t) + step(0.92, abs(p.x)); a *= 0.7; }
 	else if (cu.z < 4.5) { a = pow(max(0.0, 1.0 - r), 2.0) * (1.0 - t) * 2.0; }
-	else if (cu.z < 5.5) { float q = vn(p * 3.0 + vec2(fx_time * 0.35, -fx_time * 0.2)) * 0.65 + vn(p * 7.0 - vec2(fx_time * 0.5, 0.0)) * 0.35; float e = 1.0 - smoothstep(0.86, 0.98, r + (q - 0.5) * 0.12); float rim = smoothstep(0.78, 0.92, r + (q - 0.5) * 0.12) * e; a = (e * (0.1 + 0.75 * smoothstep(0.42, 0.72, q)) + rim * 0.9) * smoothstep(0.0, 0.1, t) * smoothstep(1.0, 0.8, t); }
-	else if (cu.z > 6.5) { float w = 1.0 - abs(p.x); float tip = smoothstep(0.0, 0.3, t) * 1.25; a = pow(w, 2.2) * smoothstep(tip - 0.75, tip, UV.y) * step(UV.y, tip) * (1.0 - t) * 2.2; c = mix(c, vec3(1.0), pow(w, 8.0) * 0.6); }
+	else if (cu.z < 5.5) { float q = vn(p * 3.0 + vec2(fx_time * 0.35, -fx_time * 0.2)) * 0.65 + vn(p * 7.0 - vec2(fx_time * 0.5, 0.0)) * 0.35; float e = 1.0 - smoothstep(0.86, 0.98, r + (q - 0.5) * 0.12); float rim = smoothstep(0.78, 0.92, r + (q - 0.5) * 0.12) * e; a = (e * (0.1 + 0.75 * smoothstep(0.42, 0.72, q)) + rim * 0.9) * smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.8, 1.0, t)); }
+	else if (cu.z > 6.5) { float w = 1.0 - abs(p.x); float tip = smoothstep(0.0, 0.3, t) * 1.25; a = pow(w, 2.2) * smoothstep(tip - 0.75, tip, UV.y) * (1.0 - smoothstep(tip - 0.22, tip, UV.y)) * (1.0 - t) * 2.2; c = mix(c, vec3(1.0), pow(w, 8.0) * 0.6); }
 	else { a = step(an, cu.w) * step(r, 1.0) * (0.22 + 0.5 * step(r, t)); }
 	ALBEDO = c * a * co.a * (cu.z > 4.5 && cu.z < 5.5 ? 0.32 : 0.7); ALPHA = 1.0;
 }

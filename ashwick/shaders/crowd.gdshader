@@ -26,7 +26,7 @@ void vertex() {
 float h(vec3 p) { return fract(sin(dot(floor(p), vec3(12.99, 78.23, 37.7))) * 43758.5); }
 void fragment() {
 	if (ds > 0.0 && h(mp * 14.0) < ds) discard;
-	float em = 1.0 - COLOR.a; float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	float em = clamp(1.0 - COLOR.a, 0.0, 1.0); float f = smoothstep(0.0, 0.16, dot(normalize(NORMAL), VIEW)) * pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 4.0);
 	vec3 s = surf(mp, cross(dFdx(mp), dFdy(mp)), id, 0); float g = 1.0 + (s.r - 0.5) * 2.4 * (1.0 - em); g *= mix(0.6, 1.0, smoothstep(0.0, 0.6, mp.y));
-	ALBEDO = COLOR.rgb * 1.35 * g * mix(1.0, cs, 0.8); EMISSION = COLOR.rgb * em * 2.4 + vec3(0.10, 0.13, 0.22) * f + vec3(0.8, 0.42, 0.24) * fl * 0.09 + vec3(1.0, 0.3, 0.05) * step(0.001, ds) * 0.6 * ds;
+	ALBEDO = COLOR.rgb * 1.35 * g * mix(1.0, cs, 0.8); EMISSION = COLOR.rgb * em * 2.4 + vec3(0.10, 0.13, 0.22) * f * (1.0 - fl) + (COLOR.rgb * 0.22 * g + vec3(0.16, 0.09, 0.05) * pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.0)) * fl + vec3(1.0, 0.3, 0.05) * step(0.001, ds) * 0.6 * ds;
 }

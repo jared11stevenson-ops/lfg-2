@@ -8,10 +8,10 @@ void vertex() { cu = INSTANCE_CUSTOM; co = COLOR; }
 void fragment() {
 	float t = clamp((fx_time - cu.x) / max(cu.y, 0.001), 0.0, 1.0); if (t >= 1.0 || fx_time < cu.x) discard;
 	vec2 p = UV * 2.0 - 1.0; float r = length(p); float k = n(p * 3.0 + cu.w); float k2 = n(p * 8.0 + cu.w * 3.0); float a;
-	if (cu.z < 0.5) a = smoothstep(0.62, 0.5, r + (k - 0.5) * 0.9 + (k2 - 0.5) * 0.25) * 0.8 * smoothstep(1.0, 0.7, t);
-	else if (cu.z < 1.5) a = smoothstep(1.0, 0.15, r + (k - 0.5) * 0.5) * (0.55 + 0.45 * k2) * 0.75 * smoothstep(1.0, 0.6, t);
+	if (cu.z < 0.5) a = (1.0 - smoothstep(0.5, 0.62, r + (k - 0.5) * 0.9 + (k2 - 0.5) * 0.25)) * 0.8 * (1.0 - smoothstep(0.7, 1.0, t));
+	else if (cu.z < 1.5) a = (1.0 - smoothstep(0.15, 1.0, r + (k - 0.5) * 0.5)) * (0.55 + 0.45 * k2) * 0.75 * (1.0 - smoothstep(0.6, 1.0, t));
 	else if (cu.z < 2.5) a = smoothstep(0.35 + 0.65 * sqrt(t), 0.0, r) * k * (1.0 - t) * 0.55;
-	else if (cu.z < 3.5) a = smoothstep(1.0, 0.55, length(p * vec2(1.7, 1.0))) * 0.42 * smoothstep(1.0, 0.5, t);
+	else if (cu.z < 3.5) a = (1.0 - smoothstep(0.55, 1.0, length(p * vec2(1.7, 1.0)))) * 0.42 * (1.0 - smoothstep(0.5, 1.0, t));
 	else { float q = sqrt(t); a = smoothstep(q - 0.2, q, r) * step(r, q) * (1.0 - t) * 0.5; }
 	ALBEDO = co.rgb; ALPHA = a * co.a;
 }

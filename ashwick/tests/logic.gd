@@ -15,7 +15,7 @@ func _ready() -> void:
 	pacing(); looks()
 	for b in T.nodes: if not T.nodes[b].has("event"): ok(ResourceLoader.exists(Models.path(b)), "node " + b)
 	# example pack
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.9.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "1.9.1", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
 		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 58, "points"); var k := 0
@@ -33,7 +33,7 @@ func _ready() -> void:
 	town(); print("LOGIC %d checks, %d failed" % [n, bad]); get_tree().quit(bad)
 func quality() -> void: # the resolution tuner must drop, recover and settle
 	var M := preload("res://core/main.gd"); var q := [1.0, 0, 1.0]; for i in 10: q = M.tune(30, q[0], q[1], q[2])
-	ok(is_equal_approx(q[0], 0.6), "tuner floor"); for i in 200: q = M.tune(60, q[0], q[1], q[2])
+	ok(is_equal_approx(q[0], 0.75), "tuner floor"); for i in 200: q = M.tune(60, q[0], q[1], q[2])
 	ok(is_equal_approx(q[0], q[2]), "tuner recovers"); q = [1.0, 0, 1.0]; var flips := 0; for i in 400: var o: float = q[0]; q = M.tune(60.0 if q[0] <= 0.8 else 45.0, q[0], q[1], q[2]); if i > 200 and o != q[0]: flips += 1
 	ok(flips == 0, "tuner settles, %d flips" % flips)
 func pacing() -> void: # no skill may be finished early, and choices must exclude each other

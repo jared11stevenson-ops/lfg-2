@@ -6,18 +6,19 @@ func _ready() -> void:
 func apply_settings() -> void:
 	Air.tired = false; var g: int = Game.setting("gfx", 1); var vp := get_viewport(); q_scale = 1.0; q_cap = 1.0; q_good = 0; vp.scaling_3d_scale = [0.6, 0.8, 1.0][g]; fps_l.visible = Game.setting("fps", false); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X][g]; Engine.max_fps = 60; Sfx.refresh()
 static func tune(fps: float, sc: float, good: int, cap: float) -> Array: ## [scale, good ticks, cap]: drop fast when slow, climb back carefully, remember what failed
-	if fps < 50: return [maxf(0.6, sc - 0.1), 0, maxf(0.6, sc - 0.05) if good < 0 else cap]
+	if fps < 50: return [maxf(0.75, sc - 0.1), 0, maxf(0.75, sc - 0.05) if good < 0 else cap]
 	if fps >= 58 and sc < cap: return [minf(cap, sc + 0.05), -4, cap] if good >= 8 else [sc, good + 1, cap]
 	return [sc, mini(good + 1, 0) if good < 0 else 0, cap]
-var rt_bad := 0
+var rt_bad := 0; var slow := 0
 func _quality(d: float) -> void: ## keeps the frame rate up by trading 3D resolution, never the interface
 	q_t += d; if q_t < 0.5: return
 	q_t = 0; var f := Engine.get_frames_per_second(); if fps_l.visible: fps_l.text = "%d fps  %d%%" % [f, q_scale * 100]
 	if not OS.has_feature("mobile") or not Game.setting("auto", true) or world == null: return
-	if world is Run and world.time > 6 and Air.ray() and q_scale <= 0.7 and f < 50: # the rays are the first thing to go
-		rt_bad += 1; if rt_bad >= 6: Air.tired = true; world.forest.air.rest(); q_cap = 1.0; q_good = 0
+	if world is Run and world.time > 6 and Air.ray() and q_scale <= 0.85 and f < 50: # the rays are the first thing to go
+		rt_bad += 1; if rt_bad >= 4: Air.tired = true; world.forest.air.rest(); q_cap = 1.0; q_good = 0
 	elif f >= 50: rt_bad = 0
-	var r := tune(f, q_scale, q_good, q_cap); q_good = r[1]; q_cap = r[2]
+	slow = slow + 1 if f < 50 else 0; if f < 50 and slow < 4: return # one hitch is not a slow phone
+	var r := tune(f, q_scale, q_good, q_cap); slow = 0; q_good = r[1]; q_cap = r[2]
 	if not is_equal_approx(r[0], q_scale): q_scale = r[0]; get_viewport().scaling_3d_scale = [0.6, 0.8, 1.0][int(Game.setting("gfx", 1))] * q_scale
 func screen() -> Control:
 	if ui: ui.queue_free()

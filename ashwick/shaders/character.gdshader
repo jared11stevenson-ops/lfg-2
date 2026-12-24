@@ -15,12 +15,13 @@ float h(vec3 p) { return fract(sin(dot(floor(p), vec3(12.99, 78.23, 37.7))) * 43
 void vertex() { rp = vec3(UV, UV2.x); wq = MODEL_MATRIX[3].xz; id = clamp(int(round(UV2.y)), 0, 11); }
 void fragment() {
 	float n = h(rp * 24.0); if (n < dissolve) discard;
-	vec3 s = surf(rp, cross(dFdx(rp), dFdy(rp)), id, 0); float em = 1.0 - COLOR.a; float metal = id == 3 ? 1.0 - em : 0.0;
-	vec3 nn = em > 0.5 ? NORMAL : bump(VERTEX, NORMAL, s.g * DEEP[id]); float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power); NORMAL = nn;
-	float k = 1.0 + (s.r - 0.5) * 2.0 * GAIN[id]; float mud = smoothstep(0.55, 0.0, rp.y + (s.r - 0.5) * 0.7) * 0.38; // road dirt climbs the hems
+	vec3 s = surf(rp, cross(dFdx(rp), dFdy(rp)), id, 0); float em = clamp(1.0 - COLOR.a, 0.0, 1.0); float metal = id == 3 ? 1.0 - em : 0.0;
+	vec3 nn = em > 0.5 ? NORMAL : bump(VERTEX, NORMAL, s.g * DEEP[id]); float f = smoothstep(0.0, 0.16, dot(normalize(NORMAL), VIEW)) * pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), rim_power); NORMAL = nn;
+	float k = 1.0 + (s.r - 0.5) * 2.0 * GAIN[id]; float mud = (1.0 - smoothstep(0.0, 0.55, rp.y + (s.r - 0.5) * 0.7)) * 0.38; // road dirt climbs the hems
 	vec3 c = COLOR.rgb * 1.3 * mix(k, 1.0, em); c = mix(c, vec3(0.055, 0.045, 0.036) * k, mud * (1.0 - em));
 	ALBEDO = c * mix(tint.rgb, vec3(1.0), em) * mix(1.0, cloud_shade(wq), 0.7) * (1.0 - 0.18 * wet * (1.0 - em)); ROUGHNESS = mix(mix(s.b, 0.4, metal * 0.3), 0.35, wet * 0.45); BACKLIGHT = id <= 1 ? c * vec3(0.38, 0.2, 0.15) : vec3(0.0); SPECULAR = id == 0 ? 0.35 : (id == 2 ? 0.4 : (metal > 0.5 ? 0.9 : 0.15));
 	EMISSION = COLOR.rgb * em * glow + rim * f * rim_str + flash.rgb * flash.a + metal * sheen(nn, VIEW, INV_VIEW_MATRIX, s.b) * (0.10 + COLOR.rgb * 1.5) * k * tint.rgb;
 	EMISSION += (n < dissolve + 0.12 && dissolve > 0.0) ? vec3(1.6, 0.5, 0.1) : vec3(0.0);
+	EMISSION = clamp(EMISSION, vec3(0.0), vec3(8.0));
 	if (ghost > 0.0) { EMISSION += tint.rgb * (0.25 + f * 1.4) * ghost; if (mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) discard; }
 }

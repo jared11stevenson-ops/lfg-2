@@ -157,7 +157,8 @@ N is the number of sieges already held.
 
 ## Light and weather (1.9)
 - Godot 4.5 has no hardware ray tracing on phones, and its Mobile renderer has no ambient occlusion or reflections. Ours traces rays through the depth of the picture in two shaders: `rt.gdshader` (4 or 7 shading rays and a contact shadow ray per pixel) and `water.gdshader` (11 or 18 steps per reflection). It cannot see what is off screen.
-- Off on Low. On Medium and High it turns itself off after 3 s below 50 fps with the resolution already near its floor.
+- Off on Low. On Medium and High it turns itself off after 2 s below 50 fps once the resolution has dropped to 85%. Resolution only drops after 2 s of slow frames, never for one hitch, and never below 75% (1.9.1).
+- Shaders must never divide by zero, raise a negative to a power, or give `smoothstep` its edges backwards: phones turn those into flashing blobs (1.9.1).
 - `world/air.gd` owns light, fog, weather and mood per phase. Weather is rolled per forest from the seed.
 
 ## Graphics

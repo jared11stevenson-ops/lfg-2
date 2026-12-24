@@ -1,4 +1,14 @@
 {
+ "1.9.1": {
+  "title": "Clear Sight",
+  "notes": [
+   "Sharper picture: a single hitch no longer blurs the screen for half a minute",
+   "Trees and walls in front of you fade cleanly, with no dotted grid",
+   "Struck enemies keep their colours, and edges no longer sparkle",
+   "Hollow trees are dark inside again, and their walls no longer cover your hero",
+   "Ray tracing costs much less"
+  ]
+ },
  "1.9.0": {
   "title": "The Long Road",
   "notes": [

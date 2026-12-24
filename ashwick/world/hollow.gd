@@ -24,8 +24,8 @@ func carve(biome: Dictionary, sd: int, radii: Array) -> void:
 			prop(["lantern", "rock1", "stump", "bone", "roots"][i], p, rng.randf() * TAU, 0.6 if i else 0.0); if i == 0: _glow(p + Vector3.UP * 0.7, 6.0, 1.6)
 func _glow(p: Vector3, r: float, e: float) -> void: var l := OmniLight3D.new(); l.light_color = glow; l.light_energy = e; l.omni_range = r; l.position = p; add_child(l)
 func _atmos() -> void:
-	super(); for c in get_children(): if c is MeshInstance3D and (c.mesh is QuadMesh or c.mesh is PlaneMesh and c.position.y > 0.1): c.queue_free() # no sunbeams or mist in here
-	sun.light_energy *= 0.3; env.ambient_light_energy *= 0.95; env.background_color = Color("050406"); env.fog_light_color = Color("0c090a").lerp(glow, 0.06); env.fog_depth_begin = 14; env.fog_depth_end = 40
+	super(); air.weather = "clear"; air.wetness = 0.0; for c in air.get_children(): if c is MeshInstance3D and c != air.rtq and not c in air.mirrors: c.queue_free() # no sunbeams, mist or rain in here
+	var fg := Color("14100f").lerp(glow, 0.07); env.background_color = Color("050406"); air.base.merge({"sun_e": air.base.sun_e * 0.38, "sun": (air.base.sun as Color).lerp(glow, 0.45), "amb": air.base.amb * 0.9, "fog": fg, "near": 14.0, "far": 42.0, "cloud": 0.0, "wet": 0.0}, true); air.m = air.base.duplicate(); air.shafts.clear(); air._apply()
 func gap(x: float, z: float, all := false) -> float: ## metres outside the open space; negative inside
 	var m := INF; var p := Vector2(x, z)
 	for i in rooms.size(): if all or i <= open: m = minf(m, p.distance_to(Vector2(rooms[i].c.x, rooms[i].c.z)) - rooms[i].r)
@@ -53,4 +53,4 @@ func _walls() -> void: # a height field that climbs steeply out of the floor, ri
 		var h := H[j * nx + i]; var hx := H[j * nx + mini(i + 1, nx - 1)] - H[j * nx + maxi(i - 1, 0)]; var hz := H[mini(j + 1, nz - 1) * nx + i] - H[maxi(j - 1, 0) * nx + i]; V.append(Vector3(lo.x + i * S, h, lo.y + j * S)); N.append(Vector3(-hx, 2 * S, -hz).normalized()); C.append(Color(ca * lerpf(0.34, 0.6, smoothstep(0.0, WALL * 0.7, h)) * lerpf(1.0, 0.16, smoothstep(WALL * 0.8, WALL + 0.7, h)), 1.0)); U.append(Vector2(9, 0))
 	for j in nz - 1: for i in nx - 1:
 		var q := j * nx + i; if maxf(maxf(H[q], H[q + 1]), maxf(H[q + nx], H[q + nx + 1])) > -0.1: I.append_array(PackedInt32Array([q, q + 1, q + nx, q + 1, q + nx + 1, q + nx]))
-	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = N; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_TEX_UV2] = U; A[Mesh.ARRAY_INDEX] = I; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = Models.surface({"occlude": 1.0}); add_child(mi)
+	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = N; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_TEX_UV2] = U; A[Mesh.ARRAY_INDEX] = I; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = Models.surface({"occlude": 1.0, "stump": 0.25}); add_child(mi)

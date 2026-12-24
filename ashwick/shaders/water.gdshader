@@ -12,12 +12,12 @@ void fragment() {
 	float a = texture(noise, w.xz * 0.013).r; float b = texture(noise, w.xz * 0.09).r; float h = texture(tex, vec3(w.xz * path_tile + b * 0.02, 2.0)).a;
 	float pool = smoothstep(0.5, 0.58, m.g + (b - 0.5) * 0.3); float pd = puddle(m, a, b, h); float k = max(pool, pd); if (k < 0.03) discard;
 	vec2 f1 = w.xz * 0.11 + fx_time * vec2(0.012, 0.007); vec2 f2 = w.zx * 0.23 - fx_time * vec2(0.009, 0.015); vec2 rn = vec2(texture(noise, f1).r - texture(noise, f1 + vec2(0.02, 0.0)).r, texture(noise, f2).r - texture(noise, f2 + vec2(0.0, 0.02)).r) * mix(0.35, 0.9, pool);
-	if (wet > 0.05) { vec2 c = floor(w.xz * 1.6); vec2 o = fract(w.xz * 1.6) - 0.5; float s = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); float t = fract(fx_time * 1.1 + s * 7.0); float q = length(o + (vec2(s, fract(s * 9.0)) - 0.5) * 0.4) * 2.0; rn += normalize(o + 0.001) * sin((q - t) * 26.0) * smoothstep(0.16, 0.0, abs(q - t)) * (1.0 - t) * 0.22 * wet; } // rain rings
+	if (wet > 0.05) { vec2 c = floor(w.xz * 1.6); vec2 o = fract(w.xz * 1.6) - 0.5; float s = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); float t = fract(fx_time * 1.1 + s * 7.0); float q = length(o + (vec2(s, fract(s * 9.0)) - 0.5) * 0.4) * 2.0; rn += normalize(o + 0.001) * sin((q - t) * 26.0) * (1.0 - smoothstep(0.0, 0.16, abs(q - t))) * (1.0 - t) * 0.22 * wet; } // rain rings
 	vec3 n = normalize((VIEW_MATRIX * vec4(rn.x, 1.0, rn.y, 0.0)).xyz); vec3 dir = reflect(-VIEW, n); vec3 p = VERTEX + n * 0.03; vec3 col = sky * (0.4 + 0.35 * a); float hit = 0.0; float j = ign(FRAGCOORD.xy); float st = 0.16;
 	for (int i = 0; i < steps; i++) {
 		p += dir * st * (0.6 + 0.8 * j); st *= 1.24; vec4 c = PROJECTION_MATRIX * vec4(p, 1.0); vec2 uv = c.xy / c.w * 0.5 + 0.5; if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
-		vec4 q = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0); float z = q.z / q.w;
-		if (z > p.z && z < p.z + st * 2.2 + 0.25) { vec2 e = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(1.0), vec2(0.92), uv); hit = e.x * e.y; col = mix(col, min(textureLod(screen_tex, uv, 0.0).rgb, vec3(2.0)), hit); break; }
+		float d = max(texture(depth_tex, uv).r, 1e-6); float z = (INV_PROJECTION_MATRIX[2][2] * d + INV_PROJECTION_MATRIX[3][2]) / (INV_PROJECTION_MATRIX[2][3] * d + INV_PROJECTION_MATRIX[3][3]);
+		if (z > p.z && z < p.z + st * 2.2 + 0.25) { vec2 e = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(1.0), vec2(0.92), uv); hit = e.x * e.y; col = mix(col, clamp(textureLod(screen_tex, uv, 0.0).rgb, vec3(0.0), vec3(2.0)), hit); break; }
 	}
 	float fr = 0.3 + 0.7 * pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0); ALBEDO = col; ALPHA = k * clamp(fr + hit * 0.45, 0.0, 0.85);
 }
