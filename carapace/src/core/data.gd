@@ -78,6 +78,17 @@ static func set_of(worn: Dictionary) -> String:   # helm, plate and greaves from
 		k = m
 	return k
 
+## The Long Night: boons last until dawn or death. Each can be taken more than once.
+const BOONS := {
+	"mend": {"name": "Resin Salve", "text": "Heal 45% now."},
+	"fang": {"name": "Whetted", "text": "Damage +10% tonight."},
+	"wall": {"name": "Hardened", "text": "Guard +14% tonight."},
+	"heart": {"name": "Swollen Heart", "text": "Vitality +12% tonight."},
+	"coal": {"name": "Banked Coals", "text": "Frenzy gain +20% tonight, and it starts half full next bout."},
+	"tick": {"name": "Tick's Gift", "text": "Hits heal a little tonight."},
+	"wind": {"name": "Second Wind", "text": "Stamina +18 and swift +1 tonight."},
+}
+
 ## Molts: at levels 5, 10 and 15 a bug sheds its shell and grows one of two changes, for good.
 const MOLT_AT := [5, 10, 15]
 const MOLTS := {
@@ -171,6 +182,14 @@ static func stats(bug: Dictionary) -> Dictionary:
 		"bark": s.hp *= 1.08; s.stam += 10
 		"bronze": s.guard *= 1.12; s.might += 1
 		"amber": s.frenzy += .25; s.swift += 1
+	for k in bug.get("boons", []):
+		match k:
+			"fang": s.dmg *= 1.10
+			"wall": s.guard *= 1.14
+			"heart": s.hp *= 1.12
+			"coal": s.frenzy += .20
+			"tick": s.leech += .03
+			"wind": s.stam += 18; s.swift += 1
 	for m in s.molts:
 		match m:
 			"thick_shell": s.hp *= 1.12

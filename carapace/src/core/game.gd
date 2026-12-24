@@ -5,7 +5,7 @@ const VERSION := 1; const MAX_ROSTER := 12
 var path := "user://carapace.save"; var p := {}; var cfg := {"music": .8, "sfx": .9, "haptics": true, "shake": true, "assist": true, "numbers": true, "gfx": "auto", "gov": 0, "lefty": false, "hud": 1.0, "safe": false, "ease": false}; var rng := RandomNumberGenerator.new()
 
 func _ready() -> void: rng.randomize(); load_game()
-func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "cfg": cfg}
+func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "night": {}, "best": {}, "cfg": cfg}
 
 # ---- persistence: write to temp, keep one backup, so a kill mid-write never costs the roster
 func save() -> void:
@@ -160,4 +160,37 @@ func lose_bout(rid: String) -> Dictionary:
 	else:
 		out.salvage = b.gear.values(); var by: String = Data.rival(rid).name; p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": by}); _strip(b)
 	p.active = p.roster[0].id if p.roster.size() else -1; p.pending = {}; save(); return out
+# ---- the Long Night: one bug, no rest, no rescue. Whatever falls there is dead.
+func night_open() -> bool: return "root" in p.beaten
+func night_begin() -> void: p.night = {"bug": active().id, "wave": 1, "hp": 1.0, "gauge": 0.0, "purse": 0, "boons": [], "offer": [], "seed": rng.randi() % 1000000}; night_arm()
+func night_arm() -> void:   # the next opponent is at the gate; written down before the first blow
+	var n: Dictionary = p.night; n.offer = []; p.pending = {"night": true, "rival": "", "bug": n.bug, "hp": [n.hp, 1.0], "gauge": [n.gauge, 0.0], "tick": 0, "seed": int(n.seed) + int(n.wave) * 101, "fate": "kill"}; save()
+func night_bug() -> Dictionary: var b: Dictionary = bug(p.night.bug).duplicate(); b.boons = p.night.boons; return b
+func night_skill() -> float: return minf(.95, .26 + .055 * p.night.wave)
+func night_region() -> int: return (int(p.night.wave) - 1) / 3 % 4
+func night_foe() -> Dictionary:
+	var n: Dictionary = p.night; var w: int = n.wave; var r := RandomNumberGenerator.new(); r.seed = int(n.seed) + w * 7717; var ks: Array = Data.SPECIES.keys(); var sp: String = ks[r.randi() % ks.size()]; var g := {}; var rar := clampi((w - 1) / 4, 0, 3)
+	var slots: Array = Data.SLOTS.duplicate(); for k in mini(7, w / 2 + 1):
+		var sl: String = "weapon" if k == 0 else slots[r.randi() % slots.size()]; slots.erase(sl); var pool: Array = Data.GEAR.keys().filter(func(x): return Data.GEAR[x].slot == sl and Data.GEAR[x].has("tier")); var it := {"id": 0, "key": pool[r.randi() % pool.size()], "rarity": rar}; if rar > 0: var ep := Data.etch_pool(it.key); it.etch = ep[r.randi() % ep.size()]
+		g[sl] = it
+	var lv: int = clampi(bug(n.bug).level - 3 + int(w * .8), 1, Data.MAX_LEVEL); return Data.grow({"id": -9, "species": sp, "name": "%s of the %s watch" % [Data.SPECIES[sp].name, _nth(w)], "level": lv, "xp": 0, "grade": mini(2, w / 5), "gear": g, "wins": 0})
+func _nth(n: int) -> String: return "%d%s" % [n, "th" if n % 100 in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
+func night_won(sim: FightSim) -> Dictionary:
+	var n: Dictionary = p.night; var b := bug(n.bug); var pay: int = 24 + n.wave * 14 + sim.f[0].kos / 2; var o := {"pay": pay, "wave": n.wave, "xp": 14 + n.wave * 7}; n.purse += pay; o.ups = give_xp(b, o.xp); b.wins += 1; p.wins += 1; p.bouts += 1
+	n.hp = minf(1.0, sim.f[0].hp / sim.f[0].hpmax + .18); n.gauge = sim.f[0].gauge * .5; n.wave += 1; p.best.night = maxi(p.best.get("night", 0), o.wave)
+	var ks: Array = Data.BOONS.keys(); ks.shuffle(); n.offer = ks.slice(0, 3); if n.hp < .5 and "mend" not in n.offer: n.offer[0] = "mend"
+	p.pending = {}; save(); return o
+func night_boon(k: String) -> void:
+	var n: Dictionary = p.night; if k not in n.offer: return
+	if k == "mend": n.hp = minf(1.0, n.hp + .45)
+	else: n.boons.append(k)
+	if k == "coal": n.gauge = maxf(n.gauge, 50.0)
+	n.wave = int(n.wave); night_arm()
+func night_leave() -> Dictionary:   # dawn: the whole purse, plus a piece of gear for every third watch survived
+	var n: Dictionary = p.night; var held: int = n.wave - 1; var o := {"purse": n.purse, "items": [], "waves": held}; var pool: Array = Data.GEAR.keys().filter(func(k): return Data.GEAR[k].has("tier"))
+	for k in held / 3: o.items.append(item(pool[rng.randi() % pool.size()], clampi(k, 1, 3)))
+	p.stash.append_array(o.items); p.amber += n.purse; p.night = {}; p.pending = {}; save(); return o
+func night_fall() -> Dictionary:
+	var n: Dictionary = p.night; var b := bug(n.bug); var half: int = n.purse / 2; p.roster.erase(b); p.bouts += 1; p.amber += half; var o := {"bug": b, "wave": n.wave, "purse": half, "salvage": b.gear.values()}
+	p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": "the Long Night"}); _strip(b); p.active = p.roster[0].id if p.roster.size() else -1; p.night = {}; p.pending = {}; save(); return o
 func capture(b: Dictionary) -> bool: var ok := add_bug(b); save(); return ok

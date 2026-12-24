@@ -81,6 +81,15 @@ func comfort() -> void:
 	for k in FightHud.BTN: var p := hud._bpos(k); var r: float = FightHud.BTN[k][1] * 1.25; ok(hud._hit(p) == k and p.x - r > 0 and p.x < 800 and p.y + r < hud.size.y, "%s reachable on the left" % k)
 	var ks: Array = FightHud.BTN.keys(); for i in ks.size(): for j in range(i + 1, ks.size()): var d: float = hud._bpos(ks[i]).distance_to(hud._bpos(ks[j])) - (FightHud.BTN[ks[i]][1] + FightHud.BTN[ks[j]][1]) * 1.25; if d < 0: ok(false, "%s overlaps %s by %d" % [ks[i], ks[j], -d])
 	var s0: int = f.sim.f[0].serial; await tap(hud._bpos("heavy")); await wait(.4); ok(f.sim.f[0].serial > s0, "HEAVY works on the left"); touch(Vector2(1400, 560), true, 1); ok(true, "stick side"); await get_tree().process_frame; ok(hud.stick_id == 1, "stick lives on the right"); touch(Vector2(1400, 560), false, 1); await shot("fight")
+func night() -> void:
+	await press("Continue"); await press("Long Night"); await shot("gate"); await press("Open the gate"); ok(Game.p.pending.has("night"), "stakes written first"); var b := Game.active(); var am: int = Game.p.amber; var f: Fight
+	for w in 3:
+		await until(func(): return main.fight != null and main.fight.phase == "fight"); f = main.fight; if w == 0: f.sim._hurt(0, f.sim.f[0].hpmax * .3)
+		f.sim._hurt(1, 99999); ok(await until(func(): return main.screen == "night", 12), "watch %d won" % (w + 1)); if w == 0: ok(absf(Game.p.night.hp - .88) < .05, "wounds carry over with a little healing (%.2f)" % Game.p.night.hp)
+		if w == 1: await shot("choose"); Game.load_game(); main.title(); await press("Return to the night"); ok(main.screen == "night" and Game.p.night.wave == 3, "relaunch between bouts returns here")
+		if w < 2: await press("Take it and fight")
+	ok(Game.p.night.boons.size() + int(Game.p.night.hp > 0) >= 2, "boons: %s" % [Game.p.night.boons]); await press("Walk out"); await shot("dawn"); ok(Game.p.amber > am and Game.p.night.is_empty() and not Game.bug(b.id).is_empty(), "dawn pays %d" % (Game.p.amber - am)); await press("Back to the den")
+	await press("Long Night"); await press("Open the gate"); await until(func(): return main.fight != null and main.fight.phase == "fight"); main.fight.sim._hurt(0, 99999); ok(await until(func(): return main.screen == "loss", 12), "loss screen"); ok(Game.bug(b.id).is_empty() and Game.p.graves[-1].by == "the Long Night", "the night keeps what falls"); await shot("loss")
 func molt() -> void:
 	await press("Continue"); var b := Game.active(); b.level = 10; main.den(); await shot("den"); for i in 2: await press("%s is ready" % b.name); await shot("choice%d" % i); await press("Grow this"); await until(func(): return main.screen == "den"); await wait(.3)
 	ok(b.molts.size() == 2 and Data.molts_due(b) == 0, "two molts at level ten: %s" % [b.molts]); await shot("after"); var had: Array = b.molts.duplicate(); Game.load_game(); ok(Game.active().molts == had, "molts are saved")

@@ -68,7 +68,8 @@ func title() -> void:
 	clear_ui("title"); var show := Game.active(); den_stage(show if show else {"species": "goliarch", "level": 9, "gear": {"weapon": {"key": "mandible_greatblade", "rarity": 2}, "plate": {"key": "bronze_plate", "rarity": 1}, "greaves": {"key": "bronze_greave", "rarity": 1}}}); Sfx.play_music("mus_den")
 	var m := margin(ui); var h := hb(); m.add_child(h); var v := vb(12); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.custom_minimum_size.x = 520; h.add_child(v); v.add_child(Ui.label("Carapace", 132, Ui.BONE, true)); v.add_child(Ui.wrap("Catch a bug. Arm it. Send it into the pit. If it falls, it may not come back.", 28, Ui.DIM, 500)); var sp := Control.new(); sp.custom_minimum_size.y = 14; v.add_child(sp)
 	var bs := vb(10); bs.custom_minimum_size.x = 340; bs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(bs)
-	if Game.p.pending.size() and not Game.bug(Game.p.pending.bug).is_empty(): bs.add_child(Ui.button("Return to the bout", resume_bout, true, 76)); bs.add_child(Ui.wrap("%s is still in the pit with %s." % [Game.bug(Game.p.pending.bug).name, Data.rival(Game.p.pending.rival).name], 22, Ui.BLOOD.lightened(.25), 420))
+	if Game.p.pending.size() and not Game.bug(Game.p.pending.bug).is_empty(): bs.add_child(Ui.button("Return to the bout", resume_bout, true, 76)); bs.add_child(Ui.wrap("%s is still in the pit with %s." % [Game.bug(Game.p.pending.bug).name, "the Long Night" if Game.p.pending.has("night") else Data.rival(Game.p.pending.rival).name], 22, Ui.BLOOD.lightened(.25), 420))
+	elif Game.p.night.size(): bs.add_child(Ui.button("Return to the night", night_choose, true, 76)); bs.add_child(Ui.wrap("%s is waiting between bouts." % Game.bug(Game.p.night.bug).name, 22, Ui.DIM, 420))
 	elif Game.p.has("spoils"): bs.add_child(Ui.button("Collect your spoils", func(): spoils_screen(Game.p.spoils, {}), true, 76))
 	elif Game.p.hunts == 0: bs.add_child(Ui.button("Begin", first_hunt, true, 76))
 	else: bs.add_child(Ui.button("Continue", den, true, 76))
@@ -101,8 +102,9 @@ func den() -> void:
 	var b := Game.active(); clear_ui("den", title); den_stage(b); Sfx.play_music("mus_den"); var m := margin(ui); var v := vb(10); m.add_child(v); var top := hb(); v.add_child(top); top.add_child(_amber()); gap(top); top.add_child(Ui.button("Settings", settings))
 	var mid := hb(); mid.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(mid); var card := panel(bug_card(b), Color(Ui.PANEL, .82)); card.size_flags_vertical = Control.SIZE_SHRINK_CENTER; mid.add_child(card); gap(mid)
 	var due := Data.molts_due(b) > 0; var act := vb(12); act.alignment = BoxContainer.ALIGNMENT_CENTER; act.custom_minimum_size.x = 300; mid.add_child(act); if due: act.add_child(Ui.button("%s is ready to molt" % b.name, molt_screen, true, 80))
-	act.add_child(Ui.button("Enter the pit", circuit, not due, 92 if not due else 76)); act.add_child(Ui.button("Hunt", hunts, false, 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 76)); var r1 := hb(10); act.add_child(r1)
-	for x in [["Train", yard], ["Wi-Fi duel", lan_menu]]: var bt := Ui.button(x[0], x[1]); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
+	act.add_child(Ui.button("Enter the pit", circuit, not due, 92 if not due else 76)); act.add_child(Ui.button("Outfit %s" % b.name, outfit, false, 72))
+	for y in [[["Hunt", hunts], ["Long Night", night_gate]], [["Train", yard], ["Wi-Fi duel", lan_menu]]]:
+		var r1 := hb(10); act.add_child(r1); for x in y: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
 	act.add_child(Ui.button("Memorial", memorial))
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("chirp"); den()))
 	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. New to this? Tap Train first; nothing is at stake there.")
@@ -205,19 +207,44 @@ func yard() -> void:   # no stakes: nothing here touches the profile except the 
 	var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight)
 	fight.start(Data.REGIONS[0], b, {"id": -1, "species": "formaul", "name": "Old Moss", "level": maxi(1, b.level), "gear": {}}, b.name, "Old Moss", {"mode": "yard", "seed": 5}); fight.pause_pressed.connect(pause); Game.p.seen.yard = true
 	fight.lesson_done.connect(func(all): if all: Game.p.seen.trained = true; Game.save(); fight.hud.call_out("You are ready", Ui.AMBER, true); await get_tree().create_timer(2.0).timeout; if screen == "fight" and fight and fight.mode == "yard": den(); toast("Training done. The pit is open."))
+# ------------------------------------------------------------------ the Long Night
+func night_gate() -> void:
+	if not Game.night_open(): toast("The night gate opens once you beat Mother Root."); return
+	if Game.p.night.size(): night_choose(); return
+	var b := Game.active(); var best: int = Game.p.best.get("night", 0); ask("Send %s into the Long Night?" % b.name, "One bout after another until you walk out. Wounds carry over, with a little healing and one boon between bouts. Walk out and keep the whole purse, plus gear for every third watch.\n\nIf %s falls it is dead, and half the purse goes with it.%s" % [b.name, "\nYour best: %d watches." % best if best else ""], "Open the gate", func(): Game.night_begin(); bout({}), "Not tonight")
+func night_verdict(won: bool, sim: FightSim) -> void:
+	if not won: fight.play_verdict("kill"); clear_ui("wait"); await get_tree().create_timer(3.2).timeout; night_loss(Game.night_fall()); return
+	var o := Game.night_won(sim); fight.play_verdict("kill"); clear_ui("wait"); await get_tree().create_timer(2.6).timeout; night_choose(o)
+func night_choose(o := {}) -> void:
+	var n: Dictionary = Game.p.night; var b := Game.bug(n.bug); Game.p.active = n.bug; clear_ui("night", title); clear_stage(); den_stage(b); Sfx.play_music("mus_den"); var v := vb(12); margin(ui).add_child(v); var top := hb(18); v.add_child(top); var tv := vb(-4); top.add_child(tv); tv.add_child(Ui.label("%d %s survived" % [n.wave - 1, "watch" if n.wave == 2 else "watches"], 50, Ui.BONE, true)); tv.add_child(Ui.label("%s%d amber in the purse%s" % ["+%d amber, +%d experience.  " % [o.pay, o.xp] if o.size() else "", n.purse, ".  %s reached level %d" % [b.name, b.level] if o.get("ups", 0) else ""], 24, Ui.AMBER)); gap(top)
+	var st := vb(4); st.custom_minimum_size.x = 330; top.add_child(st); stat_line(st, "Vitality", n.hp * 100, 100, "%d%%" % roundi(n.hp * 100)); stat_line(st, "Frenzy", n.gauge, 100, "%d%%" % roundi(n.gauge)); if n.boons.size(): st.add_child(Ui.wrap(", ".join(n.boons.map(func(k): return Data.BOONS[k].name)), 19, Ui.ICE, 330))
+	gap(v); var foe := Game.night_foe(); v.add_child(Ui.label("Next: %s, level %d, power %d" % [foe.name, foe.level, Data.power(foe)], 26, Ui.BONE)); var h := hb(14); v.add_child(h)
+	for k in n.offer: var c := choice("Take it and fight", Data.BOONS[k].text, func(): Game.night_boon(k); Sfx.play("link1"); bout({}), k == n.offer[0]); (c.get_child(0) as VBoxContainer).add_child(Ui.label(Data.BOONS[k].name, 30, Ui.AMBER, true)); c.get_child(0).move_child(c.get_child(0).get_child(-1), 0); h.add_child(c)
+	gap(h); var lv := Ui.button("Walk out", func(): night_dawn(Game.night_leave()), false, 84); lv.size_flags_vertical = Control.SIZE_SHRINK_END; h.add_child(lv)
+func night_dawn(o: Dictionary) -> void:
+	clear_ui("dawn", den); clear_stage(); den_stage(Game.active()); Sfx.play("cheer", -4); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); var v := vb(12); c.add_child(panel(v)); v.add_child(Ui.label("Dawn", 60, Ui.AMBER, true)); v.add_child(Ui.wrap("%s walked out after %d %s with %d amber." % [Game.active().name, o.waves, "watch" if o.waves == 1 else "watches", o.purse], 26, Ui.BONE, 620))
+	var h := hb(12); v.add_child(h); for it in o.items: var p := vb(2); p.add_child(icon("res://assets/icons/%s.png" % it.key, 96)); p.add_child(Ui.label(Data.GEAR[it.key].name, 21, Data.RARITY_COLOR[it.rarity])); h.add_child(p)
+	v.add_child(Ui.button("Back to the den", den, true, 76))
+func night_loss(o: Dictionary) -> void:
+	clear_ui("loss", den); clear_stage(); den_stage(Game.active()); Sfx.play_music("mus_den"); var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); var v := vb(14); c.add_child(panel(v, Color(Ui.PANEL, .95), Ui.BLOOD.darkened(.3))); var b: Dictionary = o.bug
+	v.add_child(Ui.label("The night kept %s" % b.name, 56, Ui.BLOOD.lightened(.15), true)); v.add_child(Ui.wrap("It fell in the %s watch. Level %d, %d wins. Half the purse came home: %d amber.%s" % [Game._nth(o.wave), b.level, b.wins, o.purse, " You salvaged its gear." if o.salvage.size() else ""], 26, Ui.BONE, 600)); v.add_child(Ui.button("Back to the den", den, true, 76))
 func resume_bout() -> void:
+	if Game.p.pending.has("night"):
+		if Game.p.pending.hp[0] <= 0: night_loss(Game.night_fall())
+		else: bout(Game.p.pending)
+		return
 	if Game.p.pending.hp[0] <= 0: var r := Data.rival(Game.p.pending.rival); loss_screen(Game.lose_bout(r.id), r); return
 	Game.p.active = Game.p.pending.bug; bout(Game.p.pending)
 func bout(res: Dictionary) -> void:
-	var pd: Dictionary = Game.p.pending; var r := Data.rival(pd.rival); var foe := Game.rival_bug(pd.rival); var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); var o := {"mode": "ai", "skill": Game.rival_skill(pd.rival), "seed": pd.seed, "teach": 1 if Game.p.wins == 0 else 0}; if res.size() and res.tick > 0: o.resume = res
-	fight.start(Data.REGIONS[r.region], b, foe, b.name, foe.name, o); fight.pause_pressed.connect(pause); fight.finished.connect(func(won, sim): verdict(won, sim, pd.rival))
+	var pd: Dictionary = Game.p.pending; var nt: bool = pd.has("night"); Game.p.active = pd.bug; var r := {} if nt else Data.rival(pd.rival); var foe := Game.night_foe() if nt else Game.rival_bug(pd.rival); var b := Game.night_bug() if nt else Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight); var o := {"mode": "ai", "skill": Game.night_skill() if nt else Game.rival_skill(pd.rival), "seed": pd.seed, "teach": 1 if Game.p.wins == 0 else 0}; if nt or (res.size() and res.tick > 0): o.resume = pd
+	fight.start(Data.REGIONS[Game.night_region() if nt else r.region], b, foe, b.name, foe.name, o); fight.pause_pressed.connect(pause); fight.finished.connect(func(won, sim): if nt: night_verdict(won, sim) else: verdict(won, sim, pd.rival))
 func pause() -> void:
 	if screen == "fight" and fight and fight.mode == "yard":
 		get_tree().paused = true; var y := vb(12); y.custom_minimum_size.x = 420; y.add_child(Ui.label("Training", 44, Ui.BONE, true)); y.add_child(Ui.button("Resume", _resume, true, 76)); y.add_child(Ui.button("Skip this drill", func(): _resume(); fight.next_drill())); y.add_child(Ui.button("Settings", settings)); y.add_child(Ui.button("Leave the yard", func(): _resume(); den())); open_modal(y, false); return
 	if screen != "fight" or fight == null or fight.phase in ["end", "hold"]: return
 	var net := fight.mode != "ai"; if not net: get_tree().paused = true
 	var v := vb(12); v.custom_minimum_size.x = 420; v.add_child(Ui.label("Paused" if not net else "The duel goes on", 44, Ui.BONE, true)); v.add_child(Ui.button("Resume", _resume, true, 76)); if not net: v.add_child(Ui.button("Settings", settings))
-	v.add_child(Ui.button("Yield", func(): get_tree().paused = false; var n: String = "The other keeper decides" if net else "%s decides" % Data.rival(Game.p.pending.rival).name; ask("Yield the bout?", "Yielding is losing. %s what happens to your bug." % n, "Yield", func(): _yield(), "Fight on"); if not net: get_tree().paused = true)); open_modal(v, false); process_mode = Node.PROCESS_MODE_ALWAYS
+	v.add_child(Ui.button("Yield", func(): get_tree().paused = false; var n: String = "The other keeper decides what happens to your bug." if net else ("The night kills what yields." if Game.p.pending.has("night") else "%s decides what happens to your bug." % Data.rival(Game.p.pending.rival).name); ask("Yield the bout?", "Yielding is losing. %s" % n, "Yield", func(): _yield(), "Fight on"); if not net: get_tree().paused = true)); open_modal(v, false); process_mode = Node.PROCESS_MODE_ALWAYS
 func _resume() -> void: get_tree().paused = false; close_modal()
 func _yield() -> void:
 	get_tree().paused = false; close_modal(); if fight == null: return
