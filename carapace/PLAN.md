@@ -1,0 +1,37 @@
+# Plan for 1.4
+
+Written after auditing 1.3.0: every source file read, every screen looked at, and scene cost measured with
+`tests/audit.tscn`. Nothing below is a guess about a phone: no phone has run the game yet.
+
+## What the audit found
+
+| # | Finding | Evidence |
+|---|---|---|
+| 1 | Yielding does nothing for a bug with the Second Heart molt | `_yield` deals 99999 damage, the molt catches it at 10% |
+| 2 | Hazard hits on the rival count toward your combo | `"hz"` events share the hit path |
+| 3 | A Wi-Fi guest never sees that it is slowed | `mire` is missing from the snapshot |
+| 4 | Bots differ between runs with the same seed | the brain uses the global random generator |
+| 5 | Your own bug hides the one you are fighting | seen in 3 of 4 fight captures |
+| 6 | The hunting field is the weakest screen | flat blue slabs, board cut off at the bottom |
+| 7 | All four arenas are one arena in four colours; the Amber one is a single orange | captures |
+| 8 | One fight track, no change as a fight turns | three music files in the game |
+| 9 | Every champion fights like any other rival | no code path of their own |
+| 10 | Strong players end with 3,800 to 10,900 amber and nothing to buy | bot careers |
+| 11 | Formaul wins 35% | balance run |
+| 12 | Textures pile up from 171 to 273 MB as you travel | audit run |
+| 13 | A hunt draws 194,000 to 241,000 triangles, twice a fight | audit run |
+| 14 | Equipping gear means comparing numbers from memory | outfit screen |
+| 15 | Status effects other than venom and bleed are invisible | fight HUD |
+
+## Work, in order
+
+1. **Correctness** (1-4), each with a rule test that fails on 1.3.0.
+2. **Fighting**: over-the-shoulder camera, status chips, champions with a second phase, rival habits you can read and exploit (5, 9, 15).
+3. **Hunting**: a readable, good-looking board that fits the screen, tall grass to stalk through, bait, team choice, and rare colour morphs (6).
+4. **Places**: each arena gets its own floor and silhouette; Amber gets a second colour (7).
+5. **Sound**: fight music in two layers that follow the bout, a theme per region, a voice per species, stings (8).
+6. **Den**: works you build with amber, and gear rows that show what would change (10, 14).
+7. **Performance**: free what the last region loaded, lighter hunts, shaders warmed before the first fight (12, 13).
+8. **Balance and playtest**: species, weapons, molts, champions, careers with den works; every journey on the packaged build (11).
+
+A build and commit after each step. Ship as 1.4.0.
