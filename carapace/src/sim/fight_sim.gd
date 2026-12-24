@@ -22,7 +22,7 @@ class Fighter:
 
 var f: Array[Fighter] = [Fighter.new(), Fighter.new()]
 var tick := 0; var over := false; var winner := -1; var events: Array = []; var rng := RandomNumberGenerator.new()
-var hitstop := 0
+var hitstop := 0; var slow_foe := 1.0   # comfort option: the rival winds up more slowly
 # swarm: structure of arrays
 var gp := PackedVector2Array(); var gv := PackedVector2Array(); var gh := PackedFloat32Array(); var gs := PackedInt32Array(); var gt := PackedInt32Array(); var gyaw := PackedFloat32Array()
 var reserve := [70, 70]; var swarm_on := true
@@ -145,6 +145,7 @@ func _attack(i: int, heavy: int, chain := 0) -> void:
 		q.kind = 3 if heavy else 2; q.dir = [1, 2, 0][q.chain % 3] if not heavy else 0
 		q.act = 5; q.wind = int(round((22.0 if heavy else 11.0) / r)); q.set_st(St.ATTACK, q.wind + q.act + int(round((22.0 if heavy else 13.0) / r))); _spend(q, 6.0 if heavy else 2.5)
 		q.vel = fwd(q.yaw) * (4.0 if heavy else 5.5)
+	if i == 1 and slow_foe != 1.0: var w0 := q.wind; q.wind = int(round(q.wind * slow_foe)); q.dur += q.wind - w0
 	ev("swing", i, {"h": heavy, "d": q.dir, "u": q.unblock, "k": q.kind})
 
 func _dodge(i: int, m: Vector2) -> void:

@@ -4,7 +4,7 @@ var stage: Node; var layer: CanvasLayer; var ui: Control; var screen := ""; var 
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false; layer = CanvasLayer.new(); layer.layer = 5; add_child(layer); lan = Lan.new(); lan.name = "Lan"; add_child(lan); process_mode = Node.PROCESS_MODE_ALWAYS
-	lan.lost.connect(_lan_lost); gov = Gov.new(); add_child(gov); title()
+	lan.lost.connect(_lan_lost); gov = Gov.new(); add_child(gov); Ui.palette(Game.cfg.safe); title()
 func watch_stage() -> void: if gov.stage != stage: gov.watch(stage)
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED and fight and is_instance_valid(fight): Game.checkpoint(fight.sim); if screen == "fight" and fight.mode == "ai": pause()
@@ -75,12 +75,15 @@ func title() -> void:
 	bs.add_child(Ui.button("Settings", settings))
 const GFX := [["auto", "Automatic"], ["sharp", "Sharpest"], ["balanced", "Balanced"], ["battery", "Battery saver, 30 fps"]]
 func settings() -> void:
-	var v := vb(14); v.custom_minimum_size.x = 560; v.add_child(Ui.label("Settings", 42, Ui.BONE, true))
-	for k in [["Music", "music"], ["Sound", "sfx"]]:
-		var h := hb(); h.add_child(Ui.wrap(k[0], 26, Ui.BONE, 190)); var s := HSlider.new(); s.max_value = 1; s.step = .05; s.value = Game.cfg[k[1]]; s.custom_minimum_size = Vector2(320, 56); s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.value_changed.connect(func(x): Game.cfg[k[1]] = x; if k[1] == "music": Sfx.music.volume_db = -9 + linear_to_db(maxf(.001, x))); h.add_child(s); v.add_child(h)
-	for k in [["Vibration", "haptics"], ["Camera shake", "shake"], ["Attack labels", "assist"], ["Damage numbers", "numbers"]]: var c := CheckButton.new(); c.text = k[0]; c.button_pressed = Game.cfg[k[1]]; c.custom_minimum_size.y = 56; c.add_theme_font_size_override("font_size", 26); c.toggled.connect(func(x): Game.cfg[k[1]] = x); v.add_child(c)
-	var hg := hb(); hg.add_child(Ui.wrap("Graphics", 26, Ui.BONE, 190)); var ob := OptionButton.new(); ob.custom_minimum_size = Vector2(320, 56); for g in GFX: ob.add_item(g[1])
-	ob.selected = GFX.map(func(g): return g[0]).find(Game.cfg.get("gfx", "auto")); ob.get_popup().add_theme_font_size_override("font_size", 28); ob.item_selected.connect(func(i): Game.cfg.gfx = GFX[i][0]; gov.set_mode()); hg.add_child(ob); v.add_child(hg)
+	var v := vb(10); v.add_child(Ui.label("Settings", 44, Ui.BONE, true)); var cols := hb(34); v.add_child(cols); var a := vb(8); var b := vb(8); a.custom_minimum_size.x = 470; b.custom_minimum_size.x = 470; cols.add_child(a); cols.add_child(b)
+	for k in [["Music", "music", 0.0, 1.0], ["Sound", "sfx", 0.0, 1.0], ["Button size", "hud", .85, 1.25]]:
+		var h := hb(); h.add_child(Ui.wrap(k[0], 25, Ui.BONE, 150)); var s := HSlider.new(); s.min_value = k[2]; s.max_value = k[3]; s.step = .05; s.value = Game.cfg[k[1]]; s.custom_minimum_size = Vector2(290, 54); s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(s); a.add_child(h)
+		s.value_changed.connect(func(x): Game.cfg[k[1]] = x; if k[1] == "music": Sfx.music.volume_db = -9 + linear_to_db(maxf(.001, x)))
+	var hg := hb(); hg.add_child(Ui.wrap("Graphics", 25, Ui.BONE, 150)); var ob := OptionButton.new(); ob.custom_minimum_size = Vector2(290, 56); for g in GFX: ob.add_item(g[1])
+	ob.selected = GFX.map(func(g): return g[0]).find(Game.cfg.get("gfx", "auto")); ob.get_popup().add_theme_font_size_override("font_size", 28); ob.item_selected.connect(func(i): Game.cfg.gfx = GFX[i][0]; gov.set_mode()); hg.add_child(ob); a.add_child(hg)
+	for k in [["Vibration", "haptics", a], ["Camera shake", "shake", a], ["Attack labels", "assist", b], ["Damage numbers", "numbers", b], ["Left-handed controls", "lefty", b], ["Colour-safe bars and arcs", "safe", b], ["Slower rival attacks", "ease", b]]:
+		var c := CheckButton.new(); c.text = k[0]; c.button_pressed = Game.cfg[k[1]]; c.custom_minimum_size.y = 56; c.add_theme_font_size_override("font_size", 25); for st in ["pressed", "hover_pressed", "normal", "hover"]: c.add_theme_stylebox_override(st, Ui.box(Color(Ui.INK, .5), Ui.EDGE, 1, 5, 12))
+		c.toggled.connect(func(x): Game.cfg[k[1]] = x; Ui.palette(Game.cfg.safe)); (k[2] as Control).add_child(c)
 	var h2 := hb(); if screen != "fight": h2.add_child(Ui.button("Erase progress", func(): ask("Erase everything?", "Every bug, item and win on this device is deleted. This cannot be undone.", "Erase", func(): Game.wipe(); clear_stage(); title())))
 	gap(h2); h2.add_child(Ui.button("Done", func(): Game.save(); close_modal(); if screen == "fight": pause(), true)); v.add_child(h2); open_modal(v, false)
 

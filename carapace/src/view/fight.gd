@@ -13,6 +13,7 @@ func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: Str
 	if opt.has("resume"): var r: Dictionary = opt.resume; for i in 2: sim.f[i].hp = maxf(1, sim.f[i].hpmax * r.hp[i]); sim.f[i].gauge = r.gauge[i]
 	if opt.has("resume"): sim.tick = opt.resume.tick
 	if mode == "ai" or mode == "demo": brains[1] = AiBrain.new(1, opt.get("skill", .5), opt.get("seed", 1) + 5)
+	if mode in ["ai", "yard"] and Game.cfg.get("ease", false): sim.slow_foe = 1.3
 	if mode == "yard": brains[1] = YardBrain.new()
 	if mode == "demo": brains[0] = AiBrain.new(0, opt.get("skill", .6), opt.get("seed", 1) + 9)
 	arena = ArenaSet.new(); add_child(arena); arena.build_arena(region); fx = Fx.new(); add_child(fx)

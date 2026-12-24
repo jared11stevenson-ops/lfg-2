@@ -12,10 +12,11 @@ const KEYS := {KEY_J: FightSim.LIGHT, KEY_K: FightSim.HEAVY, KEY_L: FightSim.BRE
 func _ready() -> void: Ui.full(self); mouse_filter = MOUSE_FILTER_IGNORE; Ui.fonts(); ins = Ui.safe(self)
 func _bpos(k: String) -> Vector2:
 	var b := Vector2(size.x - ins.z, size.y - ins.w)
-	return b + {"light": Vector2(-74, -238), "heavy": Vector2(-84, -92), "break": Vector2(-222, -74), "dodge": Vector2(-218, -190), "frenzy": Vector2(-74, -368), "lock": Vector2(-330, -58)}[k]
+	var z: float = Game.cfg.get("hud", 1.0); var o: Vector2 = {"light": Vector2(-74, -238), "heavy": Vector2(-84, -92), "break": Vector2(-222, -74), "dodge": Vector2(-218, -190), "frenzy": Vector2(-74, -368), "lock": Vector2(-330, -58)}[k] * z
+	return b + o if not Game.cfg.get("lefty", false) else Vector2(ins.x - o.x, b.y + o.y)
 func _hit(p: Vector2) -> String:
 	var best := ""; var bd := 1.0
-	for k in BTN: var d: float = p.distance_to(_bpos(k)) / (BTN[k][1] * 1.22); if d < bd: bd = d; best = k
+	for k in BTN: var d: float = p.distance_to(_bpos(k)) / (BTN[k][1] * 1.22 * float(Game.cfg.get("hud", 1.0))); if d < bd: bd = d; best = k
 	return best
 
 func _input(e: InputEvent) -> void:
@@ -39,7 +40,7 @@ func _act(bit: int) -> void: press |= bit; for k in BTN: if BTN[k][0] == bit: pu
 func _touch(id: int, p: Vector2, down: bool) -> void:
 	if down:
 		if p.distance_to(Vector2(size.x * .5, ins.y + 74)) < 40: pause_pressed.emit(); return
-		if p.x < size.x * .42:
+		if (p.x < size.x * .42) if not Game.cfg.get("lefty", false) else (p.x > size.x * .58):
 			if stick_id < 0: stick_id = id; stick_o = p; stick = Vector2.ZERO
 		else:
 			var k := _hit(p); touches[id] = {"o": p, "k": k, "t": clock, "done": false}
@@ -139,11 +140,11 @@ func _draw_calls() -> void:
 		var a := clampf(hint_t * 2, 0, 1); var f := Ui.body; var w := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 44; var y := size.y - ins.w - 46; draw_style_box(Ui.box(Color(Ui.INK, .82 * a), Color(Ui.AMBER, .5 * a), 2, 6), Rect2(size.x * .47 - w * .5, y - 32, w, 48)); draw_string(f, Vector2(size.x * .47 - w * .5 + 22, y), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(Ui.BONE, a))
 
 func _draw_controls() -> void:
-	var so := stick_o if stick_id >= 0 else Vector2(ins.x + 150, size.y - ins.w - 140); var al := .55 if stick_id >= 0 else .28
+	var so := stick_o if stick_id >= 0 else Vector2(ins.x + 150 if not Game.cfg.get("lefty", false) else size.x - ins.z - 150, size.y - ins.w - 140); var al := .55 if stick_id >= 0 else .28
 	draw_circle(so, 78, Color(0, 0, 0, .32)); draw_arc(so, 78, 0, TAU, 48, Color(Ui.BONE, al), 3, true); draw_circle(so + stick * 78, 32, Color(Ui.BONE, al + .15))
 	var q := sim.f[me]
 	for k in BTN:
-		var p := _bpos(k); var r: float = BTN[k][1]; var on: bool = pulse.get(k, 0.0) > 0; var col := Ui.BONE; var ready := true
+		var p := _bpos(k); var r: float = BTN[k][1] * float(Game.cfg.get("hud", 1.0)); var on: bool = pulse.get(k, 0.0) > 0; var col := Ui.BONE; var ready := true
 		match k:
 			"heavy": col = Ui.AMBER
 			"frenzy": col = Ui.BLOOD; ready = q.gauge >= 100

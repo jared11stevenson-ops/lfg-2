@@ -1,6 +1,9 @@
 class_name Ui
 ## Shared look: resin amber and bone on dark chitin.
-const INK := Color("16110d"); const PANEL := Color("211913"); const EDGE := Color("4d3b28"); const BONE := Color("efe4cc"); const DIM := Color("a99a80"); const AMBER := Color("eda63c"); const BLOOD := Color("d6452b"); const LEAF := Color("7fc4a4"); const ICE := Color("8fd6e0")
+const INK := Color("16110d"); const PANEL := Color("211913"); const EDGE := Color("4d3b28"); const BONE := Color("efe4cc"); const DIM := Color("a99a80"); const AMBER := Color("eda63c"); const ICE := Color("8fd6e0")
+static var BLOOD := Color("d6452b"); static var LEAF := Color("7fc4a4")
+## colour-safe mode swaps the red/green pair for orange/blue
+static func palette(safe_: bool) -> void: BLOOD = Color("f08a24") if safe_ else Color("d6452b"); LEAF = Color("4f9be8") if safe_ else Color("7fc4a4")
 static var _t: Theme; static var display: FontVariation; static var body: Font; static var bold: Font
 static func fonts() -> void:
 	if body: return
