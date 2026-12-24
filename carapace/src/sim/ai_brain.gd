@@ -10,7 +10,7 @@ func think(sim: FightSim) -> FightSim.Cmd:
 	var c := FightSim.Cmd.new(); var q := sim.f[me]; var o := sim.f[1 - me]; var S := FightSim.St; if sim.over: return c
 	var to := o.pos - q.pos; var d := to.length(); var dir := to / maxf(d, .01); var inc := sim.threat(me); cool -= 1; stance_cd -= 1; strafe_t -= 1; mood_t -= 1
 	if strafe_t <= 0: strafe_t = rng.randi_range(40, 130); strafe = [-1.0, 1.0, .0].pick_random() if rng.randf() < .2 else (1.0 if rng.randf() < .5 else -1.0)
-	if mood_t <= 0: mood_t = rng.randi_range(240, 520); mood = 1 if sim.swarm_on and q.gauge < 85 and rng.randf() < .30 else 0
+	if mood_t <= 0: mood_t = rng.randi_range(240, 520); mood = 1 if sim.swarm_on and q.gauge < 85 and rng.randf() < (.30 if sim.cap[1 - me] < 0 else .30 + .3 * skill) else 0
 	if q.gauge >= 100 and d < 3.6 and q.st == S.FREE and o.st not in [S.DODGE] and rng.randf() < .02 + .05 * skill: c.press = FightSim.FRENZY; return c
 	# --- defence: one decision per incoming attack, made after a human-scale reaction delay
 	var react := int(lerpf(25, 12, skill))
@@ -40,9 +40,9 @@ func think(sim: FightSim) -> FightSim.Cmd:
 	# --- offence
 	var reach: float = q.s.reach + .7
 	if mood == 1 and d > 4.6:
-		var best := Vector2.INF; var bd := 99.0
-		for g in sim.gp.size(): if g / FightSim.PER_SIDE != me and sim.gs[g] < 3: var l := sim.gp[g].distance_to(q.pos); if l < bd: bd = l; best = sim.gp[g]
-		if bd < 90: c.move = (best - q.pos).normalized() if bd > 1.3 else Vector2.ZERO; if bd < 2.0 and rng.randf() < .12: c.press = FightSim.LIGHT if rng.randf() < .75 else FightSim.HEAVY
+		var best := Vector2.INF; var bd := 99.0; var cg: int = sim.cap[1 - me]
+		for g in sim.gp.size(): if g / FightSim.PER_SIDE != me and sim.gs[g] < 3: var l := sim.gp[g].distance_to(q.pos) - (6.0 if g == cg else 0.0); if l < bd: bd = l; best = sim.gp[g]
+		if bd < 90: bd = best.distance_to(q.pos); c.move = (best - q.pos).normalized() if bd > 1.3 else Vector2.ZERO; if bd < 2.0 and rng.randf() < .12: c.press = FightSim.LIGHT if rng.randf() < .75 else FightSim.HEAVY
 		return c
 	if d > reach + .3: c.move = (dir + dir.orthogonal() * strafe * .45).normalized()
 	elif d < 2.1 and rng.randf() < .4: c.move = -dir * .7 + dir.orthogonal() * strafe * .5

@@ -2,7 +2,7 @@ class_name Lan
 extends Node
 ## Two keepers on one Wi-Fi. The host simulates; the guest sends inputs and renders snapshots.
 signal found(ip: String, who: String); signal met(info: Dictionary); signal ready_both(); signal got_state(a: Array, ev: Array); signal got_cmd(m: Vector2, s: int, p: int); signal verdict(v: String); signal lost(); signal yielded()
-const PORT := 24590; const BEACON := 24591; const PROTO := 1
+const PORT := 24590; const BEACON := 24591; const PROTO := 2
 var peer: ENetMultiplayerPeer; var hosting := false; var beacon: PacketPeerUDP; var ears: PacketPeerUDP; var bt := 0.0; var other := {}; var mine := {}; var n := 0; var pend: Array = []; var oks := {}
 func _ready() -> void: multiplayer.peer_disconnected.connect(func(_i): _lost()); multiplayer.server_disconnected.connect(_lost); multiplayer.connection_failed.connect(_lost); multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, PROTO, mine)); multiplayer.peer_connected.connect(func(i): if hosting: hello.rpc_id(i, PROTO, mine))
 func _lost() -> void: if peer: lost.emit()

@@ -8,6 +8,17 @@ const LIGHT := 1; const HEAVY := 2; const BREAK := 4; const DODGE := 8; const FR
 const RADIUS := 13.0; const TIME_LIMIT := 180 * 60
 const BODY := 1.9; const PARRY_WINDOW := 14; const COUNTER_WINDOW := 15; const PER_SIDE := 22
 
+## Frenzy arts. hits: ticks that strike. d/last: base damage. r: duel reach. sw: swarm radius. thru: damage share through a guard.
+const ARTS := {
+	"goliarch": {"dur": 140, "hits": [34, 70, 112], "d": 6.4, "last": 13.0, "r": 4.2, "sw": 5.6, "thru": .45, "spd": 9.0},
+	"manthrax": {"dur": 132, "hits": [16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 114], "d": 1.9, "last": 8.0, "r": 3.4, "sw": 3.2, "thru": .3, "spd": 7.0},
+	"stagmaw": {"dur": 150, "hits": [26, 118], "d": 4.0, "last": 24.0, "r": 3.6, "sw": 4.4, "thru": .7, "spd": 7.5},
+	"vespyr": {"dur": 138, "hits": [30, 48, 66, 84, 112], "d": 3.4, "last": 8.0, "r": 6.6, "sw": 4.6, "thru": .35, "spd": 4.0},
+	"skorvane": {"dur": 138, "hits": [28, 56, 108], "d": 7.0, "last": 17.0, "r": 4.0, "sw": 4.2, "thru": 1.0, "spd": 5.5},
+	"formaul": {"dur": 96, "hits": [24, 48, 74], "d": 6.0, "last": 11.5, "r": 4.0, "sw": 4.6, "thru": .4, "spd": 6.2},
+	"lunath": {"dur": 144, "hits": [20, 40, 60, 80, 100, 122], "d": 2.7, "last": 8.0, "r": 3.9, "sw": 4.6, "thru": .4, "spd": 6.6},
+	"bastillid": {"dur": 104, "hits": [28, 56, 84], "d": 4.6, "last": 9.0, "r": 4.0, "sw": 5.2, "thru": .5, "spd": 4.6},
+}
 class Cmd:
 	var move := Vector2.ZERO; var stance := -1; var press := 0
 	func _init(m := Vector2.ZERO, s := -1, p := 0) -> void: move = m; stance = s; press = p
@@ -17,7 +28,7 @@ class Fighter:
 	var hp := 100.0; var hpmax := 100.0; var stam := 100.0; var rest := 0; var spent := false; var gauge := 0.0
 	var stance := 0; var stance_t := 99; var st := St.FREE; var t := 0; var dur := 0; var locked := false; var want_lock := true
 	var kind := 0; var dir := 0; var wind := 0; var act := 4; var chain := 0; var unblock := false; var landed := false; var serial := 0
-	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0
+	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0; var ward := 0; var lift := 0; var fury := 0
 	func set_st(v: int, d: int) -> void: st = v as St; t = 0; dur = d
 
 var f: Array[Fighter] = [Fighter.new(), Fighter.new()]
@@ -26,6 +37,7 @@ var hitstop := 0; var slow_foe := 1.0   # comfort option: the rival winds up mor
 # swarm: structure of arrays
 var gp := PackedVector2Array(); var gv := PackedVector2Array(); var gh := PackedFloat32Array(); var gs := PackedInt32Array(); var gt := PackedInt32Array(); var gyaw := PackedFloat32Array()
 var reserve := [70, 70]; var swarm_on := true
+var cap := [-1, -1]; var cap_t := [1500, 1500]; const CAP_HP := 5.0   # one officer mite a side: tougher, hits harder, and its death breaks the line
 
 func setup(a: Dictionary, b: Dictionary, sd := 1, swarm := true) -> void:
 	rng.seed = sd; swarm_on = swarm
@@ -59,6 +71,8 @@ func step(cmds: Array) -> void:
 	for i in 2:
 		var q := f[i]
 		if q.venom > 0: q.venom -= 1; if q.venom % 30 == 0: _hurt(i, 1.0, false)
+		if q.ward > 0: q.ward -= 1
+		if q.fury > 0: q.fury -= 1
 		if q.bleed > 0: q.bleed -= 1; if q.bleed % 20 == 0: _hurt(i, 1.5, false)
 	if not over and tick >= TIME_LIMIT:
 		var w := 0 if f[0].hp / f[0].hpmax >= f[1].hp / f[1].hpmax else 1; ev("time", w); _fall(1 - w)
@@ -119,7 +133,7 @@ func _control(i: int, c: Cmd) -> void:
 			if q.t > 9 and p & (LIGHT | HEAVY): q.riposte = 1; _attack(i, 1 if p & HEAVY else 0)
 		St.FRENZY:
 			var to := o.pos - q.pos; var des := c.move if c.move.length() > .2 else (to.normalized() if to.length() > 1.6 else Vector2.ZERO)
-			q.vel = q.vel.move_toward(des * 6.2, .8); if to.length() < 6: q.yaw = rotate_toward(q.yaw, _yaw(to), .2)
+			q.vel = q.vel.move_toward(des * float(ARTS[q.s.species].spd), .8); if to.length() < 6: q.yaw = rotate_toward(q.yaw, _yaw(to), .2)
 		_: q.vel = q.vel.move_toward(Vector2.ZERO, .45)
 
 ## The attack currently coming at fighter i: {on, left (ticks to impact), dir (in i's own frame), heavy, unblock}
@@ -161,7 +175,17 @@ func _parry(i: int) -> void:
 	var q := f[i]; var o := f[1 - i]; q.set_st(St.PARRY, 34); q.buffer_t = 0; q.riposte = 0; o.set_st(St.STUN, 52 if o.kind == 0 else 42); _spend(o, 26.0); q.stam = minf(q.s.stam, q.stam + 12.0); q.gauge = minf(100, q.gauge + 14); hitstop = 7
 	ev("parry", i, {"d": q.stance})
 
-func _frenzy(i: int) -> void: var q := f[i]; q.gauge = 0; q.spent = false; q.stam = q.s.stam; q.buffer_t = 0; q.set_st(St.FRENZY, 150); hitstop = 16; ev("frenzy", i)
+func _frenzy(i: int) -> void: var q := f[i]; q.gauge = 0; q.spent = false; q.stam = q.s.stam; q.buffer_t = 0; q.set_st(St.FRENZY, ARTS[q.s.species].dur); hitstop = 16; ev("frenzy", i); _art_start(i)
+func _art_start(i: int) -> void:
+	var q := f[i]; var o := f[1 - i]
+	match q.s.species:
+		"manthrax":   # reappears behind you
+			if dist() < 7.0: q.pos = (o.pos - fwd(o.yaw) * 2.0).limit_length(RADIUS - .6); q.yaw = _yaw(o.pos - q.pos); ev("blink", i)
+		"formaul":   # the whole line comes back, angry
+			q.fury = 540; reserve[i] += 16
+			for g in range(i * PER_SIDE, (i + 1) * PER_SIDE): if swarm_on and gs[g] >= 3: gs[g] = 0; gh[g] = 1.0; gt[g] = 0; gp[g] = _spawn(i); gv[g] = Vector2.ZERO
+		"bastillid": q.ward = 420
+		"lunath": o.stam = maxf(0, o.stam - 30.0)
 
 func _advance(i: int) -> void:
 	var q := f[i]; var o := f[1 - i]; q.pos = (q.pos + q.vel / 60.0).limit_length(RADIUS - .5)
@@ -178,6 +202,7 @@ func _advance(i: int) -> void:
 				else: ev("whiff", i)
 			if q.t >= q.dur and q.st == St.BREAK: q.set_st(St.FREE, 0)
 		St.HELD:
+			if q.lift > 0: q.lift -= 1; q.pos = o.pos + fwd(o.yaw) * 1.9; if q.lift > 0: return
 			if q.t >= q.dur:
 				var jaws: bool = o.s.species == "stagmaw"
 				if q.spent: q.set_st(St.DOWN, 74); ev("throw", 1 - i)
@@ -185,7 +210,7 @@ func _advance(i: int) -> void:
 				if jaws: _hurt(i, 7.0 + o.s.might * .3)
 				if o.st == St.RECOIL: o.set_st(St.FREE, 0)
 		St.FRENZY:
-			if q.t % 15 == 0 and q.t < 135: _frenzy_hit(i, q.t >= 120)
+			var art: Dictionary = ARTS[q.s.species]; if q.t in art.hits: _frenzy_hit(i, q.t == art.hits[-1])
 			if q.t >= q.dur: q.set_st(St.FREE, 0)
 		St.FREE, St.FALLEN: pass
 		_: if q.t >= q.dur: q.set_st(St.FREE, 0); q.riposte = 0
@@ -233,17 +258,26 @@ func _strike(i: int) -> void:
 	_hurt(1 - i, dm)
 
 func _frenzy_hit(i: int, last: bool) -> void:
-	var q := f[i]; var o := f[1 - i]; var d := o.pos - q.pos; ev("burst", i, {"l": last})
-	if swarm_on: for g in gp.size(): if g / PER_SIDE != i and gs[g] < 3 and gp[g].distance_to(q.pos) < 4.0: _mob_hit(g, i, 9.0, (gp[g] - q.pos).normalized() * 9.0)
-	if d.length() > 3.9 or _untouchable(o) or o.st == St.FALLEN: return
-	var guard := o.st in [St.FREE, St.RECOIL] and o.locked; var dm := _dmg(q, o, 9.0 if last else 2.7) * (.4 if guard else 1.0)
+	var q := f[i]; var o := f[1 - i]; var d := o.pos - q.pos; var art: Dictionary = ARTS[q.s.species]; ev("burst", i, {"l": last, "r": art.sw})
+	if swarm_on: for g in gp.size(): if g / PER_SIDE != i and gs[g] < 3 and gp[g].distance_to(q.pos) < art.sw: _mob_hit(g, i, 9.0, (gp[g] - q.pos).normalized() * 9.0)
+	if q.s.species == "lunath": q.hp = minf(q.hpmax, q.hp + q.hpmax * .022)
+	if q.s.species == "stagmaw" and not last and (d.length() > art.r or _untouchable(o)): q.dur = q.t + 34; ev("whiff", i); return   # nothing in the jaws
+	if q.s.species == "stagmaw" and last and q.dur < 118: return
+	if d.length() > art.r or _untouchable(o) or o.st == St.FALLEN: return
+	var guard := o.st in [St.FREE, St.RECOIL] and o.locked; var dm: float = _dmg(q, o, art.last if last else art.d) * (art.thru if guard else 1.0)
+	if q.s.species == "skorvane" and last: guard = false
+	if q.s.species == "stagmaw" and not last: guard = false; o.set_st(St.HELD, 100); o.t = COUNTER_WINDOW + 1; o.lift = 96
+	if q.s.species == "vespyr": o.venom = 210
+	if q.s.species == "manthrax" and last: o.bleed = 180
 	if last and not guard: o.set_st(St.DOWN, 60); o.vel = d.normalized() * 7
 	elif guard: o.set_st(St.RECOIL, 10)
-	else: o.set_st(St.STUN, 18); o.vel = d.normalized() * 1.2
-	ev("block" if guard else "hit", 1 - i, {"h": last, "d": q.t / 15 % 3, "a": dm}); hitstop = 6 if last else 2; _hurt(1 - i, dm)
+	elif o.lift <= 0: o.set_st(St.STUN, 24); o.vel = d.normalized() * 1.2
+	ev("block" if guard else "hit", 1 - i, {"h": last, "d": q.t / 8 % 3, "a": dm}); hitstop = 6 if last else 2; _hurt(1 - i, dm)
 
+func st_near(i: int) -> bool: return dist() < 4.5 and f[1 - i].st != St.FALLEN
 func _hurt(i: int, a: float, direct := true) -> void:
 	var o := f[i]; if o.st == St.FALLEN or over: return
+	if o.ward > 0: a *= .5; if direct and st_near(i): f[1 - i].hp = maxf(1.0, f[1 - i].hp - a * .5)   # the wall gives half of it back
 	o.hp -= a
 	if not direct: o.hp = maxf(o.hp, 1.0)   # damage over time never steals the finish
 	if o.hp <= 0: o.hp = 0; _fall(i)
@@ -259,10 +293,22 @@ func _separate() -> void:
 func _mob_hit(g: int, by: int, a: float, kick: Vector2) -> void:
 	gh[g] -= a; gv[g] = kick
 	if gh[g] <= 0:
+		if g == cap[1 - by]: _cap_down(1 - by, by)
 		gs[g] = 3; gt[g] = 0; var q := f[by]; q.kos += 1; q.gauge = minf(100, q.gauge + (2.6 if q.s.species == "formaul" else 1.3) * (1.0 + q.s.frenzy)); q.morale = minf(1, q.morale + .035); f[1 - by].morale = maxf(-1, f[1 - by].morale - .035); ev("ko", by, {"p": gp[g]})
 	else: gs[g] = 2; gt[g] = 0
 
+## a captain steps up from the reserve; while it lives its side bites harder
+func _captains() -> void:
+	for i in 2:
+		if cap[i] >= 0: continue
+		cap_t[i] -= 1; if cap_t[i] > 0: continue
+		for g in range(i * PER_SIDE, (i + 1) * PER_SIDE, 3):   # hunters only: captains come for the champion
+			if gs[g] == 0: cap[i] = g; gh[g] = CAP_HP; ev("captain", i); break
+func _cap_down(side: int, by: int) -> void:
+	cap[side] = -1; cap_t[side] = 1500; var q := f[by]; q.gauge = minf(100, q.gauge + 22); q.stam = minf(q.s.stam, q.stam + 30); q.morale = minf(1, q.morale + .3); f[side].morale = maxf(-1, f[side].morale - .3); ev("rout", by, {"p": Vector2.ZERO})
+	for g in range(side * PER_SIDE, (side + 1) * PER_SIDE): if gs[g] < 2: gs[g] = 2; gt[g] = -70; gv[g] = (gp[g] - q.pos).normalized() * 4.0   # the line runs
 func _swarm() -> void:
+	_captains()
 	var busy := [0, 0]
 	for g in gp.size(): if gs[g] == 1: busy[1 - g / PER_SIDE] += 1
 	for g in gp.size():
@@ -283,12 +329,12 @@ func _swarm() -> void:
 				gv[g] = gv[g] * .8
 				if gt[g] == 26:
 					if g % 3 == 0:
-						if p.distance_to(foe.pos) < 1.9 and not _untouchable(foe) and foe.st != St.FALLEN:
-							var a := 1.1 * (1.5 if f[side].s.species == "formaul" else 1.0); if foe.st == St.ATTACK: a *= .5
+						if p.distance_to(foe.pos) < (2.3 if g == cap[side] else 1.9) and not _untouchable(foe) and foe.st != St.FALLEN:
+							var a := 1.1 * (1.5 if f[side].s.species == "formaul" else 1.0) * (3.0 if f[side].fury > 0 else 1.0) * (3.2 if g == cap[side] else (1.3 if cap[side] >= 0 else 1.0)); if foe.st == St.ATTACK: a *= .5
 							ev("nip", 1 - side); _hurt(1 - side, a, false)
 					else:
 						var m := (1 - side) * PER_SIDE + (g % PER_SIDE)
-						if gs[m] < 3 and gp[m].distance_to(p) < 1.7 and rng.randf() < .30: gs[m] = 3; gt[m] = 0; gv[m] = (gp[m] - p).normalized() * 3.0
+						if gs[m] < 3 and m != cap[1 - side] and gp[m].distance_to(p) < 1.7 and rng.randf() < .30: gs[m] = 3; gt[m] = 0; gv[m] = (gp[m] - p).normalized() * 3.0
 				if gt[g] > 44: gs[g] = 0; gt[g] = -rng.randi_range(0, 60)
 			2: gv[g] = gv[g] * .88; if gt[g] > 22: gs[g] = 0; gt[g] = 0
 			3:
@@ -308,17 +354,18 @@ func _swarm() -> void:
 
 # ---- LAN: the host simulates, the guest renders these
 func snapshot() -> Array:
-	var a := [tick, over, winner, hitstop, reserve]
-	for q in f: a.append([q.pos, q.yaw, q.vel, q.hp, q.stam, q.spent, q.gauge, q.stance, q.st, q.t, q.dur, q.locked, q.kind, q.dir, q.wind, q.act, q.chain, q.unblock, q.riposte, q.kos, q.morale, q.serial, q.venom, q.bleed])
+	var a := [tick, over, winner, hitstop, reserve + cap + [gh[cap[0]] if cap[0] >= 0 else 0.0, gh[cap[1]] if cap[1] >= 0 else 0.0]]
+	for q in f: a.append([q.pos, q.yaw, q.vel, q.hp, q.stam, q.spent, q.gauge, q.stance, q.st, q.t, q.dur, q.locked, q.kind, q.dir, q.wind, q.act, q.chain, q.unblock, q.riposte, q.kos, q.morale, q.serial, q.venom, q.bleed, q.ward, q.fury, q.lift])
 	var m := PackedByteArray(); m.resize(gp.size() * 7)   # 7 bytes a mite keeps a frame under one UDP packet
 	for g in gp.size(): m.encode_s16(g * 7, int(gp[g].x * 2000)); m.encode_s16(g * 7 + 2, int(gp[g].y * 2000)); m[g * 7 + 4] = gs[g]; m[g * 7 + 5] = clampi(gt[g], 0, 255); m[g * 7 + 6] = int(fposmod(gyaw[g], TAU) / TAU * 255)
 	a.append(m); return a
 
 func apply(a: Array) -> void:
-	tick = a[0]; over = a[1]; winner = a[2]; hitstop = a[3]; reserve = a[4]
+	tick = a[0]; over = a[1]; winner = a[2]; hitstop = a[3]; reserve = a[4].slice(0, 2); cap = a[4].slice(2, 4)
+	for i in 2: if cap[i] >= 0 and cap[i] < gh.size(): gh[cap[i]] = a[4][4 + i]
 	for i in 2:
 		var q := f[i]; var v: Array = a[5 + i]
-		q.pos = v[0]; q.yaw = v[1]; q.vel = v[2]; q.hp = v[3]; q.stam = v[4]; q.spent = v[5]; q.gauge = v[6]; q.stance = v[7]; q.st = v[8]; q.t = v[9]; q.dur = v[10]; q.locked = v[11]; q.kind = v[12]; q.dir = v[13]; q.wind = v[14]; q.act = v[15]; q.chain = v[16]; q.unblock = v[17]; q.riposte = v[18]; q.kos = v[19]; q.morale = v[20]; q.serial = v[21]; q.venom = v[22]; q.bleed = v[23]
+		q.pos = v[0]; q.yaw = v[1]; q.vel = v[2]; q.hp = v[3]; q.stam = v[4]; q.spent = v[5]; q.gauge = v[6]; q.stance = v[7]; q.st = v[8]; q.t = v[9]; q.dur = v[10]; q.locked = v[11]; q.kind = v[12]; q.dir = v[13]; q.wind = v[14]; q.act = v[15]; q.chain = v[16]; q.unblock = v[17]; q.riposte = v[18]; q.kos = v[19]; q.morale = v[20]; q.serial = v[21]; q.venom = v[22]; q.bleed = v[23]; q.ward = v[24]; q.fury = v[25]; q.lift = v[26]
 	var m: PackedByteArray = a[7]; if m.size() != gp.size() * 7: return
 	for g in gp.size():
 		var np := Vector2(m.decode_s16(g * 7), m.decode_s16(g * 7 + 2)) / 2000.0; gv[g] = gv[g].lerp((np - gp[g]) * 30.0, .4) if np.distance_to(gp[g]) < 1.0 else Vector2.ZERO

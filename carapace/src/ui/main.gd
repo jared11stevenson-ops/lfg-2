@@ -94,7 +94,7 @@ func bug_card(b: Dictionary) -> VBoxContainer:
 	var sp: Dictionary = Data.SPECIES[b.species]; var s := Data.stats(b); var v := vb(5); v.add_child(Ui.label(b.name, 46, Ui.BONE, true)); v.add_child(Ui.label("%s, level %d%s" % [sp.name, b.level, ["", "  Silver link", "  Gold link"][b.get("grade", 0)]], 24, Ui.AMBER)); v.add_child(Ui.label("%s  %s" % [sp.role, sp.kind], 21, Ui.DIM))
 	stat_line(v, "Vitality", s.hp, 280); stat_line(v, "Might", s.might * s.dmg, 36); stat_line(v, "Guard", s.guard, 34); stat_line(v, "Swift", s.swift, 20); stat_line(v, "Stamina", s.stam, 170)
 	if b.has("xp") and b.level < Data.MAX_LEVEL: stat_line(v, "Next level", b.xp, Game.xp_need(b.level), "%d / %d" % [b.xp, Game.xp_need(b.level)])
-	v.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 21, Ui.BONE, 330)); return v
+	v.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 20, Ui.BONE, 350)); v.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 20, Ui.AMBER.lerp(Ui.BONE, .4), 350)); return v
 func den() -> void:
 	if Game.p.roster.is_empty(): empty_den(); return
 	var b := Game.active(); clear_ui("den", title); den_stage(b); Sfx.play_music("mus_den"); var m := margin(ui); var v := vb(10); m.add_child(v); var top := hb(); v.add_child(top); top.add_child(_amber()); gap(top); top.add_child(Ui.button("Settings", settings))

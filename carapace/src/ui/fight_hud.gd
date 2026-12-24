@@ -107,11 +107,20 @@ func _draw() -> void:
 		if q.venom > 0 or q.bleed > 0: _txt(Vector2(ax + (190 if not fl else -190), top + 94), "Venom" if q.venom > 0 else "Bleeding", 20, Color("a7e05a") if q.venom > 0 else Ui.BLOOD, al)
 	if task.is_empty(): var left := maxi(0, (FightSim.TIME_LIMIT - sim.tick) / 60); _txt(Vector2(W * .5, top + 30), "%d:%02d" % [left / 60, left % 60], 36, Ui.BONE if left > 20 else Ui.BLOOD, HORIZONTAL_ALIGNMENT_CENTER, Ui.display)
 	if show_controls: for k in 2: draw_rect(Rect2(W * .5 - 9 + k * 12, ins.y + 64, 6, 20), Color(Ui.BONE, .55))
-	_draw_guard(); _draw_calls()
+	_draw_captains(); _draw_guard(); _draw_calls()
 	if show_controls: _draw_controls()
 	if flash > 0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, .95, .85, flash * .5))
 	if sim.f[me].hp / sim.f[me].hpmax < .25 and not sim.over: for k in 3: draw_rect(Rect2(Vector2.ONE * k * 7, size - Vector2.ONE * k * 14), Color(Ui.BLOOD, .16 * absf(sin(clock * 3.5))), false, 14)
 
+func _draw_captains() -> void:
+	if cam == null or sim.over: return
+	for i in 2:
+		var g: int = sim.cap[i]; if g < 0 or not sim.swarm_on: continue
+		var foe := i != me; var col := Ui.BLOOD if foe else Ui.LEAF; var p3 := Vector3(sim.gp[g].x, 1.35, sim.gp[g].y); var p := cam.unproject_position(p3) if not cam.is_position_behind(p3) else Vector2(-1, -1); var r := Rect2(Vector2(60, ins.y + 130), size - Vector2(120, ins.y + 190)); var inside := p != Vector2(-1, -1) and r.has_point(p)
+		if not inside and not foe: continue
+		if not inside: var l := cam.global_transform.affine_inverse() * p3; p = Vector2(r.position.x if l.x < 0 else r.end.x, clampf(p.y if p.y > 0 else size.y * .5, r.position.y, size.y * .55)); draw_colored_polygon(PackedVector2Array([p + Vector2(-26 if l.x < 0 else 26, 0), p + Vector2(8 if l.x < 0 else -8, -22), p + Vector2(8 if l.x < 0 else -8, 22)]), col); _txt(p + Vector2(18 if l.x < 0 else -18, 8), "Captain", 20, col, HORIZONTAL_ALIGNMENT_LEFT if l.x < 0 else HORIZONTAL_ALIGNMENT_RIGHT); continue
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-13, -16), p + Vector2(-6, -8), p + Vector2(0, -20), p + Vector2(6, -8), p + Vector2(13, -16), p + Vector2(10, 2), p + Vector2(-10, 2)]), col)
+		if foe: draw_rect(Rect2(p + Vector2(-26, 6), Vector2(52, 6)), Color(0, 0, 0, .7)); draw_rect(Rect2(p + Vector2(-26, 6), Vector2(52 * clampf(sim.gh[g] / FightSim.CAP_HP, 0, 1), 6)), col)
 func _draw_guard() -> void:
 	var q := sim.f[me]; var o := sim.f[1 - me]; if sim.over or cam == null or rigs.size() < 2: return
 	var wp: Vector3 = rigs[1 - me].bone_pos("chest") + Vector3(0, .25, 0); if cam.is_position_behind(wp): return

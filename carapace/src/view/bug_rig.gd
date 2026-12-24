@@ -143,7 +143,13 @@ func pose_from(q: FightSim.Fighter) -> void:
 		S.PARRY: var p: Dictionary = GUARD[q.stance].duplicate(); p["chest"] = p["chest"] * 1.6 + Vector3(12, 0, 0); P(p); goal["uarmR"] += Vector3(-26, 0, 0); goal["farmR"] *= .35; stiff = 1700.0; damp = 58.0; root_goal = Vector3(0, -.02, .16); tuck = .18; _alive(b); spread_wings(.3)
 		S.DOWN: _down(clampf(t / 14.0, 0, 1) * (1.0 - smoothstep(q.dur - 22, q.dur, t)))
 		S.FRENZY:
-			var i := int(t / 15) % 3; var h := fmod(t, 15.0) / 15.0; P(SWING[i][0] if h < .4 else SWING[i][1]); stiff = 1500.0; damp = 48.0; spread_wings(1.0); wing_buzz = 1.0; root_goal = Vector3(0, .16 + .06 * sin(t * .4), 0); goal["hips"] = Vector3(0, sin(t * .21) * 30, 0); tuck = .1
+			var art: Dictionary = FightSim.ARTS[q.s.species]; var n := 0; var prev := 0.0; var fly: float = {"vespyr": .75, "lunath": .5, "manthrax": .22, "formaul": .04}.get(q.s.species, .10)
+			for x in art.hits: if t > x + 5: n += 1; prev = x + 5
+			var nxt: float = art.hits[mini(n, art.hits.size() - 1)]; var k := clampf((t - prev) / maxf(1.0, nxt - 4.0 - prev), 0, 1); var big: bool = n >= art.hits.size() - 1; var i := 0 if big else 1 + n % 2
+			if n >= art.hits.size(): P(mixp(SWING[0][2], GUARD[q.stance], clampf((t - prev) / 24.0, 0, 1))); stiff = 420.0
+			elif k < 1.0: P(SWING[i][0]); stiff = 700.0; damp = 40.0
+			else: P(SWING[i][1]); stiff = 2100.0; damp = 64.0
+			spread_wings(1.0 if fly > .2 else .5); wing_buzz = 1.0 if fly > .2 else .3; root_goal = Vector3(0, fly + (.28 * sin(k * PI * .5) if big and k < 1.0 else 0.0), 0); goal["hips"] = Vector3(0, sin(t * .21) * (40.0 if q.s.species == "lunath" else 14.0), 0); tuck = .1
 		S.FALLEN: kneel()
 
 func _down(k: float) -> void:

@@ -75,12 +75,25 @@ func _events(evs: Array) -> void:
 			"broken", "throw": Sfx.play("break"); hud.call_out("Guard broken" if e.e == "broken" else "Thrown down", Ui.BLOOD if mine else Ui.AMBER, true); shake = .4; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .5))
 			"spent": if mine: hud.call_out("Exhausted", Ui.BLOOD)
 			"frenzy": Sfx.play("frenzy", 2); zoom = 1.6; shake = .6; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 9, .8); fx.burst("petal", chest(w), Color(glow, .8)); hud.call_out(Data.SPECIES[bugs[w].species].art, glow, true); r.trail_on = 2.4; Sfx.play("cheer", -8); Sfx.haptic(120)
-			"burst": Sfx.play("swing_heavy", -5, 1.2); fx.ring(r.global_position + Vector3(0, .15, 0), glow, 7.5 if not e.l else 11.0, .35); fx.burst("petal", chest(w), Color(glow, .35), Vector3.UP, .7); if e.l: Sfx.play("hit_heavy", 2, .8); shake = .8; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .6), Vector3.UP, 2)
+			"burst": Sfx.play("swing_heavy", -5, 1.2); fx.burst("petal", chest(w), Color(glow, .35), Vector3.UP, .7); fx.ring(r.global_position + Vector3(0, .15, 0), glow, e.r * (2.3 if e.l else 1.7), .35); _art_fx(w, e.l, glow); if e.l: Sfx.play("hit_heavy", 2, .8); shake = .8; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .6), Vector3.UP, 2)
+			"blink": fx.burst("petal", r.global_position + Vector3(0, 1, 0), Color(glow, .9), Vector3.UP, 1.3); r.global_position = Vector3(q.pos.x, 0, q.pos.y); r.prev_pos = r.global_position; fx.burst("petal", chest(w), Color(glow, .9)); Sfx.play("dodge", 0, 1.3)
+			"captain": hud.call_out("Their captain takes the field" if w != me else "Your captain takes the field", Ui.BLOOD if w != me else Ui.LEAF); Sfx.play("roar_high", -8, 1.5)
+			"rout": hud.call_out("Captain down. Their line breaks" if w == me else "Your captain fell", Ui.AMBER if w == me else Ui.BLOOD, true); Sfx.play("cheer", -5); Sfx.play("gong", -9, 1.3); shake = .5; if w == me: Sfx.haptic(90)
 			"mow": Sfx.play("hit_light", -8, 1.3); shake = maxf(shake, .10 + .02 * e.n)
 			"ko": fx.burst("spark", Vector3(e.p.x, .5, e.p.y), team[1] if w == me else team[0]); Sfx.play("ko", -11); if w == me and q.kos >= ko_mark: hud.call_out("%d swarm KO" % ko_mark, Ui.AMBER, true); ko_mark += 25; Sfx.play("cheer", -10)
 			"nip": if mine: Sfx.play("nip", -8)
 			"time": hud.call_out("Time. The crowd decides.", Ui.BONE, true)
 			"fallen": Sfx.play("fall", 2); Sfx.play("cheer", -2); shake = 1.0; hud.flash = .6; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2); fx.burst("blood", chest(w), _ichor(w)); hud.call_out("Fallen" if mine else "Down", Ui.BLOOD if mine else Ui.AMBER, true); Sfx.haptic(250)
+func _art_fx(w: int, last: bool, glow: Color) -> void:   # each art leaves its own mark on the sand
+	var r := rigs[w]; var p := r.global_position; var f := Vector3(sin(sim.f[w].yaw), 0, cos(sim.f[w].yaw)); var sand := Color(arena.region.ground_b, .6)
+	match bugs[w].species:
+		"goliarch": for i in 3: fx.burst("dust", p + f * (1.4 + i * 1.3), sand, Vector3.UP, 1.4 + .5 * int(last))
+		"vespyr": for i in 3: fx.burst("spark", chest(w).lerp(chest(1 - w), .3 + .3 * i), Color("b8ff5a"), f)
+		"skorvane": fx.burst("spark", p + f * 1.8 + Vector3(0, .4, 0), Color("7dff5a"), Vector3.UP, 1.6 if last else .9)
+		"stagmaw": if last: fx.burst("dust", chest(1 - w), sand, Vector3.UP, 2.2); fx.ring(rigs[1 - w].global_position + Vector3(0, .1, 0), glow, 7, .5)
+		"formaul": for i in 4: fx.burst("dust", p + Vector3(randf_range(-3, 3), .1, randf_range(-3, 3)), sand)
+		"lunath": fx.ring(p + Vector3(0, 1.1, 0), glow, 5, .5, Vector3(sin(r.clock * 3), .4, cos(r.clock * 3)))
+		"bastillid": fx.ring(p + Vector3(0, .1, 0), glow, 9, .6); fx.burst("star", chest(w), glow, Vector3.UP, 2)
 func _ichor(i: int) -> Color: return (Data.SPECIES[bugs[i].species].film_a as Color).lerp(Color("7fae3a"), .45)
 
 func _process(d: float) -> void:
@@ -143,16 +156,19 @@ func _teach() -> void: var n := int(pt / 6.5); if n != lesson and n < LESSONS.si
 
 func _sync(d: float) -> void:
 	for i in 2:
-		var q := sim.f[i]; var r := rigs[i]; var p := Vector3(q.pos.x, 0, q.pos.y); r.global_position = p if d == 0 else r.global_position.lerp(p, 1 - exp(-d * 28)); r.rotation.y = lerp_angle(r.rotation.y, q.yaw, 1.0 if d == 0 else 1 - exp(-d * 22))
+		var q := sim.f[i]; var r := rigs[i]; var p := Vector3(q.pos.x, 0, q.pos.y); if q.lift > 0: p.y = 1.35 * smoothstep(0, 14, 96 - q.lift)
+		r.global_position = p if d == 0 else r.global_position.lerp(p, 1 - exp(-d * 28)); r.rotation.y = lerp_angle(r.rotation.y, q.yaw, 1.0 if d == 0 else 1 - exp(-d * 22))
 		if phase == "fight" or phase == "end" or (phase == "hold" and verdict == ""):
 			if sim.over and i == sim.winner: r.idle()
 			else: r.pose_from(q)
 		elif phase == "hold": _verdict_pose(i, r)
 		if sim.hitstop <= 0 or phase != "fight": r.animate(maxf(d, .0001))
+	for i in 2:   # a raised wall glows; so does the red rim that marks the foe
+		var on := sim.f[i].ward > 0; if on != bool(rigs[i].get_meta("ward", false)): rigs[i].set_meta("ward", on); rigs[i].set_all("edge", Color(.70, .55, 1, .9) if on else (Color(1, .16, .07, .32) if i != me else Color(0, 0, 0, 0)))
 	if not sim.swarm_on: return
 	var mm := swarm.multimesh
 	for g in sim.gp.size():
-		var p := sim.gp[g]; var s := sim.gs[g]; var v := sim.gv[g].length() if sim.gv.size() else 1.5; gph[g] += d * v * 7.0; var sc := .82; var y := 0.0; var tip := 0.0
+		var p := sim.gp[g]; var s := sim.gs[g]; var v := sim.gv[g].length() if sim.gv.size() else 1.5; gph[g] += d * v * 7.0; var sc := .82 if g != sim.cap[g / FightSim.PER_SIDE] else 1.5; var y := 0.0; var tip := 0.0
 		if s == 3: var k := sim.gt[g] / 46.0; y = sin(minf(k * 1.6, 1) * PI) * .9; tip = k * 5.0
 		mm.set_instance_transform(g, Transform3D(Basis(Vector3.UP, sim.gyaw[g]) * Basis(Vector3.RIGHT, -tip) * Basis.from_scale(Vector3.ONE * (sc if s != 4 else .001)), Vector3(p.x, y, p.y) if s != 4 else Vector3(0, -50, 0)))
 		mm.set_instance_custom_data(g, Color(gph[g] + g, clampf(v / 2.5, 0, 1), 1.0 + sim.gt[g] / 44.0 if s == 1 else (3.0 + sim.gt[g] / 46.0 if s == 3 else 0.0), 0.0 if g / FightSim.PER_SIDE == 0 else 1.0))
