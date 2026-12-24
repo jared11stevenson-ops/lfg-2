@@ -107,7 +107,7 @@ func den() -> void:
 		var r1 := hb(10); act.add_child(r1); for x in y: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
 	act.add_child(Ui.button("Ledger", ledger))
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("chirp"); den()))
-	var paid := Game.settle(); if paid.size(): toast("\n".join(paid)); Sfx.play("coin")
+	var paid := Game.settle(); if paid.size(): toast("\n".join(paid.slice(0, 3)) + ("\nand %d more in the ledger" % (paid.size() - 3) if paid.size() > 3 else "")); Sfx.play("coin")
 	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. New to this? Tap Train first; nothing is at stake there.")
 func roster_strip(pick: Callable) -> Control:
 	var h := hb(10)
@@ -214,6 +214,7 @@ func night_gate() -> void:
 	if Game.p.night.size(): night_choose(); return
 	var b := Game.active(); var best: int = Game.p.best.get("night", 0); ask("Send %s into the Long Night?" % b.name, "One bout after another until you walk out. Wounds carry over, with a little healing and one boon between bouts. Walk out and keep the whole purse, plus gear for every third watch.\n\nIf %s falls it is dead, and half the purse goes with it.%s" % [b.name, "\nYour best: %d watches." % best if best else ""], "Open the gate", func(): Game.night_begin(); bout({}), "Not tonight")
 func night_verdict(won: bool, sim: FightSim) -> void:
+	Game.record(sim, won, fight.bugs[1])
 	if not won: fight.play_verdict("kill"); clear_ui("wait"); await get_tree().create_timer(3.2).timeout; night_loss(Game.night_fall()); return
 	var o := Game.night_won(sim); fight.play_verdict("kill"); clear_ui("wait"); await get_tree().create_timer(2.6).timeout; night_choose(o)
 func night_choose(o := {}) -> void:
@@ -253,6 +254,7 @@ func _yield() -> void:
 	else: fight.sim._hurt(0, 99999); fight._events(fight.sim.events); fight.sim.events = []; fight._end(); if fight.mode == "host": lan.send_state(fight.sim.snapshot(), [])
 
 func verdict(won: bool, sim: FightSim, rid: String) -> void:
+	Game.record(sim, won, fight.bugs[1])
 	var r := Data.rival(rid)
 	if not won:
 		var fate: String = Game.p.pending.fate; fight.play_verdict(fate); await get_tree().create_timer(3.2).timeout; var out := Game.lose_bout(rid); loss_screen(out, r); return
@@ -287,7 +289,31 @@ func ledger() -> void:
 	for b in Game.daily():
 		var n: int = mini(b.n, Game.count(b.k) - b.from); var c := vb(10); c.add_child(Ui.wrap(b.text, 32, Ui.BONE if not b.paid else Ui.DIM, 280)); gap(c); if not b.paid: stat_line(c, "Done", n, b.n, "%d / %d" % [n, b.n])
 		c.add_child(Ui.label("Paid" if b.paid else "%d amber" % b.pay, 30, Ui.LEAF if b.paid else Ui.AMBER)); var pn := panel(c); pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(pn)
-	var f := hb(12); v.add_child(f); f.add_child(Ui.button("Memorial", memorial, false, 66))
+	var f := hb(12); v.add_child(f); for x in [["Feats", feats], ["Bugs", codex], ["Records", records], ["Memorial", memorial]]: f.add_child(Ui.button(x[0], x[1], false, 66))
+func feats() -> void:
+	clear_ui("feats", ledger); den_stage(Game.active()); var v := header(margin(ui), "Feats", "%d of %d done" % [Game.p.feats.size(), Data.FEATS.size()], ledger); var g := GridContainer.new(); g.columns = 3; g.size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12)
+	for f in Data.FEATS:
+		var done: bool = f.id in Game.p.feats; var c := vb(2); c.add_child(Ui.label(f.name, 28, Ui.AMBER if done else Ui.BONE, true)); c.add_child(Ui.wrap(f.t, 21, Ui.DIM, 300)); if not done: stat_line(c, "", mini(f.n, Game.feat_count(f.k)), f.n, "%d / %d" % [mini(f.n, Game.feat_count(f.k)), f.n])
+		c.add_child(Ui.label("Done" if done else "%d amber" % f.pay, 21, Ui.LEAF if done else Ui.AMBER)); var pn := panel(c, Color(Ui.PANEL, .92), Ui.AMBER.darkened(.4) if done else Ui.EDGE); pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.add_child(pn)
+	v.add_child(scroll(g))
+func codex(sel := "") -> void:
+	clear_ui("codex", ledger); if sel == "": sel = Game.active().get("species", "goliarch")
+	var got: Dictionary = Game.p.codex.get(sel, {}); var known: bool = got.size() > 0; den_stage({"species": sel, "gear": {}} if known else {}); var v := header(margin(ui), "Bugs", "%d of %d linked" % [Game.feat_count("species"), Data.SPECIES.size()], ledger); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
+	var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); h.add_child(g)
+	for k in Data.SPECIES:
+		var bt := Button.new(); bt.custom_minimum_size = Vector2(116, 116); bt.tooltip_text = Data.SPECIES[k].name; bt.add_theme_stylebox_override("normal", Ui.box(Color(Ui.PANEL, .9), Ui.AMBER if k == sel else Ui.EDGE, 3 if k == sel else 2, 6, 4)); bt.pressed.connect(codex.bind(k)); var ic := icon("res://assets/icons/%s.png" % k, 104); if not Game.p.codex.has(k): ic.modulate = Color(.02, .02, .02, .8)
+		bt.add_child(ic); Ui.full(ic); g.add_child(bt)
+	gap(h); var sp: Dictionary = Data.SPECIES[sel]; var c := vb(8); c.custom_minimum_size.x = 400; h.add_child(panel(c, Color(Ui.PANEL, .88)))
+	if not known: c.add_child(Ui.label("Unknown", 42, Ui.DIM, true)); c.add_child(Ui.wrap("You have neither linked nor beaten one of these yet.", 24, Ui.BONE, 390))
+	else:
+		c.add_child(Ui.label(sp.name, 46, Ui.BONE, true)); c.add_child(Ui.label("%s, %s" % [sp.kind, sp.role.to_lower()], 23, Ui.AMBER)); c.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 22, Ui.BONE, 390)); c.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 22, Ui.AMBER.lerp(Ui.BONE, .4), 390))
+		c.add_child(Ui.label("Linked %d.  Beaten %d." % [got.get("linked", 0), got.get("beaten", 0)], 22, Ui.DIM))
+	var wh := Data.REGIONS.filter(func(r): return r.wild.has(sel) and Game.unlocked_region(Data.REGIONS.find(r))).map(func(r): return r.name); c.add_child(Ui.wrap("Lives in %s." % " and ".join(wh) if wh.size() else "Lives somewhere you have not reached.", 22, Ui.LEAF if wh.size() else Ui.DIM, 390))
+func records() -> void:
+	clear_ui("records", ledger); den_stage(Game.active()); var v := header(margin(ui), "Records", "%d bouts, %d wins, %d hunts" % [Game.p.bouts, Game.p.wins, Game.p.hunts], ledger); var b: Dictionary = Game.p.best; var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for x in [["Longest night", "%d %s" % [b.night, "watch" if b.night == 1 else "watches"] if b.get("night", 0) else "None yet"], ["Longest streak", "%d %s" % [b.streak, "win" if b.streak == 1 else "wins"] if b.get("streak", 0) else "None yet"], ["Fastest win", "%.1f s" % (b.fast / 60.0) if b.has("fast") else "None yet"], ["Most swarm in one bout", str(b.get("kos", 0))], ["Highest level beaten", str(b.giant) if b.has("giant") else "None yet"], ["Greatest veteran", "%s, %d %s" % [b.vet_name, b.vet, "win" if b.vet == 1 else "wins"] if b.has("vet_name") else "None yet"], ["Blows parried", str(Game.count("parry"))], ["Swarm cut down", str(Game.count("ko"))], ["Bugs lost", str(Game.p.graves.size())]]:
+		var c := vb(2); c.add_child(Ui.label(x[0], 23, Ui.DIM)); c.add_child(Ui.wrap(x[1], 34, Ui.BONE, 300)); var pn := panel(c); pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.add_child(pn)
+	v.add_child(g)
 func memorial() -> void:
 	clear_ui("memorial", ledger); den_stage(Game.active()); var v := header(margin(ui), "Memorial", "%d bouts, %d wins" % [Game.p.bouts, Game.p.wins], ledger); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var a := vb(8); a.add_child(Ui.label("The dead", 32, Ui.BONE, true)); if Game.p.graves.is_empty(): a.add_child(Ui.wrap("Nobody yet.", 24))
 	for i in range(Game.p.graves.size() - 1, -1, -1): var g: Dictionary = Game.p.graves[i]; a.add_child(Ui.wrap("%s the %s, level %d, %d wins. Killed by %s." % [g.name, Data.SPECIES[g.species].name, g.level, g.wins, g.by], 23, Ui.DIM, 380))

@@ -5,7 +5,7 @@ const VERSION := 1; const MAX_ROSTER := 12
 var path := "user://carapace.save"; var p := {}; var cfg := {"music": .8, "sfx": .9, "haptics": true, "shake": true, "assist": true, "numbers": true, "gfx": "auto", "gov": 0, "lefty": false, "hud": 1.0, "safe": false, "ease": false}; var rng := RandomNumberGenerator.new()
 
 func _ready() -> void: rng.randomize(); load_game()
-func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "night": {}, "best": {}, "tally": {}, "daily": {}, "cfg": cfg}
+func fresh() -> Dictionary: return {"v": VERSION, "next": 1, "amber": 60, "roster": [], "active": -1, "stash": [], "beaten": [], "taken": {}, "graves": [], "hunts": 0, "bouts": 0, "wins": 0, "pending": {}, "worn": {}, "linked": {}, "seen": {}, "night": {}, "best": {}, "tally": {}, "daily": {}, "feats": [], "codex": {}, "cfg": cfg}
 
 # ---- persistence: write to temp, keep one backup, so a kill mid-write never costs the roster
 func save() -> void:
@@ -20,6 +20,9 @@ func load_game() -> void:
 	var d := _read(path); if d.is_empty(): d = _read(path + ".bak")
 	p = fresh(); for k in d: p[k] = d[k]
 	for k in p.cfg: cfg[k] = p.cfg[k]
+	if not d.is_empty() and not d.has("codex"):   # a den from before the ledger: credit what it plainly shows
+		p.tally.wins = p.wins; for b in p.roster: b.noted = true; note(b.species, "linked")
+		for id in p.beaten: note(Data.rival(id).species, "beaten")
 func _ints(v: Variant) -> Variant:   # JSON turns ints into floats; ids and levels must stay ints
 	if v is Dictionary:
 		for k in v: v[k] = _ints(v[k])
@@ -42,6 +45,7 @@ func active() -> Dictionary:
 	return b
 func add_bug(b: Dictionary) -> bool:
 	if p.roster.size() >= MAX_ROSTER: return false
+	if not b.has("noted"): b.noted = true; note(b.species, "linked")   # counted once in its life, however often it changes hands
 	p.roster.append(b); if p.active < 0 or bug(p.active).is_empty(): p.active = b.id
 	return true
 func release(id: int) -> void: var b := bug(id); _strip(b); p.roster.erase(b); p.amber += 15 + b.level * 4; if p.active == id: p.active = p.roster[0].id if p.roster.size() else -1
@@ -164,6 +168,21 @@ func lose_bout(rid: String) -> Dictionary:
 # ---- what you have done, ever. Bounties measure against it.
 func bump(k: String, n := 1) -> void: p.tally[k] = int(p.tally.get(k, 0)) + n
 func count(k: String) -> int: return int(p.tally.get(k, 0))
+func note(sp: String, k: String) -> void:
+	if not p.codex.has(sp): p.codex[sp] = {"linked": 0, "beaten": 0}
+	p.codex[sp][k] = int(p.codex[sp].get(k, 0)) + 1
+func feat_count(k: String) -> int:
+	match k:
+		"molts3": return int(p.roster.any(func(b): return b.get("molts", []).size() >= 3))
+		"set": return int(p.roster.any(func(b): return Data.set_of(b.gear) != ""))
+		"streak", "night": return int(p.best.get(k, 0))
+		"species": return Data.SPECIES.keys().filter(func(s): return int(p.codex.get(s, {}).get("linked", 0)) > 0).size()
+		"emperor": return int("emperor" in p.beaten or count("circuits") > 0)
+	return count(k)
+func record(sim: FightSim, won: bool, foe: Dictionary) -> void:   # personal bests from any staked bout
+	var b := p.best as Dictionary; b.run = int(b.get("run", 0)) + 1 if won else 0; b.streak = maxi(b.get("streak", 0), b.run); b.kos = maxi(b.get("kos", 0), sim.f[0].kos)
+	if won: note(foe.species, "beaten"); b.fast = mini(b.get("fast", 99999), sim.tick); if foe.level > int(b.get("giant", 0)): b.giant = foe.level
+	for x in p.roster: if x.wins + int(won and x.id == p.active) > int(b.get("vet", 0)): b.vet = x.wins + int(won and x.id == p.active); b.vet_name = "%s the %s" % [x.name, Data.SPECIES[x.species].name]
 func today() -> String: return Time.get_date_string_from_system()
 func daily(day := "") -> Array:   # a new board only when the date moves forward, so turning the clock back changes nothing
 	if day == "": day = today()
@@ -177,6 +196,7 @@ func daily(day := "") -> Array:   # a new board only when the date moves forward
 func settle() -> Array:   # pays whatever has been earned since last time and says what it was
 	var o := []
 	for b in daily(): if not b.paid and count(b.k) - b.from >= b.n: b.paid = true; p.amber += b.pay; o.append("Bounty paid: %s. +%d amber" % [b.text, b.pay])
+	for f in Data.FEATS: if f.id not in p.feats and feat_count(f.k) >= f.n: p.feats.append(f.id); p.amber += f.pay; o.append("%s: %s. +%d amber" % [f.name, f.t, f.pay])
 	if o.size(): save()
 	return o
 # ---- the Long Night: one bug, no rest, no rescue. Whatever falls there is dead.
@@ -212,4 +232,6 @@ func night_leave() -> Dictionary:   # dawn: the whole purse, plus a piece of gea
 func night_fall() -> Dictionary:
 	var n: Dictionary = p.night; var b := bug(n.bug); var half: int = n.purse / 2; p.roster.erase(b); p.bouts += 1; p.amber += half; var o := {"bug": b, "wave": n.wave, "purse": half, "salvage": b.gear.values()}
 	p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": "the Long Night"}); _strip(b); p.active = p.roster[0].id if p.roster.size() else -1; p.night = {}; p.pending = {}; save(); return o
-func capture(b: Dictionary) -> bool: var ok := add_bug(b); save(); return ok
+func capture(b: Dictionary) -> bool:
+	var ok := add_bug(b)
+	save(); return ok

@@ -97,6 +97,18 @@ const BOUNTIES := [
 	{"k": "watch", "n": [2, 4], "t": "Survive %d watches of the Long Night", "pay": 110},
 ]
 
+## Feats: once each, paid in amber. k is a tally, or a name Game.feat_count works out.
+const FEATS := [
+	{"id": "blood", "name": "First Blood", "t": "Win a bout", "k": "wins", "n": 1, "pay": 40}, {"id": "fifty", "name": "Fixture of the Pit", "t": "Win 50 bouts", "k": "wins", "n": 50, "pay": 400},
+	{"id": "parry", "name": "Answer in Kind", "t": "Parry 50 blows", "k": "parry", "n": 50, "pay": 150}, {"id": "ko", "name": "Broom", "t": "Cut down 500 of the swarm", "k": "ko", "n": 500, "pay": 150},
+	{"id": "captain", "name": "Officer Class", "t": "Kill 15 swarm captains", "k": "captain", "n": 15, "pay": 180}, {"id": "gold", "name": "Perfect Pitch", "t": "Make 8 gold links", "k": "gold", "n": 8, "pay": 200},
+	{"id": "home", "name": "Nobody Left Behind", "t": "Win back a taken bug", "k": "home", "n": 1, "pay": 120}, {"id": "spare", "name": "Soft Shell", "t": "Spare 5 beaten bugs", "k": "spare", "n": 5, "pay": 150},
+	{"id": "molt", "name": "Unrecognisable", "t": "Give one bug three molts", "k": "molts3", "n": 1, "pay": 150}, {"id": "set", "name": "Dressed for It", "t": "Wear a full armour set", "k": "set", "n": 1, "pay": 100},
+	{"id": "streak", "name": "Unbroken", "t": "Win 10 bouts in a row", "k": "streak", "n": 10, "pay": 250}, {"id": "night5", "name": "Small Hours", "t": "Survive 5 watches in one night", "k": "night", "n": 5, "pay": 200},
+	{"id": "night10", "name": "Before Dawn", "t": "Survive 10 watches in one night", "k": "night", "n": 10, "pay": 500}, {"id": "all", "name": "Entomologist", "t": "Link every species", "k": "species", "n": 10, "pay": 400},
+	{"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
+]
+
 ## Molts: at levels 5, 10 and 15 a bug sheds its shell and grows one of two changes, for good.
 const MOLT_AT := [5, 10, 15]
 const MOLTS := {

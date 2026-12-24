@@ -85,6 +85,11 @@ func ledger() -> void:
 	await press("Continue"); await press("Ledger"); var d: Array = Game.daily(); ok(d.size() == 3 and d[0].k != d[1].k and d[1].k != d[2].k, "three different bounties"); await shot("board"); for b in d: Game.bump(b.k, b.n)
 	var am: int = Game.p.amber; await press("Back"); await wait(.2); ok(Game.p.amber == am + d[0].pay + d[1].pay + d[2].pay, "all three paid once"); await shot("paid"); main.den(); ok(Game.p.amber == am + d[0].pay + d[1].pay + d[2].pay, "and never twice")
 	var t: String = Game.p.daily.day; Game.daily("2000-01-01"); ok(Game.p.daily.day == t, "turning the clock back does not reroll"); Game.daily("2999-01-01"); ok(Game.p.daily.day == "2999-01-01" and not Game.p.daily.list[0].paid, "a new day brings a new board")
+func books() -> void:   # feats, codex, records, and a den saved before any of them existed
+	await press("Continue"); ok("set" in Game.p.feats, "a full set pays its feat on arrival"); await wait(3.2); await press("Ledger"); await press("Feats"); await shot("feats"); await press("Back"); await press("Bugs"); await shot("bugs"); main.codex("cicadon"); await shot("unknown"); await press("Back"); Game.begin_bout("moss"); main.bout({}); await until(func(): return main.fight.phase == "fight"); main.fight.sim._hurt(1, 99999)
+	ok(await until(func(): return main.screen == "verdict", 12), "won"); ok(Game.p.best.streak == 1 and Game.p.best.has("fast") and Game.p.codex.formaul.beaten >= 1, "bests recorded"); await press("Spare it"); await until(func(): return main.screen == "spoils", 8); main.records(); await shot("records"); ok(Game.count("spare") == 1 and Game.count("wins") >= 1, "tallied")
+	Game.save(); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.path)); for k in ["codex", "tally", "daily", "feats", "best", "night"]: d.erase(k)
+	var f := FileAccess.open(Game.path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close(); Game.load_game(); ok(Game.count("wins") == Game.p.wins and Game.p.codex.has("goliarch"), "an older save is credited"); main.den(); ok(main.screen == "den", "and opens")
 func night() -> void:
 	await press("Continue"); await press("Long Night"); await shot("gate"); await press("Open the gate"); ok(Game.p.pending.has("night"), "stakes written first"); var b := Game.active(); var am: int = Game.p.amber; var f: Fight
 	for w in 3:
