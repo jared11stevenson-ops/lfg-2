@@ -97,7 +97,7 @@ func best_task(b: Dictionary, i: int) -> String:   # what this place teaches bes
 	return ""
 func train_rate(b: Dictionary, i: int) -> float:   # share of a point a day
 	var k: String = b.get("task", ""); if k == "" or not can_train(b, k): return 0.0
-	return .25 * (1.0 + (.30 * int(hab(i).level) if Data.HABITATS[i].stat == k else 0.0)) * (1.5 if at_home(b, i) else 1.0)
+	return .4 * (1.0 + (.30 * int(hab(i).level) if Data.HABITATS[i].stat == k else 0.0)) * (1.5 if at_home(b, i) else 1.0)
 func settle_in(b: Dictionary, i: int) -> bool:   # den -> habitat. The last bug, and one in the middle of a bout, stay put.
 	if not hab_open(i) or hab(i).bugs.size() >= hab_room(i) or p.roster.size() < 2 or b not in p.roster or p.pending.get("bug", -9) == b.id or p.night.get("bug", -9) == b.id: return false
 	p.roster.erase(b); _house(b, i); if p.active == b.id: p.active = p.roster[0].id
@@ -131,7 +131,7 @@ func pass_day() -> void:   # called once for every bout, hunt and watch
 		var i := int(s); for b in hab(i).bugs:
 			var k: String = b.get("task", ""); if _teach(b, train_rate(b, i)): news.append("%s trained %s in %s" % [b.name, Data.TRAIN[k].name.to_lower(), Data.HABITATS[i].name])
 			if b.get("task", "") == "": var t := best_task(b, i); if t != "": b.task = t; b.prog = 0.0   # nobody idles for want of being told
-			if b.level < feed_cap(): give_xp(b, 12 + feed_cap() * 4)
+			if b.level < feed_cap(): give_xp(b, 30 + feed_cap() * 9)
 	p.news = news.slice(-4)
 func session_ready(i: int) -> bool: return hab_open(i) and hab(i).bugs.size() > 0 and int(hab(i).last) != int(p.get("days", 0))
 ## A session you play yourself. shares: resident id -> part of a point it earns. One a day in each habitat.

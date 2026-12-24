@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5 Menagerie
+- Six new species, sculpted from scratch, each with its own trait, Frenzy, voice and keeper: Akridon the locust, Scarabast the scarab, Phasmora the stick insect, Scolopex the centipede, Lampyra the firefly and Odonax the dragonfly. Sixteen in all, one for every keeper.
+- Habitats: one in each region, opened as you reach it. Bugs you move in live there, eat, rest and work, and are safe from the pit.
+- Residents train. Every bout, hunt and night watch is a day, and each day brings a resident closer to a lasting point in vitality, might, guard, swiftness or stamina. Five points in one thing, twelve in all. They also catch up in level.
+- Bugs learn half as fast again on their home ground. Building up a habitat adds places and speeds what its station teaches.
+- One session a day in each habitat: lead a rhythm drill for everyone, or spar with two residents and nothing at stake.
+- When the den is full, a new catch goes to a habitat instead of being turned away.
+- Wild lists rewritten so every region has new things to find. Two new feats and two new bounties.
+
 ## 1.4 Home Ground
 - Four real arenas: a split-log pit in Rotwood, a circus of ribs and skulls in the Ossuary, a cave of glowing shelves in Gloamcap, and the resin colosseum kept for the Amber Throne. Each has its own floor.
 - Champions no longer fade out. At half vitality each one gets a second wind and a new rule for the rest of the bout.

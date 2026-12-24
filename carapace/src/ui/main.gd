@@ -133,6 +133,7 @@ func den() -> void:
 	for x in [["Works", works], ["Ledger", ledger], ["Wi-Fi", lan_menu]]: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(bt)
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("voice_" + str(x.species), -7); den()))
 	var paid := Game.settle(); if paid.size(): toast("\n".join(paid.slice(0, 3)) + ("\nand %d more in the ledger" % (paid.size() - 3) if paid.size() > 3 else "")); Sfx.play("coin")
+	elif not Game.p.seen.has("habitat") and not Game.p.seen.has("hab_hint") and Game.p.roster.size() > 2: Game.p.seen.hab_hint = true; Game.save(); toast("You have bugs to spare. Move one into a habitat and it trains while you fight.")
 	elif Game.p.get("news", []).size(): toast("\n".join(Game.p.news)); Game.p.news = []; Game.save()
 	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. New to this? Tap Train first; nothing is at stake there.")
 func works() -> void:
@@ -150,7 +151,7 @@ func roster_strip(pick: Callable, chosen := Callable()) -> Control:
 	var s := scroll(h, false); s.size_flags_vertical = Control.SIZE_SHRINK_END; s.custom_minimum_size.y = 112; return s
 func empty_den() -> void:
 	clear_ui("empty", title); den_stage({}); var v := vb(16); v.add_child(Ui.label("The den is quiet", 54, Ui.BONE, true)); var held := 0; for k in Game.p.taken: held += Game.p.taken[k].size()
-	v.add_child(Ui.wrap("You have no bugs left. Old Moss lends you one for the field, and only for the field." + ("\n%d of yours are alive in other keepers' dens. Win them back." % held if held else ""), 26, Ui.DIM, 560)); v.add_child(Ui.button("Hunt", hunts, true, 80)); if Game.residents().size(): v.add_child(Ui.button("Call one home from a habitat", habitats, false, 72))
+	v.add_child(Ui.wrap(("Nobody is home, but %d live in your habitats. Old Moss" % Game.residents().size() if Game.residents().size() else "You have no bugs left. Old Moss") + " lends you one for the field, and only for the field." + ("\n%d of yours are alive in other keepers' dens. Win them back." % held if held else ""), 26, Ui.DIM, 560)); v.add_child(Ui.button("Hunt", hunts, true, 80)); if Game.residents().size(): v.add_child(Ui.button("Call one home from a habitat", habitats, false, 72))
 	var c := CenterContainer.new(); ui.add_child(c); Ui.full(c); c.add_child(panel(v))
 
 func molt_screen() -> void:
@@ -453,9 +454,9 @@ func feats() -> void:
 func codex(sel := "") -> void:
 	clear_ui("codex", ledger); if sel == "": sel = Game.active().get("species", "goliarch")
 	var got: Dictionary = Game.p.codex.get(sel, {}); var known: bool = got.size() > 0; den_stage({"species": sel, "gear": {}} if known else {}); var v := header(margin(ui), "Bugs", "%d of %d linked" % [Game.feat_count("species"), Data.SPECIES.size()], ledger); var h := hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
-	var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); h.add_child(g)
+	var g := GridContainer.new(); g.columns = 4; g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); h.add_child(g)
 	for k in Data.SPECIES:
-		var bt := Button.new(); bt.custom_minimum_size = Vector2(116, 116); bt.tooltip_text = Data.SPECIES[k].name; bt.add_theme_stylebox_override("normal", Ui.box(Color(Ui.PANEL, .9), Ui.AMBER if k == sel else Ui.EDGE, 3 if k == sel else 2, 6, 4)); bt.pressed.connect(codex.bind(k)); var ic := icon("res://assets/icons/%s.png" % k, 104); if not Game.p.codex.has(k): ic.modulate = Color(.02, .02, .02, .8)
+		var bt := Button.new(); bt.custom_minimum_size = Vector2(108, 108); bt.tooltip_text = Data.SPECIES[k].name; bt.add_theme_stylebox_override("normal", Ui.box(Color(Ui.PANEL, .9), Ui.AMBER if k == sel else Ui.EDGE, 3 if k == sel else 2, 6, 4)); bt.pressed.connect(codex.bind(k)); var ic := icon("res://assets/icons/%s.png" % k, 96); if not Game.p.codex.has(k): ic.modulate = Color(.02, .02, .02, .8)
 		bt.add_child(ic); Ui.full(ic); g.add_child(bt)
 	gap(h); var sp: Dictionary = Data.SPECIES[sel]; var c := vb(8); c.custom_minimum_size.x = 400; h.add_child(panel(c, Color(Ui.PANEL, .88)))
 	if not known: c.add_child(Ui.label("Unknown", 42, Ui.DIM, true)); c.add_child(Ui.wrap("You have neither linked nor beaten one of these yet.", 24, Ui.BONE, 390))

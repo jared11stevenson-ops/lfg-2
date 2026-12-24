@@ -19,8 +19,8 @@ func _go() -> void:
 		if streak[id] > S.wall: S.wall = streak[id]; S.wallat = id
 		for k in 4: if g.unlocked_region(k) and not region_at.has(k): region_at[k] = secs / 60
 	var by := []; for k in region_at: by.append("%d" % region_at[k])
-	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d works=%d" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size(), g.p.get("works", {}).values().reduce(func(a, b): return int(a) + int(b), 0)]); quit()
-var circuits := 1; var first_at := 0.0
+	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d works=%d trained=%d/%d back=%d drills=%d" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size(), g.p.get("works", {}).values().reduce(func(a, b): return int(a) + int(b), 0), g.points(g.active()), S.get("pts", 0), S.get("back", 0), S.get("drills", 0)]); quit()
+var habs := OS.get_environment("NOHAB") == ""; var circuits := 1; var first_at := 0.0
 func done_() -> bool:
 	if "emperor" not in g.p.beaten: return false
 	if g.p.circuit + 1 >= circuits: return true
@@ -35,7 +35,7 @@ func next_rival() -> String:
 		if g.rival_open(r.id): return r.id
 	return "emperor"
 func hunt(i: int, first: bool) -> void:
-	S.hunts += 1; g.p.hunts += 1; var t: Array = g.p.roster.duplicate(); t.sort_custom(func(x, y): return x.level > y.level); t = t.slice(0, 3) if t.size() else [{"id": -5, "species": "formaul", "name": "Loaner", "level": 2, "gear": {}}]
+	S.hunts += 1; g.p.hunts += 1; g.pass_day(); var t: Array = g.p.roster.duplicate(); t.sort_custom(func(x, y): return x.level > y.level); t = t.slice(0, 3) if t.size() else [{"id": -5, "species": "formaul", "name": "Loaner", "level": 2, "gear": {}}]
 	var h := HuntSim.new(); h.setup(g.region(i), t, rng.randi(), first)
 	while not h.over():
 		for u in h.units:
@@ -47,7 +47,25 @@ func hunt(i: int, first: bool) -> void:
 		h.wild_turn(); secs += 4
 	secs += 12
 	for u in h.caught: g.linked(i, u.grade); var b: Dictionary = g.new_bug(u.bug.species, g.arrival(u.bug.level), u.grade); if g.capture(b): S.caught += 1
+	keep()
 	if g.p.roster.size() >= g.MAX_ROSTER - 1: var w: Array = g.p.roster.duplicate(); w.sort_custom(func(x, y): return Data.power(x) < Data.power(y)); for k in 3: g.release(w[k].id)
+func _bare(b: Dictionary) -> float: var c := b.duplicate(); c.gear = {}; return Data.power(c)
+func keep() -> void:   # bench the den's weaker bugs in habitats, drill now and then, fetch home whoever has outgrown the bench
+	if not habs: return
+	for i in 4:
+		if not g.hab_open(i): continue
+		for b in g.hab(i).bugs.duplicate():
+			var top: float = _bare(g.active()) if g.p.roster.size() else 0.0
+			if g.p.roster.size() < g.MAX_ROSTER and (g.points(b) >= Data.TRAIN_ALL or g.p.roster.size() < 2 or _bare(b) > top * 1.03):
+				if _bare(b) > top and g.p.roster.size(): for sl in g.active().gear.keys(): g.unequip(g.active(), sl)   # the new main bug gets the good gear
+				g.call_home(b, i); S.back = S.get("back", 0) + 1; secs += 6
+		while g.p.roster.size() > 4 and g.hab(i).bugs.size() < g.hab_room(i):
+			var ws: Array = g.p.roster.filter(func(b): return g.points(b) < Data.TRAIN_ALL and b.id != g.p.active); if ws.is_empty(): break
+			ws.sort_custom(func(x, y): return Data.power(x) < Data.power(y)); if not g.settle_in(ws[0], i): break
+			secs += 6
+		if g.hab_cost(i) > 0 and g.p.amber > g.hab_cost(i) + 900 and g.hab(i).bugs.size(): g.hab_build(i); secs += 5
+		if g.session_ready(i) and rng.randf() < .35: var sh := {}; g.hab(i).bugs.map(func(b): sh[b.id] = .15 + .45 * clampf(.45 + sk * .5, 0, 1)); g.session(i, sh); secs += 30; S.drills = S.get("drills", 0) + 1
+	S.pts = 0; for b in g.residents() + g.p.roster: S.pts += g.points(b)
 func outfit(id: String) -> void:   # strongest bug, best gear by power, temper with spare amber
 	for z in g.p.roster: while Data.molts_due(z) > 0: g.molt(z, Data.molt_choice(z)[rng.randi() % 2]); secs += 15
 	secs += 20; var fate: String = Data.rival(id).fate; var bs: Array = g.p.roster.duplicate(); bs.sort_custom(func(x, y): return Data.power(x) > Data.power(y)); var b: Dictionary = bs[0]
@@ -59,7 +77,7 @@ func outfit(id: String) -> void:   # strongest bug, best gear by power, temper w
 		if g.work_cost(k) > 0 and g.p.amber > g.work_cost(k) + 300: g.build(k); secs += 6
 	for sl in b.gear.keys(): if g.p.amber > 120: g.temper(b.gear[sl])
 func bout(id: String, r: Dictionary) -> bool:
-	S.bouts += 1; g.begin_bout(id); var foe: Dictionary = g.rival_bug(id); var s := FightSim.new(); s.setup(Data.stats(g.active()), Data.stats(foe), rng.randi() % 99999); s.arena = Data.REGIONS[r.region].key; s.f[0].gauge = g.p.pending.gauge[0]; var learn := minf(.12, S.bouts * .004); var x := AiBrain.new(0, clampf(sk + learn, 0, 1), rng.randi()); var y := AiBrain.new(1, g.rival_skill(id), rng.randi()); y.h = Data.HABITS[r.habit]; s.f[1].champ = id if Data.SECOND_WIND.has(id) else ""
+	keep(); S.bouts += 1; g.begin_bout(id); var foe: Dictionary = g.rival_bug(id); var s := FightSim.new(); s.setup(Data.stats(g.active()), Data.stats(foe), rng.randi() % 99999); s.arena = Data.REGIONS[r.region].key; s.f[0].gauge = g.p.pending.gauge[0]; var learn := minf(.12, S.bouts * .004); var x := AiBrain.new(0, clampf(sk + learn, 0, 1), rng.randi()); var y := AiBrain.new(1, g.rival_skill(id), rng.randi()); y.h = Data.HABITS[r.habit]; s.f[1].champ = id if Data.SECOND_WIND.has(id) else ""
 	while not s.over: s.step([x.think(s), y.think(s)]); s.events.clear()
 	secs += s.tick / 60.0 * 1.15 + 16; var left: float = s.f[s.winner].hp / s.f[s.winner].hpmax; if left < .25: S.tight += 1
 	if left > .75: S.rout += 1

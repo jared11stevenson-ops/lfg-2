@@ -162,7 +162,7 @@ func _ball(d: float) -> void:
 		var q := sim.f[i]; var on := q.st == FightSim.St.FRENZY
 		if ball == null:
 			if not on: return
-			ball = MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 1.0; sm.height = 2.0; sm.radial_segments = 28; sm.rings = 14; ball.mesh = sm; ball.material_override = ArenaSet.env_mat("stone", Color("c08a3a"), Color("ff9a2a"), .75); ball.material_override.set_shader_parameter("rim", 1.2); add_child(ball)
+			ball = MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 1.0; sm.height = 2.0; sm.radial_segments = 28; sm.rings = 14; ball.mesh = sm; var bm := StandardMaterial3D.new(); bm.albedo_color = Color("8a5a2c"); bm.albedo_texture = load("res://assets/tex/ground_mask.png"); bm.normal_enabled = true; bm.normal_texture = load("res://assets/tex/ground_nrm.png"); bm.normal_scale = 1.6; bm.uv1_scale = Vector3(3, 1.5, 1); bm.roughness = .95; bm.emission_enabled = true; bm.emission = Color("ff7a1a"); bm.emission_energy_multiplier = .22; bm.rim_enabled = true; bm.rim = .8; ball.material_override = bm; add_child(ball)
 		var n := 0; for h in FightSim.ARTS.scarabast.hits: n += int(q.t > h)
 		ball_r = move_toward(ball_r, (.55 + .28 * n) * minf(1.0, q.t / 16.0) if on and n < 3 else 0.0, d * 3.5); ball.visible = ball_r > .02
 		if ball.visible:

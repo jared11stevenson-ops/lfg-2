@@ -99,8 +99,8 @@ func step(cmds: Array) -> void:
 ## One counter, three uses: a scarab builds it by moving, a stick insect by standing still, a dragonfly gets a short window from a clean dodge.
 func _charge(q: Fighter) -> void:
 	match q.s.species:
-		"scarabast": if q.st in [St.FREE, St.DODGE]: q.charge = clampi(q.charge + (1 if q.vel.length() > 1.1 else -1), 0, CHARGE)
-		"phasmora": if q.st == St.FREE: q.charge = clampi(q.charge + (1 if q.vel.length() < .4 else -2), 0, CHARGE)
+		"scarabast": if q.st in [St.FREE, St.DODGE]: q.charge = clampi(q.charge + (2 if q.vel.length() > .9 else -(tick % 2)), 0, CHARGE)
+		"phasmora": if q.st == St.FREE: q.charge = clampi(q.charge + (2 if q.vel.length() < .5 else -1), 0, CHARGE)
 		"odonax": if q.charge > 0 and q.st != St.ATTACK: q.charge -= 1
 		"akridon": q.charge = 0
 func charged(q: Fighter) -> bool: return q.charge >= CHARGE or (q.s.species == "odonax" and q.charge > 0)

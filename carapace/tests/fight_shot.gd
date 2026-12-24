@@ -14,7 +14,8 @@ func _ready() -> void:
 			# run the sim ahead without rendering, then let the springs settle
 			if t.begins_with("a"):   # aN: A opens its frenzy art next to B, photographed N ticks in
 				var s := f.sim; s.f[0].pos = Vector2(0, 1.4); s.f[1].pos = Vector2(0, -1.4); s.f[1].set_st(3, 40); s.f[0].gauge = 100; f.brains = [null, null]; s.step([FightSim.Cmd.new(Vector2.ZERO, -1, 16), FightSim.Cmd.new()]); s.hitstop = 0; f.set_physics_process(false); f._sync(0); for k in 30: f._camera(.05)
-				for k in int(t.substr(1)): s.hitstop = 0; s.step([FightSim.Cmd.new(), FightSim.Cmd.new()]); f._events(s.events); s.events = []; f._sync(.0167); if k % 6 == 0: await get_tree().process_frame
+				for k in int(t.substr(1)): s.hitstop = 0; s.step([FightSim.Cmd.new(), FightSim.Cmd.new()]); f._events(s.events); s.events = []; f._sync(.0167); get_viewport().disable_3d = k < int(t.substr(1)) - 8; if k % 6 == 0: await get_tree().process_frame
+				get_viewport().disable_3d = false
 				for k in 2: await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png(a[0] + t + ".png"); get_tree().quit(); return
 			if t.begins_with("p"):   # pN: B's second wind as champion <a[2] is the bug you play>, N tenths into the roar

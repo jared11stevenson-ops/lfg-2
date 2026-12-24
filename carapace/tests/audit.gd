@@ -15,6 +15,9 @@ func _ready() -> void:
 	a = t(); main.den(); await report("den", t() - a)
 	var quick := OS.get_cmdline_user_args().size() > 0   # audit.tscn -- quick: one hunt, one pit
 	for i in ([0] if quick else [0, 1, 2, 3]): a = t(); main.begin_hunt(i); var ms := t() - a; await report("hunt %s" % Data.REGIONS[i].key, ms); main.den()
+	var ks: Array = Data.SPECIES.keys(); for i in 4: Game.hab(i).level = 3; for k in 6: Game._house(Game.new_bug(ks[(i * 4 + k) % 16], 9), i)
+	for i in ([2] if quick else [0, 1, 2, 3]): a = t(); main.habitats(i); var ms := t() - a; await report("habitat %s" % Data.REGIONS[i].key, ms)
+	main.den()
 	for id in (["root"] if quick else ["root", "khepra", "nyx", "emperor"]):
 		a = t(); Game.begin_bout(id); main.bout({}); var ms := t() - a; for i in 30: await get_tree().process_frame
 		await report("pit %s" % id, ms); Game.p.pending = {}; main.clear_stage(); main.den(); await get_tree().process_frame
