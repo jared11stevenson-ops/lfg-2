@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Silverback</title>
+<meta name="claude:search" content="Silverback is a third-person 3D action adventure game played in the browser. The player is a masked outsider living with a gorilla troop in a cloud forest, taking on eight missions: gathering, escort, stealth, racing, drumming, defence, firefighting and a rescue. Fail a mission and the player must fight the gorillas in a stone ring. Fur-covered gorillas, jungle, storms, boss fights and a synthesised score.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a0f0c">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="Game view"></canvas>
+<div id="letter"></div><div id="low"></div>
+<div id="marks"></div>
+<div id="hud">
+  <div id="vitals"><div id="hpw" class="vb"><u id="hpl"></u><s id="hp"></s></div><div id="stw" class="vb sm"><s id="st"></s></div><div id="herbs"></div></div>
+  <div id="compass"><div id="ctape"><b data-a="3.14159">N</b><b data-a="1.5708">E</b><b data-a="0">S</b><b data-a="-1.5708">W</b></div></div>
+  <div id="obj"><strong id="objt"></strong><span id="objs"></span></div>
+  <div id="timer"></div>
+  <div id="meter"><span id="meterl"></span><div class="vb"><s id="meterb"></s></div></div>
+  <div id="bosses"></div>
+</div>
+<button id="prompt" type="button"><kbd id="pk">E</kbd><span id="pt"></span></button>
+<div id="drum"><div id="lanes"></div><div class="line"></div><p id="hint"></p><button data-h="L" type="button">Left</button><button data-h="R" type="button">Right</button></div>
+<div id="tip" role="status"></div>
+<div id="banner"><h2 id="bt"></h2><p id="bs"></p><i id="bk"></i></div>
+<div id="dlg"><b id="dn"></b><p id="dt"></p><small id="dk"></small></div>
+<div id="touch">
+  <button data-k="light" class="a1">Strike</button><button data-k="heavy" class="a2">Heavy</button><button data-k="dodge" class="a3">Dodge</button><button data-k="block" class="a4">Guard</button><button data-k="lock" class="a5">Lock</button><button data-k="heal" class="a6">Herb</button><button data-k="crouch" class="a7">Sneak</button><button data-k="pause" class="a8" aria-label="Pause">II</button>
+</div>
+<div id="stick"><i id="knob"></i></div>
+<div id="credits"><h2>Silverback</h2><p>You kept your word.</p><p class="s">At the last full count, 1,063 mountain gorillas lived in the wild. Their numbers are growing, because people keep walking up the mountain to break the snares.</p><small>Press any key</small></div>
+<div id="title" class="screen"></div>
+<div id="pause" class="screen dim"></div>
+<div id="panel" class="screen dim"></div>
+<div id="load"><h1>Silverback</h1><div class="lb"><s id="lbar"></s></div><p id="ltx">Finding the valley</p></div>
+<div id="fade" hidden></div><div id="eye" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
