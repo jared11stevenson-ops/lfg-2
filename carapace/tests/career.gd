@@ -19,7 +19,7 @@ func _go() -> void:
 		if streak[id] > S.wall: S.wall = streak[id]; S.wallat = id
 		for k in 4: if g.unlocked_region(k) and not region_at.has(k): region_at[k] = secs / 60
 	var by := []; for k in region_at: by.append("%d" % region_at[k])
-	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size()]); quit()
+	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d works=%d" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size(), g.p.get("works", {}).values().reduce(func(a, b): return int(a) + int(b), 0)]); quit()
 var circuits := 1; var first_at := 0.0
 func done_() -> bool:
 	if "emperor" not in g.p.beaten: return false
@@ -46,7 +46,7 @@ func hunt(i: int, first: bool) -> void:
 			secs += 11; h.link(u, ad[0], clampf(rng.randfn(.45 + sk * .5, .15), 0, 1))
 		h.wild_turn(); secs += 4
 	secs += 12
-	for u in h.caught: g.linked(i, u.grade); var b: Dictionary = g.new_bug(u.bug.species, u.bug.level, u.grade); if g.capture(b): S.caught += 1
+	for u in h.caught: g.linked(i, u.grade); var b: Dictionary = g.new_bug(u.bug.species, g.arrival(u.bug.level), u.grade); if g.capture(b): S.caught += 1
 	if g.p.roster.size() >= g.MAX_ROSTER - 1: var w: Array = g.p.roster.duplicate(); w.sort_custom(func(x, y): return Data.power(x) < Data.power(y)); for k in 3: g.release(w[k].id)
 func outfit(id: String) -> void:   # strongest bug, best gear by power, temper with spare amber
 	for z in g.p.roster: while Data.molts_due(z) > 0: g.molt(z, Data.molt_choice(z)[rng.randi() % 2]); secs += 15
@@ -55,9 +55,11 @@ func outfit(id: String) -> void:   # strongest bug, best gear by power, temper w
 	for it in g.p.stash.duplicate():
 		var sl: String = Data.GEAR[it.key].slot; var alt: Dictionary = b.duplicate(true); alt.gear[sl] = it; if Data.power(alt) > Data.power(b) and it in g.p.stash: g.equip(b, it)
 	while g.p.amber > 900 and g.feed(b): secs += 3
+	for k in ["trophies", "forge", "nursery", "drums", "larder", "infirmary"]:   # works come after the bug itself is looked after
+		if g.work_cost(k) > 0 and g.p.amber > g.work_cost(k) + 300: g.build(k); secs += 6
 	for sl in b.gear.keys(): if g.p.amber > 120: g.temper(b.gear[sl])
 func bout(id: String, r: Dictionary) -> bool:
-	S.bouts += 1; g.begin_bout(id); var foe: Dictionary = g.rival_bug(id); var s := FightSim.new(); s.setup(Data.stats(g.active()), Data.stats(foe), rng.randi() % 99999); s.arena = Data.REGIONS[r.region].key; var learn := minf(.12, S.bouts * .004); var x := AiBrain.new(0, clampf(sk + learn, 0, 1), rng.randi()); var y := AiBrain.new(1, g.rival_skill(id), rng.randi()); y.h = Data.HABITS[r.habit]; s.f[1].champ = id if Data.SECOND_WIND.has(id) else ""
+	S.bouts += 1; g.begin_bout(id); var foe: Dictionary = g.rival_bug(id); var s := FightSim.new(); s.setup(Data.stats(g.active()), Data.stats(foe), rng.randi() % 99999); s.arena = Data.REGIONS[r.region].key; s.f[0].gauge = g.p.pending.gauge[0]; var learn := minf(.12, S.bouts * .004); var x := AiBrain.new(0, clampf(sk + learn, 0, 1), rng.randi()); var y := AiBrain.new(1, g.rival_skill(id), rng.randi()); y.h = Data.HABITS[r.habit]; s.f[1].champ = id if Data.SECOND_WIND.has(id) else ""
 	while not s.over: s.step([x.think(s), y.think(s)]); s.events.clear()
 	secs += s.tick / 60.0 * 1.15 + 16; var left: float = s.f[s.winner].hp / s.f[s.winner].hpmax; if left < .25: S.tight += 1
 	if left > .75: S.rout += 1

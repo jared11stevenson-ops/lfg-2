@@ -34,7 +34,10 @@ func _ui() -> void:
 	bar = HBoxContainer.new(); bar.alignment = BoxContainer.ALIGNMENT_CENTER; bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); bar.offset_top = -s.w - 76; bar.offset_bottom = -s.w; bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(bar)
 	end_b = Ui.button("End turn", _end_turn); end_b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); end_b.offset_left = -s.z - 170; end_b.offset_right = -s.z; end_b.offset_top = -s.w - 72; end_b.offset_bottom = -s.w; ui.add_child(end_b)
 	var lv := Ui.button("Leave", _leave); lv.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); lv.offset_left = -s.z - 126; lv.offset_right = -s.z; lv.offset_top = s.y; lv.offset_bottom = s.y + 64; ui.add_child(lv); _refresh()
-func _leave() -> void: if not busy: _finish()
+var going := false   # Leave tapped while something was still playing out
+func _leave() -> void:
+	if busy: going = true; tip("Leaving after this.")
+	else: _finish()
 func _finish() -> void: if not finished_: finished_ = true; busy = true; finished.emit(sim.caught)
 func tip(t: String) -> void: if tip_l: tip_l.text = t
 func _next() -> void:
@@ -141,6 +144,7 @@ func _mood(c: Vector2, m: String) -> void:
 		"bold": plates.draw_line(c + Vector2(0, -8), c + Vector2(0, 2), Ui.BLOOD.lightened(.2), 4); plates.draw_circle(c + Vector2(0, 7), 2.4, Ui.BLOOD.lightened(.2))
 		"skittish": plates.draw_polyline(PackedVector2Array([c + Vector2(-7, 2), c + Vector2(-3, -4), c + Vector2(1, 3), c + Vector2(6, -4)]), Ui.ICE, 3, true)
 func _process(d: float) -> void:
+	if going and not busy: _finish(); return
 	clock += d
 	for u in rigs:
 		if not rigs[u].visible: continue

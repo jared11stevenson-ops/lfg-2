@@ -7,7 +7,6 @@ func _ready() -> void:
 	music = AudioStreamPlayer.new(); add_child(music); amb = AudioStreamPlayer.new(); add_child(amb)
 func stream(n: String, loop := false) -> AudioStream:
 	var id := n + str(loop)
-	for k in bank.keys(): if k.begins_with("fight_") and not k.begins_with(id): bank.erase(k)
 	if not bank.has(id):
 		var s: AudioStreamWAV = load("res://assets/audio/%s.wav" % n); if loop: s = s.duplicate(); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_begin = 0; s.loop_end = int(s.get_length() * s.mix_rate)
 		bank[id] = s
@@ -18,10 +17,15 @@ func play(n: String, vol := 0.0, pitch := 1.0, jitter := .06) -> void:
 	var p := pool[idx % pool.size()]; idx += 1; p.stream = stream(n); p.volume_db = vol + linear_to_db(Game.cfg.sfx); p.pitch_scale = pitch * randf_range(1 - jitter, 1 + jitter); p.play()
 func play_music(n: String, vol := -9.0) -> void:
 	if n == track: return
-	track = n; var tw := create_tween(); tw.tween_property(music, "volume_db", -50.0, .5); tw.tween_callback(func(): music.stop(); if n != "": music.stream = bank[n] if n.begins_with("fight_") else stream(n, true); music.play()); if n != "": tw.tween_property(music, "volume_db", vol + linear_to_db(maxf(.001, Game.cfg.music)), .7)
+	track = n; var tw := create_tween(); tw.tween_property(music, "volume_db", -50.0, .5); tw.tween_callback(_swap.bind(n)); if n != "": tw.tween_property(music, "volume_db", vol + linear_to_db(maxf(.001, Game.cfg.music)), .7)
+func _swap(n: String) -> void:   # by the time the old track has faded, something newer may have been asked for
+	if n != track: return
+	music.stop()
+	if n != "": music.stream = bank[n] if n.begins_with("fight_") else stream(n, true); music.play()
 ## Fight music: two layers that never leave step. The second one rises with the bout.
 func fight_music(region: String) -> void:
 	var id := "fight_" + region
+	for k in bank.keys(): if k.begins_with("fight_") and not k.begins_with(id): bank.erase(k)
 	if not bank.has(id):
 		var s := AudioStreamSynchronized.new(); s.stream_count = 2; s.set_sync_stream(0, stream(id + "_a", true)); s.set_sync_stream(1, stream(id + "_b", true)); bank[id] = s
 	sync = bank[id]; heat = 0; heat_to = 0; sync.set_sync_stream_volume(1, -60.0); play_music(id)

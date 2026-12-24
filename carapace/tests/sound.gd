@@ -13,4 +13,7 @@ func _go() -> void:
 		if absf(a.get_length() - b.get_length()) > .0001 or not a.stereo: bad += 1; print("FAIL layers differ in ", r.key)
 	var s: Node = root.get_node("Sfx"); s.fight_music("amber"); await create_timer(1.0).timeout; var pb: bool = s.music.playing; s.intensity(1.0); await create_timer(1.3).timeout
 	if not pb or s.heat < .99 or s.sync.get_sync_stream_volume(1) < -1: bad += 1; print("FAIL layer did not rise: playing=%s heat=%.2f" % [pb, s.heat])
+	for k in ["rotwood", "ossuary"]: s.fight_music(k); await create_timer(.8).timeout; if not s.music.playing or s.music.stream != s.bank.get("fight_" + k): bad += 1; print("FAIL changing pits leaves no music in ", k)
+	if s.bank.keys().any(func(k): return k.begins_with("fight_amber") or k.begins_with("fight_rotwood")): bad += 1; print("FAIL old pit music kept")
+	s.fight_music("amber"); s.fight_music("gloamcap"); s.play_music("mus_den"); s.fight_music("amber"); await create_timer(1.2).timeout; if s.music.stream != s.bank.get("fight_amber") or not s.music.playing: bad += 1; print("FAIL quick changes lose the track")
 	print("sound: %d failures" % bad); quit(mini(bad, 1))

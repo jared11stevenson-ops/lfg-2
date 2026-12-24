@@ -3,8 +3,9 @@ extends Node
 var main: Node; var out := ""; var shots := 0; var fails := 0
 func ok(c: bool, m: String) -> void: print("  %s %s" % ["PASS" if c else "FAIL", m]); if not c: fails += 1
 func wait(s: float) -> void: await get_tree().create_timer(s, true).timeout
-func shot(n: String) -> void:
-	get_viewport().scaling_3d_scale = 1.0; await wait(.35); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s%s.png" % [out, n]); shots += 1; get_viewport().scaling_3d_scale = .3   # software rasteriser: only shots pay for full res
+func shot(n: String) -> void:   # 3D is only drawn for shots: a software rasteriser takes half a second a frame, the game itself 26 ms
+	var v := get_viewport(); await wait(.35); v.disable_3d = false; v.scaling_3d_scale = 1.0; for i in 2: await RenderingServer.frame_post_draw
+	v.get_texture().get_image().save_png("%s%s.png" % [out, n]); shots += 1; v.disable_3d = true
 func touch(p: Vector2, down: bool, i := 0) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = get_viewport().get_screen_transform() * get_viewport().get_canvas_transform() * p; e.pressed = down; Input.parse_input_event(e)
 func tap(p: Vector2) -> void: touch(p, true); await get_tree().process_frame; await get_tree().process_frame; touch(p, false); await get_tree().process_frame; await get_tree().process_frame
 func find(t: String, n: Node = null) -> Button:
@@ -22,7 +23,9 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); out = a[1]; Game.path = "user://test_%s.save" % a[0]; DirAccess.remove_absolute(Game.path); DirAccess.remove_absolute(Game.path + ".bak"); Game.load_game(); Game.rng.seed = 5
 	if a[0] != "new": seed_profile()
 	if a[0] in ["lan_host", "lan_guest"]: Game.rng.randomize()
-	main = load("res://scenes/main.tscn").instantiate(); add_child(main); main.gov.frozen = true; get_viewport().scaling_3d_scale = .3; await wait(.5); await call(a[0]); print("%s: %d failures, %d shots" % [a[0], fails, shots]); get_tree().quit(mini(fails, 1))
+	main = load("res://scenes/main.tscn").instantiate(); add_child(main); main.gov.frozen = true; get_viewport().disable_3d = true; await wait(.5); await call(a[0]); print("%s: %d failures, %d shots" % [a[0], fails, shots])
+	get_viewport().disable_3d = false; for i in 3: await RenderingServer.frame_post_draw   # quitting with 3D off can hang the engine
+	get_tree().quit(mini(fails, 1))
 func seed_profile() -> void:
 	for s in [["goliarch", 9], ["manthrax", 7], ["lunath", 6], ["stagmaw", 5], ["vespyr", 4]]: Game.add_bug(Game.new_bug(s[0], s[1]))
 	Game.p.hunts = 3; Game.p.wins = 4; Game.p.bouts = 6; Game.p.amber = 640; Game.p.beaten = ["moss", "pell", "brakka", "root", "saff"]; for k in [["mandible_greatblade", 2], ["bronze_helm", 1], ["bronze_plate", 1], ["bronze_greave", 1], ["wing_katana", 3], ["thorn_axe", 0], ["geode_back", 2], ["scythe_tail", 1]]: Game.p.stash.append(Game.item(k[0], k[1]))
@@ -61,8 +64,8 @@ func field() -> void:   # grass, bait, team choice and a morph, through the real
 	for x in HuntSim.W: for y in HuntSim.H: if c.x < 0 and x > 2 and h.sim.can_bait(h.sel, Vector2i(x, y)): c = Vector2i(x, y)
 	await tap(h.cam.unproject_position(h.world(c))); await wait(.2); ok(h.sim.bait == c and h.sim.baits == 1, "bait lies where you tapped"); await press("End turn"); await until(func(): return not h.busy, 15); ok(h.sim.bait.x < 0 and h.lure == null, "and is gone after the wild turn"); await shot("after")
 	for u in h.sim.units: if u.side == 1: u.bug.morph = "void"; h.sel.pos = Vector2i(4, 3); u.pos = Vector2i(5, 3); h.rigs[u.id].position = h.world(u.pos); u.link = 95.0; h.sel.moved = true; h.rigs[h.sel.id].position = h.world(h.sel.pos); break
-	h._refresh(); await press("Link with"); await until(func(): return h.sim.caught.size() == 1, 22); await until(func(): return not h.busy or h.finished_, 10); if is_instance_valid(h) and not h.finished_: await press("Leave")
-	await until(func(): return main.screen == "caught", 10); ok(Game.p.roster.any(func(b): return b.get("morph", "") == "void"), "the morph came home as a morph"); await shot("caught")
+	h._refresh(); await press("Link with"); await until(func(): return h.sim.caught.size() == 1, 60); ok(h.busy, "still celebrating"); await press("Leave")   # tapped early on purpose: it must be remembered
+	await until(func(): return main.screen == "caught", 30); ok(Game.p.roster.any(func(b): return b.get("morph", "") == "void"), "the morph came home as a morph"); await shot("caught")
 
 func works() -> void:
 	Game.p.amber = 1300; await press("Continue"); await press("Den works"); await shot("works0"); await press("Build for 250"); ok(Game.p.works.size() == 1 and Game.p.amber <= 1150, "built the first"); await press("Improve for 700"); await shot("works1"); await press("Back"); await press("Outfit"); main.sel_slot = "weapon"; main.outfit(); await get_tree().process_frame; await shot("compare")
@@ -83,7 +86,7 @@ func pit() -> void:
 		await shot("verdict"); var r: int = Game.p.roster.size(); await press("Take it"); await wait(1.7); await shot("claim"); while main.screen != "spoils": await get_tree().process_frame
 		ok(Game.p.roster.size() == r + 1, "claimed bug joined the roster"); await shot("spoils"); var st: int = Game.p.stash.size(); await press("Take"); ok(Game.p.stash.size() == st + 1, "spoil went to the stash"); ok(Game.p.pending.is_empty(), "bout closed")
 
-func until(c: Callable, sec := 25.0) -> bool:
+func until(c: Callable, sec := 80.0) -> bool:
 	var t := Time.get_ticks_msec()
 	while not c.call():
 		if Time.get_ticks_msec() - t > sec * 1000: return false
