@@ -129,15 +129,15 @@ func _raid() -> void:
 	for i in 7: var a := i * TAU / 7; prop(["camp", "b_storehouse", "camp", "b_bunkhouse", "camp", "b_workshop", "cart"][i], Vector3(cos(a), 0, sin(a)) * 17, atan2(-cos(a), -sin(a)), 2.4)
 	prop("bonfire", Vector3.ZERO, 0, 0.8); for i in 6: _node(["wood", "iron", "cloth", "chest", "salt", "chest"][i], Vector3(cos(i * 1.05), 0, sin(i * 1.05)) * 9)
 func _siege() -> void:
-	for i in range(-6, 7): if i != 0: prop("b_walls", Vector3(i * 4.6, 0, -14), 0, 0.0); for k in 3: block(i * 4.6 + (k - 1) * 1.6, -14, 1.0)
+	for i in range(-6, 7): if i != 0: prop(Models.tier("b_walls", TownSim.lvl("walls")), Vector3(i * 4.6, 0, -14), 0, 0.0); for k in 3: block(i * 4.6 + (k - 1) * 1.6, -14, 1.0)
 	prop("gate", Vector3(0, 0, -14), 0, 0); for k in 3: block((k - 1) * 1.7, -14.2, 1.1)
-	prop("b_chapel", Vector3(-9, 0, -27), 0); prop("b_tavern", Vector3(9, 0, -26), 0); prop("b_bunkhouse", Vector3(22, 0, -25), 0); for x in [-14.0, 14.0]: if TownSim.lvl("watchtower") > 0: prop("b_watchtower", Vector3(x, 0, -17), 0, 1.4)
+	prop(Models.tier("b_chapel", TownSim.lvl("chapel")), Vector3(-9, 0, -27), 0); prop(Models.tier("b_tavern", TownSim.lvl("tavern")), Vector3(9, 0, -26), 0); prop(Models.tier("b_bunkhouse", TownSim.lvl("bunkhouse")), Vector3(22, 0, -25), 0); for x in [-14.0, 14.0]: if TownSim.lvl("watchtower") > 0: prop("b_watchtower", Vector3(x, 0, -17), 0, 1.4)
 	for x in [-17.5, -7.5, 7.5, 17.5]: prop("bonfire", Vector3(x, 0, -12), 0, 0.5)
 func _square() -> void: ## the middle of Ashwick, as the player has built it, on its last night
 	_blob(Vector3.ZERO, 40, 2); prop("b_well", Vector3.ZERO, 0, 1.4, 1.05)
-	for k: String in Hub.SLOTS: if TownSim.lvl(k) > 0 and not k in ["well", "farm", "walls", "graveyard"]: var p := Vector3(Hub.SLOTS[k][0], 0, Hub.SLOTS[k][1]) * 1.12; prop(Db.t.buildings[k].model, p, atan2(-p.x, -p.z), {"stage": 2.6, "watchtower": 1.7}.get(k, 3.1), 0.9 + 0.12 * TownSim.lvl(k))
+	for k: String in Hub.SLOTS: if TownSim.lvl(k) > 0 and not k in ["well", "farm", "walls", "graveyard"]: var p := Vector3(Hub.SLOTS[k][0], 0, Hub.SLOTS[k][1]) * 1.12; prop(Models.tier(Db.t.buildings[k].model, TownSim.lvl(k)), p, atan2(-p.x, -p.z), {"stage": 2.6, "watchtower": 1.7}.get(k, 3.1), 1.06)
 	for q in [["cart", 6, 6, 1.0], ["barrel", 4.6, -4.2, 0.5], ["crate", -5.4, -3.6, 0.6], ["crate", -6.2, 5.2, 0.6], ["cart", -8, 1, 1.0], ["barrel", 7.8, 0.6, 0.5], ["bonfire", 3.5, 8.5, 0.6], ["bonfire", -3.2, -7.2, 0.6], ["statue", 0, -9.5, 0.8]]: prop(q[0], Vector3(q[1], 0, q[2]), q[1] * 0.7, q[3])
-const SMALL := ["rock0", "rock1", "bush", "bush", "stump", "fern"]; const BIG := ["rock2", "rock3", "log", "roots", "stump"]
+const SMALL := ["rock0", "rock1", "bush", "bush", "bush", "stump", "fern", "pebbles", "pebbles"]; const SOFT := ["grass", "grass1", "bush", "fern", "flowers"]; const BIG := ["rock2", "rock3", "log", "roots", "stump"]
 func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass drops out early (LOD)
 	var ch := {}
 	var put := func(n: String, p: Vector3, s: float):
@@ -150,20 +150,21 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 		if m.r > 0.25 or m.g > 0.2 or m.b > 0.15 or not _open(p): continue
 		var v := fn.get_noise_2d(p.x, p.z)
 		if out or v > -0.05: if out or rng.randf() < 0.72: var s := rng.randf_range(0.8, 1.35); put.call(b.trees[rng.randi() % b.trees.size()], p, s); block(p.x, p.z, 0.42 * s)
+		if v > -0.05 and not out and rng.randf() < 0.5 and not b.ember: for q in 3: var a := rng.randf() * TAU; put.call(["fern", "bush", "pebbles", "grass1", "mushroom"][rng.randi() % 5], p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.6, 1.5), rng.randf_range(0.5, 1.0)) # things gather at the foot of a tree
 		if not out and v < 0.1 and rng.randf() < 0.16: var s := rng.randf_range(0.5, 1.2); put.call(SMALL[rng.randi() % SMALL.size()], p + Vector3(1.6, 0, 1), s)
 		elif not out and rng.randf() < 0.05: var n: String = BIG[rng.randi() % BIG.size()]; var s := rng.randf_range(0.8, 1.25); put.call(n, p, s); block(p.x, p.z, {"log": 0.5, "roots": 0.9, "stump": 0.7}.get(n, 1.3) * s)
-	for i in int(5200 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: put.call("fern" if rng.randf() < b.get("ferns", 0.1) else "grass", p, rng.randf_range(0.7, 1.35))
+	for i in int(8000 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: if fn.get_noise_2d(p.x * 3.0, p.z * 3.0) > -0.12: var z := rng.randf(); put.call("fern" if z < b.get("ferns", 0.1) * 0.6 else ("flowers" if z > 0.985 else ("grass1" if z > 0.8 else "grass")), p, rng.randf_range(0.8, 1.6))
 	var mats := {}
 	for k: String in ch:
 		var n: String = k.split("|")[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(n); mm.instance_count = ch[k].size(); for i in ch[k].size(): mm.set_instance_transform(i, ch[k][i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var tree: bool = n in b.trees
 		if not mats.has(n):
-			var soft: bool = n in ["grass", "bush", "fern"]; var m := Models.surface({"occlude": 1.0 if tree or n in BIG else 0.0, "sway": 1.0 if tree or soft else 0.0, "scan": Models.scan_tex(n), "moss": 0.0 if b.ember else 0.85})
-			if soft: m.set_shader_parameter("dull", b.get("dry", 0.35)); m.set_shader_parameter("hue", Color(b.get("leaf", "b8c4a8")))
-			elif tree: m.set_shader_parameter("dull", 0.25); m.set_shader_parameter("hue", Color(b.get("bough", "ffffff")))
+			var soft: bool = n in SOFT; var m := Models.surface({"occlude": 1.0 if tree or n in BIG else 0.0, "sway": 1.0 if tree or soft else 0.0, "scan": Models.scan_tex(n), "moss": 0.0 if b.ember else 0.85})
+			if soft: m.set_shader_parameter("dull", b.get("dry", 0.35) * 0.5); m.set_shader_parameter("hue", Color(b.get("leaf", "b8c4a8")).lerp(Color.WHITE, 0.55) * 1.0)
+			elif tree: m.set_shader_parameter("dull", 0.0)
 			else: m.set_shader_parameter("dull", 0.35); m.set_shader_parameter("hue", Color(b.get("stone", "ffffff")))
 			mats[n] = m
-		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (46 if n in ["grass", "fern"] else 58); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree or n in BIG else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (34 if n in ["grass", "grass1", "flowers", "pebbles", "mushroom"] else 50); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree or n in BIG else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 func _open(p: Vector3) -> bool:
 	for c: Vector3 in clear: if Vector2(p.x - c.x, p.z - c.y).length_squared() < c.z * c.z: return false
 	return true

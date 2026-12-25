@@ -13,9 +13,10 @@ func setup(r: Run, pool: Array) -> void:
 func _type(id: String) -> int:
 	if ids.has(id): return ids[id]
 	var d: Dictionary = Db.t.enemies[id].duplicate(); d.id = id; d.beh = ["chase", "swarm", "ranged", "charge", "burst"].find(d.behavior); ids[id] = types.size(); types.append(d)
-	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Models.mesh(d.model); m.instance_count = CAP; m.visible_instance_count = 0
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; var baked := Models.crowd(d.model); m.mesh = baked.mesh if baked else Models.mesh(d.model); m.instance_count = CAP; m.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.custom_aabb = AABB(Vector3(-400, -10, -400), Vector3(800, 40, 800)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Game.setting("gfx", 1) >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/crowd.gdshader"); mat.set_shader_parameter("detail", Models.detail()); if d.model in ["wolf", "crawler", "bats", "hound", "leech"]: mat.set_shader_parameter("lean", 0.0)
+	var mat: ShaderMaterial = baked.mat if baked else ShaderMaterial.new(); if not baked: mat.shader = load("res://shaders/crowd.gdshader"); mat.set_shader_parameter("detail", Models.detail())
+	if d.model in ["wolf", "crawler", "bats", "hound", "leech"]: mat.set_shader_parameter("lean", 0.0)
 	if d.model in ["ghoul", "imp", "rogue"]: mat.set_shader_parameter("arm_base", 0.75)
 	mi.material_override = mat; add_child(mi); mms.append(m); var b := PackedFloat32Array(); b.resize(CAP * 16); bufs.append(b)
 	if Game.setting("gfx", 1) < 2: # real crowd shadows are High only

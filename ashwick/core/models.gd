@@ -17,7 +17,7 @@ static func hand() -> ShaderMaterial: ## things people hold: never sway, never f
 	return _hand
 static func detail() -> Texture2DArray: return load("res://assets/tex/detail.webp")
 static func surface(p := {}) -> ShaderMaterial: ## the material every static thing uses
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/prop.gdshader"); m.set_shader_parameter("detail", detail()); m.set_shader_parameter("leaf", load("res://assets/tex/leaf.webp"))
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/prop.gdshader"); m.set_shader_parameter("detail", detail()); m.set_shader_parameter("leaf", load("res://assets/tex/leaf.webp")); m.set_shader_parameter("kit", load("res://assets/tex/kit_a.webp")); m.set_shader_parameter("kitn", load("res://assets/tex/kit_n.webp"))
 	for k in p: m.set_shader_parameter(k, p[k])
 	return m
 static var _scan := {}
@@ -25,6 +25,26 @@ static func scan_tex(n: String) -> Texture2D: var q := "res://assets/tex/scan_%s
 static func scan(n: String) -> ShaderMaterial:
 	if not _scan.has(n): _scan[n] = surface({"occlude": 1.0, "scan": scan_tex(n)})
 	return _scan[n]
+static var _cast := {}
+static func cast(n: String) -> ShaderMaterial: ## baked characters, see tools/cast
+	if not _cast.has(n): var m := ShaderMaterial.new(); m.shader = load("res://shaders/cast.gdshader"); m.set_shader_parameter("a_tex", load("res://assets/cast/%s_a.webp" % n)); m.set_shader_parameter("b_tex", load("res://assets/cast/%s_b.webp" % n)); _cast[n] = m
+	return _cast[n]
+static var _crowd := {}
+static func crowd(n: String) -> Dictionary: ## {mesh, mat} for a horde creature baked by tools/cast/vat.py, or {} when there is none
+	if _crowd.has(n): return _crowd[n]
+	var fp := "res://assets/cast/%s.crowd" % n; if not FileAccess.file_exists(fp): return {}
+	var f := FileAccess.open(fp, FileAccess.READ); var q := f.get_buffer(20).to_int32_array(); var nv := q[0]; var fr := q[2] + q[3] + q[4]; var uf := f.get_buffer(nv * 8).to_float32_array(); var ix := f.get_buffer(q[1] * 4).to_int32_array()
+	var uv := PackedVector2Array(); uv.resize(nv); for i in nv: uv[i] = Vector2(uf[i * 2], uf[i * 2 + 1])
+	var P := PackedFloat32Array(); P.resize(nv * fr * 4); var N := PackedByteArray(); N.resize(nv * fr * 4); var v0 := PackedVector3Array(); v0.resize(nv); var n0 := PackedVector3Array(); n0.resize(nv)
+	for k in fr:
+		var d := f.get_buffer(nv * 24).to_float32_array()
+		for i in nv:
+			var s := i * 6; var o := (k * nv + i) * 4; P[o] = d[s]; P[o + 1] = d[s + 1]; P[o + 2] = d[s + 2]; N[o] = int(d[s + 3] * 127.5 + 127.5); N[o + 1] = int(d[s + 4] * 127.5 + 127.5); N[o + 2] = int(d[s + 5] * 127.5 + 127.5); N[o + 3] = 255
+			if k == 0: v0[i] = Vector3(d[s], d[s + 1], d[s + 2]); n0[i] = Vector3(d[s + 3], d[s + 4], d[s + 5])
+	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = v0; A[Mesh.ARRAY_NORMAL] = n0; A[Mesh.ARRAY_TEX_UV] = uv; A[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	var pi := Image.create_from_data(nv, fr, false, Image.FORMAT_RGBAF, P.to_byte_array()); pi.convert(Image.FORMAT_RGBAH); var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/horde.gdshader"); mt.set_shader_parameter("pos_tex", ImageTexture.create_from_image(pi)); mt.set_shader_parameter("nor_tex", ImageTexture.create_from_image(Image.create_from_data(nv, fr, false, Image.FORMAT_RGBA8, N)))
+	mt.set_shader_parameter("a_tex", load("res://assets/cast/%s_a.webp" % n)); mt.set_shader_parameter("b_tex", load("res://assets/cast/%s_b.webp" % n)); mt.set_shader_parameter("frames", Vector3i(q[2], q[3], q[4])); _crowd[n] = {"mesh": m, "mat": mt}; return _crowd[n]
+static func tier(n: String, l: int) -> String: return n + str(l) if l > 1 and ResourceLoader.exists(path(n + str(l))) else n ## a building as it looks at level l
 static func path(n: String) -> String: return "res://assets/models/%s.glb" % n
 static func scene(n: String) -> PackedScene:
 	if not _scene.has(n): _scene[n] = load(path(n))
@@ -42,6 +62,7 @@ static func flame(p: Vector3, s: float) -> MeshInstance3D:
 static func paint(r: Node) -> void:
 	for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
 		var sm := m.mesh.surface_get_material(0)
+		if sm and sm.resource_name.begins_with("cast_"): m.material_override = cast(sm.resource_name.substr(5)); continue
 		if sm and sm.resource_name == "ashwick_scan": m.material_override = scan(r.name)
 		elif sm == null or sm.resource_name == "ashwick_vc": m.material_override = mat() if m.skin else (hand() if String(r.name).begins_with("w_") else pmat()) # custom GLBs keep their own materials
 static func meshes(r: Node) -> Array[Node]: return r.find_children("*", "MeshInstance3D", true, false)

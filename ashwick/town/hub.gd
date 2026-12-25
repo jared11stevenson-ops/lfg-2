@@ -19,13 +19,13 @@ func rebuild() -> void:
 			for i in 4: var f := Models.inst("fence"); root.add_child(f); f.rotation.y = i * PI / 2; f.position = Vector3(sin(i * PI / 2), 0, cos(i * PI / 2)) * 1.5; f.scale = Vector3(1, 0.5, 1)
 			continue
 		if k == "walls":
-			for i in range(-7, 8): if i != 0: var w := Models.inst("b_walls"); root.add_child(w); w.position = Vector3(i * 4.6, 0, 0); w.scale.y = 0.8 + 0.2 * l; forest.block(p.x + i * 4.6, p.z, 1.6)
+			for i in range(-7, 8): if i != 0: var w := Models.inst(Models.tier("b_walls", l)); root.add_child(w); w.position = Vector3(i * 4.6, 0, 0); w.scale.y = 0.9 + 0.1 * l; forest.block(p.x + i * 4.6, p.z, 1.6)
 			var g := Models.inst("gate"); root.add_child(g); continue
-		var m := Models.inst(Db.t.buildings[k].model); root.add_child(m); m.rotation.y = face if k != "farm" else 0.0; m.scale = Vector3.ONE * (0.9 + 0.12 * l); smoke(m, k); if k in ["farm", "graveyard"]: pass
+		var m := Models.inst(Models.tier(Db.t.buildings[k].model, l)); root.add_child(m); m.rotation.y = face if k != "farm" else 0.0; m.scale = Vector3.ONE * 1.06; smoke(m, k); if k in ["farm", "graveyard"]: pass
 		else: forest.block(p.x, p.z, {"well": 1.4, "stage": 2.6, "watchtower": 1.7}.get(k, 3.1))
 		for i in l: var lp := Models.inst("lamp"); root.add_child(lp); if i % 2 == 1: Flicker.off(lp)
 		for i in l: var lp: Node3D = root.get_child(root.get_child_count() - l + i); lp.position = (Vector3(sin(face), 0, cos(face)) * 4.6 + Vector3(cos(face), 0, -sin(face)) * (i * 3.4 - (l - 1) * 1.7)) if k != "well" else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.2
-	var hp := Vector3(SLOTS.house[0], 0, SLOTS.house[1]); var hr := Node3D.new(); add_child(hr); hr.position = hp; blds.house = hr; var hm := Models.inst("b_house" if House.lv() > 0 else "b_ruin"); hr.add_child(hm); hm.rotation.y = atan2(-hp.x, -hp.z); hm.scale = Vector3.ONE * (0.85 + 0.1 * House.lv()); forest.block(hp.x, hp.z, 3.0)
+	var hp := Vector3(SLOTS.house[0], 0, SLOTS.house[1]); var hr := Node3D.new(); add_child(hr); hr.position = hp; blds.house = hr; var hm := Models.inst(Models.tier("b_house", mini(House.lv(), 3)) if House.lv() > 0 else "b_ruin"); hr.add_child(hm); hm.rotation.y = atan2(-hp.x, -hp.z); hm.scale = Vector3.ONE * 1.06; forest.block(hp.x, hp.z, 3.0)
 	if House.lv() > 0: smoke(hm, "kitchen"); var wl := OmniLight3D.new(); wl.light_color = Color("ffb060"); wl.omni_range = 9; wl.light_energy = 1.2 + 0.4 * House.lv(); wl.position = Vector3(-hp.x, 0, -hp.z).normalized() * 4 + Vector3.UP * 1.6; hr.add_child(wl)
 	var br := Node3D.new(); add_child(br); br.position = Vector3(-4.6, 0, 4.0); br.add_child(Models.inst("board")); br.rotation.y = 0.35; forest.block(-4.6, 4.0, 0.9); blds.board = br
 	for r in Lessons.SPOT: # each teacher keeps a corner of the square
@@ -40,10 +40,10 @@ func _dress() -> void: ## small things that make it lived in; they stay whatever
 		var n: String = q[0]; var o := Models.inst(n); add_child(o); o.position = Vector3(q[1], 0, q[2]); o.rotation.y = PI / 2 if n == "fence" else (0.0 if n == "statue" else r.randf() * TAU)
 	for i in 46: # ring of firs beyond the wall, and tufts where nobody walks
 		var a := r.randf() * TAU; var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(27, 36); if absf(p.x) < 7 and p.z > 0 or p.z > 20: continue
-		if i % 3 == 0: var o := Models.inst(["pine0", "pine1"][i % 2]); add_child(o); o.position = p; o.rotation.y = a * 3; o.scale = Vector3.ONE * r.randf_range(0.7, 1.05)
+		if i % 2 == 0: var o := Models.inst(["pine0", "pine1", "pine2"][i % 3]); add_child(o); o.position = p; o.rotation.y = a * 3; o.scale = Vector3.ONE * r.randf_range(0.7, 1.05)
 	for i in 90:
 		var a := r.randf() * TAU; var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(9, 30); if forest.at(p.x, p.z).r > 0.25 or forest.push(p.x, p.z, 0.4).distance_to(Vector2(p.x, p.z)) > 0.01: continue
-		var o := Models.inst("fern" if i % 5 == 0 else ("bush" if i % 11 == 0 else "grass")); add_child(o); o.position = p; o.rotation.y = a * 7; o.scale = Vector3.ONE * r.randf_range(0.6, 1.0)
+		var o := Models.inst("fern" if i % 5 == 0 else ("bush" if i % 9 == 0 else ("flowers" if i % 13 == 0 else ("flags" if i % 7 == 0 else "grass")))); add_child(o); o.position = p; o.rotation.y = a * 7; o.scale = Vector3.ONE * r.randf_range(0.6, 1.0)
 const CHIMNEY := {"kitchen": [2.1, 2.2, 2.2], "bunkhouse": [2.3, 3.6, 2.5], "infirmary": [2.1, 2.6, 2.4], "smithy": [2.1, 2.0, 2.3], "workshop": [2.3, 2.2, 2.2], "tavern": [2.6, 2.8, 2.4]}
 static var _smoke: ParticleProcessMaterial; static var _puff: QuadMesh
 func smoke(on: Node3D, k: String) -> void:

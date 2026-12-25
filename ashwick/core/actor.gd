@@ -1,6 +1,6 @@
 class_name Actor extends Node3D
 ## Animated character. Upper and lower body play on separate AnimationPlayers so heroes can run while attacking.
-const LOW := ["root", "hips", "body", "tail", "thigh", "shin", "FL", "F2", "FR", "BL", "B2", "BR"]
+const LOW := ["root", "hips", "body", "tail", "thigh", "shin", "foot", "toe", "FL", "F2", "FR", "BL", "B2", "BR"]
 var model: Node3D; var up: AnimationPlayer; var low: AnimationPlayer; var skel: Skeleton3D; var hand: BoneAttachment3D; var parts: Array[Node]; var busy := 0.0; var moving := false; var flash := 0.0; var flash_col := Color.WHITE
 static var _libs := {}
 func setup(n: String, sc := 1.0) -> Actor:
@@ -9,13 +9,14 @@ func setup(n: String, sc := 1.0) -> Actor:
 	if not _libs.has(n): _libs[n] = [_split(up, false), _split(up, true)]
 	low = AnimationPlayer.new(); model.add_child(low); low.root_node = low.get_path_to(up.get_node(up.root_node))
 	up.remove_animation_library(up.get_animation_library_list()[0]); up.add_animation_library("", _libs[n][0]); low.add_animation_library("", _libs[n][1])
-	if skel.find_bone("handR") >= 0: hand = BoneAttachment3D.new(); hand.bone_name = "handR"; skel.add_child(hand)
+	if skel.find_bone("handR") >= 0: hand = BoneAttachment3D.new(); hand.bone_name = "gripR" if skel.find_bone("gripR") >= 0 else "handR"; skel.add_child(hand)
+	for q in LOOSE: var i := skel.find_bone(q); if i >= 0 and skel.find_bone("cape1") >= 0: loose.append([i, LOOSE[q]])
 	play("idle"); return self
 static func _split(ap: AnimationPlayer, lower: bool) -> AnimationLibrary:
 	var l := AnimationLibrary.new()
 	for a in ap.get_animation_list():
 		var an: Animation = ap.get_animation(a).duplicate()
-		if a in ["idle", "run", "work"]: an.loop_mode = Animation.LOOP_LINEAR
+		if a in ["idle", "run", "work", "walk", "talk"]: an.loop_mode = Animation.LOOP_LINEAR
 		for t in range(an.get_track_count() - 1, -1, -1):
 			var b := String(an.track_get_path(t).get_concatenated_subnames()); var is_low := false
 			for k in LOW: if b.begins_with(k): is_low = true
@@ -28,6 +29,14 @@ func weapon(n: String) -> void:
 	if n != "": hand.add_child(Models.inst(n))
 func has(a: String) -> bool: return up.has_animation(a)
 var seated := false
+## hair and cloth hang back when the body moves: bone -> [drag, sway, only backwards]
+const LOOSE := {"hair1": [3.2, 1.5], "hair2": [5.0, 3.0], "cape1": [3.0, 1.2], "cape2": [4.6, 2.4], "cape3": [6.0, 3.6], "skirtF": [1.2, 1.0], "skirtB": [3.4, 1.4]}
+var loose: Array = []; var lag := Vector3.ZERO; var lagv := Vector3.ZERO; var was := Vector3.INF; var wt := randf() * 9.0
+func _trail(d: float) -> void:
+	if d <= 0.0: return
+	var p := skel.global_position; if was == Vector3.INF or p.distance_to(was) > 2.0: was = p
+	var v := skel.global_basis.orthonormalized().inverse() * ((p - was) / d); was = p; v = v.limit_length(11.0); lagv += ((v - lag) * 90.0 - lagv * 11.0) * minf(d, 0.033); lag += lagv * minf(d, 0.033); wt += d
+	for q in loose: var s: float = sin(wt * 1.7 + q[0]) * q[1][1]; skel.set_bone_pose_rotation(q[0], Quaternion.from_euler(Vector3(clampf(lag.z * q[1][0], -8.0, 34.0) + s, 0, clampf(-lag.x * q[1][0] * 0.7, -22.0, 22.0) + s * 0.6) * PI / 180.0))
 func seat(on: bool) -> void: ## ride something: the legs are held, the rest of the body carries on
 	seated = on; low.pause(); if on: return
 	for k in ["thighL", "thighR", "shinL", "shinR"]: skel.reset_bone_pose(skel.find_bone(k))
@@ -48,6 +57,7 @@ func move(m: bool, spd := 1.0) -> void:
 	else: play("idle")
 	moving = m
 func tick(d: float) -> void:
+	if not loose.is_empty(): _trail(d)
 	if seated: _sit()
 	if busy > 0.0: busy -= d; if busy <= 0.0: play("run" if moving else "idle")
 	if flash > 0.0: flash = maxf(0.0, flash - d * 6.0); param("flash", Color(flash_col, flash * 0.38))
