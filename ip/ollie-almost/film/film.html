@@ -5,7 +5,7 @@ svg{position:absolute;inset:0}#t{position:absolute;inset:0;text-align:center}
 .lyr{position:absolute;left:50px;right:50px;top:1290px;font-size:66px;line-height:1.5;text-wrap:balance;color:#fffaf0;-webkit-text-stroke:16px #2b1330;paint-order:stroke fill}
 .big{position:absolute;left:50px;right:50px;color:#fffaf0;-webkit-text-stroke:22px #2b1330;paint-order:stroke fill;line-height:1.08}
 .note{position:absolute;left:90px;right:90px;top:210px;font:800 42px/1.25 Figtree;color:#2b1330}.note b{background:#fff0d0;padding:10px 26px;border-radius:40px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.bub{position:absolute;background:#fffaf0;border:9px solid #2b1330;border-radius:44px;padding:34px 40px;color:#2b1330;line-height:1.15}
+.bub{position:absolute;text-wrap:balance;background:#fffaf0;border:9px solid #2b1330;border-radius:44px;padding:34px 40px;color:#2b1330;line-height:1.15}
 </style><svg width="1080" height="1920" viewBox="0 0 1080 1920"><defs><filter id="boil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="tb" type="fractalNoise" baseFrequency=".018" numOctaves="1"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></defs><g id="s"></g></svg><div id="t"></div>
 <script src="../site/characters.js"></script><script>
 const s=document.getElementById('s'),T=document.getElementById('t'),g=(x,y,k,m,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${m}</g>`;
@@ -18,13 +18,13 @@ function dance(b,i){const u=b%1,h=Math.abs(Math.sin(Math.PI*u)),side=Math.floor(
  return {y:-46*h,sq:1-.09*(1-h)**4,o:{...p,tilt:side*6*h,ear:(p.ear||0)+side*20*h,mouth:u<.45?'open':'smile',legL:side<0?[130,490,150-60*h,556-60*h]:[168,500,150,556],legR:side>0?[280,490,254+60*h,556-60*h]:[234,500,254,556],blink:p.blink||(b%7>6.7?1:0)}}}
 const olly=(x,y,k,d)=>`<ellipse cx="${x}" cy="${y+4}" rx="${150*k*(1+d.y/160)}" ry="${22*k}" fill="${C.ink}" opacity=".3"/>`+`<g transform="translate(${x-200*k} ${y+d.y*k}) scale(${k} ${k*d.sq}) translate(0 -580)">${ollie(d.o)}</g>`;
 function endcard(q){s.innerHTML=stage(C.teal,C.tealL,q*.2)+boil(olly(540,1225,1.02,{y:-50*Math.abs(Math.sin(q*5)),sq:1,o:{armL:[80,300,40,200],armR:[330,300,365,190],mouth:'open',ear:12*Math.sin(q*9)}}));
- T.innerHTML=`<div class="big" style="top:215px;font-size:128px">Ollie<br>Almost</div><div class="big" style="top:1320px;font-size:60px;white-space:nowrap;-webkit-text-stroke-width:14px">He never existed.<br>Remember him anyway.</div><div class="note" style="top:1490px"><b>A brand-new cartoon that never aired</b></div>`}
+ T.innerHTML=`<div class="big" style="top:215px;font-size:128px">Ollie<br>Almost</div><div class="big" style="top:1320px;font-size:60px;white-space:nowrap;-webkit-text-stroke-width:14px">Everybody’s favorite<br>almost-bear.</div><div class="note" style="top:1490px"><b>(or rabbit)</b></div>`}
 const FILMS={
  sing:{d:26.88,f(t,S){const B=S.beat,b=t/B;
   if(b>=44.4)return endcard(t-44.4*B);
   const v=b<24?0:1,lb=b-4-20*v,li=Math.floor((lb+.67)/4),pal=[[C.teal,C.tealL],[C.butter,C.butterD],[C.coral,C.coralD],[C.tealL,C.teal]][(clamp(li,0,3)+v)%4];
   if(b<3.33){const d=dance(b,0);s.innerHTML=stage(C.teal,C.tealL,t*.2)+boil(olly(540,1210,1.03,d))+iris(200+t*1100);
-   T.innerHTML=`<div class="big" style="top:215px;font-size:112px;transform:scale(${pop(t*3+.5)})">You know<br>this song.</div><div class="lyr" style="top:1330px">Follow the ball!</div><div class="note" style="top:1480px"><b>(You don’t. We just made it up.)</b></div>`;return}
+   T.innerHTML=`<div class="big" style="top:215px;font-size:112px;transform:scale(${pop(t*3+.5)})">You know<br>this song.</div><div class="lyr" style="top:1330px">Follow the ball!</div><div class="note" style="top:1480px"><b>Everybody sing!</b></div>`;return}
   if(lb>=15.6&&lb<19.33||li>3){const q=(lb-16)*B-.05,k=[0,.375,.75];s.innerHTML=stage(C.butter,C.butterD,t*.5)+boil(olly(540,1190,1.5,{y:-90*Math.abs(Math.sin(clamp(q,0,1.2)*2.6)),sq:1,o:{armL:[70,330,50,150],armR:[330,320,360,150],mouth:'open',blink:q>.75?1:0,ear:20*Math.sin(q*12)}}));
    T.innerHTML=['Close','e-','nough!'].map((w,i)=>q>k[i]-.02?`<span class="big" style="left:${[120,650,300][i]}px;right:auto;top:${[1290,1290,1440][i]}px;font-size:138px;transform:scale(${pop((q-k[i])*7+.4)}) rotate(-3deg)">${['Close','e-','nough!'][i]}</span>`:'').join('');return}
   const d=dance(b,li+v*2);let extra='';
@@ -37,14 +37,14 @@ const FILMS={
    parts.forEach((p,i)=>{const at=st+(two?[0,.667][i]:i/3);h+=`<span data-i="${syl.length}" style="${now>=at-.02?'color:'+C.butter:''}">${p.p}</span>${p.sp?' ':''}`;syl.push(at)})
    });
   h=h.replace(/>(['a-z])/,(m,c)=>'>'+c.toUpperCase());h=h.replace(/>ollie</g,'>Ollie<').replace(/>ol</,'>Ol<').replace(/>al<\/span>(<span[^>]*>)most, </,'>Al</span>$1most, <').replace(/(Ol<\/span><span[^>]*>lie<\/span> <span[^>]*>)al</,'$1Al<');
-  T.innerHTML=`<div class="note"><b>Sing it if you remember it</b></div><div class="lyr">${h}</div>`;
+  T.innerHTML=`<div class="note"><b>Sing it if you know it</b></div><div class="lyr">${h}</div>`;
   let k=syl.findIndex(a=>a>now);if(k<0)k=syl.length;const pos=i=>{const r=T.querySelector(`[data-i="${clamp(i,0,syl.length-1)}"]`).getBoundingClientRect();return[r.left+r.width/2,r.top+8]};
   const a=pos(k-1),c=pos(k),t0=k?syl[k-1]:now-.2,t1=k<syl.length?syl[k]:t0+1,u=clamp((now-t0)/(t1-t0)),x=a[0]+(c[0]-a[0])*u,y=a[1]+(c[1]-a[1])*u-Math.sin(Math.PI*u)*62-18;
   T.innerHTML+=`<i style="position:absolute;left:${x-26}px;top:${y-26}px;width:52px;height:52px;border-radius:50%;border:7px solid ${C.ink};background:radial-gradient(circle at 34% 30%,${C.white} 0 15%,${C.coral} 17%)"></i>`;
  }},
  bear:{d:12,f(t){
   if(t>=10.05){const q=t-10.05;s.innerHTML=stage(C.butter,C.butterD,t*.4)+boil(olly(540,1225,1.02,{y:-50*Math.abs(Math.sin(q*3)),sq:1,o:{armL:[70,330,50,150],armR:[330,320,360,150],mouth:'open',ear:16*Math.sin(q*12)}}));
-   T.innerHTML=`<div class="big" style="top:215px;font-size:132px;transform:scale(${pop(q*5+.4)})">Close<br>enough!</div><div class="big" style="top:1340px;font-size:60px;-webkit-text-stroke-width:14px">He never existed.<br>Pick a side anyway.</div>`;return}
+   T.innerHTML=`<div class="big" style="top:215px;font-size:132px;transform:scale(${pop(q*5+.4)})">Close<br>enough!</div><div class="big" style="top:1340px;font-size:56px;white-space:nowrap;-webkit-text-stroke-width:14px">Bear or rabbit?<br>Pick a side.</div>`;return}
   const split=t>=7,left=t>=2.45&&t<4.6,right=t>=4.85&&t<7,sil=t<2.2;
   const cx=540,k=1.75,y0=1330,ox=cx-200*k,oy=y0-580*k;
   let bg=split?`<rect width="540" height="1920" fill="${C.teal}"/><rect x="540" width="540" height="1920" fill="${C.butter}"/><path d="M540 0V1920" stroke="${C.ink}" stroke-width="12"/>`:`<rect width="1080" height="1920" fill="${sil?C.butter:left?C.teal:C.coral}"/>${rays(540,800,1500,14,sil?C.butterD:left?C.tealL:C.coralD,t*.2)}`;
@@ -63,10 +63,10 @@ const FILMS={
   const oy=burst?1600-190*pop(q*4):2010-415*pk;
   const ol=g(560,oy-820,1.4,ollie(burst?{armL:[70,300,40,180],armR:[330,300,365,170],mouth:'open',ear:20*Math.sin(q*14)}:{look:[-6,2],mouth:'flat',armL:[90,420,80,400],armR:[320,410,330,400],blink:t>7.9&&t<8.1?1:0}));
   const ex=g(burst?70-60*ease(q*3):170,560,1.3,exactly({arm:burst?-30*Math.sin(q*20):t<4?6*Math.round(Math.sin(t*Math.PI*2)):0}),burst?-8:0);
-  const st=t>=4.0&&t<10.05?`<g transform="translate(540 1400) rotate(-7) scale(${1+2*(1-ease((t-3.9)/.14))})"><rect x="-400" y="-88" width="800" height="176" fill="${C.cream}" stroke="${C.coralD}" stroke-width="16"/><text y="30" text-anchor="middle" font-family="Chango" font-size="82" fill="${C.coralD}">Never existed</text></g>`:'';
+  const st=t>=4.0&&t<10.05?`<g transform="translate(540 1400) rotate(-7) scale(${1+2*(1-ease((t-3.9)/.14))})"><rect x="-400" y="-88" width="800" height="176" fill="${C.cream}" stroke="${C.coralD}" stroke-width="16"/><text y="30" text-anchor="middle" font-family="Chango" font-size="82" fill="${C.coralD}">All correct</text></g>`:'';
   s.innerHTML=bg+boil(ol+floor+ex+desk+st);
   const bub=(m,z=62)=>`<div class="bub" style="left:70px;right:70px;top:225px;font-size:${z}px">${m}</div>`;
-  T.innerHTML=burst?`<div class="big" style="top:215px;font-size:140px;transform:scale(${pop(q*6+.4)}) rotate(-3deg)">Close<br>enough!</div>`:t<2.4?bub('I have checked every cartoon ever made.'):t<6?bub('There is no record of an “Ollie Almost”.'):t<8.6?bub('None. Not one ear of him.'):bub('… Exactly how many ears?');
+  T.innerHTML=burst?`<div class="big" style="top:215px;font-size:140px;transform:scale(${pop(q*6+.4)}) rotate(-3deg)">Close<br>enough!</div>`:t<2.4?bub('In Nearly, every pair must match.'):t<6?bub('I have measured everybody. Twice.'):t<8.6?bub('No exceptions. Not one.'):bub('… Exactly how many ears?');
  }}};
 let SONG;window.render=(n,t)=>{document.getElementById('tb').setAttribute('seed',1+Math.floor(t*6)%3);FILMS[n].f(t,SONG)};
 window.boot=async j=>{SONG=j;await Promise.all([document.fonts.load('80px Chango'),document.fonts.load('800 40px Figtree')]);return Object.fromEntries(Object.entries(FILMS).map(([k,v])=>[k,v.d]))};

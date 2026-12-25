@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Ollie Almost</title>
-<meta name="claude:search" content="Home page of Ollie Almost, an original cartoon character with one round bear ear and one tall rabbit ear. Visitors watch three short cartoons, pick Team Bear or Team Rabbit, draw him from memory and meet the cast. Bright retro cartoon look in teal, coral, butter yellow and plum. A playful made-up Mandela effect that says so.">
+<meta name="claude:search" content="Home page of Ollie Almost, an original cartoon character with one round bear ear and one tall rabbit ear. Visitors watch three short cartoons, pick Team Bear or Team Rabbit, draw him from memory and meet the cast. Bright retro cartoon look in teal, coral, butter yellow and plum. The official site for the character.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="He never existed. Remember him anyway. The home of Ollie Almost, a brand-new cartoon that never aired.">
+<meta name="description" content="The official home of Ollie Almost, everybody’s favorite almost-bear. Watch, sing along and pick a side.">
 <style>
 @font-face{font-family:Chango;src:url(fonts/Chango.woff2);font-display:swap}
 @font-face{font-family:Figtree;font-weight:500 800;src:url(fonts/Figtree.woff2);font-display:swap}
@@ -47,21 +47,21 @@ footer{background:var(--ink);color:var(--cream);padding:34px max(5vw,16px)}foote
 @keyframes bob{50%{transform:translateY(-14px)}}@keyframes flit{50%{transform:translate(-24px,18px)}}.bob{animation:bob 1.12s ease-in-out infinite}.flit{animation:flit 3.4s ease-in-out infinite}
 </style></head><body>
 <header id="hero"><nav><b>Ollie Almost</b><a href="#watch">Watch</a><a href="#side">Pick a side</a><a href="#draw">Draw him</a><a href="#cast">Cast</a></nav>
-<div id="say"><h1>Ollie<br>Almost</h1><p>He never existed.<br>Remember him anyway.</p><div class="row"><a class="btn" href="#watch">Sing the song</a><a class="btn w" href="#draw">Draw him from memory</a></div></div></header>
+<div id="say"><h1>Ollie<br>Almost</h1><p>Everybody’s favorite almost-bear.<br>(Or rabbit.)</p><div class="row"><a class="btn" href="#watch">Sing the song</a><a class="btn w" href="#draw">Draw him from memory</a></div></div></header>
 <main>
-<section id="watch"><div class="in"><h2>You know this one. You almost do.</h2><p>Three cartoons from a show that never aired. Sound on.</p>
+<section id="watch"><div class="in"><h2>You know the one. Sing it.</h2><p>Three Ollie cartoons. Sound on.</p>
 <div class="films">
 <div><video controls playsinline preload="metadata" poster="films/sing.jpg" src="films/sing.mp4" aria-label="Sing-along cartoon with on-screen lyrics"></video><h3>The sing-along</h3><p>Follow the bouncing ball.</p></div>
 <div><video controls playsinline preload="metadata" poster="films/bear.jpg" src="films/bear.mp4" aria-label="Short cartoon asking whether Ollie is a bear or a rabbit"></video><h3>Bear or rabbit?</h3><p>Cover one ear. Then cover the other.</p></div>
-<div><video controls playsinline preload="metadata" poster="films/record.jpg" src="films/record.mp4" aria-label="Short cartoon in which Mr. Exactly finds no record of Ollie"></video><h3>No record of him</h3><p>Mr. Exactly has checked everything.</p></div>
+<div><video controls playsinline preload="metadata" poster="films/record.jpg" src="films/record.mp4" aria-label="Short cartoon in which Mr. Exactly inspects the town and misses Ollie"></video><h3>Inspection day</h3><p>Every pair must match. Every pair.</p></div>
 </div></div></section>
 <section id="side"><h2>So which was he?</h2><button id="bear" aria-pressed="false"><strong>Team Bear</strong><span>Look at that ear. It’s round.</span></button><button id="rabbit" aria-pressed="false"><strong>Team Rabbit</strong><span>Look at that ear. It’s enormous.</span></button><p id="verdict" aria-live="polite">Tap the side you remember.</p></section>
-<section id="draw"><div class="in"><div><h2>Draw him from memory</h2><p>Don’t scroll up. Give him the ears, the overalls and the sock you remember, then check yourself against the real thing.</p><p>There is no real thing, so everyone passes.</p><div class="row" style="margin-top:22px"><button class="btn" id="check">Check my memory</button><button class="btn w" id="undo">Undo</button><button class="btn w" id="clear">Start over</button></div><p id="grade" aria-live="polite" style="font-weight:800;font-size:20px;min-height:3em"></p></div><div id="pad"><canvas width="900" height="900" aria-label="Drawing pad"></canvas></div></div></section>
-<section id="cast"><div class="in"><h2>The town of Nearly</h2><p>It’s where things go when people half-remember them. They arrive slightly wrong and stay for good.</p><div class="cast" id="castlist"></div></div></section>
-<section id="eps"><div class="in"><h2>Episodes you never saw</h2><ol id="eplist"></ol></div></section>
-<section id="truth"><div class="in"><h2>Yes, we made him up</h2><p>Ollie Almost is a new, original character. There was no old show, no lost tape and no Saturday morning slot. The fun is in misremembering him together: draw him wrong, invent an episode, argue about the sock. The more of us who remember him, the more he almost was.</p></div></section>
+<section id="draw"><div class="in"><div><h2>Draw him from memory</h2><p>Don’t scroll up. Give him the ears, the overalls and the sock you remember, then check yourself against the real Ollie.</p><p>Bet you forget the sock.</p><div class="row" style="margin-top:22px"><button class="btn" id="check">Check my memory</button><button class="btn w" id="undo">Undo</button><button class="btn w" id="clear">Start over</button></div><p id="grade" aria-live="polite" style="font-weight:800;font-size:20px;min-height:3em"></p></div><div id="pad"><canvas width="900" height="900" aria-label="Drawing pad"></canvas></div></div></section>
+<section id="cast"><div class="in"><h2>The town of Nearly</h2><p>Everything that’s a little bit off ends up here. Nobody gets fixed, and nobody minds.</p><div class="cast" id="castlist"></div></div></section>
+<section id="eps"><div class="in"><h2>Stories from Nearly</h2><ol id="eplist"></ol></div></section>
+<section id="truth"><div class="in"><h2>Close enough is good enough</h2><p>Ollie has one button, one tooth, one sock and two ears that have never agreed on anything. He gets it wrong, he gets there anyway, and he has never once worried about which box to tick. That’s why people love him.</p></div></section>
 </main>
-<footer><p>Ollie Almost is original fiction. All characters, songs and “memories” here are invented.</p></footer>
+<footer><p>© 2026 Ollie Almost. Original characters, songs and stories.</p></footer>
 <script src="characters.js"></script><script>
 {
 const $=i=>document.getElementById(i),box=(v,m,c='')=>`<svg viewBox="${v}" class="${c}" aria-hidden="true">${m}</svg>`;
@@ -84,8 +84,8 @@ const paint=()=>{x.clearRect(0,0,900,900);x.lineCap=x.lineJoin='round';x.lineWid
 const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*900/r.height]};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);cur=[at(e)];S.push(cur);pad.classList.remove('on');$('check').textContent='Check my memory';paint()};
 cv.onpointermove=e=>{if(cur){cur.push(at(e));paint()}};cv.onpointerup=cv.onpointercancel=()=>cur=null;
-const G=['Close enough! That’s him.','Close enough! You’ve clearly seen this show.','Close enough! That’s how your cousin remembers him too.'];
-$('check').onclick=()=>{if(!S.length){$('grade').textContent='A blank page. Honestly, the most accurate answer.';return}const on=pad.classList.toggle('on');$('check').textContent=on?'Hide the answer':'Check my memory';$('grade').textContent=on?G[S.length%3]:''};
+const G=['Close enough! That’s him.','Close enough! You’ve been paying attention.','Close enough! One ear up, one ear round. Perfect.'];
+$('check').onclick=()=>{if(!S.length){$('grade').textContent='Nothing there yet. Start with the ears.';return}const on=pad.classList.toggle('on');$('check').textContent=on?'Hide the answer':'Check my memory';$('grade').textContent=on?G[S.length%3]:''};
 $('undo').onclick=()=>{S.pop();paint()};$('clear').onclick=()=>{S=[];pad.classList.remove('on');$('check').textContent='Check my memory';$('grade').textContent='';paint()};
 const vs=[...document.querySelectorAll('video')];vs.forEach(v=>v.addEventListener('play',()=>vs.forEach(o=>o!==v&&o.pause())));
 }
