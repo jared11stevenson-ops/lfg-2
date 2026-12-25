@@ -22,7 +22,7 @@ function jerseyPrint(team, info) {
   g.clearRect(0, 0, 512, 256); g.textAlign = 'center'; g.fillStyle = '#fff'; g.textBaseline = 'middle';
   g.font = '800 34px Archivo, Arial, sans-serif'; g.fillText(info.last.toUpperCase(), 128, 32, 210);
   g.font = 'italic 900 170px Archivo, Arial, sans-serif'; g.fillText(info.num, 128, 146, 190);
-  g.font = '800 30px Archivo, Arial, sans-serif'; g.fillText(team.name.toUpperCase(), 384, 70, 190);
+  g.font = '800 30px Archivo, Arial, sans-serif'; g.fillText(team.name.toUpperCase(), 384, 70, 158);
   g.font = 'italic 900 88px Archivo, Arial, sans-serif'; g.fillText(info.num, 384, 140, 150);
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.generateMipmaps = true; return t;
 }

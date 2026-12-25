@@ -11,7 +11,7 @@ export class Director {
   cut() { this.pos.copy(this.tp); this.look.copy(this.tl); this.fov = this.tf; }
   play(m, dt, aim, aiming) {
     const d = m.disc, c = m.ctl || d.holder || d, s = this.dir, air = d.state === 'air', tall = this.aspect < 1;
-    if (this.mode === 'broadcast' || this.versus) { const fx = lerp(d.x, c.x, .35), fz = clamp(lerp(d.z, c.z, .35), -42, 42); this.tp.set(36, 14, fz * .82); this.tl.set(fx * .7, .4, fz); this.tf = this.lens(34); return this.follow(dt, 4, 5); }
+    if (this.mode === 'broadcast' || this.versus) { if (m.phase === 'lineup' && this.aspect > 1.2) { this.tp.set(43, 19, 0); this.tl.set(-3, 0, 0); this.tf = this.lens(48); return this.follow(dt, 4, 5); } const fx = lerp(d.x, c.x, .35), fz = clamp(lerp(d.z, c.z, .35), -42, 42); this.tp.set(36, 14, fz * .82); this.tl.set(fx * .7, .4, fz); this.tf = this.lens(34); return this.follow(dt, 4, 5); }
     const zc = c.z * s, zd = d.z * s, lo = Math.min(zc, zd), hi = Math.max(zc, zd), sp = Math.min(34, hi - lo); const own = d.holder === c;
     const v = own ? 0 : Math.hypot(c.vx || 0, c.vz || 0); let back = own ? 8.6 : 8.8 + sp * .24, h = own ? 4.5 : 4.7 + sp * .20 + (air ? .5 : 0); if (tall) { back += .7; h += 1.1; }
     let z = lo - back; const wall = s > 0 ? -58 : -62; z = Math.max(z, wall); const fx = own ? c.x * (tall ? .97 : .86) + (aim ? clamp(aim.x - c.x, -14, 14) * .10 : 0) : lerp(c.x, d.x, tall ? .22 : .40) * (tall ? .96 : .86) + (c.vx || 0) * .22;
@@ -21,8 +21,8 @@ export class Director {
   /** Throw-offs. 'aim' looks over the thrower to the far end, 'chase' flies behind the disc, 'catch' waits where it comes down. */
   pull(m, dt, how, at) {
     const d = m.disc, s = this.dir, tall = this.aspect < 1; this.dof = damp(this.dof, 0, 6, dt);
-    if (how === 'aim') { const h = d.holder || d; this.tp.set(lerp(h.x, at.x, .12), tall ? 10.5 : 7.6, h.z - s * (tall ? 13 : 12)); this.tl.set(at.x * .45, 0, h.z + s * (tall ? 31 : 36)); this.tf = this.lens(tall ? 33 : 42); return this.follow(dt, 4, 5); }
-    if (how === 'chase') { this.tp.set(lerp(d.x, at.x, .2), d.y + (tall ? 4.4 : 3.2), d.z - s * (tall ? 9.5 : 8.5)); this.tl.set(lerp(d.x, at.x, .5), d.y * .55, lerp(d.z, at.z, .35) + s * 2); this.tf = this.lens(44); return this.follow(dt, 3.6, 5); }
+    if (how === 'aim') { const h = d.holder || d; this.tp.set(lerp(h.x, at.x, .12), tall ? 10.5 : 7.6, h.z - s * (tall ? 13 : 12)); this.tl.set(at.x * (tall ? .22 : .45), 0, h.z + s * (tall ? 31 : 36)); this.tf = this.lens(tall ? 33 : 42); return this.follow(dt, 4, 5); }
+    if (how === 'chase') { this.tp.set(d.x + d.vx * .12, d.y + (tall ? 4.4 : 3.2), d.z - s * (tall ? 9.5 : 8.5)); this.tl.set(lerp(d.x, at.x, tall ? .14 : .3) + d.vx * .12, d.y * .55, lerp(d.z, at.z, .35) + s * 2); this.tf = this.lens(44); return this.follow(dt, 6, 8); }
     const z = at.z * s; this.tp.set(at.x * .92, tall ? 8.4 : 5.6, Math.max(z - (tall ? 15 : 12.5), s > 0 ? -60 : -63) * s); this.tl.set(lerp(at.x, d.x, .22), clamp(d.y * .4, .5, 3), at.z + s * lerp(4, 11, clamp(Math.abs(d.z - at.z) / 40, 0, 1))); this.tf = this.lens(44); this.follow(dt, 3, 4.5);
   }
   celebrate(p, dt, k) { this.t += dt; const a = this.a0 + k * .32; this.tp.set(p.x + Math.sin(a) * 4.6, 1.25 + k * .25, p.z + Math.cos(a) * 4.6); this.tl.set(p.x, 1.15 + p.y * .6, p.z); this.tf = this.lens(38); this.dof = damp(this.dof, .85, 3, dt); this.follow(dt, 3.4, 6); }

@@ -39,8 +39,8 @@ vec3 turf(vec2 p, out float paint){
   vec2 vd = normalize(p - cameraPosition.xz + 1e-3); c *= 1. + (stripe * 2. - 1.) * vd.y * .10;
   float big = fbm(p * .11), mid = n2(p * .9); c *= .72 + .54 * big; c = mix(c, vec3(.128, .150, .045), smoothstep(.50, .85, fbm(p * .23 + 7.)) * .26);
   c *= .90 + .20 * mid;
-  float px = length(fwidth(p)); float fine = 1. - smoothstep(.02, .12, px);
-  c *= 1. + (1. - smoothstep(.08, .5, px)) * (.30 * (n2(p * vec2(9., 6.)) - .5) + .22 * (n2(p * 3.1 + 5.) - .5)) + (1. - smoothstep(.05, .28, px)) * .34 * (n2(p * vec2(22., 15.)) - .5);
+  float px = length(fwidth(p)); float fine = (1. - smoothstep(.02, .12, px)) * FINE;
+  c *= 1. + (1. - smoothstep(.08, .5, px)) * (.30 * (n2(p * vec2(9., 6.)) - .5) + .22 * (n2(p * 3.1 + 5.) - .5)) + (1. - smoothstep(.05, .28, px)) * .34 * FINE * (n2(p * vec2(22., 15.)) - .5);
   c *= 1. + fine * (.55 * (n2(p * vec2(46., 30.)) - .5) + .40 * (n2(p * vec2(120., 90.)) - .5));
   // End zones are tinted turf, not flat paint.
   float ez = step(32., a.y) * inside; vec3 zc = p.y > 0. ? uZoneA : uZoneB; c = mix(c, zc * (.62 + .22 * mid + .30 * stripe) * .62, ez * .58);
@@ -95,7 +95,7 @@ export class Venue {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.fieldU);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform vec3 uP[14];\n' + FIELD_GLSL)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform vec3 uP[14];\n#define FINE 1.\n' + FIELD_GLSL)
         .replace('#include <color_fragment>', `float paint; diffuseColor.rgb = turf(vW.xz, paint); float occ = 1.;
           for (int i = 0; i < 14; i++) { vec2 q = vW.xz - uP[i].xy; float dq = dot(q, q); occ *= 1. - (.42 * exp(-dq * 9.) + .16 * exp(-dq * 2.2)) * exp(-uP[i].z * 1.6); } diffuseColor.rgb *= occ;`)
         .replace('#include <roughnessmap_fragment>', 'float pud = uWetness * smoothstep(.54, .74, fbm(vW.xz * .32 + 11.)) * .8; float roughnessFactor = mix(roughness - uWetness * .18, .34, pud);')
@@ -110,7 +110,7 @@ export class Venue {
     const zy = z => (0.5 - z / 100) * H; // +z is the top of the canvas
     zone(teams[0], zy(41), 0); zone(teams[1], zy(-41), Math.PI);
     this.fieldU.uZoneA.value.set(teams[0].primary); this.fieldU.uZoneB.value.set(teams[1].primary);
-    g.save(); g.translate(W / 2, H / 2); g.strokeStyle = '#f4f6f2'; g.lineWidth = 13; g.globalAlpha = .85; g.beginPath(); g.arc(0, 0, 165, 0, 7); g.stroke(); g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 138, 0, 7); g.stroke(); g.fillStyle = '#f4f6f2'; g.font = 'italic 900 74px Archivo, Arial, sans-serif'; g.fillText('LAYOUT', 0, 4); g.restore();
+    g.save(); g.translate(W / 2, H / 2); g.strokeStyle = '#f4f6f2'; g.lineWidth = 13; g.globalAlpha = .85; g.beginPath(); g.arc(0, 0, 165, 0, 7); g.stroke(); g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 138, 0, 7); g.stroke(); g.fillStyle = '#f4f6f2'; g.font = 'italic 900 74px Archivo, Arial, sans-serif'; { const k = Math.min(1, 228 / g.measureText('LAYOUT').width); g.scale(k, k); } g.fillText('LAYOUT', 0, 4); g.restore();
     this.art.needsUpdate = true;
   }
 
@@ -130,7 +130,7 @@ export class Venue {
           float outside = step(${glf(HW - .1)}, abs(base.x)) * .35; float hgt = (.058 + outside * .05) * aI.w * fade; float cs = cos(aI.z), sn = sin(aI.z); vec3 lp = position; lp.xz = mat2(cs, sn, -sn, cs) * lp.xz * 1.25; vT = lp.y;
           vec2 push = vec2(0.); for (int i = 0; i < 14; i++) { vec2 q = base - uP[i].xy; float e = exp(-dot(q, q) * 14.) * step(uP[i].z, .2); push += normalize(q + 1e-3) * e * .05; hgt *= 1. - e * .6; }
           float sway = sin(uTime * 2.6 + base.x * .7 + base.y * .5) * .5 + sin(uTime * 5.1 + base.x * 2.1) * .25; lp.y *= hgt; lp.xz += (uWind * .004 * (1. + sway) + push) * vT; vec3 transformed = vec3(base.x + lp.x, lp.y, base.y + lp.z); vB = vec3(base.x, 0., base.y);`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; varying float vT;\n' + FIELD_GLSL).replace('#include <color_fragment>', 'float paint; diffuseColor.rgb = turf(vB.xz, paint) * mix(.84, 1.42, vT);').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; varying float vT;\n#define FINE .3\n' + FIELD_GLSL).replace('#include <color_fragment>', 'float paint; diffuseColor.rgb = turf(vB.xz, paint) * mix(.84, 1.42, clamp(vT, 0., 1.));').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };
     this.grass = new THREE.Mesh(g, m); this.grass.frustumCulled = false; this.grass.receiveShadow = true; this.root.add(this.grass);
   }

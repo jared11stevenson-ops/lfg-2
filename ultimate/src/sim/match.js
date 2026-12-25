@@ -340,7 +340,7 @@ export class Match {
     const d = this.disc, t = p.team; d.state = 'held'; d.holder = p; d.path = null;
     p.stats.goals++; if (by) by.stats.assists++;
     this.score[t]++; this.hand(t, p); this.foul = null;
-    this.log.push({ team: t, scorer: p, by, callahan: !!how.callahan, passes: this.passes, clock: this.clock, score: [...this.score] });
+    this.log.push({ team: t, scorer: p, by, callahan: !!how.callahan, dist: how.dist || 0, passes: this.passes, clock: this.clock, score: [...this.score] });
     if (this.score[t] >= this.target) this.winner = t;
     for (const q of this.players) { q.mood = q.team === t ? 1 : -1; q.cut = null; q.marking = false; }
     // Scorers stay on this end and pull; everyone else walks.

@@ -213,7 +213,7 @@ export class Game {
     if (this.aiming && this.path) { const s = m.spread(h, this.dist, this.side, this.aimT, this.settings.assist === 'full' ? .8 : 1); const pl = m.phase === 'lineup'; f.setArc(this.path, pl ? 99 : this.sol.time, this.tgtP ? OPEN[(this.open.get(this.tgtP) ?? 1) > .62 ? 2 : (this.open.get(this.tgtP) ?? 1) > .34 ? 1 : 0] : '#ffffff', this.dir.cam); const e = pl ? this.path[this.path.length - 1] : this.shot; f.mark(f.reticle, e.x, e.z, pl ? 2.6 : clamp(s * 1.6 + .45, .6, 4), pl ? '#c4ff4a' : '#ffffff', .95); }
     if (m.phase === 'lineup' && h && m.isUser(h) && this.canAim && !this.aiming) { this.pv ??= {}; if (this.pv.h !== h || Math.abs(this.pv.x - this.aim.x) + Math.abs(this.pv.z - this.aim.z) > .25 || !(m.phaseT - this.pv.t < .6)) Object.assign(this.pv, { x: this.aim.x, z: this.aim.z, h, t: m.phaseT, path: solutionPath(this.pullSolve(h), m.wind) }); const e = this.pv.path[this.pv.path.length - 1]; f.setArc(this.pv.path, 99, '#ffffff', this.dir.cam); f.mark(f.reticle, e.x, e.z, 2.6, '#c4ff4a', .95); }
     if (d.state === 'air' && d.throwInfo?.pull) { const q = landing(m); f.mark(f.land, q.x, q.z, 2.4, '#ffffff', .9); }
-    else if (d.state === 'air' && d.path) { const ti = d.throwInfo, r = ti?.receiver, q = r && !d.tipped && !ti.pull ? intercept(m, r) : landing(m); f.mark(f.land, q.x, q.z, .85, '#ffffff', .8); f.beam.visible = true; f.beam.position.set(d.x, .03, d.z); f.beam.scale.set(1, Math.max(.05, d.y - .05), 1); }
+    else if (d.state === 'air' && d.path) { const ti = d.throwInfo, r = ti?.receiver, q = r && !d.tipped && !ti.pull ? intercept(m, r) : landing(m); f.mark(f.land, q.x, q.z, .85, '#ffffff', .8); }
     if (d.state === 'ground') { const q = d.spot || d; f.mark(f.land, q.x, q.z, .7, '#ffffff', .9); }
   }
 

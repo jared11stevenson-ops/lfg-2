@@ -14,14 +14,14 @@ It needs a browser with WebGL 2.
 ## Modes
 
 - **Quick match**: eight clubs, three difficulties, four venues (stadium, beach, city park, campus), first to 3, 5, 7 or 11, four conditions, three wind settings.
-- **Career**: found a club, play a seven-game league and playoffs, train players and sign free agents over any number of seasons.
+- **Career**: found a club, pick your seven on the pitch, choose the week's training and a sponsor's goal, sign players, build up the ground, and play a seven-game league and playoffs over any number of seasons. Players tire, get hurt, find form, grow and age.
 - **Harbour Cup**: an eight-team knockout.
 - **Daily challenge**: one scenario a day, fixed by the date, with a streak.
 - **Two players**: same screen. Two gamepads, or one gamepad and a keyboard, or a shared keyboard.
 - **Learn to play**: a seven-step playable tutorial.
 - **Throwing range**: 75 seconds of hoops.
 
-Progress is saved in the browser. There is no online play.
+The field is 100 by 42 metres, a little wider than regulation. Progress is saved in the browser. There is no online play.
 
 ## Controls
 
@@ -47,9 +47,11 @@ On a shared keyboard, player 2 has the arrows, Enter to pass, full stop to block
 - `src/sim/`: the match with no rendering: disc flight, rules, player movement, AI. Seeded, runs in Node.
 - `src/render/`: characters, procedural animation, stadium, effects, cameras, post-processing.
 - `src/render/sets.js`: the beach, park and campus.
-- `src/game.js`: joins simulation, rendering, input and replays. `src/ui.js`: menus and HUD. `src/screens.js`: career, daily, tutorial and match cards.
+- `src/game.js`: joins simulation, rendering, input and replays. `src/ui.js`: the HUD. `src/menus.js` and `src/clubhouse.js`: the menus and career screens. `src/screens.js`: daily, tutorial, results and match cards.
+- `src/icons.js`: every icon, club crest and play diagram. `src/portraits.js`: player faces, rendered from the 3D models.
 - `src/career.js`, `src/daily.js`, `src/lesson.js`: the rules of those modes.
 - `tools/bake_characters.mjs`: sculpts the player meshes and writes `assets/characters.js`. Run `node tools/bake_characters.mjs <node_modules>` with a folder that has `three` and `meshoptimizer`.
+- `tools/shoot_pictures.cjs`: takes the menu pictures in `assets/pics/` from the game itself.
 - `tools/simulate.mjs`: AI against AI, with completion rate and turnovers. `node tools/simulate.mjs 20 club`
 
 ## Test
