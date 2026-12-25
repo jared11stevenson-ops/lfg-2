@@ -67,7 +67,7 @@ Source sculpts. Every one was checked by eye to be the animal it stands for. All
 | Hippo | [Hippos](https://sketchfab.com/models/c0e0422d554a437083a306654977d1a6) | thunders14 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Horse | [HORSE [DRAFT HORSE]](https://sketchfab.com/models/725065392aad4b04b7a172f8cd965497) | BlueMesh | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Leopard | [jaguar](https://sketchfab.com/models/91c61c329d2a4668816f81f08dfcd492) | Ear.Rodriguez | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Lion, body | [Free strong lioness - 4k](https://sketchfab.com/models/84d56e6cfcf247cb8fe468312f371677) | Pebegou (Pedro B. Goulart) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Lion body and lioness | [Free strong lioness - 4k](https://sketchfab.com/models/84d56e6cfcf247cb8fe468312f371677) | Pebegou (Pedro B. Goulart) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Lion, head | [Löwe](https://sketchfab.com/models/4522a4cdc1c14190bf1a8811fa27da32) | noe-3d.at | CC0 |
 | Ostrich | [Ostrich Less LP](https://sketchfab.com/models/c4c36da309374d88afe4a751b78d02f7) | juansalasheredia | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Ox | [Cow frame test](https://sketchfab.com/models/c5782e43dcf442718a25b49bed00f582) | Nyilonelycompany | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

@@ -16,3 +16,6 @@ def ostrich(v): # the sculptor's eyes sat outside the skull
     o = v.copy(); a = np.abs(o[:, 0]); m = (a > .050) & (o[:, 2] > 2.12); o[m, 0] = np.sign(o[m, 0]) * (.050 + (a[m] - .050) * .22); return o
 def ape(v): # from standing upright to walking on the knuckles
     a = np.abs(v[:, 0]); z = v[:, 2]; thr = np.interp(z, [.3, .6, .9, 1.02, 1.12], [.24, .235, .205, .21, .25]); arm = sm(-.012, .03, a - thr) * sm(1.24, 1.12, z); piv = (.15, .60); A = .86; t = turn(v, piv, A, sm(.46, .74, z)); sh = np.array([[0, .02, 1.10]]); d = (turn(sh, piv, A) - sh)[0]; m = turn(v, (.02, 1.10), .10) + d; q = (z - 1.05) * .5 - v[:, 1] * .87; n = turn(np.array([[0, -.02, 1.14]]), piv, A)[0]; t = turn(t, n[1:], -.72, sm(.03, .13, q) * sm(1.0, 1.08, z)); return t * (1 - arm[:, None]) + m * arm[:, None]
+
+def lioness(v): # laid along the wrong axis with an open snarl: stand her up and close the jaw
+    o = np.stack([v[:, 0], -(v[:, 2] - .56), v[:, 1] + .272], 1) * 2.2; hy, hz = -.847, .972; dy, dz = o[:, 1] - hy, o[:, 2] - hz; a = np.degrees(np.arctan2(-dz, -dy)); w = sm(21, 27, a) * sm(80, 52, a) * sm(-.835, -.90, o[:, 1]); t = -np.radians(21) * w; c, s = np.cos(t), np.sin(t); o[:, 1] = hy + c * dy - s * dz; o[:, 2] = hz + s * dy + c * dz; return o

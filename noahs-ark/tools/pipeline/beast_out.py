@@ -40,6 +40,9 @@ def pack(path, lods, hair, S, K, im_c, im_n, meta, size=1024, sheet=None): # hea
         while len(buf) % 4: buf.append(0)
         o = len(buf); b = a.tobytes() if hasattr(a, 'tobytes') else a; buf.extend(b); return [o, len(b)]
     def part(l, col=None):
+        f = l['f']; g = l['g'][f]; mx = (g.max(1) == 1) & (g.min(1) == 0)
+        if mx.any() and col is None: # faces joining an antler to the skull stay with the skull: otherwise hiding the antler would drag them away
+            k, inv = np.unique(f[mx], return_inverse=True); f = f.copy(); f[mx] = inv.reshape(-1, 3) + len(l['p']); l = {q: np.concatenate([a, a[k]]) if q in 'pnujwgc' and isinstance(a, np.ndarray) and len(a) == len(l['p']) else a for q, a in l.items()}; l['f'] = f; l['g'] = l['g'].copy(); l['g'][-len(k):] = 0
         n = len(l['p']); q = np.zeros((n, 4), np.uint16); q[:, :3] = np.round((l['p'] - lo) / e * 65535); q[:, 3] = l['g']; w = np.round(l['w'] * 255).astype(np.int32); w[:, 0] += 255 - w.sum(1); d = dict(n=n, i=l['f'].size, pos=put(q), nrm=put(np.concatenate([octa(l['n']), np.zeros((n, 2), np.int8)], 1)), uv=put(np.round(np.clip(l['u'], 0, 1) * 65535).astype(np.uint16)), jnt=put(l['j']), wgt=put(np.clip(w, 0, 255).astype(np.uint8)), idx=put(l['f'].ravel().astype(np.uint16) if n < 65536 else l['f'].ravel()))
         if col is not None: d['col'] = put(np.concatenate([np.round(np.clip(col, 0, 1) * 255), np.full((n, 1), 255)], 1).astype(np.uint8))
         return d

@@ -18,7 +18,7 @@ export const CREDITS = [
   ["Hippo", "Hippos", "thunders14", "CC BY 4.0", "c0e0422d554a437083a306654977d1a6"],
   ["Horse", "HORSE [DRAFT HORSE]", "BlueMesh", "CC BY 4.0", "725065392aad4b04b7a172f8cd965497"],
   ["Leopard", "jaguar", "Ear.Rodriguez", "CC BY 4.0", "91c61c329d2a4668816f81f08dfcd492"],
-  ["Lion, body", "Free strong lioness - 4k", "Pebegou (Pedro B. Goulart)", "CC BY 4.0", "84d56e6cfcf247cb8fe468312f371677"],
+  ["Lion body and lioness", "Free strong lioness - 4k", "Pebegou (Pedro B. Goulart)", "CC BY 4.0", "84d56e6cfcf247cb8fe468312f371677"],
   ["Lion, head", "Löwe", "noe-3d.at", "CC0", "4522a4cdc1c14190bf1a8811fa27da32"],
   ["Ostrich", "Ostrich Less LP", "juansalasheredia", "CC BY 4.0", "c4c36da309374d88afe4a751b78d02f7"],
   ["Ox", "Cow frame test", "Nyilonelycompany", "CC BY 4.0", "c5782e43dcf442718a25b49bed00f582"],

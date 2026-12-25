@@ -29,9 +29,9 @@ export class Game {
     progress(.4, 'Pitching tents'); await tick(); this.ark = new Ark(S); this.props = new Props(S, this.terrain); this.fx = new Fx(S, this.q); this.creatures = new Creatures(S, this.q);
     this.netMesh = new THREE.Mesh(this.props.netGeo, this.props.mat); this.netMesh.visible = false; S.add(this.netMesh); this.netOn = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(this.props.netGeo, this.props.mat); m.visible = false; S.add(m); return m; });
     this.ropeG = new THREE.BufferGeometry(); this.ropeG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 16 * 3), 3)); this.rope = new THREE.LineSegments(this.ropeG, new THREE.LineBasicMaterial({ color: '#cdb98a' })); this.rope.frustumCulled = false; S.add(this.rope);
-    await this.creatures.load(k => progress(.45 + .45 * k, k < .55 ? 'Male and female' : 'Every beast after his kind'));
-    this.post = new Post(r, this.q); progress(.92, 'Painting portraits'); await tick(); await this.portraits(); await this.creatures.wake(this.creatures.K.noah); this.me = this.creatures.add({ body: 'noah', x: 3, z: 5, ry: 2.6, sex: 1, tool: 1, v: 0 });
-    this.resize(); addEventListener('resize', () => this.resize()); this.setSim(new Sim(freshState())); progress(.97, 'Warming the shaders'); await tick(); this.frameWorld(.016); this.updateCamera(1); try { r.compile(S, this.cam); } catch {} this.draw(); progress(1, '');
+    await this.creatures.load(k => progress(.45 + .45 * k, 'Every beast after his kind'));
+    this.post = new Post(r, this.q); progress(.92, 'Painting portraits'); await tick(); await this.portraits(); this.me = this.creatures.add({ body: 'noah', x: 3, z: 5, ry: 2.6, sex: 1, tool: 1, v: 0 });
+    this.resize(); addEventListener('resize', () => this.resize()); this.setSim(new Sim(freshState())); progress(.97, 'Warming the shaders'); await tick(); this.frameWorld(.016); this.updateCamera(1); try { r.compile(S, this.cam); } catch {} this.draw(); progress(1, ''); this.creatures.fill();
   }
   setSim(sim) { // new game or loaded save
     this.foliage.clear = 0; this.pull = 1.6;
