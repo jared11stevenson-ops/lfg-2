@@ -218,7 +218,7 @@ func grit() -> void: ## the rebuilt fight: where it applies, what blows do to bo
 	i = c.spawn("shambler", h.pos.x + 2, h.pos.z); var j := c.spawn("shambler", h.pos.x + 3.6, h.pos.z); var hp0: float = c.hp[j]; c.hurt(i, 1e12, 14, 0); ok(c.st[i] == 2, "dead"); var far := 0.0; for k in 40: c.step(1 / 60.0); far = maxf(far, c.px[i] - h.pos.x)
 	ok(far > 3.5, "thrown %.1f" % far); ok(c.hp[j] < hp0 or c.st[j] != 1, "and it took one with it"); ok(c.st[i] == 2, "the body stays a moment"); for k in 200: c.step(1 / 60.0)
 	ok(c.st[i] == 0, "and then it is gone"); c.clear_all(); run_for(3)
-	i = c.spawn("shambler", h.pos.x + 4, h.pos.z); for k in 30: r.step(1 / 60.0, 1 / 60.0)
+	c.clear_all(); i = c.spawn("shambler", h.pos.x + 4, h.pos.z); for k in 30: r.step(1 / 60.0, 1 / 60.0)
 	r.grit.cd = 0; r.grit.tick(0.016); ok(r.grit.leaps.size() == 1, "something gathers itself"); h.hp = h.st.max_hp; h.shield = 0; h.iframe = 0; h.fod_if = 9; h.in_move = Vector2.ZERO; r.grit.cd = 99; for k in 70: r.step(1 / 60.0, 1 / 60.0)
 	ok(h.hp < h.st.max_hp - 5, "and lands on you"); r.grit.leaps[i] = {"t": 0.5, "go": false, "to": h.pos, "dmg": 9.0}; c.hurt(i, 1, 12, 0, Color.WHITE, 5); ok(r.grit.leaps.is_empty(), "a heavy blow stops it")
 	for k in Db.t.boons: # every piece: made, worn, seen, used

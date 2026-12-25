@@ -59,6 +59,7 @@ func _mend(d: float) -> void: ## blood taken with every blow heals only so fast.
 func tick(d: float) -> void:
 	_mend(d); kick = kick.lerp(Vector3.ZERO, minf(1, d * 14)); var h := run.hero; var c := run.crowd; if h.dead: leaps.clear(); return
 	for i in leaps.keys():
+		if not leaps.has(i): continue # one leap can end another
 		var l: Dictionary = leaps[i]; l.t -= d
 		if c.st[i] != 1 or c.poss[i] > 0 or c.frz[i] > 0: leaps.erase(i); continue
 		if l.go:

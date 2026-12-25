@@ -73,7 +73,7 @@ func tick(d: float) -> void:
 	if moving: step_t -= d * vel.length(); if step_t <= 0: step_t = 5.0; if mounted: Sfx.play("hoof", -10)
 	if moving: foot_t -= d * vel.length(); if foot_t <= 0: foot_t = 1.15; _foot()
 	position = pos; ac.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos)
-	if mech == "vow": var hb := ac.skel.find_bone("hair"); ac.skel.set_bone_pose_scale(hb, Vector3.ONE * (1.0 + 0.45 * res / st.res_cap))
+	if mech == "vow": var hb := maxi(ac.skel.find_bone("hair"), ac.skel.find_bone("hair1")); if hb >= 0: ac.skel.set_bone_pose_scale(hb, Vector3.ONE * (1.0 + 0.45 * res / st.res_cap))
 var foot_t := 0.0; var foot_s := 1.0
 func _foot() -> void: ## prints in the mud, dust in the dry, rings in the water
 	foot_s = -foot_s; var p := pos + Vector3(cos(yaw), 0, -sin(yaw)) * 0.17 * foot_s; var m := run.forest.at(pos.x, pos.z)
