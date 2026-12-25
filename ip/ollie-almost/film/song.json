@@ -1,0 +1,13 @@
+{"beat":0.56,"introBeats":4,
+"lines":[
+ ["he's got","ONE ear that's","ROUND and got","ONE ear that's","TALL"],
+ ["he's not","REAL-ly a","BEAR or a","BUN-ny at","ALL"],
+ ["you could","SWEAR that you","KNEW him, you","AL-most still","DO"],
+ ["he's","OL-lie","AL-most, he","AL-most knows","YOU"],
+ ["there's a","HOLE in his","POCK-et, a","SONG in his","SHOE"],
+ ["and he'll","GET it all","WRONG but he'll","GET it to","YOU"],
+ ["so go","DRAW him from","MEM-ory, what-","EV-er comes","THROUGH"],
+ ["he's","OL-lie","AL-most, he","AL-most knows","YOU"]],
+"melody":[["G4 G4","C5 B4 C5","E5 D5 C5","D5 C5 D5","G4"],["G4 G4","B4 A4 B4","D5 C5 B4","E5 D5 C5","E5"],
+ ["C5 C5","F5 E5 F5","A5 G5 F5","E5 D5 E5","G5"],["G4","F5:2 E5","D5 B4 G4","A4 B4 D5","C5"]],
+"chords":[["C","C","G","G"],["G","G","C","C"],["F","F","C","C"],["Dm","G","G","C"]]}

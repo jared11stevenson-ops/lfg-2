@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><body style="margin:0"><script src="../site/characters.js"></script><script>
+const g=(x,y,s,m)=>`<g transform="translate(${x} ${y}) scale(${s})">${m}</g>`;
+document.body.innerHTML=`<svg width=1600 height=900 viewBox="0 0 1600 900"><rect width=1600 height=900 fill="${C.teal}"/>${rays(330,420,1800,18,C.tealL)}<g transform="translate(0 420)">${town(1600)}</g><rect y=800 width=1600 height=100 fill="${C.plum}"/>
+${g(110,200,1.08,ollie())}${g(530,250,.8,ollie({mouth:'open',blink:1,armL:[90,300,40,220],armR:[330,300,360,210],legL:[120,480,80,540],ear:40,tilt:6}))}${g(820,90,1,maybe())}${g(900,340,.96,whatsit())}${g(1230,390,.96,exactly())}${g(1300,80,.4,ollie({solid:C.ink}))}</svg>`</script>
