@@ -43,6 +43,27 @@ The ruin the player rebuilds was theirs on an earlier turn of the road. Nobody i
 ## Promises and the long road (1.9)
 Nobody who asks for help ever asks for the way out. They have asked before, in other Ashwicks, and part of them knows it. The names on the oldest stones are theirs. On the long road the loop is seen to be a slow spiral: each time round is a little lower, and the wagon ahead with the lamp on its tail is the player's own. Do not say what is at the bottom yet.
 
+## The people behind the pages (2.0)
+Every fragment is written by somebody. The same few hands turn up again and again, in different years and in different states of mind, so a player who keeps reading starts to recognise them before the page says who is talking.
+
+| Who | What they were | What happens to them across the pages |
+|---|---|---|
+| Rev. Josiah Fenn | Vicar of Ashwick, who called the vote | Starts as a kind man with a good idea. Keeps the register. Notices that baptisms and burials have come out equal, and goes on noticing |
+| Eli Fenn | His younger brother, a shepherd | Was in the hills. Nobody went to tell him. Becomes the Pale Shepherd |
+| Hester Cobb | Midwife | Delivered most of the forty-one and sewed each a coat. Becomes the Mother of the Mire |
+| Wren | The forty-first child | Lost a spoon with a W scratched on the handle. It went into the bell |
+| The ferryman | Took the children over the marsh | Was paid. Has never spent it |
+| Ambrose Lisle | Choirmaster | Tries to sing the note the bell will not give |
+| Wickham Tull and Nell | First Lamplighter, and the wife who kept a lamp in the window | He marks the way in. She goes on trimming the wick |
+| Bartram Goode | Bell-founder | Knows what he was given to melt, and writes the list down |
+| E. Sayle | Surveyor | The one outsider. Every measurement is correct and none of them can be |
+
+Objects that carry the thread, so that they can be planted early and paid off late:
+- **The spoon.** Lost in a kitchen, listed at the foundry, heard in the bell.
+- **Forty coats, forty-one pegs.** One child was never given a coat, or was never counted. Do not say which.
+- **The clean nail.** Six are rusted. The seventh has never been wet. It pays off in update 6.
+- **The gate opens outward.** A gate built to keep things out opens inward. Nobody in town remarks on it. One page does, once.
+
 ## What launch reveals
 The road loops and the measurements are impossible (l01, l02, l10, l14). The gate predates the town (l03). There was a vote, by raised hands (l11, l13, l30). A bell with no clapper (l07). Baptisms equal burials (l06, l17). Who the three lords were (l19 to l21). It is a spiral (l18). Sieges push the gate *shut* (l29). The final launch fragment gives the player the plaster hand with their own scar, and no explanation.
 
@@ -67,3 +88,8 @@ The road loops and the measurements are impossible (l01, l02, l10, l14). The gat
 - Fragments are found objects: short, specific, one hard image. No narrator explains them.
 - Characters may be wrong. Fragments may contradict each other, but never this page.
 - The horror is hospitality: the town did this out of love.
+- Start in an ordinary day. A kitchen, a bill, a sore tooth. Let the wrong thing arrive in the middle of a sentence about something else.
+- One brand-new detail does more than three frightening words. If a line would work in any other horror story, cut it.
+- People are funny, vain and petty right up to the end. Give everyone something they would rather be talking about.
+- Stop a line early. The last sentence should be the one that is still there when the lamp is out.
+- Lords speak four times: when they arrive, twice as they weaken, and once at the end. They talk about what they want, never about how terrible they are.

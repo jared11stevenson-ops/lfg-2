@@ -55,6 +55,7 @@ func bosses() -> void: ## each arena mechanic must fire, hurt those who ignore i
 			took.append(roundi(hurt / r.hero.st.max_hp * 100)); ok(a.used > 0 or (a.kind == "pillars" and not obey), "%s mechanic fired" % a.kind)
 			if a.kind == "pillars": ok(stun == obey, "stag stunned by stone: %s" % obey)
 			if a.kind == "flock": ok(r.boss.warded != obey, "count broken: %s" % obey)
+			if r.grit: r.grit.shape = "plain"
 			r.boss.vuln = 1; r.boss.warded = false; r.boss.hurt(1e10); ok(r.phase == Run.P.DONE, "dies " + id)
 		print("%-8s %-8s damage taken ignoring %d%%, answering %d%%" % [id, r.boss.d.arena, took[0], took[1]])
 		if not r.boss.d.arena in ["flock", "pillars"]: ok(took[0] > 15 and took[1] < took[0] * 0.35, "mechanic is fair")
@@ -211,7 +212,7 @@ func house() -> void: ## raising it, filling it, marrying, losing, and a year of
 	Game.fall(); ok(House.lv() == 0 and Game.s.town.beasts.is_empty(), "the fall takes the house too")
 
 func grit() -> void: ## the rebuilt fight: where it applies, what blows do to bodies, the four shapes of a run, the gear
-	var b = load("res://tests/bot.gd").new(); ok(true, ""); fresh("judge"); ok(r.grit == null, "only the class on trial"); fresh("nazarite", {"biome": "marsh"}); ok(r.grit == null, "only the forest on trial")
+	var b = load("res://tests/bot.gd").new(); ok(true, ""); fresh("judge"); ok(r.grit != null, "every class"); fresh("nazarite", {"biome": "marsh"}); ok(r.grit != null, "every forest")
 	Game.s.stats.erase("shapes"); fresh("nazarite", {}, 9); geared("nazarite", 9); ok(r.grit != null and r.fx.plain, "on"); ok(Game.s.stats.shapes.size() == 3, "shapes come in turn")
 	r.grit.shape = "plain"; r.grit.hush = false; r.crowd.clear_all(); run_for(3); r.crowd.hpmul = 1000.0; r.grit.cd = 99
 	var h := r.hero; var c := r.crowd; var i := c.spawn("shambler", h.pos.x + 1.5, h.pos.z); c.hurt(i, 1, 2, 0); ok(c.stun[i] > 0.1 and c.tilt[i] > 0.2, "a light blow makes it flinch"); c.hurt(i, 1, 12, 0, Color.WHITE, 6); ok(c.py[i] > 0, "a heavy one lifts it")
@@ -231,3 +232,14 @@ func grit() -> void: ## the rebuilt fight: where it applies, what blows do to bo
 		if s == "silent": r.crowd.clear_all()
 		while not r.over and i2 < 60 * 420: i2 += 1; r.hero.hp = r.hero.st.max_hp; b.bot(); r.step(1 / 60.0, 1 / 60.0); if r.phase != last: last = r.phase; seen.append(Run.P.keys()[last])
 		print("%-7s %.0fs %s" % [s, i2 / 60.0, seen]); ok(r.over, s + " ends"); ok(seen == (["HORDE", "BOSS", "LOOT", "DONE"] if s == "early" else ["HORDE", "LOOT", "BOSS", "DONE"]), s + " order"); ok(Game.last_run.win and Game.last_run.boss, s + " counts as won"); if s == "ambush": ok(r.grit.sprung and not r.grit.trap, "ambush sprang and ended")
+
+func boons2() -> void: ## every special piece, on every class that can hold it
+	for cls in Db.t.classes:
+		fresh(cls, {}, 9); geared(cls, 9); r.hero.st = Game.stats(); r.grit.shape = "plain"; r.grit.hush = false; ok(r.grit != null, cls + " fights the new way"); var had := 0
+		for k in Db.t.boons:
+			if Db.t.boons[k].slot != "weapon" or not Db.t.boons[k].base in Game.cls().weapons: continue
+			had += 1; r.crowd.clear_all(); run_for(1.0); var it := Boons.make(k, 9); r.loot.items.append(it); r.grit.wear(it); r.crowd.hpmul = 6; pack(40); var h := r.hero; h.hp = h.st.max_hp; h.iframe = 3; var k0 := r.kills; var h0 := 0.0
+			for i in r.crowd.n: h0 += maxf(0, r.crowd.hp[i])
+			r.crowd.step(0.001); h.chain = 0; h._charge(); run_for(1.6); var h1 := 0.0; for i in r.crowd.n: h1 += maxf(0, r.crowd.hp[i])
+			print("%-9s %-10s one heavy: %d kills" % [cls, k, r.kills - k0]); ok(r.kills > k0 or h1 < h0, "%s with %s hurts" % [cls, k])
+		ok(had >= 2, "%s has %d weapons worth finding" % [cls, had])

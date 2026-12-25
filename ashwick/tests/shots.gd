@@ -54,7 +54,9 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 	if stage == "siege": r.hero.pos = Vector3(1, 0, -4.5); r.cam_p = r.hero.pos
 	if stage == "ride": r.co.ba.p = r.hero.pos; r.co.ride(); r.hero.in_move = Vector2(1, 0.4); for i in 30: r.step(1 / 60.0, 1 / 60.0)
 	if stage == "party": r.co.ma.p = r.hero.pos + Vector3(2.4, 0, 0.4); r.co.ba.p = r.hero.pos + Vector3(-3, 0, 0.6); r.co.rouse(r.hero.pos + Vector3(0, 0, -7)); r.step(0.016, 0.016)
-	r.fx.shake = 0; r.hero.hp = r.hero.st.max_hp * 0.7; r._camera(0.0); await save("%s_%s" % [cls, stage]); print(stage, " alive ", r.crowd.alive, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k vram ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, "MB"); b.free(); r.queue_free(); await get_tree().process_frame
+	if OS.has_environment("VISTA"): r.hud.visible = false; r.crowd.visible = false; r.fx.visible = false; r.hero.visible = false; for f in r.foes: f.visible = false
+	r.fx.shake = 0; r.hero.hp = r.hero.st.max_hp * 0.7; r._camera(0.0); if OS.has_environment("VISTA"): r.cam.position = r.hero.pos + Vector3(0, 2.6, 10); r.cam.rotation_degrees = Vector3(-3, 0, 0)
+	await save("%s_%s" % [cls, stage]); print(stage, " alive ", r.crowd.alive, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k vram ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, "MB"); b.free(); r.queue_free(); await get_tree().process_frame
 func ui(q: PackedStringArray) -> void:
 	Game.pick_class("judge"); Game.hero().level = 14; TownSim.start(); var t: Dictionary = Game.s.town; t.level = 5
 	for i in 9: TownSim.add_survivor()

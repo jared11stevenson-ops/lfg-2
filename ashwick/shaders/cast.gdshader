@@ -24,7 +24,7 @@ void fragment() {
 	vec3 c = a.rgb * lift; c = mix(c, c * mix(vec3(1.0), tint.rgb, 1.0), 1.0 - em);
 	ALBEDO = c * mix(1.0, cloud_shade(wq), 0.7) * (1.0 - 0.2 * wet * (1.0 - em)); METALLIC = 0.0; ROUGHNESS = clamp(b.z * (1.0 - 0.45 * wet), 0.08, 1.0);
 	float skin = smoothstep(0.02, 0.2, a.r - a.g * 1.15) * (1.0 - b.a); BACKLIGHT = c * vec3(0.35, 0.12, 0.08) * skin;
-	EMISSION = a.rgb * em * glow + moon * (f * rim_str + smoothstep(0.35, 0.95, dot(nn, normalize(vec3(-0.55, 0.62, -0.30)))) * pow(1.0 - nv, 2.2) * 0.42) * mix(vec3(1.0), c * 2.5 + 0.35, 0.6) + flash.rgb * flash.a + b.a * sheen(nn, VIEW, INV_VIEW_MATRIX, b.z) * (0.08 + c * 1.6);
+	EMISSION = a.rgb * em * glow + moon * (f * rim_str * 0.6 + smoothstep(0.35, 0.95, dot(nn, normalize(vec3(-0.55, 0.62, -0.30)))) * pow(1.0 - nv, 2.4) * 0.13) * mix(vec3(1.0), c * 2.5 + 0.35, 0.6) + flash.rgb * flash.a + b.a * sheen(nn, VIEW, INV_VIEW_MATRIX, b.z) * (0.08 + c * 1.6);
 	EMISSION += (n < dissolve + 0.12 && dissolve > 0.0) ? vec3(1.6, 0.5, 0.1) : vec3(0.0); EMISSION = clamp(EMISSION, vec3(0.0), vec3(8.0));
 	if (ghost > 0.0) { EMISSION += tint.rgb * (0.25 + f * 1.4) * ghost; if (mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) discard; }
 }

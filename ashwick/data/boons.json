@@ -1,4 +1,39 @@
 {
+ "rod": {
+  "name": "The Parting Rod",
+  "slot": "weapon",
+  "base": "w_staff",
+  "col": "9fc8e8",
+  "desc": "Your heavy blows part the crowd. Everything ahead of you is flung to one side or the other, and the way stands open."
+ },
+ "sentence": {
+  "name": "The Second Sentence",
+  "slot": "weapon",
+  "base": "w_sword",
+  "col": "f0d890",
+  "desc": "Your heavy blows fall twice. A moment later the same stroke comes down out of the sky on whatever is still standing."
+ },
+ "vigilcross": {
+  "name": "The Wayside Cross",
+  "slot": "weapon",
+  "base": "w_cross",
+  "col": "ffcf80",
+  "desc": "Your heavy blows leave a burning cross in the ground. What walks near it catches fire and forgets how to walk."
+ },
+ "hail": {
+  "name": "The Rook-Scarer",
+  "slot": "weapon",
+  "base": "w_bow",
+  "col": "c8d8a0",
+  "desc": "Your heavy shots go up as well as out. A few seconds of arrows come down on the crowd in front of you."
+ },
+ "barb": {
+  "name": "The Eel Spear",
+  "slot": "weapon",
+  "base": "w_spear",
+  "col": "8fd0b8",
+  "desc": "Your heavy blows are barbed. Everything they touch is dragged along the shaft into one heap at the end of it."
+ },
  "digger": {
   "name": "The Gravedigger",
   "slot": "weapon",

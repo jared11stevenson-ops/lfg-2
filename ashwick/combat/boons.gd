@@ -17,6 +17,24 @@ static func blow(h: Hero, heavy: bool, n: int) -> void: ## after every swing. n:
 	var run := h.run; var dir := Vector3(sin(h.yaw), 0, cos(h.yaw)); var P := h.power()
 	if heavy and h.flag("boon_digger"):
 		for i in 9: var p := h.pos + dir * (2.0 + i * 1.5); run.later(0.05 + i * 0.045, func(): run.hit_area(p, 1.8, P * 1.5, {"kb": 7, "launch": 9.0, "proc": true}); run.fx.burst(p, Color(0.35, 0.27, 0.2), 14, 9, 0.6); run.fx.scar(p, 1.7, Color(0.02, 0.015, 0.01), 1, 20); run.fx.add_shake(0.35); if i % 3 == 0: Sfx.play("boom", -6))
+	if heavy and h.flag("boon_rod"):
+		var side := Vector3(dir.z, 0, -dir.x); Sfx.play("whoosh", 2); run.fx.add_shake(0.4)
+		for i in 6:
+			var m := h.pos + dir * (2.0 + i * 1.7)
+			run.later(i * 0.03, func(): for q in [1.0, -1.0]: run.hit_area(m + side * q * 1.3, 1.6, P * 0.9, {"kb": 13, "launch": 5.0, "yaw": atan2(side.x * q, side.z * q), "half": PI, "from": m, "proc": true}); run.fx.puff(m + side * q * 1.6, Color(0.55, 0.62, 0.7), 3, 0.9, 0.7, 4.0))
+	if heavy and h.flag("boon_sentence"):
+		var b := PackedInt32Array(); var c := h.pos + dir * 4.0; var k := run.crowd.near(c.x, c.z, 5.0, b); var at: Array = []; for f in run.foes: if f.pos.distance_to(c) < 6: at.append(f.pos)
+		for i in mini(k, 5): at.append(run.crowd.pos(b[randi() % k]))
+		run.later(0.55, func():
+			for p: Vector3 in at: run.fx.beam(p, 0.5, 11, Color(1, 0.86, 0.5), 0.35); run.hit_area(p, 2.1, P * 1.5, {"kb": 6, "launch": 6.0, "proc": true}); run.fx.scar(p, 1.1, Color(0.02, 0.015, 0.01), 1, 14)
+			if not at.is_empty(): Sfx.play("boom", -2); run.fx.add_shake(0.4))
+	if heavy and h.flag("boon_vigilcross"):
+		var p := h.pos + dir * 3.2; var w := Models.inst("w_cross"); run.add_child(w); w.scale = Vector3.ONE * 2.0; w.rotation = Vector3(PI / 2, h.yaw, 0); w.position = p + Vector3.UP * 2.2; var tw := w.create_tween(); tw.tween_property(w, "position:y", 2.2, 0.01); tw.tween_interval(4.2); tw.tween_property(w, "position:y", -2.0, 0.5); tw.tween_callback(w.queue_free)
+		run.zones.append({"p": p, "r": 3.4, "t": 4.4, "tick": 0.55, "n": 0.1, "dmg": P * 0.55, "o": {"quiet": true, "kb": 0, "proc": true, "st": {"burn": 2.0, "stun": 0.5}}, "follow": false, "col": Color(1, 0.7, 0.3), "beam": false, "weak": false}); run.fx.pool(p, 3.2, Color(1, 0.6, 0.2) * 0.6, 4.4); run.fx.flash(p, Color(1, 0.75, 0.4), 4, 12); Sfx.play("holy", -4)
+	if heavy and h.flag("boon_hail"):
+		for i in 14: var p := h.pos + dir * randf_range(4, 11) + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)); run.later(0.4 + i * 0.09, func(): run.hit_area(p, 1.7, P * 0.8, {"kb": 3, "proc": true, "quiet": i % 3 != 0}); run.fx.beam(p, 0.07, 7, Color(0.85, 0.9, 0.7), 0.16); run.fx.puff(p, Color(0.4, 0.36, 0.3), 1, 0.5, 0.5))
+	if heavy and h.flag("boon_barb"):
+		var e := h.pos + dir * 7.0; run.later(0.1, func(): for i in 4: run.crowd_pull(h.pos + dir * (2.5 + i * 1.5), 2.4)); run.later(0.22, func(): run.crowd_pull(e, 6.0)); run.later(0.42, func(): run.impact(run.hit_area(e, 3.0, P * 1.6, {"kb": 8, "launch": 8.0, "proc": true}), true); Sfx.play("crunch", 0))
 	if heavy and h.flag("boon_returner"): _throw(h, dir, P)
 	if not heavy and n > 0 and h.flag("boon_hook"): run.crowd_pull(h.pos + dir * 1.4, 6.0)
 	if n > 0 and h.flag("boon_toll"):

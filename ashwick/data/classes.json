@@ -195,10 +195,10 @@
    "w_sword",
    "w_crossbow"
   ],
-  "hp": 130,
-  "dmg": 12,
+  "hp": 158,
+  "dmg": 12.5,
   "speed": 6.1,
-  "armor": 10,
+  "armor": 14,
   "skills": [
    "exo_banish",
    "exo_salt",

@@ -122,7 +122,7 @@ func restored() -> void:
 func _swing(a: Dictionary, heavy: bool) -> void:
 	var dir := target_dir(); yaw = atan2(dir.x, dir.z); var t: float = a.t / (1.0 + S("aspd")); act_t = t; ac.busy = 0; ac.moving = vel.length() > 0.8; ac.act(a.anim, t); var col := Color(c.res.col).lightened(0.12)
 	if a.has("hop"): kb -= dir * a.hop
-	if a.has("shot"): pend.append({"t": t * 0.3, "f": func(): shoot(a.shot, power() * a.mult, {"kb": a.kb, "basic": true}); if heavy: run.fx.add_shake(0.25)}); return
+	if a.has("shot"): pend.append({"t": t * 0.3, "f": func(): shoot(a.shot, power() * a.mult, {"kb": a.kb, "basic": true}); Boons.blow(self, heavy, 1); if heavy: run.fx.add_shake(0.25)}); return
 	kb += dir * (3.0 if not heavy else 4.5) * (0.4 if mounted else 1.0); Sfx.play("swing%d" % (randi() % 2), -3)
 	pend.append({"t": t * 0.38, "f": func():
 		if a.has("line"): _thrust(a, heavy); return
@@ -136,7 +136,7 @@ func _thrust(a: Dictionary, heavy: bool) -> void: ## narrow and long: rewards li
 	var l: float = a.r * reach(); var w: float = a.line * (1.0 + S("arc")); var d := Vector3(sin(yaw), 0, cos(yaw)); var once := {}; var k := 0; var j := 0.6
 	run.fx.thrust(pos, yaw, l, w * 1.1, Color(c.res.col).lightened(0.2), 0.24)
 	while j < l: k += run.hit_area(pos + d * j, w, power() * a.mult, {"kb": a.kb, "launch": 7.0 if a.has("launch") else 0.0, "basic": true, "once": once}); j += w * 1.2
-	run.impact(k, heavy or a.has("launch")); if a.has("launch"): run.omens.on_finish(pos + d * l * 0.6)
+	run.impact(k, heavy or a.has("launch")); Boons.blow(self, heavy, k); if a.has("launch"): run.omens.on_finish(pos + d * l * 0.6)
 func _charge() -> void: ## hold after 1, 2, 3 or more hits: four different answers to a crowd
 	var hv: Dictionary = weapon.heavy; var m: float = hv.mult; var n := chain; chain = 0; combo = 0
 	if hv.has("shot"):
@@ -178,6 +178,7 @@ func skill(i: int) -> bool:
 func hurt(v: float, from: Vector3, fodder := false) -> void:
 	if pd > 0 and not fodder and not dead: perfect(); return
 	if dead or iframe > 0 or (fodder and fod_if > 0) or not spin.is_empty() and fodder or trial > 0 and v < 1e8: return
+	if fodder and run.grit: v = maxf(v, st.max_hp * run.grit.nip)
 	v *= 1.0 + run.omens.foe_dmg; run.omens.on_hurt()
 	if fodder: fod_if = 0.22
 	else: iframe = 0.3

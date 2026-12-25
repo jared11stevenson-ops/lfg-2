@@ -118,13 +118,17 @@ func roads() -> void:
 	if Game.s.town.siege: siege_warning(); return
 	close_panel(); var a := [Kit.row([Kit.label("Which road?", 38, Kit.GOLD, true), _right("A day passes when you return")])]; var r := Kit.row([], 16)
 	for k in Db.t.biomes:
-		var b: Dictionary = Db.t.biomes[k]; var ok: bool = Game.s.town.level >= b.town; var bo: Dictionary = Db.t.bosses[b.boss]; var c := Kit.card([Kit.label(b.name, 29, Kit.TEXT if ok else Kit.DIM, true), Kit.wrap(b.desc, 20, Kit.DIM), Kit.label("Enemy level %d" % maxi(b.level, int(Game.hero().level * 0.85)), 20), Kit.label(bo.name, 20, Color(bo.col).lightened(0.3)), Kit.button("Walk" if ok else "Town level %d" % b.town, func(): go({"biome": k}), 0, ok)], Color(b.sun).darkened(0.4)); c.custom_minimum_size.x = 330; c.get_child(0).get_child(4).disabled = not ok; r.add_child(c)
-		for q in Promises.on(): if q.biome == k: var ql := Kit.wrap("Promised to %s: %s" % [q.an, Promises.d(q).name], 19, Color("ffd890")); c.get_child(0).add_child(ql); c.get_child(0).move_child(ql, 4)
+		var b: Dictionary = Db.t.biomes[k]; var ok: bool = Game.s.town.level >= b.town; var bo: Dictionary = Db.t.bosses[b.boss]; var c := Kit.card([_view_of(k, ok), Kit.label(b.name, 29, Kit.TEXT if ok else Kit.DIM, true), Kit.wrap(b.desc, 20, Kit.DIM), Kit.label("Enemy level %d" % maxi(b.level, int(Game.hero().level * 0.85)), 20), Kit.label(bo.name, 20, Color(bo.col).lightened(0.3)), Kit.button("Walk" if ok else "Town level %d" % b.town, func(): go({"biome": k}), 0, ok)], Color(b.sun).darkened(0.4)); c.custom_minimum_size.x = 330; c.get_child(0).get_child(5).disabled = not ok; r.add_child(c)
+		for q in Promises.on(): if q.biome == k: var ql := Kit.wrap("Promised to %s: %s" % [q.an, Promises.d(q).name], 19, Color("ffd890")); c.get_child(0).add_child(ql); c.get_child(0).move_child(ql, 5)
 		if ok: var hb := Kit.button("Walk it at midnight  (+4 levels, better odds)", func(): go({"biome": k, "danger": 1}), 0); hb.add_theme_font_size_override("font_size", 18); c.get_child(0).add_child(hb)
 	a.append(r); var pr := party(); a.append(pr); if not Game.s.town.rivals.is_empty(): var rb := Kit.button("Rival towns (%d)" % Game.s.town.rivals.size(), func(): place = "watchtower"; tab = "rivals"; town_panel("rivals"), 230); pr.add_child(rb)
 	if Wagon.open(): var wb := Kit.button("The long road" if Wagon.lv() > 0 else "Build a wagon for the long road", wagon, 0, true); wb.custom_minimum_size.x = 520; wb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; a.append(wb)
 	elif Wagon.lords() > 0: a.append(Kit.wrap("Beat a lord in every forest to open the long road: %d of %d" % [Wagon.lords(), Db.t.biomes.size()], 20, Kit.MOON))
-	popup(a, 1080, "Stay")
+	popup(a, 1080, "Stay", Callable(), false)
+func _view_of(k: String, ok: bool) -> Control: ## a look down the road
+	var t := TextureRect.new(); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.custom_minimum_size = Vector2(300, 118); t.mouse_filter = Control.MOUSE_FILTER_PASS; var p := "res://assets/ui/road_%s.webp" % k; if ResourceLoader.exists(p): t.texture = load(p)
+	if not ok: t.modulate = Color(0.3, 0.32, 0.4)
+	return t
 func wagon() -> void: ## the long road: what it is, what carries you, and off you go
 	var l := Wagon.lv(); var best := int(Game.s.stats.get("road_best", 0)); var a := [Kit.label("The long road", 40, Kit.GOLD, true), Kit.wrap("One forest after another, without going home. Everything you find rides on the wagon, and some of every horde will go for it. After each lord falls you choose: turn back, or push on into something worse."), Kit.wrap("If the wagon breaks, everything on it is gone. If you fall, half your resources go, as always.", 22, Color("ff9a8a"))]
 	if l > 0: a.append(Kit.label("%s%s" % [Wagon.NAMES[l], ". Furthest: %d %s" % [best, "forest" if best == 1 else "forests"] if best > 0 else ""], 25, Kit.MOON, true))
@@ -297,7 +301,8 @@ func _p_codex() -> void:
 	var L := Kit.col([], 6); var D := Kit.col([], 12); var cats := {}; for k in Db.t.lore: var c: String = Db.t.lore[k].cat; if not cats.has(c): cats[c] = []
 	for k in Db.t.lore: cats[Db.t.lore[k].cat].append(k)
 	L.add_child(Kit.label("%d of %d fragments" % [Game.s.codex.size(), Db.t.lore.size()], 23, Kit.DIM))
-	for c in cats: L.add_child(Kit.label(c, 26, Kit.GOLD, true)); for k in cats[c]: var has: bool = Game.s.codex.has(k); var b := Kit.button(Db.t.lore[k].name if has else "Not yet found", func(): sel = k; again(), 0, sel == k); b.disabled = not has; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48; L.add_child(b)
+	if not (sel is String and Game.s.codex.has(sel)): var ks: Array = Game.s.codex.keys().filter(func(q): return Db.t.lore.has(q)); if not ks.is_empty(): sel = ks[-1] # open at the newest page
+	for c in cats: var got: Array = cats[c].filter(func(q): return Game.s.codex.has(q)); L.add_child(Kit.row([Kit.label(c, 26, Kit.GOLD if not got.is_empty() else Kit.DIM, true), _right("%d of %d" % [got.size(), cats[c].size()])])); for k in got: var b := Kit.button(Db.t.lore[k].name, func(): sel = k; again(), 0, sel == k); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48; L.add_child(b)
 	if sel is String and Db.t.lore.has(sel): var e: Dictionary = Db.t.lore[sel]; D.add_child(Kit.label(e.name, 38, Color("efe3c8"), true)); D.add_child(Kit.label("%s. Found on day %d." % [e.cat, Game.s.codex[sel]], 20, Kit.DIM)); D.add_child(Kit.page(e.text))
 	else: D.add_child(Kit.wrap("Relics in the forest, the dying words of its lords, and the secrets your own people keep. Every fragment is part of one question: why does every road return?", 25, Kit.DIM))
 	two(L, D, 0.7, 1.3)
