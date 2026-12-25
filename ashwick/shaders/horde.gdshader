@@ -24,8 +24,8 @@ void fragment() {
 	if (ds > 0.0 && h(rp * 14.0) < ds) discard;
 	vec4 a = texture(a_tex, UV); vec4 b = texture(b_tex, UV); float em = 1.0 - a.a; vec3 n = normalize(NORMAL); float nv = clamp(dot(n, VIEW), 0.0, 1.0); float f = smoothstep(0.0, 0.2, dot(n, VIEW)) * pow(1.0 - nv, 3.0);
 	vec3 c = a.rgb * 1.2 * mix(tone, vec3(1.0), em) * mix(0.55, 1.0, smoothstep(0.0, 0.7, rp.y)); ALBEDO = c * mix(1.0, cs, 0.8); ROUGHNESS = 0.9;
-	EMISSION = a.rgb * em * 2.6 + moon * (f * 0.16 + smoothstep(0.35, 0.95, dot(n, normalize(vec3(-0.55, 0.62, -0.30)))) * pow(1.0 - nv, 2.6) * 0.10) * (1.0 - fl) + (c * 0.35 + vec3(0.16, 0.09, 0.05) * pow(1.0 - nv, 2.0)) * fl + vec3(1.0, 0.3, 0.05) * step(0.001, ds) * 0.6 * ds;
+	EMISSION = a.rgb * em * 2.6 + moon * (f * 0.16 + smoothstep(0.35, 0.95, dot(n, normalize(vec3(-0.55, 0.62, -0.30)))) * pow(1.0 - nv, 2.6) * 0.10) * (1.0 - fl) + (c * 0.30 + vec3(0.42, 0.18, 0.07) * f) * fl + vec3(1.0, 0.3, 0.05) * step(0.001, ds) * 0.6 * ds;
 }
 void light() {
-	float w = clamp((dot(NORMAL, LIGHT) + 0.35) / 1.35, 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * smoothstep(0.0, 1.0, w) * mix(vec3(1.0, 0.55, 0.42), vec3(1.0), smoothstep(0.0, 0.45, w)) / PI;
+	float w = clamp((dot(NORMAL, LIGHT) + 0.35) / 1.35, 0.0, 1.0); DIFFUSE_LIGHT += min(LIGHT_COLOR * ATTENUATION, vec3(4.2)) * smoothstep(0.0, 1.0, w) * mix(vec3(1.0, 0.55, 0.42), vec3(1.0), smoothstep(0.0, 0.45, w)) / PI;
 }

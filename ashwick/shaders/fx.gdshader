@@ -28,7 +28,7 @@ void fragment() {
 	} else if (cu.z < 4.5) { a = pow(max(0.0, 1.0 - r), 2.4) * (1.0 - t) * (1.0 - t) * 1.6; }
 	else if (cu.z < 5.5) {
 		vec2 s = p * 3.0 + vec2(fx_time * 0.35, -fx_time * 0.2); float q = vn(s + vn(s * 1.7) * 1.2) * 0.65 + vn(p * 7.0 - vec2(fx_time * 0.5, 0.0)) * 0.35; float e = 1.0 - smoothstep(0.86, 0.98, r + (q - 0.5) * 0.2); float rim = smoothstep(0.74, 0.90, r + (q - 0.5) * 0.2) * e; float vein = etch(q - 0.5, 0.05); float life = smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.8, 1.0, t));
-		a = (e * (0.05 + 0.30 * smoothstep(0.45, 0.75, q)) + rim * 0.42 + vein * e * 0.30) * life; dark = e * 0.40 * life;
+		c /= max(1.0, dot(c, vec3(0.3, 0.6, 0.1)) * 2.4); a = (e * 0.20 * smoothstep(0.55, 0.85, q) + rim * 0.50 + vein * e * 0.42 * (0.4 + 0.6 * r)) * life; dark = e * 0.34 * life;
 	} else { float hair = vn(vec2(p.x * 13.0 + sd * 9.0, UV.y * 2.0)); float w = 1.0 - abs(p.x) / max(0.05, sin(min(1.0, UV.y * 1.05) * 3.14159) * 0.9 + 0.1); if (w < 0.0) discard; float tip = 1.0 - pow(1.0 - t, 3.0); float along = smoothstep(tip * 1.3 - 0.95, tip * 1.15, UV.y) * step(UV.y, tip * 1.15); a = along * (pow(w, 1.6) * smoothstep(t * 0.8, 0.4 + t * 0.8, hair + w * 0.6) + pow(w, 9.0) * 0.8) * (1.0 - t); c = mix(c, vec3(1.0), pow(w, 8.0) * 0.6); dark = a * 0.25; }
 	ALBEDO = min(c, vec3(1.6)) * a * co.a; ALPHA = clamp(dark * co.a, 0.0, 0.85);
 }

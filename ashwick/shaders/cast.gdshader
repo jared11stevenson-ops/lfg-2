@@ -30,6 +30,6 @@ void fragment() {
 }
 void light() { // light wraps round a form and turns warm where it ends, the way paint does
 	float d = dot(NORMAL, LIGHT); float w = clamp((d + 0.35) / 1.35, 0.0, 1.0); float t = smoothstep(0.0, 1.0, w); vec3 edge = mix(vec3(1.0, 0.55, 0.42), vec3(1.0), smoothstep(0.0, 0.45, w));
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * t * edge / PI + BACKLIGHT * LIGHT_COLOR * ATTENUATION * (1.0 - t) * 0.5 / PI;
-	vec3 hv = normalize(LIGHT + VIEW); float r = max(0.3, ROUGHNESS); float p = 2.0 / (r * r * r * r) - 1.0; SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * clamp(d, 0.0, 1.0) * pow(clamp(dot(NORMAL, hv), 0.0, 1.0), max(1.0, p)) * (p + 2.0) / 25.0 * 0.045;
+	DIFFUSE_LIGHT += min(LIGHT_COLOR * ATTENUATION, vec3(4.2)) * t * edge / PI + BACKLIGHT * min(LIGHT_COLOR * ATTENUATION, vec3(4.2)) * (1.0 - t) * 0.5 / PI;
+	vec3 hv = normalize(LIGHT + VIEW); float r = max(0.3, ROUGHNESS); float p = 2.0 / (r * r * r * r) - 1.0; SPECULAR_LIGHT += min(LIGHT_COLOR * ATTENUATION, vec3(4.2)) * clamp(d, 0.0, 1.0) * pow(clamp(dot(NORMAL, hv), 0.0, 1.0), max(1.0, p)) * (p + 2.0) / 25.0 * 0.045;
 }

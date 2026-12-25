@@ -7,6 +7,6 @@ float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 *
 void vertex() { cu = INSTANCE_CUSTOM; co = COLOR; float t = clamp((fx_time - cu.x) / max(cu.y, 0.001), 0.0, 1.0); VERTEX.xz *= (0.55 + 0.6 * sqrt(t)) * (1.0 + 0.5 * smoothstep(0.25, -0.5, VERTEX.y) * t); }
 void fragment() {
 	float t = (fx_time - cu.x) / max(cu.y, 0.001); if (t >= 1.0 || t < 0.0) discard; float face = clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0); float y = 1.0 - UV.y;
-	float s = n(vec2(UV.x * 18.0, y * 2.2 - fx_time * 5.0)) * 0.6 + n(vec2(UV.x * 44.0, y * 5.0 - fx_time * 9.0)) * 0.4; float torn = smoothstep(t * 0.9, t * 0.9 + 0.3, s + face * 0.25); float core = pow(face, 5.0);
-	ALBEDO = (co.rgb * torn * (0.35 + face) * 1.3 + vec3(1.0, 0.96, 0.88) * core * 0.55 * (1.0 - t)) * (1.0 - t) * smoothstep(1.0, 0.45, y); ALPHA = 1.0;
+	float s = n(vec2(UV.x * 18.0, y * 2.2 - fx_time * 5.0)) * 0.6 + n(vec2(UV.x * 44.0, y * 5.0 - fx_time * 9.0)) * 0.4; float side = smoothstep(0.05, 0.75, face + (s - 0.5) * 0.7); float lick = 0.45 + 0.75 * y * y; float torn = smoothstep(t * 0.7 + lick - 0.30, t * 0.7 + lick + 0.22, s + face * 0.55) * side; float core = pow(face, 7.0) * smoothstep(0.9, 0.1, y);
+	ALBEDO = (co.rgb * torn * (0.25 + 0.75 * face) * (0.25 + 0.75 * s * s) * 0.75 + vec3(1.0, 0.96, 0.88) * core * 0.4 * (1.0 - t)) * (1.0 - t) * smoothstep(1.0, 0.3, y) * smoothstep(0.0, 0.16, y + (s - 0.5) * 0.12); ALPHA = 1.0;
 }

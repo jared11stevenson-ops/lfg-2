@@ -16,7 +16,7 @@ func _lights() -> void: ## three lights shared by everything that flashes
 	for i in 3 if Game.setting("gfx", 1) >= 1 else 0: var l := OmniLight3D.new(); l.omni_range = 9; l.light_energy = 0; l.visible = false; add_child(l); lamps.append(l)
 func flash(p: Vector3, col: Color, e: float, r := 9.0) -> void: ## blows and spells throw their colour on whatever is round them
 	if lamps.is_empty(): return
-	var l: OmniLight3D = lamps[li]; li = (li + 1) % lamps.size(); l.position = p + Vector3(0, 1.8, 0); l.light_color = Color(maxf(col.r, 0.05), maxf(col.g, 0.05), maxf(col.b, 0.05)).lightened(0.15); l.light_energy = e; l.omni_range = r; l.visible = true
+	var l: OmniLight3D = lamps[li]; li = (li + 1) % lamps.size(); l.position = p + Vector3(0, 1.8, 0); l.light_color = Color(maxf(col.r, 0.05), maxf(col.g, 0.05), maxf(col.b, 0.05)); l.light_energy = e * 0.6; l.omni_range = r; l.visible = true
 func scar(p: Vector3, r: float, col: Color, kind: int, dur: float, yaw := -1.0) -> void: ## marks on the ground, oldest replaced first
 	scars.set_instance_transform(ci, Transform3D(Basis(Vector3.UP, yaw if yaw != -1.0 else randf() * TAU) * Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, 0.035 + ci * 0.0001, p.z))); scars.set_instance_color(ci, col); scars.set_instance_custom_data(ci, Color(time, dur, kind, randf() * 40)); ci = (ci + 1) % 180
 func puff(p: Vector3, col: Color, n := 4, size := 0.9, life := 0.9, spd := 1.2) -> void: ## painted smoke and dust
