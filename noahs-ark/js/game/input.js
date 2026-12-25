@@ -1,0 +1,18 @@
+// Touch, mouse and keyboard to one small state: move vector, sneak, camera drag, zoom, held action.
+export class Input {
+  constructor(el, stick) {
+    this.x = 0; this.y = 0; this.mag = 0; this.sneak = false; this.dx = 0; this.dy = 0; this.zoom = 0; this.act = false; this.tap = false; this.on = {}; this.keys = {}; this.enabled = false; this.camHeld = 0; this.sens = 1;
+    const ptr = new Map(); let joy = null; const knob = stick.firstElementChild, R = 52;
+    el.addEventListener('pointerdown', e => { if (!this.enabled) return; try { el.setPointerCapture(e.pointerId); } catch {} const left = e.pointerType !== 'mouse' && e.clientX < innerWidth * .46 && e.clientY > innerHeight * .3; if (left && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; stick.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; stick.classList.add('on'); } else ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+    el.addEventListener('pointermove', e => {
+      if (joy && e.pointerId === joy.id) { let a = e.clientX - joy.x, b = e.clientY - joy.y, l = Math.hypot(a, b); if (l > R) { joy.x += a * (1 - R / l); joy.y += b * (1 - R / l); a *= R / l; b *= R / l; l = R; stick.style.transform = `translate(${joy.x}px,${joy.y}px)`; } knob.style.transform = `translate(${a}px,${b}px)`; this.jx = a / R; this.jy = b / R; this.jm = l / R; stick.classList.toggle('soft', this.jm < .62); return; }
+      const p = ptr.get(e.pointerId); if (!p) return; const a = e.clientX - p.x, b = e.clientY - p.y; if (ptr.size === 1) { this.dx += a * this.sens; this.dy += b * this.sens; this.camHeld = 1.6; } else { const o = [...ptr.entries()].find(q => q[0] !== e.pointerId)[1]; this.zoom -= (Math.hypot(e.clientX - o.x, e.clientY - o.y) - Math.hypot(p.x - o.x, p.y - o.y)) * .02; } p.x = e.clientX; p.y = e.clientY;
+    });
+    const up = e => { if (joy && e.pointerId === joy.id) { joy = null; this.jm = 0; stick.classList.remove('on'); knob.style.transform = ''; } ptr.delete(e.pointerId); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('wheel', e => { this.zoom += Math.sign(e.deltaY) * .8; e.preventDefault(); }, { passive: false });
+    addEventListener('keydown', e => { if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; } this.keys[e.code] = 1; this.kbd = true; if (e.code === 'Space') { this.press(); e.preventDefault(); } this.on[e.code]?.(e); }); addEventListener('keyup', e => { this.keys[e.code] = 0; if (e.code === 'Space') this.act = false; }); addEventListener('blur', () => { this.keys = {}; this.act = false; this.jm = 0; });
+  }
+  button(b) { const dn = e => { e.preventDefault(); if (this.enabled) { this.press(); b.classList.add('dn'); try { b.setPointerCapture(e.pointerId); } catch {} } }, up = () => { this.act = false; b.classList.remove('dn'); }; b.addEventListener('pointerdown', dn); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, up); }
+  press() { this.act = true; this.tap = true; }
+  frame() { const k = this.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0), m = Math.min(1, Math.hypot(x, y)); if (m) { const l = Math.hypot(x, y); x /= l; y /= l; if (k.ShiftLeft || k.ShiftRight) m = .5; } else if (this.jm > .12) { m = this.jm; x = this.jx / m; y = this.jy / m; } if (!this.enabled) m = 0; this.x = x; this.y = y; this.sneak = m > 0 && m < .62; this.mag = m < .12 ? 0 : this.sneak ? .42 : 1; }
+}

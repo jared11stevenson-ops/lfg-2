@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset=utf8><title>gallery</title><style>body{margin:0;overflow:hidden}</style><script type="module">
+import * as THREE from '../vendor/three.module.min.js'; import {G,Atmosphere,makeSky} from '../js/world/atmos.js'; import {noiseTexture} from '../js/world/noise.js'; import {Creatures} from '../js/world/creatures.js'; import {Post} from '../js/world/post.js'; import {SPECIES} from '../js/sim/data.js'; import {FOLK} from '../js/world/bodies.js';
+const r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true}); r.setSize(innerWidth,innerHeight); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; document.body.append(r.domElement);
+G.uNoise.value=noiseTexture(); const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(28,innerWidth/innerHeight,.1,400), at=new Atmosphere(sc); at.lock=.38; at.t=.38; at.shadowR=16; at.shadows(2048); sc.add(makeSky());
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(300,300).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#8a9a5c'})); gr.receiveShadow=true; sc.add(gr);
+const q=new URLSearchParams(location.search), set=q.get('set')||'0', C=new Creatures(sc,2), ids=set==='folk'?Object.keys(FOLK):q.get('ids')?q.get('ids').split(','):SPECIES.slice(+set*10,+set*10+10).map(s=>s.id);
+const t0=performance.now(); let i=0; const W=+(q.get('w')||5); for(const id of ids){ const K=C.make(id), k=(q.get('fit')?1.15/K.r:1.05/Math.pow(K.r,.75)); const cx=(i%W-(W-1)/2)*3.3, cz=-Math.floor(i/W)*4; C.add({body:id,x:cx,z:cz,ry:+(q.get('ry')||.95),s:k,sex:q.get('f')?0:1,tool:set==='folk'?1+i%6:0,gaitF:1}); i++; }
+const ga=+(q.get('g')||0), ph=+(q.get('ph')||1); for(const e of C.list){e.ph=ph;e.gait=ga;e.wing=+(q.get('wing')||0);e.y=0;}
+const P=new Post(r,2); P.size(innerWidth,innerHeight); const rows=Math.ceil(ids.length/W); const Z=+(q.get('z')||1); cam.position.set(0,(4.4+rows*.6)*Z,(14+W*1.1)*Z); cam.lookAt(0,.7,-(rows-1)*2); G.uFog.value=0;
+at.update(0,new THREE.Vector3(0,0,-2)); at.sun.target.updateMatrixWorld(); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); C.near=999; C.update(cam); G.uFog.value=.001; P.render(sc,cam,1); document.title='done '+Math.round(performance.now()-t0)+'ms '+ids.map(i=>C.K[i].tris).join();
+</script>

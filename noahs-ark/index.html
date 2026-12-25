@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two of Every Sort</title>
+<meta name="claude:search" content="A 3D survival and building game about Noah's ark. The player walks a living valley as Noah, fells gopher wood, builds the ark plank by plank, and nets, breeds, snares and trades for a male and female of 30 kinds of animal before the flood arrives in 200 fast game years. Painterly low sun, tall grass, rising water. Scripture from the King James Version. Also known as a Noah's ark game or Bible game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a2c33">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Game world"></canvas>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="hud" hidden>
+  <div id="top">
+    <div id="years" aria-label="Years until the flood"><b id="yl">200</b><span id="yt">years left</span><i id="yb"><u></u></i></div>
+    <div id="chips"></div>
+  </div>
+  <div id="res"></div>
+  <button id="goal" type="button"><span id="gt"></span><em id="gd"></em></button>
+  <canvas id="mini" width="176" height="176"></canvas>
+  <div id="edge" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3 34 33 20 26 6 33Z"/></svg></div>
+  <div id="tag" aria-hidden="true"></div>
+  <div id="alert" aria-hidden="true"><i></i></div>
+  <div id="pops" aria-hidden="true"></div>
+  <div id="acts"><button id="bcall" type="button"></button><button id="bsnare" type="button"></button><button id="bact" type="button"><span></span><em></em></button></div>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="verse" hidden><p></p><cite></cite></div>
+<div id="big" hidden></div>
+<div id="cine" hidden><b id="days"></b><button id="skip" type="button">Hasten</button><button id="send" type="button" hidden></button></div>
+<div id="sheet" hidden><div id="scrim"></div><section role="dialog" aria-modal="true" aria-labelledby="sh"><header><h2 id="sh"></h2><button id="sx" type="button" aria-label="Close"></button></header><nav id="tabs"></nav><div id="body"></div></section></div>
+<main id="title"><div id="tt"><h1>Two of Every Sort</h1><p>Build the ark. Gather the beasts, male and female. The flood comes in 200 years.</p></div>
+  <div id="load"><i><u></u></i><span>In the beginning</span></div><div id="menu" hidden></div></main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
