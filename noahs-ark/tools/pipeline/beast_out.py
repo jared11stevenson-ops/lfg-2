@@ -28,8 +28,14 @@ def glb(path, lod, hair, S, K, im_c, im_n, meta):
         sm.append(dict(input=t, output=acc((np.concatenate([T, T[:1]]) + H[0]).astype(np.float32), 'VEC3'))); ch.append(dict(sampler=len(sm) - 1, target=dict(node=1, path='translation'))); J['animations'].append(dict(name=nm, samplers=sm, channels=ch))
     J['asset']['extras'] = meta; J['buffers'] = [dict(byteLength=len(buf))]; j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); buf += b'\0' * (-len(buf) % 4); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(buf)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(buf), 0x4E4942) + bytes(buf))
 def octa(n): n = n / np.maximum(1e-9, np.abs(n).sum(1, keepdims=True)); x, y = n[:, 0], n[:, 1]; s = lambda v: np.where(v >= 0, 1., -1.); lo = n[:, 2] < 0; X = np.where(lo, (1 - np.abs(y)) * s(x), x); Y = np.where(lo, (1 - np.abs(x)) * s(y), y); return np.clip(np.round(np.stack([X, Y], 1) * 127), -127, 127).astype(np.int8)
-def pack(path, lods, hair, S, K, im_c, im_n, meta, size=1024): # header json + quantised streams: position u16x4 (w = sex flag), normal+colour, uv u16x2, joints u8x4, weights u8x4
-    buf = bytearray(); al = [l['p'] for l in lods] + ([hair['p']] if hair else []); lo = np.min([a.min(0) for a in al], 0); hi = np.max([a.max(0) for a in al], 0); e = float((hi - lo).max())
+def thin(h, keep, wd, rows=99): # hair for a distance: fewer, wider locks (cards are runs of paired vertices)
+    f = h['f']; st = np.r_[0, np.nonzero(f[2::2, 0] != f[:-2:2, 0] + 2)[0] + 1]; en = np.r_[st[1:], len(f) // 2]; rg = np.random.default_rng(3).permutation(len(st))[:max(1, int(len(st) * keep))]; ix, fc = [], []
+    for k in rg:
+        n = en[k] - st[k] + 1; b0 = f[2 * st[k], 0]; q = np.unique(np.linspace(0, n - 1, min(rows, n)).round().astype(int)); b = len(ix); [ix.extend((b0 + 2 * i, b0 + 2 * i + 1)) for i in q]; fc += [t for i in range(len(q) - 1) for t in ((b + 2 * i, b + 2 * i + 1, b + 2 * i + 3), (b + 2 * i, b + 2 * i + 3, b + 2 * i + 2))]
+    ix = np.array(ix); o = {a: h[a][ix].copy() for a in 'pnucjwg'}; m = np.repeat((o['p'][0::2] + o['p'][1::2]) / 2, 2, 0); o['p'] = (m + (o['p'] - m) * wd).astype(np.float32); o['f'] = np.array(fc, np.uint32); return o
+def pack(path, lods, hair, S, K, im_c, im_n, meta, size=1024, sheet=None): # header json + quantised streams: position u16x4 (w = sex flag), normal+colour, uv u16x2, joints u8x4, weights u8x4
+    if isinstance(hair, dict): hair = [hair, thin(hair, .45, 1.5, 3), thin(hair, .14, 2.6, 2)]
+    hair = hair or []; buf = bytearray(); al = [l['p'] for l in lods] + [h['p'] for h in hair]; lo = np.min([a.min(0) for a in al], 0); hi = np.max([a.max(0) for a in al], 0); e = float((hi - lo).max())
     def put(a):
         while len(buf) % 4: buf.append(0)
         o = len(buf); b = a.tobytes() if hasattr(a, 'tobytes') else a; buf.extend(b); return [o, len(b)]
@@ -37,6 +43,6 @@ def pack(path, lods, hair, S, K, im_c, im_n, meta, size=1024): # header json + q
         n = len(l['p']); q = np.zeros((n, 4), np.uint16); q[:, :3] = np.round((l['p'] - lo) / e * 65535); q[:, 3] = l['g']; w = np.round(l['w'] * 255).astype(np.int32); w[:, 0] += 255 - w.sum(1); d = dict(n=n, i=l['f'].size, pos=put(q), nrm=put(np.concatenate([octa(l['n']), np.zeros((n, 2), np.int8)], 1)), uv=put(np.round(np.clip(l['u'], 0, 1) * 65535).astype(np.uint16)), jnt=put(l['j']), wgt=put(np.clip(w, 0, 255).astype(np.uint8)), idx=put(l['f'].ravel().astype(np.uint16) if n < 65536 else l['f'].ravel()))
         if col is not None: d['col'] = put(np.concatenate([np.round(np.clip(col, 0, 1) * 255), np.full((n, 1), 255)], 1).astype(np.uint8))
         return d
-    J = dict(meta=meta, lo=lo.tolist(), e=e, lods=[part(l) for l in lods], hair=part(hair, hair['c']) if hair else None, bones=S['names'], par=S['par'], head=np.round(S['head'], 5).tolist(), clips={})
+    J = dict(meta=meta, lo=lo.tolist(), e=e, lods=[part(l, l.get('c')) for l in lods], hair=[part(h, h['c']) for h in hair], bones=S['names'], par=S['par'], head=np.round(S['head'], 5).tolist(), clips={})
     for n, (Q, T, d) in K.items(): J['clips'][n] = dict(f=len(Q), d=d, q=put(np.round(np.clip(Q, -1, 1) * 32767).astype(np.int16)), t=put(T.astype(np.float32)))
-    J['col'] = put(webp(im_c, 80, size)); J['nm'] = put(webp(im_n, 74, size // 2)); j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-(len(j) + 4) % 4); open(path, 'wb').write(struct.pack('<I', len(j)) + j + bytes(buf))
+    J['col'] = put(webp(im_c, 80, size)); J['nm'] = put(webp(im_n if size else im_n.resize((im_n.width * 2 // 3, im_n.height * 2 // 3), Image.LANCZOS), 74, size and size // 2)); J.update(sheet=put(webp(sheet, 80))) if sheet else None; j = json.dumps(J, separators=(',', ':'), default=float).encode(); j += b' ' * (-(len(j) + 4) % 4); open(path, 'wb').write(struct.pack('<I', len(j)) + j + bytes(buf))

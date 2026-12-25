@@ -9,7 +9,7 @@ def serpent(v): # lay the body out straight; the wave comes back as motion
     o = np.stack([-v[:, 1], v[:, 0], v[:, 2]], 1); y = o[:, 1]; b = np.linspace(y.min(), y.max(), 61); k = np.clip(np.digitize(y, b) - 1, 0, 59); m = (b[1:] + b[:-1]) / 2; lo = np.array([o[k == i, 0].min() if (k == i).any() else np.nan for i in range(60)]); hi = np.array([o[k == i, 0].max() if (k == i).any() else np.nan for i in range(60)]); c = (lo + hi) / 2; ok = ~np.isnan(c); c = np.interp(m, m[ok], c[ok])
     for _ in range(2): c = np.convolve(np.pad(c, 1, 'edge'), [.25, .5, .25], 'valid')
     g = np.gradient(c, m); o[:, 0] = (o[:, 0] - np.interp(y, m, c)) / np.sqrt(1 + np.interp(y, m, g) ** 2); return o
-def eagle(v): o = v - [.075, 0, 0]; o = yaw(o, (0, -.05), -.09); return yaw(o, (0, -.27), 1.30, sm(.56, .70, o[:, 2])) - [0, 0, .05]
+def eagle(v): o = v - [.075, 0, 0]; o = yaw(o, (0, -.05), -.09); o = yaw(o, (0, -.27), 1.30, sm(.56, .70, o[:, 2])) - [0, 0, .05]; return o
 def crane(v): o = turn(v, (.22, .45), .62, 1); z = v[:, 2]; p = turn(np.array([[0, -.03, .76]]), (.22, .45), .62)[0]; o = turn(o, p[1:], -.66, sm(.70, .95, z)); return o + [0, 0, .30]
 def peacock(v): o = v.copy(); w = sm(.12, .24, v[:, 1]) * sm(.62, .45, v[:, 2]); d = np.maximum(0, .60 - v[:, 2]); o[:, 1] += w * d * .75; o[:, 2] += w * d * .60; o = yaw(o, (0, -.2), .5, sm(.86, .91, v[:, 2]) * (v[:, 1] < -.15)); return (o - [0, 0, .27]) * 1.25
 def ostrich(v): # the sculptor's eyes sat outside the skull

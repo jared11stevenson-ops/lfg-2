@@ -42,4 +42,4 @@ Verses are quoted from the King James Version, some shortened. The genealogy, th
 - `js/ui/`, `js/audio.js` interface, generated music and sound
 - `tests/` `npm test`
 
-Every model, texture and sound is generated in code when the game loads. Third-party files: three.js (`vendor/`, MIT) and the Marcellus and Alegreya Sans typefaces (`fonts/`, SIL Open Font License).
+The world, the ark, the music and the sounds are generated in code. The animals and people are sculpted models in `models/pack/`, built by `tools/pipeline/`; their source sculpts and authors are listed there and on the game's Scripture page. Other third-party files: three.js (`vendor/`, MIT) and the Marcellus and Alegreya Sans typefaces (`fonts/`, SIL Open Font License).

@@ -1,19 +1,21 @@
 # Noah, stages 1-2: aged sculpt on a CC0 anatomical base (Blender Studio Human Base Meshes), garments draped by cloth simulation.
-#   python noah_build.py base.blend outdir
+#   python noah_build.py base.blend outdir [--quick] [young | woman]
 import sys, os; sys.path.insert(0, os.path.dirname(__file__)); from common import *
 import bmesh; from scipy.spatial import ConvexHull; from mathutils.bvhtree import BVHTree; from mathutils import noise as mn
-src, D = sys.argv[1:3]; sc = reset(); ops = bpy.ops; link = sc.collection.objects.link
+src, D = sys.argv[1:3]; WOMAN = 'woman' in sys.argv; AGE = .12 if WOMAN or 'young' in sys.argv else 1; sc = reset(); ops = bpy.ops; link = sc.collection.objects.link
 def sel(*o): ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in o]; bpy.context.view_layer.objects.active = o[-1]
 def get(me, a='co'): v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get(a, v); return v.reshape(-1, 3)
 def put(me, v): me.vertices.foreach_set('co', v.astype(np.float32).ravel()); me.update()
 sm = lambda a, b, t: (lambda t: t * t * (3 - 2 * t))(np.clip((t - a) / (b - a), 0, 1)); ball = lambda c, p, r: np.exp(-(((p - np.array(c)) / np.array(r)) ** 2).sum(1)); two = lambda c, p, r: ball(c, p, r) + ball((-c[0], c[1], c[2]), p, r)
-with bpy.data.libraries.load(src) as (a, b): b.objects = ['GEO-body_male_realistic', 'GEO-body_male_realistic.eye.L']
-o, eye = b.objects; [link(x) for x in b.objects]; eye.parent = None; ec = eye.location.copy() - o.location; er = max(eye.dimensions) / 2; bpy.context.view_layer.update(); eb = [eye.matrix_world @ Vector(c) for c in eye.bound_box]; ec = sum(eb, Vector()) / 8 - o.location; er = (max(c.x for c in eb) - min(c.x for c in eb)) / 2; bpy.data.objects.remove(eye); print('eye', ec[:], er)
+with bpy.data.libraries.load(src) as (a, b): b.objects = ['GEO-body_male_realistic', 'GEO-body_male_realistic.eye.L'] + (['GEO-body_female_realistic'] if WOMAN else [])
+o, eye = b.objects[:2]; [link(x) for x in b.objects]; eye.parent = None; ec = eye.location.copy() - o.location; er = max(eye.dimensions) / 2; bpy.context.view_layer.update(); eb = [eye.matrix_world @ Vector(c) for c in eye.bound_box]; ec = sum(eb, Vector()) / 8 - o.location; er = (max(c.x for c in eb) - min(c.x for c in eb)) / 2; bpy.data.objects.remove(eye); print('eye', ec[:], er)
+if WOMAN: # the two bases share one topology: her face and slighter build, his joints, so one skeleton serves everyone
+    f = b.objects[2]; mv, fv = get(o.data), get(f.data); print('same order', float(np.linalg.norm(mv - fv, axis=1).max())); z = mv[:, 2]; hd = sm(1.36, 1.45, z) * (np.abs(mv[:, 0]) < .14); fv[:, 2] += .0393 * hd; w = np.maximum(hd, .75 * sm(.55, .8, z) * sm(.24, .17, np.abs(mv[:, 0]))); put(f.data, mv * (1 - w[:, None]) + fv * w[:, None]); bpy.data.objects.remove(o); o = f
 def level(n): o.modifiers[0].levels = n; o.modifiers[0].show_viewport = n > 0; dg = bpy.context.evaluated_depsgraph_get(); dg.update(); return bpy.data.meshes.new_from_object(o.evaluated_get(dg))
 def age(me): # six centuries in the sun: hollow cheeks and temples, heavy brow, bags, bigger nose and ears, lean neck
     p = get(me); n = get(me, 'normal'); d = -.0045 * two((.055, -.115, 1.522), p, (.017, .03, .018)) - .003 * two((.068, -.085, 1.605), p, (.016, .03, .018)) + .0026 * two((.03, -.143, 1.594), p, (.022, .015, .007)) + .0018 * two((.034, -.13, 1.557), p, (.014, .02, .005)) - .0014 * two((.034, -.13, 1.549), p, (.015, .02, .004)) + .0022 * two((.056, -.11, 1.556), p, (.014, .03, .009)) + .0026 * ball((0, -.166, 1.537), p, (.014, .02, .011)) + .0022 * ball((0, -.15, 1.562), p, (.007, .02, .011)) + .0018 * two((.017, -.15, 1.533), p, (.007, .015, .007)) - .0012 * ball((0, -.16, 1.5), p, (.022, .02, .006)) + .002 * two((.086, -.03, 1.56), p, (.01, .03, .03)) - .003 * two((.035, -.07, 1.43), p, (.012, .03, .03))
     fold = np.minimum(np.abs(np.abs(p[:, 0]) - (.020 + (1.545 - p[:, 2]) * .42)), 1); d += -.0018 * np.exp(-(fold / .0022) ** 2) * sm(1.492, 1.505, p[:, 2]) * sm(1.55, 1.54, p[:, 2]) * (p[:, 1] < -.1)
-    p = p + n * d[:, None]; lid = two((.034, -.128, 1.583), p, (.02, .02, .0045)); p[:, 2] -= .0022 * lid * (p[:, 1] < -.1); lobe = two((.087, -.03, 1.53), p, (.01, .02, .014)); p[:, 2] -= .005 * lobe; put(me, p); return me
+    d = d * AGE; p = p + n * d[:, None]; lid = two((.034, -.128, 1.583), p, (.02, .02, .0045)); p[:, 2] -= AGE * .0022 * lid * (p[:, 1] < -.1); lobe = two((.087, -.03, 1.53), p, (.01, .02, .014)); p[:, 2] -= AGE * .005 * lobe; put(me, p); return me
 hi = bpy.data.objects.new('skin_hi', age(level(2))); mid = bpy.data.objects.new('mid', age(level(1))); low = bpy.data.objects.new('skin', age(level(0))); [link(x) for x in (hi, mid, low)]; bpy.data.objects.remove(o)
 # ---- tunic pattern: the body blown up, joined to a wide skirt and sleeves, opened at neck, wrists and hem
 def tube(name, rings, seg=96): # rings: centre, half-width x, half-depth y, axis tilt handled by explicit points
@@ -53,7 +55,7 @@ def cut(b, kill):
     bm.to_mesh(b.data); bm.free(); b.data.polygons.foreach_set('use_smooth', [True] * len(b.data.polygons)); return b
 wr = Vector((.315, -.05, 1.01)); el = Vector((.20, .0, 1.27)); axd = (wr - el).normalized()
 tun = shell('tunic_hi', .016, 1.43, .3, [(1.12, .19, .15, 0), (1.0, .2, .16, .02), (.8, .235, .185, .05), (.5, .275, .22, .07), (.24, .30, .25, .08)], [(.17, .012, 1.325, .08), (.23, 0, 1.21, .085), (.30, -.02, 1.07, .09), (.365, -.065, .92, .1)], .33, .0105)
-cut(tun, lambda c: c.z < .27 or abs(c.x) > .2 and c.z > .82 and (Vector((abs(c.x), c.y, c.z)) - wr).dot(axd) > .0 or c.z > 1.447 - .35 * max(0, -c.y - .02) or (c.y < 0 and abs(c.x) < .02 + .0 * c.z and c.z > 1.31 + abs(c.x) * 4))
+cut(tun, lambda c: c.z < .27 or abs(c.x) > .2 and c.z > .82 and not (AGE < 1 and c.z < .96 and (c.x / .235) ** 2 + ((c.y + .02) / .185) ** 2 < 1.12) and (Vector((abs(c.x), c.y, c.z)) - wr).dot(axd) > .0 or c.z > 1.447 - .35 * max(0, -c.y - .02) or (c.y < 0 and abs(c.x) < .02 + .0 * c.z and c.z > 1.31 + abs(c.x) * 4))
 def collide(ob, th=.004): m = ob.modifiers.new('c', 'COLLISION'); ob.collision.thickness_outer = th; ob.collision.cloth_friction = 12
 def drape(ob, frames, waist=None, mass=.25, bend=.6, selfc=False, pin=None):
     m = ob.modifiers.new('cl', 'CLOTH'); s = m.settings; s.quality = 6; s.mass = mass; s.tension_stiffness = s.compression_stiffness = 18; s.shear_stiffness = 6; s.bending_stiffness = bend; s.air_damping = 2; c = m.collision_settings; c.distance_min = .005; c.collision_quality = 3; c.use_self_collision = selfc; c.self_distance_min = .004
@@ -77,9 +79,13 @@ for s, L, x in ((1, .26, .012), (-1, .21, -.018)):
     for i in range(n - 1): fs += [(b + i * 3, b + i * 3 + 1, b + i * 3 + 4, b + i * 3 + 3), (b + i * 3 + 1, b + i * 3 + 2, b + i * 3 + 5, b + i * 3 + 4)]
 me = bpy.data.meshes.new('sash'); me.from_pydata(vs, [], fs); sash = bpy.data.objects.new('sash', me); link(sash); ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=.021, location=(0, fy - .004, 1.03)); kn = bpy.context.object; kn.scale = (1.15, .7, .9); ops.object.transform_apply(scale=True, location=True); sel(kn, sash); ops.object.join(); sash.data.polygons.foreach_set('use_smooth', [True] * len(sash.data.polygons))
 collide(sash, .004)
-man = shell('mantle_hi', .042, 1.44, .3, [(1.15, .235, .19, 0), (.95, .245, .2, .03), (.7, .275, .23, .05), (.36, .31, .27, .07)], [(.17, .012, 1.335, .1), (.23, 0, 1.23, .115)], .2, .012)
-cut(man, lambda c: c.z < .40 or abs(c.x) > .225 + max(0, 1.12 - c.z) * .2 and c.z > .98 or c.z > 1.435 - .3 * max(0, -c.y) or (c.y < -.02 and abs(c.x) < .055 + .02 * (1.42 - c.z)))
-print('mantle', len(man.data.vertices)); drape(man, 40, bend=1.2, pin=lambda p: .8 * ((p[:, 2] > 1.40) & (np.abs(p[:, 0]) < .13)))
+if WOMAN: # a veil: the head and shoulders blown up, flared, opened at the face and draped
+    bb = mid.copy(); bb.data = mid.data.copy(); link(bb); p = get(bb.data); n = get(bb.data, 'normal'); put(bb.data, p + n * .020); bm = bmesh.new(); bm.from_mesh(bb.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < 1.24 or abs(v.co.x) > .22], context='VERTS'); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0); bm.to_mesh(bb.data); bm.free()
+    q = tube('vl', [ring((0, y, z), X, Y, r1, r2, wob=w) for y, z, r1, r2, w in ((-.045, 1.66, .070, .085, 0), (-.035, 1.58, .108, .118, 0), (-.01, 1.46, .125, .115, .01), (0, 1.36, .180, .128, .02), (0, 1.24, .205, .140, .04), (0, 1.02, .215, .150, .06))]); bm = bmesh.new(); bm.from_mesh(q.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(q.data); bm.free(); sel(q, bb); ops.object.join(); bb.name = 'mantle_hi'; r = bb.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = .0095; ops.object.modifier_apply(modifier='r'); s = bb.modifiers.new('s', 'SMOOTH'); s.factor = .5; s.iterations = 8; ops.object.modifier_apply(modifier='s'); man = bb
+    cut(man, lambda c: c.z < 1.06 + .10 * max(0, -c.y / .2) or (c.y < -.035 and ((c.x / .073) ** 2 + ((c.z - 1.555) / .092) ** 2 < 1 or c.z < 1.53 and abs(c.x) < .066 + .10 * max(0, 1.44 - c.z)))); drape(man, 44, bend=.5, mass=.18, pin=lambda p: .85 * sm(1.60, 1.66, p[:, 2]) * (p[:, 1] < .05))
+else: man = shell('mantle_hi', .042, 1.44, .3, [(1.15, .235, .19, 0), (.95, .245, .2, .03), (.7, .275, .23, .05), (.36, .31, .27, .07)], [(.17, .012, 1.335, .1), (.23, 0, 1.23, .115)], .2, .012)
+if not WOMAN: cut(man, lambda c: c.z < .40 or abs(c.x) > .225 + max(0, 1.12 - c.z) * .2 and c.z > .98 or c.z > 1.435 - .3 * max(0, -c.y) or (c.y < -.02 and abs(c.x) < .055 + .02 * (1.42 - c.z)))
+print('mantle', len(man.data.vertices)); WOMAN or drape(man, 40, bend=1.2, pin=lambda p: .8 * ((p[:, 2] > 1.40) & (np.abs(p[:, 0]) < .13)))
 for g in (tun, man): s = g.modifiers.new('s', 'SUBSURF'); s.levels = 1; sel(g); ops.object.modifier_apply(modifier='s')
 # ---- sandals: soles from the foot's own outline, straps from slices through it
 mp = get(mid.data); vs, fs = [], []

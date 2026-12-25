@@ -69,6 +69,7 @@ def clips(R, cfg):
     if cfg['cls'] == 'slither': return slither(R, cfg)
     c = {**CLS[cfg['cls']], **cfg.get('gait', {})}; cls = cfg['cls']; L = R.leg; H = cfg['H']; out = {}; bird = cls == 'bird'; neck = R.chain('neck'); tl = R.chain('tail'); trunk = R.chain('trunk'); ns = cfg.get('nod', .035)
     def tail(P, t, amp, lift=0, spd=1):
+        lift += cfg.get('tailup', 0)
         for i, b in enumerate(tl): R.rot(P, b, lift * (1 - .25 * i) + .03 * math.sin(tau * t * 2 * spd - i), 0, (amp + .05 * i) * math.sin(tau * t * spd - i * .8))
         for i, b in enumerate(trunk): R.rot(P, b, .05 * math.sin(tau * t * spd - i * .6), 0, .05 * math.sin(tau * t * spd - i * .7))
         for s_, b in ((1, 'earL'), (-1, 'earR')): R.rot(P, b, 0, 0, s_ * (.10 + .16 * math.sin(tau * t * 2 * spd)))
@@ -111,6 +112,8 @@ def clips(R, cfg):
         return P
     out['idle'] = [idle(i / 60) for i in range(60)], 5.0; out['walk'] = [walk(i / 24) for i in range(24)], 1.0; out['run'] = [run(i / 18) for i in range(18)], .6; out['graze'] = [graze(i / 40) for i in range(40)], 4.0
     if 'wingAL' in R.ix: out['fly'] = [fly(i / 16) for i in range(16)], cfg.get('beat', .4)
+    for n, (F, d) in out.items(): # a sculpt whose soles sit high comes down to the ground
+        if n != 'fly' and cfg.get('lower'): [f['t'].__setitem__((R.ix['root'], 2), f['t'][R.ix['root'], 2] - cfg['lower']) for f in F]
     for n, (F, d) in out.items(): # keep neighbouring keys on the same side of the sphere
         for a, b in zip(F, F[1:] + F[:1]):
             fl = (a['q'] * b['q']).sum(1) < 0

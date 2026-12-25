@@ -1,12 +1,17 @@
 # Noah, stages 3c and 4: hair, eyes, skeleton, weights, clips, GLB.   python noah_rig.py dir hair.png out.glb
 import sys, os; sys.path.insert(0, os.path.dirname(__file__)); from common import *
 from mathutils import Matrix, kdtree; from mathutils.bvhtree import BVHTree; import random
-D, hairpng, outf = map(os.path.abspath, sys.argv[1:4]); bpy.ops.wm.open_mainfile(filepath=D + '/noah1.blend'); sc = bpy.context.scene; ops = bpy.ops; rnd = random.Random(5); O = bpy.data.objects; link = sc.collection.objects.link
+D, hairpng, outf = map(os.path.abspath, sys.argv[1:4]); import json; PS = json.loads(os.environ.get('PERSON', '{}')); WD = os.path.abspath(PS.get('dir', None) or D); WOMAN = PS.get('woman', 0); bpy.ops.wm.open_mainfile(filepath=D + '/noah1.blend'); sc = bpy.context.scene; ops = bpy.ops; rnd = random.Random(5); O = bpy.data.objects; link = sc.collection.objects.link
 def sel(*o): ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in o]; bpy.context.view_layer.objects.active = o[-1]
 sm = lambda a, b, t: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (t - a) / (b - a)))); hexc = lambda h: Vector([(int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]); V3 = Vector
-skin, src = O['skin'], O['rigsrc']; cl = [O[n] for n in ('tunic_lo', 'mantle_lo', 'sash_lo', 'sandal_lo')]; sel(*cl[1:], cl[0]); ops.object.join(); cloth = cl[0]; cloth.name = 'cloth'
+skin, src = O['skin'], O['rigsrc']; cl = [O[n] for n in ('tunic_lo', 'mantle_lo', 'sash_lo', 'sandal_lo')]; 
+if PS.get('bare'): bpy.data.objects.remove(cl.pop(1)) # works in his tunic alone
+def reface(me): # one sculpt, many faces
+    n = len(me.vertices); p = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', p); p = p.reshape(-1, 3); q = np.empty(n * 3, np.float32); me.vertices.foreach_get('normal', q); q = q.reshape(-1, 3); ball = lambda c, r: np.exp(-(((p - np.array(c)) / np.array(r)) ** 2).sum(1)); two = lambda c, r: ball(c, r) + ball((-c[0], c[1], c[2]), r); f = PS.get('face', {}); g = lambda k: f.get(k, 0); a = g('old')
+    d = g('nose') * .0040 * ball((0, -.166, 1.540), (.014, .02, .016)) + g('jaw') * .0050 * two((.058, -.06, 1.488), (.02, .04, .022)) + g('cheek') * .0035 * two((.05, -.115, 1.532), (.018, .03, .016)) + g('brow') * .0028 * two((.03, -.143, 1.594), (.022, .015, .008)) + g('chin') * .0050 * ball((0, -.15, 1.472), (.02, .02, .013)) + g('lips') * .0016 * ball((0, -.16, 1.501), (.02, .02, .009)) + g('neck') * .006 * ball((0, -.02, 1.42), (.08, .08, .03)) - a * .0030 * two((.055, -.115, 1.522), (.017, .03, .018)) + a * .0016 * two((.034, -.13, 1.557), (.014, .02, .005)); me.vertices.foreach_set('co', (p + q * d[:, None]).astype(np.float32).ravel()); me.update()
+reface(skin.data); reface(src.data); sel(*cl[1:], cl[0]); ops.object.join(); cloth = cl[0]; cloth.name = 'cloth'
 def tree(*obs): vs, fs = [], []; [(fs.extend([tuple(i + len(vs) for i in p.vertices) for p in o.data.polygons]), vs.extend([v.co.copy() for v in o.data.vertices])) for o in obs]; return BVHTree.FromPolygons(vs, fs)
-solid = tree(src, cloth) if False else tree(src); garment = tree(cloth)
+solid = tree(src, cloth) if False else tree(src); garment = tree(cloth) if not WOMAN else BVHTree.FromPolygons([(0, 0, -9), (1, 0, -9), (0, 1, -9)], [(0, 1, 2)])
 # ---- hair
 src.data.calc_loop_triangles(); V = src.data.vertices; T = [t for t in src.data.loop_triangles if V[t.vertices[0]].co.z > 1.44]; cum = np.cumsum([t.area for t in T]); cards = []
 def sample():
@@ -30,17 +35,19 @@ for c in range(4):
     for s_ in sorted(rnd.random() for _ in range(150)):
         r = max(-.44, min(.44, rnd.gauss(0, .23))); L = rnd.uniform(.6, .985) * (1 - abs(r) * .45); cl_ = rnd.choice((-.12, 0, .1)); a_, b_ = rnd.uniform(0, 6), rnd.uniform(.004, .02); g = int(255 * (.62 + .38 * s_) * rnd.uniform(.85, 1)); q = [(c * W / 2 + W / 2 * (.5 + r * (1 - .25 * (i / 24)) + (cl_ - r) * .3 * (i / 24 * L) ** 2 + math.sin(a_ + i / 24 * L * 6) * b_), i / 24 * L * W * 2) for i in range(25)]
         for i in range(24): dr.line([q[i], q[i + 1]], fill=(g, g, g, 255), width=max(2, int(5.5 * (1 - (i / 24) ** 2.2))))
-im = np.asarray(big.resize((W, W), Image.LANCZOS)).astype(np.float32).copy(); al = im[..., 3:] / 255; im[..., :3] = np.where(al > .05, im[..., :3] / np.maximum(al, .05), 205); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(D + '/hair.png'); hairpng = D + '/hair.png'
-grey = lambda: hexc('#aaa399').lerp(hexc('#efeae0'), rnd.random() ** .6); cnt = dict(b=0, s=0, m=0, e=0, h=0); want = dict(b=300, s=150, m=80, e=90, h=370)
+im = np.asarray(big.resize((W, W), Image.LANCZOS)).astype(np.float32).copy(); al = im[..., 3:] / 255; im[..., :3] = np.where(al > .05, im[..., :3] / np.maximum(al, .05), 205); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(WD + '/hair.png'); hairpng = WD + '/hair.png'
+HC = PS.get('hair', ['#aaa399', '#efeae0']); BL, HL = PS.get('beardL', 1), PS.get('hairL', 1); grey = lambda: hexc(HC[0]).lerp(hexc(HC[1]), rnd.random() ** .6); cnt = dict(b=0, s=0, m=0, e=0, h=0); want = {**dict(b=300, s=150, m=80, e=90, h=370), **PS.get('want', {})}
 for _ in range(400000):
     if all(cnt[k] >= want[k] for k in cnt): break
     p, n = sample(); x, y, z = p; ax = abs(x); sg = 1 if x > 0 else -1; j = V3([rnd.gauss(0, .1) for _ in range(3)])
-    if y < -.055 and 1.452 < z < 1.492 and n.y < .5 and ax < .06 and cnt['b'] < want['b']: cnt['b'] += 1; c = 1 - ax / .06; grow(p, n, n * .55 + V3((0, -.15, -.9)) + j, (.09 + .13 * c ** .8) * rnd.uniform(.75, 1.15), rnd.uniform(.02, .032), grey(), 5, .5, gap=.012 + .03 * rnd.random() * c, part=1)
-    elif ax > .04 and -.105 < y < -.02 and 1.465 < z < 1.60 and (z < 1.545 - .5 * max(0, -.075 - y) or y > -.06 and ax > .066) and not (ax > .076 and y > -.045 and z > 1.52) and cnt['s'] < want['s']: cnt['s'] += 1; grow(p, n, n * .4 + V3((0, -.25, -1)) + j, rnd.uniform(.05, .09) * (.45 + .55 * sm(1.6, 1.5, z)), rnd.uniform(.016, .026), grey(), 4, .4, gap=.004 + .008 * rnd.random(), part=1)
+    if y < -.055 and 1.452 < z < 1.492 and n.y < .5 and ax < .06 and cnt['b'] < want['b']: cnt['b'] += 1; c = 1 - ax / .06; grow(p, n, n * .55 + V3((0, -.15, -.9)) + j, BL * (.09 + .13 * c ** .8) * rnd.uniform(.75, 1.15), rnd.uniform(.02, .032), grey(), 5, .5, gap=.012 + .03 * rnd.random() * c, part=1)
+    elif ax > .04 and -.105 < y < -.02 and 1.465 < z < 1.60 and (z < 1.545 - .5 * max(0, -.075 - y) or y > -.06 and ax > .066) and not (ax > .076 and y > -.045 and z > 1.52) and cnt['s'] < want['s']: cnt['s'] += 1; grow(p, n, n * .4 + V3((0, -.25, -1)) + j, (.4 + .6 * BL) * rnd.uniform(.05, .09) * (.45 + .55 * sm(1.6, 1.5, z)), rnd.uniform(.016, .026), grey(), 4, .4, gap=.004 + .008 * rnd.random(), part=1)
     elif y < -.135 and ax < .03 and 1.508 < z < 1.523 and n.z < .6 and cnt['m'] < want['m']: cnt['m'] += 1; grow(p, n, n * .35 + V3((sg * (.35 + ax * 22), 0, -.75)) + j * .7, rnd.uniform(.03, .055), .012, grey(), 4, .7, gap=.004, part=1)
-    elif y < -.115 and .013 < ax < .054 and abs(z - (1.5935 + .10 * (ax - .013) - 2.2 * max(0, ax - .036) ** 1.5)) < .0035 and cnt['e'] < want['e']: cnt['e'] += 1; grow(p, n, n * .32 + V3((sg, .1, .5 - ax * 16)) + j * .6, rnd.uniform(.011, .019), .0045, grey(), 2, .3, gap=.0015, roll=.2, part=1)
+    elif y < -.115 and .013 < ax < .054 and abs(z + .0065 * WOMAN - (1.5935 + .10 * (ax - .013) - 2.2 * max(0, ax - .036) ** 1.5)) < .0035 and cnt['e'] < want['e']: cnt['e'] += 1; grow(p, n, n * .32 + V3((sg, .1, (.28 if WOMAN else .5) - ax * 16)) + j * .6, rnd.uniform(.011, .019) * (.62 if WOMAN else 1), .0045 * (.6 if WOMAN else 1), grey(), 2, .3, gap=.0015, roll=.2, part=1)
+    elif WOMAN: # parted in the middle and swept back under the veil
+        if y < -.055 and z > 1.6400 - .55 * max(0, ax - .036) and ax > .003 and cnt['h'] < want['h']: cnt['h'] += 1; t = V3((sg * 1., .30, -.35)); t = t - n * t.dot(n); grow(p, n, t.normalized() + j * .35, rnd.uniform(.05, .085), rnd.uniform(.016, .026), grey(), 5, .6, gap=.003 + .004 * rnd.random(), part=1, hug=1)
     elif (z > (1.6455 if rnd.random() < .5 else 1.65) - .25 * max(0, ax - .035) or (y > -.058 and z > 1.6) or (y > -.012 and z > 1.50)) and not (ax > .074 and -.07 < y < .012 and z < 1.605) and cnt['h'] < want['h']:
-        cnt['h'] += 1; top = sm(1.62, 1.68, z); fr = sm(-.03, -.09, y); t = V3((sg * (.25 + .5 * fr) * min(1, .25 + ax / .02), .75, -.9 + .8 * top)); t = t - n * t.dot(n); lay = rnd.random(); grow(p, n, t.normalized() + j * .5, max(.12, (z - 1.43) * 1.15 + .06) * rnd.uniform(.85, 1.1), rnd.uniform(.022, .034), grey(), 9, 1.7, gap=.004 + .012 * lay, part=2, hug=1)
+        cnt['h'] += 1; top = sm(1.62, 1.68, z); fr = sm(-.03, -.09, y); t = V3((sg * (.25 + .5 * fr) * min(1, .25 + ax / .02), .75, -.9 + .8 * top)); t = t - n * t.dot(n); lay = rnd.random(); grow(p, n, t.normalized() + j * .5, max(.07, HL * max(.12, (z - 1.43) * 1.15 + .06)) * rnd.uniform(.85, 1.1), rnd.uniform(.022, .034), grey(), 9, 1.7, gap=.004 + .012 * lay, part=2, hug=1)
 print('cards', cnt); vs, fs, uv, cs, ns, pt = [], [], [], [], [], []
 for row, ups, w, c, col, roll, part in cards:
     b = len(vs); m = len(row) - 1
@@ -51,7 +58,7 @@ for row, ups, w, c, col, roll, part in cards:
 def mesh(n, vs, fs, cs): me = bpy.data.meshes.new(n); me.from_pydata(vs, [], fs); ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.array(cs, np.float32).ravel()); me.polygons.foreach_set('use_smooth', [True] * len(fs)); ob = bpy.data.objects.new(n, me); link(ob); return ob
 hair = mesh('hair', vs, fs, cs); me = hair.data; u = me.uv_layers.new(name='UVMap'); li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li); u.data.foreach_set('uv', np.array(uv, np.float32)[li].ravel()); me.normals_split_custom_set_from_vertices(ns)
 # ---- eyes: rings of colour from pupil to white
-E = np.load(D + '/eye.npz'); C, R = V3(E['c']), float(E['r']) * .985; rings = [(0, '#050404'), (.13, '#050404'), (.16, '#2b170b'), (.24, '#5a3519'), (.36, '#4a2a14'), (.41, '#1c100a'), (.46, '#a3968a'), (.7, '#b9ab9c'), (1.1, '#a88a7c'), (1.6, '#8a5f52')]; vs, fs, cs = [], [], []; K = 24
+E = np.load(D + '/eye.npz'); C, R = V3(E['c']), float(E['r']) * .985; rings = [(0, '#050404'), (.13, '#050404'), (.16, '#2b170b'), (.24, PS.get('iris', '#5a3519')), (.36, '#4a2a14'), (.41, '#1c100a'), (.46, '#a3968a'), (.7, '#b9ab9c'), (1.1, '#a88a7c'), (1.6, '#8a5f52')]; vs, fs, cs = [], [], []; K = 24
 for s in (1, -1):
     b0 = len(vs)
     for th, c in rings:
@@ -74,7 +81,7 @@ def mat(name, base=None, orm=None, nrm=None, vcol=False, alpha=False, rough=.8, 
     if orm: s = nt.nodes.new('ShaderNodeSeparateColor'); L.new(tex(orm, 'Non-Color').outputs[0], s.inputs[0]); L.new(s.outputs[1], p.inputs['Roughness']); L.new(s.outputs[2], p.inputs['Metallic'])
     if nrm: n = nt.nodes.new('ShaderNodeNormalMap'); L.new(tex(nrm, 'Non-Color').outputs[0], n.inputs['Color']); L.new(n.outputs[0], p.inputs['Normal'])
     return m
-for ob, m in ((skin, mat('skin', *[D + f'/skin_{k}.jpg' for k in ('color', 'orm', 'normal')])), (cloth, mat('cloth', *[D + f'/cloth_{k}.jpg' for k in ('color', 'orm', 'normal')], two=True)), (hair, mat('hair', hairpng, vcol=True, alpha=True, rough=.9)), (eyes, mat('eyes', vcol=True, rough=.12))): ob.data.materials.clear(); ob.data.materials.append(m)
+for ob, m in ((skin, mat('skin', *[WD + f'/skin_{k}.jpg' for k in ('color', 'orm', 'normal')])), (cloth, mat('cloth', *[WD + f'/cloth_{k}.jpg' for k in ('color', 'orm', 'normal')], two=True)), (hair, mat('hair', hairpng, vcol=True, alpha=True, rough=.9)), (eyes, mat('eyes', vcol=True, rough=.12))): ob.data.materials.clear(); ob.data.materials.append(m)
 # ---- skeleton
 ar = bpy.data.armatures.new('rig'); rig = bpy.data.objects.new('rig', ar); link(rig); sel(rig); ops.object.mode_set(mode='EDIT')
 def bone(n, a, b, par=None, con=False, deform=True): e = ar.edit_bones.new(n); e.head, e.tail = a, b; e.use_deform = deform; e.roll = 0; e.parent = ar.edit_bones[par] if par else None; e.use_connect = con
@@ -100,6 +107,7 @@ def follow(ob, per, relax=0):
 kind = [0] * len(cloth.data.vertices); cloth.data.attributes['kind'].data.foreach_get('value', kind)
 def wcloth(i, p):
     if kind[i] == 3: return near(p, 3)
+    if WOMAN and kind[i] == 1: h = sm(1.40, 1.50, p.z); return {'head': h, 'neck': (1 - h) * sm(1.33, 1.42, p.z), 'chest': (1 - h) * (1 - sm(1.33, 1.42, p.z)) + 1e-4}
     r = near(p, 26); ta = sm(.17, .30, abs(p.x)) if p.z > .84 and kind[i] == 0 else 0; ra = {} # sleeve: ease from the body's weights into the arm's
     if ta > 0:
         q = 'L' if p.x > 0 else 'R'; ra = {b: w for b, w in r.items() if b[:4] in ('fore', 'hand') or b[:3] == 'arm'} or {'arm' + q: 1}; h = sum(ra.pop('hand' + k, 0) for k in 'LR'); ra['fore' + q] = ra.get('fore' + q, 0) + h; S_ = sum(ra.values()); ra = {b: w / S_ * ta for b, w in ra.items()}
@@ -144,8 +152,12 @@ def idle(t, rot, loc, foot):
 def work(t, rot, loc, foot):
     up = sm(0, .5, t) - sm(.55, .68, t) + 0; hit = math.exp(-((t - .70) / .05) ** 2); foot('L', .16, turn=.1); foot('R', -.12, turn=.25); loc('hips', (0, -.02 * (1 - up), -.05 - .015 * (1 - up))); rot('hips', .06); rot('spine', .10 - .06 * up + .03 * hit); rot('chest', .10 - .10 * up + .04 * hit, 0, .22 * up - .12); rot('neck', .08); rot('head', .10 - .05 * up, 0, -.15 * up + .08)
     rot('clavR', 0, .12 * up); rot('armR', -.70 - .72 * up, -.05); rot('foreR', -.95 - .95 * up + .45 * hit); rot('handR', .15 - .35 * up + .2 * hit); rot('clavL'); rot('armL', -.62, .22); rot('foreL', -.75); rot('handL', -.1)
-acts = [clip('walk', 32, walk), clip('idle', 120, idle), clip('work', 36, work)]
+def run(t, rot, loc, foot): # a man running in a long robe: short stance, high heel, elbows bent
+    for s, o in (('L', 0), ('R', .5)): f, u, a = stepf((t + o) % 1, .72, .40, .17); foot(s, f + .02, u + (.02 if u > 0 else 0), a * 1.1)
+    c = math.cos(tau * t); s1 = math.sin(tau * t); loc('hips', (.008 * s1, 0, -.050 - .022 * math.cos(2 * tau * t + .5))); rot('hips', .10, .02 * s1, -.12 * c); rot('spine', .07, 0, .08 * c); rot('chest', .06, -.02 * s1, .14 * c); rot('neck', -.02, 0, -.05 * c); rot('head', -.10, 0, -.05 * c)
+    for s, q, k in (('L', 1, -c), ('R', -1, c)): rot('clav' + s); rot('arm' + s, -.05 - .62 * k, .16 * q); rot('fore' + s, -1.15 - .25 * k); rot('hand' + s, -.05)
+acts = [clip('run', 20, run), clip('walk', 32, walk), clip('idle', 120, idle), clip('work', 36, work)]
 for b in pb: [b.constraints.remove(c) for c in list(b.constraints)]
 for a in acts: tr = rig.animation_data.nla_tracks.new(); tr.name = a.name; tr.strips.new(a.name, 0, a); tr.mute = True
-ops.object.mode_set(mode='EDIT'); [ar.edit_bones.remove(ar.edit_bones['ik' + s]) for s in B]; ops.object.mode_set(mode='OBJECT'); ops.wm.save_as_mainfile(filepath=D + '/noah2.blend')
+ops.object.mode_set(mode='EDIT'); [ar.edit_bones.remove(ar.edit_bones['ik' + s]) for s in B]; ops.object.mode_set(mode='OBJECT'); ops.wm.save_as_mainfile(filepath=WD + '/noah2.blend')
 sel(skin, cloth, hair, eyes, rig); ops.export_scene.gltf(filepath=outf, use_selection=True, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_yup=True, export_skins=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False); print('GLB', os.path.getsize(outf) // 1024, 'KB', {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in (skin, cloth, hair, eyes)})

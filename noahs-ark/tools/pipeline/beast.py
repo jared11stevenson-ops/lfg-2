@@ -127,6 +127,9 @@ CL, spd = clips(R, c); lods = []
 Y = lambda v: np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1); Yq = lambda q: np.stack([q[..., 0], q[..., 2], -q[..., 1], q[..., 3]], -1)
 for p, f, u, nr, tg in L: # split vertices at texture seams
     lv = f.ravel(); key = np.concatenate([lv[:, None].astype(np.float64), np.round(u * 8192)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vi = lv[first]; j, w = weigh(p.astype(np.float64), tg); lods.append(dict(p=Y(p[vi]).astype(np.float32), n=Y(nr[vi]).astype(np.float32), u=np.stack([u[first, 0], 1 - u[first, 1]], 1).astype(np.float32), j=j[vi], w=w[vi], f=inv.reshape(-1, 3).astype(np.uint32), g=tg[vi, 1].astype(np.uint8)))
+if c.get('unweld'): # feet fused in the sculpt: drop the few triangles that bridge a front and a hind leg, or a left and a right one
+    side = np.array([(1 if n.startswith(('upper', 'lower', 'cannon', 'hoofL', 'hoofR')) else 2 if n.startswith(('thigh', 'shin', 'hock', 'hoofh')) else 0) * 10 + (n[-1] == 'L') for n in R.names]); side[side < 10] = 0
+    for l in lods: q = side[l['j'][np.arange(len(l['j'])), l['w'].argmax(1)]][l['f']]; l['f'] = l['f'][~((q.min(1) > 0) & (q.min(1) != q.max(1)))]
 hair = c['hair'](bp, V0, Z['n0'].astype(np.float64), R) if 'hair' in c else None
 if hair: j, w = weigh(hair['root'].astype(np.float64), np.full((len(hair['p']), 2), -1)); hair = dict(p=Y(hair['p']).astype(np.float32), n=Y(hair['n']).astype(np.float32), u=hair['u'].astype(np.float32), c=hair['c'].astype(np.float32), j=j, w=w, f=hair['f'].astype(np.uint32), g=np.zeros(len(j), np.uint8))
 from beast_out import glb, pack; meta = dict(id=id_, h=float(lods[0]['p'][:, 1].max()), **{k: float(v) for k, v in spd.items()}, nose=Y(nose).tolist(), **c.get('meta', {})); S_ = dict(names=R.names, par=R.par, head=Y(R.head)); K = {n: (np.array([Yq(a['q']) for a in F], np.float32), np.array([Y(a['t'][R.ix['root']]) for a in F], np.float32), d) for n, (F, d) in CL.items()}

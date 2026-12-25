@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"; OUT=build; KEY=${KEYSTORE:-$PWD/debug.keystore}; PASS=${KEYSTORE_PASS:-android}
 rm -rf "$OUT"; mkdir -p "$OUT/res/mipmap-xxxhdpi" "$OUT/assets/www" "$OUT/classes" "$OUT/dex"
 cp -r res/. "$OUT/res/"; cp ../icons/icon-192.png "$OUT/res/mipmap-xxxhdpi/icon.png"
-cp -r ../index.html ../manifest.webmanifest ../css ../js ../fonts ../vendor ../icons "$OUT/assets/www/"
+cp -r ../index.html ../manifest.webmanifest ../css ../js ../fonts ../vendor ../icons "$OUT/assets/www/"; mkdir -p "$OUT/assets/www/models"; cp -r ../models/pack "$OUT/assets/www/models/"
 "$BUILD_TOOLS/aapt2" compile --dir "$OUT/res" -o "$OUT/res.zip"
 "$BUILD_TOOLS/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A "$OUT/assets" "$OUT/res.zip"
 javac -nowarn --release 11 -classpath "$ANDROID_JAR" -d "$OUT/classes" $(find src -name '*.java')
