@@ -19,7 +19,7 @@ export class Fx {
     const g = this.dc.getContext('2d'); g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, 512, 512); g.save(); g.translate(256, 256); g.strokeStyle = a; g.lineWidth = 20; g.beginPath(); g.arc(0, 0, 198, 0, 7); g.stroke(); g.lineWidth = 6; g.strokeStyle = b; g.beginPath(); g.arc(0, 0, 176, 0, 7); g.stroke();
     g.fillStyle = a; for (let i = 0; i < 3; i++) { g.rotate(Math.PI * 2 / 3); g.beginPath(); g.moveTo(30, -26); g.quadraticCurveTo(120, -80, 160, 8); g.quadraticCurveTo(100, -20, 40, 26); g.fill(); } g.restore(); this.discTex.needsUpdate = true;
   }
-  poseDisc(pos, n, spin) { this.disc.position.copy(pos); _q.setFromUnitVectors(_up, n); this.disc.quaternion.copy(_q).multiply(_q2.setFromAxisAngle(_up, spin)); }
+  poseDisc(pos, n, spin, big = 1) { this.disc.scale.setScalar(1.22 * big); this.disc.position.copy(pos); _q.setFromUnitVectors(_up, n); this.disc.quaternion.copy(_q).multiply(_q2.setFromAxisAngle(_up, spin)); }
 
   // ---------------------------------------------------------------- ribbons
   ribbon(n, mat) { const g = new THREE.BufferGeometry(), P = new Float32Array(n * 6), A = new Float32Array(n * 4), I = []; for (let i = 0; i < n; i++) { A[i * 4] = i / (n - 1); A[i * 4 + 1] = 0; A[i * 4 + 2] = i / (n - 1); A[i * 4 + 3] = 1; if (i) { const a = i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } } g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(A, 2)); g.setIndex(I); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 5; this.scene.add(m); return m; }

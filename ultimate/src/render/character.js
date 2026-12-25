@@ -52,7 +52,7 @@ vRest = position; vRegion = region; vAo = ao;
   } }`;
 const FRAG_HEAD = `
 varying vec3 vRest; varying float vRegion; varying float vAo;
-uniform vec3 uPrimary, uSecondary, uShorts, uAccent, uSkin, uHair, uShoe, uInk; uniform sampler2D uPrint; uniform float uPattern, uSleeve, uWet, uMud, uBeard, uBlink, uMouth;
+uniform vec3 uPrimary, uSecondary, uShorts, uAccent, uSkin, uHair, uShoe, uInk; uniform sampler2D uPrint; uniform float uGhost, uPattern, uSleeve, uWet, uMud, uBeard, uBlink, uMouth;
 float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -125,12 +125,12 @@ export function athleteMaterial(team, info, { away = false } = {}) {
   const ink = Math.abs(lum(pri) - lum(sec)) > .34 ? sec.clone() : col(lum(pri) > .4 ? '#16181c' : '#ffffff');
   const U = m.userData.u = { uPrimary: { value: pri }, uSecondary: { value: sec }, uAccent: { value: acc }, uShorts: { value: team.pattern === 3 && !away ? pri.clone().multiplyScalar(.42) : sec }, uInk: { value: ink }, uSkin: { value: col(info.look.skin) }, uHair: { value: col(info.look.hair) },
     uShoe: { value: col(['#f4f4f2', '#1c1d21', team.accent, '#ff5a36', '#e9f04a'][info.num % 5]) }, uPrint: { value: jerseyPrint(team, info) }, uPattern: { value: team.pattern }, uSleeve: { value: info.look.sleeve ? 1 : 0 }, uWet: { value: 0 }, uMud: { value: 0 },
-    uBeard: { value: info.look.beard || 0 }, uBlink: { value: 0 }, uMouth: { value: 0 }, uFace: { value: new THREE.Vector4(...(info.look.face || [0, 0, 0, 0])) }, uBulk: { value: info.look.bulk || 0 }, uSway: { value: new THREE.Vector3() }, uFlut: { value: 0 }, uCloth: { value: 0 } };
+    uBeard: { value: info.look.beard || 0 }, uBlink: { value: 0 }, uMouth: { value: 0 }, uFace: { value: new THREE.Vector4(...(info.look.face || [0, 0, 0, 0])) }, uBulk: { value: info.look.bulk || 0 }, uSway: { value: new THREE.Vector3() }, uGhost: { value: 1 }, uFlut: { value: 0 }, uCloth: { value: 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <begin_vertex>', VERT_SHAPE);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG_HEAD)
-      .replace('#include <color_fragment>', 'vec4 ath = athlete(); diffuseColor.rgb = ath.rgb * mix(.55, 1., vAo);')
+      .replace('#include <color_fragment>', 'if (uGhost < .999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= uGhost) discard; vec4 ath = athlete(); diffuseColor.rgb = ath.rgb * mix(.55, 1., vAo);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ath.a;')
       .replace('#include <normal_fragment_maps>', `
         { float rg = floor(vRegion + .5); if (rg > .5 && rg < 2.5) { // cloth folds
@@ -144,7 +144,7 @@ export function athleteMaterial(team, info, { away = false } = {}) {
           float sk = 1. - step(.5, rg); // light bleeding through skin at the terminator, and a cool sky rim on everything
           reflectedLight.indirectDiffuse += diffuseColor.rgb * (sk * vec3(.09, .035, .022) * vAo + fr * .34 * (.4 + ambientLightColor)); }`);
   };
-  m.customProgramCacheKey = () => 'athlete-7';
+  m.customProgramCacheKey = () => 'athlete-8';
   return m;
 }
 
@@ -172,6 +172,8 @@ export class Athlete {
       bones[i].matrixWorld.compose(_p, _q, _s);
     }
   }
+  /** Thin out someone standing between the lens and the play. */
+  ghost(k) { this.mat.userData.u.uGhost.value = k; }
   /** Cloth lag, blinking and expression. `a` is the Animator, `happy` opens the mouth. */
   live(dt, a, p, happy) {
     const u = this.mat.userData.u, c = Math.cos(a.yaw), s = Math.sin(a.yaw), lx = p.vx * c - p.vz * s, lz = p.vx * s + p.vz * c, al = a.ax * c - a.az * s, af = a.ax * s + a.az * c, sp = Math.hypot(lx, lz), k = 1 - Math.exp(-9 * dt), w = u.uSway.value;

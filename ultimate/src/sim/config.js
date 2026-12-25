@@ -1,5 +1,5 @@
-// Field dimensions follow the WFDF rule book: 100 m x 37 m with 18 m end zones.
-export const FIELD = { halfW: 18.5, halfL: 50, goal: 32, brick: 18 };
+// A 100 m field with 18 m end zones, as in the rule book, but 42 m wide instead of 37: more room to throw into on a small screen.
+export const FIELD = { halfW: 21, halfL: 50, goal: 32, brick: 18 };
 export const DT = 1 / 60;
 export const CATCH_H = 1.25;
 export const inBounds = (x, z, m = 0) => Math.abs(x) <= FIELD.halfW + m && Math.abs(z) <= FIELD.halfL + m;
@@ -18,3 +18,5 @@ export const DIFFICULTY = {
 };
 /** The player's own AI teammates are the same solid club side at every difficulty. */
 export const TEAMMATE = { name: 'Teammate', react: .15, cover: .97, noise: .9, block: .8, speed: 1, bid: .65, decide: 1, risk: .32 };
+/** Throw-offs. The target is where the disc comes to earth. Depths are metres from the pulling line; the far end zone runs from about 65 to 83. */
+export const PULL = { near: 44, far: 79, plain: 68, side: FIELD.halfW - 2, bend: -.2, loft: .6, catchH: .12 };

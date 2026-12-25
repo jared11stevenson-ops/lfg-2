@@ -1,7 +1,7 @@
 // Team AI. Every player, user-controlled ones included, gets a sensible intention
 // here each tick; the match then lets human input override it.
 import { clamp, sat, lerp, remap, dist2, segDist } from '../util.js';
-import { FIELD, inBounds, inEndzone } from './config.js';
+import { FIELD, inBounds, inEndzone, PULL } from './config.js';
 import { releasePoint } from './match.js';
 
 const S = { x: 0, z: 0, vx: 0, vz: 0 };
@@ -78,8 +78,8 @@ function lineup(m) {
   if (h && !m.isUser(h) && m.phaseT > (m.seats.length ? 4 : 2.4) && h.act !== 'throw' && !m.queue.length) {
     if (h.act !== 'windup') { h.do('windup', 1.2, { type: 'backhand' }); h.throwSide = 'backhand'; }
     else if (h.actT > .7) {
-      const dir = m.dir[h.team], cross = m.rng.range(-9, 9);
-      m.throwDisc(h, { target: { x: cross, z: dir * m.rng.range(30, 38) }, type: 'backhand', bend: -.35, loft: .8, pull: true, noise: m.skill(h.team).noise });
+      const dir = m.dir[h.team], cross = m.rng.range(-13, 13);
+      m.throwDisc(h, { target: { x: cross, z: dir * m.rng.range(32, 45) }, type: 'backhand', bend: PULL.bend, loft: PULL.loft, catchH: PULL.catchH, pull: true, noise: m.skill(h.team).noise });
     }
   }
 }
@@ -113,7 +113,7 @@ function offense(m, dt, air) {
     if (p.cut && runCut(m, p, dt, D, dir)) return;
     const n = cutters.length;
     let x, z;
-    if (ho) { x = lerp(-13.5, 13.5, n > 1 ? i / (n - 1) : .5); z = D.z + dir * (13 + (i % 2) * 2); }
+    if (ho) { x = lerp(-15.8, 15.8, n > 1 ? i / (n - 1) : .5); z = D.z + dir * (13 + (i % 2) * 2); }
     else { x = clamp(D.x * .25, -5, 5) - m.force * 1.5; z = D.z + dir * ((call === 'deep' ? 8 : call === 'weave' ? 15 : 11) + i * 3.4); }
     z = dir * Math.min(z * dir, FIELD.goal + (ho ? 8 : 5 + i * 3));
     const far = goTo(p, x, z, dist2(p.x, p.z, x, z) > 9, 2);
@@ -123,8 +123,8 @@ function offense(m, dt, air) {
   handlers.sort((a, b) => Math.abs(a.x - D.x) - Math.abs(b.x - D.x));
   handlers.forEach((p, i) => {
     const urgent = m.stall > (call === 'weave' ? 2.4 : 4.5) - p.info.speed, wob = Math.sin(m.time * 2.1 + p.idx * 2.2);
-    const side = i === 0 ? (D.x > 0 ? -1 : 1) : (D.x > 0 ? -1 : 1) * (Math.abs(D.x) > 8 ? 1 : -1);
-    let x = D.x + side * (i === 0 ? 6.5 : Math.abs(D.x) > 8 ? 14 : 9), z = D.z - dir * (i === 0 ? 3.5 : .5);
+    const side = i === 0 ? (D.x > 0 ? -1 : 1) : (D.x > 0 ? -1 : 1) * (Math.abs(D.x) > 9 ? 1 : -1);
+    let x = D.x + side * (i === 0 ? 6.5 : Math.abs(D.x) > 9 ? 15 : 9.5), z = D.z - dir * (i === 0 ? 3.5 : .5);
     if (i > 1) { x = D.x * .3; z = D.z - dir * 7; }
     if (urgent && i < 2) { z += dir * wob * 5.5; x += side * Math.cos(m.time * 1.6) * 2; }
     x = clamp(x, -FIELD.halfW + 2.2, FIELD.halfW - 2.2); z = clamp(z, -FIELD.halfL + 2, FIELD.halfL - 2);
@@ -138,7 +138,7 @@ function offense(m, dt, air) {
   // Give the thrower room: anyone standing on top of the disc clears out to their own side.
   if (h || air) for (const p of sq) {
     if (p === h || p === runner || p.busy) continue; const dx = p.x - D.x, dz = p.z - D.z, l = Math.hypot(dx, dz); if (l > 5) continue;
-    const w = sat((5 - l) / 2.2), sx = Math.abs(D.x) > 13 ? -Math.sign(D.x) : dx || (p.idx % 2 ? 1 : -1), k = Math.hypot(sx, dz * .6) || 1;
+    const w = sat((5 - l) / 2.2), sx = Math.abs(D.x) > 15 ? -Math.sign(D.x) : dx || (p.idx % 2 ? 1 : -1), k = Math.hypot(sx, dz * .6) || 1;
     p.mx = lerp(p.mx, sx / k, w); p.mz = lerp(p.mz, dz * .6 / k, w); p.sprint ||= w > .6; if (w > .5) p.faceTo = null;
   }
   if (h) holder(m, h, dt, dir, sq);
@@ -156,8 +156,8 @@ function scheduleCuts(m, dt, cutters, D, dir, redzone) {
   const cap = (x, z) => ({ x: clamp(x, -FIELD.halfW + 1.8, FIELD.halfW - 1.8), z: clamp(z, -FIELD.halfL + 2.5, FIELD.halfL - 2.5) });
   let wps;
   if (type === 'deep') wps = [cap(p.x - side * 1.5, p.z - dir * 3.2), cap(p.x + side * r.range(4, 9), Math.min((D.z + dir * 24) * dir, 46) * dir), cap(p.x + side * r.range(6, 11), Math.min((D.z + dir * 42) * dir, 47) * dir)];
-  else if (type === 'cone') { const s = r.chance(.6) ? F : -F; wps = [cap(p.x - s * 3, p.z + dir * r.range(-2, 2)), cap(s * r.range(11, 16), dir * (FIELD.goal + r.range(2.5, 10)))]; }
-  else wps = [cap(p.x - side * .8, p.z + dir * 3.4), cap(D.x + side * r.range(7, 13), D.z + dir * r.range(6, 12))];
+  else if (type === 'cone') { const s = r.chance(.6) ? F : -F; wps = [cap(p.x - s * 3, p.z + dir * r.range(-2, 2)), cap(s * r.range(12, 18.5), dir * (FIELD.goal + r.range(2.5, 10)))]; }
+  else wps = [cap(p.x - side * .8, p.z + dir * 3.4), cap(D.x + side * r.range(7, 14.5), D.z + dir * r.range(6, 12))];
   p.cut = { type, wps, i: 0, t: 0 };
 }
 function runCut(m, p, dt, D, dir) {
@@ -277,7 +277,7 @@ function defense(m, dt, air) {
 /** Zone: mark and two more form a cup round the disc, three patrol the lanes behind it, one stays deepest. */
 function cup(m, sq, D, h, dir, F, dt, K) {
   const O = m.squads[m.offense].filter(p => p !== h), deepZ = Math.max(...O.map(p => p.z * dir)), W = FIELD.halfW, dl = O.reduce((a, b) => (b.z * dir > a.z * dir ? b : a));
-  const slots = [['mark', D.x - F, D.z + dir * 1.3], ['cupL', clamp(D.x - 3.6, -W + .5, W), D.z + dir * 2.6], ['cupR', clamp(D.x + 3.6, -W, W - .5), D.z + dir * 2.6], ['mid', D.x * .55, D.z + dir * 9.5], ['wingL', clamp(D.x * .3 - 10.5, -W + 2, W), D.z + dir * 8], ['wingR', clamp(D.x * .3 + 10.5, -W, W - 2), D.z + dir * 8], ['deep', lerp(D.x * .3, dl.x, .55), dir * Math.min(FIELD.halfL - 2, Math.max(deepZ + 2, D.z * dir + 19))]];
+  const slots = [['mark', D.x - F, D.z + dir * 1.3], ['cupL', clamp(D.x - 3.6, -W + .5, W), D.z + dir * 2.6], ['cupR', clamp(D.x + 3.6, -W, W - .5), D.z + dir * 2.6], ['mid', D.x * .55, D.z + dir * 9.5], ['wingL', clamp(D.x * .3 - 11.8, -W + 2, W), D.z + dir * 8], ['wingR', clamp(D.x * .3 + 11.8, -W, W - 2), D.z + dir * 8], ['deep', lerp(D.x * .3, dl.x, .55), dir * Math.min(FIELD.halfL - 2, Math.max(deepZ + 2, D.z * dir + 19))]];
   const free = new Set(sq);
   for (const [name, x0, z0] of slots) {
     let p = null, bd = 1e9; for (const q of free) { const k = dist2(q.x, q.z, x0, z0) - (q.zslot === name ? 4 : 0); if (k < bd) { bd = k; p = q; } } free.delete(p); p.zslot = name; p.marking = false; p.faceTo = null;

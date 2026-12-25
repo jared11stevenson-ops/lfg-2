@@ -70,7 +70,7 @@ export class Match {
     for (let t = 0; t < 2; t++) {
       const z = -this.dir[t] * (FIELD.goal + .6);
       // Handlers in the middle, cutters wide.
-      const slots = [0, -5, 5, -10.5, 10.5, -15.5, 15.5];
+      const slots = [0, -5.6, 5.6, -11.8, 11.8, -17.6, 17.6];
       this.squads[t].forEach((p, i) => {
         Object.assign(p, { x: slots[i], z: z - this.dir[t] * (i ? this.rng.range(0, .5) : 0), y: 0, vx: 0, vz: 0, vy: 0, mx: 0, mz: 0, act: null, plantT: 0, burst: 0, stepX: 0, stepZ: 0, diveAt: 0, guard: false, read: 0, jumpT: 0, grabAt: -9, fresh: 0, cut: null, cutCool: this.rng.range(0, 1.5), face: this.dir[t] > 0 ? 0 : Math.PI, faceTo: null, role: i < 3 ? 'H' : 'C', marking: false, tried: 0, bite: 0, mood: 0 });
         p.stamina = Math.min(1, p.stamina + .45);
@@ -89,7 +89,7 @@ export class Match {
   openPlay(team, x, z) {
     this.pullTeam = 1 - team; this.setupPoint(); const dir = this.dir[team], O = this.squads[team], D = this.squads[1 - team];
     const at = [[0, 0], [-6, -3], [8, -1], [0, 11], [1, 15], [0, 19], [-1, 23]];
-    O.forEach((p, i) => { p.x = clamp(x + at[i][0], -17, 17); p.z = clamp(z + dir * at[i][1], -48, 48); p.face = dir > 0 ? 0 : Math.PI; const q = D[i]; q.x = clamp(p.x + this.rng.range(-1, 1), -18, 18); q.z = p.z + dir * (i ? 1.6 : 1.3); q.face = dir > 0 ? Math.PI : 0; for (const r of [p, q]) for (let k = 0; k < HIST; k++) { r.hist[k * 4] = r.x; r.hist[k * 4 + 1] = r.z; } });
+    O.forEach((p, i) => { p.x = clamp(x + at[i][0], -FIELD.halfW + 1.5, FIELD.halfW - 1.5); p.z = clamp(z + dir * at[i][1], -48, 48); p.face = dir > 0 ? 0 : Math.PI; const q = D[i]; q.x = clamp(p.x + this.rng.range(-1, 1), -FIELD.halfW + .5, FIELD.halfW - .5); q.z = p.z + dir * (i ? 1.6 : 1.3); q.face = dir > 0 ? Math.PI : 0; for (const r of [p, q]) for (let k = 0; k < HIST; k++) { r.hist[k * 4] = r.x; r.hist[k * 4 + 1] = r.z; } });
     this.flip(team); this.give(O[0]); this.setPhase('live'); const s = this.seatOf(1 - team); if (s) s.ctl = D[0];
   }
   setCall(team, kind, v) { this.calls[team][kind] = v; }
@@ -125,7 +125,10 @@ export class Match {
   }
   solve(p, target, type, bend, loft, catchH) {
     const yaw = Math.atan2(target.x - p.x, target.z - p.z);
-    return solveThrow({ from: releasePoint(p, yaw, type), to: target, type, bend, loft, wind: this.wind, catchH });
+    const go = (b, l) => solveThrow({ from: releasePoint(p, yaw, type), to: target, type, bend: b, loft: l, wind: this.wind, catchH }); let best = go(bend, loft);
+    // Very long throws into a wind can miss their mark with one shape and find it with another.
+    if (best.err > .6 && best.dist > 38) for (const [b, l] of [[bend, .8], [bend - .2, .7], [bend + .2, .8], [bend - .3, .9], [bend, .4]]) { const s = go(clamp(b, -1, 1), l); if (s.err < best.err) best = s; if (best.err < .6) break; }
+    return best;
   }
   /** Commit to a throw. The disc leaves the hand a few frames later. */
   throwDisc(p, { target, type, bend = 0, loft = .3, hold = .5, receiver = null, pull = false, noise = 1, catchH }) {
@@ -149,7 +152,7 @@ export class Match {
     const { p, aim, type, bend, loft } = q, d = this.disc;
     if (d.holder !== p) return;
     const sol = this.solve(p, aim, type, bend, loft, q.catchH);
-    launch(sol.from, sol.yaw, sol.pitch, sol.speed, sol.bend, type, loft, d);
+    launch(sol.from, sol.yaw, sol.pitch, sol.speed, sol.bend, type, sol.loft, d);
     const holderZ = p.z;
     Object.assign(d, { state: 'air', holder: null, path: predict(d, this.wind), pathT: 0, tipped: 0, lastIn: { x: p.x, z: p.z }, roll: 0, blocker: null, dropper: null });
     d.throwInfo = { by: p, type, bend, dist: sol.dist, at: this.time, from: { x: p.x, z: holderZ }, pull: q.pull, receiver: q.receiver, aim, speed: sol.speed, maxY: 0, user: this.isUser(p) };
@@ -172,6 +175,7 @@ export class Match {
     }
     if (this.solo && !this.drill) this.ctl = p;
     else this.hand(p.team, q.pull ? this.squads[p.team][0] : d.throwInfo.receiver || p);
+    if (q.pull) for (const s of this.seats) if (s.team !== p.team) s.ctl = this.closest(s.team, d.path[d.path.length - 1]); // whoever is under the throw-off takes it
     if (!q.pull) for (const s of this.seats) if (s.team !== p.team && s.ctl) this.cashRead(s.ctl, sol, aim);
     this.setPhase('live');
     this.emit(q.pull ? 'pull' : 'throw', { p, throwType: type, dist: sol.dist, speed: sol.speed, bend });
@@ -378,7 +382,7 @@ export class Match {
   }
   /** One button, right move: hand block, jump or dive depending on the disc. Pressed a touch early, it waits for the disc. */
   bid(p, wait = true) {
-    if (!p || p.busy || this.disc.holder === p || this.phase !== 'live') return;
+    if (!p || p.busy || this.disc.holder === p || this.phase !== 'live' || this.disc.throwInfo?.pull) return; // nobody dives at a throw-off
     const d = this.disc, h = d.holder;
     if (h && h.team !== p.team && dist2(h.x, h.z, p.x, p.z) < 3.2) {
       if (p.act === 'block') return;
@@ -485,7 +489,7 @@ export class Match {
       this.drive(p, wx, wz, sp, m * top, user, dt);
       if (p.sprint && sp > 5) p.stamina = Math.max(0, p.stamina - dt * (.052 - p.info.stamina * .018) * (p.is('engine') ? .4 : 1) * this.ground.tire); else p.stamina = Math.min(1, p.stamina + dt * .045);
       const target = p.faceTo !== null ? p.faceTo : p.plantT > 0 || (p.burst > 0 && sp < 3) ? p.plantDir : sp > .8 ? Math.atan2(p.vx, p.vz) : p.face;
-      p.face = dampAngle(p.face, target, held ? 9 : p.plantT > 0 ? 9 : 12, dt); p.face = wrapPi(p.face);
+      const was = p.face, turn = wrapPi(dampAngle(was, target, held || p.plantT > 0 ? 9 : 12, dt) - was), cap = 11 * dt; p.face = wrapPi(was + clamp(turn, -cap, cap));
       if (held && p.pivot && dist2(p.x, p.z, p.pivot.x, p.pivot.z) < .35) p.pivot = null;
     }
     p.x += p.vx * dt; p.z += p.vz * dt; p.ran += p.speed * dt;

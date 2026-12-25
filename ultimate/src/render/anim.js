@@ -193,7 +193,7 @@ export class Animator {
 
   // -------------------------------------------------------------- update
   update(dt, m) {
-    const p = this.p; this.t += dt; this.yaw = p.face;
+    const p = this.p, cap = 15 * dt; this.t += dt; this.yaw = wrapPi(this.yaw + clamp(wrapPi(p.face - this.yaw), -cap, cap)); // bodies turn, they never snap
     this.locomotion(dt, m); const key = this.act(m);
     if (key !== this.key) { this.S.set(this.P); this.fade = 0; this.fadeDur = key[0] === 't' || key === 'lay' || key === 'jump' || key === 'block' ? .10 : key.startsWith('cel') || key.startsWith('sad') ? .30 : .17; this.key = key; }
     this.fade = Math.min(1, this.fade + dt / this.fadeDur); const w = smooth(this.fade), P = this.P, T = this.T, S = this.S;

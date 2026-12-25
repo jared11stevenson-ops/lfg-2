@@ -1,7 +1,7 @@
 // Ties the simulation to the renderer and to the player's hands.
 import * as THREE from 'three';
 import { Match } from './sim/match.js';
-import { FIELD } from './sim/config.js';
+import { FIELD, PULL } from './sim/config.js';
 import { solutionPath, THROW_NAME, clampAim } from './sim/disc.js';
 import { future, rate, landing, intercept } from './sim/ai.js';
 import { TEAMS } from './sim/teams.js';
@@ -49,7 +49,7 @@ export class Game {
   load(cfg) {
     for (const a of this.athletes) { this.scene.remove(a.group); a.dispose(); }
     if (this.range) { this.range.dispose(); this.range = null; } this.lesson = null; this.bench?.dispose(); this.bench = null; const place = VENUES[cfg.venue] ? cfg.venue : 'stadium';
-    const m = this.m = new Match({ ...cfg, surface: VENUES[place].surface }); this.task = cfg.task ? cfg.task.watch(m) : null; this.clips = []; this.clipQ = []; this.input.split = this.dir.versus = m.seats.length > 1; this.fixed = this.shape = this.dirT = null; this.cfg = cfg; const c0 = new THREE.Color(cfg.teams[0].primary), c1 = new THREE.Color(cfg.teams[1].primary); const near = Math.hypot(c0.r - c1.r, c0.g - c1.g, c0.b - c1.b) < .42; this.kit = [cfg.teams[0].primary, near ? cfg.teams[1].secondary : cfg.teams[1].primary];
+    const m = this.m = new Match({ ...cfg, surface: VENUES[place].surface }); this.task = cfg.task ? cfg.task.watch(m) : null; this.pullAt = this.pulled = null; this.clips = []; this.clipQ = []; this.input.split = this.dir.versus = m.seats.length > 1; this.fixed = this.shape = this.dirT = null; this.cfg = cfg; const c0 = new THREE.Color(cfg.teams[0].primary), c1 = new THREE.Color(cfg.teams[1].primary); const near = Math.hypot(c0.r - c1.r, c0.g - c1.g, c0.b - c1.b) < .42; this.kit = [cfg.teams[0].primary, near ? cfg.teams[1].secondary : cfg.teams[1].primary];
     this.athletes = m.players.map(p => { const a = new Athlete(cfg.teams[p.team], p.info, { away: p.team === 1 && near }); a.mat.userData.u.uWet.value = cfg.time === 'rain' ? .8 : 0; a.setLod(QUALITY[this.tier].lod); this.scene.add(a.group); return a; }); this.anims = m.players.map(p => new Animator(p)); this.byP = new Map(m.players.map((p, i) => [p, i]));
     if (QUALITY[this.tier].bench && !cfg.solo) this.bench = new Bench(this, cfg.teams, near); this.venue.setVenue(place); this.fx.sand = place === 'beach'; if (this.venue.key !== cfg.time) this.venue.setTime(cfg.time); this.venue.setTeams(cfg.teams); this.fx.rain.visible = cfg.time === 'rain'; this.fx.paintDisc(cfg.teams[0].primary, cfg.teams[1].primary); this.fx.discMat.emissiveIntensity = this.venue.preset.night > .4 ? .28 : .10; this.fx.trailU.col.value.set(cfg.time === 'day' ? '#ffffff' : '#ffe2a8');
     m.on(e => this.event(e)); this.rec.n = 0; this.aiming = false; this.quick = null; this.slow = 0; this.fx.resetTrail(); this.fx.hideGuides(); for (const p of this.fx.parts) p.life = 0; this.t = 0;
@@ -95,10 +95,10 @@ export class Game {
   }
   sim(st) { const m = this.m, n = Math.max(1, Math.ceil(st * 60 - .01)); for (let i = 0; i < n; i++) m.step(st / n); this.poses(st); this.record(); }
   poses(dt) {
-    const m = this.m; this.anims.forEach((a, i) => { const p = m.players[i]; if (!this.athletes[i].group.visible) return; a.update(dt, m); this.athletes[i].live(dt, a, p, p.act === 'celebrate'); this.athletes[i].apply(a.pose, a.scale); const far = Math.hypot(p.x - this.dir.pos.x, p.z - this.dir.pos.z); this.athletes[i].setLod(far > 24 ? 1 : far < 21 ? QUALITY[this.tier].lod : this.athletes[i].lod); if (a.stepped && !p.busy) { const near = dist2(p.x, p.z, this.dir.look.x, this.dir.look.z) < 14; if (near && p.speed > 4.5) { if (Math.random() < .45) this.fx.turf(p.x, p.z, 2, 1.3, [-p.vx * .3, -p.vz * .3]); if (m.isUser(p)) this.audio.step(sat(p.speed / 8)); } } if (p.act === 'slide' && p.actT < .25) this.fx.turf(p.x + Math.sin(p.face) * .5, p.z + Math.cos(p.face) * .5, 2, 2.4, [p.vx, p.vz]); });
+    const m = this.m, near = this.state === 'play' && m.phase !== 'goal'; this.anims.forEach((a, i) => { const p = m.players[i]; if (!this.athletes[i].group.visible) return; a.update(dt, m); this.athletes[i].live(dt, a, p, p.act === 'celebrate'); this.athletes[i].apply(a.pose, a.scale); this.athletes[i].ghost(near && p !== m.ctl && p !== m.disc.holder ? sat((Math.hypot(p.x - this.dir.pos.x, p.z - this.dir.pos.z, this.dir.pos.y - 1) - 4.6) / 2.4) : 1); const far = Math.hypot(p.x - this.dir.pos.x, p.z - this.dir.pos.z); this.athletes[i].setLod(far > 24 ? 1 : far < 21 ? QUALITY[this.tier].lod : this.athletes[i].lod); if (a.stepped && !p.busy) { const near = dist2(p.x, p.z, this.dir.look.x, this.dir.look.z) < 14; if (near && p.speed > 4.5) { if (Math.random() < .45) this.fx.turf(p.x, p.z, 2, 1.3, [-p.vx * .3, -p.vz * .3]); if (m.isUser(p)) this.audio.step(sat(p.speed / 8)); } } if (p.act === 'slide' && p.actT < .25) this.fx.turf(p.x + Math.sin(p.face) * .5, p.z + Math.cos(p.face) * .5, 2, 2.4, [p.vx, p.vz]); });
     this.bench?.update(dt, m); const d = m.disc; if (d.state === 'held' && d.holder) { const a = this.anims[this.byP.get(d.holder)]; this.discP.copy(a.discPos); this.discN.copy(a.discN); this.rel = 1; }
     else { this.rel = Math.max(0, (this.rel ?? 0) - dt * 11); _v.set(d.x, d.y, d.z); this.rel > 0 ? this.discP.lerp(_v, 1 - this.rel * .85) : this.discP.copy(_v); _v.set(d.nx, d.ny, d.nz); this.discN.lerp(_v, .5).normalize(); if (d.state === 'air') this.spin += d.s * dt * 34; else this.spin += Math.hypot(d.vx, d.vz) * dt * 4; }
-    this.fx.poseDisc(this.discP, this.discN, this.spin); this.fx.updateTrail(d, d.state === 'air', dt);
+    this.fx.poseDisc(this.discP, this.discN, this.spin, d.state === 'held' ? 1 : clamp(this.dir.pos.distanceTo(this.discP) / 15, 1, 2.6)); this.fx.updateTrail(d, d.state === 'air', dt);
   }
   record() { const R = this.rec, t = this.m.time; if (R.n && t - R.t[(R.n - 1) % FR] < 1 / 62) return; const k = R.n % FR; this.anims.forEach((a, i) => R.pose.set(a.pose, k * PF + i * NB * 7)); const o = k * DF, P = this.discP, N = this.discN; R.disc.set([P.x, P.y, P.z, N.x, N.y, N.z, this.spin, this.m.disc.state === 'air' ? 1 : 0], o); R.t[k] = t; R.n++; }
 
@@ -110,29 +110,49 @@ export class Game {
       if (!this.goalCam && m.phaseT > .55) { this.goalCam = true; this.dir.a0 = Math.atan2(this.dir.pos.x - m.disc.holder.x, this.dir.pos.z - m.disc.holder.z); m.celebrateFrom = this.dir.a0 + .5; }
       this.goalCam ? this.dir.celebrate(m.disc.holder, dt, m.phaseT) : this.dir.play(m, dt, null, false); const skip = m.phaseT > 1 && (ev.includes('press') || ev.includes('bid') || ev.includes('skip') || ev.includes('any'));
       if (m.phaseT > 3.8 || skip) { this.goalCam = false; for (const c of this.clipQ.splice(0)) this.saveClip(c); if (this.task && this.task.won !== null) { this.over(this.task.won); return; } if (this.settings.replays && this.rec.n > 90) this.startReplay(); else this.next(); }
-    } else this.dir.play(m, dt, this.aim, this.aiming);
+    } else this.follow(dt);
     this.guides(dt); this.ui.hud(this);
+  }
+  /** Which camera this moment wants: throw-offs get their own, everything else is ordinary play. */
+  follow(dt) {
+    const m = this.m, h = m.disc.holder, D = this.dir; this.input.wide = m.phase === 'lineup' && !!h && m.isUser(h);
+    if (!D.versus && D.mode !== 'broadcast') { if (m.phase === 'lineup' && m.pullTeam === m.userTeam) return D.pull(m, dt, 'aim', this.aim, this.shot); if (m.phase === 'live' && m.disc.throwInfo?.pull) return D.pull(m, dt, m.disc.throwInfo.by.team === m.userTeam ? 'chase' : 'catch', landing(m)); }
+    D.play(m, dt, this.aim, this.aiming);
   }
   next() { const m = this.m; m.nextPoint(); if (m.phase === 'end') { if (this.settings.replays && this.clips.length > 1) this.startReel(); else this.finish(); return; } this.state = 'play'; this.afterPoint(); this.cutIn(); this.behind(); }
   /** A daily scenario has been won or lost. */
   over(won) { this.state = 'post'; this.t = 0; this.fx.hideGuides(); this.aiming = false; const m = this.m, c = m.ctl; m.disc.holder ||= c; this.dir.a0 = Math.atan2(this.dir.pos.x - m.disc.holder.x, this.dir.pos.z - m.disc.holder.z); if (won) { this.fx.confetti([this.kit[0], '#ffffff', '#ffc233'], m.disc.holder.x * .5, m.disc.holder.z, 400); this.venue.cheer(1, 4); } this.audio.sting(won); this.buzz(won ? [30, 40, 60] : 40); this.ui.taskOver(this, won); }
-  afterPoint() { this.rec.n = 0; this.fx.resetTrail(); this.anims.forEach(a => a.reset()); }
+  afterPoint() { this.pullAt = this.pulled = null; this.rec.n = 0; this.fx.resetTrail(); this.anims.forEach(a => a.reset()); }
   /** Point the camera the way the user's team is attacking and jump there. */
-  behind() { const m = this.m, s = this.dir.dir = m.dir[m.userTeam < 0 ? 0 : m.userTeam]; this.aim = { x: 0, z: (m.ctl?.z ?? 0) + s * 24 }; this.dir.play(m, 0, null, false); this.dir.cut(); this.dir.dof = 0; }
+  behind() { const m = this.m, s = this.dir.dir = m.dir[m.userTeam < 0 ? 0 : m.userTeam]; this.aim = { x: 0, z: (m.ctl?.z ?? 0) + s * 24 }; this.pullAt = null; this.dir.dof = 0; if (m.phase === 'lineup' && m.pullTeam === m.userTeam) this.aim.z = m.disc.holder.z + s * PULL.plain; this.follow(0); this.dir.cut(); }
   finish() { const m = this.m, w = m.winner; this.state = 'post'; this.t = 0; const star = [...m.squads[w]].sort((a, b) => score(b) - score(a))[0]; m.players.forEach(p => { p.act = null; p.vx = p.vz = 0; p.y = 0; }); m.disc.holder = star; m.disc.state = 'held'; m.celebrateFrom = Math.PI + .5; star.x = 0; star.z = 0; m.squads[w].forEach((p, i) => { if (p !== star) { p.x = (i - 3) * 1.1; p.z = 1.8 + (i % 2) * .7; } }); m.phaseT = 0; this.anims.forEach(a => a.reset()); this.dir.a0 = Math.PI; this.dir.celebrate(star, 0, 0); this.dir.cut(); this.cutIn(); this.fx.hideGuides(); this.fx.confetti([this.kit[w], m.teams[w].accent, '#ffffff'], 0, 0, 700); this.venue.cheer(1, 6); this.audio.horn(); this.audio.sting(w === m.userTeam); this.ui.results(this, star); }
 
+  /** Lining up a throw-off: the landing spot starts deep down the middle and is nudged from there, never dropped short. */
+  aimPull(dt, i, I, h) {
+    const m = this.m, s = m.dir[h.team], P = this.pullAt ??= { x: 0, d: PULL.plain, x0: 0, d0: PULL.plain }, W = this.canvas.clientWidth, H = this.canvas.clientHeight;
+    if (i.aimSrc === 'touch') { if (i.down && i.drag) { P.x = P.x0 - s * (i.raw.x - i.t0.x) / W * 58; P.d = P.d0 - (i.raw.y - i.t0.y) / H * 80; } else if (!i.down) { P.x0 = P.x; P.d0 = P.d; } }
+    else if (i.aimSrc === 'pad') { P.x -= s * i.pad.x * 22 * dt; P.d += i.pad.y * 26 * dt; }
+    else if (i.aimSrc === 'dir') { P.x += I.mx * 18 * dt; P.d += I.mz * s * 20 * dt; }
+    else if (i.device === 'mouse') { _n.set(i.ptr.x / W * 2 - 1, -(i.ptr.y / H * 2 - 1)); this.ray.setFromCamera(_n, this.dir.cam); const q = this.ray.ray.intersectPlane(this.plane, _v); P.d = q ? (q.z - h.z) * s : PULL.far; if (q) P.x = q.x; }
+    P.x = clamp(P.x, -PULL.side, PULL.side); P.d = clamp(P.d, PULL.near, PULL.far); this.aim.x = P.x; this.aim.z = h.z + s * P.d;
+  }
+  /** Tell the thrower how their throw-off turned out. */
+  pullLands(at, caught) {
+    const q = this.pulled, m = this.m; this.pulled = null; if (!q || this.state !== 'play' || this.lesson) return; const L = Math.round(Math.abs(at.z - q.z)), deep = at.z * m.dir[q.by]; if (!m.seatOf(q.by) || Math.abs(at.x) > FIELD.halfW || deep > FIELD.halfL) return;
+    if (deep > 41) this.ui.banner('Huge pull', L + ' metres', this.kit[q.by], 1.2); else if (deep > FIELD.goal) this.ui.banner('Pinned deep', L + ' metres', this.kit[q.by], 1.2); else this.ui.say(`${L} metre pull`);
+  }
   /** Cursor or stick to a point on the turf. */
   aimPoint(dt, i = this.input, I = this.m.input) {
-    const m = this.m, h = m.disc.holder; if (this.fixed) return;
+    const m = this.m, h = m.disc.holder; if (this.fixed) return; if (m.phase === 'lineup' && h) return this.aimPull(dt, i, I, h);
     if (i.aimSrc === 'dir') { // no pointer: the stick picks a teammate
       let b = null, bs = -1e9; const l = Math.hypot(I.mx, I.mz); for (const r of m.squads[h.team]) if (r !== h && !r.busy) { const d = dist2(r.x, r.z, h.x, h.z) || 1, s = l > .2 ? ((r.x - h.x) * I.mx + (r.z - h.z) * I.mz) / d / l * 2 - d * .02 : (this.dirT === r ? 1 : 0) + (this.open.get(r) ?? 0) - d * .02; if (s > bs) { bs = s; b = r; } } this.dirT = b; if (b) { this.aim.x = b.x; this.aim.z = b.z; } return; }
     this.dirT = null; if (i.aimSrc === 'pad') { const { fx, fz } = this.dir.basis(), v = 26 * dt; this.aim.x += (-fz * i.pad.x + fx * i.pad.y) * v; this.aim.z += (fx * i.pad.x + fz * i.pad.y) * v; }
     else { const w = this.canvas.clientWidth, hh = this.canvas.clientHeight; _n.set(i.ptr.x / w * 2 - 1, -(i.ptr.y / hh * 2 - 1)); this.ray.setFromCamera(_n, this.dir.cam); const p = this.ray.ray.intersectPlane(this.plane, _v), o = this.ray.ray; if (p && p.distanceTo(o.origin) < 140) { this.aim.x = p.x; this.aim.z = p.z; } else { const l = Math.hypot(o.direction.x, o.direction.z) || 1; this.aim.x = o.origin.x + o.direction.x / l * 90; this.aim.z = o.origin.z + o.direction.z / l * 90; } }
-    const c = clampAim(this.aim); this.aim.x = c.x; this.aim.z = c.z; if (h) { const d = dist2(c.x, c.z, h.x, h.z), mx = m.phase === 'lineup' ? 78 : 64; if (d > mx) { this.aim.x = h.x + (c.x - h.x) / d * mx; this.aim.z = h.z + (c.z - h.z) / d * mx; } }
+    const c = clampAim(this.aim); this.aim.x = c.x; this.aim.z = c.z; if (h) { const d = dist2(c.x, c.z, h.x, h.z), mx = 64; if (d > mx) { this.aim.x = h.x + (c.x - h.x) / d * mx; this.aim.z = h.z + (c.z - h.z) / d * mx; } }
   }
   /** Bend the raw aim toward a runner's future position. */
   assist() {
-    const m = this.m, h = m.disc.holder, raw = this.aim; this.tgtP = null; this.catchH = undefined; if (this.fixed) return this.fixed; if (this.range) return this.range.assist(raw); if (m.phase === 'lineup') return raw; const k = { full: 1, light: .5, off: 0 }[this.settings.assist]; let best = null, bs = 1e9, bf = null;
+    const m = this.m, h = m.disc.holder, raw = this.aim; this.tgtP = null; this.catchH = m.phase === 'lineup' ? PULL.catchH : undefined; if (this.fixed) return this.fixed; if (this.range) return this.range.assist(raw); if (m.phase === 'lineup') return raw; const k = { full: 1, light: .5, off: 0 }[this.settings.assist]; let best = null, bs = 1e9, bf = null;
     for (const r of m.squads[h.team]) { if (r === h || r.busy || (this.quick && r !== this.quick)) continue; let T = .3, f; for (let i = 0; i < 3; i++) { f = future(r, T); T = .16 + (.7 + this.loft * .6) * dist2(h.x, h.z, f.x, f.z) / 11.5; } const lim = this.quick ? 1e6 : 3.6 + dist2(h.x, h.z, r.x, r.z) * .045, s = Math.min(dist2(raw.x, raw.z, r.x, r.z), dist2(raw.x, raw.z, f.x, f.z)) - (r === this.lastT ? .5 : 0); if (s < lim && s < bs) { bs = s; best = r; bf = f; } }
     this.lastT = best; if (!best) return raw; this.tgtP = best; if (!k && !this.quick) return raw; const kk = this.quick ? 1 : k; return { x: clamp(lerp(raw.x, bf.x, kk), -FIELD.halfW + .6, FIELD.halfW - .6), z: clamp(lerp(raw.z, bf.z, kk), -FIELD.halfL + .6, FIELD.halfL - .6) };
   }
@@ -143,6 +163,10 @@ export class Game {
   startAim() { this.aiming = true; this.aimT = 0; this.bend = 0; this.loft = .25; this.side = null; this.sideT = 0; }
   /** A quick stroke: find who it was meant for, or throw into the space it points at. */
   flickThrow(f, h) {
+    if (this.m.phase === 'lineup') { // a stroke up the screen: harder is deeper
+      const s = this.m.dir[h.team]; if (f.dy > -.25) return; const d = clamp(56 + sat((f.speed - .4) / 2.0) * 23, PULL.near, PULL.far), bow = Math.abs(f.curve) < .055 ? 0 : clamp(-f.curve * 3, -.7, .7);
+      this.shape = { bend: bow, loft: PULL.loft }; this.fixed = { x: clamp(h.x - s * f.dx / Math.max(.45, -f.dy) * d * .42, -PULL.side, PULL.side), z: h.z + s * d }; return;
+    }
     const m = this.m, { fx, fz } = this.dir.basis(), dx = -fz * f.dx - fx * f.dy, dz = fx * f.dx - fz * f.dy, a = Math.atan2(dx, dz), pow = sat((f.speed - .35) / 2.4), want = 7 + pow * 45; let best = null, bs = 1;
     if (!this.range) for (const r of m.squads[h.team]) { if (r === h || r.busy || r.x > 90) continue; let T = .5, q; for (let i = 0; i < 3; i++) { q = future(r, T); T = .3 + dist2(h.x, h.z, q.x, q.z) / 13; } const L = dist2(h.x, h.z, q.x, q.z), e = Math.abs(wrapPi(Math.atan2(q.x - h.x, q.z - h.z) - a)); if (e > .42) continue; const s = e * 1.9 + Math.abs(L - want) / (22 + L * .6) * .6; if (s < bs) { bs = s; best = r; } }
     const bend = Math.abs(f.curve) < .055 ? 0 : clamp(-f.curve * 4.2, -1, 1); this.shape = { bend, loft: pow > .72 ? .72 : pow > .4 ? .42 : .25 };
@@ -158,10 +182,11 @@ export class Game {
     const can = mine && this.canAim; let fire = false;
     for (const e of ev) {
       if (e === 'press' && !mine && m.phase === 'live') { if (i.aimSrc !== 'touch') { if (seat.team !== m.offense || air) m.bid(seat.ctl); } else if (air && seat.team === m.offense && m.verb(seat.ctl) === 'catch') m.bid(seat.ctl); }
+      if (e === 'bid' && m.phase === 'lineup') { if (can && i.device === 'touch') this.fixed = { x: this.aim.x, z: this.aim.z }; continue; }
       if (e === 'bid') { if (mine) { if (!this.aiming) m.fake(h); } else m.bid(seat.ctl); }
       if (e === 'switch') m.switchPlayer(seat); if (e === 'fake' && mine && !this.aiming) { m.fake(h); this.audio.hiss(900, 1500, .12, .2); } if (e === 'camera') this.dir.mode = this.dir.mode === 'behind' ? 'broadcast' : 'behind';
       if (e === 'tap' && can && !this.aiming) { this.aimPoint(0, i, I); const r = this.under(); if (r) this.passTo(r); } // tapped a teammate standing behind the stick
-      if (e === 'pass' && can) { if (m.phase === 'lineup') this.fixed = { x: 0, z: m.dir[h.team] * 34 }; else if (this.dirT) this.passTo(this.dirT); }
+      if (e === 'pass' && can) { if (m.phase === 'lineup') this.fixed = { x: this.aim.x, z: this.aim.z }; else if (this.dirT) this.passTo(this.dirT); }
       if (e === 'press' && can && !this.aiming) this.startAim(); // a quick tap can press and release inside one frame
       if (e === 'flick' && can && i.flick) { if (!this.aiming) this.startAim(); this.flickThrow(i.flick, h); i.flick = null; }
       if (e === 'cancel' && mine && this.aiming) { this.aiming = false; if (h) h.act = null; } if (e === 'release' && mine && this.aiming) fire = true;
@@ -169,9 +194,9 @@ export class Game {
     if (!mine) return; if (i.down && can && !this.aiming) this.startAim();
     if (this.quick || this.fixed) { if (can && (m.phase === 'live' || this.fixed)) { if (!this.aiming) this.startAim(); fire = true; } else this.quick = this.fixed = this.shape = null; }
     if (!this.aiming || (!can && !fire)) return;
-    this.fired = fire; this.aimT += dt; const pull = m.phase === 'lineup'; if (this.shape) { this.bend = this.shape.bend; this.loft = pull ? .8 : this.shape.loft; } else { this.bend = damp(this.bend, i.mx, 7, dt); this.loft = damp(this.loft, pull ? .8 : i.my > 0 ? .25 + i.my * .75 : .25 + i.my * .25, 7, dt); } if (Math.abs(this.bend) < .02) this.bend = 0;
+    this.fired = fire; this.aimT += dt; const pull = m.phase === 'lineup'; if (this.shape) { this.bend = this.shape.bend; this.loft = pull ? PULL.loft : this.shape.loft; } else { this.bend = damp(this.bend, i.mx, 7, dt); this.loft = damp(this.loft, pull ? PULL.loft : i.my > 0 ? .25 + i.my * .75 : .25 + i.my * .25, 7, dt); } if (Math.abs(this.bend) < .02) this.bend = 0;
     const tgt = this.shot = this.assist(), want = i.hammer && !pull ? 'hammer' : pull ? 'backhand' : m.bestSide(h, tgt, this.bend); if (want !== this.side) { this.sideT += dt; if (!this.side || want === 'hammer' || this.sideT > .22) { this.side = want; this.sideT = 0; } } else this.sideT = 0; h.throwSide = this.side; if (h.act !== 'windup' || h.actData?.type !== this.side) h.do('windup', 1e9, { type: this.side });
-    const yaw = Math.atan2(tgt.x - h.x, tgt.z - h.z); I.aim = tgt; h.faceTo = yaw; const b = pull && !this.bend ? -.35 : this.bend; this.sol = m.solve(h, tgt, this.side, b, this.loft, this.catchH); this.path = solutionPath(this.sol, m.wind); this.dist = dist2(h.x, h.z, tgt.x, tgt.z);
+    const yaw = Math.atan2(tgt.x - h.x, tgt.z - h.z); I.aim = tgt; h.faceTo = yaw; const b = pull && Math.abs(this.bend) < .1 ? PULL.bend : this.bend; this.sol = m.solve(h, tgt, this.side, b, this.loft, this.catchH); this.path = solutionPath(this.sol, m.wind); this.dist = dist2(h.x, h.z, tgt.x, tgt.z);
     if (fire) { m.throwDisc(h, { target: tgt, type: this.side, bend: b, loft: this.loft, hold: Math.max(this.aimT, .23), receiver: this.tgtP, pull, catchH: this.catchH, noise: this.range ? .3 : this.settings.assist === 'full' ? .8 : 1 }); this.aiming = false; this.quick = this.fixed = this.shape = null; }
   }
   guides(dt) {
@@ -184,8 +209,10 @@ export class Game {
       this.openT -= dt; if (this.openT <= 0) { this.openT = .12; for (const r of m.squads[h.team]) if (r !== h) { const a = rate(m, h, r, null, .28); this.open.set(r, a ? a.P : 0); } }
       let k = 0; for (const r of m.squads[h.team]) if (r !== h) { const P = this.open.get(r) ?? 0, lv = P > .62 ? 2 : P > .34 ? 1 : 0, on = (this.tgtP === r && this.aiming) || this.dirT === r; f.mark(f.open[k++], r.x, r.z, on ? .95 : lerp(.42, .66, lv / 2), OPEN[lv], on ? 1 : .35 + lv * .25); }
     }
-    if (this.aiming && this.path) { const s = m.spread(h, this.dist, this.side, this.aimT, this.settings.assist === 'full' ? .8 : 1); f.setArc(this.path, this.sol.time, this.tgtP ? OPEN[(this.open.get(this.tgtP) ?? 1) > .62 ? 2 : (this.open.get(this.tgtP) ?? 1) > .34 ? 1 : 0] : '#ffffff', this.dir.cam); f.mark(f.reticle, this.shot.x, this.shot.z, clamp(s * 1.6 + .45, .6, 4), '#ffffff', .95); }
-    if (d.state === 'air' && d.path) { const ti = d.throwInfo, r = ti?.receiver, q = r && !d.tipped && !ti.pull ? intercept(m, r) : landing(m); f.mark(f.land, q.x, q.z, .85, '#ffffff', .8); f.beam.visible = true; f.beam.position.set(d.x, .03, d.z); f.beam.scale.set(1, Math.max(.05, d.y - .05), 1); }
+    if (this.aiming && this.path) { const s = m.spread(h, this.dist, this.side, this.aimT, this.settings.assist === 'full' ? .8 : 1); const pl = m.phase === 'lineup'; f.setArc(this.path, pl ? 99 : this.sol.time, this.tgtP ? OPEN[(this.open.get(this.tgtP) ?? 1) > .62 ? 2 : (this.open.get(this.tgtP) ?? 1) > .34 ? 1 : 0] : '#ffffff', this.dir.cam); const e = pl ? this.path[this.path.length - 1] : this.shot; f.mark(f.reticle, e.x, e.z, pl ? 2.6 : clamp(s * 1.6 + .45, .6, 4), pl ? '#c4ff4a' : '#ffffff', .95); }
+    if (m.phase === 'lineup' && h && m.isUser(h) && this.canAim && !this.aiming) { const b = m.solve(h, this.aim, 'backhand', PULL.bend, PULL.loft, PULL.catchH); this.pv ??= {}; if (this.pv.x !== this.aim.x || this.pv.z !== this.aim.z || this.pv.h !== h) Object.assign(this.pv, { x: this.aim.x, z: this.aim.z, h, sol: b, path: solutionPath(b, m.wind) }); const e = this.pv.path[this.pv.path.length - 1]; f.setArc(this.pv.path, 99, '#ffffff', this.dir.cam); f.mark(f.reticle, e.x, e.z, 2.6, '#c4ff4a', .95); }
+    if (d.state === 'air' && d.throwInfo?.pull) { const q = landing(m); f.mark(f.land, q.x, q.z, 2.4, '#ffffff', .9); }
+    else if (d.state === 'air' && d.path) { const ti = d.throwInfo, r = ti?.receiver, q = r && !d.tipped && !ti.pull ? intercept(m, r) : landing(m); f.mark(f.land, q.x, q.z, .85, '#ffffff', .8); f.beam.visible = true; f.beam.position.set(d.x, .03, d.z); f.beam.scale.set(1, Math.max(.05, d.y - .05), 1); }
     if (d.state === 'ground') { const q = d.spot || d; f.mark(f.land, q.x, q.z, .7, '#ffffff', .9); }
   }
 
@@ -213,8 +240,8 @@ export class Game {
   event(e) {
     const m = this.m, A = this.audio, F = this.fx, V = this.venue, ui = this.ui, me = this.user, on = this.state === 'play'; const menu = this.state === 'menu'; const wet = m.rain;
     switch (e.type) {
-      case 'throw': case 'pull': this.lastThrowT = m.time; F.resetTrail(); if (!menu) A.throw(sat(e.speed / 30)); if (e.dist > 32 && on) { this.dir.rush = .8; if (e.type === 'throw') { V.cheer(.35, .6); ui.say(`${e.p.info.last} puts it up deep`); } } if (on && e.type === 'pull') A.whistle(); break;
-      case 'catch': if (!menu) A.catch(e.grab !== 'good'); if (on && m.isUser(e.p)) this.buzz(e.grab === 'perfect' ? [12, 30, 22] : 14); if (on && !e.pull) { const nm = e.p.info.name + ' ' + e.p.info.last; if (e.toe) { this.slow = .22; V.cheer(.6, .6); ui.banner('Toes in', nm, this.kit[e.p.team]); this.clip(5, 'Toe drag', e.p); } else if (e.grab === 'perfect' && e.snag) { V.cheer(.55, .5); ui.banner('Snagged', nm, this.kit[e.p.team]); this.clip(4, 'Snag in traffic', e.p); } else if (e.layout) { this.slow = .30; this.dir.kick(.4); V.cheer(.75, .8); ui.banner('Layout grab', nm, this.kit[e.p.team]); this.clip(6, 'Layout grab', e.p); this.bench?.react(e.p.team, 1.6); } else if (e.sky) { V.cheer(.6, .5); ui.banner('Skyed', nm, this.kit[e.p.team]); this.clip(4, 'Skyed', e.p); } else if (e.gain > 22) { V.cheer(.4, .5); ui.say(`${Math.round(e.gain)} metres, ${e.by.info.last} to ${e.p.info.last}`); } else if (e.grab === 'perfect' && m.isUser(e.p)) ui.say('Perfect hands'); else if (e.contested) ui.say(`${e.p.info.last} holds on in traffic`); } break;
+      case 'throw': case 'pull': this.lastThrowT = m.time; F.resetTrail(); if (!menu) A.throw(sat(e.speed / 30)); if (e.type === 'pull') this.pulled = { by: e.p.team, x: e.p.x, z: e.p.z }; if (e.dist > 32 && on) { if (e.type === 'throw') { this.dir.rush = .55; V.cheer(.35, .6); ui.say(`${e.p.info.last} puts it up deep`); } } if (on && e.type === 'pull') A.whistle(); break;
+      case 'catch': if (e.pull) this.pullLands(e.p, true); if (!menu) A.catch(e.grab !== 'good'); if (on && m.isUser(e.p)) this.buzz(e.grab === 'perfect' ? [12, 30, 22] : 14); if (on && !e.pull) { const nm = e.p.info.name + ' ' + e.p.info.last; if (e.toe) { this.slow = .22; V.cheer(.6, .6); ui.banner('Toes in', nm, this.kit[e.p.team]); this.clip(5, 'Toe drag', e.p); } else if (e.grab === 'perfect' && e.snag) { V.cheer(.55, .5); ui.banner('Snagged', nm, this.kit[e.p.team]); this.clip(4, 'Snag in traffic', e.p); } else if (e.layout) { this.slow = .30; this.dir.kick(.4); V.cheer(.75, .8); ui.banner('Layout grab', nm, this.kit[e.p.team]); this.clip(6, 'Layout grab', e.p); this.bench?.react(e.p.team, 1.6); } else if (e.sky) { V.cheer(.6, .5); ui.banner('Skyed', nm, this.kit[e.p.team]); this.clip(4, 'Skyed', e.p); } else if (e.gain > 22) { V.cheer(.4, .5); ui.say(`${Math.round(e.gain)} metres, ${e.by.info.last} to ${e.p.info.last}`); } else if (e.grab === 'perfect' && m.isUser(e.p)) ui.say('Perfect hands'); else if (e.contested) ui.say(`${e.p.info.last} holds on in traffic`); } break;
       case 'block': case 'intercept': if (!menu) A.block(); if (on) { this.dir.kick(.55); this.slow = e.layout ? .42 : .2; V.cheer(.8, .6); this.buzz(m.isUser(e.p) ? [40, 30, 40] : 20); if (!e.callahan) { this.clip(e.layout ? 7 : e.point ? 6 : 3, e.type === 'intercept' ? 'Interception' : e.point ? 'Hand block' : e.layout ? 'Layout D' : 'Block', e.p); if (e.layout || e.point) this.bench?.react(e.p.team, 1.8); }
           if (!e.callahan) ui.banner(e.type === 'intercept' ? 'Intercepted' : e.point ? 'Hand block' : e.layout ? 'Layout D' : 'Block', e.p.info.name + ' ' + e.p.info.last, this.kit[e.p.team]); } break;
       case 'drop': if (!menu) A.drop(); break;
@@ -227,7 +254,7 @@ export class Game {
       case 'foul': if (on) { A.whistle(); ui.call(this, e); } break;
       case 'ruling': if (on) ui.ruling(this, e); break;
       case 'plant': if (Math.hypot(e.p.x - this.dir.look.x, e.p.z - this.dir.look.z) < 16) { F.turf(e.p.x, e.p.z, m.isUser(e.p) ? 12 : 6, 1.9, [e.p.vx * .7, e.p.vz * .7]); if (on && m.isUser(e.p)) A.hiss(500, 1100, .10, .16); } break;
-      case 'ground': if (!menu) A.drop(); F.turf(m.disc.x, m.disc.z, 4, 1.2); if (this.range) this.range.miss(); break;
+      case 'ground': if (e.pull) this.pullLands(e, false); if (!menu) A.drop(); F.turf(m.disc.x, m.disc.z, 4, 1.2); if (this.range) this.range.miss(); break;
       case 'swipe': case 'fake': break;
       case 'ob': if (on) A.whistle(); break;
       case 'brick': if (on) ui.say('Pull lands out. Brick.'); break;
