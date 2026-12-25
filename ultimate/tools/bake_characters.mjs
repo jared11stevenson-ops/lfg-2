@@ -26,37 +26,38 @@ const SH = BONES[B.uarmL][2], EL = BONES[B.farmL][2], WR = BONES[B.handL][2];
 function sculpt(fem) {
   const m = fem ? 0 : 1, f = {};
   // ---- head
-  let head = un(.03, ell([0, 1.716, -.012], [.078, .087, .098]), ell([0, 1.655, .020], [mix(.060, .064, m), .084, .073]));
+  let head = un(.03, ell([0, 1.717, -.012], [.080, .088, .099]), ell([0, 1.655, .020], [mix(.063, .068, m), .084, .073]));
   head = un(.022, head, ell([0, mix(1.599, 1.596, m), .046], [mix(.030, .037, m), mix(.027, .033, m), .038]),
-    both(cone([mix(.050, .057, m), 1.640, -.004], [mix(.013, .021, m), 1.588, .060], mix(.019, .023, m), .019)), both(ell([.037, 1.648, .058], [.025, .023, .022])));
+    both(cone([mix(.050, .057, m), 1.640, -.004], [mix(.013, .021, m), 1.588, .060], mix(.019, .023, m), .019)), both(ell([mix(.041, .039, m), 1.654, .057], [.027, .020, .023])));
   head = un(.012, head, both(cone([.010, 1.7045, .088], [.050, 1.704, .067], mix(.0085, .0115, m), mix(.0075, .010, m))));
   head = sub(.014, head, both(ell([.0305, 1.681, .108], [.021, .0125, .023])));
-  head = un(.010, head, cone([0, 1.694, .089], [0, 1.654, mix(.108, .112, m)], mix(.0062, .0082, m), mix(.0098, .0122, m)), both(ell([.0105, 1.6495, .100], [.0078, .0068, .0095])));
+  head = un(.010, head, cone([0, 1.694, .089], [0, 1.654, mix(.108, .112, m)], mix(.0062, .0082, m), mix(.0098, .0122, m)), both(ell([.0112, 1.6495, .099], [.0088, .0070, .0100])), cone([0, 1.6445, .098], [0, 1.628, .094], .0075, .0085));
+  head = sub(.003, head, both(ell([.0062, 1.6452, .1035], [.0036, .0026, .0052])));
   const eyeC = [.0305, 1.681, .0745];
   const lid = (x, y, z) => { const d = hypot(abs(x) - eyeC[0], y - eyeC[1], z - eyeC[2]) - .0186; const open = max((y - eyeC[1]) - .0052 + (abs(x) - eyeC[0]) * -.10, -(y - eyeC[1]) - .0066); return max(d, -open); };
   head = un(.004, head, lid);
-  head = un(.007, head, ell([0, 1.6185, .0905], [.0205, .0052, .0105]), ell([0, 1.6085, .0885], [.0175, .0062, .0105]));
-  head = sub(.004, head, (x, y, z) => cone([-.021, 1.6128 + x * x * 3, .101], [.021, 1.6128 + x * x * 3, .101], .0032, .0032)(x, y, z));
+  head = un(.007, head, ell([0, 1.6190, .0890], [mix(.0265, .0275, m), mix(.0062, .0052, m), .0115]), ell([0, 1.6078, .0875], [mix(.0215, .0230, m), mix(.0074, .0066, m), .0112]));
+  head = sub(.004, head, (x, y, z) => cone([-.028, 1.6132 + x * x * 2.6, .100], [.028, 1.6132 + x * x * 2.6, .100], .0030, .0030)(x, y, z));
   head = un(.008, head, both(sub(.006, ell([.0795, 1.668, -.010], [.0095, .029, .0185]), ell([.090, 1.670, -.004], [.0085, .018, .010]))));
-  const nr = mix(.046, .056, m);
+  const nr = mix(.041, .051, m);
   f.head = un(.028, hs(head), cone([0, 1.58, -.022], [0, 1.40, -.022], nr, nr + .010), both(cone([.034, 1.575, -.012], [.012, 1.425, .034], .014, .012)));
   f.eye = hs(both(ell(eyeC, [.0166, .0166, .0166])));
   f.brow = hs(both((x, y, z) => { const t = clamp((x - .012) / .040, 0, 1), cy = 1.7085 + sin(t * 2.4) * mix(.0055, .0025, m), cz = .0985 - t * t * .024; const q = hypot((x - .012 - t * .040), (y - cy) * mix(1.25, .95, m), (z - cz)); return q - mix(.0052, .0025, t); }));
   // ---- arm and hand
   const k = mix(.86, 1, m);
-  let arm = un(.03, cone(at(SH, .04), EL, .050 * k, .036 * k), cone(EL, WR, .037 * k, .0245 * k));
-  arm = un(.03, arm, ell(at(SH, .15, 0, .014), [.040 * k, .052 * k, .036 * k]), ell(at(SH, .16, 0, -.020), [.038 * k, .056 * k, .034 * k]), ell(at(EL, .065, 0, .004), [.040 * k, .050 * k, .040 * k]));
+  let arm = un(.03, cone(at(SH, .04), EL, .046 * k, .034 * k), cone(EL, WR, .034 * k, .0235 * k));
+  arm = un(.03, arm, ell(at(SH, .165, 0, .018), [.036 * k, .054 * k, .036 * k]), ell(at(SH, .155, 0, -.022), [.036 * k, .060 * k, .034 * k]), ell(at(EL, .060, .004, .008), [.036 * k, .054 * k, .038 * k]), ell(at(EL, .002, 0, -.022), [.018, .020, .016]));
   const P = (d, n, z) => at(WR, d, n, z), hk = mix(.92, 1.03, m);
   let hand = un(.016, cone(P(.0, 0, -.004), P(.02, 0, .002), .024, .024), cone(P(.035, 0, -.020), P(.078, 0, -.026), .0165, .0145), cone(P(.035, 0, 0), P(.082, -.001, 0), .0175, .015), cone(P(.035, 0, .018), P(.080, 0, .024), .0175, .0145));
-  hand = un(.012, hand, cone(P(.018, .006, .022), P(.048, .014, .046), .0155, .012), cone(P(.048, .014, .046), P(.080, .022, .056), .0115, .0092));
+  hand = un(.012, hand, cone(P(.018, .006, .022), P(.048, .014, .046), .0155, .012), cone(P(.048, .014, .046), P(.076, .032, .052), .0115, .0092));
   const fz = [-.0305, -.0105, .0100, .0290], fl = [.052, .068, .073, .064];
-  fz.forEach((z, i) => { const a = P(.078, .001, z * .9), b = P(.078 + fl[i] * .52, .008, z * 1.08), c = P(.078 + fl[i], .026, z * 1.12); hand = un(.006, hand, cone(a, b, .0102, .0092), cone(b, c, .0092, .0076)); });
+  fz.forEach((z, i) => { const a = P(.078, .001, z * .9), b = P(.078 + fl[i] * .50, .013, z * 1.04), c = P(.078 + fl[i] * .82, .044, z * 1.04); hand = un(.006, hand, cone(a, b, .0102, .0092), cone(b, c, .0092, .0076)); });
   const handS = hand; hand = (x, y, z) => handS(WR[0] + (x - WR[0]) / hk, WR[1] + (y - WR[1]) / hk, z / hk) * hk;
   f.arm = un(.018, arm, hand);
   // ---- leg, sock, shoe
   const lk = mix(.94, 1, m);
   let leg = un(.04, cone([.094, .86, 0], [.100, .52, .004], .086 * lk, .052 * lk), cone([.1, .50, .002], [.1, .09, -.018], .049 * lk, .032 * lk));
-  leg = un(.035, leg, ell([.103, .70, .030], [.058 * lk, .150, .052 * lk]), ell([.098, .66, -.030], [.054 * lk, .140, .046 * lk]), ell([.099, .375, -.030], [.046 * lk, .095, .044 * lk]), ell([.100, .508, .036], [.034, .040, .026]));
+  leg = un(.035, leg, ell([.108, .70, .032], [.062 * lk, .150, .054 * lk]), ell([.084, .585, .024], [.032 * lk, .058, .034 * lk]), ell([.098, .66, -.032], [.056 * lk, .140, .048 * lk]), ell([.110, .385, -.034], [.036 * lk, .085, .040 * lk]), ell([.088, .372, -.032], [.036 * lk, .092, .041 * lk]), ell([.100, .508, .037], [.031, .036, .024]));
   f.leg = leg;
   f.sock = (x, y, z) => max(leg(x, y, z) - .0045 - .003 * ss(.262, .272, y) * ss(.300, .290, y) - .0012 * sin(y * 340) * ss(.255, .265, y), y - .295, .06 - y);
   let shoe = un(.035, cone([.099, .046, -.048], [.101, .040, .055], .041, .043), cone([.101, .040, .055], [.103, .034, .138], .043, .033), ell([.1, .072, .012], [.037, .050, .075]), cone([.1, .06, -.028], [.1, .112, -.024], .044, .041));
@@ -66,22 +67,23 @@ function sculpt(fem) {
   f.shoe = (x, y, z) => max(smin(shoe(x, y, z), max(soleS(x, y, z), y - .026), .004), .001 - y - .005 * ss(.08, .15, z));
   // ---- jersey
   const W = (a, b) => mix(a, b, m);
-  let top = un(.07, ell([0, 1.30, -.004], [W(.140, .164), .165, W(.100, .116)]), ell([0, 1.12, .002], [W(.122, .143), .18, W(.092, .105)]), ell([0, .925, .002], [W(.170, .170), .20, W(.134, .134)]));
-  top = un(.05, top, both(cone([.02, 1.400, -.016], [W(.146, .166), 1.392, -.012], .060, W(.050, .060))), both(cone([.02, 1.448, -.024], [.13, 1.408, -.02], W(.044, .054), .038)));
+  let top = un(.07, ell([0, 1.30, -.004], [W(.138, .163), .165, W(.098, .114)]), ell([0, 1.12, .002], [W(.116, .134), .18, W(.090, .100)]), ell([0, .915, .002], [W(.166, .163), .20, W(.130, .128)]));
+  top = un(.05, top, both(cone([.02, 1.400, -.016], [W(.138, .158), 1.385, -.012], .060, W(.046, .054))), both(cone([.02, 1.452, -.024], [.13, 1.400, -.02], W(.044, .056), .036)));
   top = m ? un(.05, top, both(ell([.068, 1.330, .062], [.080, .060, .046]))) : un(.04, top, both(ell([.060, 1.300, .062], [.058, .054, .044])));
-  const slv = both(cone(at(SH, .0), at(SH, .23), W(.052, .059), W(.058, .068)));
-  top = un(.045, top, slv);
-  const fold = (x, y, z) => .0032 * sin(y * 46 + x * 24 + sin(z * 21 + y * 9) * 1.8) * ss(1.24, 1.02, y) + .0026 * sin((x + y) * 58 + z * 30) * ss(1.27, 1.33, y) * ss(.10, .16, abs(x)) + .004 * n3(x * 17, y * 11, z * 17);
+  const slv = both(cone(at(SH, .0), at(SH, .23), W(.046, .053), W(.054, .062)));
+  top = un(.032, top, slv);
+  // Loose drape only; fine creases are shaded at run time.
+  const fold = (x, y, z) => { const a = Math.atan2(x, z); return .0050 * sin(a * 7 + sin(y * 9) * .8) * ss(1.10, .90, y) + .0030 * sin(y * 30 + a * 3) * ss(1.16, 1.02, y) * ss(.90, 1.0, y) + .0022 * n3(x * 13, y * 8, z * 13); };
   f.jersey = (x, y, z) => {
     const ax = abs(x), s = (ax - SH[0]) * ARM_DIR[0] + (y - SH[1]) * ARM_DIR[1];
     let d = top(x, y, z) + fold(x, y, z);
-    d = smax(d, (.872 + .010 * sin(x * 14 + z * 9)) - y, .008);
-    d = smax(d, s - .178 - 2 * ss(1.17, 1.08, y) - 2 * ss(.16, .11, ax), .008);
-    const neckHole = cone([0, 1.444, .012], [0, 1.60, -.03], W(.058, .069), .080)(x, y, z);
-    return smax(d, -neckHole, .008);
+    d = smax(d, (.862 + .004 * sin(x * 9 + z * 7) - .012 * ss(.02, .10, -z)) - y, .016);
+    d = smax(d, s - .178 - 2 * ss(1.17, 1.08, y) - 2 * ss(.16, .11, ax), .014);
+    const neckHole = cone([0, 1.446, .014], [0, 1.60, -.03], W(.055, .066), .080)(x, y, z);
+    return smax(d, -neckHole, .014);
   };
-  let sh = un(.05, ell([0, .925, 0], [W(.142, .142), .100, W(.106, .106)]), both(cone([.086, .90, 0], [.112, .60, .002], .090, .100)));
-  f.shorts = (x, y, z) => { let d = sh(x, y, z) + .0045 * sin(y * 30 + x * 30 + z * 18) * ss(.86, .70, y) + .003 * n3(x * 15, y * 13, z * 15); d = smax(d, (.575 + .010 * sin(z * 22 + x * 8)) - y, .008); d = smax(d, -(abs(x) - .006 - .02 * ss(.86, .6, y)) * ss(.88, .84, y) - (1 - ss(.88, .84, y)) * .2, .012); return smax(d, y - .965, .01); };
+  let sh = un(.045, ell([0, .925, 0], [W(.140, .136), .100, W(.104, .102)]), both(cone([.078, .90, 0], [.108, .60, .002], .080, .096)));
+  f.shorts = (x, y, z) => { let d = sh(x, y, z) + .0048 * sin(Math.atan2(abs(x) - .1, z) * 5 + y * 6) * ss(.80, .60, y) + .0022 * n3(x * 13, y * 10, z * 13); d = smax(d, (.572 + .005 * sin(z * 20 + x * 8)) - y, .014); d = smax(d, -(abs(x) - .006 - .02 * ss(.86, .6, y)) * ss(.88, .84, y) - (1 - ss(.88, .84, y)) * .2, .012); return smax(d, y - .965, .01); };
   return f;
 }
 
@@ -162,15 +164,15 @@ for (const fem of [0, 1]) {
   const legCut = (x, y, z) => max(f.leg(x, y, z), y - .66, .255 - y);
   const all = (x, y, z) => { const ax = abs(x); return min(f.head(x, y, z), f.jersey(x, y, z), f.shorts(x, y, z), f.arm(ax, y, z), f.leg(ax, y, z), f.shoe(ax, y, z)); };
   const b = build(f, [
-    { f: f.head, r: R.skin, w: W.head, lo: [-.115, 1.405, -.135], hi: [.115, 1.82, .15], h: .0038, t0: 4200, nw: .6 },
+    { f: f.head, r: R.skin, w: W.head, lo: [-.115, 1.405, -.135], hi: [.115, 1.82, .15], h: .0034, t0: 5600, nw: .7 },
     { f: f.eye, r: R.eye, w: W.rigidHead, lo: [-.062, 1.61, .055], hi: [.062, 1.69, .115], h: .004, t0: 260 },
     { f: f.brow, r: R.brow, w: W.rigidHead, lo: [-.075, 1.65, .06], hi: [.075, 1.71, .13], h: .0024, t0: 160 },
-    { f: arm, r: R.skin, w: W.armL, lo: [.20, .82, -.08], hi: [.68, 1.40, .09], h: .0050, t0: 1900, mirror: 1, nw: .5 },
-    { f: legCut, r: R.skin, w: W.legL, lo: [0, .23, -.13], hi: [.21, .69, .13], h: .0085, t0: 800, mirror: 1 },
+    { f: arm, r: R.skin, w: W.armL, lo: [.20, .82, -.08], hi: [.68, 1.40, .09], h: .0044, t0: 2200, mirror: 1, nw: .5 },
+    { f: legCut, r: R.skin, w: W.legL, lo: [0, .23, -.13], hi: [.21, .69, .13], h: .0070, t0: 1000, mirror: 1 },
     { f: f.sock, r: R.sock, w: W.legL, lo: [.02, .04, -.11], hi: [.18, .32, .09], h: .0065, t0: 480, mirror: 1 },
-    { f: f.shoe, r: R.shoe, w: W.shoeL, lo: [.03, -.012, -.12], hi: [.17, .18, .20], h: .0050, t0: 1100, mirror: 1, nw: .5 },
-    { f: f.jersey, r: R.jersey, w: W.jersey, lo: [-.40, .85, -.18], hi: [.40, 1.54, .18], h: .0090, t0: 4200, nw: .5 },
-    { f: f.shorts, r: R.shorts, w: W.shorts, lo: [-.25, .54, -.17], hi: [.25, 1.03, .17], h: .0090, t0: 1700, nw: .5 },
+    { f: f.shoe, r: R.shoe, w: W.shoeL, lo: [.03, -.012, -.12], hi: [.17, .18, .20], h: .0042, t0: 1500, mirror: 1, nw: .5 },
+    { f: f.jersey, r: R.jersey, w: W.jersey, lo: [-.40, .85, -.18], hi: [.40, 1.54, .18], h: .0062, t0: 5600, nw: .5 },
+    { f: f.shorts, r: R.shorts, w: W.shorts, lo: [-.25, .54, -.17], hi: [.25, 1.03, .17], h: .0068, t0: 2300, nw: .5 },
   ], all);
   console.log(fem ? 'F' : 'M', 'verts', b.p.length / 3, 'lod0', b.i0.length / 3, 'lod1', b.i1.length / 3); meta.bodies.push(pack(b));
 }
@@ -188,12 +190,20 @@ const styles = [
   (x, y, z) => { const c = cap(.014)(x, y, z), sd = smax(ell([0, 1.665, -.030], [.098, .115, .092])(x, y, z), z - .032, .02); return smin(c, smax(sd, 1.575 - y, .012), .02) + .0030 * sin(x * 170 + z * 150) ; },
   (x, y, z) => cap(.0060)(x, y, z),
 ];
-const hatDome = (x, y, z) => smax(ell([0, 1.722, -.014], [.093, .098, .112])(x, y, z), 1.728 + (z * .10) - y, .006);
-const brim = (x, y, z) => { const r = hypot(x / .083, (z - .062) / .098); const yy = 1.742 - x * x * 3.2 - max(0, z - .09) * .22; return max((r - 1) * .08, abs(y - yy) - .0035, .055 - z); };
+// Locs, a swept undercut and a long braid. Stored after the headband so older indices keep their meaning.
+const locs = []; for (let i = 0; i < 15; i++) { const a = -2.35 + i / 14 * 4.7, s = sin(a), c = -cos(a), l = .105 + .02 * sin(i * 7.1); locs.push(cone([s * .080, 1.735, c * .090 - .012], [s * .100, 1.70 - l * .45, c * .104 - .014], .0125, .0135), cone([s * .100, 1.70 - l * .45, c * .104 - .014], [s * .098, 1.70 - l * 1.15, c * .098 - .02], .0135, .0085)); }
+const braid = (x, y, z) => { let d = 9; for (let i = 0; i < 9; i++) { const t = i / 8, yy = 1.715 - t * .25, zz = -.122 - sin(t * 2.6) * .035; d = smin(d, ell([(i % 2 ? 1 : -1) * .007 * (1 - t * .4), yy, zz], [.023 - t * .010, .021 - t * .004, .021 - t * .009])(x, y, z), .008); } return d; };
+const extra = [
+  (x, y, z) => un(.010, cap(.0120), ...locs)(x, y, z) + .0016 * sin(y * 420 + x * 60),
+  (x, y, z) => smin(smax(cap(.0035)(x, y, z), y - 1.752, .004), un(.02, ell([.012, 1.790, .012], [.062, .030, .082]), ell([-.018, 1.800, .052], [.046, .026, .040]))(x, y, z) + .0040 * sin(x * 120 + z * 70 + sin(z * 40) * 1.5), .010),
+  (x, y, z) => smin(cap(.0095)(x, y, z) + .0014 * sin(x * 210), braid(x, y, z), .012),
+];
+const hatDome = (x, y, z) => smax(ell([0, 1.722, -.014], [.0965, .104, .116])(x, y, z) + .0012 * max(0, cos(Math.atan2(x, z + .014) * 6)), 1.722 + (z * .10) - y, .006);
+const brim = (x, y, z) => { const r = hypot(x / .088, (z - .062) / .108); const yy = 1.738 - x * x * 3.4 - max(0, z - .09) * .24; return max((r - 1) * .08, abs(y - yy) - .0035, .055 - z); };
 const band = (x, y, z) => smax(skull(.0165)(x, y, z), abs(y - (1.735 + z * .18)) - .0125, .006);
-const box = { lo: [-.15, 1.44, -.27], hi: [.15, 1.86, .21] };
+const box = { lo: [-.16, 1.42, -.27], hi: [.16, 1.86, .22] };
 const mk = (f, r, h, t0) => ({ f: hs(f), r, w: W.rigidHead, ...box, h, t0, nw: .5 });
-for (const s of [[mk(styles[0], R.hair, .0075, 600)], [mk(styles[1], R.hair, .0055, 1200)], [mk(styles[2], R.hair, .0070, 1500)], [mk(styles[3], R.hair, .0060, 1300)], [mk(styles[4], R.hair, .0060, 1200)], [mk(styles[5], R.hair, .0060, 1300)], [mk(styles[6], R.hair, .0075, 500), mk(un(.004, hatDome, brim), R.trim, .0042, 1000)], [mk(band, R.trim, .0050, 420)]]) {
+for (const s of [[mk(styles[0], R.hair, .0075, 600)], [mk(styles[1], R.hair, .0055, 1200)], [mk(styles[2], R.hair, .0070, 1500)], [mk(styles[3], R.hair, .0060, 1300)], [mk(styles[4], R.hair, .0060, 1200)], [mk(styles[5], R.hair, .0060, 1300)], [mk(styles[6], R.hair, .0075, 500), mk(un(.004, hatDome, brim), R.trim, .0042, 1000)], [mk(band, R.trim, .0050, 420)], [mk(extra[0], R.hair, .0052, 2200)], [mk(extra[1], R.hair, .0055, 1200)], [mk(extra[2], R.hair, .0050, 1700)]]) {
   const f = s.map(q => q.f), h = build(null, s, (x, y, z) => min(...f.map(q => q(x, y, z)), hs(skull(0))(x, y, z))); meta.hair.push(pack(h)); console.log('hair', h.i0.length / 3, h.i1.length / 3);
 }
 const bin = Buffer.concat(chunks);
