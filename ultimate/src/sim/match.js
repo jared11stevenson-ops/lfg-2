@@ -1,0 +1,441 @@
+// Match state, rules and player physics. Renders nothing; runs headless in the tests.
+import { clamp, sat, lerp, remap, makeRng, wrapPi, dampAngle, dist2, segDist } from '../util.js';
+import { FIELD, DT, DIFFICULTY, TEAMMATE, inBounds, inEndzone } from './config.js';
+import { makeDisc, stepDisc, launch, solveThrow, predict } from './disc.js';
+import { roster } from './teams.js';
+import * as AI from './ai.js';
+
+const HIST = 48;
+let uid = 0;
+
+export class Player {
+  constructor(info, team, idx) {
+    Object.assign(this, { id: uid++ % 14, info, team, idx, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 0, faceTo: null, mx: 0, mz: 0, sprint: false,
+      stamina: 1, act: null, actT: 0, actDur: 0, actData: null, role: idx < 3 ? 'H' : 'C', cut: null, cutCool: 0, match: null, tried: 0, bite: 0, biteDir: 0,
+      hist: new Float32Array(HIST * 4), marking: false, throwSide: 'backhand', reachT: 0, ran: 0, assigned: null, shade: 1, mood: 0, shuffle: 0 });
+    this.stats = { goals: 0, assists: 0, blocks: 0, turns: 0, catches: 0, throws: 0, comps: 0, metres: 0, layouts: 0 };
+  }
+  get speed() { return Math.hypot(this.vx, this.vz); }
+  /** Fully committed: cannot steer or make a new play. */
+  get busy() { const a = this.act; return a === 'layout' || a === 'slide' || a === 'getup' || a === 'jump'; }
+  do(act, dur, data = null) { this.act = act; this.actT = 0; this.actDur = dur; this.actData = data; }
+}
+
+/** Where the disc leaves the hand, relative to a thrower facing `yaw`. */
+export function releasePoint(p, yaw, type) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx, h = p.info.look.height;
+  const [r, f, y] = type === 'backhand' ? [-.72, .42, 1.0] : type === 'forehand' ? [.86, .30, .92] : [.30, .22, 2.12];
+  return { x: p.x + rx * r + fx * f, y: y * h, z: p.z + rz * r + fz * f };
+}
+
+export class Match {
+  constructor({ teams, userTeam = 0, difficulty = 'club', target = 5, wind = { x: 0, z: 0 }, gust = 0, rain = false, solo = false, seed = (Math.random() * 1e9) | 0, assist = true }) {
+    this.teams = teams; this.userTeam = userTeam; this.diff = DIFFICULTY[difficulty]; this.target = target;
+    this.baseWind = wind; this.wind = { ...wind }; this.gust = gust; this.rain = rain; this.solo = solo; this.rng = makeRng(seed); this.assist = assist;
+    this.players = []; this.squads = teams.map((t, ti) => roster(t).map((info, i) => { const p = new Player(info, ti, i); this.players.push(p); return p; }));
+    this.score = [0, 0]; this.dir = [1, -1]; this.offense = 0; this.pullTeam = this.rng.chance(.5) ? 0 : 1;
+    this.disc = Object.assign(makeDisc(), { state: 'dead', holder: null, path: null, pathT: 0, throwInfo: null, spot: null, lastIn: null, tipped: 0, roll: 0 });
+    this.phase = 'lineup'; this.phaseT = 0; this.time = 0; this.clock = 0; this.stall = 0; this.stallOn = false; this.force = 1; this.half = false;
+    this.ctl = null; this.manualT = 0; this.queue = []; this.listeners = []; this.point = 0; this.chain = []; this.pending = null; this.winner = -1; this.idleT = 0; this.log = [];
+    this.poss = [0, 0]; this.passes = 0;
+    this.input = { mx: 0, mz: 0, sprint: false, aim: null, active: false };
+    this.setupPoint();
+  }
+  on(f) { this.listeners.push(f); return this; }
+  emit(type, data = {}) { data.type = type; data.time = this.time; for (const f of this.listeners) f(data); }
+  setPhase(p) { this.phase = p; this.phaseT = 0; }
+  /** Skill profile for a team: opponents follow the difficulty setting, teammates do not. */
+  skill(team) { return team === this.userTeam ? TEAMMATE : this.diff; }
+  isUser(p) { return this.ctl === p && this.userTeam >= 0; }
+  mates(p) { return this.squads[p.team]; }
+  foes(p) { return this.squads[1 - p.team]; }
+
+  // ---------------------------------------------------------------- points
+  setupPoint() {
+    const d = this.disc; this.point++;
+    this.offense = 1 - this.pullTeam; this.force = this.rng.chance(.5) ? 1 : -1;
+    for (let t = 0; t < 2; t++) {
+      const z = -this.dir[t] * (FIELD.goal + .6);
+      // Handlers in the middle, cutters wide.
+      const slots = [0, -5, 5, -10.5, 10.5, -15.5, 15.5];
+      this.squads[t].forEach((p, i) => {
+        Object.assign(p, { x: slots[i], z: z - this.dir[t] * (i ? this.rng.range(0, .5) : 0), y: 0, vx: 0, vz: 0, vy: 0, mx: 0, mz: 0, act: null, cut: null, cutCool: this.rng.range(0, 1.5), face: this.dir[t] > 0 ? 0 : Math.PI, faceTo: null, role: i < 3 ? 'H' : 'C', marking: false, tried: 0, bite: 0, mood: 0 });
+        p.stamina = Math.min(1, p.stamina + .45);
+        p.hist.fill(0); for (let k = 0; k < HIST; k++) { p.hist[k * 4] = p.x; p.hist[k * 4 + 1] = p.z; }
+      });
+    }
+    AI.assignMatchups(this, 1 - this.offense, true);
+    const puller = this.squads[this.pullTeam][0];
+    Object.assign(d, { state: 'held', holder: puller, path: null, throwInfo: null, spot: null, tipped: 0 });
+    this.stall = 0; this.stallOn = false; this.chain = []; this.pending = null; this.passes = 0;
+    this.ctl = this.userTeam < 0 ? null : this.pullTeam === this.userTeam ? puller : this.squads[this.userTeam][0];
+    this.setPhase('lineup'); this.emit('lineup', { pullTeam: this.pullTeam });
+  }
+  nextPoint() {
+    if (this.winner >= 0) { this.setPhase('end'); this.emit('end', { winner: this.winner }); return; }
+    const halfAt = Math.ceil(this.target / 2);
+    if (!this.half && this.target >= 5 && Math.max(...this.score) >= halfAt) { this.half = true; this.squads.flat().forEach(p => (p.stamina = 1)); this.emit('half', {}); }
+    this.setupPoint();
+  }
+
+  // ---------------------------------------------------------------- throwing
+  /** Accuracy spread in metres at the target. Shared by user reticle and AI. */
+  spread(p, dist, type, hold = .5, noise = 1) {
+    const marker = this.markerOf(p), press = marker && dist2(marker.x, marker.z, p.x, p.z) < 2 ? 1.18 : 1;
+    const settle = hold < .22 ? 1.55 : hold > 3 ? 1.3 : 1;
+    const run = 1 + clamp(p.speed - 1, 0, 5) * .12;
+    return (.10 + dist * .017 + Math.max(0, dist - 28) * .022) * (1.55 - p.info.throwing * .85) * (type === 'hammer' ? 1.45 : 1) * press * settle * run * (this.rain ? 1.2 : 1) * (this.stall > 8 ? 1.25 : 1) * noise;
+  }
+  markerOf(h) {
+    let best = null, bd = 3.3;
+    for (const q of this.foes(h)) { const d = dist2(q.x, q.z, h.x, h.z); if (d < bd && !q.busy) { bd = d; best = q; } }
+    return best;
+  }
+  /** Which side gives the cleaner release past the mark? */
+  bestSide(p, target, bend = 0) {
+    const yaw = Math.atan2(target.x - p.x, target.z - p.z), m = this.markerOf(p);
+    if (Math.abs(bend) > .35) return bend > 0 ? 'forehand' : 'backhand';
+    if (!m) return p.throwSide === 'hammer' ? 'backhand' : p.throwSide;
+    const clear = ty => { const r = releasePoint(p, yaw, ty), L = 3; return segDist(m.x, m.z, r.x, r.z, r.x + Math.sin(yaw) * L, r.z + Math.cos(yaw) * L).d; };
+    const b = clear('backhand') + (p.throwSide === 'backhand' ? .15 : 0), f = clear('forehand') + (p.throwSide === 'forehand' ? .15 : 0);
+    return b >= f ? 'backhand' : 'forehand';
+  }
+  solve(p, target, type, bend, loft, catchH) {
+    const yaw = Math.atan2(target.x - p.x, target.z - p.z);
+    return solveThrow({ from: releasePoint(p, yaw, type), to: target, type, bend, loft, wind: this.wind, catchH });
+  }
+  /** Commit to a throw. The disc leaves the hand a few frames later. */
+  throwDisc(p, { target, type, bend = 0, loft = .3, hold = .5, receiver = null, pull = false, noise = 1, catchH }) {
+    if (this.disc.holder !== p || this.queue.length || p.act === 'throw') return false;
+    const dist = dist2(target.x, target.z, p.x, p.z), s = this.spread(p, dist, type, hold, noise) * (pull ? .8 : 1);
+    const aim = { x: target.x + this.rng.gauss() * s, z: target.z + this.rng.gauss() * s };
+    const yaw = Math.atan2(target.x - p.x, target.z - p.z);
+    p.face = yaw; p.faceTo = null; p.throwSide = type;
+    p.do('throw', .55, { type, bend });
+    this.queue.push({ p, at: this.time + .13, aim, type, bend, loft, receiver, pull, catchH });
+    return true;
+  }
+  fake(p, dirX = 0) {
+    if (this.disc.holder !== p || p.act === 'throw' || p.act === 'fake') return;
+    p.do('fake', .42, { type: p.throwSide });
+    const m = this.markerOf(p);
+    if (m && this.rng.chance(this.isUser(m) ? 0 : .75 - m.info.defense * .3)) { m.bite = .55; m.biteDir = p.throwSide === 'backhand' ? -1 : 1; m.do('block', .4); }
+    this.emit('fake', { p });
+  }
+  release(q) {
+    const { p, aim, type, bend, loft } = q, d = this.disc;
+    if (d.holder !== p) return;
+    const sol = this.solve(p, aim, type, bend, loft, q.catchH);
+    launch(sol.from, sol.yaw, sol.pitch, sol.speed, sol.bend, type, loft, d);
+    const holderZ = p.z;
+    Object.assign(d, { state: 'air', holder: null, path: predict(d, this.wind), pathT: 0, tipped: 0, lastIn: { x: p.x, z: p.z }, roll: 0, blocker: null, dropper: null });
+    d.throwInfo = { by: p, type, bend, dist: sol.dist, at: this.time, from: { x: p.x, z: holderZ }, pull: q.pull, receiver: q.receiver, aim, speed: sol.speed, maxY: 0, user: this.isUser(p) };
+    this.stall = 0; this.stallOn = false;
+    for (const o of this.players) { o.tried = 0; o.marking = false; }
+    if (!q.pull) {
+      p.stats.throws++;
+      const m = this.markerOf(p);
+      if (m) {
+        // Point block: does the first stretch of flight pass through the mark's hands?
+        const L = 2.6, sd = segDist(m.x, m.z, d.x, d.z, d.x + Math.sin(sol.yaw) * L, d.z + Math.cos(sol.yaw) * L);
+        const lunge = m.act === 'block' ? .32 : 0, high = type === 'hammer' ? .22 : loft > .7 ? .7 : 1;
+        const chance = remap(sd.d, .3, .82 + lunge, .8, 0) * (.45 + m.info.defense * .5) * high * (this.isUser(m) ? 1.25 : this.skill(m.team).block) * (m.bite > 0 ? .3 : 1);
+        if (this.rng.chance(chance)) this.pending = { m, at: this.time + clamp(sd.t * L / sol.speed, .03, .2) };
+        else if (sd.d < 1.3 && !this.isUser(m)) m.do('block', .4);
+      }
+      if (!d.throwInfo.receiver && !this.solo) d.throwInfo.receiver = AI.bestReceiver(this, p);
+    }
+    if (this.solo) this.ctl = p;
+    else if (this.userTeam === p.team && !q.pull) this.ctl = d.throwInfo.receiver;
+    else if (this.userTeam === p.team) this.ctl = this.squads[p.team][0];
+    this.setPhase('live');
+    this.emit(q.pull ? 'pull' : 'throw', { p, throwType: type, dist: sol.dist, speed: sol.speed, bend });
+  }
+
+  // ---------------------------------------------------------------- possession
+  give(p) {
+    const d = this.disc; d.state = 'held'; d.holder = p; d.path = null; d.spot = null; d.tipped = 0;
+    p.cut = null; p.marking = false;
+    if (this.offense !== p.team) this.flip(p.team);
+    if (this.userTeam === p.team) this.ctl = p;
+    this.stall = 0; this.stallOn = false; p.holdT = 0;
+    if (p.act !== 'layout' && p.act !== 'slide' && p.act !== 'getup' && p.act !== 'jump') p.do('catch', .3);
+    p.pivot = null;
+    // Caught or picked up out of position: walk it to the line first.
+    const own = this.dir[p.team];
+    if (p.z * own > FIELD.goal) p.pivot = { x: p.x, z: own * FIELD.goal };
+  }
+  flip(team) {
+    this.offense = team; this.poss[team]++; this.passes = 0; this.chain = [];
+    this.stall = 0; this.stallOn = false; this.force = this.rng.chance(.5) ? 1 : -1;
+    for (const p of this.players) { p.cut = null; p.cutCool = this.rng.range(.2, 1.6); p.marking = false; }
+    AI.assignRoles(this, team); AI.assignMatchups(this, 1 - team);
+  }
+  turnover(kind, blame, spot = null) {
+    const team = 1 - this.offense, d = this.disc;
+    if (blame) blame.stats.turns++;
+    this.flip(team); d.throwInfo = null; this.pending = null;
+    if (d.holder) { d.holder = null; d.state = 'ground'; d.x += Math.sin(this.time) * .4; d.y = .03; d.vx = d.vy = d.vz = 0; }
+    if (spot) d.spot = { ...spot, at: this.time + .9 };
+    if (this.userTeam === team) this.ctl = this.closest(team, d.spot || d);
+    else if (this.userTeam >= 0) this.ctl = this.closest(this.userTeam, d.spot || d);
+    this.emit('turnover', { kind, team, blame });
+  }
+  closest(team, pt) { let b = null, bd = 1e9; for (const p of this.squads[team]) { const q = dist2(p.x, p.z, pt.x, pt.z) + (p.busy ? 3 : 0); if (q < bd) { bd = q; b = p; } } return b; }
+
+  // ---------------------------------------------------------------- plays on the disc
+  /** Hand reach volume. Returns distance (0..1 of reach) or -1 when out of range. */
+  reach(p, x, y, z) {
+    const h = p.info.look.height, fx = Math.sin(p.face), fz = Math.cos(p.face);
+    let cx = p.x + fx * .22, cz = p.z + fz * .22, R = .98, lo = .04, hi = 2.28 * h;
+    if (p.act === 'layout' || (p.act === 'slide' && p.actT < .12)) { cx = p.x + fx * 1.05; cz = p.z + fz * 1.05; R = .92; lo = 0; hi = 1.25 + p.y; }
+    else if (p.act === 'jump') { hi = 2.34 * h + p.y; lo = .5 + p.y; R = .95; }
+    else if (p.busy) return -1;
+    if (y < lo || y > hi) return -1;
+    const q = dist2(cx, cz, x, z); return q > R ? -1 : q / R;
+  }
+  contest() {
+    const d = this.disc, ti = d.throwInfo; if (!ti) return;
+    const age = this.time - ti.at, nx = d.x + d.vx * DT, ny = d.y + d.vy * DT, nz = d.z + d.vz * DT, cands = [];
+    for (const p of this.players) {
+      if (p.tried > this.time || (p === ti.by && !d.tipped) || (age < .22 && p.team !== ti.by.team)) continue;
+      if (ti.pull && (p.team === ti.by.team || age < 1)) continue;
+      const r = this.reach(p, d.x, d.y, d.z); if (r < 0) continue;
+      const n = this.reach(p, nx, ny, nz);
+      if (n >= 0 && n < r && r > .28) continue; // still getting closer
+      cands.push({ p, r: r + this.rng() * .22 - (p.info.jump - .5) * (p.act === 'jump' ? .3 : 0) });
+    }
+    if (!cands.length) return;
+    cands.sort((a, b) => a.r - b.r);
+    for (const { p, r } of cands) { p.tried = this.time + .45; if (this.touch(p, r)) return; }
+  }
+  touch(p, r) {
+    const d = this.disc, ti = d.throwInfo, sp = Math.hypot(d.vx, d.vy, d.vz), off = p.team === ti.by.team || ti.pull;
+    const layout = p.act === 'layout' || p.act === 'slide', user = this.isUser(p);
+    let contested = 0;
+    for (const q of this.foes(p)) if (dist2(q.x, q.z, d.x, d.z) < 1.25 && !(q.act === 'getup')) contested++;
+    if (off) {
+      let c = 1.0 - remap(sp, 13, 25, 0, .10) - sat(r - .45) * .12 - Math.min(contested, 2) * .15 - (layout ? .09 : 0) - (p.act === 'jump' ? .04 : 0) - (this.rain ? .035 : 0) - (1 - p.info.catching) * .09 - (ti.type === 'hammer' ? .03 : 0) - (d.tipped ? .38 : 0) + (user ? .015 : 0);
+      if (ti.pull) c = .99;
+      if (this.rng.chance(c)) { this.caught(p, { contested: contested > 0, layout, sky: p.act === 'jump' }); return true; }
+      this.tip(p, .35); p.stats.turns += 0; this.emit('drop', { p, contested: contested > 0 }); d.dropper = p; return true;
+    }
+    const mult = user ? 1.12 : this.skill(p.team).block * .6 + .45;
+    const get = clamp((.70 + p.info.defense * .3 - sat(r - .4) * .35 - remap(sp, 14, 26, 0, .22)) * mult, 0, .96);
+    if (!this.rng.chance(get)) return false; // swing and miss
+    const intercept = !layout && this.rng.chance(.34 + p.info.catching * .2 - remap(sp, 12, 22, 0, .25));
+    if (intercept) { this.caught(p, { intercept: true, contested: true, layout, sky: p.act === 'jump' }); return true; }
+    this.tip(p, .5); p.stats.blocks++; d.blocker = p; this.emit('block', { p, layout, thrower: ti.by }); return true;
+  }
+  tip(p, keep) {
+    const d = this.disc; d.tipped++;
+    d.vx = d.vx * keep * .5 + this.rng.range(-1.6, 1.6); d.vz = d.vz * keep * .5 + this.rng.range(-1.6, 1.6); d.vy = this.rng.range(-2.2, 1.7);
+    d.nx += this.rng.range(-.5, .5); d.nz += this.rng.range(-.5, .5); const l = Math.hypot(d.nx, d.ny, d.nz); d.nx /= l; d.ny /= l; d.nz /= l;
+    d.path = predict(d, this.wind); d.pathT = 0; d.y = Math.max(d.y, .15);
+    for (const q of this.players) if (q !== p) q.tried = Math.min(q.tried, this.time + .12);
+  }
+  caught(p, how) {
+    const d = this.disc, ti = d.throwInfo, by = ti.by;
+    d.throwInfo = null; d.blocker = d.dropper = null; this.pending = null;
+    if (!inBounds(p.x, p.z, .15)) { // momentum or position out of bounds
+      d.holder = null; const spot = this.lineSpot(d.lastIn || p);
+      if (ti.pull) { this.give(p); p.pivot = spot; this.emit('catch', { p, by, pull: true }); return; }
+      if (how.intercept) { p.stats.blocks++; this.emit('block', { p, thrower: by }); }
+      d.state = 'ground'; d.x = p.x; d.z = p.z; d.y = .05; d.vx = d.vy = d.vz = 0;
+      this.emit('ob', { p }); this.turnover('out of bounds', by, spot); return;
+    }
+    if (ti.pull) { this.give(p); this.emit('catch', { p, by, pull: true }); return; }
+    if (how.intercept) {
+      p.stats.blocks++; by.stats.turns++; this.flip(p.team);
+      const goal = inEndzone(p.x, p.z, this.dir[p.team]);
+      this.emit('intercept', { p, by, ...how, callahan: goal });
+      if (goal) { this.goal(p, null, { ...how, callahan: true }); return; }
+      this.give(p); return;
+    }
+    const gain = (p.z - ti.from.z) * this.dir[p.team];
+    p.stats.catches++; by.stats.comps++; by.stats.metres += Math.max(0, Math.round(gain)); this.passes++; this.chain.push(by);
+    const info = { p, by, gain, ...how, throwType: ti.type, dist: dist2(p.x, p.z, ti.from.x, ti.from.z), user: ti.user };
+    this.emit('catch', info);
+    if (inEndzone(p.x, p.z, this.dir[p.team])) { this.goal(p, by, info); return; }
+    this.give(p);
+  }
+  goal(p, by, how) {
+    const d = this.disc, t = p.team; d.state = 'held'; d.holder = p; d.path = null;
+    p.stats.goals++; if (by) by.stats.assists++;
+    this.score[t]++; if (this.userTeam === t) this.ctl = p;
+    this.log.push({ team: t, scorer: p, by, callahan: !!how.callahan, passes: this.passes, clock: this.clock, score: [...this.score] });
+    if (this.score[t] >= this.target) this.winner = t;
+    for (const q of this.players) { q.mood = q.team === t ? 1 : -1; q.cut = null; q.marking = false; }
+    // Scorers stay on this end and pull; everyone else walks.
+    this.dir[t] = -this.dir[t]; this.dir[1 - t] = -this.dir[1 - t]; this.pullTeam = t;
+    this.setPhase('goal'); this.emit('goal', { p, by, team: t, ...how, winner: this.winner });
+  }
+  lineSpot(pt) {
+    const z = clamp(pt.z, -FIELD.goal, FIELD.goal);
+    return { x: clamp(pt.x, -FIELD.halfW, FIELD.halfW), z };
+  }
+
+  // ---------------------------------------------------------------- user verbs
+  switchPlayer() {
+    if (this.userTeam < 0 || this.disc.holder?.team === this.userTeam) return;
+    const d = this.disc, pt = d.state === 'air' && d.path ? AI.landing(this) : d;
+    const opts = this.squads[this.userTeam].filter(p => p !== this.ctl && !p.busy).sort((a, b) => dist2(a.x, a.z, pt.x, pt.z) - dist2(b.x, b.z, pt.x, pt.z));
+    this.ctl = opts[0] || this.ctl; this.emit('switch', { p: this.ctl });
+  }
+  /** One button, right move: jump, layout or hand block depending on the disc. */
+  bid(p) {
+    if (!p || p.busy || this.disc.holder === p || this.phase !== 'live') return;
+    const d = this.disc, h = d.holder;
+    if (h && h.team !== p.team && dist2(h.x, h.z, p.x, p.z) < 3.2) { if (p.act !== 'block') { p.do('block', .45); this.emit('swipe', { p }); } return; }
+    let dx = p.mx, dz = p.mz;
+    if (d.state === 'air') {
+      let best = null, bd = 1e9;
+      for (const q of d.path) { const dt = q.t - d.pathT; if (dt < .05 || dt > .7) continue; const k = dist2(q.x, q.z, p.x + p.vx * dt * .8, p.z + p.vz * dt * .8) + Math.abs(dt - .3) * 1.2; if (k < bd) { bd = k; best = q; } }
+      if (best && bd < 5) {
+        if (best.y > 2.0 && dist2(best.x, best.z, p.x, p.z) < 3) return this.jump(p);
+        const a = Math.atan2(best.x - p.x, best.z - p.z);
+        dx = Math.sin(a); dz = Math.cos(a);
+      }
+    }
+    if (Math.hypot(dx, dz) < .1) { dx = Math.sin(p.face); dz = Math.cos(p.face); }
+    this.layout(p, dx, dz);
+  }
+  jump(p) { p.do('jump', 1.2); p.vy = 3.75 + p.info.jump * 1.1; p.stamina = Math.max(0, p.stamina - .05); this.emit('jump', { p }); }
+  layout(p, dx, dz) {
+    const l = Math.hypot(dx, dz) || 1, v = Math.max(p.speed, 4.6) + 1.7;
+    p.vx = dx / l * v; p.vz = dz / l * v; p.vy = 2.0; p.face = Math.atan2(dx, dz); p.faceTo = null;
+    p.do('layout', 2); p.stats.layouts++; p.stamina = Math.max(0, p.stamina - .1); this.emit('layout', { p });
+  }
+
+  // ---------------------------------------------------------------- stepping
+  step(dt = DT) {
+    this.time += dt; this.phaseT += dt;
+    const w = this.gust * (Math.sin(this.time * .37) * .6 + Math.sin(this.time * 1.13 + 2) * .4);
+    this.wind.x = this.baseWind.x * (1 + w); this.wind.z = this.baseWind.z * (1 + w);
+    const live = this.phase === 'live';
+    if (live) this.clock += dt;
+    if (this.queue.length && this.time >= this.queue[0].at) this.release(this.queue.shift());
+    if (!this.solo) AI.think(this, dt);
+    this.applyUser(dt);
+    for (const p of this.players) this.move(p, dt);
+    if (!this.solo) this.separate();
+    if (live) { this.moveDisc(dt); if (this.phase === 'live' && !this.solo) { this.runStall(dt); this.pickup(); this.watchdog(dt); } }
+    const hi = (Math.round(this.time * 60) % HIST) * 4;
+    for (const p of this.players) { p.hist[hi] = p.x; p.hist[hi + 1] = p.z; p.hist[hi + 2] = p.vx; p.hist[hi + 3] = p.vz; }
+  }
+  /** Player state as it was `delay` seconds ago: what a defender has actually seen. */
+  seen(p, delay, out) {
+    const k = ((Math.round((this.time - delay) * 60) % HIST) + HIST) % HIST * 4;
+    out.x = p.hist[k]; out.z = p.hist[k + 1]; out.vx = p.hist[k + 2]; out.vz = p.hist[k + 3]; return out;
+  }
+  applyUser(dt) {
+    const p = this.ctl, i = this.input; if (!p || this.userTeam < 0) return;
+    const moving = Math.hypot(i.mx, i.mz) > .12;
+    if (this.disc.holder === p || this.phase === 'goal' || this.phase === 'lineup') { this.manualT = 0; if (i.aim && this.disc.holder === p && this.phase !== 'goal' && p.act !== 'throw') p.faceTo = Math.atan2(i.aim.x - p.x, i.aim.z - p.z); return; }
+    if (moving) this.manualT = .25; else this.manualT = Math.max(0, this.manualT - dt);
+    // Let go of the stick and the player keeps running a sensible line; touch it and it is yours.
+    if (moving || this.manualT > 0 || !this.assist) {
+      p.mx = i.mx; p.mz = i.mz; p.sprint = i.sprint || (this.disc.state === 'air' && this.assist);
+      if (!p.marking) p.faceTo = null;
+    }
+  }
+  move(p, dt) {
+    p.actT += dt; if (p.bite > 0) p.bite -= dt;
+    const a = p.act;
+    if (a && !p.busy && p.actT >= p.actDur && a !== 'windup') p.act = null;
+    if (a === 'layout' || a === 'jump') {
+      p.vy -= 9.81 * dt; p.y += p.vy * dt;
+      if (p.y <= 0 && p.vy < 0) { p.y = 0; p.vy = 0; if (a === 'layout') { p.do('slide', .42); this.emit('land', { p, layout: true }); } else { p.act = null; p.vx *= .6; p.vz *= .6; this.emit('land', { p }); } }
+    } else if (a === 'slide') {
+      const k = Math.exp(-4.6 * dt); p.vx *= k; p.vz *= k; if (p.actT > p.actDur) p.do('getup', this.phase === 'goal' ? .9 : .62);
+    } else if (a === 'getup') { p.vx *= .85; p.vz *= .85; if (p.actT > p.actDur) p.act = null; }
+    else {
+      const held = this.disc.holder === p && this.phase !== 'lineup';
+      let mx = p.mx, mz = p.mz, m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; m = 1; }
+      if (held && !p.pivot && this.phase !== 'goal') { mx = mz = m = 0; }
+      const tired = lerp(.86, 1, sat(p.stamina / .35)), ai = this.skill(p.team).speed;
+      const top = (p.sprint && !held ? 6.7 + p.info.speed * 1.75 : 5.1 + p.info.speed * .5) * tired * ai * (p.marking ? .8 : 1);
+      const wx = mx * top, wz = mz * top, sp = p.speed;
+      let ex = wx - p.vx, ez = wz - p.vz; const el = Math.hypot(ex, ez);
+      const braking = wx * p.vx + wz * p.vz < sp * sp * .7;
+      const acc = braking ? 12.5 : lerp(10.5, 3.6, sat(sp / 8.2)) * (.86 + p.info.speed * .25);
+      const lim = Math.min(el, acc * dt); if (el > 1e-5) { p.vx += ex / el * lim; p.vz += ez / el * lim; }
+      if (p.sprint && sp > 5) p.stamina = Math.max(0, p.stamina - dt * (.052 - p.info.stamina * .018)); else p.stamina = Math.min(1, p.stamina + dt * .045);
+      const target = p.faceTo !== null ? p.faceTo : sp > .8 ? Math.atan2(p.vx, p.vz) : p.face;
+      p.face = dampAngle(p.face, target, held ? 9 : 11, dt); p.face = wrapPi(p.face);
+      if (held && p.pivot && dist2(p.x, p.z, p.pivot.x, p.pivot.z) < .35) p.pivot = null;
+    }
+    p.x += p.vx * dt; p.z += p.vz * dt; p.ran += p.speed * dt;
+    p.x = clamp(p.x, -FIELD.halfW - 4, FIELD.halfW + 4); p.z = clamp(p.z, -FIELD.halfL - 4, FIELD.halfL + 4);
+  }
+  separate() {
+    const P = this.players;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const a = P[i], b = P[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), h = this.disc.holder;
+      const min = (a === h || b === h) && a.team !== b.team ? .95 : .58;
+      if (d > min || d < 1e-4 || Math.abs(a.y - b.y) > .8) continue;
+      const push = (min - d) / d, ka = a === h ? 0 : b === h ? 1 : .5;
+      a.x -= dx * push * ka; a.z -= dz * push * ka; b.x += dx * push * (1 - ka); b.z += dz * push * (1 - ka);
+    }
+  }
+  moveDisc(dt) {
+    const d = this.disc;
+    if (d.state === 'held') { const h = d.holder; d.x = h.x; d.z = h.z; d.y = 1.1 + h.y; return; }
+    if (d.state === 'air') {
+      stepDisc(d, dt / 2, this.wind); stepDisc(d, dt / 2, this.wind); d.pathT += dt; d.roll += dt;
+      const ti = d.throwInfo; if (ti) ti.maxY = Math.max(ti.maxY, d.y);
+      if (this.pending && this.time >= this.pending.at) {
+        const m = this.pending.m; this.pending = null; m.do('block', .5); m.stats.blocks++; this.tip(m, .3); d.blocker = m;
+        this.emit('block', { p: m, point: true, thrower: ti.by });
+      }
+      if (inBounds(d.x, d.z)) d.lastIn = { x: d.x, z: d.z };
+      if (ti) this.contest();
+      if (d.state === 'air' && d.y <= .04) this.landed();
+      return;
+    }
+    if (d.state === 'ground') {
+      if (d.spot && this.time > d.spot.at) { d.x = d.spot.x; d.z = d.spot.z; d.vx = d.vz = 0; d.y = .03; d.spot = null; this.emit('spot', {}); }
+      const k = Math.exp(-3.2 * dt); d.vx *= k; d.vz *= k; d.x += d.vx * dt; d.z += d.vz * dt; d.y = .03;
+      d.nx *= .9; d.nz *= .9; d.ny = Math.sqrt(Math.max(.1, 1 - d.nx * d.nx - d.nz * d.nz));
+      if (!inBounds(d.x, d.z, 0) && !d.spot) { d.vx = d.vz = 0; const s = this.lineSpot(d); d.x = s.x; if (Math.abs(d.z) > FIELD.halfL) d.z = s.z; }
+    }
+  }
+  landed() {
+    const d = this.disc, ti = d.throwInfo; d.state = 'ground'; d.y = .03; d.path = null; d.vx *= .45; d.vz *= .45; d.vy = 0; this.pending = null;
+    this.emit('ground', { pull: ti?.pull, x: d.x, z: d.z });
+    if (this.solo) { d.throwInfo = null; return; }
+    const out = !inBounds(d.x, d.z);
+    if (ti?.pull) {
+      d.throwInfo = null;
+      if (out) { const own = this.dir[this.offense]; const side = this.lineSpot(d.lastIn || d); d.spot = { x: 0, z: -own * (FIELD.goal - FIELD.brick), at: this.time + .7 }; if (side.z * own > d.spot.z * own) d.spot = { ...side, at: d.spot.at }; this.emit('brick', {}); }
+      if (this.userTeam === this.offense) this.ctl = this.closest(this.offense, d.spot || d);
+      return;
+    }
+    if (!ti) return;
+    if (d.blocker || d.dropper) { const k = d.blocker ? 'block' : 'drop', who = d.blocker ? ti.by : d.dropper; d.blocker = d.dropper = null; this.turnover(k, who, out ? this.lineSpot(d.lastIn) : null); return; }
+    if (out) this.emit('ob', {});
+    this.turnover(out ? 'out of bounds' : 'throwaway', ti.by, out ? this.lineSpot(d.lastIn || d) : null);
+  }
+  pickup() {
+    const d = this.disc; if (d.state !== 'ground' || d.spot || Math.hypot(d.vx, d.vz) > 1.8) return;
+    for (const p of this.squads[this.offense]) if (!p.busy && dist2(p.x, p.z, d.x, d.z) < .75) {
+      this.give(p); p.do('pickup', .5); this.emit('pickup', { p }); return;
+    }
+  }
+  runStall(dt) {
+    const h = this.disc.holder; if (!h) return;
+    h.holdT = (h.holdT || 0) + dt;
+    if (h.pivot || h.busy || h.act === 'throw') return;
+    if (this.markerOf(h)) this.stallOn = true;
+    if (!this.stallOn) return;
+    const before = Math.floor(this.stall); this.stall += dt * (this.markerOf(h) ? 1 : .35);
+    if (Math.floor(this.stall) > before) this.emit('stall', { n: Math.floor(this.stall) });
+    if (this.stall >= 10) { this.emit('stalled', { p: h, team: h.team }); this.turnover('stall', h); }
+  }
+  /** Nothing in the rules allows a 25 s pause; if one happens, restart the point. */
+  watchdog(dt) {
+    const moving = this.disc.state === 'air' || (this.disc.holder && this.stallOn);
+    this.idleT = moving ? 0 : this.idleT + dt;
+    if (this.idleT > 25) { this.idleT = 0; this.emit('reset', {}); this.setupPoint(); }
+  }
+}

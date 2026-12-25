@@ -1,0 +1,15 @@
+// Field dimensions follow the WFDF rule book: 100 m x 37 m with 18 m end zones.
+export const FIELD = { halfW: 18.5, halfL: 50, goal: 32, brick: 18 };
+export const DT = 1 / 60;
+export const CATCH_H = 1.25;
+export const inBounds = (x, z, m = 0) => Math.abs(x) <= FIELD.halfW + m && Math.abs(z) <= FIELD.halfL + m;
+/** Is (x,z) inside the end zone a team attacking in `dir` scores in? */
+export const inEndzone = (x, z, dir) => Math.abs(x) <= FIELD.halfW && z * dir > FIELD.goal && z * dir <= FIELD.halfL;
+
+export const DIFFICULTY = {
+  rookie: { name: 'Rookie', react: .46, cover: .82, noise: 1.9, block: .55, speed: .94, bid: .35, decide: 1.8, risk: .42 },
+  club:   { name: 'Club',   react: .30, cover: .93, noise: 1.0, block: .75, speed: .985, bid: .65, decide: 1.0, risk: .08 },
+  elite:  { name: 'Elite',  react: .19, cover: 1.0, noise: .7, block: .92, speed: 1.02, bid: .9, decide: .8, risk: 0 },
+};
+/** The player's own AI teammates are the same solid club side at every difficulty. */
+export const TEAMMATE = { name: 'Teammate', react: .25, cover: .97, noise: .9, block: .8, speed: 1, bid: .65, decide: 1, risk: 0 };

@@ -1,0 +1,221 @@
+// Procedural animation. Nothing is keyframed: locomotion is generated from the actual
+// velocity (so feet plant instead of skating), actions are target poses solved with
+// two-bone IK, and changes of action crossfade from wherever the body happens to be.
+import * as THREE from 'three';
+import { BONES, NB, B, ARM_DIR, UPPER, FORE, THIGH, SHIN } from './rig.js';
+import { clamp, sat, lerp, smooth, damp, dist2, TAU } from '../util.js';
+
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+const REST = BONES.map(b => new THREE.Vector3(...b[2])), PAR = BONES.map(b => b[1]);
+const OFF = REST.map((r, i) => PAR[i] < 0 ? r.clone() : r.clone().sub(REST[PAR[i]]));
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+
+// Pose vector layout
+const HIP = 0, HR = 3, SP = 6, LH = 9, RH = 12, LP = 15, RP = 18, LF = 21, RF = 26, BP = 31, BR = 32, WR = 33, N = 36;
+const set3 = (a, o, x, y, z) => { a[o] = x; a[o + 1] = y; a[o + 2] = z; };
+const mix3 = (a, o, x, y, z, w) => { a[o] += (x - a[o]) * w; a[o + 1] += (y - a[o + 1]) * w; a[o + 2] += (z - a[o + 2]) * w; };
+
+const _x = V(), _y = V(), _z = V(), _m = new THREE.Matrix4();
+function frame(d, pole, out) { _x.copy(d).normalize(); _y.copy(pole).addScaledVector(_x, -pole.dot(_x)); if (_y.lengthSq() < 1e-6) _y.set(0, 0, 1).addScaledVector(_x, -_x.z); _y.normalize(); _z.crossVectors(_x, _y); _m.makeBasis(_x, _y, _z); return out.setFromRotationMatrix(_m); }
+const inv = (a, b, p) => frame(REST[b].clone().sub(REST[a]), p, Q()).invert();
+const back = new THREE.Vector3(0, 0, -1);
+const IQ = { uL: inv(B.uarmL, B.farmL, back), fL: inv(B.farmL, B.handL, back), uR: inv(B.uarmR, B.farmR, back), fR: inv(B.farmR, B.handR, back), tL: inv(B.thighL, B.shinL, Z), sL: inv(B.shinL, B.footL, Z), tR: inv(B.thighR, B.shinR, Z), sR: inv(B.shinR, B.footR, Z) };
+const E = new THREE.Euler();
+const a1 = V(), a2 = V(), a3 = V(), q1 = Q(), q2 = Q(), d = V();
+
+export class Animator {
+  constructor(p) {
+    this.p = p; this.P = new Float32Array(N); this.T = new Float32Array(N); this.S = new Float32Array(N); this.fade = 1; this.fadeDur = .14; this.key = ''; this.phi = Math.random(); this.scale = p.info.look.height;
+    this.pose = new Float32Array(NB * 7); this.wp = REST.map(V); this.wq = REST.map(Q); this.spd = 0; this.ax = 0; this.az = 0; this.pvx = 0; this.pvz = 0; this.lookY = 0; this.lookP = 0; this.reachL = 0; this.reachR = 0; this.t = Math.random() * 10; this.run = 0;
+    this.stance = 0; this.handR = V(); this.discPos = V(); this.discN = new THREE.Vector3(0, 1, 0); this.dx = 0; this.dz = 1; this.tgt = V(); this.step = 0; this.stepped = false; this.yaw = p.face;
+  }
+  reset() { this.yaw = this.p.face; this.fade = 1; this.spd = 0; this.pvx = this.pvz = 0; this.ax = this.az = 0; this.reachL = this.reachR = 0; }
+
+  // -------------------------------------------------------------- locomotion
+  foot(T, o, u, h, duty, run, fwd, side, width) {
+    const dx = this.dx, dz = this.dz; let x, y, pitch;
+    if (u < duty) { const k = u / duty; x = lerp(h, -h, k) - .06 * run; y = .085 + smooth((k - .5) / .5) * .11 * (.4 + run); pitch = lerp(-.18, 0, sat(k / .2)) + smooth((k - .5) / .5) * lerp(.35, .85, run); }
+    else {
+      const k = (u - duty) / (1 - duty), e = smooth(k * 1.06); x = lerp(-h, h * 1.04, e) - .06 * run + Math.sin(k * Math.PI) * .10 * run;
+      const kick = Math.pow(Math.sin(Math.PI * Math.pow(k, .72)), 1.15); y = .085 + kick * lerp(.09, lerp(.20, .47, fwd), run) + (1 - k) * .11 * (.4 + run) * (1 - smooth(k * 2));
+      pitch = lerp(lerp(.35, .85, run), -.18, smooth(k * 1.1)) + kick * lerp(.1, .75 * fwd, run);
+    }
+    T[o] = side * width + dx * x; T[o + 1] = y; T[o + 2] = dz * x; T[o + 3] = pitch * Math.max(.25, Math.abs(dz)) * (dz < -.3 ? -.3 : 1); T[o + 4] = side * .06;
+  }
+  locomotion(dt, m) {
+    const p = this.p, T = this.T, s = p.speed, c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
+    this.spd = damp(this.spd, s, 14, dt); const sp = this.spd;
+    const lx = p.vx * c - p.vz * sn, lz = p.vx * sn + p.vz * c;
+    if (s > .35) { const k = 1 - Math.exp(-14 * dt), l = Math.hypot(lx, lz); this.dx += (lx / l - this.dx) * k; this.dz += (lz / l - this.dz) * k; const q = Math.hypot(this.dx, this.dz) || 1; this.dx /= q; this.dz /= q; }
+    if (dt > 0) { const k = 1 - Math.exp(-9 * dt), gx = clamp((p.vx - this.pvx) / dt, -14, 14), gz = clamp((p.vz - this.pvz) / dt, -14, 14); this.ax += (gx - this.ax) * k; this.az += (gz - this.az) * k; }
+    this.pvx = p.vx; this.pvz = p.vz;
+    const af = this.ax * sn + this.az * c, al = this.ax * c - this.az * sn;
+    const run = this.run = sat((sp - 1.2) / 5.2), go = sat(sp / 1.1), fwd = sat(this.dz * 1.3), lat = Math.abs(this.dx);
+    const freq = .78 + sp * .142 + lat * .5 * (1 - run), duty = lerp(.62, .235, sat(sp / 7.6)); const h = Math.min(.52, sp * duty / freq * .5);
+    const before = this.phi; this.phi = (this.phi + dt * freq * go) % 1; this.stepped = (before < .02 !== this.phi < .02 || (before < .5) !== (this.phi < .5)) && sp > 2;
+    const ph = this.phi, w = lerp(.115, .075, run) + lat * .06;
+    this.foot(T, LF, ph, h, duty, run, fwd, 1, w); this.foot(T, RF, (ph + .5) % 1, h, duty, run, fwd, -1, w);
+    if (go < 1) { // settle into a standing base
+      const k = 1 - go, wd = this.stance > .5 ? .27 : .15;
+      for (const [o, sd] of [[LF, 1], [RF, -1]]) { mix3(T, o, sd * wd, .085, sd * .05, k); T[o + 3] *= go; T[o + 4] = lerp(T[o + 4], sd * .28, k); }
+    }
+    const cyc = Math.cos(ph * TAU), bob = -Math.cos(2 * TAU * (ph - duty / 2)) * lerp(.012, .036, run) * go, br = Math.sin(this.t * lerp(3.4, 1.7, p.stamina)) * (1 - go);
+    const ready = m.phase === 'live' ? 1 : .25;
+    set3(T, HIP, Math.sin(ph * TAU) * -.018 * go * (1 - run * .5), -.035 - run * .035 + bob - (1 - go) * .055 * ready + br * .004, 0);
+    const lean = clamp(af * .024, -.24, .30) + run * .13 * fwd - run * .10 * sat(-this.dz);
+    set3(T, HR, lean * .75 + .03 + (1 - go) * .10 * ready, -.17 * cyc * run * this.dz, clamp(-al * .030, -.30, .30) + Math.sin(ph * TAU) * .035 * go);
+    set3(T, SP, lean * .5 + .05 + (1 - go) * .10 * ready + br * .012, .36 * cyc * run * this.dz + .10 * cyc * go * (1 - run), clamp(al * .008, -.1, .1));
+    const drive = run * fwd;
+    for (const [o, po, sd] of [[LH, LP, 1], [RH, RP, -1]]) {
+      const a = -cyc * sd, f = a * .5 + .5; // arm opposes the same-side leg
+      const ix = .215 + .02 * br, iy = lerp(.93, 1.05, ready), iz = lerp(.08, .27, ready);
+      let x = lerp(ix, .245, go), y = lerp(iy, .99, go), z = lerp(iz, .10 + a * .16 * go, go);
+      const rx = lerp(.265, .115, f * f), ry = lerp(1.03, 1.335, f * f) - Math.sin(f * Math.PI) * .05, rz = lerp(-.17, .37, f);
+      x = lerp(x, rx, drive); y = lerp(y, ry, drive); z = lerp(z, rz, drive);
+      const nd = run * (1 - fwd); x = lerp(x, .33, nd); y = lerp(y, 1.12, nd); z = lerp(z, .20 + a * .1, nd);
+      set3(T, o, x * sd, y, z); set3(T, po, sd * lerp(.75, .45, drive), -.35, -1);
+    }
+    T[BP] = 0; T[BR] = 0; T[WR] = 0;
+  }
+
+  // -------------------------------------------------------------- actions
+  act(m) {
+    const p = this.p, T = this.T, a = p.act, t = p.actT, has = m.disc.holder === p; let key = a || '';
+    if (has && (!a || a === 'catch' || a === 'pickup') && m.phase !== 'goal') {
+      const calm = 1 - sat(p.speed / 4), b = Math.sin(this.t * 2.2) * .012;
+      if (calm > 0) { T[HIP + 1] -= .05 * calm; T[SP] += .10 * calm; mix3(T, LF, .21, .085, .02, calm); mix3(T, RF, -.20, .085, .14, calm); }
+      set3(T, RH, -.11, 1.13 + b, .34); set3(T, LH, .13, 1.15 + b, .33); key = 'hold';
+      if (a === 'pickup') { const k = Math.sin(Math.PI * sat(t / .5)); T[HIP + 1] -= .33 * k; T[SP] += .75 * k; T[HR] += .35 * k; mix3(T, RH, -.12, .62, .42, k); key = 'pickup'; }
+    } else if (a === 'windup' || a === 'throw' || a === 'fake') {
+      const type = p.actData?.type || p.throwSide; key = 'th' + type;
+      let w = 1, r = 0, f = 0;
+      if (a === 'windup') w = 1; else if (a === 'fake') { const k = sat(t / .42); r = Math.sin(k * Math.PI) * .45; }
+      else { r = Math.pow(sat(t / .13), 1.6); f = smooth((t - .13) / .24); }
+      const rec = a === 'throw' ? 1 - smooth((t - .36) / .19) : 1, tw = Math.sin(this.t * 5) * .008;
+      if (type === 'backhand') {
+        T[HIP] = lerp(.20, .30, r) * rec; T[HIP + 1] = -.17 * rec; T[HIP + 2] = lerp(.05, .20, r) * rec;
+        set3(T, HR, .10, lerp(.55, .28, r) * rec, 0); set3(T, SP, .16, lerp(lerp(.72, .05, r), -.38, f) * rec, -.10 * rec);
+        set3(T, RH, lerp(lerp(.27, -.12, r), -.58, f), lerp(lerp(1.10, 1.10, r), 1.24, f) + tw, lerp(lerp(.27, .60, r), .33, f)); set3(T, RP, -.7, -.15, -.45);
+        set3(T, LH, lerp(.30, .40, r), lerp(1.06, 1.0, r), lerp(.10, -.20, r));
+        set3(T, LF, .14, .085, -.12); set3(T, RF, lerp(.02, .50, rec), .085, lerp(.1, .46, rec)); T[RF + 4] = .75 * rec; T[LF + 4] = .3; T[RF + 3] = T[LF + 3] = 0; T[LF + 3] = .25 * r;
+      } else if (type === 'forehand') {
+        T[HIP] = lerp(-.16, -.26, r) * rec; T[HIP + 1] = -.17 * rec; T[HIP + 2] = lerp(.02, .12, r) * rec;
+        set3(T, HR, .10, lerp(-.40, -.12, r) * rec, 0); set3(T, SP, .14, lerp(lerp(-.42, .10, r), .28, f) * rec, lerp(.10, .20, r) * rec);
+        set3(T, RH, lerp(lerp(-.50, -.60, r), -.28, f), lerp(lerp(1.03, 1.0, r), 1.16, f) + tw, lerp(lerp(-.20, .30, r), .52, f)); set3(T, RP, -.35, -.5, lerp(-1, -.4, r));
+        set3(T, LH, .28, 1.10, lerp(.28, .10, r));
+        set3(T, LF, .16, .085, -.05); set3(T, RF, lerp(-.1, -.56, rec), .085, lerp(.1, .26, rec)); T[RF + 4] = -.55 * rec; T[LF + 4] = .1; T[RF + 3] = 0; T[LF + 3] = .25 * r;
+      } else {
+        T[HIP] = -.06; T[HIP + 1] = -.07; T[HIP + 2] = lerp(-.06, .16, r) * rec;
+        set3(T, HR, lerp(-.06, .12, r), lerp(-.30, .05, r) * rec, 0); set3(T, SP, lerp(lerp(-.16, .10, r), .30, f), lerp(lerp(-.55, .05, r), .30, f) * rec, .14 * rec);
+        set3(T, RH, lerp(lerp(-.30, -.22, r), .02, f), lerp(lerp(1.72, 1.96, r), 1.28, f) + tw, lerp(lerp(-.16, .24, r), .48, f)); set3(T, RP, -1, .1, lerp(-.2, .1, r));
+        set3(T, LH, .26, lerp(1.36, 1.0, r), lerp(.40, .05, r));
+        set3(T, LF, .10, .085, .30 * rec); set3(T, RF, -.17, .085, -.24); T[LF + 4] = .1; T[RF + 4] = -.5; T[LF + 3] = 0; T[RF + 3] = .3 * r;
+      }
+    } else if (a === 'block') {
+      const k = Math.sin(Math.PI * sat(t / p.actDur)); T[HIP + 1] -= .14 * k; T[SP] += .1 * k; key = 'block';
+      const low = p.id % 2; set3(T, LH, .74, low ? .86 : 1.30, .34); set3(T, RH, -.74, low ? 1.30 : .86, .34); set3(T, LF, .40, .085, .05); set3(T, RF, -.40, .085, .05);
+    } else if (a === 'jump') {
+      const k = sat(t / .16), up = sat(p.vy / 4 + .5); key = 'jump';
+      const side = p.id % 3 === 0; set3(T, RH, -.14, lerp(1.4, 2.04, k), .20); set3(T, LH, .20, lerp(1.3, side ? 1.98 : 1.35, k), side ? .20 : .32); set3(T, RP, -1, .2, -.1); set3(T, LP, 1, side ? .2 : -.5, -.2);
+      set3(T, LF, .11, lerp(.05, .22, up), lerp(-.05, -.22, up)); set3(T, RF, -.10, lerp(.0, .42, k * up), lerp(.05, -.02, up)); T[LF + 3] = .75; T[RF + 3] = .55; set3(T, HR, -.02, .1, 0); set3(T, SP, -.12, -.12, .08); T[HIP + 1] = 0;
+    } else if (a === 'layout' || a === 'slide') {
+      const k = a === 'slide' ? 1 : smooth(t / .26); key = 'lay'; T[BP] = 1.46 * k; T[HIP + 1] = lerp(-.12, a === 'slide' ? -.80 : -.66, k); T[HIP + 2] = .1 * k;
+      const arch = a === 'slide' ? -.38 : -.22; set3(T, HR, 0, 0, .06); set3(T, SP, arch * k, 0, 0);
+      set3(T, RH, -.12, lerp(1.4, 2.0, k), .10); set3(T, LH, .16, lerp(1.3, a === 'slide' ? 1.86 : 1.92, k), .12); set3(T, RP, -1, .3, -.2); set3(T, LP, 1, .3, -.2);
+      const kick = a === 'slide' ? .22 * Math.exp(-t * 5) + .05 : .1; const hy = T[HIP + 1] * k; set3(T, LF, .12, hy + lerp(.1, .11, k), lerp(-.1, .02 - kick, k)); set3(T, RF, -.13, hy + lerp(.1, .15, k), lerp(-.35, -.02 - kick * .4, k)); T[LF + 3] = T[RF + 3] = 1.1 * k;
+    } else if (a === 'getup') {
+      const k = sat(t / p.actDur), e = smooth(k); key = 'getup'; T[BP] = lerp(1.40, 0, smooth(k * 1.25)); T[HIP + 1] = lerp(-.78, -.06, e) - Math.sin(k * Math.PI) * .04; T[SP] = lerp(-.2, .15, e) + Math.sin(k * Math.PI) * .35;
+      set3(T, RH, -.24, lerp(1.35, 1.0, e), lerp(.38, .22, e)); set3(T, LH, .24, lerp(1.35, 1.0, e), lerp(.38, .22, e));
+      const tuck = Math.sin(k * Math.PI), hy = -.70 * (1 - smooth(k * 1.6)); set3(T, LF, .14, hy + .085 + tuck * .30, lerp(-.05, 0, e) + tuck * .30); set3(T, RF, -.14, hy + .085 + tuck * .10, -.12 * tuck); T[LF + 3] = .5 * (1 - e); T[RF + 3] = 1.0 * (1 - e);
+    } else if (a === 'celebrate') {
+      const k = p.actData?.k ?? 0, c = this.t * (k === 1 ? 7.5 : 8.6), j = Math.max(0, Math.sin(c)); key = 'cel' + k;
+      if (k === 0) { const u = j * .30; T[HIP + 1] = u - .08 * (1 - j); set3(T, RH, -.32, 1.92, .10); set3(T, LH, .32, 1.92, .10); set3(T, LF, .16, .085 + u, -.05 * j); set3(T, RF, -.16, .085 + u, -.12 * j); T[LF + 3] = T[RF + 3] = .6 * j; T[SP] = -.14; }
+      else if (k === 1) { const q = Math.sin(c) * .5 + .5; T[HIP + 1] = -.12 * q; T[SP] = .10 + .22 * q; set3(T, RH, -.26, lerp(1.62, 1.18, q), .34); set3(T, LH, .24, 1.08, .20); set3(T, LF, .25, .085, .12); set3(T, RF, -.22, .085, -.10); T[SP + 1] = .25 * q; }
+      else { const q = Math.sin(this.t * 3); set3(T, RH, -.78, 1.46 + q * .1, .06); set3(T, LH, .78, 1.46 - q * .1, .06); T[SP + 2] = q * .14; T[SP] = -.12; T[HIP] = q * .05; set3(T, LF, .2, .085, 0); set3(T, RF, -.2, .085, 0); }
+    } else if (a === 'sad') {
+      const k = p.actData?.k ?? 0; key = 'sad' + k; const b = Math.sin(this.t * 2.6) * .012;
+      if (k === 0) { set3(T, RH, -.10, 1.70, -.02); set3(T, LH, .10, 1.70, -.02); set3(T, RP, -1, .1, .25); set3(T, LP, 1, .1, .25); T[SP] = -.05 + b; }
+      else if (k === 1) { set3(T, RH, -.185, 1.03, .04); set3(T, LH, .185, 1.03, .04); set3(T, RP, -1, 0, -.35); set3(T, LP, 1, 0, -.35); T[SP] = .16 + b; }
+      else { T[HIP + 1] = -.10; T[HIP + 2] = -.13; T[HR] = .55; T[SP] = .62 + b; set3(T, RH, -.14, .84, .43); set3(T, LH, .14, .84, .43); set3(T, RP, -1, 0, -.2); set3(T, LP, 1, 0, -.2); }
+    } else if (p.marking) {
+      key = 'mark'; const b = Math.sin(this.t * 9) * .02, s = Math.sin(this.t * 3.1 + p.id) * .10;
+      T[HIP + 1] -= .15 - b; T[HR] += .12; T[SP] += .16; set3(T, LH, .66, 1.12 + s, .30); set3(T, RH, -.66, 1.12 - s, .30); T[LF] += .13; T[RF] -= .13; set3(T, LP, .5, -.6, -1); set3(T, RP, -.5, -.6, -1);
+    }
+    this.stance = key === 'mark' || key === 'block' ? 1 : 0;
+    return key;
+  }
+
+  // -------------------------------------------------------------- update
+  update(dt, m) {
+    const p = this.p; this.t += dt; this.yaw = p.face;
+    this.locomotion(dt, m); const key = this.act(m);
+    if (key !== this.key) { this.S.set(this.P); this.fade = 0; this.fadeDur = key[0] === 't' || key === 'lay' || key === 'jump' ? .10 : key.startsWith('cel') || key.startsWith('sad') ? .30 : .17; this.key = key; }
+    this.fade = Math.min(1, this.fade + dt / this.fadeDur); const w = smooth(this.fade), P = this.P, T = this.T, S = this.S;
+    for (let i = 0; i < N; i++) P[i] = S[i] + (T[i] - S[i]) * w;
+    // Hands go to the disc just before it arrives.
+    const D = m.disc; let wl = 0, wr = 0;
+    if (D.state === 'air' && m.phase === 'live' && p.act !== 'throw') {
+      const ex = D.x + D.vx * .16, ez = D.z + D.vz * .16, r = Math.min(dist2(D.x, D.z, p.x, p.z), dist2(ex, ez, p.x, p.z));
+      const lim = p.act === 'layout' ? 2.3 : 1.75; if (r < lim && p.act !== 'getup' && p.act !== 'slide' && m.time - (D.throwInfo?.at ?? 0) > .2) {
+        const k = smooth((lim - r) / .8), c = Math.cos(this.yaw), s = Math.sin(this.yaw), lx = (D.x - p.x) * c - (D.z - p.z) * s;
+        const two = Math.abs(lx) < .5 && D.y < 1.75 && p.act !== 'layout'; wl = two || lx > 0 ? k : 0; wr = two || lx <= 0 ? k : 0; this.tgt.set(D.x, D.y, D.z); this.two = two;
+      }
+    } else if (D.holder === p && (p.act === 'catch' || p.act === 'layout' || p.act === 'slide') && this.reachR + this.reachL > .1) { wr = p.act === 'catch' ? 0 : this.reachR; wl = 0; }
+    this.reachL = damp(this.reachL, wl, wl ? 26 : 10, dt); this.reachR = damp(this.reachR, wr, wr ? 26 : 10, dt);
+    this.solve(dt, m);
+  }
+  euler(o, k, q) { E.set(this.P[o] * k, this.P[o + 1] * k, this.P[o + 2] * k, 'YXZ'); return q.setFromEuler(E); }
+  child(i) { const q = PAR[i]; return this.wp[i].copy(OFF[i]).multiplyScalar(this.scale).applyQuaternion(this.wq[q]).add(this.wp[q]); }
+  limb(a, b, c, tgt, pole, l1, l2, iu, il) {
+    const s = this.scale, A = this.wp[a]; l1 *= s; l2 *= s; d.copy(tgt).sub(A); let L = d.length(); const mx = (l1 + l2) * .9985; if (L > mx) L = mx; L = Math.max(L, Math.abs(l1 - l2) + .02); d.normalize();
+    a1.copy(pole).addScaledVector(d, -pole.dot(d)); if (a1.lengthSq() < 1e-6) a1.set(0, 0, 1); a1.normalize();
+    const ca = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), sa = Math.sqrt(1 - ca * ca);
+    a2.copy(d).multiplyScalar(ca).addScaledVector(a1, sa); this.wp[b].copy(A).addScaledVector(a2, l1); this.wp[c].copy(A).addScaledVector(d, L); a3.copy(this.wp[c]).sub(this.wp[b]);
+    // Keep the twist reference tied to the bend plane so knees and elbows never flip.
+    this.wq[a].copy(frame(a2, a1, q1)).multiply(iu); this.wq[b].copy(frame(a3, a1, q1)).multiply(il);
+  }
+  solve(dt, m) {
+    const P = this.P, p = this.p, s = this.scale, wp = this.wp, wq = this.wq, root = _r.set(p.x, p.y, p.z);
+    qy.setFromAxisAngle(Y, this.yaw); E.set(P[BP], 0, P[BR], 'YXZ'); qb.copy(qy).multiply(q2.setFromEuler(E));
+    hipC.set(P[HIP], .97 + P[HIP + 1], P[HIP + 2]); wp[0].copy(hipC).multiplyScalar(s).applyQuaternion(qy).add(root);
+    wq[0].copy(qb).multiply(this.euler(HR, 1, q1));
+    this.child(B.spine); wq[B.spine].copy(wq[0]).multiply(this.euler(SP, .45, q1)); this.child(B.chest); wq[B.chest].copy(wq[B.spine]).multiply(this.euler(SP, .55, q1));
+    const Qc = wq[B.chest], Pc = wp[B.chest];
+    // Head tracks the play.
+    const D = m.disc, H = D.holder; let tx = D.x, ty = D.y, tz = D.z; if (H === p) { const f = 12; tx = p.x + Math.sin(this.yaw) * f; tz = p.z + Math.cos(this.yaw) * f; ty = 1.4; }
+    if (m.phase === 'goal' && H) { tx = H.x; tz = H.z; ty = 1.6; if (H === p || p.team !== H.team) { tx = p.x + Math.sin(this.yaw) * 5; tz = p.z + Math.cos(this.yaw) * 5; ty = p.team === H.team ? 2.0 : .2; } }
+    this.child(B.neck); a1.set(tx, ty, tz).sub(wp[B.neck]); q1.copy(Qc).invert(); a1.applyQuaternion(q1);
+    let ly = Math.atan2(a1.x, a1.z), lp = -Math.atan2(a1.y - .1, Math.hypot(a1.x, a1.z)); const over = Math.abs(ly) > 2.1 ? .25 : 1; ly = clamp(ly, -1.25, 1.25) * over; lp = clamp(lp, -.75, .60);
+    if (P[BP] > .7) lp = clamp(lp, -1, -.35);
+    this.lookY = damp(this.lookY, ly, 9, dt); this.lookP = damp(this.lookP, lp, 9, dt);
+    E.set(this.lookP * .4, this.lookY * .42, 0, 'YXZ'); wq[B.neck].copy(Qc).multiply(q1.setFromEuler(E)); this.child(B.head); E.set(this.lookP * .6, this.lookY * .58, 0, 'YXZ'); wq[B.head].copy(wq[B.neck]).multiply(q1.setFromEuler(E));
+    // Arms
+    for (let i = 0; i < 2; i++) {
+      const L = i === 0, o = L ? LH : RH, c = L ? B.clavL : B.clavR, u = c + 1, sd = L ? 1 : -1, w = L ? this.reachL : this.reachR;
+      hand.set(P[o], P[o + 1], P[o + 2]).sub(REST[B.chest]).multiplyScalar(s).applyQuaternion(Qc).add(Pc);
+      if (w > .001) { a1.copy(this.tgt); if (this.two) { a1.y += L ? .035 : -.045; } a2.copy(Pc).sub(a1).normalize(); a1.addScaledVector(a2, .13); hand.lerp(a1, w); }
+      a1.copy(hand).sub(Pc).applyQuaternion(q1.copy(Qc).invert()); const lift = sat((a1.y - .10) / .55), fw = clamp(a1.z / .6, -.5, 1);
+      this.child(c); E.set(0, -sd * fw * .22, sd * lift * .42, 'YXZ'); wq[c].copy(Qc).multiply(q1.setFromEuler(E)); this.child(u);
+      pole.set(P[L ? LP : RP], P[(L ? LP : RP) + 1], P[(L ? LP : RP) + 2]).applyQuaternion(Qc);
+      this.limb(u, u + 1, u + 2, hand, pole, UPPER, FORE, L ? IQ.uL : IQ.uR, L ? IQ.fL : IQ.fR); wq[u + 2].copy(wq[u + 1]);
+    }
+    // Legs
+    for (let i = 0; i < 2; i++) {
+      const L = i === 0, o = L ? LF : RF, t = L ? B.thighL : B.thighR, sd = L ? 1 : -1; this.child(t);
+      hand.set(P[o], P[o + 1], P[o + 2]).sub(hipC).multiplyScalar(s).applyQuaternion(qb).add(wp[0]);
+      if (P[BP] < .4 && p.y <= 0) hand.y = Math.max(hand.y, .075 * s);
+      E.set(0, P[o + 4] + P[HR + 1] * .5, 0, 'YXZ'); q2.copy(qb).multiply(q1.setFromEuler(E)); pole.set(sd * .10, 0, 1).applyQuaternion(q2);
+      this.limb(t, t + 1, t + 2, hand, pole, THIGH, SHIN, L ? IQ.tL : IQ.tR, L ? IQ.sL : IQ.sR);
+      wq[t + 2].copy(q2).multiply(q1.setFromAxisAngle(X, P[o + 3])); this.child(t + 3); wq[t + 3].copy(wq[t + 2]).multiply(q1.setFromAxisAngle(X, -Math.max(0, P[o + 3]) * (P[o + 1] < .24 ? .85 : .2)));
+    }
+    // Never let the body sink into the turf during dives.
+    const floor = .10; if (P[BP] > .4) { let lo = 9; for (const b of [B.chest, B.head, B.hips]) lo = Math.min(lo, wp[b].y - (b === B.head ? .05 : .11)); if (lo < floor - .10) for (const v of wp) v.y += floor - .10 - lo; }
+    // Disc in the right hand
+    const f = wq[B.farmR]; a1.set(-ARM_DIR[0], ARM_DIR[1], 0).applyQuaternion(f); this.handR.copy(wp[B.handR]).addScaledVector(a1, .09 * s);
+    const type = p.actData?.type || p.throwSide, hammer = this.key === 'thhammer'; this.discPos.copy(wp[B.handR]).addScaledVector(a1, .20 * s);
+    a2.set(0, 1, 0); if (hammer) a2.set(-.9, .1, 0).applyQuaternion(qy); else if (type === 'backhand' && this.key.startsWith('th')) a2.set(-.1, 1, 0).applyQuaternion(qy);
+    a2.addScaledVector(a1, -a2.dot(a1)).normalize(); this.discN.lerp(a2, 1 - Math.exp(-20 * dt)).normalize();
+    for (let i = 0, o = 0; i < NB; i++, o += 7) { const v = wp[i], q = wq[i], A = this.pose; A[o] = v.x; A[o + 1] = v.y; A[o + 2] = v.z; A[o + 3] = q.x; A[o + 4] = q.y; A[o + 5] = q.z; A[o + 6] = q.w; }
+  }
+}
+const _r = V(), qy = Q(), qb = Q(), hipC = V(), hand = V(), pole = V();
