@@ -1,6 +1,6 @@
 // Athlete meshes: unpacking, per-player team materials, bone palette upload.
 import * as THREE from 'three';
-import { BONES, NB, ARM_DIR, UPPER, FORE } from './rig.js';
+import { BONES, NB, B, ARM_DIR, UPPER, FORE } from './rig.js';
 import { META, DATA } from '../../assets/characters.js';
 
 const raw = Uint8Array.from(atob(DATA), c => c.charCodeAt(0)).buffer;
@@ -57,9 +57,9 @@ vec4 athlete(){
     c = uSkin; rough = .52;
     if (onHead) {
       float lips = smoothstep(.0225, .017, length(vec2(ax, (r.y - 1.613) * 2.0))) * smoothstep(.078, .088, r.z);
-      c = mix(c, c * vec3(.80, .52, .50) + vec3(.03, .0, .0), lips * .8);
+      c = mix(c, c * vec3(.80, .56, .53) + vec3(.02, .0, .0), lips * .7);
       float blush = smoothstep(.034, .008, length(vec3(ax - .040, r.y - 1.650, r.z - .075))) + smoothstep(.022, .006, length(r - vec3(0., 1.653, .112))) + smoothstep(.03, .01, abs(ax - .083)) * .7;
-      c *= mix(vec3(1.), vec3(1.06, .86, .82), clamp(blush, 0., 1.) * .5);
+      c *= mix(vec3(1.), vec3(1.04, .90, .86), clamp(blush, 0., 1.) * .4);
       float line = smoothstep(.0032, .001, abs(length(vec2(ax - .0305, r.y - 1.681)) - .0175)) * step(1.681, r.y) * step(.07, r.z); c *= 1. - line * .55;
       float stubble = 1.; c *= stubble;
     } else {
@@ -111,15 +111,15 @@ export function athleteMaterial(team, info, { away = false } = {}) {
         { float rg = floor(vRegion + .5); if (rg > .5 && rg < 2.5) { // cloth folds
             vec3 q = vRest * vec3(17., 9., 17.); float e = .12;
             float n0 = vn(q) + .5 * vn(q * 2.3), nx = vn(q + vec3(e,0,0)) + .5 * vn((q + vec3(e,0,0)) * 2.3), ny = vn(q + vec3(0,e,0)) + .5 * vn((q + vec3(0,e,0)) * 2.3);
-            normal = normalize(normal + (viewMatrix * vec4((n0 - nx) * 1.15, (n0 - ny) * .75, 0., 0.)).xyz); }
+            normal = normalize(normal + (viewMatrix * vec4((n0 - nx) * 1.7, (n0 - ny) * 1.1, 0., 0.)).xyz); }
           else if (rg > 6.5 && rg < 7.5) { float n = vn(vRest * vec3(260., 36., 260.)) - .5; normal = normalize(normal + vec3(n, n * .4, 0.) * .55); } }`)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= vAo * vAo;
         { vec3 V = normalize(vViewPosition); float fr = pow(1. - saturate(dot(normal, V)), 3.); float rg = floor(vRegion + .5);
           float sk = 1. - step(.5, rg); // light bleeding through skin at the terminator, and a cool sky rim on everything
-          reflectedLight.indirectDiffuse += diffuseColor.rgb * (sk * vec3(.12, .035, .02) * vAo + fr * .22 * (.4 + ambientLightColor)); }`);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * (sk * vec3(.09, .035, .022) * vAo + fr * .34 * (.4 + ambientLightColor)); }`);
   };
-  m.customProgramCacheKey = () => 'athlete-4';
+  m.customProgramCacheKey = () => 'athlete-5';
   return m;
 }
 
@@ -143,7 +143,7 @@ export class Athlete {
   apply(pose, scale) {
     const e = _m.elements, bones = this.skel.bones;
     for (let i = 0; i < NB; i++) {
-      const o = i * 7; _p.set(pose[o], pose[o + 1], pose[o + 2]); _q.set(pose[o + 3], pose[o + 4], pose[o + 5], pose[o + 6]); _s.setScalar(scale);
+      const o = i * 7; _p.set(pose[o], pose[o + 1], pose[o + 2]); _q.set(pose[o + 3], pose[o + 4], pose[o + 5], pose[o + 6]); _s.setScalar(i === B.head ? scale * .91 : scale);
       bones[i].matrixWorld.compose(_p, _q, _s);
     }
   }

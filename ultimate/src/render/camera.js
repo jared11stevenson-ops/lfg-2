@@ -6,17 +6,17 @@ export class Director {
   constructor() { this.cam = new THREE.PerspectiveCamera(46, 1.6, .15, 900); this.pos = new THREE.Vector3(0, 8, -40); this.look = new THREE.Vector3(); this.tp = new THREE.Vector3(); this.tl = new THREE.Vector3(); this.fov = 46; this.tf = 46; this.dir = 1; this.shake = 0; this.t = 0; this.mode = 'behind'; this.dof = 0; this.rush = 0; this.aspect = 1.6; this.shot = 0; this.shotT = 0; }
   resize(a) { this.aspect = a; this.cam.aspect = a; }
   /** Portrait screens need a taller lens to keep the same width of field in view. */
-  lens(f) { return this.aspect >= 1.25 ? f : clamp(2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.25 / this.aspect) * 180 / Math.PI, f, 74); }
+  lens(f) { return this.aspect >= 1.25 ? f : clamp(2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.25 / this.aspect) * 180 / Math.PI, f, 58 + (f - 34) * .6); }
   kick(v) { this.shake = Math.min(1, this.shake + v); }
   cut() { this.pos.copy(this.tp); this.look.copy(this.tl); this.fov = this.tf; }
   play(m, dt, aim, aiming) {
     const d = m.disc, c = m.ctl || d.holder || d, s = this.dir, air = d.state === 'air', tall = this.aspect < 1;
     if (this.mode === 'broadcast') { const fx = lerp(d.x, c.x, .35), fz = clamp(lerp(d.z, c.z, .35), -42, 42); this.tp.set(33.5, 13.5, fz * .82); this.tl.set(fx * .7, .4, fz); this.tf = this.lens(34); return this.follow(dt, 4, 5); }
     const zc = c.z * s, zd = d.z * s, lo = Math.min(zc, zd), hi = Math.max(zc, zd), sp = Math.min(34, hi - lo); const own = d.holder === c;
-    let back = own ? 10.5 : 11.5 + sp * .22, h = own ? 5.9 : 6.6 + sp * .20 + (air ? .6 : 0); if (tall) { back += 2; h += 1.6; }
-    let z = lo - back; const wall = s > 0 ? -58 : -62; z = Math.max(z, wall); const fx = own ? c.x * .86 + (aim ? clamp(aim.x - c.x, -14, 14) * .10 : 0) : lerp(c.x, d.x, .45) * .82;
-    this.tp.set(fx, h, z * s); const ahead = own ? 9.5 : 4 + sp * .5; let lx = fx * .92, lz = (lo + ahead) * s; if (aiming && aim) { lx = lerp(lx, aim.x, .16); lz = lerp(lz, aim.z, .14); } this.tl.set(lx, own ? .9 : .6, lz);
-    this.tf = this.lens(aiming ? 43 : 47); this.dof = damp(this.dof, 0, 6, dt); this.follow(dt, air ? 3.4 : 3.8, air ? 4.5 : 5);
+    const v = own ? 0 : Math.hypot(c.vx || 0, c.vz || 0); let back = own ? 8.6 : 8.8 + sp * .24, h = own ? 4.5 : 4.7 + sp * .20 + (air ? .5 : 0); if (tall) { back += .7; h += 1.1; }
+    let z = lo - back; const wall = s > 0 ? -58 : -62; z = Math.max(z, wall); const fx = own ? c.x * (tall ? .97 : .86) + (aim ? clamp(aim.x - c.x, -14, 14) * .10 : 0) : lerp(c.x, d.x, tall ? .22 : .40) * (tall ? .96 : .86) + (c.vx || 0) * .22;
+    this.tp.set(fx, h, z * s); const ahead = own ? 9.5 : 4 + sp * .5; let lx = fx * .92, lz = (lo + ahead) * s; if (aiming && aim) { lx = lerp(lx, aim.x, .16); lz = lerp(lz, aim.z, .14); } this.tl.set(lx, own ? .9 : .7, lz);
+    this.tf = this.lens(aiming ? 43 : 46 + clamp(v - 5, 0, 4) * 1.5); this.dof = damp(this.dof, 0, 6, dt); this.follow(dt, air ? 3.4 : 3.8, air ? 4.5 : 5);
   }
   celebrate(p, dt, k) { this.t += dt; const a = this.a0 + k * .32; this.tp.set(p.x + Math.sin(a) * 4.6, 1.25 + k * .25, p.z + Math.cos(a) * 4.6); this.tl.set(p.x, 1.15 + p.y * .6, p.z); this.tf = this.lens(38); this.dof = damp(this.dof, .85, 3, dt); this.follow(dt, 3.4, 6); }
   /** Replay angles. f = {disc, focus, k} with k running 0..1 through the clip. */

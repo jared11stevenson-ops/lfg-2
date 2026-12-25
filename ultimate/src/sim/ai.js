@@ -130,6 +130,12 @@ function offense(m, dt, air) {
     const t = air ? intercept(m, runner, 1.7) : D;
     goTo(runner, t.x, t.z, true, air ? .6 : .3); runner.faceTo = air && dist2(runner.x, runner.z, d.x, d.z) < 14 ? Math.atan2(d.x - runner.x, d.z - runner.z) : null;
   }
+  // Give the thrower room: anyone standing on top of the disc clears out to their own side.
+  if (h || air) for (const p of sq) {
+    if (p === h || p === runner || p.busy) continue; const dx = p.x - D.x, dz = p.z - D.z, l = Math.hypot(dx, dz); if (l > 5) continue;
+    const w = sat((5 - l) / 2.2), sx = Math.abs(D.x) > 13 ? -Math.sign(D.x) : dx || (p.idx % 2 ? 1 : -1), k = Math.hypot(sx, dz * .6) || 1;
+    p.mx = lerp(p.mx, sx / k, w); p.mz = lerp(p.mz, dz * .6 / k, w); p.sprint ||= w > .6; if (w > .5) p.faceTo = null;
+  }
   if (h) holder(m, h, dt, dir, sq);
 }
 
@@ -185,7 +191,7 @@ export function rate(m, h, r, type = null, react = m.skill(1 - h.team).react) {
       margin = Math.min(margin, tq - td);
     }
   }
-  let P = 1 / (1 + Math.exp(-(margin + .10) * 6.5));
+  let P = 1 / (1 + Math.exp(-(margin + .22) * 5.0));
   P *= 1 - remap(L, 24, 60, 0, .34) * (1.35 - h.info.throwing * .6);
   let blocked = 0;
   if (mark && type !== 'hammer') { const s = segDist(mark.x, mark.z, h.x, h.z, h.x + (f.x - h.x) / L * 3, h.z + (f.z - h.z) / L * 3).d; blocked = remap(s, .25, .95, .5, 0); P *= 1 - blocked; }
@@ -309,6 +315,6 @@ function play(m, p, i, dt, eager) {
   const l = at(.30), ld = dist2(l.x, l.z, p.x, p.z);
   if (l.y < 1.35 && ld > 1.7 && ld < 3.9 + p.speed * .06) {
     const a = Math.atan2(l.x - p.x, l.z - p.z), fwd = Math.cos(a - Math.atan2(p.vx, p.vz));
-    if (fwd > .3 && m.rng.chance((off ? .55 : .42) * m.skill(p.team).bid * (eager ? 1 : .4) * dt * 28)) m.layout(p, l.x - p.x, l.z - p.z);
+    if (fwd > .3 && m.rng.chance((off ? .55 : .85) * m.skill(p.team).bid * (eager ? 1 : .4) * dt * 28)) m.layout(p, l.x - p.x, l.z - p.z);
   }
 }

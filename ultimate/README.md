@@ -25,8 +25,9 @@ It needs a browser with WebGL 2.
 | Curve and float | A/D and W/S while aiming | Left stick while aiming | Left stick while aiming |
 | Hammer | Right click | X | Hammer button |
 | Fake | Q | LB | Fake button |
+| Pivot round the marker | WASD while holding the disc | Left stick | Left stick |
 | Run, sprint | WASD, Shift | Left stick, RT | Left stick, pushed fully |
-| Layout, jump, block | Space or click | B | Bid button |
+| Block, dive, jump | Space or click | B | Block / Dive button |
 | Switch defender | E | Y | Switch button |
 
 ## Layout of the code

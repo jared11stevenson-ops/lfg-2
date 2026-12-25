@@ -16,9 +16,9 @@ import { Range } from './range.js';
 import { clamp, damp, lerp, sat, dist2 } from './util.js';
 
 export const QUALITY = {
-  low:    { shadow: 1024, grass: 0,   crowd: .28, msaa: 0, dpr: 1,    lod: 1 },
-  medium: { shadow: 2048, grass: .4, crowd: .55, msaa: 2, dpr: 1.35, lod: 0 },
-  high:   { shadow: 4096, grass: 1,   crowd: 1,   msaa: 4, dpr: 2,    lod: 0 },
+  low:    { shadow: 1024, grass: 0,   crowd: .28, msaa: 0, dpr: 1.25, lod: 1, ao: 0 },
+  medium: { shadow: 2048, grass: .8, crowd: .6, msaa: 4, dpr: 2, lod: 0, ao: 1 },
+  high:   { shadow: 4096, grass: 1,   crowd: 1,   msaa: 4, dpr: 2,    lod: 0, ao: 1 },
 };
 const FR = 420, PF = 14 * NB * 7, DF = 8;
 const OPEN = ['#ff5a36', '#ffc233', '#c4ff4a'];
@@ -31,16 +31,16 @@ export class Game {
     this.rec = { pose: new Float32Array(FR * PF), disc: new Float32Array(FR * DF), t: new Float64Array(FR), n: 0 };
   }
   build() { this.tier = this.settings.quality === 'auto' ? this.guessTier() : this.settings.quality; this.venue = new Venue(this.r, this.scene, QUALITY[this.tier]); this.resize(); addEventListener('resize', () => this.resize()); }
-  guessTier() { const coarse = matchMedia('(pointer: coarse)').matches; let gpu = ''; try { const g = this.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); gpu = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { /* privacy settings hide it */ } if (/swiftshader|llvmpipe|software/i.test(gpu)) return 'low'; return coarse ? 'medium' : /intel|mali|adreno [1-5]/i.test(gpu) ? 'medium' : 'high'; }
-  setQuality(k) { this.settings.quality = k; this.tier = k === 'auto' ? this.guessTier() : k; this.scale = 1; this.venue.setQuality(QUALITY[this.tier]); this.resize(); }
+  guessTier() { try { const k = localStorage.getItem('layout.autoTier'); if (QUALITY[k]) return k; } catch { /* private mode */ } const coarse = matchMedia('(pointer: coarse)').matches; let gpu = ''; try { const g = this.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); gpu = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { /* privacy settings hide it */ } if (/swiftshader|llvmpipe|software/i.test(gpu)) return 'low'; return coarse ? 'medium' : /intel|mali|adreno [1-5]/i.test(gpu) ? 'medium' : 'high'; }
+  setQuality(k) { if (k === 'auto') try { localStorage.removeItem('layout.autoTier'); } catch { /* private mode */ } this.settings.quality = k; this.tier = k === 'auto' ? this.guessTier() : k; this.scale = 1; this.venue.setQuality(QUALITY[this.tier]); this.resize(); }
   resize() {
-    const w = Math.max(2, this.canvas.clientWidth || innerWidth), h = Math.max(2, this.canvas.clientHeight || innerHeight), q = QUALITY[this.tier]; let pr = Math.min(devicePixelRatio || 1, q.dpr) * this.scale; const max = 2240 * 1260; if (w * h * pr * pr > max) pr = Math.sqrt(max / (w * h));
+    const w = Math.max(2, this.canvas.clientWidth || innerWidth), h = Math.max(2, this.canvas.clientHeight || innerHeight), q = QUALITY[this.tier]; let pr = Math.min(devicePixelRatio || 1, q.dpr) * this.scale; const max = this.tier === 'high' ? 2560 * 1440 : 1920 * 1080; if (w * h * pr * pr > max) pr = Math.sqrt(max / (w * h));
     this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.post.resize(Math.round(w * pr), Math.round(h * pr), q.msaa); this.dir.resize(w / h); this.ph = h * pr;
   }
   /** Hold the frame rate by trading pixels first, then effects. */
   governor(raw) {
     if (this.settings.quality !== 'auto' || document.hidden || raw > .3) return; this.fpsT += raw; this.fpsN++; if (this.fpsT < 1.6) return; const ft = this.fpsT / this.fpsN; this.fpsT = this.fpsN = 0; if (this.state === 'boot' || this.t < 4) return;
-    if (ft > 1 / 46) { if (++this.lowFps >= 2) { this.lowFps = 0; if (this.scale > .72) { this.scale -= .14; this.resize(); } else if (this.tier !== 'low') { this.tier = this.tier === 'high' ? 'medium' : 'low'; this.scale = .9; this.venue.setQuality(QUALITY[this.tier]); this.resize(); } else if (this.scale > .5) { this.scale -= .1; this.resize(); } } } else this.lowFps = 0;
+    if (ft > 1 / 46) { const bad = ft > 1 / 30; if (bad) this.lowFps = 2; if (++this.lowFps >= 2) { this.lowFps = 0; if (this.tier !== 'low' && this.scale > .72) { this.scale -= bad ? .28 : .14; this.resize(); } else if (this.tier !== 'low') { this.tier = this.tier === 'high' ? 'medium' : 'low'; this.scale = .9; this.venue.setQuality(QUALITY[this.tier]); this.resize(); try { localStorage.setItem('layout.autoTier', this.tier); } catch { /* private mode */ } } else if (this.scale > .72) { this.scale = Math.max(.7, this.scale - .1); this.resize(); } } } else this.lowFps = 0;
   }
 
   // ---------------------------------------------------------------- starting things
@@ -50,7 +50,7 @@ export class Game {
     const m = this.m = new Match(cfg); this.cfg = cfg; const c0 = new THREE.Color(cfg.teams[0].primary), c1 = new THREE.Color(cfg.teams[1].primary); const near = Math.hypot(c0.r - c1.r, c0.g - c1.g, c0.b - c1.b) < .42; this.kit = [cfg.teams[0].primary, near ? cfg.teams[1].secondary : cfg.teams[1].primary];
     this.athletes = m.players.map(p => { const a = new Athlete(cfg.teams[p.team], p.info, { away: p.team === 1 && near }); a.mat.userData.u.uWet.value = cfg.time === 'rain' ? .8 : 0; a.setLod(QUALITY[this.tier].lod); this.scene.add(a.group); return a; }); this.anims = m.players.map(p => new Animator(p)); this.byP = new Map(m.players.map((p, i) => [p, i]));
     if (this.venue.key !== cfg.time) this.venue.setTime(cfg.time); this.venue.setTeams(cfg.teams); this.fx.rain.visible = cfg.time === 'rain'; this.fx.paintDisc(cfg.teams[0].primary, cfg.teams[1].primary); this.fx.discMat.emissiveIntensity = this.venue.preset.night > .4 ? .28 : .10; this.fx.trailU.col.value.set(cfg.time === 'day' ? '#ffffff' : '#ffe2a8');
-    m.on(e => this.event(e)); this.rec.n = 0; this.aiming = false; this.slow = 0; this.fx.resetTrail(); this.fx.hideGuides(); for (const p of this.fx.parts) p.life = 0; this.t = 0;
+    m.on(e => this.event(e)); this.rec.n = 0; this.aiming = false; this.quick = null; this.slow = 0; this.fx.resetTrail(); this.fx.hideGuides(); for (const p of this.fx.parts) p.life = 0; this.t = 0;
   }
   attract() { const a = (Math.random() * 8) | 0, b = (a + 1 + ((Math.random() * 7) | 0)) % 8; this.load({ teams: [TEAMS[a], TEAMS[b]], userTeam: -1, difficulty: 'elite', target: 15, time: 'golden', wind: { x: 1, z: .5 } }); this.m.phaseT = 1.5; this.state = 'menu'; this.dir.shotT = 0; this.cutIn(); this.audio.musicOn = true; }
   start(cfg) { this.audio.musicOn = false; this.load(cfg); this.state = 'intro'; this.introT = 0; this.dir.dir = this.m.dir[cfg.userTeam]; this.dir.fl = false; this.cutIn(); this.audio.whistle(true); this.venue.cheer(.8, 1); }
@@ -75,7 +75,7 @@ export class Game {
     }
     this.fade = damp(this.fade, this.fadeTo, 7, dt); const d = this.dir; d.apply(paused ? 0 : dt, this.settings.reduceMotion); const focus = this.focusPoint(); this.venue.update(paused ? 0 : dt, focus, d.cam, m.wind, this.state === 'replay' ? null : m.players); this.fx.update(paused ? 0 : dt, this.ph / (2 * Math.tan(d.cam.fov * Math.PI / 360)), m.wind);
     this.audio.crowd(clamp(this.venue.excite.value + this.tension(), 0, 1.2) * (this.state === 'menu' ? .35 : this.state === 'range' ? .2 : 1), dt, paused);
-    const T = this.venue.preset, P = this.pp ??= { tint: new THREE.Vector3() }; Object.assign(P, { exp: T.exp, sat: T.sat, bloom: T.bloom, dof: this.tier === 'low' ? 0 : d.dof, focus: d.focusD, rush: this.settings.reduceMotion ? 0 : d.rush, fade: this.fade, time: this.t % 10 }); P.tint.set(...T.tint);
+    const T = this.venue.preset, P = this.pp ??= { tint: new THREE.Vector3() }; Object.assign(P, { ao: QUALITY[this.tier].ao, exp: T.exp, sat: T.sat, bloom: T.bloom, dof: this.tier === 'low' ? 0 : d.dof, focus: d.focusD, rush: this.settings.reduceMotion ? 0 : d.rush, fade: this.fade, time: this.t % 10 }); P.tint.set(...T.tint);
     this.r.info.reset(); this.post.render(this.scene, d.cam, P);
   }
   focusScale() { return this.range ? 1 : { rookie: .55, club: .75, elite: 1 }[this.cfg.difficulty] ?? 1; }
@@ -116,33 +116,39 @@ export class Game {
   /** Bend the raw aim toward a runner's future position. */
   assist() {
     const m = this.m, h = m.disc.holder, raw = this.aim; this.tgtP = null; this.catchH = undefined; if (this.range) return this.range.assist(raw); if (m.phase === 'lineup') return raw; const k = { full: 1, light: .5, off: 0 }[this.settings.assist]; let best = null, bs = 1e9, bf = null;
-    for (const r of m.squads[h.team]) { if (r === h || r.busy) continue; let T = .3, f; for (let i = 0; i < 3; i++) { f = future(r, T); T = .16 + (.7 + this.loft * .6) * dist2(h.x, h.z, f.x, f.z) / 11.5; } const lim = 3.6 + dist2(h.x, h.z, r.x, r.z) * .045, s = Math.min(dist2(raw.x, raw.z, r.x, r.z), dist2(raw.x, raw.z, f.x, f.z)) - (r === this.lastT ? .5 : 0); if (s < lim && s < bs) { bs = s; best = r; bf = f; } }
-    this.lastT = best; if (!best) return raw; this.tgtP = best; if (!k) return raw; return { x: clamp(lerp(raw.x, bf.x, k), -FIELD.halfW + .6, FIELD.halfW - .6), z: clamp(lerp(raw.z, bf.z, k), -FIELD.halfL + .6, FIELD.halfL - .6) };
+    for (const r of m.squads[h.team]) { if (r === h || r.busy || (this.quick && r !== this.quick)) continue; let T = .3, f; for (let i = 0; i < 3; i++) { f = future(r, T); T = .16 + (.7 + this.loft * .6) * dist2(h.x, h.z, f.x, f.z) / 11.5; } const lim = this.quick ? 1e6 : 3.6 + dist2(h.x, h.z, r.x, r.z) * .045, s = Math.min(dist2(raw.x, raw.z, r.x, r.z), dist2(raw.x, raw.z, f.x, f.z)) - (r === this.lastT ? .5 : 0); if (s < lim && s < bs) { bs = s; best = r; bf = f; } }
+    this.lastT = best; if (!best) return raw; this.tgtP = best; if (!k && !this.quick) return raw; const kk = this.quick ? 1 : k; return { x: clamp(lerp(raw.x, bf.x, kk), -FIELD.halfW + .6, FIELD.halfW - .6), z: clamp(lerp(raw.z, bf.z, kk), -FIELD.halfL + .6, FIELD.halfL - .6) };
   }
+  /** Throw a lead pass straight to one teammate: used by the edge markers and by taps. */
+  passTo(r) { if (this.canAim && this.m.phase === 'live' && !r.busy) this.quick = r; }
+  /** Teammate closest to the last touch, if one is near enough to have been meant. */
+  under() { const h = this.m.disc.holder; let b = null, bd = 3.2; for (const r of this.m.squads[h.team]) if (r !== h) { const d = dist2(r.x, r.z, this.aim.x, this.aim.z); if (d < bd) { bd = d; b = r; } } return b; }
   startAim() { this.aiming = true; this.aimT = 0; this.bend = 0; this.loft = .25; this.side = null; this.sideT = 0; }
   controls(ev, dt) {
-    const m = this.m, i = this.input, I = m.input, { fx, fz } = this.dir.basis(), h = m.disc.holder, mine = h && m.isUser(h); I.mx = -fz * i.mx + fx * i.my; I.mz = fx * i.mx + fz * i.my; I.sprint = i.sprint;
+    const m = this.m, i = this.input, I = m.input, { fx, fz } = this.dir.basis(), h = m.disc.holder, mine = h && m.isUser(h); I.mx = -fz * i.mx + fx * i.my; I.mz = fx * i.mx + fz * i.my; I.sprint = i.sprint; I.shaping = this.aiming;
     if (mine) { this.aimPoint(dt); I.aim = this.aim; } else I.aim = null;
     const can = this.canAim; let fire = false;
     for (const e of ev) {
-      if (e === 'press' && !mine && m.phase === 'live' && this.user === 1 - m.offense) m.bid(m.ctl);
+      if (e === 'press' && !mine && i.aimSrc !== 'touch' && m.phase === 'live' && this.user === 1 - m.offense) m.bid(m.ctl);
       if (e === 'bid') { if (mine) { if (!this.aiming) m.fake(h); } else m.bid(m.ctl); }
       if (e === 'switch') m.switchPlayer(); if (e === 'fake' && mine && !this.aiming) { m.fake(h); this.audio.hiss(900, 1500, .12, .2); } if (e === 'camera') this.dir.mode = this.dir.mode === 'behind' ? 'broadcast' : 'behind';
+      if (e === 'tap' && can && !this.aiming) { this.aimPoint(0); const r = this.under(); if (r) this.passTo(r); } // tapped a teammate standing behind the stick
       if (e === 'press' && can && !this.aiming) this.startAim(); // a quick tap can press and release inside one frame
       if (e === 'cancel' && this.aiming) { this.aiming = false; if (h) h.act = null; } if (e === 'release' && this.aiming) fire = true;
     }
     if (i.down && can && !this.aiming) this.startAim();
+    if (this.quick) { if (can && m.phase === 'live') { if (!this.aiming) this.startAim(); fire = true; } else this.quick = null; }
     if (this.aiming) {
       if (!can && !fire) { this.aiming = false; } else {
         this.aimT += dt; const pull = m.phase === 'lineup'; this.bend = damp(this.bend, i.mx, 7, dt); this.loft = damp(this.loft, pull ? .8 : i.my > 0 ? .25 + i.my * .75 : .25 + i.my * .25, 7, dt); if (Math.abs(this.bend) < .02) this.bend = 0;
         const tgt = this.shot = this.assist(), want = i.hammer && !pull ? 'hammer' : pull ? 'backhand' : m.bestSide(h, tgt, this.bend); if (want !== this.side) { this.sideT += dt; if (!this.side || want === 'hammer' || this.sideT > .22) { this.side = want; this.sideT = 0; } } else this.sideT = 0; h.throwSide = this.side; if (h.act !== 'windup' || h.actData?.type !== this.side) h.do('windup', 1e9, { type: this.side });
         const yaw = Math.atan2(tgt.x - h.x, tgt.z - h.z); I.aim = tgt; h.faceTo = yaw; const b = pull && !this.bend ? -.35 : this.bend; this.sol = m.solve(h, tgt, this.side, b, this.loft, this.catchH); this.path = solutionPath(this.sol, m.wind); this.dist = dist2(h.x, h.z, tgt.x, tgt.z);
-        if (fire) { m.throwDisc(h, { target: tgt, type: this.side, bend: b, loft: this.loft, hold: Math.max(this.aimT, .23), receiver: this.tgtP, pull, catchH: this.catchH, noise: this.range ? .3 : this.settings.assist === 'full' ? .8 : 1 }); this.aiming = false; }
+        if (fire) { m.throwDisc(h, { target: tgt, type: this.side, bend: b, loft: this.loft, hold: Math.max(this.aimT, .23), receiver: this.tgtP, pull, catchH: this.catchH, noise: this.range ? .3 : this.settings.assist === 'full' ? .8 : 1 }); this.aiming = false; this.quick = null; }
       }
     }
   }
   guides(dt) {
-    const m = this.m, f = this.fx, d = m.disc, c = m.ctl, h = d.holder, live = m.phase === 'live' || m.phase === 'lineup'; f.hideGuides(); if (!live) return; const col = this.kit[this.user], lum = new THREE.Color(col), tint = lum.r + lum.g + lum.b < .35 ? '#ffffff' : col; if (c && c.y < .5) f.mark(f.ctl, c.x, c.z, .78, tint, .95, 1);
+    const m = this.m, f = this.fx, d = m.disc, c = m.ctl, h = d.holder, live = m.phase === 'live' || m.phase === 'lineup'; f.hideGuides(); if (!live) return; const col = this.kit[this.user], lum = new THREE.Color(col), tint = lum.r + lum.g + lum.b < .35 ? '#ffffff' : col; if (c && c.y < .5) f.mark(f.ctl, c.x, c.z, .66, tint, .8, 1);
     if (f.ctl.visible) { const { fx, fz } = this.dir.basis(); f.ctl.rotation.y = Math.atan2(-fx, -fz) + Math.PI; }
     if (h && m.isUser(h) && m.phase === 'live') {
       this.openT -= dt; if (this.openT <= 0) { this.openT = .12; for (const r of m.squads[h.team]) if (r !== h) { const a = rate(m, h, r, null, .28); this.open.set(r, a ? a.P : 0); } }
@@ -176,6 +182,7 @@ export class Game {
       case 'stall': if (on && m.isUser(m.disc.holder)) { if (e.n >= 5) A.tick(e.n >= 8); if (e.n >= 7) A.heartbeat(); } break;
       case 'stalled': if (on) { A.whistle(); ui.banner('Stalled out', 'Ten seconds is all you get', this.kit[1 - e.team]); } break;
       case 'land': if (e.layout) { if (!menu) A.thud(1); F.turf(e.p.x + Math.sin(e.p.face) * .7, e.p.z + Math.cos(e.p.face) * .7, 26, 3, [e.p.vx, e.p.vz]); F.dust(e.p.x, e.p.z, wet ? 16 : 7, wet); const a = this.athletes[this.byP.get(e.p)]; if (a) { const u = a.mat.userData.u.uMud; u.value = Math.min(1, u.value + (wet ? .5 : .32)); } if (on) this.dir.kick(m.isUser(e.p) ? .35 : .15); } else F.turf(e.p.x, e.p.z, 6, 1.6); break;
+      case 'plant': if (Math.hypot(e.p.x - this.dir.look.x, e.p.z - this.dir.look.z) < 16) { F.turf(e.p.x, e.p.z, m.isUser(e.p) ? 12 : 6, 1.9, [e.p.vx * .7, e.p.vz * .7]); if (on && m.isUser(e.p)) A.hiss(500, 1100, .10, .16); } break;
       case 'ground': if (!menu) A.drop(); F.turf(m.disc.x, m.disc.z, 4, 1.2); if (this.range) this.range.miss(); break;
       case 'swipe': case 'fake': break;
       case 'ob': if (on) A.whistle(); break;

@@ -3,7 +3,8 @@
 // two-bone IK, and changes of action crossfade from wherever the body happens to be.
 import * as THREE from 'three';
 import { BONES, NB, B, ARM_DIR, UPPER, FORE, THIGH, SHIN } from './rig.js';
-import { clamp, sat, lerp, smooth, damp, dist2, TAU } from '../util.js';
+import { clamp, sat, lerp, smooth, damp, dist2, wrapPi, TAU } from '../util.js';
+import { releasePoint } from '../sim/match.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const REST = BONES.map(b => new THREE.Vector3(...b[2])), PAR = BONES.map(b => b[1]);
@@ -26,10 +27,10 @@ const a1 = V(), a2 = V(), a3 = V(), q1 = Q(), q2 = Q(), d = V();
 export class Animator {
   constructor(p) {
     this.p = p; this.P = new Float32Array(N); this.T = new Float32Array(N); this.S = new Float32Array(N); this.fade = 1; this.fadeDur = .14; this.key = ''; this.phi = Math.random(); this.scale = p.info.look.height;
-    this.pose = new Float32Array(NB * 7); this.wp = REST.map(V); this.wq = REST.map(Q); this.spd = 0; this.ax = 0; this.az = 0; this.pvx = 0; this.pvz = 0; this.lookY = 0; this.lookP = 0; this.reachL = 0; this.reachR = 0; this.t = Math.random() * 10; this.run = 0;
+    this.pose = new Float32Array(NB * 7); this.wp = REST.map(V); this.wq = REST.map(Q); this.spd = 0; this.ax = 0; this.az = 0; this.pvx = 0; this.pvz = 0; this.lookY = 0; this.lookP = 0; this.reachL = 0; this.reachR = 0; this.t = Math.random() * 10; this.run = 0; this.plant = 0; this.surge = 0;
     this.stance = 0; this.handR = V(); this.discPos = V(); this.discN = new THREE.Vector3(0, 1, 0); this.dx = 0; this.dz = 1; this.tgt = V(); this.step = 0; this.stepped = false; this.yaw = p.face;
   }
-  reset() { this.yaw = this.p.face; this.fade = 1; this.spd = 0; this.pvx = this.pvz = 0; this.ax = this.az = 0; this.reachL = this.reachR = 0; }
+  reset() { this.plant = this.surge = 0; this.yaw = this.p.face; this.fade = 1; this.spd = 0; this.pvx = this.pvz = 0; this.ax = this.az = 0; this.reachL = this.reachR = 0; }
 
   // -------------------------------------------------------------- locomotion
   foot(T, o, u, h, duty, run, fwd, side, width) {
@@ -62,9 +63,10 @@ export class Animator {
     const cyc = Math.cos(ph * TAU), bob = -Math.cos(2 * TAU * (ph - duty / 2)) * lerp(.012, .036, run) * go, br = Math.sin(this.t * lerp(3.4, 1.7, p.stamina)) * (1 - go);
     const ready = m.phase === 'live' ? 1 : .25;
     set3(T, HIP, Math.sin(ph * TAU) * -.018 * go * (1 - run * .5), -.035 - run * .035 + bob - (1 - go) * .055 * ready + br * .004, 0);
-    const lean = clamp(af * .024, -.24, .30) + run * .13 * fwd - run * .10 * sat(-this.dz);
-    set3(T, HR, lean * .75 + .03 + (1 - go) * .10 * ready, -.17 * cyc * run * this.dz, clamp(-al * .030, -.30, .30) + Math.sin(ph * TAU) * .035 * go);
-    set3(T, SP, lean * .5 + .05 + (1 - go) * .10 * ready + br * .012, .36 * cyc * run * this.dz + .10 * cyc * go * (1 - run), clamp(al * .008, -.1, .1));
+    this.surge = damp(this.surge, p.burst > 0 ? 1 : 0, p.burst > 0 ? 14 : 4, dt);
+    const lean = clamp(af * .026, -.30, .26) + (run * .36 + this.surge * .16) * fwd - run * .10 * sat(-this.dz);
+    set3(T, HR, lean * .72 + .03 + (1 - go) * .10 * ready, -.20 * cyc * run * this.dz, clamp(-al * .040, -.42, .42) + Math.sin(ph * TAU) * .035 * go);
+    set3(T, SP, lean * .42 + .05 + (1 - go) * .10 * ready + br * .012, .42 * cyc * run * this.dz + .10 * cyc * go * (1 - run), clamp(al * .008, -.1, .1));
     const drive = run * fwd;
     for (const [o, po, sd] of [[LH, LP, 1], [RH, RP, -1]]) {
       const a = -cyc * sd, f = a * .5 + .5; // arm opposes the same-side leg
@@ -75,7 +77,17 @@ export class Animator {
       const nd = run * (1 - fwd); x = lerp(x, .33, nd); y = lerp(y, 1.12, nd); z = lerp(z, .20 + a * .1, nd);
       set3(T, o, x * sd, y, z); set3(T, po, sd * lerp(.75, .45, drive), -.35, -1);
     }
-    T[BP] = 0; T[BR] = 0; T[WR] = 0;
+    T[BP] = 0; T[BR] = 0; T[WR] = 0; this.cut(dt, c, sn);
+  }
+  /** Change of direction: outside foot jammed into the turf, hips low, body already falling the new way. */
+  cut(dt, c, sn) {
+    const p = this.p, T = this.T; this.plant = damp(this.plant, p.plantT > 0 ? 1 : 0, p.plantT > 0 ? 24 : 10, dt); const w = this.plant; if (w < .01) return;
+    const nx = Math.sin(p.plantDir), nz = Math.cos(p.plantDir), lx = nx * c - nz * sn, lz = nx * sn + nz * c, left = lx < 0, sd = left ? 1 : -1;
+    const out = left ? LF : RF, inn = left ? RF : LF; this.phi = damp(this.phi, left ? .55 : .05, 6 * w, dt); // drive off the planted side
+    mix3(T, out, sd * .14 - lx * .40, .085, -lz * .40, w); T[out + 3] *= 1 - w; T[out + 4] = lerp(T[out + 4], sd * .35, w);
+    mix3(T, inn, -sd * .10 + lx * .12, .13, lz * .16, w); T[inn + 3] = lerp(T[inn + 3], .35, w);
+    T[HIP + 1] -= .15 * w; T[HIP] += lx * .05 * w; T[HR] += (lz * .26 + .10) * w; T[HR + 2] += -lx * .34 * w; T[SP] += .16 * w; T[SP + 1] += clamp(Math.atan2(lx, lz), -.8, .8) * .45 * w;
+    mix3(T, left ? LH : RH, sd * .50, 1.10, .16, w * .8); mix3(T, left ? RH : LH, -sd * .30, 1.02, .30, w * .6);
   }
 
   // -------------------------------------------------------------- actions
@@ -112,8 +124,12 @@ export class Animator {
         set3(T, LF, .10, .085, .30 * rec); set3(T, RF, -.17, .085, -.24); T[LF + 4] = .1; T[RF + 4] = -.5; T[LF + 3] = 0; T[RF + 3] = .3 * r;
       }
     } else if (a === 'block') {
-      const k = Math.sin(Math.PI * sat(t / p.actDur)); T[HIP + 1] -= .14 * k; T[SP] += .1 * k; key = 'block';
-      const low = p.id % 2; set3(T, LH, .74, low ? .86 : 1.30, .34); set3(T, RH, -.74, low ? 1.30 : .86, .34); set3(T, LF, .40, .085, .05); set3(T, RF, -.40, .085, .05);
+      // Lunge to the side the disc is on: one arm and one leg thrown out, the other arm for balance.
+      if (this.key !== 'block' || t < .02) { const h = m.disc.holder, q = h && h !== p ? releasePoint(h, h.face, h.throwSide) : m.disc, c = Math.cos(this.yaw), sn = Math.sin(this.yaw); this.bs = (q.x - p.x) * c - (q.z - p.z) * sn >= 0 ? 1 : -1; this.bh = h?.throwSide === 'hammer' ? 1 : 0; }
+      const u = sat(t / p.actDur), k = smooth(u / .22) * (1 - smooth((u - .62) / .38)), sd = this.bs, L = sd > 0; key = 'block';
+      T[HIP] += sd * .26 * k; T[HIP + 1] -= (this.bh ? .02 : .24) * k; T[HR + 2] -= sd * .30 * k; T[SP] += .16 * k; T[SP + 2] -= sd * .16 * k; T[SP + 1] += sd * .22 * k;
+      const y = this.bh ? 1.86 : .98; mix3(T, L ? LH : RH, sd * (this.bh ? .42 : .74), y, .34, k); mix3(T, L ? RH : LH, -sd * .52, 1.42, -.06, k); mix3(T, L ? LP : RP, sd * .4, -.4, -1, k);
+      mix3(T, L ? LF : RF, sd * .70, .085, .16, k); mix3(T, L ? RF : LF, -sd * .24, .085, -.08, k); T[L ? LF + 4 : RF + 4] = sd * .5 * k;
     } else if (a === 'jump') {
       const k = sat(t / .16), up = sat(p.vy / 4 + .5); key = 'jump';
       const side = p.id % 3 === 0; set3(T, RH, -.14, lerp(1.4, 2.04, k), .20); set3(T, LH, .20, lerp(1.3, side ? 1.98 : 1.35, k), side ? .20 : .32); set3(T, RP, -1, .2, -.1); set3(T, LP, 1, side ? .2 : -.5, -.2);
@@ -141,6 +157,12 @@ export class Animator {
       key = 'mark'; const b = Math.sin(this.t * 9) * .02, s = Math.sin(this.t * 3.1 + p.id) * .10;
       T[HIP + 1] -= .15 - b; T[HR] += .12; T[SP] += .16; set3(T, LH, .66, 1.12 + s, .30); set3(T, RH, -.66, 1.12 - s, .30); T[LF] += .13; T[RF] -= .13; set3(T, LP, .5, -.6, -1); set3(T, RP, -.5, -.6, -1);
     }
+    const st = Math.hypot(p.stepX, p.stepZ);
+    if (has && st > .02 && (key === 'hold' || key.startsWith('th'))) {
+      const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), lx = p.stepX * c - p.stepZ * sn, lz = p.stepX * sn + p.stepZ * c, f = lx > 0 ? LF : RF, throwing = key !== 'hold';
+      T[HIP] += lx * .62; T[HIP + 2] += lz * .62; T[HIP + 1] -= .13 * st; T[HR + 2] -= lx * .16; T[HR] += lz * .12;
+      if (!throwing) { T[f] += lx * 1.05; T[f + 2] += lz * 1.05; T[f + 4] += clamp(lx, -.5, .5) * .6; } else { T[RF] += lx * .6; T[RF + 2] += lz * .6; }
+    }
     this.stance = key === 'mark' || key === 'block' ? 1 : 0;
     return key;
   }
@@ -149,7 +171,7 @@ export class Animator {
   update(dt, m) {
     const p = this.p; this.t += dt; this.yaw = p.face;
     this.locomotion(dt, m); const key = this.act(m);
-    if (key !== this.key) { this.S.set(this.P); this.fade = 0; this.fadeDur = key[0] === 't' || key === 'lay' || key === 'jump' ? .10 : key.startsWith('cel') || key.startsWith('sad') ? .30 : .17; this.key = key; }
+    if (key !== this.key) { this.S.set(this.P); this.fade = 0; this.fadeDur = key[0] === 't' || key === 'lay' || key === 'jump' || key === 'block' ? .10 : key.startsWith('cel') || key.startsWith('sad') ? .30 : .17; this.key = key; }
     this.fade = Math.min(1, this.fade + dt / this.fadeDur); const w = smooth(this.fade), P = this.P, T = this.T, S = this.S;
     for (let i = 0; i < N; i++) P[i] = S[i] + (T[i] - S[i]) * w;
     // Hands go to the disc just before it arrives.
@@ -184,8 +206,8 @@ export class Animator {
     // Head tracks the play.
     const D = m.disc, H = D.holder; let tx = D.x, ty = D.y, tz = D.z; if (H === p) { const f = 12; tx = p.x + Math.sin(this.yaw) * f; tz = p.z + Math.cos(this.yaw) * f; ty = 1.4; }
     if (m.phase === 'goal' && H) { tx = H.x; tz = H.z; ty = 1.6; if (H === p || p.team !== H.team) { tx = p.x + Math.sin(this.yaw) * 5; tz = p.z + Math.cos(this.yaw) * 5; ty = p.team === H.team ? 2.0 : .2; } }
-    this.child(B.neck); a1.set(tx, ty, tz).sub(wp[B.neck]); q1.copy(Qc).invert(); a1.applyQuaternion(q1);
-    let ly = Math.atan2(a1.x, a1.z), lp = -Math.atan2(a1.y - .1, Math.hypot(a1.x, a1.z)); const over = Math.abs(ly) > 2.1 ? .25 : 1; ly = clamp(ly, -1.25, 1.25) * over; lp = clamp(lp, -.75, .60);
+    this.child(B.neck); a1.set(tx, ty, tz).sub(wp[B.neck]); const hy = wrapPi(Math.atan2(a1.x, a1.z) - this.yaw), over = Math.abs(hy) > 2.1 ? .25 : 1, yw = this.yaw + clamp(hy, -1.3, 1.3) * over, el = clamp(Math.atan2(a1.y, Math.hypot(a1.x, a1.z)) * over, -.22, .75);
+    a1.set(Math.sin(yw) * Math.cos(el), Math.sin(el), Math.cos(yw) * Math.cos(el)).applyQuaternion(q1.copy(Qc).invert()); let ly = clamp(Math.atan2(a1.x, a1.z), -1.3, 1.3), lp = clamp(-Math.atan2(a1.y, Math.hypot(a1.x, a1.z)), -.95, .55);
     if (P[BP] > .7) lp = clamp(lp, -1, -.35);
     this.lookY = damp(this.lookY, ly, 9, dt); this.lookP = damp(this.lookP, lp, 9, dt);
     E.set(this.lookP * .4, this.lookY * .42, 0, 'YXZ'); wq[B.neck].copy(Qc).multiply(q1.setFromEuler(E)); this.child(B.head); E.set(this.lookP * .6, this.lookY * .58, 0, 'YXZ'); wq[B.head].copy(wq[B.neck]).multiply(q1.setFromEuler(E));
