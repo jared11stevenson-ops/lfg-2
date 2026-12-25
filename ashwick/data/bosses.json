@@ -114,7 +114,13 @@
    "gear": 0.4,
    "rare": 0.1
   },
-  "arena": "hush"
+  "arena": "hush",
+  "voice": [
+   "You came in flat. Never mind. We can fix that.",
+   "Do not breathe there. Nobody breathes there.",
+   "All together, now. From the place where you were frightened.",
+   "Listen. No, listen. It has stopped. Oh, how quiet it is."
+  ]
  },
  "ferry": {
   "name": "The Ferryman",
@@ -235,7 +241,13 @@
    "gear": 0.4,
    "rare": 0.1
   },
-  "arena": "tide"
+  "arena": "tide",
+  "voice": [
+   "One penny. It has always been one penny.",
+   "There was no wind. You tell her. You tell her there was no wind.",
+   "Mind the little one. She leans. She leans. She leans.",
+   "That is the far bank. Would you look at that. It was there all the time."
+  ]
  },
  "oldwick": {
   "name": "Old Wick, First Lamplighter",
@@ -355,7 +367,13 @@
    "gear": 0.4,
    "rare": 0.1
   },
-  "arena": "dark"
+  "arena": "dark",
+  "voice": [
+   "Hello. Mind the step. I have only just lit this one.",
+   "No, no, you are going the wrong way. It is that way it came in.",
+   "I could not find my own porch. She has left the light off. I told her to.",
+   "Is that the last of them? Then I will just sit down a minute. You carry the lamp."
+  ]
  },
  "pale": {
   "name": "The Pale Shepherd",
@@ -473,7 +491,13 @@
    "gear": 0.4,
    "rare": 0.1
   },
-  "arena": "flock"
+  "arena": "flock",
+  "voice": [
+   "Ninety-seven. Ninety-eight. Ninety-nine. There you are. Everyone has been so worried.",
+   "Hold still. I lose my place when you move.",
+   "You used to ride on my shoulders. Do you not remember the hill?",
+   "A hundred. Oh, that is it. That is all of them. I can go in to supper."
+  ]
  },
  "mire": {
   "name": "Mother of the Mire",
@@ -591,7 +615,13 @@
    "gear": 0.4,
    "rare": 0.1
   },
-  "arena": "stones"
+  "arena": "stones",
+  "voice": [
+   "Look at you, you are soaked through. Come here to me.",
+   "It is only an hour, my loves. Keep each other warm.",
+   "I counted you onto the boat. I counted you. I counted you.",
+   "Are they in? Are they all in? Then somebody shut the door."
+  ]
  },
  "stag": {
   "name": "The Cinder Stag",
@@ -704,6 +734,12 @@
    "rare": 0.1
   },
   "demon": 1,
-  "arena": "pillars"
+  "arena": "pillars",
+  "voice": [
+   "*It lowers its head. You have the strong feeling that you are late.*",
+   "*It has been hunted by better than you. Some of them had your face.*",
+   "*Snow falls on it, and does not melt, and burns.*",
+   "*It looks past you, at the gate, and waits to see if you will do it this time.*"
+  ]
  }
 }

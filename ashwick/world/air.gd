@@ -61,7 +61,7 @@ func want(r: Run) -> Dictionary: ## how it should look right now
 	return o
 func _apply() -> void:
 	sun.light_color = m.sun; sun.light_energy = m.sun_e * (1.0 - 0.85 * dim) + bolt_l * 5.0; env.ambient_light_energy = m.amb * (1.0 - 0.72 * dim) + bolt_l * 1.2; env.fog_depth_begin = m.near; env.fog_depth_end = m.far; env.fog_light_color = m.fog; env.background_color = (m.fog as Color) * 0.75; if fill: fill.light_energy = 1.5 + 1.0 * dim
-	RenderingServer.global_shader_parameter_set("wet", wetness); RenderingServer.global_shader_parameter_set("cloud", m.cloud)
+	RenderingServer.global_shader_parameter_set("wet", wetness); RenderingServer.global_shader_parameter_set("cloud", m.cloud); var mc := ((m.sun as Color).lerp(Color(f.b.get("rim", "8fb0ff")), 0.6)).srgb_to_linear(); RenderingServer.global_shader_parameter_set("moon", Vector3(mc.r, mc.g, mc.b) * 1.15 * (1.0 - 0.4 * dim))
 	if rtq: rtq.material_override.set_shader_parameter("sun", sun.global_basis.z if sun.is_inside_tree() else sun.basis.z)
 func tick(d: float, r: Run = null) -> void:
 	var w := want(r); var k := minf(1.0, d * 0.9)

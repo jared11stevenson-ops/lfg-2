@@ -1,87 +1,121 @@
 {
  "high": [
-  "Slept through. Slept right through.",
-  "The bread was good today.",
-  "I almost forgot where we are.",
-  "Someone was singing on the wall.",
-  "You look less tired."
+  "Slept through. Slept right through, like a child.",
+  "The bread was good today. I had thirds. Do not tell the cook.",
+  "I almost forgot where we were. It was lovely.",
+  "Somebody was singing on the wall. Badly. I could have kissed them.",
+  "You look less tired. It suits you.",
+  "The twins have named the goat after you. I would not ask why.",
+  "I laughed at something this morning and could not think what the noise was.",
+  "My knees say rain. My knees have been wrong for a year, but they do say it."
  ],
  "mid": [
-  "Did you find my brother out there?",
-  "The well tastes of pennies.",
-  "Count the lamps for me, would you?",
+  "Did you see my brother out there? Tall. Whistles. No? No. Well.",
+  "The well tastes of pennies again.",
+  "Count the lamps for me, would you? I keep getting one that is ours.",
   "I took the north road once. Nice town at the end of it.",
-  "Do not let them ring it."
+  "Do not let them ring it. I know. I know there is no clapper. Even so.",
+  "I found my own footprints this morning. I had not been out yet.",
+  "Do you ever get the feeling you have just missed somebody?",
+  "That oak was on the other side of the lane yesterday. I am fairly sure.",
+  "I keep setting out one plate too many. It is only a habit. Whose, though?",
+  "You patted the gate on your way in. You always do that."
  ],
  "low": [
-  "I heard you talking last night. You were not here last night.",
-  "Stop counting. Please stop counting.",
-  "That is not my door.",
-  "They are digging under the square.",
-  "Which of us is the extra one?"
+  "I heard you talking last night, under my window. You were not here last night.",
+  "Stop counting. Please, will everybody please stop counting.",
+  "That is not my door. It is the right color. It is not my door.",
+  "They are digging under the square. I put my ear down. They are taking turns.",
+  "Which of us is the extra one? I have been round twice, and I think it might be me.",
+  "My mother came to the gate. She had the wrong hands.",
+  "If you hear me knock tonight, do not let me in. I will be in bed.",
+  "It is smiling. All of it. All round the edges. Can you not see it?"
  ],
  "hungry": [
-  "Is there anything left in the pot?",
-  "I dreamed about butter."
+  "Is there anything left in the pot? I could just scrape it. I like the scrapings.",
+  "I dreamed about butter. I woke up chewing.",
+  "I told the little one it was a game. Whoever is hungriest wins.",
+  "You can boil a belt. I am only saying."
  ],
  "sick": [
-  "It is only a cough.",
-  "Do not stand so close."
+  "It is only a cough. I have had worse coughs than this.",
+  "Do not stand so close, love.",
+  "I coughed up a bit of thread. Blue thread. I do not own anything blue.",
+  "It goes round the houses in order. Has anybody else noticed that?"
  ],
  "cult": [
-  "It is almost done.",
-  "Have you seen how still the water is?",
-  "We saved you a candle."
+  "It is almost done. Is that not a weight off?",
+  "Have you seen how still the water is? You should come and see.",
+  "We saved you a candle. It has your name on. It has had for ages.",
+  "Nobody is making anybody. That is what is so nice about it.",
+  "She only wants her spoon back."
  ],
  "grief": [
-  "I still set a place for them.",
-  "The ground was so hard."
+  "I still set a place. It would be rude to stop.",
+  "The ground was so hard. They had to have two goes at it.",
+  "I keep saving things up to tell them.",
+  "People are very kind. I wish they would shout at me."
  ],
  "idle": [
-  "Give me something to do with my hands.",
-  "I could dig. I could carry."
+  "Give me something to do with my hands. Please. Anything.",
+  "I could dig. I could carry. I could stand somewhere and be told to.",
+  "I have swept this step four times. It is a very clean step."
  ],
  "drunk": [
-  "Just the one. Just the one more."
+  "Just the one. And one for whoever that is behind you.",
+  "I am much better at this than I am at anything else."
  ],
  "coward": [
-  "I will be braver tomorrow."
+  "I will be braver tomorrow. I have written it down.",
+  "I know what they call me. They were not *there.*"
  ],
  "thief": [
-  "I was only looking."
+  "I was only looking. I was looking with my hands.",
+  "I do not even want it. That is the awful part."
  ],
  "paranoid": [
-  "There are more of us than yesterday."
+  "There are more of us than yesterday. Nobody came in.",
+  "You are the second you I have seen today."
  ],
  "glutton": [
-  "Are you finishing that?"
+  "Are you finishing that?",
+  "I had a big breakfast, so I should be all right until lunch, if it is early."
  ],
  "violent": [
-  "Say that again."
+  "Say that again. No, go on. I was enjoying my day.",
+  "My hands are fine. It is his face you want to ask about."
  ],
  "lazy": [
-  "I was just about to."
+  "I was just about to. You have put me off now.",
+  "I am resting it. All of it."
  ],
  "insomniac": [
-  "The walls hum at three."
+  "The walls hum at three. It is nearly a tune.",
+  "You learn a lot about people, walking about at night. You all talk, you know."
  ],
  "zealot": [
-  "Kneel while you still can."
+  "Kneel while you still can. It is terrible for the knees later.",
+  "He made the world in six days. Ask yourself what He was in such a hurry to get away from."
  ],
  "gossip": [
-  "You did not hear this from me."
+  "You did not hear this from me. You did not hear it from her, either, but it was her.",
+  "I am not one to talk. Sit down."
  ],
  "grieving": [
-  "She had your coat."
+  "She had your coat. The same buttons.",
+  "I am all right. I am all right until about four o'clock."
  ],
  "gambler": [
-  "Double or nothing we see spring."
+  "Double or nothing we see spring.",
+  "I had a system. The system has my boots."
  ],
  "liar": [
-  "I used to be a duke."
+  "I used to be a duke. The hat is being mended.",
+  "I have never told a lie in my life. That one does not count."
  ],
  "hoarder": [
-  "There is plenty. I mean, there is none."
+  "There is plenty. I mean, there is none. What have you heard?",
+  "I am minding it. It is not the same as having it."
  ],
  "sickly": [
   "Never better."

@@ -298,7 +298,7 @@ func _p_codex() -> void:
 	for k in Db.t.lore: cats[Db.t.lore[k].cat].append(k)
 	L.add_child(Kit.label("%d of %d fragments" % [Game.s.codex.size(), Db.t.lore.size()], 23, Kit.DIM))
 	for c in cats: L.add_child(Kit.label(c, 26, Kit.GOLD, true)); for k in cats[c]: var has: bool = Game.s.codex.has(k); var b := Kit.button(Db.t.lore[k].name if has else "Not yet found", func(): sel = k; again(), 0, sel == k); b.disabled = not has; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48; L.add_child(b)
-	if sel is String and Db.t.lore.has(sel): var e: Dictionary = Db.t.lore[sel]; D.add_child(Kit.label(e.name, 38, Color("efe3c8"), true)); D.add_child(Kit.label("%s. Found on day %d." % [e.cat, Game.s.codex[sel]], 20, Kit.DIM)); D.add_child(Kit.wrap(e.text, 27))
+	if sel is String and Db.t.lore.has(sel): var e: Dictionary = Db.t.lore[sel]; D.add_child(Kit.label(e.name, 38, Color("efe3c8"), true)); D.add_child(Kit.label("%s. Found on day %d." % [e.cat, Game.s.codex[sel]], 20, Kit.DIM)); D.add_child(Kit.page(e.text))
 	else: D.add_child(Kit.wrap("Relics in the forest, the dying words of its lords, and the secrets your own people keep. Every fragment is part of one question: why does every road return?", 25, Kit.DIM))
 	two(L, D, 0.7, 1.3)
 func _p_settings() -> void:

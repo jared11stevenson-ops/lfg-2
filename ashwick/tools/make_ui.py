@@ -20,15 +20,35 @@ def plate(name,w,h,cut,top,bot,rim,rimw=2.,inner=None,grain=.05,shade=0,al=1.,st
             for sy in(0,1):
                 cx,cy=(stud if not sx else w-stud),(stud if not sy else h-stud); yy,xx=np.mgrid[0:H,0:W]/K; r=np.abs(xx-cx)+np.abs(yy-cy); q=np.clip(4.2-r,0,1)[...,None]; f=1.1-.25*((xx-cx)+(yy-cy))/4; c=c*(1-q)+hx('d9ae58')*f[...,None]*q
     a=m*al; im=np.dstack([np.clip(c,0,1),a]); Image.fromarray((im*255).astype('uint8')).resize((w,h),Image.LANCZOS).save(f'{O}/{name}.png')
-plate('panel',120,120,12,'20222b','14151b','8a6c38',2.2,('c79c4a',8),.07,.35,.985,stud=15)
-plate('card',96,96,8,'23252e','191a21','4c4639',1.4,None,.06,.2)
-plate('card_on',96,96,8,'2c2a2a','1e1c1f','b48a44',1.8,None,.06,.2)
-plate('btn',80,64,9,'343742','1e2028','6a6048',1.8,None,.05,.1)
-plate('btn_hi',80,64,9,'7a2029','420f16','d9ae58',2.,('8a5a30',5),.05,.15)
-plate('btn_dn',80,64,9,'2a2018','3a2a20','e0b45a',2.,None,.05,.3,depth=-1)
-plate('btn_off',80,64,9,'1d1f26','17181d','33322f',1.4,None,.03,0)
-plate('slot',96,96,8,'0d0e13','1a1c24','55503f',1.8,None,.05,.45,depth=-1)
-plate('bar',48,24,4,'0a0b0f','121319','8a6c38',2.,None,0,0,depth=-1)
+
+def rough(n,w,h,top,bot,rim,rimw=2.2,wob=2.2,grain='wood',amp=.16,shade=.35,iron=0,al=1.,down=0,glow=None):
+    """hand-made plate: the outline wanders, the grain runs along it, the rim is worn metal or worn paint"""
+    H,W=h*K,w*K; y,x=np.mgrid[0:H,0:W]/K; e=np.minimum(np.minimum(x,w-1-x),np.minimum(y,h-1-y)); cr=np.hypot(np.clip(9-np.minimum(x,w-1-x),0,9),np.clip(9-np.minimum(y,h-1-y),0,9)); e=np.minimum(e,9-cr); d=e-1.2-wob*(.5+.5*noise(H,W,5*K//2))-.6*noise(H,W,K); m=np.clip(d*1.5+.5,0,1)
+    v=(y/h)[...,None]; c=hx(top)*(1-v)+hx(bot)*v
+    if grain=='wood': g=noise(H,W,(1.4*K/2,30*K))*.7+noise(H,W,(K*.5,14*K))*.5; seam=np.zeros((H,W)); 
+    elif grain=='leather': g=noise(H,W,2*K/2)*.5+noise(H,W,7*K)*.8; seam=0
+    else: g=noise(H,W,9*K)*.7+noise(H,W,K*.7)*.35; seam=0
+    c=c*(1+amp*2*g)[...,None]; c*=(1-shade*np.exp(-np.clip(d,0,99)/7))[...,None]
+    s=G(np.minimum(d,rimw*1.3),K*.45); gy,gx=np.gradient(s); lit=np.clip((gx*.5+gy)*K*(-1.1 if down else 1.1),-1,1); q=np.clip(rimw-d+.4,0,1)*(.72+.28*(noise(H,W,3*K)>-.25)); rc=hx(rim)*(1+.85*lit)[...,None]*(1+.30*noise(H,W,K*1.2))[...,None]; c=c*(1-q[...,None])+rc*q[...,None]; c*=(1-.55*np.exp(-np.abs(d-rimw-.9)/1.0)*(d>rimw))[...,None]
+    if glow: c+=hx(glow)*(np.exp(-(((x/w-.5)/.5)**2+((y/h-.55)/.5)**2)*1.6)*.35)[...,None]
+    if iron:
+        L=iron
+        for sx in(0,1):
+            for sy in(0,1):
+                X=x if not sx else w-1-x; Y=y if not sy else h-1-y; a=np.minimum(X,Y); b=np.maximum(X,Y); z=np.minimum(np.minimum(a-1.5,9.5-a),L-b-(a-5.5)**2*.10); k=np.clip(z+.5,0,1); gg=np.gradient(G(np.clip(z,0,2.2),K*.4)); l=np.clip((gg[1]+gg[0])*K*1.0,-1,1); ic=hx('575563')*(1+.8*l+.22*noise(H,W,K))[...,None]; c=c*(1-k[...,None]*.96)+ic*k[...,None]*.96
+                for t_ in((5.5,5.5),(L-6,5.5),(5.5,L-6)): r=np.hypot(X-t_[0],Y-t_[1]); k=np.clip(2.3-r,0,1)[...,None]; c=c*(1-k)+hx('c39a50')*(1.15-.25*((X-t_[0])+(Y-t_[1]))/2.3)[...,None]*k
+    Image.fromarray((np.dstack([np.clip(c,0,1),m*al])*255).astype('uint8')).resize((w,h),Image.LANCZOS).save(f'{O}/{n}.png')
+rough('panel',144,144,'1f1b1c','141216','7c5c30',2.4,1.6,'wood',.20,.45,iron=34,al=.985)
+rough('card',112,112,'28252a','1c1a20','4b4038',1.5,2.0,'leather',.12,.35)
+rough('card_on',112,112,'3a2a24','241a1a','c89a4c',2.0,2.0,'leather',.12,.30,glow='5a2c14')
+rough('btn',96,64,'3b3533','242126','7d6a49',1.9,2.2,'wood',.20,.35)
+rough('btn_hi',96,64,'8a1f28','4a0f16','e0b45a',2.2,2.2,'wood',.18,.35,glow='7a2a18')
+rough('btn_dn',96,64,'2a1a12','402618','e0b45a',2.0,2.2,'wood',.18,.45,down=1)
+rough('btn_off',96,64,'1f1d20','19181b','38332e',1.5,2.2,'wood',.10,.2)
+rough('slot',96,96,'0c0b0f','1a171c','5d4f3a',2.0,1.4,'leather',.14,.6,down=1)
+rough('bar',64,28,'0b0a0d','151217','7c6236',2.2,1.2,'wood',.1,.2,down=1)
+rough('paper',192,192,'e2cfa4','c9b083','8a6a3e',1.2,4.6,'paper',.09,.42)
+h_,w_=48,256; y,x=np.mgrid[0:h_,0:w_].astype(float); st=noise(h_,w_,(1.0,26))*.6+noise(h_,w_,(.6,60))*.5; ed=np.clip((np.minimum(y,h_-1-y)-2-2.2*np.abs(noise(h_,w_,(2,14))))/1.6+.5,0,1); l=(1.08-.42*(y/h_)+.36*st+.35*np.exp(-((y-10)/4.5)**2))[...,None]; Image.fromarray((np.dstack([np.clip(l*.80,0,1).repeat(3,-1),ed])*255).astype('uint8')).save(f'{O}/stroke.png')
 # medallion ring and disc, for skill buttons and tree nodes
 n=256; yy,xx=np.mgrid[0:n*2,0:n*2]/2-n/2+.25; r=np.hypot(xx,yy); an=np.arctan2(yy,xx)
 def ring(name,r0,r1,col,notch=0,disc=None):

@@ -5,6 +5,7 @@ import kit
 from kit import part, Q
 G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets')
 LAY=['T_WoodTrim_BaseColor','T_Plaster_BaseColor','T_UnevenBrick_BaseColor','T_Brick_BaseColor','T_RockTrim_BaseColor','T_RoundTiles_BaseColor','T_Trim_Props_BaseColor','T_Trim_Furniture_BaseColor','T_Trim_Metal_BaseColor','T_Trim_Cloth_BaseColor','T_MetalOrnaments_BaseColor','T_VineLeaf','window','Bark_DeadTree','Bark_NormalTree','Bark_TwistedTree','Leaf_Pine','Leaves_TwistedTree','Leaves_NormalTree','Leaves','Grass','Flowers','Mushrooms','Rocks_Diffuse','PathRocks_Diffuse']
+MET=('steel','gold','leather','bone','rust') # painted here, layers 25 to 29
 L={k:i for i,k in enumerate(LAY)}
 MAT={'MI_WoodTrim':0,'MI_WoodTrim_Wear':0,'MI_Plaster':1,'MI_UnevenBrick':2,'MI_Brick':3,'MI_RedBrick':3,'MI_RockTrim':4,'MI_RoundTiles':5,'MI_Trim_Props':6,'MI_Trim_Props_Vertex':6,'MI_Page_Empty':1,'MI_Trim_Furniture':7,'MI_Trim_Metal':8,'MI_Trim_Metal_Vertex':8,'MI_Trim_Cloth':9,'MI_Banner':9,'MI_MetalOrnaments':10,'MI_Vine':11,'MI_WindowGlass':12,'Bark_DeadTree':13,'Bark_NormalTree':14,'Bark_TwistedTree':15,'Leaves_Pine':16,'Leaves_TwistedTree':17,'Leaves_NormalTree':18,'Leaves':19,'Grass':20,'Flowers':21,'Mushrooms':22,'Rocks':23,'PathRocks':24}
 # saturation, tint, contrast: the kits are sunny, Ashwick is not
@@ -27,11 +28,22 @@ def tex():
         pg.append(np.dstack([c.clip(0,1),al if i in(11,16,17,18,19,21) else np.ones((N,N))]))
         f=[x for x in glob.glob(f"{Q}/x_*/**/{n.replace('_BaseColor','')}_Normal.png",recursive=True) if 'Unreal' not in x]; ng.append(np.asarray(Image.open(f[0]).convert('RGB').resize((512,512),Image.LANCZOS))/255. if f and i<16 else np.full((512,512,3),(.5,.5,1.)))
     c8=lambda x:(np.clip(x,0,1)*255+.5).astype(np.uint8)
-    while len(pg)<25: pg.append(pg[-1])
-    Image.fromarray(c8(np.concatenate([np.concatenate(pg[r_*5:r_*5+5],1) for r_ in range(5)],0))).save(f'{G}/tex/kit_a.webp',quality=90,method=5,exact=True); Image.fromarray(c8(np.concatenate([np.concatenate(ng[r_*4:r_*4+4],1) for r_ in range(4)],0))).save(f'{G}/tex/kit_n.webp',quality=92,method=5)
-    for k,h,v in(('a',5,5),('n',4,4)):
+    from scipy.ndimage import gaussian_filter as gf
+    ns=lambda s:(lambda a:a/np.abs(a).max())(gf(r.normal(size=(N,N)),s,mode='wrap'))
+    for k in MET:
+        a,b=ns((1.2,46)),ns(26); sc=np.zeros((N,N)); y,x=np.mgrid[0:N,0:N]
+        for _ in range(90 if k in('steel','gold','rust') else 0): u=r.uniform(0,N,2); th=r.normal(0,.7); q=np.abs((x-u[0])*math.sin(th)-(y-u[1])*math.cos(th)); l=np.abs((x-u[0])*math.cos(th)+(y-u[1])*math.sin(th)); sc+=(q<1.1)*(l<r.uniform(12,70))
+        C=dict(steel=(.60,.63,.70),gold=(.72,.50,.17),leather=(.36,.23,.15),bone=(.66,.58,.43),rust=(.36,.33,.34))[k]; v=1+.22*a+.35*b+.30*sc
+        if k=='leather': v=1+.5*b+.35*ns(3)+.2*a
+        if k=='gold': v=1+.16*a+.12*b+.22*sc
+        if k=='bone': v=1+.20*a+.35*b-.35*np.clip(ns((.8,30))-.25,0,1)
+        c=np.array(C)*v[...,None]
+        if k=='rust': m=np.clip(ns(12)*3+.1,0,1)[...,None]; c=c*(1-m)+np.array((.40,.22,.13))*v[...,None]*m
+        pg.append(np.dstack([c.clip(0,1),np.ones((N,N))]))
+    Image.fromarray(c8(np.concatenate([np.concatenate(pg[r_*5:r_*5+5],1) for r_ in range(6)],0))).save(f'{G}/tex/kit_a.webp',quality=90,method=5,exact=True); Image.fromarray(c8(np.concatenate([np.concatenate(ng[r_*4:r_*4+4],1) for r_ in range(4)],0))).save(f'{G}/tex/kit_n.webp',quality=92,method=5)
+    for k,h,v in(('a',5,6),('n',4,4)):
         p=f'{G}/tex/kit_{k}.webp.import'
-        if not os.path.exists(p): open(p,'w').write(f'[remap]\n\nimporter="2d_array_texture"\ntype="CompressedTexture2DArray"\n\n[deps]\n\nsource_file="res://assets/tex/kit_{k}.webp"\n\n[params]\n\ncompress/mode=2\nmipmaps/generate=true\nslices/horizontal={h}\nslices/vertical={v}\n')
+        open(p,'w').write(f'[remap]\n\nimporter="2d_array_texture"\ntype="CompressedTexture2DArray"\n\n[deps]\n\nsource_file="res://assets/tex/kit_{k}.webp"\n\n[params]\n\ncompress/mode=2\nmipmaps/generate=true\nslices/horizontal={h}\nslices/vertical={v}\n')
 RY=lambda a:np.array([[math.cos(math.radians(a)),0,math.sin(math.radians(a))],[0,1,0],[-math.sin(math.radians(a)),0,math.cos(math.radians(a))]])
 def RE(x,y,z): 
     import motion as M; return M.euler((x,y,z))

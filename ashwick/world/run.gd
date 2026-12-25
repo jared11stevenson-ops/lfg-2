@@ -35,6 +35,9 @@ func drops_home() -> void: ## nothing on the ground is lost when the ground chan
 	drops.clear()
 func scale_hp() -> float: return 1.0 + 0.15 * (lvl - 1) + 0.012 * (lvl - 1) * (lvl - 1)
 func dm() -> float: return 1.0 + 0.07 * (lvl - 1)
+var quote := ""; var quote_t := 0.0; var quote_c := Color.WHITE
+func voice(f: Foe, i: int) -> void: ## what a lord has to say for itself, at the foot of the screen
+	if f.d.has("voice"): quote = f.d.voice[i].replace("*", ""); quote_t = clampf(quote.length() * 0.062, 2.6, 5.5); quote_c = f.col
 func say(t: String) -> void: msg = t; msg_t = 3.2
 func later(t: float, f: Callable) -> void: q.append([t, f])
 func impact(k: int, big: bool) -> void:
@@ -49,7 +52,7 @@ func _process(rd: float) -> void:
 	elif slow > 0: slow -= rd; d = rd * 0.35
 	step(d, rd)
 func step(d: float, rd: float) -> void:
-	time += d; fx.tick(d); forest.air.tick(rd, self); msg_t -= rd; flash = maxf(0, flash - rd); hud_hurt = maxf(0, hud_hurt - rd * 2.5); fader = maxf(0, fader - rd * 1.4); streak_t -= d; if streak_t <= 0: streak = 0
+	time += d; fx.tick(d); forest.air.tick(rd, self); msg_t -= rd; quote_t -= rd; flash = maxf(0, flash - rd); hud_hurt = maxf(0, hud_hurt - rd * 2.5); fader = maxf(0, fader - rd * 1.4); streak_t -= d; if streak_t <= 0: streak = 0
 	for i in range(q.size() - 1, -1, -1): q[i][0] -= d; if q[i][0] <= 0: var f: Callable = q[i][1]; q.remove_at(i); f.call()
 	if over: return
 	hero.tick(d); if grit: grit.tick(d)
@@ -63,7 +66,7 @@ func step(d: float, rd: float) -> void:
 	_shots(d); _drops(d); _director(d); _camera(rd)
 func _camera(d: float) -> void:
 	var g := hero.pos + hero.vel * 0.18; if boss and not boss.dead: g = g.lerp(boss.pos, 0.28)
-	cam_p = cam_p.lerp(g, minf(1, d * 6)); var s: float = fx.shake * fx.shake * 0.55 * Game.setting("shake", 1.0); cine = maxf(0, cine - d); var h := ((12.2 if grit == null else 10.7) + (2.5 if boss and not boss.dead else 0.0)) * (1.0 - 0.34 * smoothstep(0.0, 0.35, cine) * smoothstep(1.0, 0.8, cine)); cam.position = cam_p + (grit.kick if grit else Vector3.ZERO) + Vector3(randf_range(-s, s), h + randf_range(-s, s), h * 0.86); cam.rotation_degrees = Vector3(-47.5, 0, randf_range(-s, s) * 1.5)
+	cam_p = cam_p.lerp(g, minf(1, d * 6)); var s: float = fx.shake * fx.shake * 0.55 * Game.setting("shake", 1.0); cine = maxf(0, cine - d); var h := ((10.9 if grit == null else 10.0) + (2.6 if boss and not boss.dead else 0.0)) * (1.0 - 0.34 * smoothstep(0.0, 0.35, cine) * smoothstep(1.0, 0.8, cine)); cam.position = cam_p + (grit.kick if grit else Vector3.ZERO) + Vector3(randf_range(-s, s), h + randf_range(-s, s), h * 0.95); cam.rotation_degrees = Vector3(-45.5, 0, randf_range(-s, s) * 1.5)
 func bound(h: Hero) -> void:
 	if dv.inside(): return
 	if arena or mode != "forest":
@@ -212,7 +215,7 @@ func _boss_dead(f: Foe) -> void: # 5-8 items, 3+ class items, 1+ epic, unique re
 	for u in Db.t.items: if f.id in Db.t.items[u].get("drop_from", []) and randf() < Db.t.items[u].drop_rate * 5: drops.append({"p": f.pos, "item": Game.make_unique(u, lvl), "t": 0.0})
 	got("gold", 60 + lvl * 8); var l := Game.unlock_lore("boss", f.id); if l != "": loot.lore.append(l)
 	if wg and not wg.dead: wg.bonus(f.pos)
-	say("%s has fallen" % f.d.name); Sfx.play("bell"); if grit and grit.boss_fallen(): return
+	voice(f, 3); say("%s has fallen" % f.d.name); Sfx.play("bell"); if grit and grit.boss_fallen(): return
 	Sfx.music(biome.music, 4)
 # --- director
 func _spawn() -> void:
@@ -272,7 +275,7 @@ func ring_bell() -> void:
 	if phase != P.LOOT or ev.busy(): return
 	co.scatter()
 	if dv.inside(): dv.leave(true); say("It has come for you")
-	phase = P.BOSS; arena = true; fader = 1.0; Sfx.play("bell", 5); crowd.flee = false; hero.pos = Vector3(0, 0, 9); cam_p = hero.pos; boss = _foe(pick_boss(), Vector3(0, 0, -1)); boss.max_hp *= (1.0 + 0.15 * ev.vows) * minf(1.0, 0.65 + 0.07 * lvl); boss.hp = boss.max_hp; arn = Arena.new(); arn.setup(self); foes.append(boss); hero.lock = boss; hero.hp = minf(hero.st.max_hp, hero.hp + hero.st.max_hp * (0.4 if grit == null else 0.2)); Sfx.music(boss.d.music, 0.8); say(boss.d.name); fx.ring(boss.pos, 18, boss.col, 1.2); fx.pool(Vector3.ZERO, 21.5, boss.col * 0.18, 600)
+	phase = P.BOSS; arena = true; fader = 1.0; Sfx.play("bell", 5); crowd.flee = false; hero.pos = Vector3(0, 0, 9); cam_p = hero.pos; boss = _foe(pick_boss(), Vector3(0, 0, -1)); boss.max_hp *= (1.0 + 0.15 * ev.vows) * minf(1.0, 0.65 + 0.07 * lvl); boss.hp = boss.max_hp; arn = Arena.new(); arn.setup(self); foes.append(boss); hero.lock = boss; hero.hp = minf(hero.st.max_hp, hero.hp + hero.st.max_hp * (0.4 if grit == null else 0.2)); Sfx.music(boss.d.music, 0.8); say(boss.d.name); later(1.6, func(): voice(boss, 0)); fx.ring(boss.pos, 18, boss.col, 1.2); fx.pool(Vector3.ZERO, 21.5, boss.col * 0.18, 600)
 func _interact(d: float) -> void:
 	var best := {}; var bd := 2.6; if ev.busy(): act_node = {}; act_t = 0; return
 	if grit and grit.hush: for n in forest.nodes: if not n.done and Db.t.nodes.get(n.k, {}).has("res"): var l: float = n.p.distance_to(hero.pos); if l < bd: bd = l; best = n

@@ -146,7 +146,7 @@ class Shop:
         AV=np.array(AV)
         for i,(p,t) in enumerate(BP):
             for k,w in (bone(p,t) if callable(bone) else {bone or 'head':1.}).items(): AW.setdefault(k,np.zeros(len(AV)))[i]=w
-        o=s.mesh('strands',AV,AF,AW,mat); return s.add(o,mat,tris,sub,col)
+        o=s.mesh('strands',AV,AF,AW,mat); o['strand']=1; return s.add(o,mat,tris,sub,col)
     def scatter(s,pred,n,o=None,seed=0):
         """n even points on the body (or a part) where pred(P,N) holds"""
         o=o or s.body; P=co(o); N=nrm(o); m=o.data; m.calc_loop_triangles(); T=np.array([t.vertices[:] for t in m.loop_triangles]); A=np.linalg.norm(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]),axis=1); c=P[T].mean(1); ok=pred(c,N[T].mean(1)); A=A*ok; r=np.random.default_rng(seed+5); t=T[r.choice(len(T),n*14,p=A/A.sum())]; u=r.uniform(0,1,(len(t),2)); u=np.where(u.sum(1,keepdims=True)>1,1-u,u); w=np.c_[1-u.sum(1),u][:,:,None]; Q=(P[t]*w).sum(1); NN=(N[t]*w).sum(1); NN/=np.linalg.norm(NN,axis=1,keepdims=True)+1e-9
@@ -253,11 +253,11 @@ class Shop:
         for o in s.parts:
             o.data.materials.clear(); o.data.materials.append(s.mats[o['mat']][0]); q=o.copy(); q.data=o.data.copy(); link(q); q.data.calc_loop_triangles(); t=len(q.data.loop_triangles); r=o['tris']*(low or 1.)/t
             if r<1: apply(q,'DECIMATE',ratio=r,use_symmetry=False)
-            lows.append(q)
+            z=q.data.attributes.new('sid','INT','FACE'); z.data.foreach_set('value',[len(lows)+1 if o.get('strand') else 0]*len(q.data.polygons)); lows.append(q)
         s.body.hide_render=s.body not in s.parts; only(*lows); bpy.ops.object.join(); L=bpy.context.object; L.name='low'; L.data.calc_loop_triangles(); k=len(L.data.loop_triangles); mx=s.sp.get('max',10**9); (apply(L,'DECIMATE',ratio=mx/k) if k>mx else None); L.data.materials.clear(); only(*s.parts); bpy.ops.object.join() if len(s.parts)>1 else None; H=bpy.context.object; H.name='high'
         for ob in list(bpy.data.objects):
             if ob not in(L,H): bpy.data.objects.remove(ob)
-        only(L); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62),island_margin=.0,area_weight=.6,correct_aspect=True); bpy.ops.object.mode_set(mode='OBJECT'); s.weigh(L); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,margin=3./size,shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); L.data.polygons.foreach_set('use_smooth',[True]*len(L.data.polygons))
+        only(L); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62),island_margin=.0,area_weight=.6,correct_aspect=True); bpy.ops.object.mode_set(mode='OBJECT'); dup=s.weigh(L); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT'); L.data.polygons.foreach_set('select',[i not in dup for i in range(len(L.data.polygons))]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,margin=3./size,shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); s.share(L,dup); L.data.polygons.foreach_set('use_smooth',[True]*len(L.data.polygons))
         sc=s.sc; sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=16; sc.cycles.use_denoising=False; sc.render.threads_mode='FIXED'; sc.render.threads=int(os.environ.get('THREADS','4'))
         bm=bpy.data.materials.new('bake'); bm.use_nodes=True; tn=bm.node_tree.nodes.new('ShaderNodeTexImage'); bm.node_tree.nodes.active=tn; L.data.materials.append(bm); IM={}
         for k,cs in(('col','sRGB'),('orm','Non-Color'),('nrm','Non-Color'),('emit','Non-Color')):
@@ -272,7 +272,7 @@ class Shop:
         return L
     def weigh(s,L):
         """more texture for the face, less for boots and undersides"""
-        m=L.data; uv=m.uv_layers.active.data; g=L.vertex_groups.find('head' if 'head' in s.J else 'qhead'); bmh=bmesh.new(); bmh.from_mesh(m); ul=bmh.loops.layers.uv.active; dl=bmh.verts.layers.deform.active; seen=set(); bmh.faces.ensure_lookup_table()
+        m=L.data; uv=m.uv_layers.active.data; g=L.vertex_groups.find('head' if 'head' in s.J else 'qhead'); bmh=bmesh.new(); bmh.from_mesh(m); ul=bmh.loops.layers.uv.active; dl=bmh.verts.layers.deform.active; seen=set(); bmh.faces.ensure_lookup_table(); sid=bmh.faces.layers.int.get('sid'); groups={}
         for f in bmh.faces:
             if f.index in seen: continue
             isl=[];st=[f]; seen.add(f.index)
@@ -284,10 +284,27 @@ class Shop:
                         o=[x for x in b.loops if x.vert==lp.vert]; o2=[x for x in b.loops if x.vert==lp.link_loop_next.vert]
                         if o and o2 and (o[0][ul].uv-lp[ul].uv).length<1e-5 and (o2[0][ul].uv-lp.link_loop_next[ul].uv).length<1e-5: seen.add(b.index); st.append(b)
             hd=np.mean([v[dl].get(g,0) for a in isl for v in a.verts]) if g>=0 else 0; k=1.+1.*hd*s.sp.get('facetex',1.)
-            if k>1.05:
+            q=isl[0][sid] if sid else 0
+            if q: k*=.55; groups.setdefault(q,[]).append((sum(a.calc_area() for a in isl),[a.index for a in isl]))
+            if abs(k-1)>.05:
                 for a in isl:
                     for lp in a.loops: lp[ul].uv*=k
-        bmh.to_mesh(m); bmh.free()
+        bmh.to_mesh(m); bmh.free(); dup={} # a head of hair is a few painted strands used over and over
+        for q,g in groups.items():
+            g.sort(key=lambda x:-x[0]); keep=g[:48]
+            for i,(ar,fs) in enumerate(g[48:]):
+                for f in fs: dup[f]=(fs[0],keep[i%len(keep)][1])
+        return dup
+    def share(s,L,dup):
+        uv=L.data.uv_layers.active.data; P=L.data.polygons; box={}; ids=lambda fs:[l for f in fs for l in P[f].loop_indices]; al={}
+        for f,(r,k) in dup.items(): al.setdefault(r,[[],k])[0].append(f)
+        for fs,k in al.values():
+            key=k[0]
+            if key not in box: a=np.array([uv[l].uv for l in ids(k)]); box[key]=(a.min(0),np.ptp(a,0)+1e-7)
+            lo,sz=box[key]; li=ids(fs); a=np.array([uv[l].uv for l in li]); a-=a.min(0); e=np.ptp(a,0)+1e-7
+            if (e[0]>e[1])!=(sz[0]>sz[1]): a=a[:,::-1]; e=e[::-1]
+            a=lo+a/e*sz*.98+sz*.01
+            for l,v in zip(li,a): uv[l].uv=v
     def view(s,path,res=(660,840),cam=((1.15,1.45,3.6),(0,1.04,0)),lens=56,samples=20):
         sc=s.sc
         def aim(o,p,t): o.location=p; o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()

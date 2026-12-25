@@ -37,7 +37,7 @@ void fragment() {
 			if (id < 116 && id != 112) {
 				vec3 q = texture(kitn, vec3(UV, l)).xyz * 2.0 - 1.0; vec3 p1 = dFdx(VERTEX); vec3 p2 = dFdy(VERTEX); vec2 u1 = dFdx(UV); vec2 u2 = dFdy(UV); vec3 a2 = cross(p2, nn); vec3 a1 = cross(nn, p1); vec3 T = a2 * u1.x + a1 * u2.x; vec3 B = a2 * u1.y + a1 * u2.y; float mx = max(dot(T, T), dot(B, B)); if (mx > 1e-12) nn = normalize(mat3(T * inversesqrt(mx), -B * inversesqrt(mx), nn) * vec3(q.xy * 1.3, max(0.2, q.z)));
 			}
-			rough = 0.9; sp = 0.15; if (id == 108 || id == 110) { rough = 0.5; sp = 0.6; add = sheen(nn, VIEW, INV_VIEW_MATRIX, 0.5) * (0.05 + c); }
+			rough = 0.9; sp = 0.15; if (id == 108 || id == 110) { rough = 0.5; sp = 0.6; add = sheen(nn, VIEW, INV_VIEW_MATRIX, 0.5) * (0.05 + c); } else if (id == 125 || id == 126 || id == 129) { rough = 0.4; sp = 0.8; add = sheen(nn, VIEW, INV_VIEW_MATRIX, 0.35) * (0.06 + c * 1.5) * (0.6 + g); }
 			c = mix(c, vec3(0.10, 0.13, 0.055) * (0.4 + g * 2.0), max(moss, id == 123 ? 0.6 : (id == 105 ? 0.25 : 0.0)) * (1.0 - em) * smoothstep(0.5, 0.9, up + (g - 0.4) * 0.8));
 			c *= mix(0.55, 1.0, smoothstep(0.0, 0.8, wp.y + (g - 0.4))); if (em > 0.0) { c = t.rgb * COLOR.rgb; add += t.rgb * COLOR.rgb * em * 1.5; }
 		}

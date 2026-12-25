@@ -18,7 +18,7 @@ static func tex(n: String) -> Texture2D: ## menu art by name: ui/ first, then ic
 	return _tx[n]
 static func plate(n: String, m := 16, edge := 18) -> StyleBoxTexture: ## a nine-patch frame from assets/ui
 	var b := StyleBoxTexture.new(); b.texture = tex(n); b.set_texture_margin_all(edge); b.set_content_margin_all(m); return b
-static func btn_box(n: String) -> StyleBoxTexture: var b := plate(n, 16, 15); b.content_margin_top = 8; b.content_margin_bottom = 8; return b
+static func btn_box(n: String) -> StyleBoxTexture: var b := plate(n, 18, 18); b.content_margin_top = 8; b.content_margin_bottom = 8; return b
 const RES_PIC := {"food": "berries", "water": "i_water", "gold": "i_gold", "medicine": "i_medicine", "pale_wool": "i_pale_wool", "mire_heart": "i_mire_heart", "cinder_antler": "i_cinder_antler"}
 static func pic(n: String, s := 40.0, dim := false) -> TextureRect:
 	var r := TextureRect.new(); r.texture = tex(n); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; r.custom_minimum_size = Vector2(s, s); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.size_flags_vertical = Control.SIZE_SHRINK_CENTER; if dim: r.modulate = Color(0.55, 0.55, 0.6, 0.7)
@@ -70,6 +70,14 @@ static func label(s: String, size := 23, col := TEXT, b := false) -> Label:
 	return l
 static func wrap(s: String, size := 22, col := TEXT) -> Label: var l := label(s, size, col); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return l
 static func rich(s: String) -> RichTextLabel: var l := RichTextLabel.new(); l.bbcode_enabled = true; l.fit_content = true; l.text = s; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.mouse_filter = Control.MOUSE_FILTER_PASS; return l
+static var ital: Font = _ital()
+static func _ital() -> Font: var f := FontVariation.new(); f.base_font = body; f.variation_transform = Transform2D(Vector2(1, 0.0), Vector2(0.21, 1), Vector2.ZERO); return f
+static func ink(s: String) -> String: ## *stars* mean a slanted hand
+	var p := s.split("*"); var o := ""; for i in p.size(): o += ("[i]%s[/i]" % p[i]) if i % 2 == 1 and i < p.size() - 1 else p[i]
+	return o
+static func page(s: String) -> Control: ## a found page: old paper, brown ink
+	var l := rich(ink(s)); l.add_theme_font_override("italics_font", ital); l.add_theme_color_override("default_color", Color("2a1c14")); for k in ["normal_font_size", "italics_font_size", "bold_font_size"]: l.add_theme_font_size_override(k, 26)
+	l.add_theme_constant_override("line_separation", 5); var p := PanelContainer.new(); var b := plate("paper", 44, 60); b.content_margin_top = 34; b.content_margin_bottom = 40; p.add_theme_stylebox_override("panel", b); p.add_child(l); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; p.mouse_filter = Control.MOUSE_FILTER_PASS; return p
 static func button(s: String, f: Callable, minw := 0, primary := false) -> Button:
 	var b := Button.new(); b.text = s; b.custom_minimum_size = Vector2(minw, 62); b.pressed.connect(func(): Sfx.play("ui"); f.call()); b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.button_down.connect(func(): b.pivot_offset = b.size / 2; b.create_tween().tween_property(b, "scale", Vector2(0.97, 0.94), 0.05)); b.button_up.connect(func(): b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
