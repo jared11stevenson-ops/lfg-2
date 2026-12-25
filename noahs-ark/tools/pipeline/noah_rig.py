@@ -56,7 +56,7 @@ for s in (1, -1):
     b0 = len(vs)
     for th, c in rings:
         for j_ in range(K): a = math.tau * j_ / K; r = R * (1.02 if th < .4 else 1); dv = V3((math.sin(th) * math.cos(a), -math.cos(th), math.sin(th) * math.sin(a))); dv.rotate(Matrix.Rotation(-.05 * s, 3, 'Z')); vs.append(tuple(V3((C.x * s, C.y, C.z)) + dv * r)); cs.append((*(hexc(c) * (.8 + .4 * ((j_ * 7) % 5) / 5 if .15 < th < .4 else 1) * (.62 if math.sin(a) > .3 and th > .3 else 1)), 1))
-    for i in range(len(rings) - 1): fs += [(b0 + i * K + j_, b0 + i * K + (j_ + 1) % K, b0 + (i + 1) * K + (j_ + 1) % K, b0 + (i + 1) * K + j_) for j_ in range(K)]
+    for i in range(len(rings) - 1): fs += [(b0 + (i + 1) * K + j_, b0 + (i + 1) * K + (j_ + 1) % K, b0 + i * K + (j_ + 1) % K, b0 + i * K + j_) for j_ in range(K)]
 eyes = mesh('eyes', vs, fs, cs)
 # ---- materials
 def mat(name, base=None, orm=None, nrm=None, vcol=False, alpha=False, rough=.8, two=False):

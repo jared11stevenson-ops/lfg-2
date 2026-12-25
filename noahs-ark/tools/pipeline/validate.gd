@@ -16,6 +16,9 @@ func _initialize():
 			for v in V.size():
 				var s := 0.; for j in k: s += W[v * k + j]
 				if absf(s - 1.) > .02: unw += 1
+			if String(m.name).begins_with("eyes"): # an eye built inside-out is culled and leaves an empty socket
+				var f := 0.; for q in N: f += q.z
+				rule(f / N.size() > .3, "eyes face forward (%.2f)" % (f / N.size()))
 			skinned.append([m, ar]); var mt: BaseMaterial3D = m.mesh.surface_get_material(i)
 			for t in [mt.albedo_texture, mt.normal_texture, mt.roughness_texture]: if t: big = maxi(big, t.get_width()); tb += t.get_width() * t.get_height()
 	rule(tris <= int(a[1]), "%d triangles, limit %s" % [tris, a[1]]); rule(surf <= 5, "%d draw surfaces, limit 5" % surf); rule(bad == 0, "%d broken vertices" % bad); rule(unw == 0, "%d vertices without full skin weight" % unw); rule(over <= 4, "%d bones per vertex, limit 4" % over); rule(big <= 2048, "largest texture %d px, limit 2048" % big); print("      %.1f million texels" % (tb / 1e6)); rule(FileAccess.get_file_as_bytes(a[0]).size() < 12_000_000, "%.1f MB file, limit 12" % (FileAccess.get_file_as_bytes(a[0]).size() / 1e6))
@@ -23,7 +26,7 @@ func _initialize():
 	for c in a[2].split(","):
 		if not ap.has_animation(c): rule(false, "clip %s is missing" % c); continue
 		# pose the skeleton through the clip, skin on the CPU, and look for sinking, floating, tearing and a bad loop
-		var len := ap.get_animation(c).length; var lo := 9.; var hi := -9.; var tear := 0; var tot := 0; var jump := 0.; var moved := 0.; var A0 := []; ap.play(c); ap.advance(0)
+		var len := ap.get_animation(c).length; var lo := 9.; var hi := -9.; var tear := 0; var tot := 0; var jump := 0.; var moved := 0.; var A0 := []; ap.stop(); sk.reset_bone_poses(); ap.play(c); ap.advance(0)
 		for f in 13:
 			ap.seek(len * f / 12., true); var pose := []; for b in sk.get_bone_count(): pose.append(sk.get_bone_global_pose(b))
 			if f == 0: A0 = pose.duplicate()
