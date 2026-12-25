@@ -1,6 +1,6 @@
 class_name Actor extends Node3D
 ## Animated character. Upper and lower body play on separate AnimationPlayers so heroes can run while attacking.
-const LOW := ["root", "hips", "body", "tail", "thigh", "shin", "foot", "toe", "FL", "F2", "FR", "BL", "B2", "BR"]
+const LOW := ["root", "hips", "body", "tail", "thigh", "shin", "foot", "toe", "FL", "F2", "F3", "FR", "BL", "B2", "B3", "BR"]
 var model: Node3D; var up: AnimationPlayer; var low: AnimationPlayer; var skel: Skeleton3D; var hand: BoneAttachment3D; var parts: Array[Node]; var busy := 0.0; var moving := false; var flash := 0.0; var flash_col := Color.WHITE
 static var _libs := {}
 func setup(n: String, sc := 1.0) -> Actor:
@@ -11,7 +11,12 @@ func setup(n: String, sc := 1.0) -> Actor:
 	up.remove_animation_library(up.get_animation_library_list()[0]); up.add_animation_library("", _libs[n][0]); low.add_animation_library("", _libs[n][1])
 	if skel.find_bone("handR") >= 0: hand = BoneAttachment3D.new(); hand.bone_name = "gripR" if skel.find_bone("gripR") >= 0 else "handR"; skel.add_child(hand)
 	for q in LOOSE: var i := skel.find_bone(q); if i >= 0 and skel.find_bone("cape1") >= 0: loose.append([i, LOOSE[q]])
-	play("idle"); return self
+	play("idle")
+	if n == "horseman": # never seen on foot
+		steed = Actor.new(); add_child(steed); steed.setup("horse" if ResourceLoader.exists("res://assets/models/horse.glb") else "elk", sc); lift = STEED * sc; model.position.y = lift; seat(true)
+	return self
+const STEED := 0.42 ## how far the saddle raises the rider
+var steed: Actor; var lift := 0.0
 static func _split(ap: AnimationPlayer, lower: bool) -> AnimationLibrary:
 	var l := AnimationLibrary.new()
 	for a in ap.get_animation_list():
@@ -51,6 +56,7 @@ func act(a: String, dur: float) -> void: ## one-shot over the locomotion
 	up.stop(true); play(a, up.get_animation(a).length / maxf(dur, 0.05), 0.06); busy = dur
 	if moving and not seated: low.play("run", 0.1, 1.3)
 func move(m: bool, spd := 1.0) -> void:
+	if steed: steed.move(m, spd)
 	if busy > 0.0:
 		if m and not moving and not seated: low.play("run", 0.1, spd)
 	elif m: play("run", spd)
@@ -59,7 +65,10 @@ func move(m: bool, spd := 1.0) -> void:
 func tick(d: float) -> void:
 	if not loose.is_empty(): _trail(d)
 	if seated: _sit()
+	if steed: steed.tick(d); model.position.y = lift + (absf(sin(wt * 9.0)) * 0.05 if steed.moving else 0.0)
 	if busy > 0.0: busy -= d; if busy <= 0.0: play("run" if moving else "idle")
 	if flash > 0.0: flash = maxf(0.0, flash - d * 6.0); param("flash", Color(flash_col, flash * 0.38))
 func hit_flash(c := Color.WHITE) -> void: flash = 1.0; flash_col = c
-func param(k: String, v: Variant) -> void: for p: MeshInstance3D in parts: p.set_instance_shader_parameter(k, v)
+func param(k: String, v: Variant) -> void:
+	if steed: steed.param(k, v)
+	for p: MeshInstance3D in parts: p.set_instance_shader_parameter(k, v)
