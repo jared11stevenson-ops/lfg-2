@@ -8,7 +8,7 @@ export { person, FOLK };
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], mix = (a, b, t) => a + (b - a) * t;
 
 // ---- a head frame: f forward, u up, x side, all in head lengths
-function headFrame(s, O, a, l, part = 5) {
+export function headFrame(s, O, a, l, part = 5) {
   const d = [0, -Math.sin(a), Math.cos(a)], u = [0, Math.cos(a), Math.sin(a)], P = (f, v, x = 0) => [O[0] + x * l, O[1] + (d[1] * f + u[1] * v) * l, O[2] + (d[2] * f + u[2] * v) * l];
   const h = { P, l, a, s,
     cage: (R, col, k = .03, o) => s.cage(R.map(r => [r[0] * l, r[1] * l, r[2] * l, r[3] * l, r[4], r[5]]), (f, v, x) => P(f / l, v / l, x / l), col, part, k * l * 2, o),
