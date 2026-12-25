@@ -125,11 +125,10 @@ export class Match {
   }
   solve(p, target, type, bend, loft, catchH) {
     const yaw = Math.atan2(target.x - p.x, target.z - p.z);
-    const go = (b, l) => solveThrow({ from: releasePoint(p, yaw, type), to: target, type, bend: b, loft: l, wind: this.wind, catchH }); let best = go(bend, loft);
-    // Very long throws into a wind can miss their mark with one shape and find it with another.
-    if (best.err > .6 && best.dist > 38) for (const [b, l] of [[bend, .8], [bend - .2, .7], [bend + .2, .8], [bend - .3, .9], [bend, .4]]) { const s = go(clamp(b, -1, 1), l); if (s.err < best.err) best = s; if (best.err < .6) break; }
-    return best;
+    return solveThrow({ from: releasePoint(p, yaw, type), to: target, type, bend, loft, wind: this.wind, catchH });
   }
+  /** The grip for a throw-off: a backhand, unless the wind would roll it over. */
+  pullSide(p) { return this.wind.x * this.dir[p.team] > 1.4 ? 'forehand' : 'backhand'; }
   /** Commit to a throw. The disc leaves the hand a few frames later. */
   throwDisc(p, { target, type, bend = 0, loft = .3, hold = .5, receiver = null, pull = false, noise = 1, catchH }) {
     if (this.disc.holder !== p || this.queue.length || p.act === 'throw') return false;
@@ -152,7 +151,7 @@ export class Match {
     const { p, aim, type, bend, loft } = q, d = this.disc;
     if (d.holder !== p) return;
     const sol = this.solve(p, aim, type, bend, loft, q.catchH);
-    launch(sol.from, sol.yaw, sol.pitch, sol.speed, sol.bend, type, sol.loft, d);
+    launch(sol.from, sol.yaw, sol.pitch, sol.speed, sol.bend, type, loft, d);
     const holderZ = p.z;
     Object.assign(d, { state: 'air', holder: null, path: predict(d, this.wind), pathT: 0, tipped: 0, lastIn: { x: p.x, z: p.z }, roll: 0, blocker: null, dropper: null });
     d.throwInfo = { by: p, type, bend, dist: sol.dist, at: this.time, from: { x: p.x, z: holderZ }, pull: q.pull, receiver: q.receiver, aim, speed: sol.speed, maxY: 0, user: this.isUser(p) };

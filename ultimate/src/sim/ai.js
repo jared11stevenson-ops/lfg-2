@@ -76,10 +76,10 @@ function lineup(m) {
   const h = m.disc.holder;
   for (const p of m.players) { p.mx = p.mz = 0; p.faceTo = m.dir[p.team] > 0 ? 0 : Math.PI; }
   if (h && !m.isUser(h) && m.phaseT > (m.seats.length ? 4 : 2.4) && h.act !== 'throw' && !m.queue.length) {
-    if (h.act !== 'windup') { h.do('windup', 1.2, { type: 'backhand' }); h.throwSide = 'backhand'; }
+    if (h.act !== 'windup') { h.throwSide = m.pullSide(h); h.do('windup', 1.2, { type: h.throwSide }); }
     else if (h.actT > .7) {
       const dir = m.dir[h.team], cross = m.rng.range(-13, 13);
-      m.throwDisc(h, { target: { x: cross, z: dir * m.rng.range(32, 45) }, type: 'backhand', bend: PULL.bend, loft: PULL.loft, catchH: PULL.catchH, pull: true, noise: m.skill(h.team).noise });
+      m.throwDisc(h, { target: { x: cross, z: dir * m.rng.range(32, 45) }, type: h.throwSide, bend: PULL.bend * (h.throwSide === 'forehand' ? -1 : 1), loft: PULL.loft, catchH: PULL.catchH, pull: true, noise: m.skill(h.team).noise });
     }
   }
 }

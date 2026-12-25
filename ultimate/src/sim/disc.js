@@ -106,10 +106,11 @@ export function solveThrow({ from, to, type = 'backhand', bend = 0, loft = .3, w
   const dx = to.x - from.x, dz = to.z - from.z;
   const dist = Math.max(1.5, Math.hypot(dx, dz)), dirx = dx / dist, dirz = dz / dist;
   const base = Math.atan2(dx, dz);
-  let speed = speedFor(dist, loft, type), yaw = base;
+  let speed = speedFor(dist, loft, type), yaw = base; const v0 = speed, long = type !== 'hammer' && dist > 38;
   const hammer = type === 'hammer';
   // Long throws need some hyzer or they turn over; a trained thrower adds it unasked.
   if (!hammer) bend = clamp(bend + SPIN[type] * sat((dist - 26) / 42) * .75, -1, 1);
+  const b0 = bend;
   let pitch = hammer ? .62 : lerp(.03, .22, loft), best = null;
   for (let attempt = 0; attempt < 5; attempt++) {
     let slope = dist * (hammer ? .9 : 1.7), lastP = null, lastY = 0;
@@ -117,7 +118,7 @@ export function solveThrow({ from, to, type = 'backhand', bend = 0, loft = .3, w
       const r = probe(from, yaw, pitch, speed, bend, type, loft, dirx, dirz, dist, wind);
       const ey = (r.hit ? r.y : r.y - (dist - r.r) * .8) - catchH, el = r.lat;
       const err = Math.abs(ey) + Math.abs(el) + (r.hit ? 0 : 4);
-      if (!best || err < best.err) best = { err, yaw, pitch, speed, t: r.t };
+      if (!best || err < best.err) best = { err, yaw, pitch, speed, bend, t: r.t };
       if (err < .12) break;
       if (lastP !== null && Math.abs(pitch - lastP) > 1e-4) {
         const s = (ey - lastY) / (pitch - lastP);
@@ -128,9 +129,15 @@ export function solveThrow({ from, to, type = 'backhand', bend = 0, loft = .3, w
       yaw -= clamp(el / dist, -.3, .3) * .95;
     }
     if (best.err < .5) break;
-    speed = Math.min(36, speed * 1.12); pitch = hammer ? .62 : .2; yaw = best.yaw;
+    if (!long) { speed = Math.min(36, speed * 1.12); pitch = hammer ? .62 : .2; yaw = best.yaw; continue; }
+    // Long and out of reach that way: look over the other shapes this arm has, then home in on the nearest.
+    if (attempt > 1) break; let g = null;
+    for (const v of attempt ? [.93, 1.04, 1.24] : [.98, 1.14]) for (const h of [0, .2, .45]) for (const q of [.04, .12, .22, .34]) {
+      const vv = Math.min(36, v0 * v), bb = clamp(b0 + SPIN[type] * h, -1, 1), r = probe(from, base, q, vv, bb, type, loft, dirx, dirz, dist, wind), e = Math.abs((r.hit ? r.y : r.y - (dist - r.r) * .8) - catchH) + (r.hit ? 0 : 4) + Math.abs(r.lat) * .15; if (!g || e < g.e) g = { e, vv, bb, q, lat: r.lat };
+    }
+    speed = g.vv; bend = g.bb; pitch = g.q; yaw = base - clamp(g.lat / dist, -.4, .4);
   }
-  return { from: { ...from }, type, bend, loft, yaw: best.yaw, pitch: best.pitch, speed: best.speed, time: best.t, err: best.err, dist };
+  return { from: { ...from }, type, bend: best.bend, loft, yaw: best.yaw, pitch: best.pitch, speed: best.speed, time: best.t, err: best.err, dist };
 }
 
 /** Predicted flight as a flat list of samples {x,y,z,t}. Stops at the ground. */

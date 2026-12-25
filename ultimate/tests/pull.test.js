@@ -5,10 +5,10 @@ const lineup = (seed, pullTeam, wind) => { const m = new Match({ teams: [TEAMS[s
 const fly = m => { let end = null, brick = false; m.on(e => { if (e.type === 'brick') brick = true; if ((e.type === 'ground' || e.type === 'catch') && !end) end = { x: m.disc.x, z: m.disc.z, type: e.type, p: e.p }; }); let n = 0; while (!end && n++ < 60 * 20) m.step(); return { ...end, brick }; };
 
 test('a throw-off lands where it is aimed, in still air and in wind', () => {
-  for (const wind of [{ x: 0, z: 0 }, { x: 4, z: -2 }]) for (const d of [PULL.near + 6, PULL.plain, PULL.far]) for (const x of [-12, 0, 12]) {
-    const m = lineup(3, 0, wind), h = m.disc.holder, dir = m.dir[0], z = h.z + dir * d, sol = m.solve(h, { x, z }, 'backhand', PULL.bend, PULL.loft, PULL.catchH); assert.ok(sol.err < 2.5, `no answer for ${d} m at x ${x}: ${sol.err}`);
-    m.throwDisc(h, { target: { x, z }, type: 'backhand', bend: PULL.bend, loft: PULL.loft, catchH: PULL.catchH, pull: true, noise: 0 }); for (let i = 0; i < 12; i++) m.step(); const P = m.disc.path, L = P[P.length - 1];
-    assert.ok(Math.hypot(L.x - x, L.z - z) < 5, `aimed ${x},${z.toFixed(0)} but lands ${L.x.toFixed(1)},${L.z.toFixed(1)}`); assert.ok(Math.abs(L.z) < FIELD.halfL + 1);
+  for (const wind of [{ x: 0, z: 0 }, { x: 3, z: 1 }, { x: -3, z: 1 }]) for (const d of [PULL.near + 6, PULL.plain, PULL.far]) for (const x of [-12, 0, 12]) {
+    const m = lineup(3, 0, wind), h = m.disc.holder, dir = m.dir[0], z = h.z + dir * d, type = m.pullSide(h), bend = PULL.bend * (type === 'forehand' ? -1 : 1), sol = m.solve(h, { x, z }, type, bend, PULL.loft, PULL.catchH); assert.ok(sol.err < 1.2, `no answer for ${d} m at x ${x}: ${sol.err}`);
+    m.throwDisc(h, { target: { x, z }, type, bend, loft: PULL.loft, catchH: PULL.catchH, pull: true, noise: 0 }); for (let i = 0; i < 12; i++) m.step(); const P = m.disc.path, L = P[P.length - 1];
+    assert.ok(Math.hypot(L.x - x, L.z - z) < 3.5, `aimed ${x},${z.toFixed(0)} but lands ${L.x.toFixed(1)},${L.z.toFixed(1)}`); assert.ok(Math.abs(L.z) < FIELD.halfL + 1);
   }
 });
 test('computer throw-offs are deep and stay in play', () => { let deep = 0, out = 0; for (let s = 1; s <= 24; s++) { const m = lineup(s, 1, { x: 1, z: 1 }), r = fly(m), k = r.z * m.dir[1]; if (r.brick) out++; if (k > 22) deep++; } assert.ok(deep >= 20, `only ${deep} of 24 were deep`); assert.ok(out <= 3, `${out} went out`); });
