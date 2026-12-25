@@ -53,7 +53,7 @@ export class Fx {
           else if (kind < 1.5) { float s = step(.32, abs(fract(a / 6.28318 * 4. + uTime * .35) - .5) * 2.); A = smoothstep(.86 - w, .86, r) * smoothstep(.98 + w, .98, r) * s; A = max(A, smoothstep(.09 + w, .09, r)); A = max(A, .13 * smoothstep(1., .3, r)); }
           else { A = smoothstep(.78 - w, .78, r) * smoothstep(.94 + w, .94, r) * .95 + .16 * smoothstep(.94, .1, r); }
           gl_FragColor = vec4(col * 1.35, A * op); }` })); m.renderOrder = 4; m.visible = false; this.scene.add(m); return m; };
-    this.ctl = mk(0); this.reticle = mk(1); this.land = mk(1); this.open = Array.from({ length: 7 }, () => mk(2));
+    this.ctl = mk(0); this.reticle = mk(1); this.land = mk(1); this.ctl2 = mk(0); this.ring = mk(2); this.open = Array.from({ length: 7 }, () => mk(2));
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1, 6).translate(0, .5, 0), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .32, depthWrite: false })); this.beam.visible = false; this.scene.add(this.beam);
   }
   mark(m, x, z, r, color, op = 1, k = 1) { m.visible = op > .01; m.position.set(x, .035, z); m.scale.setScalar(r); m.material.uniforms.col.value.set(color); m.material.uniforms.op.value = op; m.material.uniforms.k.value = k; }
@@ -66,7 +66,7 @@ export class Fx {
     this.points.frustumCulled = false; this.points.renderOrder = 6; this.scene.add(this.points);
   }
   emit(o) { const p = this.parts[this.pi = (this.pi + 1) % this.pn]; Object.assign(p, { life: 1, max: 1, g: 9, drag: .5, size: .05, r: 1, gg: 1, b: 1, a: .8, conf: false }, o); p.life = p.max; }
-  turf(x, z, n, v = 2, dir = [0, 0]) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = Math.random() * v, green = Math.random() < .6; this.emit({ x: x + Math.cos(a) * .12, y: .04, z: z + Math.sin(a) * .12, vx: Math.cos(a) * s * .6 + dir[0] * .35, vy: 1 + Math.random() * v * .9, vz: Math.sin(a) * s * .6 + dir[1] * .35, max: .35 + Math.random() * .4, size: .018 + Math.random() * .03, r: green ? .07 : .10, gg: green ? .17 : .07, b: .03, a: .95 }); } }
+  turf(x, z, n, v = 2, dir = [0, 0]) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = Math.random() * v, green = Math.random() < .6; this.emit({ x: x + Math.cos(a) * .12, y: .04, z: z + Math.sin(a) * .12, vx: Math.cos(a) * s * .6 + dir[0] * .35, vy: 1 + Math.random() * v * .9, vz: Math.sin(a) * s * .6 + dir[1] * .35, max: .35 + Math.random() * .4, size: .018 + Math.random() * .03, r: this.sand ? .52 : green ? .07 : .10, gg: this.sand ? .40 : green ? .17 : .07, b: this.sand ? .25 : .03, a: .95 }); } }
   dust(x, z, n, wet) { for (let i = 0; i < n; i++) this.emit({ x: x + (Math.random() - .5) * .8, y: .08, z: z + (Math.random() - .5) * .8, vx: (Math.random() - .5) * 1.6, vy: .4 + Math.random() * .9, vz: (Math.random() - .5) * 1.6, max: .5 + Math.random() * .5, size: wet ? .05 : .30 + Math.random() * .3, g: wet ? 6 : -.1, drag: 2.5, r: wet ? .7 : .42, gg: wet ? .76 : .42, b: wet ? .8 : .28, a: wet ? .5 : .10 }); }
   confetti(cols, cx = 0, cz = 0, n = 420) { for (let i = 0; i < n; i++) { const c = new THREE.Color(cols[i % cols.length]); this.emit({ x: cx + (Math.random() - .5) * 34, y: 9 + Math.random() * 9, z: cz + (Math.random() - .5) * 30, vx: (Math.random() - .5) * 2, vy: -Math.random(), vz: (Math.random() - .5) * 2, max: 5 + Math.random() * 4, size: .07 + Math.random() * .05, g: 1.1, drag: .9, r: c.r, gg: c.g, b: c.b, a: 2, conf: true }); } }
   makeRain() {
@@ -79,7 +79,7 @@ export class Fx {
       this.pp[i * 3] = p.x; this.pp[i * 3 + 1] = p.y; this.pp[i * 3 + 2] = p.z; const f = p.conf ? .55 + .45 * Math.abs(Math.sin(p.life * 9 + i)) : 1; this.pc[i * 4] = p.r * f; this.pc[i * 4 + 1] = p.gg * f; this.pc[i * 4 + 2] = p.b * f; this.pc[i * 4 + 3] = p.conf ? (p.life < .5 ? p.life * 2 : 2) : p.a * sat(p.life / p.max * 2); this.ps[i] = p.size * (p.conf ? .6 + .4 * Math.abs(Math.cos(p.life * 7 + i)) : 1); }
     this.points.visible = any; for (const k of ['position', 'col', 'size']) this.points.geometry.attributes[k].needsUpdate = any;
   }
-  hideGuides() { this.ctl.visible = this.reticle.visible = this.land.visible = this.arc.visible = this.beam.visible = false; for (const o of this.open) o.visible = false; }
+  hideGuides() { this.ctl2.visible = this.ring.visible = this.ctl.visible = this.reticle.visible = this.land.visible = this.arc.visible = this.beam.visible = false; for (const o of this.open) o.visible = false; }
 }
 const V = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();

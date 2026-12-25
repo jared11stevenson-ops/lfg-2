@@ -184,13 +184,13 @@ export class Match {
   trip(p) { if (p.busy || p.act === 'stumble') return; p.do('stumble', .62); p.plantT = 0; this.emit('stumble', { p }); }
 
   // ---------------------------------------------------------------- possession
-  give(p) {
+  give(p, how = null) {
     const d = this.disc; d.state = 'held'; d.holder = p; d.path = null; d.spot = null; d.tipped = 0;
     p.cut = null; p.marking = false;
     if (this.offense !== p.team) this.flip(p.team);
     this.hand(p.team, p);
     this.stall = p.fresh > this.time ? -1 : 0; this.stallOn = false; p.holdT = 0;
-    if (p.act !== 'layout' && p.act !== 'slide' && p.act !== 'getup' && p.act !== 'jump') p.do('catch', .3);
+    if (p.act !== 'layout' && p.act !== 'slide' && p.act !== 'getup' && p.act !== 'jump') p.do('catch', how ? .36 : .3, how);
     p.pivot = null;
     // Caught or picked up out of position: walk it to the line first.
     const own = this.dir[p.team];
@@ -236,7 +236,7 @@ export class Match {
     this.foul = this.call = null; const st = this.stall; this.setPhase('live'); if (back.busy) back.act = null; this.give(back); if (!back.pivot) back.pivot = this.lineSpot(at); this.stall = v === 'contest' ? Math.min(st, 6) : 0;
   }
   runCall(dt) {
-    const c = this.call; if (!c) { this.setPhase('live'); return; } c.t += dt; if (this.seatOf(this.judge) || c.t < 1.1) return; const r = this.rng, me = this.judge;
+    const c = this.call; if (!c) { this.setPhase('live'); return; } c.t += dt; if (this.seatOf(this.judge)) { if (c.t > 12) this.decide(c.step === 'call' ? 'play' : 'accept'); return; } if (c.t < 1.1) return; const r = this.rng, me = this.judge;
     if (c.step === 'call') this.decide(r.chance(.12 + c.sev * .85) ? 'call' : 'play');
     else this.decide(r.chance(clamp(.80 - c.sev * .85 - (this.spirit[1 - me] - 10) * .03, .04, .9)) ? 'contest' : 'accept');
   }
@@ -251,7 +251,7 @@ export class Match {
   reach(p, x, y, z) {
     const h = p.info.look.height, fx = Math.sin(p.face), fz = Math.cos(p.face);
     let cx = p.x + fx * .22, cz = p.z + fz * .22, R = .98, lo = .04, hi = 2.28 * h;
-    if (p.act === 'layout' || (p.act === 'slide' && p.actT < .12)) { cx = p.x + fx * 1.05; cz = p.z + fz * 1.05; R = .92; lo = 0; hi = 1.25 + p.y; }
+    if (p.act === 'layout' || (p.act === 'slide' && p.actT < .12)) { cx = p.x + fx * 1.05; cz = p.z + fz * 1.05; const u = this.isUser(p); R = u ? 1.05 : .92; lo = 0; hi = (u ? 1.35 : 1.25) + p.y; } // a person at the controls gets the benefit of the doubt
     else if (p.act === 'jump') { hi = 2.34 * h + p.y; lo = .5 + p.y; R = .95; }
     else if (p.busy) return -1;
     if (y < lo || y > hi) return -1;
@@ -324,14 +324,14 @@ export class Match {
       const goal = inEndzone(p.x, p.z, this.dir[p.team]);
       this.emit('intercept', { p, by, ...how, callahan: goal });
       if (goal) { this.goal(p, null, { ...how, callahan: true }); return; }
-      this.give(p); return;
+      this.give(p, { y: d.y, one: true }); return;
     }
     this.foul = null; const gain = (p.z - ti.from.z) * this.dir[p.team];
     p.stats.catches++; by.stats.comps++; by.stats.metres += Math.max(0, Math.round(gain)); this.passes++; this.chain.push(by);
     const info = { p, by, gain, ...how, throwType: ti.type, dist: dist2(p.x, p.z, ti.from.x, ti.from.z), user: ti.user };
-    this.emit('catch', info);
+    this.emit('catch', info); const at = { y: d.y, toe: !!how.toe, one: !!how.snag };
     if (!this.solo && inEndzone(p.x, p.z, this.dir[p.team])) { this.goal(p, by, info); return; }
-    this.give(p);
+    this.give(p, at);
   }
   goal(p, by, how) {
     const d = this.disc, t = p.team; d.state = 'held'; d.holder = p; d.path = null;
@@ -392,8 +392,9 @@ export class Match {
     if (d.state === 'air') {
       const b = this.play(p), best = b?.q;
       if (b && b.k < 5) {
-        const lead = best.y > 2.0 ? .42 : .40;
-        if (wait && b.k < 2.8 && b.dt > lead + .08) { p.diveAt = this.time + b.dt - lead; return; }
+        const f = this.isUser(p) && best.y <= 2 ? this.diveFit(p) : null;
+        if (wait && b.k < 2.8 && b.dt > .22 && (best.y > 2 || !this.isUser(p) ? b.dt > .48 : !f || f.err > .12)) { p.diveAt = this.time + (this.isUser(p) && best.y <= 2 ? b.dt - .12 : b.dt - .41); p.diveE = 9; return; }
+        if (f && f.err < 1.4) return this.layout(p, f.q.x - p.x, f.q.z - p.z);
         if (best.y > 2.0 && dist2(best.x, best.z, p.x, p.z) < 3) return this.jump(p);
         const a = Math.atan2(best.x - p.x, best.z - p.z);
         dx = Math.sin(a); dz = Math.cos(a);
@@ -401,6 +402,12 @@ export class Match {
     }
     if (Math.hypot(dx, dz) < .1) { dx = Math.sin(p.face); dz = Math.cos(p.face); }
     this.layout(p, dx, dz);
+  }
+  /** Point on the disc's path that outstretched hands would meet if the dive started now, and by how far it misses. */
+  diveFit(p) {
+    const d = this.disc, v = Math.max(p.speed, 4.6) + 1.7; let best = null;
+    for (const q of d.path || []) { const dt = q.t - d.pathT; if (dt < .08) continue; if (dt > .5) break; const y = Math.max(0, 2 * dt - 4.9 * dt * dt); if (q.y > 1.30 + y) continue; const D = dist2(q.x, q.z, p.x, p.z), err = Math.abs(D - 1.05 - v * dt); if (!best || err < best.err) best = { q, err, dt }; }
+    return best;
   }
   jump(p) { p.do('jump', 1.2); p.vy = 3.75 + p.info.jump * 1.1 + (p.is('sky') ? .38 : 0); p.stamina = Math.max(0, p.stamina - .05); this.emit('jump', { p }); }
   layout(p, dx, dz) {
@@ -434,7 +441,10 @@ export class Match {
   applyUser(dt) { if (this.phase !== 'call' && this.phase !== 'time') for (const s of this.seats) this.applySeat(s, dt); }
   applySeat(s, dt) {
     const p = s.ctl, i = s.input; if (!p) return;
-    if (p.diveAt && this.time >= p.diveAt) { p.diveAt = 0; if (this.disc.state === 'air' && !p.busy) this.bid(p, false); }
+    if (p.diveAt) { // pressed early: leave the ground at the moment that fits best
+      const f = this.disc.state === 'air' && !p.busy ? this.diveFit(p) : null, e = f ? f.err : 9;
+      if (this.disc.state !== 'air' || p.busy) p.diveAt = 0; else if (e < .12 || (p.diveE < .75 && e > p.diveE) || this.time >= p.diveAt) { p.diveAt = 0; this.bid(p, false); } p.diveE = e;
+    }
     const moving = Math.hypot(i.mx, i.mz) > .12;
     if (this.disc.holder === p && this.phase === 'live' && !p.pivot && !i.shaping && p.act !== 'throw' && p.speed < 1.5) {
       // One foot stays down; the other steps out to get round the mark.

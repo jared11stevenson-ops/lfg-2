@@ -93,7 +93,8 @@ export class Animator {
   // -------------------------------------------------------------- actions
   act(m) {
     const p = this.p, T = this.T, a = p.act, t = p.actT, has = m.disc.holder === p; let key = a || '';
-    if (has && (!a || a === 'catch' || a === 'pickup') && m.phase !== 'goal') {
+    if (has && a === 'catch' && p.actData?.y && m.phase !== 'goal') key = this.snare(p, t, T);
+    else if (has && (!a || a === 'catch' || a === 'pickup') && m.phase !== 'goal') {
       const calm = 1 - sat(p.speed / 4), b = Math.sin(this.t * 2.2) * .012;
       if (calm > 0) { T[HIP + 1] -= .05 * calm; T[SP] += .10 * calm; mix3(T, LF, .21, .085, .02, calm); mix3(T, RF, -.20, .085, .14, calm); }
       set3(T, RH, -.11, 1.13 + b, .34); set3(T, LH, .13, 1.15 + b, .33); key = 'hold';
@@ -147,12 +148,24 @@ export class Animator {
       const k = p.actData?.k ?? 0, c = this.t * (k === 1 ? 7.5 : 8.6), j = Math.max(0, Math.sin(c)); key = 'cel' + k;
       if (k === 0) { const u = j * .30; T[HIP + 1] = u - .08 * (1 - j); set3(T, RH, -.32, 1.92, .10); set3(T, LH, .32, 1.92, .10); set3(T, LF, .16, .085 + u, -.05 * j); set3(T, RF, -.16, .085 + u, -.12 * j); T[LF + 3] = T[RF + 3] = .6 * j; T[SP] = -.14; }
       else if (k === 1) { const q = Math.sin(c) * .5 + .5; T[HIP + 1] = -.12 * q; T[SP] = .10 + .22 * q; set3(T, RH, -.26, lerp(1.62, 1.18, q), .34); set3(T, LH, .24, 1.08, .20); set3(T, LF, .25, .085, .12); set3(T, RF, -.22, .085, -.10); T[SP + 1] = .25 * q; }
+      else if (k === 3) { // spike: rear back, slam it, stare it down
+        const w = smooth(t / .34), h = smooth((t - .40) / .13), e = smooth((t - .85) / .5); T[HIP + 1] = -.05 * w - .16 * h * (1 - e); T[SP] = lerp(lerp(0, -.30, w), .62, h) * (1 - e * .8); T[SP + 1] = lerp(-.45 * w, .35, h) * (1 - e); set3(T, RH, lerp(-.34, -.12, h), lerp(lerp(1.2, 1.98, w), .72, h) + e * .72, lerp(lerp(.2, -.16, w), .52, h) - e * .30); set3(T, LH, .42, lerp(1.35, 1.0, h) + e * .5, .15); set3(T, LF, .16, .085, .26 * w); set3(T, RF, -.17, .085, -.16); if (e > .9) { const q = Math.sin(this.t * 8) * .5 + .5; T[SP] += q * .10; } }
+      else if (k === 4) { // high fives all round
+        const q = Math.pow(Math.max(0, Math.sin(this.t * 5.2 + p.id * .4)), 3); T[HIP + 1] = -.05 + q * .05; T[HR] = .06 + q * .12; T[SP + 1] = .15 + q * .22; set3(T, RH, lerp(-.30, -.12, q), lerp(1.42, 1.86, q), lerp(.12, .50, q)); set3(T, LH, .24, 1.12, .16); set3(T, LF, .13, .085, -.10); set3(T, RF, -.14, .085, .20 * q + .04); }
+      else if (k === 5) { const q = Math.sin(this.t * 2.4) * .5 + .5, s = smooth(t / .3); T[SP] = -.10 - .06 * q; T[HIP + 1] = -.10 * s; set3(T, RH, lerp(-.3, -.52, s), lerp(1.2, 1.62 + q * .04, s), .16); set3(T, LH, lerp(.3, .52, s), lerp(1.2, 1.62 + q * .04, s), .16); set3(T, RP, -1, -.7, 0); set3(T, LP, 1, -.7, 0); set3(T, LF, .27, .085, .04); set3(T, RF, -.27, .085, .04); }
       else { const q = Math.sin(this.t * 3); set3(T, RH, -.78, 1.46 + q * .1, .06); set3(T, LH, .78, 1.46 - q * .1, .06); T[SP + 2] = q * .14; T[SP] = -.12; T[HIP] = q * .05; set3(T, LF, .2, .085, 0); set3(T, RF, -.2, .085, 0); }
     } else if (a === 'sad') {
       const k = p.actData?.k ?? 0; key = 'sad' + k; const b = Math.sin(this.t * 2.6) * .012;
       if (k === 0) { set3(T, RH, -.10, 1.70, -.02); set3(T, LH, .10, 1.70, -.02); set3(T, RP, -1, .1, .25); set3(T, LP, 1, .1, .25); T[SP] = -.05 + b; }
       else if (k === 1) { set3(T, RH, -.185, 1.03, .04); set3(T, LH, .185, 1.03, .04); set3(T, RP, -1, 0, -.35); set3(T, LP, 1, 0, -.35); T[SP] = .16 + b; }
+      else if (k === 3) { const q = Math.abs(Math.sin(this.t * 6.2)); set3(T, RH, -.05 - .10 * q, 1.18, .34); set3(T, LH, .05 + .10 * q, 1.18, .34); T[SP] = .06; T[HIP] = Math.sin(this.t * 1.6) * .03; }
       else { T[HIP + 1] = -.10; T[HIP + 2] = -.13; T[HR] = .55; T[SP] = .62 + b; set3(T, RH, -.14, .84, .43); set3(T, LH, .14, .84, .43); set3(T, RP, -1, 0, -.2); set3(T, LP, 1, 0, -.2); }
+    } else if (a === 'stumble') {
+      const u = sat(t / p.actDur), k = Math.sin(Math.PI * Math.min(1, u * 1.25)), f = Math.sin(t * 26) * .16 * k; key = 'stumble'; T[HIP + 1] -= .20 * k; T[HR] += .42 * k; T[SP] += .40 * k; T[HR + 2] += f * .6; mix3(T, LH, .52, .98 + f, .46, k); mix3(T, RH, -.50, .90 - f, .50, k); T[LF + 2] += .18 * k; T[RF + 1] += .10 * k * Math.max(0, f * 6);
+    } else if (a === 'cross') {
+      key = 'cross'; const b = Math.sin(this.t * 1.9) * .006; T[SP] = -.07; T[SP + 1] = .10; set3(T, RH, .10, 1.24 + b, .21); set3(T, LH, -.10, 1.18 + b, .25); set3(T, RP, -.55, -1, .05); set3(T, LP, .55, -1, .05); set3(T, LF, .17, .085, .02); set3(T, RF, -.17, .085, -.02);
+    } else if (p.guard) {
+      key = 'guard'; const b = Math.sin(this.t * 8 + p.id) * .015; T[HIP + 1] -= .13 - b; T[HR] += .16; T[SP] += .12; set3(T, LH, .40, 1.02, .34); set3(T, RH, -.40, 1.02, .34); set3(T, LP, .6, -.7, -1); set3(T, RP, -.6, -.7, -1); T[LF] += .09; T[RF] -= .09;
     } else if (p.marking) {
       key = 'mark'; const b = Math.sin(this.t * 9) * .02, s = Math.sin(this.t * 3.1 + p.id) * .10;
       T[HIP + 1] -= .15 - b; T[HR] += .12; T[SP] += .16; set3(T, LH, .66, 1.12 + s, .30); set3(T, RH, -.66, 1.12 - s, .30); T[LF] += .13; T[RF] -= .13; set3(T, LP, .5, -.6, -1); set3(T, RP, -.5, -.6, -1);
@@ -164,6 +177,17 @@ export class Animator {
       if (!throwing) { T[f] += lx * 1.05; T[f + 2] += lz * 1.05; T[f + 4] += clamp(lx, -.5, .5) * .6; } else { T[RF] += lx * .6; T[RF + 2] += lz * .6; }
     }
     this.stance = key === 'mark' || key === 'block' ? 1 : 0;
+    return key;
+  }
+
+  /** Taking the disc in: overhead snatch, pancake at the chest, or a scoop off the grass; toes down near the line. */
+  snare(p, t, T) {
+    const D = p.actData, k = smooth(t / p.actDur), y = D.y / this.scale; let key = 'snare'; const hold = (o, x, yy, z, w) => mix3(T, o, x, yy, z, w);
+    if (y > 1.72) { key += 'hi'; set3(T, RH, lerp(-.16, -.11, k), lerp(1.98, 1.16, k), lerp(.26, .34, k)); set3(T, LH, lerp(.34, .13, k), lerp(1.28, 1.15, k), lerp(.10, .33, k)); T[SP] = lerp(-.12, .06, k); set3(T, RP, -1, lerp(.2, -.35, k), -.4); }
+    else if (y < .62) { key += 'lo'; const q = 1 - k; T[HIP + 1] -= .42 * q; T[SP] += .62 * q; T[HR] += .28 * q; set3(T, RH, lerp(-.10, -.11, k), lerp(.52, 1.12, k), lerp(.50, .34, k)); set3(T, LH, lerp(.10, .13, k), lerp(.50, 1.15, k), lerp(.52, .33, k)); }
+    else { key += 'mid'; const q = 1 - smooth(t / (p.actDur * .7)), h = clamp(y, .85, 1.55); set3(T, RH, lerp(-.11, -.02, q), lerp(1.13, h - .055, q), lerp(.34, .50, q)); set3(T, LH, lerp(.13, .02, q), lerp(1.15, h + .075, q), lerp(.33, .48, q)); T[SP] += .16 * q; T[HIP + 1] -= .06 * q; }
+    if (D.one && y <= 1.72) { hold(LH, .55, 1.42, -.10, 1 - k); T[SP + 1] += .3 * (1 - k); }
+    if (D.toe) { key += 'toe'; const s = p.x > 0 ? 1 : -1, c = Math.cos(this.yaw), sn = Math.sin(this.yaw), ox = s * c, oz = s * sn, w = 1 - smooth((t - p.actDur * .6) / (p.actDur * .4)); T[HIP] += ox * .20 * w; T[HIP + 2] += oz * .20 * w; T[HR + 2] -= ox * .42 * w; T[HR] += oz * .42 * w; for (const [o, sd] of [[LF, 1], [RF, -1]]) { T[o] = sd * .10 - ox * .30 * w; T[o + 1] = .10; T[o + 2] = -oz * .30 * w + sd * .06; T[o + 3] = .9 * w; } }
     return key;
   }
 
@@ -235,8 +259,13 @@ export class Animator {
     // Disc in the right hand
     const f = wq[B.farmR]; a1.set(-ARM_DIR[0], ARM_DIR[1], 0).applyQuaternion(f); this.handR.copy(wp[B.handR]).addScaledVector(a1, .09 * s);
     const type = p.actData?.type || p.throwSide, hammer = this.key === 'thhammer'; this.discPos.copy(wp[B.handR]).addScaledVector(a1, .20 * s);
+    if (this.key === 'cel3' && p.actT > .5) { // the spiked disc lies where it was thrown
+      const k = sat((p.actT - .5) / .10); a2.set(p.x + Math.sin(this.yaw) * .75 + Math.cos(this.yaw) * -.2, .03, p.z + Math.cos(this.yaw) * .75 + Math.sin(this.yaw) * .2); this.discPos.lerp(a2, k); this.discN.lerp(Y, k).normalize(); return this.write(); }
     a2.set(0, 1, 0); if (hammer) a2.set(-.9, .1, 0).applyQuaternion(qy); else if (type === 'backhand' && this.key.startsWith('th')) a2.set(-.1, 1, 0).applyQuaternion(qy);
-    a2.addScaledVector(a1, -a2.dot(a1)).normalize(); this.discN.lerp(a2, 1 - Math.exp(-20 * dt)).normalize();
+    a2.addScaledVector(a1, -a2.dot(a1)).normalize(); this.discN.lerp(a2, 1 - Math.exp(-20 * dt)).normalize(); this.write();
+  }
+  write() {
+    const wp = this.wp, wq = this.wq;
     for (let i = 0, o = 0; i < NB; i++, o += 7) { const v = wp[i], q = wq[i], A = this.pose; A[o] = v.x; A[o + 1] = v.y; A[o + 2] = v.z; A[o + 3] = q.x; A[o + 4] = q.y; A[o + 5] = q.z; A[o + 6] = q.w; }
   }
 }

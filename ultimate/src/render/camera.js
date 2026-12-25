@@ -11,7 +11,7 @@ export class Director {
   cut() { this.pos.copy(this.tp); this.look.copy(this.tl); this.fov = this.tf; }
   play(m, dt, aim, aiming) {
     const d = m.disc, c = m.ctl || d.holder || d, s = this.dir, air = d.state === 'air', tall = this.aspect < 1;
-    if (this.mode === 'broadcast') { const fx = lerp(d.x, c.x, .35), fz = clamp(lerp(d.z, c.z, .35), -42, 42); this.tp.set(33.5, 13.5, fz * .82); this.tl.set(fx * .7, .4, fz); this.tf = this.lens(34); return this.follow(dt, 4, 5); }
+    if (this.mode === 'broadcast' || this.versus) { const fx = lerp(d.x, c.x, .35), fz = clamp(lerp(d.z, c.z, .35), -42, 42); this.tp.set(33.5, 13.5, fz * .82); this.tl.set(fx * .7, .4, fz); this.tf = this.lens(34); return this.follow(dt, 4, 5); }
     const zc = c.z * s, zd = d.z * s, lo = Math.min(zc, zd), hi = Math.max(zc, zd), sp = Math.min(34, hi - lo); const own = d.holder === c;
     const v = own ? 0 : Math.hypot(c.vx || 0, c.vz || 0); let back = own ? 8.6 : 8.8 + sp * .24, h = own ? 4.5 : 4.7 + sp * .20 + (air ? .5 : 0); if (tall) { back += .7; h += 1.1; }
     let z = lo - back; const wall = s > 0 ? -58 : -62; z = Math.max(z, wall); const fx = own ? c.x * (tall ? .97 : .86) + (aim ? clamp(aim.x - c.x, -14, 14) * .10 : 0) : lerp(c.x, d.x, tall ? .22 : .40) * (tall ? .96 : .86) + (c.vx || 0) * .22;
@@ -19,11 +19,16 @@ export class Director {
     this.tf = this.lens(aiming ? 43 : 46 + clamp(v - 5, 0, 4) * 1.5); this.dof = damp(this.dof, 0, 6, dt); this.follow(dt, air ? 3.4 : 3.8, air ? 4.5 : 5);
   }
   celebrate(p, dt, k) { this.t += dt; const a = this.a0 + k * .32; this.tp.set(p.x + Math.sin(a) * 4.6, 1.25 + k * .25, p.z + Math.cos(a) * 4.6); this.tl.set(p.x, 1.15 + p.y * .6, p.z); this.tf = this.lens(38); this.dof = damp(this.dof, .85, 3, dt); this.follow(dt, 3.4, 6); }
+  /** Head and shoulders of one player, drifting past. */
+  portrait(p, k, dt, first) { const a = p.face + .55 - k * .28, r = 2.7 * (this.aspect < 1 ? 1.25 : 1); this.tp.set(p.x + Math.sin(a) * r, 1.28 * p.info.look.height + .1, p.z + Math.cos(a) * r); this.tl.set(p.x + Math.cos(p.face) * (this.aspect < 1 ? 0 : -.35), 1.33 * p.info.look.height, p.z); this.tf = this.lens(34); this.dof = .9; if (first) this.cut(); this.follow(dt, 5, 6); }
   /** Replay angles. f = {disc, focus, k} with k running 0..1 through the clip. */
   replay(angle, f, dt, first) {
     const p = f.focus, d = f.disc, s = f.dir;
     if (angle === 0) { const side = p.x > 0 ? -1 : 1; this.tp.set(p.x + side * 5.4, 1.0, p.z + s * 5.2); this.tl.set(lerp(d.x, p.x, .5), clamp(lerp(d.y, 1.1, .5), .5, 3.4), lerp(d.z, p.z, .55)); this.tf = this.lens(33); this.dof = .55; }
     else if (angle === 1) { this.tp.set(d.x * .9 + 1.6, Math.max(1.4, d.y + 1.0), d.z - s * 6.5); this.tl.set(d.x, d.y, d.z + s * 2); this.tf = this.lens(44); this.dof = .28; }
+    else if (angle === 3) { this.t += dt; const a = 2.4 + this.t * .35; this.tp.set(p.x + Math.sin(a) * 5.2, 1.5, p.z + Math.cos(a) * 5.2); this.tl.set(lerp(p.x, d.x, .35), clamp(d.y, .8, 2.6), lerp(p.z, d.z, .35)); this.tf = this.lens(36); this.dof = .5; }
+    else if (angle === 4) { this.tp.set(lerp(p.x, d.x, .5) * .8, 15, lerp(p.z, d.z, .5) - s * 11); this.tl.set(lerp(p.x, d.x, .5), 0, lerp(p.z, d.z, .5) + s * 2); this.tf = this.lens(40); this.dof = 0; }
+    else if (angle === 5) { this.tp.set(d.x * .6 - 2.2, .42, d.z + s * 8.5); this.tl.set(d.x, clamp(d.y, .6, 4), d.z); this.tf = this.lens(36); this.dof = .4; }
     else { this.tp.set(clamp(p.x + 13, -21, 23), 3.4, p.z - s * 2); this.tl.set(lerp(p.x, d.x, .5), 1.2, lerp(p.z, d.z, .5)); this.tf = this.lens(30); this.dof = .5; }
     if (first) this.cut(); this.follow(dt, 5, 8);
   }

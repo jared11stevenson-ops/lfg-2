@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Layout: ultimate disc</title>
-<meta name="claude:search" content="Layout is a playable 3D ultimate frisbee game. Seven a side, full pitch, real disc flight physics, stall counts, layouts, hand blocks and replays, in a packed stadium by day, golden hour, floodlights or rain. Play a quick match, an eight-team cup or a throwing range, with mouse and keyboard, gamepad or touch.">
+<meta name="claude:search" content="Layout is a playable 3D ultimate frisbee game. Seven a side, full pitch, real disc flight physics, stall counts, layouts, hand blocks and replays, in a stadium, on a beach, in a city park or on a campus field. Swipe to throw, call plays, build a club in career mode, take a daily challenge, learn in a playable tutorial or share the screen with a second player. Mouse and keyboard, gamepad or touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -17,15 +17,17 @@
   <header><h1>LAYOUT</h1><p>Seven a side. One disc. Leave your feet.</p></header>
   <nav>
     <button data-go="quick">Quick match</button>
+    <button data-go="career">Career</button>
     <button data-go="cup">Harbour Cup</button>
-    <button data-go="range">Throwing range</button>
-    <button data-go="how">How to play</button>
-    <button data-go="settings">Settings</button>
+    <button data-go="daily">Daily challenge</button>
+    <button data-go="versus">Two players</button>
+    <div class="more"><button data-go="lesson" id="learn">Learn to play</button><button data-go="range">Throwing range</button><button data-go="how">Controls</button><button data-go="settings">Settings</button></div>
   </nav>
 </main>
 
 <main id="quick" class="screen sheet">
-  <div class="top"><button class="back" data-go="menu">Back</button><h2>Quick match</h2></div>
+  <div class="top"><button class="back" data-go="menu">Back</button><h2 id="quickName">Quick match</h2></div>
+  <p class="lead" id="twoNote" hidden></p>
   <div class="versus"><div class="pick" id="pickA"></div><div class="pick" id="pickB"></div></div>
   <div class="opts" id="quickOpts"></div>
   <button class="go" id="startQuick">Play</button>
@@ -36,13 +38,25 @@
   <div id="cupBody"></div>
 </main>
 
+<main id="career" class="screen sheet">
+  <div class="top"><button class="back" data-go="menu">Back</button><h2>Career</h2></div>
+  <div id="careerBody" class="stackb"></div>
+</main>
+
+<main id="daily" class="screen sheet">
+  <div class="top"><button class="back" data-go="menu">Back</button><h2>Daily challenge</h2></div>
+  <div id="dailyBody" class="stackb"></div>
+</main>
+
 <main id="how" class="screen sheet">
-  <div class="top"><button class="back" data-go="menu">Back</button><h2>How to play</h2></div>
+  <div class="top"><button class="back" data-go="menu">Back</button><h2>Controls</h2></div>
   <div class="how">
     <section><h3>The game</h3><p>Pass the disc up the pitch and catch it in the end zone you are attacking. You cannot run with it. Drop it, throw it away or hold it for ten seconds and the other team takes over on the spot.</p></section>
     <section><h3>With the disc</h3><dl id="keysO"></dl></section>
     <section><h3>Without it</h3><dl id="keysD"></dl></section>
     <section><h3>Reading the field</h3><p>Rings under teammates show who is open: <b class="g">green</b> is free, <b class="y">amber</b> is tight, <b class="r">red</b> is covered. Point near a runner and your throw leads them. Curve it round a defender, float it to a deep cutter, or go over the top with a hammer.</p></section>
+    <section><h3>Defending</h3><p>Hold the block button near your player to stand guard. A ring fills as you read the thrower, and a full read gives you a head start when the disc goes up. A sharp change of direction or a pump fake can make a defender stumble.</p></section>
+    <section><h3>Spirit of the Game</h3><p>There is no referee. If you are fouled you decide whether to call it, and the other side may accept or contest. Playing on through contact and accepting fair calls raises your spirit score.</p></section>
   </div>
 </main>
 
@@ -58,12 +72,17 @@
   <canvas id="map" width="150" height="330" aria-hidden="true"></canvas>
   <div id="who"><b></b><span></span><div class="bar"><i></i></div></div>
   <div id="shot" hidden><b id="shotType"></b><span id="shotTo"></span><div class="g"><label>Curve</label><div class="mid"><i id="gCurve"></i></div></div><div class="g"><label>Float</label><div><i id="gLoft"></i></div></div></div>
+  <div id="task" hidden></div>
   <div id="hint"></div>
   <div id="say" aria-live="polite"></div>
   <div id="banner"><b></b><span></span></div>
   <div id="rangeHud" hidden><div><b id="rScore">0</b><span>points</span></div><div><b id="rTime">75</b><span>seconds</span></div><div><b id="rCombo">x1</b><span>streak</span></div></div>
 </div>
-<div id="replayTag" hidden><b>Replay</b><span>Tap to skip</span></div>
+<div id="replayTag" hidden><b>Replay</b><span>Tap to skip</span><em id="clipName" hidden></em></div>
+<div id="star" hidden></div>
+<div id="calls" class="card" hidden></div>
+<div id="foul" class="card" role="dialog" aria-label="Foul call" hidden></div>
+<div id="coach" class="card" hidden></div>
 <div id="edge" hidden></div>
 <div id="touch" hidden><div id="stick"><i></i></div><button id="tBid"><b>Block</b><i></i><b>Dive</b></button><button id="tSwitch">Switch</button><button id="tFake">Fake</button><button id="tHammer" aria-pressed="false">Hammer</button></div>
 

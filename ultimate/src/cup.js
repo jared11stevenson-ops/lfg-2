@@ -2,9 +2,9 @@
 import { TEAMS } from './sim/teams.js';
 import { makeRng } from './util.js';
 export const ROUNDS = [
-  { name: 'Quarter-final', target: 3, diff: 'rookie', time: 'day', wind: 'light' },
-  { name: 'Semi-final', target: 5, diff: 'club', time: 'golden', wind: 'light' },
-  { name: 'Final', target: 7, diff: 'elite', time: 'night', wind: 'calm' },
+  { name: 'Quarter-final', target: 3, diff: 'rookie', time: 'day', wind: 'light', venue: 'campus' },
+  { name: 'Semi-final', target: 5, diff: 'club', time: 'golden', wind: 'light', venue: 'beach' },
+  { name: 'Final', target: 7, diff: 'elite', time: 'night', wind: 'calm', venue: 'stadium' },
 ];
 export function create(me, seed = (Math.random() * 1e6) | 0) {
   const r = makeRng(seed), o = TEAMS.map((_, i) => i).filter(i => i !== me); for (let i = o.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0;[o[i], o[j]] = [o[j], o[i]]; }

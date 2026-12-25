@@ -3,7 +3,7 @@ import { Audio } from './audio.js';
 import { UI, store } from './ui.js';
 import { Game } from './game.js';
 
-const defaults = { quality: 'auto', assist: 'full', camera: 'behind', replays: true, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, vol: { master: .8, crowd: .7, sfx: .9, music: .5 } };
+const defaults = { quality: 'auto', assist: 'full', camera: 'behind', replays: true, haptics: true, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, vol: { master: .8, crowd: .7, sfx: .9, music: .5 } };
 const saved = store.get('settings', {}), settings = { ...defaults, ...saved, vol: { ...defaults.vol, ...saved.vol } };
 const canvas = document.getElementById('gl'), input = new Input(canvas), audio = new Audio(), ui = new UI(settings, input);
 const paint = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
