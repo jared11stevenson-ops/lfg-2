@@ -185,6 +185,16 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - Fireflies are off on Low. Embers in the Ashen Grove are always on. Chimney smoke needs Medium.
 - Same view, Medium, 192 enemies, against 1.2: draw calls 196 to 206, triangles 52k to 66k, video memory 208 to 232 MB. Per-pixel cost is also higher; that part can only be measured on a phone.
 
+## The rebuilt fight (1.9.5 trial: Nazarite, Hollow Pines)
+- `Grit.CLASSES` and `Grit.ROADS` in `combat/grit.gd` say where it applies. `RAW=0` in the environment turns it off, `SHAPE=early|silent|ambush|plain` forces a run shape, for tests.
+- Shapes come from a bag of four with no repeats until it is empty. The first bag runs in a fixed order: early lord, silent forest, ambush, ordinary.
+- Early lord at 42% of the clear meter, then 110 s to loot. Silent forest wakes on the third thing taken or after 75 s. An ambush springs 40 to 75 s into the looting.
+- Horde: 300 kills, up to 165 alive. Crowd health grows 9% a level past 8.
+- Leaps: 2 to 8 at a time, every 1 to 3 s, 0.62 to 0.45 s of red ground, at least 10% (level 1) to 20% (level 12 up) of full health before armour. A heavy blow stops one.
+- Healing: clearing gives 15% (was 40%), the lord's arrival 20%, a level 15%. Life taken with blows is capped at 1.2% of full health a second.
+- Hit-stop: 0.03 to 0.05 s light, 0.10 to 0.15 s heavy. A thrown body can hit 3 others.
+- Fodder drop no gear. Elites have a 20% chance of a special piece, 16% more after each miss. A lord always drops one, and two others of Epic or better.
+
 ## Comfort
 - Tips appear one at a time, 7 s each, once per save.
 - Vibration: 12 to 35 ms for hits, 120 ms for an Ultimate, 220 ms for a boss kill, never more than 12 pulses a second.
@@ -194,5 +204,5 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 1.4.0, code 5. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 1.9.5, code 11. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.

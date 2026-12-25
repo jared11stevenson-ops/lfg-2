@@ -135,6 +135,7 @@ func trait_text(k: String, v: float) -> String: var tr: Dictionary = Db.t.traits
 func item_text(it: Dictionary) -> String:
 	var o := "[color=#%s]%s%s[/color]\n%s, level %d\n" % [Db.t.rarity[str(int(it.rar))].col, it.name, " +%d" % it.up if it.up > 0 else "", Db.t.rarity[str(int(it.rar))].name + " " + it.slot, it.lvl]
 	for k in it.stats: var v: float = it.stats[k] * (1 + 0.08 * it.up); o += "\n%s" % ("Weapon damage %.1f" % v if k == "wdmg" else "%s %s" % [stat_name(k), ("+%.0f" % v) if k in ["armor", "regen"] else "+%.0f%%" % (v * 100)])
+	if it.has("boon"): o += "\n[color=#%s]%s[/color]" % [Db.t.boons[it.boon].col, Db.t.boons[it.boon].desc]
 	for k in it.traits: o += "\n[color=#c8b88a]%s[/color]" % trait_text(k, it.traits[k])
 	if it.get("set", "") != "": var st: Dictionary = Db.t.sets[it.set]; o += "\n\n[color=#8ab4ff]%s set[/color]\n2: %s\n4: %s" % [st.name, st.two_desc, st.four_desc]
 	if it.has("unique"): o += "\n\n[i]%s[/i]" % Db.g("items", it.unique).get("flavor", "")
@@ -146,7 +147,7 @@ func stats() -> Dictionary:
 	var put := func(d: Dictionary, m := 1.0): for k in d: o[k] = o.get(k, 0.0) + d[k] * m
 	var sc := {}
 	for sl in h.equip:
-		var it: Dictionary = h.equip[sl]
+		var it: Dictionary = h.equip[sl]; if it.has("boon"): o.flags["boon_" + it.boon] = true
 		for k in it.stats:
 			if k == "wdmg": o.wdmg = it.stats[k] * (1 + 0.08 * it.up)
 			else: put.call({k: it.stats[k]}, 1 + 0.08 * it.up)

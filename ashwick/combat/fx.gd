@@ -1,7 +1,7 @@
 class_name Fx extends Node3D
 ## Pooled effects in four MultiMeshes. After spawn everything animates on the GPU; pools are fixed so particles are capped.
 var quads: MultiMesh; var sparks: MultiMesh; var beams: MultiMesh; var orbs: MultiMesh; var qi := 0; var si := 0; var bi := 0; var on := 0
-var time := 0.0; var numbers: Array = []; var shake := 0.0; var density := 1.0
+var time := 0.0; var numbers: Array = []; var shake := 0.0; var density := 1.0; var plain := false ## plain: no coloured discs over the fight, only dust, light and blood
 func _mm(mesh: Mesh, n: int, sh: String, custom := true) -> MultiMesh:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = custom; m.mesh = mesh; m.instance_count = n
 	for i in n: m.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -50, 0))); if custom: m.set_instance_custom_data(i, Color(-99, 0.01, 0, 0))
@@ -25,14 +25,18 @@ func tick(d: float) -> void:
 	for i in range(numbers.size() - 1, -1, -1): numbers[i].t += d; if numbers[i].t > 0.7: numbers.remove_at(i)
 func _q(p: Vector3, yaw: float, sx: float, sz: float, col: Color, dur: float, kind: float, w := 0.0) -> void:
 	quads.set_instance_transform(qi, Transform3D(Basis(Vector3.UP, yaw) * Basis().scaled(Vector3(sx, 1, sz)), Vector3(p.x, p.y + 0.06 + qi * 0.0004, p.z))); quads.set_instance_color(qi, col); quads.set_instance_custom_data(qi, Color(time, dur, kind, w)); qi = (qi + 1) % 200
-func slash(p: Vector3, yaw: float, r: float, half: float, col: Color, dur := 0.26) -> void: _q(p + Vector3(0, 0.95, 0), yaw, r, r, col, dur, 0, half)
+func slash(p: Vector3, yaw: float, r: float, half: float, col: Color, dur := 0.26) -> void:
+	if plain: col = col.lerp(Color(0.8, 0.76, 0.7), 0.6) * 0.42; dur *= 0.7
+	_q(p + Vector3(0, 0.95, 0), yaw, r, r, col, dur, 0, half)
 func ring(p: Vector3, r: float, col: Color, dur := 0.45) -> void:
+	if plain: scar(p, r * 0.8, Color(0.34, 0.3, 0.26).lerp(col, 0.12), 2, 0.9); burst(p + Vector3.UP * 0.2, Color(0.4, 0.34, 0.28), mini(14, 4 + int(r)), 4 + r, 0.5); if r >= 3.0: flash(p, col, 1.6, minf(14, r * 1.6))
+	if plain: return
 	_q(p, 0, r, r, col, dur, 1); if r >= 3.0: flash(p, col, 0.9, minf(14, r * 1.6))
 func tele_circle(p: Vector3, r: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p, 0, r, r, col, dur, 2)
 func tele_line(p: Vector3, dir: Vector3, l: float, w: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p + dir * l * 0.5, atan2(dir.x, dir.z), w, l * 0.5, col, dur, 3)
 func tele_cone(p: Vector3, yaw: float, r: float, half: float, dur: float, col := Color(1, 0.12, 0.08)) -> void: _q(p, yaw, r, r, col, dur, 6, half)
 func thrust(p: Vector3, yaw: float, l: float, w: float, col: Color, dur := 0.24) -> void: _q(p + Vector3(sin(yaw) * l * 0.5, 0.95, cos(yaw) * l * 0.5), yaw, w, l * 0.5, col, dur, 7)
-func glow(p: Vector3, r: float, col: Color, dur := 0.3) -> void: _q(p, 0, r, r, col, dur, 4)
+func glow(p: Vector3, r: float, col: Color, dur := 0.3) -> void: _q(p, 0, r, r, col * (0.35 if plain else 1.0), dur, 4)
 func pool(p: Vector3, r: float, col: Color, dur: float) -> void: _q(p, 0, r, r, col, dur, 5)
 func beam(p: Vector3, r: float, h: float, col: Color, dur := 0.5) -> void:
 	if r >= 0.5: flash(p, col, 1.1 + r * 0.35); if r >= 0.8 and h < 12: scar(p, r * 1.5, Color(0.015, 0.012, 0.01), 1, 26)

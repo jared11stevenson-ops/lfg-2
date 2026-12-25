@@ -4,10 +4,11 @@ var run: Run; var ac: Actor; var c: Dictionary; var st: Dictionary; var mech := 
 var hp := 100.0; var res := 0.0; var ult := 0.0; var shield := 0.0; var cds := [0.0, 0.0, 0.0]; var combo := 0; var combo_t := 0.0; var act_t := 0.0; var held := 0.0; var heavy_done := false; var queued := false; var dodge_t := 0.0; var dodge_cd := 0.0; var iframe := 0.0; var fod_if := 0.0
 var buffs: Array = []; var spin := {}; var pend: Array = []; var last_kill := 9.0; var kills := 0; var still := 0.0; var dash := {}; var dead := false; var lock: Foe = null; var used_wind := false; var tr_t := 0.0; var step_t := 0.0; var weapon: Dictionary; var lamp: OmniLight3D
 var trial := 0.0; var trial_cd := 0.0; var trial_n := 0.0; var on_seal := false; var seals := 0.0
+var toll := 0; var nail := 0.0; var trail := 0.0
 var chain := 0; var pd := 0.0; var focus := 0.0
 var in_move := Vector2.ZERO; var in_atk := false
 func setup(r: Run, p: Vector3) -> Hero:
-	run = r; c = Game.cls(); st = Game.stats(); mech = c.mech; pos = p; mounted = mech == "charge"; hp = st.max_hp; weapon = Db.t.weapons[Game.hero().equip.weapon.base]; ac = Actor.new(); add_child(ac); ac.setup(c.model, 1.12 if not mounted else 1.05); ac.weapon(Game.hero().equip.weapon.base)
+	run = r; c = Game.cls(); st = Game.stats(); mech = c.mech; pos = p; mounted = mech == "charge"; hp = st.max_hp; weapon = Db.t.weapons[Game.hero().equip.weapon.base]; ac = Actor.new(); add_child(ac); ac.setup(c.model, 1.12 if not mounted else 1.05); ac.weapon(Game.hero().equip.weapon.base); Boons.dress(ac)
 	lamp = OmniLight3D.new(); lamp.light_color = Color("ffc890"); lamp.omni_range = 13; lamp.light_energy = 1.7; lamp.position = Vector3(0, 3, 0.6); add_child(lamp); res = 100.0 if mech == "faith" else 0.0; return self
 func flag(f: String) -> bool: return st.flags.has(f) or run.omens.flags.has(f)
 func S(k: String) -> float:
@@ -48,7 +49,7 @@ func tick(d: float) -> void:
 	dodge_cd -= d; iframe -= d; pd -= d; focus -= d; fod_if -= d; combo_t -= d; last_kill += d; act_t -= d; shield = maxf(0, shield - d * 2)
 	for i in range(buffs.size() - 1, -1, -1): buffs[i].t -= d; if buffs[i].t <= 0: buffs.remove_at(i)
 	hp = minf(st.max_hp, hp + S("regen") * d)
-	_mechanic(d)
+	_mechanic(d); Boons.tick(self, d)
 	for i in range(pend.size() - 1, -1, -1): pend[i].t -= d; if pend[i].t <= 0: var q: Callable = pend[i].f; pend.remove_at(i); q.call()
 	if not spin.is_empty(): spin.t -= d; spin.n -= d; if spin.n <= 0: spin.n = spin.tick; run.fx.slash(pos, randf() * TAU, spin.r, PI, spin.col, 0.22); run.hit_area(pos, spin.r, power() * spin.mult, spin.o); Sfx.play("swing0", 0)
 	if spin.get("t", 1.0) <= 0: spin = {}
@@ -102,7 +103,7 @@ func _mechanic(d: float) -> void:
 func on_kill(p: Vector3) -> void:
 	kills += 1; last_kill = 0; ult = minf(100, ult + 0.62 * (1 + S("ult_gain"))); run.omens.on_kill()
 	match mech:
-		"vow": gain(2.0); if flag("vow_armor") and kills % 10 == 0: hp = minf(st.max_hp, hp + st.max_hp * 0.04)
+		"vow": gain(2.0); if flag("vow_armor") and kills % 10 == 0: hp = minf(st.max_hp, hp + st.max_hp * (0.04 if run.grit == null else 0.02))
 		"flock": gain(3.0)
 		"faith": gain(0.8)
 		"wisdom": gain(1.4)
@@ -126,7 +127,7 @@ func _swing(a: Dictionary, heavy: bool) -> void:
 	pend.append({"t": t * 0.38, "f": func():
 		if a.has("line"): _thrust(a, heavy); return
 		var r: float = a.r * reach(); var half := minf(PI, deg_to_rad(a.ang * 0.5) * (1.0 + S("arc"))); run.fx.slash(pos, yaw, r, half, col, 0.3 if heavy else 0.24); if a.has("pull"): run.crowd_pull(pos, r + 4.0)
-		var k := run.hit_area(pos, r, power() * a.mult, {"kb": a.kb, "launch": (12.0 if a.has("high") else 7.0) if a.has("launch") else 0.0, "yaw": yaw, "half": half, "basic": true}); run.impact(k, heavy or a.has("launch"))
+		var k := run.hit_area(pos, r, power() * a.mult, {"kb": a.kb, "launch": (12.0 if a.has("high") else 7.0) if a.has("launch") else 0.0, "yaw": yaw, "half": half, "basic": true}); run.impact(k, heavy or a.has("launch")); Boons.blow(self, heavy or a.has("quake"), k)
 		if a.has("quake"): var qp := pos + Vector3(sin(yaw), 0, cos(yaw)) * r * 0.55; run.fx.ring(qp, r * 1.15, col, 0.45); run.fx.burst(qp, Color(0.6, 0.5, 0.4), 16, 9, 0.5); run.fx.add_shake(0.45); Sfx.play("boom", -7)
 		if a.has("launch") or a.has("quake"): run.omens.on_finish(pos)
 		if heavy: run.fx.ring(pos + Vector3(sin(yaw), 0, cos(yaw)) * r * 0.4, r * 0.8, col, 0.35)
@@ -162,7 +163,7 @@ func _dash(d: float) -> void:
 func dodge() -> void:
 	if dodge_cd > 0 or dead: return
 	dodge_cd = 1.1 / (1.0 + S("dodge_cd")); dodge_t = 0.26; iframe = 0.36; pd = 0.3; chain = 0; act_t = 0; pend.clear(); queued = false; if in_move.length() > 0.1: yaw = atan2(in_move.x, in_move.y)
-	ac.busy = 0; ac.moving = false; ac.act("dodge", 0.32); Sfx.play("dodge"); if flag("dodge_nova"): run.fx.ring(pos, 4.5, Color(c.res.col)); run.hit_area(pos, 4.5, power() * 0.8, {"kb": 9, "proc": true})
+	ac.busy = 0; ac.moving = false; ac.act("dodge", 0.32); Sfx.play("dodge"); Boons.dodged(self); if flag("dodge_nova"): run.fx.ring(pos, 4.5, Color(c.res.col)); run.hit_area(pos, 4.5, power() * 0.8, {"kb": 9, "proc": true})
 func skill(i: int) -> bool:
 	if dead: return false
 	var id: String = c.skills[i] if i < 3 else c.ult; var s: Dictionary = Db.t.skills[id]
@@ -185,7 +186,7 @@ func hurt(v: float, from: Vector3, fodder := false) -> void:
 	if run.co.riding: run.co.ba.hp -= v * 0.7; v *= 0.6
 	if mech == "patience": gain(v / st.max_hp * 150)
 	elif mech == "still" and not flag("kenite"): res = maxf(0, res - (4 if fodder else 25))
-	hp -= v; run.hud_hurt = 1.0; Game.buzz(35, 0.8); ac.hit_flash(Color(1, 0.2, 0.15)); Sfx.play("hurt", -3); if S("thorns") > 0: run.hit_area(pos, 3, v * S("thorns") * 3, {"kb": 3, "proc": true})
+	hp -= v; run.hud_hurt = 1.0; Game.buzz(35, 0.8); ac.hit_flash(Color(1, 0.2, 0.15)); Sfx.play("hurt", -3); Boons.struck(self); if S("thorns") > 0: run.hit_area(pos, 3, v * S("thorns") * 3, {"kb": 3, "proc": true})
 	if not fodder: kb += (pos - from).normalized() * 9; run.fx.add_shake(0.5); if act_t <= 0: ac.act("hit", 0.25)
 	if hp <= 0:
 		if mech == "patience" and trial_cd <= 0: trial = 6.0; trial_n = 0; trial_cd = 45.0 if flag("blameless") else 90.0; hp = 1; run.say("The Trial"); run.slow = 0.5; run.fx.ring(pos, 7, Color(0.6, 0.8, 1), 0.7); run.hit_area(pos, 5, power(), {"kb": 9, "proc": true}); Sfx.play("bell", 2); return

@@ -7,7 +7,7 @@ func _ready() -> void:
 	forest = Forest.new(); add_child(forest); var b: Dictionary = Db.t.biomes.pines.duplicate(); night = int(Game.s.town.day) % 2 == 0; b.fogd = 0.011; b.sun_e = 1.0 if night else 1.5; b.sun = "8fb0f0" if night else "ffc890"; b.amb = "6a78a8" if night else "a08a80"; b.fog = "2c3850" if night else "6a5450"; b.path = "57493a"; b.ember = 0; b.c0 = "20241e"; b.c1 = "39402f"; b.ground = "town"
 	forest.b = b; forest.rng.seed = 77; forest.mask = Image.create(260, 260, false, Image.FORMAT_RGB8); forest._blob(Vector3.ZERO, 11, 0); for k in SLOTS: forest._path(Vector3.ZERO, Vector3(SLOTS[k][0], 0, SLOTS[k][1]))
 	forest._path(Vector3.ZERO, Vector3(0, 0, 70)); forest._blob(Vector3.ZERO, 40, 2); forest._ground(); forest._atmos(); rebuild(); forest._scatter()
-	hero = Actor.new(); add_child(hero); hero.setup(Game.cls().model, 1.1); hero.weapon(Game.hero().equip.weapon.base); cam = Camera3D.new(); cam.fov = 46; cam.far = 140; add_child(cam); forest.motes(cam); _dress(); cam.make_current(); cp = pos; people(); Sfx.music("m_night" if night else "m_town")
+	hero = Actor.new(); add_child(hero); hero.setup(Game.cls().model, 1.1); hero.weapon(Game.hero().equip.weapon.base); Boons.dress(hero); cam = Camera3D.new(); cam.fov = 46; cam.far = 140; add_child(cam); forest.motes(cam); _dress(); cam.make_current(); cp = pos; people(); Sfx.music("m_night" if night else "m_town")
 func rebuild() -> void:
 	for k in blds: blds[k].queue_free()
 	blds.clear(); forest.grid.clear()

@@ -136,6 +136,7 @@ func _draw() -> void:
 		var b := run.boss; var w := 620.0; _t(b.d.name, Vector2(cx - w / 2, 40), 28, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, w); _bar(Rect2(cx - w / 2, 52, w, 18), b.hp / b.max_hp, Color(b.d.col).darkened(0.15), Color(0, 0, 0, 0.6), boss_l)
 		for m in [0.33, 0.66]: draw_rect(Rect2(cx - w / 2 + w * m - 1.5, 49, 3, 24), Kit.TEXT)
 		_t(b.d.title, Vector2(cx - w / 2, 94), 18, Kit.DIM, HORIZONTAL_ALIGNMENT_CENTER, w)
+	elif run.grit and run.grit.hush: pass
 	elif run.phase == Run.P.HORDE:
 		var w := 460.0; _bar(Rect2(cx - w / 2, 30, w, 14), run.meter, Kit.GOLD); _t("%d" % run.kills if run.mode != "siege" else "Dawn in %d" % maxi(0, int(run.timer)), Vector2(cx - w / 2, 68), 22, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, w)
 		if run.mode == "siege": _bar(Rect2(cx - w / 2, 86, w, 14), run.wall / 100.0, Color("8a6a42") if run.wall > 35 else Color("c8402a")); _t("The wall" if run.sg.stage == 0 else "The square. Lose it and Ashwick is gone", Vector2(cx - w / 2, 123), 20, Color("cdc6b4") if run.sg.stage == 0 else Color("ffb8a4"), HORIZONTAL_ALIGNMENT_CENTER, w)

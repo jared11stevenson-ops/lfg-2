@@ -28,6 +28,9 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 	if bo != "": r.crowd.clear_all(); r.arn.t = 4.2; r.boss.hp = 1e9; r.boss.max_hp = 1e9; r.boss.warded = false; n = 480 if bo in ["ferry", "oldwick", "mire"] else 400
 	if stage == "lamps": r.kills = 400; r._cleared(); r.ev.start({"k": "ev_lamps", "p": r.hero.pos}); n = 60
 	if stage == "omen": r.auto = false
+	if stage in ["wear", "found"]: r.crowd.clear_all(); n = 90
+	if stage == "wear": for k in ["digger", "weight", "wolf", "nails", "toll", "cinder"]: var it := Boons.make(k, lvl); Game.give(it); Game.equip(it)
+	if stage == "wear": r.hero.st = Game.stats(); r.hero.ac.weapon(Game.hero().equip.weapon.base); Boons.dress(r.hero.ac); r.grit.hush = true
 	if stage in ["quest", "choice"]: r.free(); Game.s.town.quests = [{"id": "vow", "who": TownSim.ppl()[0].id, "an": "A", "o": "Osric", "biome": bio, "due": 9, "on": true}]; Game.hero().equip.weapon = Game.make_weapon(Game.cls().weapons[0], 2, lvl); r = Run.new(); add_child(r); r.start({"biome": bio, "seed": 9}); r.paused = true; r.auto = true; r.hero.hp = 99999; r.hero.st.max_hp = 99999; b.r = r; r.kills = 400; r._cleared(); r.crowd.clear_all(); r.hero.pos = r.qu.p + Vector3(0, 0, 2); r.cam_p = r.hero.pos; r._collect(r.qu.node); n = 560
 	if stage in ["road", "crossing"]: r.free(); Game.s.town.wagon = 1; var rc := Wagon.first(); rc.biome = bio; rc.seed = 9; rc.road.leg = 2; r = Run.new(); add_child(r); r.start(rc); r.paused = true; r.auto = true; r.hero.hp = 99999; r.hero.st.max_hp = 99999; b.r = r; n = 300
 	if stage == "party" or stage == "ride": r.kills = 400; r._cleared(); r.crowd.clear_all(); n = 60
@@ -41,6 +44,8 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 		b.bot()
 		if stage == "ult" and i == n - 40: r.hero.ult = 100; r.hero.skill(3)
 		r.step(1 / 60.0, 1 / 60.0)
+	if stage == "wear": r.cam.position = r.hero.pos + Vector3(0, 4.6, 4.4); r.cam.rotation_degrees = Vector3(-39, 0, 0); r.hero.ac.rotation.y = 0.5; r.hud.visible = false; await save("wear_front"); r.hero.ac.rotation.y = 3.6; await save("wear_back"); return
+	if stage == "found": r.auto = false; r.grit.found(Boons.make("returner", lvl)); for i in 25: await get_tree().process_frame
 	if stage == "omen": for k in ["teeth", "frost", "teeth"]: r.omens.take(r.omens.card(k))
 	if stage == "omen": r.offer(); for i in 25: await get_tree().process_frame
 	if stage == "choice": r.auto = false; r.ev.k = ""; r.qu.won(); for i in 45: r.step(1 / 60.0, 1 / 60.0)

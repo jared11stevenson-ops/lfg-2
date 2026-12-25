@@ -209,3 +209,25 @@ func house() -> void: ## raising it, filling it, marrying, losing, and a year of
 	Game.s.res.food = 0; for i in 5: Company.day()
 	ok(Game.s.town.beasts.is_empty(), "an unfed beast leaves"); var s := House.spouse(); if not s.is_empty(): TownSim.kill(s, "died."); ok(House.spouse().is_empty() and House.h().grief > 0, "grief")
 	Game.fall(); ok(House.lv() == 0 and Game.s.town.beasts.is_empty(), "the fall takes the house too")
+
+func grit() -> void: ## the rebuilt fight: where it applies, what blows do to bodies, the four shapes of a run, the gear
+	var b = load("res://tests/bot.gd").new(); ok(true, ""); fresh("judge"); ok(r.grit == null, "only the class on trial"); fresh("nazarite", {"biome": "marsh"}); ok(r.grit == null, "only the forest on trial")
+	Game.s.stats.erase("shapes"); fresh("nazarite", {}, 9); geared("nazarite", 9); ok(r.grit != null and r.fx.plain, "on"); ok(Game.s.stats.shapes.size() == 3, "shapes come in turn")
+	r.grit.shape = "plain"; r.grit.hush = false; r.crowd.clear_all(); run_for(3); r.crowd.hpmul = 1000.0; r.grit.cd = 99
+	var h := r.hero; var c := r.crowd; var i := c.spawn("shambler", h.pos.x + 1.5, h.pos.z); c.hurt(i, 1, 2, 0); ok(c.stun[i] > 0.1 and c.tilt[i] > 0.2, "a light blow makes it flinch"); c.hurt(i, 1, 12, 0, Color.WHITE, 6); ok(c.py[i] > 0, "a heavy one lifts it")
+	i = c.spawn("shambler", h.pos.x + 2, h.pos.z); var j := c.spawn("shambler", h.pos.x + 3.6, h.pos.z); var hp0: float = c.hp[j]; c.hurt(i, 1e12, 14, 0); ok(c.st[i] == 2, "dead"); var far := 0.0; for k in 40: c.step(1 / 60.0); far = maxf(far, c.px[i] - h.pos.x)
+	ok(far > 3.5, "thrown %.1f" % far); ok(c.hp[j] < hp0 or c.st[j] != 1, "and it took one with it"); ok(c.st[i] == 2, "the body stays a moment"); for k in 200: c.step(1 / 60.0)
+	ok(c.st[i] == 0, "and then it is gone"); c.clear_all(); run_for(3)
+	i = c.spawn("shambler", h.pos.x + 4, h.pos.z); for k in 30: r.step(1 / 60.0, 1 / 60.0)
+	r.grit.cd = 0; r.grit.tick(0.016); ok(r.grit.leaps.size() == 1, "something gathers itself"); h.hp = h.st.max_hp; h.shield = 0; h.iframe = 0; h.fod_if = 9; h.in_move = Vector2.ZERO; r.grit.cd = 99; for k in 70: r.step(1 / 60.0, 1 / 60.0)
+	ok(h.hp < h.st.max_hp - 5, "and lands on you"); r.grit.leaps[i] = {"t": 0.5, "go": false, "to": h.pos, "dmg": 9.0}; c.hurt(i, 1, 12, 0, Color.WHITE, 5); ok(r.grit.leaps.is_empty(), "a heavy blow stops it")
+	for k in Db.t.boons: # every piece: made, worn, seen, used
+		if Db.t.boons[k].slot == "weapon" and not Db.t.boons[k].base in Game.cls().weapons: continue
+		c.clear_all(); run_for(2.5); var it := Boons.make(k, 9); r.loot.items.append(it); r.grit.wear(it); ok(h.flag("boon_" + k) and not it in r.loot.items, k + " worn"); ok(Game.item_text(it).contains(Db.t.boons[k].desc), k + " explained")
+		if Db.t.boons[k].has("on"): ok(h.ac.find_children("boon_*", "", true, false).size() >= 1, k + " seen")
+		c.hpmul = 20; pack(40); var k0 := r.kills; h.in_move = Vector2(0.5, 0.2); run_for(1.5, true); h.dodge(); run_for(1); h.iframe = 0; h.pd = 0; h.hurt(5, h.pos + Vector3.RIGHT); run_for(3, true); print("%-9s kills in 5s: %d" % [k, r.kills - k0]); run_for(1.2); ok(h.ac.hand.visible, k + " weapon in hand")
+	for s in Grit.SHAPES: # a whole run of each
+		fresh("nazarite", {"boss": "pale"}, 9); geared("nazarite", 9); r.hero.st = Game.stats(); r.grit.shape = s; r.grit.hush = s == "silent"; b.r = r; var seen: Array = []; var last := -1; var i2 := 0
+		if s == "silent": r.crowd.clear_all()
+		while not r.over and i2 < 60 * 420: i2 += 1; r.hero.hp = r.hero.st.max_hp; b.bot(); r.step(1 / 60.0, 1 / 60.0); if r.phase != last: last = r.phase; seen.append(Run.P.keys()[last])
+		print("%-7s %.0fs %s" % [s, i2 / 60.0, seen]); ok(r.over, s + " ends"); ok(seen == (["HORDE", "BOSS", "LOOT", "DONE"] if s == "early" else ["HORDE", "LOOT", "BOSS", "DONE"]), s + " order"); ok(Game.last_run.win and Game.last_run.boss, s + " counts as won"); if s == "ambush": ok(r.grit.sprung and not r.grit.trap, "ambush sprang and ended")

@@ -1,0 +1,119 @@
+{
+ "digger": {
+  "name": "The Gravedigger",
+  "slot": "weapon",
+  "base": "w_hammer",
+  "col": "b89a70",
+  "desc": "Your heavy blows split the ground open in a line and throw up everything standing on it."
+ },
+ "returner": {
+  "name": "The Returner",
+  "slot": "weapon",
+  "base": "w_axe",
+  "col": "e06a3a",
+  "desc": "Your heavy blows throw the axe. It goes out through the crowd and comes back to your hand."
+ },
+ "hook": {
+  "name": "Butcher's Jaw",
+  "slot": "weapon",
+  "base": "w_jawbone",
+  "col": "d8483a",
+  "desc": "Your light blows drag them in to you, so the last blow has all of them in reach."
+ },
+ "weight": {
+  "name": "Dead Weight",
+  "slot": "hands",
+  "col": "a0a4ac",
+  "on": [
+   [
+    "g_fist",
+    "handL",
+    0,
+    0,
+    0,
+    1
+   ],
+   [
+    "g_fist",
+    "foreR",
+    0,
+    -0.12,
+    0,
+    1
+   ]
+  ],
+  "desc": "The bodies you throw hit far harder, and knock down everyone in their way."
+ },
+ "wolf": {
+  "name": "Skin of the First Wolf",
+  "slot": "chest",
+  "col": "8a94a8",
+  "on": [
+   [
+    "g_pelt",
+    "chest",
+    0,
+    0.1,
+    0,
+    1
+   ]
+  ],
+  "desc": "Your dodge becomes a longer leap that ends in a slam."
+ },
+ "nails": {
+  "name": "Crown of Nails",
+  "slot": "head",
+  "col": "b83028",
+  "on": [
+   [
+    "g_nails",
+    "head",
+    0,
+    0.1,
+    0,
+    1
+   ]
+  ],
+  "desc": "When something strikes you, everything close is thrown back and stunned."
+ },
+ "toll": {
+  "name": "Bell of the Drowned",
+  "slot": "relic",
+  "col": "d8c070",
+  "on": [
+   [
+    "g_bell",
+    "hips",
+    0.2,
+    -0.02,
+    0.1,
+    1
+   ]
+  ],
+  "desc": "Every fourth blow you land tolls, and all who hear it stand still."
+ },
+ "cinder": {
+  "name": "Cinder Greaves",
+  "slot": "feet",
+  "col": "ff7a2a",
+  "on": [
+   [
+    "g_greave",
+    "shinL",
+    0,
+    -0.12,
+    0,
+    1
+   ],
+   [
+    "g_greave",
+    "shinR",
+    0,
+    -0.12,
+    0,
+    1
+   ]
+  ],
+  "desc": "You leave burning ground behind you when you run."
+ }
+}

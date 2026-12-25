@@ -13,7 +13,7 @@ func _ready() -> void:
 	if OS.has_environment("MATE"):
 		var j := OS.get_environment("MATE"); Game.s.res.food = 40; for k in Db.t.survivor_skills: if Db.t.survivor_skills[k].job == j: TownSim.ppl()[0].skill = k
 		TownSim.ppl()[0].tired = 0.0; TownSim.ppl()[0].health = 100.0; Game.s.town.mate = TownSim.ppl()[0].id
-	r = Run.new(); add_child(r); r.start(cfg); r.paused = true; r.auto = true; r.finished.connect(func(x): print("END ", a[0], " ", a[1], " ", mode, " win=", x.win, " dead=", x.get("dead", false), " kills=", x.kills, " elites=", x.elites, " t=%.0f" % x.time, " lvl=", Game.hero().level, " items=", x.loot.items.size(), " res=", x.loot.res, " surv=", x.loot.surv.size(), " ev=", r.ev.done, " minis=", r.dv.won, " t_in=%.0f" % r.dv.t, " omens=", x.omens.size(), " lore=", x.loot.lore.size(), " | ", x.get("company", [])))
+	r = Run.new(); add_child(r); r.start(cfg); r.paused = true; r.auto = true; r.finished.connect(func(x): print("LOW %d%% TOOK %d%% L %d %d %d " % ([r.grit.low * 100, r.grit.took * 100, r.grit.made, r.grit.landed, r.grit.near_] if r.grit else [0, 0, 0, 0, 0]), "END ", a[0], " ", a[1], " ", mode, " win=", x.win, " dead=", x.get("dead", false), " kills=", x.kills, " elites=", x.elites, " t=%.0f" % x.time, " lvl=", Game.hero().level, " items=", x.loot.items.size(), " res=", x.loot.res, " surv=", x.loot.surv.size(), " ev=", r.ev.done, " minis=", r.dv.won, " t_in=%.0f" % r.dv.t, " omens=", x.omens.size(), " lore=", x.loot.lore.size(), " | ", x.get("company", [])))
 	var rt := 0.0; var worst := 0.0; var tot := 0.0; var c := 0; var pt := 0.0; var pc := 0; var ph := 0; var peak := 0; var hurt := r.hero.hp; var log := []
 	var T0 := Time.get_ticks_msec(); print("started")
 	for i in 60 * 600:
@@ -49,5 +49,6 @@ func bot() -> void:
 	if keep and h.mech != "vigil": d = d.rotated(Vector3.UP, 1.4)
 	h.in_move = Vector2(d.x, d.z) * (0.9 if h.mech != "vigil" else 0.0) if sin(r.time * 0.9) > -0.5 else Vector2(-d.x, -d.z)
 	if r.phase == Run.P.BOSS and r.arn: var g := r.arn.hint(); if g != Vector3.INF and g.distance_to(h.pos) > (2.4 if r.arn.kind == "flock" else 1.2): h.in_move = Vector2(g.x - h.pos.x, g.z - h.pos.z).normalized()
+	if r.grit: for l in r.grit.leaps.values(): if l.go and not l.has("seen") and l.to.distance_to(h.pos) < 1.6: l.seen = true; if randf() < float(OS.get_environment("DODGE") if OS.has_environment("DODGE") else "0.5"): h.dodge()
 	if r.foes.any(func(f): return not f.cur.is_empty() and f.pos.distance_to(h.pos) < 9 and f.tele < 0.3): h.dodge()
 	for i in 4: h.skill(i)

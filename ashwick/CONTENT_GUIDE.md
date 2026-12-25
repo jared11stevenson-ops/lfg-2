@@ -56,6 +56,9 @@ Added in 1.7: `aids.json` (what each trade does on the road, keyed by job), `bea
 ### Quests (`quests.json`)
 `kind` is bury, vigil, find (needs 3 `clues` and `ring`), revenge, keep or face (needs `foe`). `prop` is any model. Write `{a}` for whoever asks and `{o}` for whoever it is about. Always two `ends`, each with a `gift`: `road` (merged into their companion skill), `hero` (your stats), `day` (resources a day), `mood`, `safety`, `grudge`. `kin: 1` brings `{o}` home as a survivor. Codex pages with `src` "quest" and "road" unlock from promises and the long road.
 
+### Special gear (`boons.json`)
+`name`, `slot`, `base` (weapons only), `col`, `desc`, and `on`: a list of `[model, bone, x, y, z, scale]` worn on the hero. Wearing it sets the flag `boon_<id>`; what it does lives in `combat/boons.gd`.
+
 ### Weather
 A biome may set `weather` to clear, rain, fog, leaves, ash or embers. Without it, `Air.WEATHER` decides.
 
