@@ -1,131 +1,131 @@
 {
  "drunk": {
   "name": "Drunk",
-  "desc": "Drinks the stores dry. Oddly inspired work.",
+  "desc": "Drinks the stores dry, and does the best work of their life with one eye shut.",
   "food": 1,
   "work": 0.15
  },
  "coward": {
   "name": "Coward",
-  "desc": "Useless on the wall.",
+  "desc": "Useless on the wall. Always knows where the back door is.",
   "safety": -3
  },
  "thief": {
   "name": "Thief",
-  "desc": "Things go missing.",
+  "desc": "Things go missing. Spoons, mostly. Then food.",
   "steal": 4
  },
  "paranoid": {
   "name": "Paranoid",
-  "desc": "Trusts no one, loudly.",
+  "desc": "Has moved the bed against the door. Will tell you why, at length.",
   "sanity": -1.2
  },
  "glutton": {
   "name": "Glutton",
-  "desc": "Eats for two.",
+  "desc": "Eats for two and apologises for neither.",
   "food": 1.2
  },
  "violent": {
   "name": "Violent",
-  "desc": "First to swing.",
+  "desc": "First to swing. Sorry afterwards, and means it.",
   "fight": 0.12
  },
  "lazy": {
   "name": "Lazy",
-  "desc": "Half a day's work.",
+  "desc": "Half a day's work, and a very good account of the other half.",
   "work": -0.35
  },
  "insomniac": {
   "name": "Insomniac",
-  "desc": "Walks at night. Wakes others.",
+  "desc": "Walks the lanes at night, trying doors. Only checking.",
   "sanity": -0.8
  },
  "zealot": {
   "name": "Zealot",
-  "desc": "Sees sin everywhere.",
+  "desc": "Sees sin everywhere, and candles where there are none. Yet.",
   "cult": 0.05
  },
  "gossip": {
   "name": "Gossip",
-  "desc": "Every fear travels faster.",
+  "desc": "You will hear your own bad news from three people before noon.",
   "town": -0.5
  },
  "sickly": {
   "name": "Sickly",
-  "desc": "Always coughing.",
+  "desc": "Coughs into a sleeve and then looks at the sleeve.",
   "sick": 0.12
  },
  "grieving": {
   "name": "Grieving",
-  "desc": "Lost someone on the road.",
+  "desc": "Still lays the table for one too many.",
   "sanity": -1
  },
  "liar": {
   "name": "Liar",
-  "desc": "Even about small things.",
+  "desc": "Lies about small things. What they had for breakfast. How many brothers.",
   "town": -0.3
  },
  "gambler": {
   "name": "Gambler",
-  "desc": "Owes people.",
+  "desc": "Owes people. Will bet on two raindrops on a window.",
   "steal": 2,
   "town": -0.2
  },
  "hoarder": {
   "name": "Hoarder",
-  "desc": "Keeps food under the bed.",
+  "desc": "Keeps bread under the bed, and does not like it mentioned.",
   "food": 0.6
  },
  "proud": {
   "name": "Proud",
-  "desc": "Will not take orders.",
+  "desc": "Will not take orders. Will, sometimes, take a hint.",
   "work": -0.15
  },
  "nightmares": {
   "name": "Night Terrors",
-  "desc": "Screams at the third bell.",
+  "desc": "Screams at the third bell. The whole lane is awake for it now, lying there, waiting.",
   "town": -0.6
  },
  "jealous": {
   "name": "Jealous",
-  "desc": "Counts what others have.",
+  "desc": "Has counted your boots.",
   "fight": 0.06
  },
  "reckless": {
   "name": "Reckless",
-  "desc": "Gets hurt.",
+  "desc": "Gets hurt, and tells it as a funny story.",
   "sick": 0.06
  },
  "bitter": {
   "name": "Bitter",
-  "desc": "Blames the town.",
+  "desc": "It was better where they were before. It was always better.",
   "rogue": 0.1
  },
  "frail": {
   "name": "Frail",
-  "desc": "Tires quickly.",
+  "desc": "Has to sit down halfway up the lane. Pretends to look at the view.",
   "work": -0.2
  },
  "superstitious": {
   "name": "Superstitious",
-  "desc": "Salts every doorway.",
+  "desc": "Salts every doorway, and yours twice.",
   "cult": 0.03,
   "town": -0.1
  },
  "loud": {
   "name": "Loud",
-  "desc": "The forest hears.",
+  "desc": "Laughs like a dropped tray. The forest turns its head.",
   "safety": -2
  },
  "forgetful": {
   "name": "Forgetful",
-  "desc": "Leaves the gate open.",
+  "desc": "Kettle, hat, the bar on the gate.",
   "safety": -2,
   "work": -0.1
  },
  "vengeful": {
   "name": "Vengeful",
-  "desc": "Never lets it go.",
+  "desc": "Keeps a list. It is not a figure of speech.",
   "rogue": 0.08,
   "fight": 0.05
  }

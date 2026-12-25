@@ -177,6 +177,12 @@ Frame rate is capped at 60.
 
 Low and Medium use soft blob shadows under the crowd instead of real ones.
 
+## The remade look (2.0)
+- Style: dark storybook painting. Strong shapes, painted light in the textures, color kept for fire, blood and moonlight.
+- Bodies come from MakeHuman, clothes and hair are built on top in Blender, detail is baked down to one small texture set per character. Movement is from the Universal Animation Library, retargeted.
+- Horde creatures: under 1,000 triangles, moved by a texture of baked positions (`.crowd`), so the whole horde stays a few draw calls.
+- A light can add at most 4.2 to a character, so spells never wash them white.
+
 ## Surfaces (1.3)
 - Scanned textures and props come from Poly Haven. They are CC0: free to use, sell and change, no credit required.
 - Hero, enemy and building shapes are still sculpted by `tools/`. A 12-layer texture array gives them their material, chosen from the painted colour. Emissive parts take none.
@@ -185,15 +191,18 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - Fireflies are off on Low. Embers in the Ashen Grove are always on. Chimney smoke needs Medium.
 - Same view, Medium, 192 enemies, against 1.2: draw calls 196 to 206, triangles 52k to 66k, video memory 208 to 232 MB. Per-pixel cost is also higher; that part can only be measured on a phone.
 
-## The rebuilt fight (1.9.5 trial: Nazarite, Hollow Pines)
-- `Grit.CLASSES` and `Grit.ROADS` in `combat/grit.gd` say where it applies. `RAW=0` in the environment turns it off, `SHAPE=early|silent|ambush|plain` forces a run shape, for tests.
+## The rebuilt fight (1.9.5, everywhere since 2.0)
+- Every class and every forest run. Raids, sieges and the long road keep the older rules. `RAW=0` in the environment turns it off, `SHAPE=early|silent|ambush|plain` forces a run shape, for tests.
 - Shapes come from a bag of four with no repeats until it is empty. The first bag runs in a fixed order: early lord, silent forest, ambush, ordinary.
 - Early lord at 42% of the clear meter, then 110 s to loot. Silent forest wakes on the third thing taken or after 75 s. An ambush springs 40 to 75 s into the looting.
-- Horde: 300 kills, up to 165 alive. Crowd health grows 9% a level past 8.
+- Horde: 300 kills, up to 165 alive. Crowd health grows 17% a level past 7.
+- `ease` runs from level 1 to 11: a new hero meets 30% fewer enemies, smaller packs and 45% less damage. `edge` runs from level 8 to 16: 90% more damage, bigger packs, faster leaps. Red ground widens from 1.55 m to about 2.9 m, and an ordinary hit costs at least 5% of full health before armor by level 14.
+- `FRAIL` scales damage for those who die up close: Prophet 0.62, Exorcist 0.5, Shepherd 0.78, Watchman 0.85. The Exorcist also has 158 health (was 130) and 14 armor (was 10).
+- Fourteen special pieces. Every class can hold at least two of the weapons.
 - Leaps: 2 to 8 at a time, every 1 to 3 s, 0.62 to 0.45 s of red ground, at least 10% (level 1) to 20% (level 12 up) of full health before armour. A heavy blow stops one.
 - Healing: clearing gives 15% (was 40%), the lord's arrival 20%, a level 15%. Life taken with blows is capped at 1.2% of full health a second.
 - Hit-stop: 0.03 to 0.05 s light, 0.10 to 0.15 s heavy. A thrown body can hit 3 others.
-- Fodder drop no gear. Elites have a 20% chance of a special piece, 16% more after each miss. A lord always drops one, and two others of Epic or better.
+- Fodder drop no gear. Elites have a 20% chance of a special piece, 16% more after each miss. A lord always drops one until you own them all, and brings the total to 5 pieces: at least one Epic, the rest Rare or better.
 
 ## Comfort
 - Tips appear one at a time, 7 s each, once per save.
@@ -204,5 +213,5 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 1.9.5, code 11. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.0.0, code 12. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.

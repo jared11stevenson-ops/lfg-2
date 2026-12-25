@@ -13,7 +13,7 @@ func setup(r: Run) -> void:
 		var b := SHAPES.duplicate()
 		if st.has("shapes"): b.shuffle()
 		st.shapes = b
-	shape = OS.get_environment("SHAPE") if OS.has_environment("SHAPE") else st.shapes.pop_front(); hush = shape == "silent"; run.fx.plain = true; spring = randf_range(105, 140); ease = clampf((run.lvl - 1) / 7.0, 0, 1); edge = clampf((run.lvl - 9) / 10.0, 0, 1); var mid := clampf((run.lvl - 5) / 9.0, 0, 1.3); wide = 1.55 + 1.05 * mid; nip = 0.042 * mid * FRAIL.get(Game.s.cls, 1.0); run.crowd.dmgmul *= 1.35 * lerpf(0.55, 1.0, ease) * (1.0 + 0.7 * edge) * FRAIL.get(Game.s.cls, 1.0)
+	shape = OS.get_environment("SHAPE") if OS.has_environment("SHAPE") else st.shapes.pop_front(); hush = shape == "silent"; run.fx.plain = true; spring = randf_range(105, 140); ease = clampf((run.lvl - 1) / 10.0, 0, 1); edge = clampf((run.lvl - 8) / 8.0, 0, 1); var mid := clampf((run.lvl - 6) / 7.0, 0, 1.5); wide = 1.55 + 1.05 * mid; nip = 0.042 * mid * FRAIL.get(Game.s.cls, 1.0); run.crowd.dmgmul *= 1.35 * lerpf(0.55, 1.0, ease) * (1.0 + 0.9 * edge) * FRAIL.get(Game.s.cls, 1.0)
 	for k in ["thud0", "thud1", "thud2", "crunch", "whoosh"]: Sfx._get_stream(k)
 func begin() -> void:
 	if hush: Sfx.music(run.biome.music); run.say("Nothing is moving"); return

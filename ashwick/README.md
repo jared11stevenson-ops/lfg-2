@@ -48,6 +48,10 @@ Updates must be signed with the **same keystore**, or phones will refuse to inst
 ## Remaking the art
 `tools/make_textures.py` and `tools/make_scans.py` download from Poly Haven (cached in `tools/.cache`) and need `numpy scipy pillow`. Scans also need `npm i @gltf-transform/cli`, with `GT` set to its path. `make_models.py` and `make_props.py` also need `scikit-image fast-simplification`.
 
+The heroes, creatures, buildings, trees, weapons and landmarks come from `tools/cast/`. They need `bpy` (Blender as a Python module), `scipy` and `pillow`, plus the source packs below. `make.py <name>` bakes a character, `ship.py <name>` copies it into the game, `vat.py <name>` writes the horde version, and `world.py`, `ground.py`, `arms.py` and `marks.py` make the rest. The words are in `tools/lore_text.py`.
+
+Bodies: [MakeHuman / MPFB](https://static.makehumancommunity.org/), CC0. Animations, village, nature and props source pieces: [Quaternius](https://quaternius.com), CC0.
+
 Textures and scanned props: [Poly Haven](https://polyhaven.com), CC0.
 
 Skill buttons and menu marks: [Game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recolored by `tools/make_glyphs.js` (needs `@iconify-json/game-icons`).

@@ -209,8 +209,8 @@ func on_foe_dead(f: Foe) -> void:
 	elif phase == P.HORDE: _meter()
 func _boss_dead(f: Foe) -> void: # 5-8 items, 3+ class items, 1+ epic, unique resource
 	phase = P.DONE; Game.buzz(220, 1.0); Game.s.stats.bosses += 1; arn.stop(); if not Game.s.stats.has("slain"): Game.s.stats.slain = {}
-	Game.s.stats.slain[f.id] = Game.s.stats.slain.get(f.id, 0) + 1; slow = 1.0; crowd.flee = true; hazards.clear(); waves.clear(); eshots.clear(); var n := 5 + randi() % 4 if grit == null else 2; if grit: grit.boon(f.pos + Vector3(0, 0, 3))
-	for i in n: _gear(f.pos, Game.roll_rarity(0.8, 3 if i == 0 or grit else 1), Game.s.cls if i < 4 else "")
+	Game.s.stats.slain[f.id] = Game.s.stats.slain.get(f.id, 0) + 1; slow = 1.0; crowd.flee = true; hazards.clear(); waves.clear(); eshots.clear(); var n := 5 + randi() % 4 if grit == null else 4; if grit: grit.boon(f.pos + Vector3(0, 0, 3))
+	for i in n: _gear(f.pos, Game.roll_rarity(0.8, 3 if i == 0 else 2 if grit else 1), Game.s.cls if i < 4 else "")
 	for i in 3 + lvl / 8: drops.append({"p": f.pos + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), "k": f.d.unique, "n": 1, "t": 0.0})
 	for u in Db.t.items: if f.id in Db.t.items[u].get("drop_from", []) and randf() < Db.t.items[u].drop_rate * 5: drops.append({"p": f.pos, "item": Game.make_unique(u, lvl), "t": 0.0})
 	got("gold", 60 + lvl * 8); var l := Game.unlock_lore("boss", f.id); if l != "": loot.lore.append(l)

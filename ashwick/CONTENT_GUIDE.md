@@ -59,6 +59,9 @@ Added in 1.7: `aids.json` (what each trade does on the road, keyed by job), `bea
 ### Special gear (`boons.json`)
 `name`, `slot`, `base` (weapons only), `col`, `desc`, and `on`: a list of `[model, bone, x, y, z, scale]` worn on the hero. Wearing it sets the flag `boon_<id>`; what it does lives in `combat/boons.gd`.
 
+### Words
+Codex pages, barks, lords' lines, secrets, flaws and forest descriptions live in `tools/lore_text.py`. Read the rules for writers in `LORE_BIBLE.md` first. A secret's text must stay true to its `eff` in `secrets.json`, and `%s` is replaced by the person's name everywhere it appears.
+
 ### Weather
 A biome may set `weather` to clear, rain, fog, leaves, ash or embers. Without it, `Air.WEATHER` decides.
 

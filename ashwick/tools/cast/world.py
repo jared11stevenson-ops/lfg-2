@@ -10,6 +10,19 @@ L={k:i for i,k in enumerate(LAY)}
 MAT={'MI_WoodTrim':0,'MI_WoodTrim_Wear':0,'MI_Plaster':1,'MI_UnevenBrick':2,'MI_Brick':3,'MI_RedBrick':3,'MI_RockTrim':4,'MI_RoundTiles':5,'MI_Trim_Props':6,'MI_Trim_Props_Vertex':6,'MI_Page_Empty':1,'MI_Trim_Furniture':7,'MI_Trim_Metal':8,'MI_Trim_Metal_Vertex':8,'MI_Trim_Cloth':9,'MI_Banner':9,'MI_MetalOrnaments':10,'MI_Vine':11,'MI_WindowGlass':12,'Bark_DeadTree':13,'Bark_NormalTree':14,'Bark_TwistedTree':15,'Leaves_Pine':16,'Leaves_TwistedTree':17,'Leaves_NormalTree':18,'Leaves':19,'Grass':20,'Flowers':21,'Mushrooms':22,'Rocks':23,'PathRocks':24}
 # saturation, tint, contrast: the kits are sunny, Ashwick is not
 GR={0:(.62,(.80,.72,.68),1.25),1:(.6,(.80,.76,.70),1.2),2:(.5,(.74,.74,.80),1.3),3:(.5,(.72,.72,.78),1.3),4:(.5,(.72,.72,.80),1.3),5:(.16,(.60,.67,.82),1.35),6:(.75,(.9,.86,.84),1.15),7:(.7,(.80,.70,.64),1.3),8:(.5,(.40,.40,.44),1.3),9:(.55,(.78,.62,.58),1.2),10:(.5,(.40,.42,.48),1.3),13:(.5,(1.35,1.2,1.15),1.3),14:(.45,(.72,.66,.66),1.35),15:(.8,(1.15,1.15,1.05),1.3),19:(.7,(.62,.72,.58),1.2),20:(.0,(1,1,1),1.),21:(.8,(.9,.86,.92),1.1),22:(.8,(.85,.8,.8),1.2),23:(.45,(.95,.98,1.1),1.35),24:(.45,(.9,.9,1.),1.3)}
+def needles(v,N,r): # twigs off a stem, and every twig thick with needles: no two the same length, slant or shade
+    from PIL import Image, ImageDraw
+    r=np.random.default_rng(16); K=N/1024; lay=Image.new('F',(N,N),0.); D=ImageDraw.Draw(lay); tw=[]
+    for k in range(46):
+        y=r.uniform(.06,.98); s=1 if k%2 else -1; a=math.radians(r.uniform(28,58)); L=r.uniform(.22,.42); tw.append((.5,y,.5+s*math.sin(a)*L,y-math.cos(a)*L*.75+r.uniform(-.02,.05)))
+    tw.sort(key=lambda q:q[1]); tw.append((.5,1.,.5,.02))
+    for x0,y0,x1,y1 in tw:
+        dx,dy=x1-x0,y1-y0; l=math.hypot(dx,dy); dx/=l; dy/=l; n=int(l*330); sh=r.uniform(-.10,.08)
+        for j in range(n):
+            f=r.random(); s=r.choice([-1,1]); a=r.uniform(.45,1.05)*s; q=r.uniform(.045,.085)*(1.05-.5*f); px,py=x0+dx*l*f,y0+dy*l*f; c,sn=math.cos(a),math.sin(a); ex,ey=px+(dx*c-dy*sn)*q,py+(dx*sn+dy*c)*q
+            D.line([(px*N,py*N),(ex*N,ey*N)],fill=float(sh+r.uniform(-.17,.20)),width=max(1,int(r.uniform(3,7)*K)))
+        D.line([(x0*N,y0*N),(x1*N,y1*N)],fill=-.24,width=max(1,int(5*K)))
+    return v*.92+np.asarray(lay)
 def tex():
     from PIL import Image, ImageFilter
     N=1024; pg=[]; ng=[]; r=np.random.default_rng(2)
@@ -18,7 +31,7 @@ def tex():
             y,x=np.mgrid[0:N,0:N]/N; g=np.exp(-(((x-.5)/.42)**2+((y-.62)/.45)**2)); c=np.stack([.95*g+.10,.56*g+.05,.20*g+.05],-1); u=(x*6+y*6)%1; v=(x*6-y*6)%1; ld=(np.minimum(u,1-u)<.05)|(np.minimum(v,1-v)<.05); c*=.8+.35*np.floor((x*6+y*6))[...,None]%2*.5; c[ld]=.03; a=np.where(ld,0.,1.); pg.append(np.dstack([c,np.ones((N,N))]).clip(0,1)); ng.append(np.full((512,512,3),(.5,.5,1.))); continue
         im=Image.open(glob.glob(f'{Q}/x_*/**/{n}.png',recursive=True)[0]).convert('RGBA').resize((N,N),Image.LANCZOS); a=np.asarray(im).astype(float)/255; c=a[...,:3]; al=a[...,3]
         if i in(11,16,17,18): # white cut-outs: paint each leaf, dark at the stem and lit at the rim
-            d=np.asarray(Image.fromarray((al*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(26 if i==16 else 16))).astype(float)/255; y,x=np.mgrid[0:N,0:N]/N; k=r.uniform(0,1,(24,24)); k=np.asarray(Image.fromarray((k*255).astype(np.uint8)).resize((N,N),Image.BICUBIC))/255.; v=.52+.42*(1-d)*1.4+.22*k+.10*np.sin((x*.6+y)*260)*(i==16); c=np.repeat(v[...,None],3,-1).clip(0,1.)
+            d=np.asarray(Image.fromarray((al*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(26 if i==16 else 16))).astype(float)/255; y,x=np.mgrid[0:N,0:N]/N; k=r.uniform(0,1,(24,24)); k=np.asarray(Image.fromarray((k*255).astype(np.uint8)).resize((N,N),Image.BICUBIC))/255.; v=.52+.42*(1-d)*1.4+.22*k; v=needles(v,N,r) if i==16 else v; c=np.repeat(v[...,None],3,-1).clip(0,1.)
             m=al>.4; fill=c.copy(); 
         elif i in GR:
             s,t,k=GR[i]; l=(c@[.35,.5,.15])[...,None]; c=l+(c-l)*s; c=((c-.45)*k+.45).clip(0,1)*np.array(t)
