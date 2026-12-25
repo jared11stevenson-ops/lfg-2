@@ -31,5 +31,7 @@ export class Folk {
     }
   }
   hit(e, n, fx, fz) { const g = this.g; e.hp -= n; const d = H(e.x - fx, e.z - fz) || 1; e.kx = (e.x - fx) / d; e.kz = (e.z - fz) / d; e.hurt = e.giant ? .12 : .28; g.fx.emit(e.x, e.y + 1.2, e.z, 9, { c: '#ffe2a0', s: .2, v: 3, up: 2, l: .5, add: true }); if (e.hp <= 0 && !e.run) { e.run = 1; g.sim.s.stats.rebuked++; g.sim.addFaith(1); if (e.took) { g.sim.gain(e.k, e.took); g.ui.pop(e.k, e.took); e.took = 0; } } }
-  rebuke(me, R) { let n = 0; for (const e of this.raiders) if (!e.run && H(e.x - me.x, e.z - me.z) < R) { this.hit(e, 1, me.x, me.z); n++; } if (n) { this.g.trauma = .35; navigator.vibrate?.(25); } }
+  // once half of a band has turned, the rest lose heart; giants never do
+  rout() { const r = this.raiders.filter(e => !e.giant), on = r.filter(e => !e.run); if (r.length > 1 && on.length && on.length <= r.length / 2) for (const e of on) this.hit(e, 9, this.g.me.x, this.g.me.z); }
+  rebuke(me, R) { let n = 0; for (const e of this.raiders) if (!e.run && H(e.x - me.x, e.z - me.z) < R) { this.hit(e, 1, me.x, me.z); n++; } if (n) { this.rout(); this.g.trauma = .35; navigator.vibrate?.(25); } }
 }

@@ -74,7 +74,7 @@ export class Foliage {
     this.kinds = {}; const r = mulberry(11);
     for (const k in TYPES) {
       const mk = n => { const t = new Tree(); TYPES[k](t, r, n); return t.done(); };
-      const cap = { gopher: 220, rock: 200, bush: 260, fern: 160, flax: 60, reed: 120 }[k] || 150, L = [mk(q ? 1 : .6), mk(.32)].map((g, i) => { const m = new THREE.InstancedMesh(g, this.mat, cap); m.count = 0; m.castShadow = i === 0 && !['reed', 'fern', 'flax'].includes(k); m.receiveShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; });
+      const cap = { gopher: 220, rock: 200, bush: 260, fern: 160, flax: 60, reed: 120 }[k] || 150, L = [mk(q ? 1 : .6), mk(k === 'gopher' ? .62 : .32)].map((g, i) => { const m = new THREE.InstancedMesh(g, this.mat, cap); m.count = 0; m.castShadow = i === 0 && !['reed', 'fern', 'flax'].includes(k); m.receiveShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; });
       this.kinds[k] = { L, cap, items: [] };
     }
     this.scatter(); this.fr = new THREE.Frustum(); this.sph = new THREE.Sphere(); this.pm = new THREE.Matrix4(); this.dirty = 0;
@@ -92,7 +92,8 @@ export class Foliage {
       this.put(k[1], x, z, (k[1] === 'rock' ? .5 + sz * sz * 2.2 : .75 + sz * .55) * (R > EDGE ? 1.15 : 1));
     }
     for (let i = 0; i < 26; i++) { const a = i * 2.4, R = 2 + Math.sqrt(i) * 1.7; this.put('flax', PLACES.flax[0] + Math.cos(a) * R, PLACES.flax[1] + Math.sin(a) * R, 1 + r() * .3); }
-    for (const [x, z, k, s] of [[-52, -8, 'oak', 1.3], [52, -4, 'olive', 1.4], [47, 11, 'olive', 1.2], [-50, 16, 'olive', 1.2], [-46, -36, 'oak', 1.2], [46, -38, 'oak', 1.1], [-27, 2, 'olive', 1.1]]) this.put(k, x, z, s);
+    for (const sx of [-1, 1]) for (let i = 0; i < 30; i++) { const x = sx * (43 + (i % 5) * 4.3 + r() * 2), z = -45 + Math.floor(i / 5) * 5 + r() * 2.4; if (pd(x, z) > 3 && Math.hypot(x, z) > 45) this.put('gopher', x, z, .8 + r() * .35); } // two groves by the yard, so the first years are not all walking
+    for (const [x, z, k, s] of [[-52, -8, 'oak', 1.3], [52, -4, 'olive', 1.4], [47, 11, 'olive', 1.2], [-50, 16, 'olive', 1.2], [-27, 2, 'olive', 1.1]]) this.put(k, x, z, s);
   }
   // Pick the visible ones each frame, near ones in full detail. Cheap: about 1,500 sphere tests.
   update(cam, dt, years) {
@@ -101,7 +102,7 @@ export class Foliage {
     for (const k in this.kinds) {
       const K = this.kinds[k], c = [0, 0], small = k === 'bush' || k === 'fern' || k === 'reed' || k === 'flax' ? .4 : 1, rad = RAD[k]; if (k === 'stump') continue;
       for (const it of K.items) {
-        const d2 = (it.x - cp.x) ** 2 + (it.z - cp.z) ** 2; if (d2 > F2 * small || it.grow <= 0) continue;
+        const d2 = (it.x - cp.x) ** 2 + (it.z - cp.z) ** 2; if (d2 > F2 * small || it.grow <= 0 || d2 < (this.clear || 0)) continue;
         this.sph.center.set(it.x, it.y + rad * .5 * it.s, it.z); this.sph.radius = rad * it.s; if (d2 > 500 && !this.fr.intersectsSphere(this.sph)) continue;
         const l = d2 < N2 ? 0 : 1; if (c[l] >= K.cap) continue; const s = it.s * it.grow * (1 - Math.max(0, d2 / (F2 * small) - .85) * 5); this.place(it, s); K.L[l].setMatrixAt(c[l]++, DU);
       }
