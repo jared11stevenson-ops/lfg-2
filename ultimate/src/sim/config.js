@@ -6,6 +6,11 @@ export const inBounds = (x, z, m = 0) => Math.abs(x) <= FIELD.halfW + m && Math.
 /** Is (x,z) inside the end zone a team attacking in `dir` scores in? */
 export const inEndzone = (x, z, dir) => Math.abs(x) <= FIELD.halfW && z * dir > FIELD.goal && z * dir <= FIELD.halfL;
 
+/** How the ground treats runners. */
+export const SURFACE = { turf: { top: 1, push: 1, grip: 1, tire: 1 }, sand: { top: .945, push: .88, grip: .92, tire: 1.25 } };
+export const OFFENCE = { auto: { name: 'House style', note: 'Whatever your club likes' }, vert: { name: 'Vertical', note: 'Stack up the middle, cut to the sides' }, ho: { name: 'Horizontal', note: 'Spread wide, attack the gaps' }, deep: { name: 'Deep shot', note: 'Clear out and send it long' }, weave: { name: 'Small ball', note: 'Handlers keep it moving' } };
+export const DEFENCE = { man: { name: 'Person', note: 'Everyone takes someone' }, zone: { name: 'Zone', note: 'Three-player cup, wall behind' }, help: { name: 'Deep help', note: 'Give the short pass, stop the long one' } };
+
 export const DIFFICULTY = {
   rookie: { name: 'Rookie', react: .36, cover: .82, noise: 1.9, block: .55, speed: .94, bid: .35, decide: 1.8, risk: .5 },
   club:   { name: 'Club',   react: .20, cover: .93, noise: 1.0, block: .75, speed: .985, bid: .65, decide: 1.0, risk: .32 },

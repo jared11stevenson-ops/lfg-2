@@ -28,7 +28,12 @@ export function assignMatchups(m, defTeam, byIndex = false) {
     for (const [, a, b] of pairs) if (!ua.has(a) && !ub.has(b)) { ua.add(a); ub.add(b); a.assigned = b; a.shade = m.rng.chance(.5) ? 1 : -1; }
   }
 }
-const topSpeed = p => 6.7 + p.info.speed * 1.75;
+/** AI teams choose a look for the point: their habit, with the odd surprise. */
+export function pickCalls(m, t) {
+  const id = m.teams[t].id, r = m.rng, c = m.calls[t]; c.d = r.chance(id === 'polar' ? .34 : m.rain ? .3 : .13) ? 'zone' : r.chance(.15) ? 'help' : 'man';
+  c.o = r.chance(id === 'volt' || id === 'kiln' ? .3 : .08) ? 'deep' : r.chance(id === 'fern' || id === 'tide' ? .3 : .08) ? 'weave' : 'auto';
+}
+const topSpeed = p => (6.7 + p.info.speed * 1.75) * (p.info.trait === 'burner' ? 1.045 : 1);
 /** Seconds for a player to cover ground, counting the time to turn around. */
 export function timeTo(p, x, z) {
   const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < .5) return 0;
@@ -70,7 +75,7 @@ export function think(m, dt) {
 function lineup(m) {
   const h = m.disc.holder;
   for (const p of m.players) { p.mx = p.mz = 0; p.faceTo = m.dir[p.team] > 0 ? 0 : Math.PI; }
-  if (h && !m.isUser(h) && m.phaseT > 2.4 && h.act !== 'throw' && !m.queue.length) {
+  if (h && !m.isUser(h) && m.phaseT > (m.seats.length ? 4 : 2.4) && h.act !== 'throw' && !m.queue.length) {
     if (h.act !== 'windup') { h.do('windup', 1.2, { type: 'backhand' }); h.throwSide = 'backhand'; }
     else if (h.actT > .7) {
       const dir = m.dir[h.team], cross = m.rng.range(-9, 9);
@@ -83,9 +88,9 @@ function celebrate(m) {
   for (const p of m.players) {
     p.faceTo = null;
     if (s && p.team === s.team) {
-      if (p === s) { p.mx = p.mz = 0; if (!p.busy && p.act !== 'celebrate' && m.phaseT > .35) p.do('celebrate', 9, { k: p.id % 3 }); p.faceTo = p.face; }
-      else { const a = (m.celebrateFrom ?? 0) + Math.PI + (p.idx - (p.idx > s.idx ? 3.5 : 2.5)) * .58, d = goTo(p, s.x + Math.sin(a) * 1.7, s.z + Math.cos(a) * 1.7, true, 2.5); p.faceTo = Math.atan2(s.x - p.x, s.z - p.z); if (d < 2.2 && !p.busy && p.act !== 'celebrate') p.do('celebrate', 9, { k: (p.id + 1) % 3 }); }
-    } else { p.mx = p.mz = 0; if (!p.busy && p.act !== 'sad' && m.phaseT > .5 + p.idx * .12) p.do('sad', 9, { k: p.idx % 3 }); }
+      if (p === s) { p.mx = p.mz = 0; if (!p.busy && p.act !== 'celebrate' && m.phaseT > .35) p.do('celebrate', 9, { k: (p.id + m.point * 5) % 6 }); p.faceTo = p.face; }
+      else { const a = (m.celebrateFrom ?? 0) + Math.PI + (p.idx - (p.idx > s.idx ? 3.5 : 2.5)) * .58, d = goTo(p, s.x + Math.sin(a) * 1.7, s.z + Math.cos(a) * 1.7, true, 2.5); p.faceTo = Math.atan2(s.x - p.x, s.z - p.z); if (d < 2.2 && !p.busy && p.act !== 'celebrate') p.do('celebrate', 9, { k: [4, 0, 1, 4, 5, 2][(p.id + m.point) % 6] }); }
+    } else { p.mx = p.mz = 0; if (!p.busy && p.act !== 'sad' && m.phaseT > .5 + p.idx * .12) p.do('sad', 9, { k: (p.idx + m.point) % 4 }); }
   }
 }
 
@@ -101,7 +106,7 @@ function offense(m, dt, air) {
   const redzone = FIELD.goal - D.z * dir < 14;
   scheduleCuts(m, dt, cutters, D, dir, redzone);
   // Vertical stack, or a wide horizontal stack for teams that like space.
-  const ho = m.teams[T].ho > .55 && !redzone;
+  const call = m.calls[T].o, ho = (call === 'ho' || (call === 'auto' && m.teams[T].ho > .55)) && !redzone;
   cutters.sort((a, b) => ho ? a.x - b.x : (a.z - b.z) * dir);
   cutters.forEach((p, i) => {
     p.faceTo = null;
@@ -109,7 +114,7 @@ function offense(m, dt, air) {
     const n = cutters.length;
     let x, z;
     if (ho) { x = lerp(-13.5, 13.5, n > 1 ? i / (n - 1) : .5); z = D.z + dir * (13 + (i % 2) * 2); }
-    else { x = clamp(D.x * .25, -5, 5) - m.force * 1.5; z = D.z + dir * (11 + i * 3.4); }
+    else { x = clamp(D.x * .25, -5, 5) - m.force * 1.5; z = D.z + dir * ((call === 'deep' ? 8 : call === 'weave' ? 15 : 11) + i * 3.4); }
     z = dir * Math.min(z * dir, FIELD.goal + (ho ? 8 : 5 + i * 3));
     const far = goTo(p, x, z, dist2(p.x, p.z, x, z) > 9, 2);
     if (far < 1.6) p.faceTo = Math.atan2(D.x - p.x, D.z - p.z);
@@ -117,7 +122,7 @@ function offense(m, dt, air) {
   // Resets: one behind the disc, one wide on the break side.
   handlers.sort((a, b) => Math.abs(a.x - D.x) - Math.abs(b.x - D.x));
   handlers.forEach((p, i) => {
-    const urgent = m.stall > 4.5 - p.info.speed, wob = Math.sin(m.time * 2.1 + p.idx * 2.2);
+    const urgent = m.stall > (call === 'weave' ? 2.4 : 4.5) - p.info.speed, wob = Math.sin(m.time * 2.1 + p.idx * 2.2);
     const side = i === 0 ? (D.x > 0 ? -1 : 1) : (D.x > 0 ? -1 : 1) * (Math.abs(D.x) > 8 ? 1 : -1);
     let x = D.x + side * (i === 0 ? 6.5 : Math.abs(D.x) > 8 ? 14 : 9), z = D.z - dir * (i === 0 ? 3.5 : .5);
     if (i > 1) { x = D.x * .3; z = D.z - dir * 7; }
@@ -142,10 +147,11 @@ function offense(m, dt, air) {
 function scheduleCuts(m, dt, cutters, D, dir, redzone) {
   for (const p of cutters) p.cutCool -= dt;
   const active = cutters.filter(p => p.cut).length;
-  if (active >= 2 || (active === 1 && m.rng() > dt * .9)) return;
+  const call = m.calls[m.offense].o; if (active >= 2 || (active === 1 && m.rng() > dt * .9)) return;
   const free = cutters.filter(p => !p.cut && p.cutCool <= 0 && !p.busy); if (!free.length) return;
   const p = m.rng.pick(free), F = m.force, r = m.rng, up = p.z * dir - D.z * dir;
   let type = redzone ? r.pick(['cone', 'cone', 'break', 'under']) : r.pick(up > 17 ? ['under', 'under', 'break', 'deep'] : ['deep', 'deep', 'under', 'break']);
+  if (call === 'deep' && !redzone && r.chance(.75)) type = 'deep';
   const side = type === 'break' ? -F : type === 'deep' ? (r.chance(.6) ? F : -F) : F;
   const cap = (x, z) => ({ x: clamp(x, -FIELD.halfW + 1.8, FIELD.halfW - 1.8), z: clamp(z, -FIELD.halfL + 2.5, FIELD.halfL - 2.5) });
   let wps;
@@ -187,17 +193,18 @@ export function rate(m, h, r, type = null, react = m.skill(1 - h.team).react) {
     for (const s of [.35, .55, .75, .9, 1]) {
       if (type === 'hammer' && s < .75) continue;
       const x = lerp(h.x, f.x, s), z = lerp(h.z, f.z, s);
-      const tq = timeTo(q, x, z) + react * .75 - .10, td = .15 + (T - .15) * s;
+      const tq = timeTo(q, x, z) + (react * .75 + (q.guard ? .10 + q.read * .10 : 0)) * (q.info.trait === 'lock' ? .8 : 1) - .10, // a defender sitting off looks further away than they are
+         td = .15 + (T - .15) * s;
       margin = Math.min(margin, tq - td);
     }
   }
   let P = 1 / (1 + Math.exp(-(margin + .22) * 5.0));
-  P *= 1 - remap(L, 24, 60, 0, .34) * (1.35 - h.info.throwing * .6);
+  P *= 1 - remap(L, 24, 60, 0, h.info.trait === 'cannon' ? .16 : .34) * (1.35 - h.info.throwing * .6);
   let blocked = 0;
   if (mark && type !== 'hammer') { const s = segDist(mark.x, mark.z, h.x, h.z, h.x + (f.x - h.x) / L * 3, h.z + (f.z - h.z) / L * 3).d; blocked = remap(s, .25, .95, .5, 0); P *= 1 - blocked; }
-  if (type === 'hammer') P *= .8;
+  if (type === 'hammer') P *= h.info.trait === 'hammer' ? .95 : .8;
   const gain = (f.z - h.z) * dir, ez = inEndzone(f.x, f.z, dir) && Math.abs(f.x) < FIELD.halfW - .8;
-  const ev = P * (ez ? 1.95 : .55 + clamp(gain, -12, 45) / 34) - (1 - P) * .95;
+  const ev = P * (ez ? 1.95 : .55 + clamp(gain, -12, 45) / 34 + (m.calls[h.team].o === 'deep' ? (gain > 18 ? .62 : -.10) : 0)) - (1 - P) * .95;
   return { r, f, L, T, P, margin, gain, ez, ev, blocked };
 }
 
@@ -230,11 +237,11 @@ function holder(m, h, dt, dir, sq) {
     a.type = null; a.score = a.ev + m.rng.range(-.08, .08) * K.noise;
     if (!best || a.score > best.score) best = a;
     if (a.L > 11 && a.L < 30 && (a.blocked > .15 || a.margin < .2)) {
-      const b = rate(m, h, r, 'hammer'); if (b) { b.type = 'hammer'; b.score = b.ev - .12 + (m.teams[h.team].id === 'plum' ? .12 : 0); if (b.score > best.score) best = b; }
+      const b = rate(m, h, r, 'hammer'); if (b) { b.type = 'hammer'; b.score = b.ev - .12 + (m.teams[h.team].id === 'plum' || h.info.trait === 'hammer' ? .12 : 0); if (b.score > best.score) best = b; }
     }
   }
   // Be choosy early in the count, and take what is there late.
-  const need = lerp(.62, -.3, sat((m.stall - .5) / 8)) - (best?.ez ? .1 : 0) - K.risk;
+  const need = lerp(.62, -.3, sat((m.stall - .5) / 8)) - (best?.ez ? .1 : 0) - K.risk + (m.calls[h.team].o === 'weave' ? .12 : 0);
   if (best && best.score > need) {
     const side = m.bestSide(h, best.f), type = best.type || side;
     const bend = type === 'hammer' ? 0 : best.blocked > .1 ? (side === 'forehand' ? .7 : -.7) : (side === 'forehand' ? .15 : -.15);
@@ -246,7 +253,8 @@ function holder(m, h, dt, dir, sq) {
 function defense(m, dt, air) {
   const T = 1 - m.offense, K = m.skill(T), dir = m.dir[m.offense], d = m.disc, h = d.holder, sq = m.squads[T], F = m.force;
   const D = h || d.spot || (air ? landing(m) : d);
-  let deepest = null, dz = -1e9; for (const p of sq) { const k = p.z * dir; if (k > dz && p.assigned !== h) { dz = k; deepest = p; } }
+  const zone = m.calls[T].d === 'zone' && FIELD.goal - D.z * dir > 11 && !air; if (m.zoneOn[T] && !zone && !air) assignMatchups(m, T); if (!air) m.zoneOn[T] = zone; if (zone) return cup(m, sq, D, h, dir, F, dt, K);
+  const help = m.calls[T].d === 'help'; let deepest = null, dz = -1e9; for (const p of sq) { const k = p.z * dir; if (k > dz && p.assigned !== h) { dz = k; deepest = p; } }
   for (const p of sq) {
     const r = p.assigned; if (!r) continue;
     p.marking = false; p.faceTo = null;
@@ -255,15 +263,28 @@ function defense(m, dt, air) {
     const lead = K.react * .55, rx = S.x + S.vx * lead, rz = S.z + S.vz * lead;
     const dx = D.x - rx, dzz = D.z - rz, dl = Math.hypot(dx, dzz) || 1;
     // Take away the open side underneath or the deep space, by matchup.
-    const far = sat((dl - 6) / 10), cushion = p.shade > 0 ? 1.7 : -1.5, k = lerp(1.1, cushion, far);
+    const far = sat((dl - 6) / 10), cushion = help ? -2.4 : p.shade > 0 ? 1.7 : -1.5, k = lerp(1.1, cushion, far);
     let x = rx + dx / dl * k + F * .8, z = rz + dzz / dl * k;
-    if (p === deepest && dl > 14) z += dir * 1.6;
+    if (p === deepest && dl > 14) z += dir * (help ? 4.5 : 1.6);
     if (r.cut && r.cut.i > 0) { x = rx + dx / dl * .7; z = rz + dzz / dl * .7; }
     x = clamp(x, -FIELD.halfW + .5, FIELD.halfW - .5);
     const need = dist2(p.x, p.z, x, z), moving = Math.hypot(S.vx, S.vz) > 4.6;
     goTo(p, x, z, need > 2.2 || moving, .8);
     const c = K.cover; p.mx *= c; p.mz *= c;
     if (need < 2.5 && !moving) p.faceTo = Math.atan2(D.x + (r.x - D.x) * .5 - p.x, D.z + (r.z - D.z) * .5 - p.z);
+  }
+}
+/** Zone: mark and two more form a cup round the disc, three patrol the lanes behind it, one stays deepest. */
+function cup(m, sq, D, h, dir, F, dt, K) {
+  const O = m.squads[m.offense].filter(p => p !== h), deepZ = Math.max(...O.map(p => p.z * dir)), W = FIELD.halfW, dl = O.reduce((a, b) => (b.z * dir > a.z * dir ? b : a));
+  const slots = [['mark', D.x - F, D.z + dir * 1.3], ['cupL', clamp(D.x - 3.6, -W + .5, W), D.z + dir * 2.6], ['cupR', clamp(D.x + 3.6, -W, W - .5), D.z + dir * 2.6], ['mid', D.x * .55, D.z + dir * 9.5], ['wingL', clamp(D.x * .3 - 10.5, -W + 2, W), D.z + dir * 8], ['wingR', clamp(D.x * .3 + 10.5, -W, W - 2), D.z + dir * 8], ['deep', lerp(D.x * .3, dl.x, .55), dir * Math.min(FIELD.halfL - 2, Math.max(deepZ + 2, D.z * dir + 19))]];
+  const free = new Set(sq);
+  for (const [name, x0, z0] of slots) {
+    let p = null, bd = 1e9; for (const q of free) { const k = dist2(q.x, q.z, x0, z0) - (q.zslot === name ? 4 : 0); if (k < bd) { bd = k; p = q; } } free.delete(p); p.zslot = name; p.marking = false; p.faceTo = null;
+    if (name === 'mark' && h) { p.assigned = h; mark(m, p, h, dir, F, dt); continue; }
+    let x = x0, z = z0, near = null, nd = name === 'deep' ? 9 : 7.5; for (const o of O) { const k = dist2(o.x, o.z, x0, z0); if (k < nd) { nd = k; near = o; } }
+    if (near && !name.startsWith('cup')) { p.assigned = near; const w = name === 'deep' ? .5 : .72; x = lerp(x, near.x + (D.x - near.x) * .07, w); z = lerp(z, near.z + (D.z - near.z) * .07, w); }
+    const need = goTo(p, x, z, dist2(p.x, p.z, x, z) > 3, .8); p.mx *= K.cover; p.mz *= K.cover; if (need < 4) p.faceTo = Math.atan2(D.x - p.x, D.z - p.z);
   }
 }
 function mark(m, p, h, dir, F, dt) {
@@ -294,7 +315,7 @@ function chase(m, dt) {
   const opts = [];
   for (const p of def) {
     if (p.busy) continue;
-    const react = m.isUser(p) ? .1 : m.skill(p.team).react * (p.assigned === tgt ? .7 : 1.25); if (age < react) continue;
+    const react = m.isUser(p) ? .1 : m.skill(p.team).react * (p.info.trait === 'lock' ? .75 : 1) * (p.assigned === tgt ? .7 : 1.25); if (age < react) continue;
     const i = intercept(m, p, 2.35); opts.push({ p, i, s: i.slack + (p.assigned === tgt ? .35 : 0) });
   }
   opts.sort((a, b) => b.s - a.s);
@@ -303,7 +324,7 @@ function chase(m, dt) {
 const watch = (p, d) => { p.faceTo = dist2(p.x, p.z, d.x, d.z) < 7 ? Math.atan2(d.x - p.x, d.z - p.z) : null; };
 /** Decide whether this is the moment to leave your feet. */
 function play(m, p, i, dt, eager) {
-  if (m.isUser(p) && (m.manualT > 0 || p.team !== m.offense)) return; // the human makes their own bids
+  if (m.isUser(p) && (m.seatOf(p.team).manualT > 0 || p.team !== m.offense)) return; // the human makes their own bids
   const d = m.disc, off = p.team === m.offense; if (p.busy || p.stamina < .06) return;
   const at = t => { const k = Math.min(d.path.length - 1, Math.max(0, Math.round((d.pathT + t) * 30))); return d.path[k]; };
   const j = at(.36), jd = dist2(j.x, j.z, p.x + p.vx * .33, p.z + p.vz * .33);
