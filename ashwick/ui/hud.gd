@@ -192,7 +192,7 @@ func _draw() -> void:
 		if pic == null: Kit.icon(self, ic, c, r * 0.74, Color(col, 1.0 if on else 0.3))
 		if k in ["s0", "s1", "s2"]: var i := int(k[1]); if h.cds[i] > 0: _t("%d" % ceili(h.cds[i]), c + Vector2(-r, 11), 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
 	if not run.act_node.is_empty(): _say = _prompt(run.act_node.k)
-	if not run.act_node.is_empty(): var nm: String = _say; var c: Vector2 = btn.atk[0]; _t(nm, Vector2(c.x - 420, c.y - btn.atk[1] - 172) if not Game.setting("left", false) else Vector2(c.x - 100, c.y - btn.atk[1] - 172), 24, Kit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT if not Game.setting("left", false) else HORIZONTAL_ALIGNMENT_LEFT, 540)
+	if not run.act_node.is_empty(): var nm: String = _say; var c: Vector2 = btn.atk[0]; _t(nm, Vector2(c.x - 780, c.y - btn.atk[1] - 172) if not Game.setting("left", false) else Vector2(c.x - 100, c.y - btn.atk[1] - 172), 24, Kit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT if not Game.setting("left", false) else HORIZONTAL_ALIGNMENT_LEFT, 900)
 func _pill(cx: float) -> void:
 	var w := font.get_string_size(TIPS[hint], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56; var x := cx; var a := minf(1, minf(hint_t * 2.5, (7.0 - hint_t) * 4)); var y := size.y - 130
 	if hint == "move": x = 60 + w / 2 if not Game.setting("left", false) else size.x - 60 - w / 2; y = size.y - 330

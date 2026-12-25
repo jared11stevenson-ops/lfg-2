@@ -227,7 +227,7 @@ func _elite() -> void:
 	if foes.size() >= 4: return
 	var a := randf() * TAU; var p := hero.pos + Vector3(cos(a), 0, sin(a)) * 15; if sg: p = sg.edge()
 	foes.append(_foe(biome.elites[randi() % biome.elites.size()], p))
-func _foe(id: String, p: Vector3) -> Foe: var f := Foe.new(); add_child(f); return f.setup(self, id, p, scale_hp() * (1.5 if Db.t.bosses.has(id) else 1.5 if Db.t.enemies[id].has("beast") else 2.0 if Db.t.enemies[id].has("mini") else 2.4), dm() * (0.82 if Db.t.bosses.has(id) else 0.8) * (1.0 if grit == null else 1.4 + 0.07 * maxf(0, lvl - 8)))
+func _foe(id: String, p: Vector3) -> Foe: var f := Foe.new(); add_child(f); return f.setup(self, id, p, scale_hp() * (1.5 if Db.t.bosses.has(id) else 1.5 if Db.t.enemies[id].has("beast") else 2.0 if Db.t.enemies[id].has("mini") else 2.4), dm() * (0.82 if Db.t.bosses.has(id) else 0.8) * (1.0 if grit == null else lerpf(0.95, 1.4, grit.ease) + 0.07 * maxf(0, lvl - 8)))
 func _director(d: float) -> void:
 	Sfx.heat({P.HORDE: crowd.alive / 330.0 + minf(0.35, streak / 160.0) + (0.25 if foes.size() > 0 else 0.0), P.BOSS: 0.4 + 0.3 * boss.phase + (0.3 if boss.vuln > 1.1 else 0.0) if boss else 0.4}.get(phase, 0.0), d * 0.7)
 	match phase:
