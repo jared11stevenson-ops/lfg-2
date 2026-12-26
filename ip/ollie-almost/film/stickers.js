@@ -1,0 +1,10 @@
+// node stickers.js <outdir> : transparent looping sticker GIFs.
+const {chromium}=require('playwright'),{execFileSync}=require('child_process'),fs=require('fs');(async()=>{const O=process.argv[2];fs.mkdirSync(O,{recursive:true});const b=await chromium.launch(),p=await b.newPage({viewport:{width:320,height:320}});await p.goto('file://'+__dirname+'/film.html');
+await p.evaluate(async()=>{await document.fonts.load('80px Chango');document.body.style.cssText='margin:0;background:transparent;width:auto;height:auto';
+const wrap=(m,vb)=>`<svg width=320 height=320 viewBox="${vb}" style="position:static">${m}</svg>`,txt=(t,y,z)=>`<text x=200 y=${y} text-anchor=middle font-family=Chango font-size=${z} fill="#fffaf0" stroke="${C.ink}" stroke-width=20 stroke-linejoin=round paint-order=stroke>${t}</text>`;
+window.K={ollie_dance:u=>{const d=dance(u*2,0);return wrap(`<g transform="translate(0 ${d.y})">${ollie(d.o)}</g>`,'-170 -140 740 750')},
+ollie_close_enough:u=>wrap(ollie({armL:[70,330,50,190],armR:[330,320,360,190],mouth:'open',ear:14*Math.sin(u*6.283)})+txt('Close',470,104)+txt('enough!',570,104),'-115 -65 640 670'),
+ollie_peek:u=>wrap(`<clipPath id=cp><rect x=-200 y=-300 width=800 height=560 /></clipPath><g clip-path="url(#cp)"><g transform="translate(0 ${20+250*(.5-.5*Math.cos(u*6.283))})">${ollie({look:[u<.5?-6:6,0]})}</g></g><path d="M-90 262H490" stroke="${C.ink}" stroke-width=16 stroke-linecap=round />`,'-110 -90 620 400'),
+ollie_no:u=>wrap(ollie({tilt:7*Math.sin(u*6.283),mouth:'flat',look:[7*Math.sin(u*6.283),0],armL:[90,420,80,370],armR:[320,410,330,360]}),'-125 -65 650 670')}});
+for(const n of ['ollie_dance','ollie_close_enough','ollie_peek','ollie_no']){const N=12;for(let i=0;i<N;i++){await p.evaluate(([n,u])=>{document.body.innerHTML=K[n](u)},[n,i/N]);await p.screenshot({path:`${O}/${n}-${String(i).padStart(2,'0')}.png`,omitBackground:true})}
+execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','12','-i',`${O}/${n}-%02d.png`,'-vf','split[a][b];[a]palettegen=reserve_transparent=1[p];[b][p]paletteuse=alpha_threshold=128',`${O}/${n}.gif`])}await b.close()})()
