@@ -1,0 +1,44 @@
+{
+ "hard": {
+  "yes": "\"About time somebody noticed.\"",
+  "no": "{a} looks at you for a good while. \"Your town,\" says {a}.",
+  "take": "\"Good. Stand back.\"",
+  "fire": "{a} puts the keys down on the table, one at a time, so that you can hear each of them."
+ },
+ "soft": {
+  "yes": "{a} goes pink, and has to go and look at something in the corner.",
+  "no": "\"I only thought,\" says {a}, and then does not say what they thought.",
+  "take": "\"Me? Are you sure? What if I am no good at it?\"",
+  "fire": "\"No, no. You are quite right,\" says {a}, and tidies the desk before leaving it."
+ },
+ "greedy": {
+  "yes": "\"A word is nice,\" says {a}. \"Words are always nice.\"",
+  "no": "\"I can see how it might look,\" says {a}, putting something in a pocket.",
+  "take": "\"You will not regret this. Is there a key to the big cupboard?\"",
+  "fire": "{a} takes it well. It is a day or so before anyone thinks to count the spoons."
+ },
+ "zealous": {
+  "yes": "\"Do not thank me,\" says {a}, looking up at a point above your head.",
+  "no": "\"You are being tested,\" says {a}. \"I will ask that you pass.\"",
+  "take": "\"I had a dream that you would ask. You were taller in it.\"",
+  "fire": "{a} forgives you, out loud, in the square, every morning."
+ },
+ "watchful": {
+  "yes": "\"Who told you to say that?\" says {a}.",
+  "no": "{a} nods slowly. They had been expecting this. They have it written down.",
+  "take": "\"Did the others put you up to this? All right. All right. I will want a lock.\"",
+  "fire": "\"So it was you,\" says {a}."
+ },
+ "loose": {
+  "yes": "\"Did I? Oh, that! Yes. That was me.\"",
+  "no": "\"Fair,\" says {a}. \"Fair, fair. Won't happen again. What was it?\"",
+  "take": "\"Hah! Me! Go on, then.\"",
+  "fire": "{a} forgets, and turns up for work the next day, and everyone lets them for an hour."
+ },
+ "talker": {
+  "yes": "By noon everybody has heard what you said, and it has got a good deal better.",
+  "no": "By noon everybody has heard what you said, and it has got a good deal worse.",
+  "take": "\"I shan't tell a soul,\" says {a}, already leaving.",
+  "fire": "{a} has a version of it. In the version, {a} resigned."
+ }
+}

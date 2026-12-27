@@ -45,8 +45,9 @@ static func _fx(f: Dictionary, c: Dictionary) -> String:
 	if f.has("bond"): for q in [[a, b], [b, a]]: var k := str(int(q[1].id)); q[0].bond[k] = clampi(int(q[0].bond.get(k, 0)) + int(f.bond), -5, 5)
 	if f.has("job"): a.job = f.job
 	if f.has("bodies"): t().bodies = maxi(0, int(t().bodies) + int(f.bodies))
-	if f.has("safe"): t().safe_bonus = f.safe
+	if f.has("safe"): t().safe_bonus = t().get("safe_bonus", 0) + f.safe
 	if f.has("fear"): TownSim.scare(f.fear)
+	if f.has("rest"): for v in TownSim.ppl(): v.tired = maxf(0, v.tired - f.rest)
 	if f.has("mend"): for k in t().defs: t().defs[k].hp = minf(1.0, t().defs[k].hp + f.mend)
 	if f.has("siege"): TownSim.call_siege("", 1)
 	if f.has("nosiege"): t().siege = false; t().siege_day = 0; t().quiet = int(t().day) + 6
@@ -68,7 +69,7 @@ static func _fx(f: Dictionary, c: Dictionary) -> String:
 	TownSim.level(); return line
 # --- talking
 static func bark(v: Dictionary) -> String:
-	var B: Dictionary = Db.t.barks; var ks := []
+	var B: Dictionary = Db.t.barks; var ks := []; var st := Leaders.seat_of(v); if st != "" and Game.rng.randf() < 0.45: return Leaders.way(st, v).say
 	if v.cult: ks.append("cult")
 	if v.sick: ks.append("sick")
 	if v.hunger < 45: ks.append("hungry")

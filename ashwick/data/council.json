@@ -1,0 +1,892 @@
+{
+ "barrel": {
+  "a": "steward",
+  "b": "spirits",
+  "title": "The last good barrel",
+  "say_a": "That barrel is a week of suppers. A week.",
+  "say_b": "It's a wedding. You cannot get married on turnips.",
+  "opt_a": {
+   "label": "Keep the barrel",
+   "fx": {
+    "res": {
+     "food": 6
+    },
+    "mood": -2,
+    "log": "They were married on turnips. It was a short party."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "res": {
+      "food": 6
+     },
+     "log": "The barrel lasted the week after all, and {a} has not said a word about it, in a way that you can hear from across the square."
+    },
+    "lose": {
+     "mood": -3,
+     "log": "The barrel had turned. {a} opened it in front of everybody. {b} did not say anything at all."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Open the barrel",
+   "fx": {
+    "res": {
+     "food": -6
+    },
+    "mood": 5,
+    "log": "They danced until the lamps went out, and then for a bit after that."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "res": {
+      "water": 8
+     },
+     "mood": 2,
+     "log": "People are still humming it. Somebody has mended the pump without being asked."
+    },
+    "lose": {
+     "res": {
+      "food": -5
+     },
+     "log": "Suppers are thin this week. {a} serves them, and looks at {b} with every single ladle."
+    }
+   }
+  },
+  "when": {}
+ },
+ "cough": {
+  "a": "sheriff",
+  "b": "physician",
+  "title": "Four at the gate",
+  "say_a": "Count them. Four. Now count how many are coughing.",
+  "say_b": "There's one out there holding somebody else's hat. Look at them. No, look.",
+  "opt_a": {
+   "label": "Keep it shut",
+   "fx": {
+    "safe": 6,
+    "mood": -2,
+    "log": "You did not hear them go. That is what people keep saying to each other. You did not hear them go."
+   },
+   "later": {
+    "days": 1,
+    "p": 0.5,
+    "win": {
+     "mood": 1,
+     "log": "A trader passed four people on the north road, all well, one of them wearing two hats. {b} went and stood outside for a while."
+    },
+    "lose": {
+     "mood": -5,
+     "bodies": 2,
+     "log": "They had only gone as far as the wall. They were still sitting in a row. {b} would not let anyone help with the digging."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Let them in",
+   "fx": {
+    "res": {
+     "food": -4
+    },
+    "recruit": 2,
+    "mood": 1,
+    "log": "Two of them walked on after a hot meal, and two of them stayed."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.55,
+    "win": {
+     "mood": 3,
+     "log": "The cough was only the road, and was gone by the second night."
+    },
+    "lose": {
+     "b": {
+      "health": -30
+     },
+     "mood": -3,
+     "log": "It has got into the bunkhouse. {a} has not said \"I told you.\" {a} has said \"Four.\""
+    }
+   }
+  },
+  "when": {}
+ },
+ "curfew": {
+  "a": "sheriff",
+  "b": "spirits",
+  "title": "Lamps out",
+  "say_a": "Lights bring them. Dark by nine, every window, and no exceptions.",
+  "say_b": "You didn't see last time. You didn't see what they were like by the end of last time, in the dark.",
+  "opt_a": {
+   "label": "Lamps out by nine",
+   "fx": {
+    "safe": 12,
+    "mood": -3,
+    "log": "Ashwick lay down in the dark at nine, and listened to itself."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "safe": 12,
+     "fear": -6,
+     "log": "Something went by on the ridge last night, a long line of it, and did not turn its head."
+    },
+    "lose": {
+     "fear": 8,
+     "mood": -3,
+     "log": "Somebody in the dark started counting, quite softly. When the lamps were lit it turned out to have been everyone."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Leave them burning",
+   "fx": {
+    "mood": 4,
+    "safe": -6,
+    "log": "Every window was lit. From the hill it looked like a town."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.55,
+    "win": {
+     "recruit": 1,
+     "mood": 3,
+     "log": "A man walked in at midnight who had been lost for eleven days. He had seen the windows."
+    },
+    "lose": {
+     "fear": 10,
+     "log": "There were handprints on the glass this morning, about waist high, on every window that had a lamp in it."
+    }
+   }
+  },
+  "when": {}
+ },
+ "timber": {
+  "a": "foreman",
+  "b": "steward",
+  "title": "One load of timber",
+  "say_a": "The wall has a lean on it. You can put your arm through the lean.",
+  "say_b": "You can put your arm through the smokehouse. That is where the meat was.",
+  "opt_a": {
+   "label": "Mend the wall",
+   "fx": {
+    "res": {
+     "wood": -6
+    },
+    "mend": 0.5,
+    "safe": 8,
+    "log": "The wall is straight. People keep going up to it and giving it a pat."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "safe": 10,
+     "fear": -4,
+     "log": "It was tried last night, low down, at exactly the place where the gap had been."
+    },
+    "lose": {
+     "res": {
+      "food": -8
+     },
+     "log": "The meat went off by Thursday. {b} buried it at night so as not to upset anyone, and everybody watched from the windows."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Mend the smokehouse",
+   "fx": {
+    "res": {
+     "wood": -6,
+     "food": 8
+    },
+    "log": "There is smoke going up from the right place for once."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "res": {
+      "food": 12
+     },
+     "log": "There are hams. Nobody asks what of. They are very good hams."
+    },
+    "lose": {
+     "res": {
+      "food": -4
+     },
+     "fear": 7,
+     "log": "Something put its arm through the lean. It only took the one hen, and it was ever so careful with the latch."
+    }
+   }
+  },
+  "when": {}
+ },
+ "dead": {
+  "a": "physician",
+  "b": "spirits",
+  "title": "What to do with them",
+  "say_a": "Burn them. Tonight, all of them, and stay up until it is done.",
+  "say_b": "They had names. You put a person in the ground, and you say the name, and then it is over.",
+  "opt_a": {
+   "label": "Burn them",
+   "fx": {
+    "bodies": -6,
+    "mood": -4,
+    "log": "It took all night. The smoke went straight up, and then, very high, it leaned toward the well."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.7,
+    "win": {
+     "mood": 2,
+     "log": "Nobody has the cough. Nobody has had a dream, either, not for two nights."
+    },
+    "lose": {
+     "mood": -3,
+     "log": "{b} found a ring in the ashes, and has been going from door to door with it, and nobody will say whose it is."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Bury them",
+   "fx": {
+    "bodies": -4,
+    "mood": 2,
+    "log": "Every name was said. It took until dark, and nobody left early."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.65,
+    "win": {
+     "mood": 3,
+     "log": "Somebody has put flowers on all of them. It is the wrong time of year for flowers."
+    },
+    "lose": {
+     "fear": 10,
+     "mood": -2,
+     "log": "One of the graves was open this morning. The earth was all on the outside, and there was no hole in the lid. There was no lid."
+    }
+   }
+  },
+  "when": {
+   "bodies": 1
+  }
+ },
+ "well": {
+  "a": "physician",
+  "b": "foreman",
+  "title": "A smell from the well",
+  "say_a": "Shut it and scrub it. I would not wash a dog in that.",
+  "say_b": "Shut it for how long? I went down there. It is clean. It is just that it goes on a bit further than it did.",
+  "opt_a": {
+   "label": "Shut the well",
+   "fx": {
+    "res": {
+     "water": -8
+    },
+    "log": "Everyone drank rain for two days, and complained, and was fine."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.7,
+    "win": {
+     "res": {
+      "water": 18
+     },
+     "mood": 1,
+     "log": "They brought up a bucket of silt, a boot, and a spoon. The water is as clear as air."
+    },
+    "lose": {
+     "fear": 8,
+     "res": {
+      "water": 8
+     },
+     "log": "They scrubbed for two days, and got as far down as the scrubbing could be heard from underneath."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Leave it open",
+   "fx": {
+    "res": {
+     "water": 6
+    },
+    "log": "It tastes of pennies. You stop noticing after the second cup."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.5,
+    "win": {
+     "mood": 1,
+     "log": "The smell went off by itself. {b} says that it was only something breathing out."
+    },
+    "lose": {
+     "b": {
+      "health": -25
+     },
+     "mood": -3,
+     "log": "Three people were sick in the night, and all three of them had dreamed about stairs."
+    }
+   }
+  },
+  "when": {}
+ },
+ "loaf": {
+  "a": "sheriff",
+  "b": "steward",
+  "title": "The boy with the loaf",
+  "say_a": "He's nine. Fine. When he is ten he'll take two.",
+  "say_b": "He took it for his sister. I followed him. He hasn't got a sister.",
+  "opt_a": {
+   "label": "Make him work it off",
+   "fx": {
+    "mood": -1,
+    "safe": 4,
+    "log": "He swept the square, very well, all the way into the corners."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.7,
+    "win": {
+     "mood": 3,
+     "log": "The boy has not stopped sweeping. {a} has got him a smaller broom, and says that this is a punishment."
+    },
+    "lose": {
+     "res": {
+      "food": -4
+     },
+     "fear": 6,
+     "log": "There was a loaf gone again. The boy was in the square, sweeping, with nine people watching him."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Let him have it",
+   "fx": {
+    "res": {
+     "food": -2
+    },
+    "mood": 2,
+    "log": "He said thank you, and then he said, \"She says thank you.\""
+   },
+   "later": {
+    "days": 2,
+    "p": 0.55,
+    "win": {
+     "res": {
+      "food": 9
+     },
+     "mood": 2,
+     "log": "There was a little heap of berries on the storehouse step, washed, on a leaf."
+    },
+    "lose": {
+     "res": {
+      "food": -7
+     },
+     "fear": 7,
+     "log": "He took another loaf, and then another. This morning somebody saw how small the shoes were in the mud beside his."
+    }
+   }
+  },
+  "when": {}
+ },
+ "hours": {
+  "a": "foreman",
+  "b": "physician",
+  "title": "Asleep on their feet",
+  "say_a": "Two more days like this and the roof is on. Two.",
+  "say_b": "Two more days like this and I shall need the shed as well.",
+  "opt_a": {
+   "label": "Two more days",
+   "fx": {
+    "res": {
+     "wood": 8,
+     "stone": 8
+    },
+    "b": {
+     "tired": 15
+    },
+    "mood": -1,
+    "log": "They did the two days. The roof is on. Nobody looked up at it."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "mood": 4,
+     "log": "It rained like the end of the world last night, and not one drop of it came in."
+    },
+    "lose": {
+     "b": {
+      "health": -20,
+      "tired": 20
+     },
+     "mood": -3,
+     "log": "{b} did need the shed."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Send them to bed",
+   "fx": {
+    "rest": 25,
+    "mood": 3,
+    "log": "The whole town slept until noon. You could hear it, like a big animal."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.65,
+    "win": {
+     "res": {
+      "wood": 12,
+      "stone": 8
+     },
+     "log": "They came back at it singing, and did three days in one."
+    },
+    "lose": {
+     "res": {
+      "wood": -7
+     },
+     "log": "The frame came down in the wind. It had only wanted another two days."
+    }
+   }
+  },
+  "when": {}
+ },
+ "song": {
+  "a": "spirits",
+  "b": "sheriff",
+  "title": "Too much noise",
+  "say_a": "They are singing. When did you last hear that? Let them have the last verse.",
+  "say_b": "Listen to it. No, under it. There is one more voice than there are mouths.",
+  "opt_a": {
+   "label": "Let them sing",
+   "fx": {
+    "mood": 4,
+    "log": "They sang all of it. The last verse was very beautiful, and quite a few people did not know the words."
+   },
+   "later": {
+    "days": 1,
+    "p": 0.6,
+    "win": {
+     "mood": 4,
+     "log": "Everybody slept, and everybody woke, and there were the right number of them."
+    },
+    "lose": {
+     "fear": 10,
+     "safe": -8,
+     "log": "They are at the edge of the trees this morning, a whole row of them, swaying slightly, waiting for it to start again."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Stop them now",
+   "fx": {
+    "mood": -2,
+    "safe": 5,
+    "log": "They stopped. It took a moment longer than it should have for it to be quiet."
+   },
+   "later": {
+    "days": 1,
+    "p": 0.65,
+    "win": {
+     "safe": 10,
+     "fear": 3,
+     "log": "{b} was right. There was somebody at the back whom nobody could put a name to. The back door was open, and the chair was warm."
+    },
+    "lose": {
+     "mood": -3,
+     "log": "It was the baker's cousin. He sings low. He has gone to sit by himself."
+    }
+   }
+  },
+  "when": {}
+ },
+ "door": {
+  "a": "foreman",
+  "b": "spirits",
+  "title": "Behind the plaster",
+  "say_a": "There is a door back there. There is no other side of that wall. Brick it up.",
+  "say_b": "Somebody plastered over a door. You do not wonder what they were so sorry about?",
+  "opt_a": {
+   "label": "Brick it up",
+   "fx": {
+    "res": {
+     "stone": -5
+    },
+    "safe": 5,
+    "log": "Two courses of brick, and {a} did the pointing alone, talking the whole time."
+   },
+   "later": {
+    "days": 3,
+    "p": 0.6,
+    "win": {
+     "safe": 6,
+     "log": "Nothing. Not a sound. {a} still walks round the other way."
+    },
+    "lose": {
+     "fear": 8,
+     "log": "The bricks are warm in the middle, in a patch about the size of a hand."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Open it",
+   "fx": {
+    "res": {
+     "food": 8
+    },
+    "fear": 3,
+    "log": "There was a small room, and a table laid for a meal, and everything on it was still hot."
+   },
+   "later": {
+    "days": 3,
+    "p": 0.55,
+    "win": {
+     "lore": "relic",
+     "mood": 1,
+     "log": "There was a book under one of the plates. {b} has read it to you twice, and it is a different book each time."
+    },
+    "lose": {
+     "fear": 10,
+     "mood": -1,
+     "log": "Somebody has shut the door again. It was done from the inside, and with some care, so as not to wake anybody."
+    }
+   }
+  },
+  "when": {}
+ },
+ "bottles": {
+  "a": "steward",
+  "b": "physician",
+  "title": "Six bottles",
+  "say_a": "He will give us ten sacks. Ten, for six little bottles. Nobody is even ill.",
+  "say_b": "Nobody is ill today.",
+  "opt_a": {
+   "label": "Take the grain",
+   "fx": {
+    "res": {
+     "food": 20,
+     "medicine": -3
+    },
+    "log": "Ten sacks. The trader kissed the bottles and put them inside his coat."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "mood": 1,
+     "log": "Nobody has fallen ill. {a} makes a point of asking after people's health."
+    },
+    "lose": {
+     "b": {
+      "health": -30
+     },
+     "mood": -3,
+     "log": "It was {b} who fell ill. It would have taken one bottle."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Keep the bottles",
+   "fx": {
+    "mood": 1,
+    "res": {
+     "medicine": 1
+    },
+    "log": "The trader shrugged, and gave the mule a very expensive carrot, and left."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "mood": 4,
+     "b": {
+      "health": 10
+     },
+     "log": "Two of them came down with it in one night, and were up again by the next. {b} had the corks out before anyone had called."
+    },
+    "lose": {
+     "mood": -1,
+     "log": "Nobody has been ill at all. {a} has started bringing it up at meals, such as they are."
+    }
+   }
+  },
+  "when": {
+   "med": 3
+  }
+ },
+ "stranger": {
+  "a": "steward",
+  "b": "sheriff",
+  "title": "The man who used to live here",
+  "say_a": "He knew where the big ladle hangs. He didn't look. He just reached.",
+  "say_b": "He knew my name. He asked after my knee. I've told nobody in this town about my knee.",
+  "opt_a": {
+   "label": "Give him a bed",
+   "fx": {
+    "recruit": 1,
+    "log": "He slept in the end bed. He said it was much as he remembered."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "mood": 3,
+     "res": {
+      "food": 6
+     },
+     "log": "He has fixed the drip in the kitchen that nobody could find. He says that he is the one who put it in."
+    },
+    "lose": {
+     "fear": 9,
+     "log": "He was gone in the morning, and the bed was made. There was a coat hanging by it. It has your name in the collar."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Walk him to the gate",
+   "fx": {
+    "safe": 6,
+    "log": "He thanked {b}, and told them to keep off that knee, and went away up the road whistling."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "fear": 4,
+     "safe": 6,
+     "log": "He was seen going north at dusk. He was seen again at dawn, a long way off, coming from the south, and he waved."
+    },
+    "lose": {
+     "b": {
+      "health": -12
+     },
+     "mood": -1,
+     "log": "{b} is limping."
+    }
+   }
+  },
+  "when": {}
+ },
+ "dog": {
+  "a": "physician",
+  "b": "sheriff",
+  "title": "A dog nobody owns",
+  "say_a": "She lies on the beds of the ones who are poorly. They get better. I'm not going to be proud about it.",
+  "say_b": "Nobody let her in. I have asked every single person. And have you ever seen her eat?",
+  "opt_a": {
+   "label": "Let her stay",
+   "fx": {
+    "mood": 3,
+    "log": "She put her chin on your boot and sighed like a person."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.65,
+    "win": {
+     "b": {
+      "health": 20
+     },
+     "mood": 4,
+     "safe": 6,
+     "log": "There is nobody in the sickbeds. The dog has gone to lie by the gate instead, facing it."
+    },
+    "lose": {
+     "fear": 8,
+     "log": "She has started lying outside one particular door at night. They are perfectly well. They would like to know why she has picked them."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Put her out",
+   "fx": {
+    "mood": -2,
+    "log": "She went when she was told to, and sat down just outside, and looked at the latch."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.55,
+    "win": {
+     "safe": 12,
+     "mood": 2,
+     "log": "Something came along the wall in the night, and there was a good deal of barking, and then it went away again. She let {a} look at her paw."
+    },
+    "lose": {
+     "b": {
+      "health": -20
+     },
+     "mood": -4,
+     "log": "She has gone. The two in the end beds had been asking for her. They have stopped asking."
+    }
+   }
+  },
+  "when": {}
+ },
+ "outward": {
+  "a": "foreman",
+  "b": "sheriff",
+  "title": "A yard more",
+  "say_a": "If we move the line out one yard there is room for ten more beds. One yard.",
+  "say_b": "That yard belongs to somebody. You can see where they walk.",
+  "opt_a": {
+   "label": "Take the yard",
+   "fx": {
+    "res": {
+     "wood": -8
+    },
+    "mood": 2,
+    "log": "It took a day. There were footprints on the inside when they had finished."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "mood": 4,
+     "rest": 12,
+     "log": "Ten more people are asleep indoors, and nothing has come asking about it."
+    },
+    "lose": {
+     "fear": 8,
+     "safe": -6,
+     "log": "The new posts have all been moved back. They were not broken. They were dug up, one at a time, and put back where they used to be."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Leave it be",
+   "fx": {
+    "safe": 8,
+    "log": "You can hear them going by at night, on the other side. They keep to their yard."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.7,
+    "win": {
+     "res": {
+      "food": 9
+     },
+     "log": "There was a brace of hares on the path this morning, laid out straight, on the far side of the line."
+    },
+    "lose": {
+     "b": {
+      "health": -15
+     },
+     "mood": -1,
+     "log": "Somebody rolled out of the end bed in the night, and out of the door, and there was no room to stop."
+    }
+   }
+  },
+  "when": {}
+ },
+ "cart": {
+  "a": "steward",
+  "b": "sheriff",
+  "title": "A cart from {r}",
+  "say_a": "Bread, cheese, a side of bacon. They even sent a card. We can be gracious for one afternoon.",
+  "say_b": "It says \"With love.\" Since when does {l} love us?",
+  "opt_a": {
+   "label": "Accept it",
+   "fx": {
+    "res": {
+     "food": 16
+    },
+    "grudge": -8,
+    "log": "You ate their bread. It was better than yours, and nobody said so."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.6,
+    "win": {
+     "mood": 2,
+     "grudge": -12,
+     "log": "Nobody died of it. {a} has sent them back the empty dishes, washed."
+    },
+    "lose": {
+     "res": {
+      "iron": -4
+     },
+     "safe": -8,
+     "grudge": 5,
+     "log": "There was a man under the cheese. He was gone by midnight, and so was the good axe."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Send it back",
+   "fx": {
+    "grudge": 8,
+    "mood": -1,
+    "log": "The cart went back up the hill, untouched, with everybody watching the bacon."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.55,
+    "win": {
+     "safe": 12,
+     "mood": 2,
+     "log": "They found a boy from {r} in the ditch, with a very bad stomach. He says that it was only meant to make you sleep."
+    },
+    "lose": {
+     "grudge": 15,
+     "mood": -1,
+     "log": "{l} has written again. It is a short letter. They had baked it themselves."
+    }
+   }
+  },
+  "when": {
+   "rival": true
+  }
+ },
+ "clapper": {
+  "a": "spirits",
+  "b": "foreman",
+  "title": "The bell with nothing in it",
+  "say_a": "I found a clapper. It was in the loft. It would take ten minutes. Would it not be nice, just the once, to hear it?",
+  "say_b": "Somebody took that out. It is a hundredweight of iron, and they carried it up a ladder rather than leave it in.",
+  "opt_a": {
+   "label": "Hang it",
+   "fx": {
+    "mood": 2,
+    "fear": 4,
+    "log": "It took ten minutes. Everybody came out to listen. {a} pulled the rope, and it moved, and there was no sound at all, and then the dogs lay down."
+   },
+   "later": {
+    "days": 1,
+    "p": 0.5,
+    "win": {
+     "mood": 3,
+     "log": "The clapper is back in the loft this morning. {a} says {b} did it. {b} says {a} did it. They are both quite cheerful, considering."
+    },
+    "lose": {
+     "fear": 12,
+     "log": "Everybody woke at the same moment. Nobody will say what woke them. They were all standing up."
+    }
+   }
+  },
+  "opt_b": {
+   "label": "Leave it in the loft",
+   "fx": {
+    "mood": -1,
+    "log": "{b} put a sheet over it. {b} says that it is only for the dust."
+   },
+   "later": {
+    "days": 2,
+    "p": 0.7,
+    "win": {
+     "mood": 4,
+     "log": "{a} has written a tune to go where the bell would have been. People have started stopping for it."
+    },
+    "lose": {
+     "fear": 6,
+     "log": "The sheet is folded up beside it. Nobody has been up there. It was folded very nicely."
+    }
+   }
+  },
+  "when": {}
+ }
+}

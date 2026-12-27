@@ -86,6 +86,23 @@ func ui(q: PackedStringArray) -> void:
 			"arms", "body", "calling", "board", "kitchen", "smithy", "workshop", "chapel", "you", "walls": m.town(true); m.enter(s)
 			"smithy2": m.town(true); m.enter("smithy"); m.cmode = "mend"; m.sel = Game.hero().equip.weapon; m.again()
 			"places": m.town(true); m.places()
+			"lead", "pick", "seat", "vacancy", "quarrel", "square", "leadtalk", "morning", "bunk2":
+				while TownSim.ppl().size() < 12: TownSim.ppl().append(TownSim.make())
+				for x in Game.s.res: Game.s.res[x] = maxi(int(Game.s.res[x]), 40)
+				var PP := TownSim.ppl(); for i in 4: PP[i + 3].flaw = ["paranoid", "glutton", "drunk", "gossip"][i]; Leaders.appoint(["sheriff", "steward", "spirits", "physician"][i], PP[i + 3])
+				Leaders.all().sheriff.known = true; Leaders.all().sheriff.trust = 66.0; Leaders.all().steward.trust = 24.0; t.quarrel = {"id": "loaf", "a": PP[3].id, "b": PP[4].id}; t.sanity = 70.0
+				if s == "morning": Leaders.act("sheriff"); Leaders.act("spirits")
+				m.town(true); m.hub.pos = Vector3(-0.8, 0, 14.6); m.hub.cp = m.hub.pos
+				match s:
+					"lead": m.sel = "sheriff"; m.place = "board"; m.tab = "lead"; m.town_panel("lead")
+					"pick": m.sel = "foreman"; m.place = "board"; m.tab = "lead"; m.town_panel("lead")
+					"seat": m.enter("tavern")
+					"bunk2": m.enter("kitchen")
+					"vacancy": m.vacancy("foreman")
+					"quarrel": m.quarrel_popup()
+					"leadtalk": m.talk(PP[3])
+					"morning": Game.last_run = {}; m.day_report()
+					"square": for i in 110: await get_tree().process_frame
 			"road": m.town(true); m.enter("arms"); m._road(Lessons.tracks("arms")[0])
 			"ask", "promised": Game.s.town.day = 9; var pq := Promises.roll(true); if s == "promised": Promises.accept(pq)
 			"ask2": m.town(true); m.promise(Promises.who(Promises.L()[0]), Promises.L()[0])

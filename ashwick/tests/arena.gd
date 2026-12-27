@@ -12,6 +12,9 @@ func fresh(cls: String, cfg := {}, lvl := 12) -> void:
 func geared(cls: String, lvl: int) -> void: # what somebody of that level would have on
 	Game.hero().equip.weapon = Game.make_weapon(Game.cls().weapons[0], 2, lvl); for q in Game.SLOTS: if q != "weapon": Game.hero().equip[q] = Game.make_armor(q, 2, lvl)
 	for i in 5: for k in Db.t.trees[cls]: Game.learn(cls, k)
+func _pool() -> float: ## what the horde has left, so a slow fighter is not mistaken for an idle one
+	var o := 0.0; for i in r.crowd.hp.size(): if i < r.crowd.n and r.crowd.hp[i] > 0: o += r.crowd.hp[i]
+	return o
 func pack(n: int) -> void:
 	for i in n: r.crowd.spawn("shambler", r.hero.pos.x + randf_range(-7, 7), r.hero.pos.z + randf_range(-7, 7))
 func run_for(sec: float, atk := false) -> void:
@@ -146,7 +149,7 @@ func skill_for(job: String) -> String:
 	return "guard"
 func company() -> void: ## survivors and beasts on the road, taming, riding, dying, coming home
 	for j in Db.t.aids:
-		var v := road(skill_for(j)); ok(not r.co.ma.is_empty() and r.co.aid.name == Db.t.aids[j].name, "aid " + j); r.crowd.hpmul = 14; pack(40); var k0 := r.kills; run_for(6); ok(r.kills > k0, "%s fights (%d)" % [j, r.kills - k0]); ok(is_finite(r.hero.st.power), "numbers " + j)
+		var v := road(skill_for(j)); ok(not r.co.ma.is_empty() and r.co.aid.name == Db.t.aids[j].name, "aid " + j); r.crowd.hpmul = 14; pack(40); var h0 := _pool(); run_for(6); ok(_pool() < h0 * 0.995, "%s fights (%d of %d dealt)" % [j, h0 - _pool(), h0]); print(j, " dealt ", int(h0 - _pool()), " of ", int(h0)); ok(is_finite(r.hero.st.power), "numbers " + j)
 	var v := road(skill_for("healer")); r.crowd.clear_all(); r.hero.hp = r.hero.st.max_hp * 0.4; r.co.cd = 0; r.step(0.016, 0.016); ok(r.hero.hp > r.hero.st.max_hp * 0.45, "the healer heals")
 	r.co.ma.hp = 0; r.step(0.016, 0.016); ok(r.co.ma.down > 0, "goes down"); r.hero.pos = r.co.ma.p; for i in 60 * 3: r.crowd.clear_all(); r.hero.pos = r.co.ma.p; r.step(1 / 60.0, 1 / 60.0)
 	ok(r.co.ma.down <= 0 and r.co.ma.hp > 0, "lifted up"); r.co.ma.hp = 0

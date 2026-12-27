@@ -1,0 +1,137 @@
+{
+ "cultist": {
+  "eff": {
+   "cult": 5
+  },
+  "act": {
+   "cultp": 8,
+   "fear": 2,
+   "log": "{a} has moved the evening meeting to the well-house. It is warmer, {a} says. It is always warm in there now."
+  }
+ },
+ "bandit": {
+  "eff": {
+   "skim": 2
+  },
+  "act": {
+   "res": {
+    "food": -7,
+    "gold": -5
+   },
+   "log": "Somebody used the old goat path last night, the one that is on nobody's map. The stores are lighter. {a} was very helpful about the tracks."
+  }
+ },
+ "saint": {
+  "eff": {
+   "mood": 1.2
+  },
+  "act": {
+   "mood": 4,
+   "a": {
+    "health": -8
+   },
+   "log": "There was a loaf on every step this morning. {a} is looking thin, and will not discuss it."
+  }
+ },
+ "hero": {
+  "eff": {
+   "safe": 8
+  },
+  "act": {
+   "safe": 12,
+   "fear": -4,
+   "log": "{a} stood at the gate alone from midnight until four. In the morning there were scratches all down it. {a} said it was the cat, and went to bed."
+  }
+ },
+ "spy": {
+  "eff": {
+   "safe": -6
+  },
+  "act": {
+   "safe": -8,
+   "fear": 3,
+   "log": "There was a lamp on {a}'s roof again last night. It is nobody's job to have a lamp on that roof."
+  }
+ },
+ "murderer": {
+  "eff": {
+   "fear": 1
+  },
+  "act": {
+   "b": {
+    "sanity": -15
+   },
+   "fear": 4,
+   "log": "{b} woke up and {a} was standing at the end of the bed. Not doing anything, {b} says. Just choosing."
+  }
+ },
+ "poisoner": {
+  "eff": {
+   "heal": 1
+  },
+  "act": {
+   "b": {
+    "health": -20
+   },
+   "mood": -2,
+   "log": "Everybody who ate from the blue pot was ill, and nobody who ate from the brown one was. {a} is terribly sorry. {a} served both."
+  }
+ },
+ "smuggler": {
+  "eff": {
+   "gold": 2
+  },
+  "act": {
+   "res": {
+    "salt": 4,
+    "iron": 3,
+    "cloth": 4
+   },
+   "log": "There was a crate on your step with no name on it. {a} says not to look into it, and that it goes very well with fish."
+  }
+ },
+ "dreamer": {
+  "eff": {
+   "mood": 0.5
+  },
+  "act": {
+   "mood": 3,
+   "fear": 2,
+   "log": "{a} moved every bed in the row one foot to the left. That night a beam came down, exactly one foot to the right of everyone."
+  }
+ },
+ "counterfeit": {
+  "eff": {},
+  "act": {
+   "res": {
+    "gold": -10
+   },
+   "log": "{a} settled up with the trader on the town's behalf. The trader has come back. The trader has bitten every coin."
+  }
+ },
+ "healer": {
+  "eff": {
+   "heal": 2
+  },
+  "act": {
+   "b": {
+    "health": 30
+   },
+   "log": "{b} fell from the ladder and it looked bad. By the time you got there {a} had finished, and was washing up, and would not say where they had learned to do that."
+  }
+ },
+ "builder": {
+  "eff": {
+   "cost": -0.1
+  },
+  "act": {
+   "res": {
+    "stone": 12
+   },
+   "a": {
+    "sanity": -6
+   },
+   "log": "{a} knew where the old footing was without digging for it. \"I put it there,\" says {a}, and then looks round, as if somebody else had said it."
+  }
+ }
+}

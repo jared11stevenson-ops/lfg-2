@@ -1,0 +1,1061 @@
+{
+ "steward": {
+  "name": "Steward",
+  "icon": "steward",
+  "pop": 3,
+  "jobs": [
+   "farmer",
+   "water",
+   "hunter",
+   "cook"
+  ],
+  "at": "storehouse",
+  "what": "Food, water and who gets how much",
+  "base": {
+   "food": 0.08,
+   "water": 0.08
+  },
+  "perk": {
+   "hp": 0.08
+  },
+  "perk_t": "You are sent out well fed: 8% more health",
+  "ways": {
+   "hard": {
+    "name": "Short commons",
+    "say": "You'll thank me when it snows.",
+    "eff": {
+     "food": 0.12,
+     "need": -0.08,
+     "mood": 2.0
+    },
+    "acts": [
+     {
+      "res": {
+       "food": 6
+      },
+      "mood": -1.5,
+      "log": "{b} asked for a second ladle. {a} wrote it down. That was all, {a} wrote it down, and nobody has asked since."
+     },
+     {
+      "res": {
+       "food": 5
+      },
+      "mood": -1,
+      "log": "{a} weighed everybody's bread in front of everybody. It came out exactly even. It did not make anyone feel better."
+     }
+    ],
+    "ration": 0
+   },
+   "soft": {
+    "name": "The open larder",
+    "say": "I can't look at somebody hungry and say no. Can you?",
+    "eff": {
+     "need": 0.05,
+     "mood": 1.0
+    },
+    "acts": [
+     {
+      "res": {
+       "food": -6
+      },
+      "mood": 4,
+      "log": "{a} gave {b} the last of the honey, because {b} had been crying. It turns out there were eleven people crying."
+     },
+     {
+      "res": {
+       "food": -2
+      },
+      "a": {
+       "sanity": -6
+      },
+      "mood": 1,
+      "log": "Nobody has asked {a} how much food is left. You can see that {a} would like somebody to ask."
+     }
+    ],
+    "ration": 2
+   },
+   "greedy": {
+    "name": "A little off the top",
+    "say": "Everybody eats. I just make sure of it from closer in.",
+    "eff": {
+     "food": 0.14,
+     "skim": 3,
+     "gold": 3,
+     "mood": -0.6
+    },
+    "acts": [
+     {
+      "res": {
+       "food": -8,
+       "gold": 8
+      },
+      "mood": -1,
+      "log": "The flour sacks are all full, and all of them are light. {a} says that is how flour settles."
+     },
+     {
+      "res": {
+       "cloth": -4,
+       "salt": 4,
+       "gold": 10
+      },
+      "mood": -1.5,
+      "log": "{a} traded six good blankets to somebody at the gate, and came back with salt, and a ring, and no blankets."
+     }
+    ],
+    "ration": 1
+   },
+   "zealous": {
+    "name": "Fast days",
+    "say": "An empty bowl is a kind of prayer.",
+    "eff": {
+     "need": -0.12,
+     "mood": 1.6,
+     "cult": -1
+    },
+    "acts": [
+     {
+      "res": {
+       "food": 9
+      },
+      "mood": -2.5,
+      "log": "It was a fast day. Nobody had been told it was a fast day. {a} stood by the pot with the lid on, smiling at everyone who came."
+     },
+     {
+      "res": {
+       "salt": -4,
+       "food": 7
+      },
+      "log": "{a} has poured a line of salt around the stores, a good thick one. It is most of the salt. The mice have not crossed it."
+     }
+    ],
+    "ration": 0
+   },
+   "watchful": {
+    "name": "Counted twice",
+    "say": "Somebody's eating for one we haven't got.",
+    "eff": {
+     "food": 0.08,
+     "fight": -0.2,
+     "tired": 2,
+     "mood": -0.5
+    },
+    "acts": [
+     {
+      "res": {
+       "food": 5
+      },
+      "b": {
+       "sanity": -8
+      },
+      "log": "{a} counted the jars, and counted them again, and has slept in the storeroom ever since with {b}'s name written on one hand."
+     },
+     {
+      "res": {
+       "food": 3
+      },
+      "fear": 5,
+      "log": "There was one bowl too many at supper, and it had been used. {a} has started making people say their names when they come up to the pot."
+     }
+    ],
+    "ration": 1
+   },
+   "loose": {
+    "name": "Help yourself",
+    "say": "It'll turn up. Food always turns up.",
+    "eff": {
+     "need": 0.08,
+     "mood": 1.2,
+     "tired": -2,
+     "food": -0.05
+    },
+    "acts": [
+     {
+      "res": {
+       "water": -10
+      },
+      "fear": 2,
+      "log": "{a} left the lid off the rain barrel. There was a thing in it in the morning, about so long. {a} has put the lid back on."
+     },
+     {
+      "mood": 4,
+      "log": "{a} forgot the stew until it was nearly black, and scraped it out, and it was the best thing anyone had eaten in a month. Nobody can make it happen again."
+     }
+    ],
+    "ration": 2
+   },
+   "talker": {
+    "name": "The cheerful list",
+    "say": "Plenty! Ask anybody. I told them all: plenty.",
+    "eff": {
+     "food": 0.06,
+     "mood": 1.2,
+     "skim": 1
+    },
+    "acts": [
+     {
+      "mood": 4,
+      "a": {
+       "sanity": -4
+      },
+      "log": "{a} told everyone there was a month of food left. There is not a month of food left. They all sang."
+     },
+     {
+      "res": {
+       "seeds": 5
+      },
+      "mood": 1,
+      "log": "{a} talked a peddler out of two sacks of seed and his second-best hat, by telling him about his mother. {a} has never met his mother."
+     }
+    ],
+    "ration": 1
+   }
+  }
+ },
+ "sheriff": {
+  "name": "Sheriff",
+  "icon": "sheriff",
+  "pop": 5,
+  "jobs": [
+   "guard"
+  ],
+  "at": "watchtower",
+  "what": "The gate, the wall and everyone who breaks a rule",
+  "base": {
+   "safe": 6,
+   "fight": -0.15
+  },
+  "perk": {
+   "dmg": 0.06
+  },
+  "perk_t": "Drills with you at dawn: 6% more damage",
+  "ways": {
+   "hard": {
+    "name": "The iron hand",
+    "say": "They can like me when they're safe.",
+    "eff": {
+     "safe": 14,
+     "fight": -0.6,
+     "fear": 3,
+     "mood": -0.7
+    },
+    "acts": [
+     {
+      "b": {
+       "sanity": -12
+      },
+      "fear": 4,
+      "safe": 6,
+      "log": "{b} was out after the lamp went round. {a} kept them in the root cellar until morning, and did not mention it until somebody asked."
+     },
+     {
+      "b": {
+       "health": -12
+      },
+      "fear": 3,
+      "safe": 5,
+      "log": "{a} stopped a fight in the square by finishing it. Nobody has so much as raised a voice since."
+     }
+    ]
+   },
+   "soft": {
+    "name": "The open hand",
+    "say": "Mostly people are only tired.",
+    "eff": {
+     "safe": 1,
+     "fight": 0.3,
+     "fear": -2,
+     "mood": 1.5
+    },
+    "acts": [
+     {
+      "res": {
+       "food": -5
+      },
+      "b": {
+       "sanity": 12
+      },
+      "bond": 2,
+      "mood": 1,
+      "log": "{a} caught {b} with a sack of the town's flour, walked them home, and helped to carry it."
+     },
+     {
+      "fear": -3,
+      "safe": -8,
+      "bond": 1,
+      "log": "Something was at the wall last night. {a} sat with {b} in the dark, holding hands, until it went away. Nobody went to look at the wall."
+     }
+    ]
+   },
+   "greedy": {
+    "name": "For a consideration",
+    "say": "Everyone pays a little. It keeps things civil.",
+    "eff": {
+     "safe": 7,
+     "gold": 4,
+     "fight": 0.1,
+     "mood": -1
+    },
+    "acts": [
+     {
+      "res": {
+       "gold": 9
+      },
+      "b": {
+       "sanity": -8
+      },
+      "log": "There is a fine now for leaning on the gate. {b} has paid it twice. {a} is wearing a very good new pair of gloves."
+     },
+     {
+      "res": {
+       "gold": 13
+      },
+      "mood": -2,
+      "log": "{a} found the thief. The thief, {a} says, has been extremely reasonable about it. The spoons are still missing."
+     }
+    ]
+   },
+   "zealous": {
+    "name": "The righteous",
+    "say": "I know what they get up to. I've a list.",
+    "eff": {
+     "safe": 8,
+     "cult": -4,
+     "fight": -0.2,
+     "mood": -1.1
+    },
+    "acts": [
+     {
+      "b": {
+       "sanity": -10
+      },
+      "cultp": -6,
+      "log": "{a} made {b} say the whole of the evening prayer out on the step, and then say it again, because of the tone."
+     },
+     {
+      "fear": 5,
+      "cultp": -8,
+      "log": "Every door has a chalk mark on it this morning. Most of them are white. {b} has asked twice what the other color means."
+     }
+    ]
+   },
+   "watchful": {
+    "name": "One eye open",
+    "say": "I sleep in my boots. You should ask yourself why nobody else does.",
+    "eff": {
+     "safe": 15,
+     "fear": 4,
+     "tired": 3,
+     "mood": -0.6
+    },
+    "acts": [
+     {
+      "b": {
+       "sanity": -12
+      },
+      "safe": 8,
+      "log": "{a} locked up {b} for whistling after dark. {a} says that something was whistling back. {b} says it was only a bird, but not very loudly."
+     },
+     {
+      "fear": 5,
+      "safe": 10,
+      "log": "{a} walked the wall all night, counting posts. There is one more than there was. Everybody was made to come out in their blankets and look at it."
+     }
+    ]
+   },
+   "loose": {
+    "name": "Near enough shut",
+    "say": "Did I lock it? I thought you locked it.",
+    "eff": {
+     "safe": 2,
+     "fight": 0.2,
+     "mood": 1.6,
+     "tired": -2
+    },
+    "acts": [
+     {
+      "res": {
+       "food": -6
+      },
+      "fear": 3,
+      "log": "The gate stood open until ten. {a} had put the key somewhere sensible. Something has been at the hens."
+     },
+     {
+      "mood": 4,
+      "log": "{a} settled a quarrel over {b} and a borrowed ladder with a race to the well and back. The whole town came out to watch. It was a very good evening."
+     }
+    ]
+   },
+   "talker": {
+    "name": "The town's ear",
+    "say": "People tell me things. I don't even have to ask.",
+    "eff": {
+     "safe": 7,
+     "fight": -0.25,
+     "mood": -0.5,
+     "fear": 1
+    },
+    "acts": [
+     {
+      "b": {
+       "sanity": -14
+      },
+      "mood": -1,
+      "log": "{a} told the whole square what {b} did before coming here. It was not quite what {b} did. It is now."
+     },
+     {
+      "res": {
+       "food": 6
+      },
+      "safe": 6,
+      "log": "{a} heard about the break-in two days before it happened, and was waiting in the stores with a lamp and a chair."
+     }
+    ]
+   }
+  }
+ },
+ "foreman": {
+  "name": "Foreman",
+  "icon": "foreman",
+  "pop": 6,
+  "jobs": [
+   "crafter",
+   "smith",
+   "scout"
+  ],
+  "at": "workshop",
+  "what": "Building, mending and how long people work. Spends your materials without asking",
+  "base": {
+   "cost": -0.05
+  },
+  "perk": {
+   "armor": 10.0
+  },
+  "perk_t": "Sees to your buckles personally: 10 more armor",
+  "ways": {
+   "hard": {
+    "name": "Dawn to dark",
+    "say": "Rest is what the ground is for.",
+    "eff": {
+     "cost": -0.12,
+     "mood": 1.8
+    },
+    "acts": [
+     {
+      "res": {
+       "wood": 8,
+       "stone": 8
+      },
+      "b": {
+       "tired": 25
+      },
+      "log": "{a} rang the work bell at four in the morning. There was a new frame up by noon, and {b} asleep against it, standing."
+     },
+     {
+      "mend": 0.2,
+      "b": {
+       "sanity": -8
+      },
+      "log": "{a} had {b} take down a whole day's work and do it again. It was a finger out. It is not a finger out now."
+     }
+    ],
+    "pace": 2,
+    "likes": [
+     "walls",
+     "workshop",
+     "smithy"
+    ]
+   },
+   "soft": {
+    "name": "Down tools",
+    "say": "It'll still be there tomorrow. That's the thing about walls.",
+    "eff": {
+     "tired": -2,
+     "mood": 0.6
+    },
+    "acts": [
+     {
+      "res": {
+       "wood": -4
+      },
+      "mood": 3,
+      "log": "{a} sent the whole crew home because it looked like rain. It did not rain. Everybody slept as if they had been switched off."
+     },
+     {
+      "res": {
+       "wood": -5
+      },
+      "mood": 4,
+      "log": "{a} built a bench. Nobody had asked for a bench. There has been somebody on it ever since, and they always shift along."
+     }
+    ],
+    "pace": 0,
+    "likes": [
+     "bunkhouse",
+     "infirmary",
+     "kitchen"
+    ]
+   },
+   "greedy": {
+    "name": "Sundry materials",
+    "say": "There's always a bit left over. It has to go somewhere.",
+    "eff": {
+     "cost": 0.1,
+     "gold": 5,
+     "mood": -0.4
+    },
+    "acts": [
+     {
+      "res": {
+       "iron": -3,
+       "gold": 12
+      },
+      "log": "{a} has ordered enough nails for a cathedral. There is no cathedral. There is a very full shed, and a man at the gate who says {a} knows the price."
+     },
+     {
+      "res": {
+       "wood": -8
+      },
+      "mood": -1.5,
+      "log": "{a}'s own roof has been mended. It is a beautiful piece of work. You can see it from your bed, through the hole in yours."
+     }
+    ],
+    "pace": 1,
+    "likes": [
+     "tavern",
+     "storehouse",
+     "smithy"
+    ]
+   },
+   "zealous": {
+    "name": "Built the old way",
+    "say": "You leave a gap in the frame. So it can get out.",
+    "eff": {
+     "cost": 0.04,
+     "safe": 5,
+     "cult": -1,
+     "mood": 0.3
+    },
+    "acts": [
+     {
+      "res": {
+       "iron": 3
+      },
+      "safe": 6,
+      "fear": 2,
+      "log": "{a} will not drive the seventh nail. Every door in the row has six, and a hole. When you ask, {a} puts a thumb over the hole and talks about the weather."
+     },
+     {
+      "mend": 0.25,
+      "b": {
+       "sanity": -3
+      },
+      "mood": 1,
+      "log": "{a} walled up a shoe behind the new stones, as you ought to. It was {b}'s shoe. {b} was wearing the other one at the time."
+     }
+    ],
+    "pace": 1,
+    "likes": [
+     "chapel",
+     "graveyard",
+     "walls"
+    ]
+   },
+   "watchful": {
+    "name": "Measured again",
+    "say": "I measured it Monday. It was shorter on Monday.",
+    "eff": {
+     "cost": 0.03,
+     "safe": 6,
+     "fear": 1,
+     "tired": 1
+    },
+    "acts": [
+     {
+      "safe": 8,
+      "fear": 3,
+      "log": "{a} nailed up the little window at the back of the stores. It was {b} who pointed out that there had never been a window at the back of the stores."
+     },
+     {
+      "res": {
+       "stone": 10
+      },
+      "a": {
+       "sanity": -8
+      },
+      "log": "{a} has been down in the foundations with a lamp since yesterday. They came up once, for bread, and said that it was warm, and went back down."
+     }
+    ],
+    "pace": 1,
+    "likes": [
+     "watchtower",
+     "walls",
+     "well"
+    ]
+   },
+   "loose": {
+    "name": "Near enough",
+    "say": "It's not crooked. You're crooked.",
+    "eff": {
+     "cost": -0.08,
+     "mood": 1.0,
+     "tired": -1,
+     "safe": -4
+    },
+    "acts": [
+     {
+      "res": {
+       "wood": -5,
+       "iron": -1
+      },
+      "mood": 1,
+      "log": "The new shelf came down in the night, and took the other shelf with it. {a} says that at least now they match."
+     },
+     {
+      "mood": 3,
+      "log": "{a} put the loft stairs in upside down, somehow, and they hold, and nobody who goes up them can tell you how. People come to watch."
+     }
+    ],
+    "pace": 0,
+    "likes": []
+   },
+   "talker": {
+    "name": "Big plans",
+    "say": "Three floors. A clock. Listen. Picture a clock.",
+    "eff": {
+     "mood": 1.2,
+     "tired": 1
+    },
+    "acts": [
+     {
+      "res": {
+       "wood": 10
+      },
+      "mood": 2,
+      "log": "{a} has drawn Ashwick the way it is going to be. There are fountains. People keep going in to look at it, and coming out, and picking up a hammer."
+     },
+     {
+      "b": {
+       "sanity": -6
+      },
+      "mood": -0.5,
+      "log": "{a} promised {b} a dry room by Friday. {a} did not say which Friday."
+     }
+    ],
+    "pace": 1,
+    "likes": [
+     "stage",
+     "tavern",
+     "archive"
+    ]
+   }
+  }
+ },
+ "physician": {
+  "name": "Physician",
+  "icon": "physician",
+  "pop": 8,
+  "jobs": [
+   "healer",
+   "gravedigger"
+  ],
+  "at": "infirmary",
+  "what": "The sick, the hurt and the dead",
+  "base": {
+   "heal": 1
+  },
+  "perk": {
+   "regen": 1.5
+  },
+  "perk_t": "Sews you up properly: you heal 1.5 health a second",
+  "ways": {
+   "hard": {
+    "name": "Strong medicine",
+    "say": "It's supposed to hurt.",
+    "eff": {
+     "heal": 2,
+     "bury": 1,
+     "fear": 1,
+     "mood": -0.5
+    },
+    "acts": [
+     {
+      "b": {
+       "health": 20,
+       "sanity": -6
+      },
+      "log": "{b} had a bad tooth. {a} had it out before {b} had finished the sentence. It was the right tooth. There had been two it might have been."
+     },
+     {
+      "res": {
+       "medicine": 2
+      },
+      "mood": -2,
+      "log": "{a} put all the coughers in one room, by the draught, and shut the door on them. Everyone in the other beds got well."
+     }
+    ]
+   },
+   "soft": {
+    "name": "Sitting up",
+    "say": "Nobody should be by themselves for it.",
+    "eff": {
+     "heal": 1,
+     "mood": 1.4,
+     "tired": -1
+    },
+    "acts": [
+     {
+      "b": {
+       "health": 25,
+       "sanity": 12
+      },
+      "log": "{a} sat up the whole night with {b}, holding a cup that neither of them drank from. In the morning {b} got up and made the porridge."
+     },
+     {
+      "mood": 3,
+      "a": {
+       "tired": 15
+      },
+      "log": "{a} read to the sick until late, doing all the voices. They would not let the story end, so it did not, and the sad part never came."
+     }
+    ]
+   },
+   "greedy": {
+    "name": "Cures for sale",
+    "say": "It costs what it costs.",
+    "eff": {
+     "heal": 1,
+     "gold": 5,
+     "mood": -1.2
+    },
+    "acts": [
+     {
+      "res": {
+       "gold": 9
+      },
+      "b": {
+       "sanity": 6
+      },
+      "mood": -1,
+      "log": "{b} has paid {a} for a small blue bottle. It is well water. You would know that taste of pennies anywhere."
+     },
+     {
+      "res": {
+       "medicine": -2,
+       "gold": 12
+      },
+      "mood": -1.5,
+      "log": "There are two shelves of medicine now. One of them is for the town. The other is for people who ask properly."
+     }
+    ]
+   },
+   "zealous": {
+    "name": "Laying on of hands",
+    "say": "The body's only the front door.",
+    "eff": {
+     "heal": 1,
+     "cult": -1,
+     "mood": 0.6,
+     "bury": 1
+    },
+    "acts": [
+     {
+      "b": {
+       "health": 30,
+       "sanity": -5
+      },
+      "log": "{a} burned everything {b} had slept in, and two things that {b} was very fond of. The cough stopped that night."
+     },
+     {
+      "mood": 1,
+      "fear": 2,
+      "b": {
+       "health": 15
+      },
+      "log": "{a} hung a bunch of something over every sickbed. It moves, sometimes, with the windows shut. Nobody in those beds has got any worse."
+     }
+    ]
+   },
+   "watchful": {
+    "name": "Lids and labels",
+    "say": "It's in the water. It has always been in the water.",
+    "eff": {
+     "heal": 2,
+     "med": 0.4,
+     "water": -0.08,
+     "fear": 2
+    },
+    "acts": [
+     {
+      "res": {
+       "medicine": 1,
+       "water": -5
+      },
+      "b": {
+       "tired": 10
+      },
+      "log": "{a} boiled every cup in Ashwick, and had {b} stand there and watch, in case of questions."
+     },
+     {
+      "res": {
+       "medicine": 2
+      },
+      "fear": 3,
+      "log": "{a} keeps a book of who coughs, and when. There is a page for you. You cough at ten past three, every night, and you have never once woken up."
+     }
+    ]
+   },
+   "loose": {
+    "name": "One of these",
+    "say": "One of these is for coughs. I'm fairly sure it's this one.",
+    "eff": {
+     "heal": 1,
+     "mood": 0.9
+    },
+    "acts": [
+     {
+      "b": {
+       "health": 15,
+       "sanity": -4
+      },
+      "mood": 1,
+      "log": "{a} mixed up the bottle for {b}'s chest with the bottle for the harness. {b} says they have never felt better, and has not blinked since noon."
+     },
+     {
+      "mood": 3,
+      "a": {
+       "health": -10
+      },
+      "log": "{a} tried the new tonic on themselves first, as a good doctor should. They were found on the roof, very happy, introducing the stars to each other."
+     }
+    ]
+   },
+   "talker": {
+    "name": "Bedside manner",
+    "say": "I told them it was nothing. It was quite a lot, actually.",
+    "eff": {
+     "heal": 1,
+     "mood": 0.9,
+     "fear": -1,
+     "fight": 0.1
+    },
+    "acts": [
+     {
+      "b": {
+       "sanity": -14
+      },
+      "mood": -0.5,
+      "log": "{a} told {b} they had a week. It was a joke, {a} says, the kind you make in the trade. {b} has given away all their boots."
+     },
+     {
+      "b": {
+       "health": 20,
+       "sanity": 8
+      },
+      "log": "{a} told {b} there was nothing wrong with them, in such a voice, and with such an eyebrow, that there was not."
+     }
+    ]
+   }
+  }
+ },
+ "spirits": {
+  "name": "Keeper of Spirits",
+  "icon": "spirits",
+  "pop": 10,
+  "jobs": [
+   "preacher",
+   "brewer",
+   "musician"
+  ],
+  "at": "tavern",
+  "what": "The chapel, the tavern and what people do with the dark",
+  "base": {
+   "mood": 1.0
+  },
+  "perk": {
+   "ultc": 0.12
+  },
+  "perk_t": "They sing about you: your Ultimate fills 12% faster",
+  "ways": {
+   "hard": {
+    "name": "Chins up",
+    "say": "Sing. I said, sing.",
+    "eff": {
+     "mood": 1.2,
+     "fight": -0.2,
+     "fear": 1
+    },
+    "acts": [
+     {
+      "mood": 3,
+      "b": {
+       "tired": 10
+      },
+      "log": "{a} had everybody dance. It was not put as a question. After about an hour some of them had begun to mean it."
+     },
+     {
+      "b": {
+       "sanity": -12
+      },
+      "mood": 1,
+      "log": "{a} read out the names of everyone who had missed the evening prayer. It was a short list. {b} was the list."
+     }
+    ]
+   },
+   "soft": {
+    "name": "The shoulder",
+    "say": "Go on. I've nowhere to be.",
+    "eff": {
+     "mood": 2.2,
+     "fear": -2
+    },
+    "acts": [
+     {
+      "b": {
+       "sanity": 25
+      },
+      "a": {
+       "sanity": -10
+      },
+      "mood": 1,
+      "log": "{b} talked for three hours, and {a} listened to all of it. {b} feels wonderful. {a} has gone to sit by the river. There is no river."
+     },
+     {
+      "mood": 4,
+      "fear": -5,
+      "log": "{a} lit a lamp for everyone lost on the road. It took until dawn to light them all. It was very bright, and nobody said the number."
+     }
+    ]
+   },
+   "greedy": {
+    "name": "The good barrel",
+    "say": "Comfort's a trade like any other.",
+    "eff": {
+     "mood": 1.5,
+     "gold": 4,
+     "skim": 1
+    },
+    "acts": [
+     {
+      "res": {
+       "gold": 10
+      },
+      "b": {
+       "sanity": -6
+      },
+      "mood": -0.5,
+      "log": "Prayers are free. The bench is two coins. {b} stood."
+     },
+     {
+      "res": {
+       "gold": 9
+      },
+      "mood": -3,
+      "log": "{a} watered the ale, and then watered it again. The tavern was quiet and very sober, and people began to look at one another."
+     }
+    ]
+   },
+   "zealous": {
+    "name": "The long service",
+    "say": "They'll be glad of me. Later on, they'll be very glad.",
+    "eff": {
+     "mood": 1.0,
+     "cult": -5,
+     "fight": -0.1,
+     "tired": 1
+    },
+    "acts": [
+     {
+      "b": {
+       "sanity": 18,
+       "tired": 10
+      },
+      "cultp": -8,
+      "log": "The service went on for five hours. Somewhere in the fourth {b} began to cry, and says it is the best thing that has happened to them since the road."
+     },
+     {
+      "fear": 6,
+      "cultp": -10,
+      "log": "{a} has taken down the mirrors, every one in Ashwick. It is only for a while. It is only until they stop."
+     }
+    ]
+   },
+   "watchful": {
+    "name": "The dream book",
+    "say": "I only want to know what everybody is dreaming.",
+    "eff": {
+     "mood": 0.5,
+     "cult": -4,
+     "fear": 1
+    },
+    "acts": [
+     {
+      "cultp": -6,
+      "fear": 4,
+      "log": "{a} writes down people's dreams at the chapel door. There were nine this morning. {a} has stopped writing them down, and only makes a mark."
+     },
+     {
+      "cultp": -5,
+      "fear": 3,
+      "safe": 5,
+      "log": "{a} sat up in the corner and counted who came in to the fire. Then counted who went out. You do not like the way {a} tells this story."
+     }
+    ]
+   },
+   "loose": {
+    "name": "One more round",
+    "say": "What's the worst that could happen? No, don't tell me.",
+    "eff": {
+     "mood": 2.4,
+     "skim": 2,
+     "tired": 2,
+     "fight": 0.3
+    },
+    "acts": [
+     {
+      "res": {
+       "food": -6
+      },
+      "mood": 5,
+      "b": {
+       "sanity": 15
+      },
+      "log": "There was a party for {b}'s birthday. It was not {b}'s birthday. {b} cried, and thanked everyone, and never said."
+     },
+     {
+      "res": {
+       "food": -5
+      },
+      "mood": 2,
+      "b": {
+       "tired": -20
+      },
+      "log": "{a} has lost the key to the front door, so nobody has gone home for two days. {b} lives there now."
+     }
+    ]
+   },
+   "talker": {
+    "name": "The story goes",
+    "say": "Did I tell you the one about the woman in the well?",
+    "eff": {
+     "mood": 1.7,
+     "fear": 1
+    },
+    "acts": [
+     {
+      "fear": 6,
+      "res": {
+       "water": -5
+      },
+      "mood": 2,
+      "log": "{a} told the one about the woman in the well. It was only a story. Nobody has drawn water after dark since."
+     },
+     {
+      "mood": 5,
+      "fear": 3,
+      "log": "{a} got everyone laughing so hard that {b} had to go and lie down in the lane. You could hear it from the wall. Something outside the wall laughed as well, a little late."
+     }
+    ]
+   }
+  }
+ }
+}

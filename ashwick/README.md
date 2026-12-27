@@ -26,6 +26,8 @@ Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to
 
 If you die you lose half of that run's resources and any survivors you found. Gear and XP stay.
 
+**Leaders.** As the town grows you can appoint a Steward, a Sheriff, a Foreman, a Physician and a Keeper of Spirits, from the town board or the building they work in. You choose who; they choose how, and their flaw decides it. Praise, warn or dismiss them. When two of them argue in the street, walk up and back one.
+
 **Company.** On the road screen, choose a survivor and a beast to walk with you. If either goes down, stand beside them. Green paws on the map are dens: wear the beast down, then hold Attack beside it. The paw button rides an elk, bear or lion. Your house and kennel are in town.
 
 **Promises.** Survivors with a speech mark over them want to ask you something. Promise, and the place is marked in gold in that forest once the horde is cleared. You have six days. Each promise ends in a choice between two permanent gifts. Break one and they change.

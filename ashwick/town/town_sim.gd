@@ -1,6 +1,6 @@
 class_name TownSim
 ## Pure town simulation on Game.s.town. One call to end_day() per forest run.
-static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "teach": {}, "mate": 0, "beast": 0, "beasts": [], "quests": [], "quested": [], "wagon": 0, "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
+static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "teach": {}, "mate": 0, "beast": 0, "beasts": [], "quests": [], "quested": [], "wagon": 0, "leaders": {}, "acts": [], "later": [], "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
 static func t() -> Dictionary: return Game.s.town
 static func lvl(b: String) -> int: return int(Game.s.town.buildings.get(b, 0)) if Game.s.has("town") else 0
 static func ppl() -> Array: return t().survivors
@@ -35,20 +35,20 @@ static func crew(job: String) -> float:
 	return o
 static func beds() -> int: return [4, 10, 16, 24][lvl("bunkhouse")]
 static func safety() -> float:
-	var o: float = 10 + [0, 15, 30, 50][lvl("walls")] + [0, 8, 14, 22][lvl("watchtower")] + crew("guard") * 7 + t().get("safe_bonus", 0) + Promises.safety()
+	var o: float = 10 + [0, 15, 30, 50][lvl("walls")] + [0, 8, 14, 22][lvl("watchtower")] + crew("guard") * 7 + t().get("safe_bonus", 0) + Promises.safety() + Leaders.n("safe")
 	for v in ppl(): o += flaw(v, "safety") + (2.5 if v.shift == "night" else 0.0)
 	return clampf(o, 0, 100)
 static func food_need() -> float:
 	var o := 0.0; for v in ppl(): o += 2.0 + flaw(v, "food")
-	return o * [0.65, 1.0, 1.35][int(t().ration)] * (1.0 - 0.1 * lvl("kitchen")) * (1.0 - minf(0.2, crew("cook") * 0.08))
+	return o * [0.65, 1.0, 1.35][int(t().ration)] * (1.0 - 0.1 * lvl("kitchen")) * (1.0 - minf(0.2, crew("cook") * 0.08)) * maxf(0.6, 1.0 + Leaders.n("need"))
 static func water_need() -> float: return ppl().size() * 2.0
-static func food_make() -> float: return crew("farmer") * [2.0, 6.0, 9.0, 13.0][lvl("farm")] + crew("hunter") * 5.0
-static func water_make() -> float: var i := lvl("well"); return [0.0, 8.0, 14.0, 22.0][i] + crew("water") * [4.0, 8.0, 11.0, 14.0][i]
+static func food_make() -> float: return (crew("farmer") * [2.0, 6.0, 9.0, 13.0][lvl("farm")] + crew("hunter") * 5.0) * (1.0 + Leaders.n("food"))
+static func water_make() -> float: var i := lvl("well"); return ([0.0, 8.0, 14.0, 22.0][i] + crew("water") * [4.0, 8.0, 11.0, 14.0][i]) * (1.0 + Leaders.n("water"))
 static func cost(b: String) -> Dictionary:
 	var d: Dictionary = Db.t.buildings[b]
 	var m := pow(1.9, lvl(b))
 	var o := {}
-	for k in d.cost: o[k] = ceili(d.cost[k] * m * (1.0 - minf(0.3, crew("crafter") * 0.06)))
+	for k in d.cost: o[k] = ceili(d.cost[k] * m * (1.0 - minf(0.3, crew("crafter") * 0.06)) * maxf(0.7, 1.0 + Leaders.n("cost")))
 	return o
 static func can_build(b: String) -> String:
 	var d: Dictionary = Db.t.buildings[b]
@@ -118,7 +118,7 @@ static func call_siege(by: String, in_days: int) -> void:
 	t().siege_day = d; t().by = by
 # --- the day
 static func end_day(run := {}) -> Array: ## returns the headlines
-	var n0: int = t().log.size(); var first = t().log[0] if n0 > 0 else null; TownWork.close(); t().day += 1; var P := ppl()
+	var n0: int = t().log.size(); var first = t().log[0] if n0 > 0 else null; TownWork.close(); Leaders.leave(); t().day += 1; var P := ppl()
 	if lvl("farm") > 0 and crew("farmer") > 0 and Game.res("seeds") > 0: Game.add("seeds", -mini(Game.res("seeds"), 1 + int(crew("farmer")))); Game.add("food", int(food_make()))
 	else: Game.add("food", int(food_make() * 0.55)); if crew("farmer") > 0: log_("No seed left to sow. The farm is thin.", true)
 	Game.add("water", int(water_make())); Game.add("medicine", int(crew("crafter") * 0.7) if lvl("workshop") > 0 else 0)
@@ -131,7 +131,7 @@ static func end_day(run := {}) -> Array: ## returns the headlines
 	mood([-4.0, 0.0, 2.5][int(t().ration)] if ff >= 0.98 else 0.0); mood([1.5, 0.0, -2.5][int(t().pace)]); _labour()
 	# town sanity
 	var up: float = [0, 3, 5, 8][lvl("chapel")] * minf(1.5, 0.5 + crew("preacher") * 0.5) + [0, 3, 5, 8][lvl("tavern")] * minf(1.5, 0.5 + crew("brewer") * 0.5) + [0, 2, 4, 6][lvl("stage")] * minf(1.6, 0.4 + crew("musician") * 0.6) + (1.5 if ff >= 1 and lvl("kitchen") > 0 else 0.0)
-	var bury := mini(int(t().bodies), [0, 2, 4, 8][lvl("graveyard")] + int(crew("gravedigger"))); t().bodies -= bury
+	var bury := mini(int(t().bodies), [0, 2, 4, 8][lvl("graveyard")] + int(crew("gravedigger")) + int(Leaders.n("bury"))); t().bodies -= bury
 	if bury > 0: log_("%d laid to rest. The bell was not rung." % bury); mood(bury * 1.5)
 	var down: float = t().bodies * 2.0 + minf(7.0, maxf(0, P.size() - beds()) * 0.45) + 2.0 + P.size() * 0.12
 	if t().bodies > 0: log_("%d unburied. People step around them." % t().bodies, true)
@@ -141,9 +141,9 @@ static func end_day(run := {}) -> Array: ## returns the headlines
 	down += minf(fl, 5.0)
 	if t().cult.on: t().cult.power = minf(100, t().cult.power + 4 + 3 * P.filter(func(v): return v.cult).size() - crew("preacher") * 3); down += 1.5 + t().cult.power * 0.05
 	up *= clampf(1.45 - t().sanity / 100.0, 0.35, 1.2) # comfort fades, grief does not
-	mood(up - down + run.get("mood", 0.0)); t().mourn = 0
+	mood(up - down + Leaders.n("mood") + run.get("mood", 0.0)); t().mourn = 0
 	# people
-	var heal: int = [0, 2, 4, 7][lvl("infirmary")] + int(crew("healer") * 2); var sick := P.filter(func(v): return v.sick).size()
+	var heal: int = [0, 2, 4, 7][lvl("infirmary")] + int(crew("healer") * 2) + int(Leaders.n("heal")); var sick := P.filter(func(v): return v.sick).size()
 	for v in P.duplicate():
 		v.hunger = clampf(v.hunger + ((25 if t().ration > 0 else -11) if ff >= 1 else -45 * (1 - ff)), 0, 100); v.thirst = clampf(v.thirst + (30 if wf >= 1 else -60 * (1 - wf)), 0, 100)
 		v.sanity = clampf(lerpf(v.sanity, t().sanity, 0.25) + flaw(v, "sanity") * 1.5 - (8 if v.hunger < 40 else 0) - (8 if v.thirst < 40 else 0) - (4 if v.sick else 0) + Game.rng.randf_range(-3, 3), 0, 100)
@@ -156,10 +156,10 @@ static func end_day(run := {}) -> Array: ## returns the headlines
 		else: v.health = minf(100, v.health + 8)
 		if v.hunger <= 0 or v.thirst <= 0: v.health -= 35
 		if v.health <= 0: kill(v, "died in the night."); continue
-		if flaw(v, "steal") > 0 and Game.rng.randf() < 0.3: Game.add("food", -int(flaw(v, "steal"))); log_("Someone has been in the stores again.", true)
+		if flaw(v, "steal") > 0 and Game.rng.randf() < 0.3 * clampf(1.0 + Leaders.n("fight"), 0.3, 1.4): Game.add("food", -int(flaw(v, "steal"))); log_("Someone has been in the stores again.", true)
 		if not v.known and t().day - v.since >= 3 and Game.rng.randf() < 0.16: reveal(v)
 		if P.size() > 1: var o = pick(P); if o.id != v.id: var k := str(int(o.id)); v.bond[k] = clampi(int(v.bond.get(k, 0)) + (1 if Game.rng.randf() < 0.5 + t().sanity * 0.004 else -1), -5, 5)
-	Company.day(); House.day(); Promises.day(); _break(); _cult(); _rivals()
+	Company.day(); House.day(); Promises.day(); Leaders.day(); _break(); _cult(); _rivals()
 	while ppl().size() < 2: log_("A stranger is standing at the gate, as if they had always been there."); ppl().append(make())
 	for v in ppl(): v.sanity = clampf(v.sanity, 0, 100); v.health = clampf(v.health, 1, 100)
 	t().safe_bonus = 0; var gap := int(t().day) - int(t().last_siege)
@@ -186,7 +186,7 @@ static func _break() -> void: # 5.3 breakdown ladder
 		var v = pick(P)
 		if Game.rng.randf() < 0.5: Game.add("food", -4); log_("%s was caught hoarding." % v.name, true)
 		else: v.sanity -= 6; log_("%s and %s have stopped speaking." % [v.name, pick(P).name], true)
-	if S < 30 and Game.rng.randf() < 0.65:
+	if S < 30 and Game.rng.randf() < 0.65 * clampf(1.0 + Leaders.n("fight"), 0.5, 1.2):
 		var a = pick(P); var b = pick(P)
 		match Game.rng.randi() % 3:
 			0: if a.id != b.id: b.health -= 40; a.bond[str(int(b.id))] = -5; log_("%s beat %s in the square." % [a.name, b.name], true); if b.health <= 0: kill(b, "died of the beating.")
@@ -196,7 +196,7 @@ static func _break() -> void: # 5.3 breakdown ladder
 		if Game.rng.randf() < 0.6 and P.size() > 2: var a = pick(P); var b = pick(P); if a.id != b.id: kill(b, "was murdered. %s does not deny it." % a.name)
 		if Game.rng.randf() < 0.7 and P.size() > 2: go_rogue(pick(P))
 	for v in P.duplicate():
-		if flaw(v, "fight") > 0 and Game.rng.randf() < flaw(v, "fight") * (1.6 - S / 100.0): var b = pick(P); if b.id != v.id: b.health -= 15; b.sanity -= 5; log_("%s swung at %s." % [v.name, b.name], true)
+		if flaw(v, "fight") > 0 and Game.rng.randf() < clampf(1.0 + Leaders.n("fight"), 0.3, 1.6) * flaw(v, "fight") * (1.6 - S / 100.0): var b = pick(P); if b.id != v.id: b.health -= 15; b.sanity -= 5; log_("%s swung at %s." % [v.name, b.name], true)
 		if v.sanity < 15 and P.size() > 3 and Game.rng.randf() < 0.12 + flaw(v, "rogue"): go_rogue(v)
 static func go_rogue(v: Dictionary, grudge := 40, forced := false) -> void:
 	if not v in ppl() or (not forced and int(t().get("left", 0)) == int(t().day)): return

@@ -70,7 +70,7 @@ func _mood() -> void: ## what the town looks like when it is losing its mind
 	randomize()
 func speak(f: Dictionary, s: String, dur := 3.6) -> void:
 	if f.get("say") and is_instance_valid(f.say): f.say.queue_free()
-	var l := Label3D.new(); l.text = s; l.font = Kit.body; l.font_size = 44; l.pixel_size = 0.0145; l.outline_size = 14; l.outline_modulate = Color(0.02, 0.02, 0.04, 0.9); l.modulate = Color("f0e6cc"); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.width = 480; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.position.y = 2.7; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; f.a.add_child(l); f.say = l
+	var l := Label3D.new(); l.text = s; l.font = Kit.body; l.font_size = 44; l.pixel_size = 0.0145; l.outline_size = 14; l.outline_modulate = Color(0.02, 0.02, 0.04, 0.9); l.modulate = Color("f0e6cc"); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.width = 480; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.position.y = 2.7 if Leaders.seat_of(f.v) == "" else 3.3; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; f.a.add_child(l); f.say = l
 	f.w = maxf(f.w, dur); f.goal = f.a.position; var tw := l.create_tween(); tw.tween_interval(dur); tw.tween_property(l, "modulate:a", 0.0, 0.3); tw.tween_callback(l.queue_free)
 func at(k: String) -> Vector3: ## somewhere to stand near a building, or a named spot
 	if k == "gate": return Vector3(randf_range(-3, 3), 0, 20)
@@ -82,6 +82,7 @@ func next_spot(f: Dictionary) -> Array: ## [where, what they do there]: work, a 
 	var v: Dictionary = f.v; f.leg = int(f.get("leg", randi() % 4)) + 1; var on: bool = v.job != "idle" and v.shift == ("night" if night else "day")
 	if v.post != "" and TownSim.nights() >= 0 and f.leg % 2 == 0: return [at("walls"), "work"] # the drums are close: they look over their post
 	if v.sick: return [at("infirmary"), "idle"]
+	var st := Leaders.seat_of(v); if st != "" and f.leg % 3 == 0: return [at(Leaders.def(st).at), "work"]
 	if not on: return [[at("bunkhouse"), "idle"], [at("tavern"), "idle"], [at("square"), "idle"], [at("chapel"), "idle"]][f.leg % (2 if v.shift == "rest" or v.tired > 65 else 4)]
 	if f.leg % 5 == 4: return [at("kitchen" if TownSim.lvl("kitchen") > 0 else "square"), "idle"]
 	var R: Array = ROUTE.get(v.job, ["square"]); return [at(R[f.leg % R.size()]), "work"]
@@ -99,17 +100,30 @@ func mark() -> void: ## a floating sign over every duty still open
 func people() -> void:
 	for f in folk: f.a.queue_free()
 	for s in signs: s.queue_free()
-	signs.clear(); folk.clear(); beside = {}; brawl.clear(); var TT := {}; for r in Lessons.ROLES: var q := Lessons.teacher(r); if not q.is_empty() and not TT.has(q.id): TT[q.id] = r
-	var P := TownSim.ppl().duplicate(); P.sort_custom(func(a, b): return int(TT.has(a.id)) > int(TT.has(b.id))); for i in mini(P.size(), 28):
+	signs.clear(); folk.clear(); row.clear(); beside = {}; brawl.clear(); var TT := {}; for r in Lessons.ROLES: var q := Lessons.teacher(r); if not q.is_empty() and not TT.has(q.id): TT[q.id] = r
+	var P := TownSim.ppl().duplicate(); P.sort_custom(func(a, b): return int(TT.has(a.id) or Leaders.seat_of(a) != "") > int(TT.has(b.id) or Leaders.seat_of(b) != "")); for i in mini(P.size(), 28):
 		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0))
 		var f := {"a": a, "home": Vector3.ZERO, "goal": Vector3.ZERO, "w": randf_range(3, 14), "v": v, "do": "idle"}; var n := next_spot(f); f.home = n[0]; f.goal = n[0]; f.do = n[1]; a.position = n[0]; folk.append(f)
 		for m in marks: if m.c.get("a") == v.id and "{a}" in TownWork.def(m.c).text: f.home = m.p + Vector3(0.9, 0, -0.6); f.goal = f.home; a.position = f.home; f.do = "idle"; f.w = 1e9
 		if TT.has(v.id): _teach(f, TT[v.id])
+		elif Leaders.seat_of(v) != "": _badge(f, Leaders.def(Leaders.seat_of(v)).icon)
 		var pq := Promises.of(v); if not pq.is_empty(): _asks(f, pq)
+	_row_sign()
 	for a in pack: a.queue_free()
 	pack.clear(); for q in Game.s.town.beasts.slice(0, 6): var a := Actor.new(); add_child(a); a.setup(Db.t.beasts[q.kind].model); Company.dress(a, Db.t.beasts[q.kind], 0.95); a.position = (Vector3(-25.2, 0, 4.5) if int(q.id) != int(Game.s.town.beast) else Vector3(-1.6, 0, 6.2)) + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-2, 2)); a.rotation.y = randf() * TAU; a.set_meta("me", int(q.id) == int(Game.s.town.beast)); pack.append(a)
 	if Game.s.town.sanity < 30 and folk.size() > 5: brawl = [folk[3], folk[5]]
-var signs: Array = []
+var signs: Array = []; var row: Array = []; var arguing := false; var turn := 0; var heat := 1.0
+func _badge(f: Dictionary, k: String) -> void: ## whoever runs something wears its mark
+	for s in [["medal", 0.005, 1], [k, 0.0048, 2]]: var sp := Sprite3D.new(); sp.texture = Kit.tex(s[0]) if s[2] < 2 else Kit.glyph(s[0]); sp.pixel_size = s[1]; sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.no_depth_test = true; sp.render_priority = 9 + s[2]; sp.position.y = 2.6; f.a.add_child(sp); if s[2] == 2: sp.modulate = Color("e8c46a")
+func _row_sign() -> void: ## two of them in the square, not keeping their voices down
+	var q := Leaders.quarrel(); if q.is_empty(): return
+	for f in folk: if int(f.v.id) in [int(q.a), int(q.b)]: row.append(f)
+	if row.size() < 2: row.clear(); return
+	if int(row[0].v.id) != int(q.a): row.reverse()
+	for i in 2: var f: Dictionary = row[i]; f.home = ROW + Vector3(-0.95 + 1.9 * i, 0, 0); f.goal = f.home; f.a.position = f.home; f.do = "idle"; f.w = 1e9; f.a.rotation.y = PI / 2 if i == 0 else -PI / 2
+	var n := Node3D.new(); add_child(n); n.position = ROW; signs.append(n); shout = n
+	for s in [["glow", 0.022, 0], ["medal", 0.0066, 1], ["quarrel", 0.0066, 2]]: var sp := Sprite3D.new(); sp.texture = Kit.tex(s[0]) if s[2] < 2 else Kit.glyph(s[0]); sp.pixel_size = s[1]; sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.no_depth_test = true; sp.render_priority = 10 + s[2]; sp.position.y = 4.6; n.add_child(sp); sp.modulate = Color(1, 0.4, 0.25, 0.7) if s[2] == 0 else (Color("ffb08a") if s[2] == 2 else Color.WHITE)
+const ROW := Vector3(-0.8, 0, 12.4); var shout: Node3D
 func _teach(f: Dictionary, role: String) -> void: ## a teacher stays put, with a sign over them that lights when there is something to learn
 	var p := Vector3(Lessons.SPOT[role][0], 0, Lessons.SPOT[role][1]); f.teach = role; f.home = p; f.goal = p; f.a.position = p; f.do = "idle"; f.w = 1e9; f.a.rotation.y = atan2(-p.x, 6 - p.z); var on := Lessons.ready(role); var n := Node3D.new(); add_child(n); n.position = p; signs.append(n)
 	for q in [["glow", 0.022, 0], ["medal", 0.0062, 1], [role, 0.0062, 2]]:
@@ -139,6 +153,10 @@ func _process(d: float) -> void:
 	if brawl.size() == 2: # two of them, going at it in the square
 		for i in 2: var f: Dictionary = brawl[i]; var c2 := Vector3(-3, 0, 9); f.goal = c2 + Vector3(0.65 * (1 - 2 * i), 0, 0); f.w = 3; if f.a.position.distance_to(f.goal) < 0.5 and f.a.busy <= 0: f.a.rotation.y = -PI / 2 if i == 0 else PI / 2; f.a.act(["atk1", "atk2", "hit"].pick_random(), randf_range(0.45, 0.9))
 	says -= d; if says <= 0 and folk.size() > 0: says = randf_range(4, 8); var f: Dictionary = folk.pick_random(); if f.a.position.distance_to(pos) < 16: speak(f, TownEvents.bark(f.v))
+	arguing = row.size() == 2 and pos.distance_to(ROW) < 3.4
+	if row.size() == 2: shout.visible = pos.distance_to(ROW) >= 9
+	if row.size() == 2 and pos.distance_to(ROW) < 9:
+		heat -= d; if heat <= 0: var qq := Leaders.quarrel(); heat = 4.4; if not qq.is_empty(): speak(row[turn], TownEvents.fill(Db.t.council[qq.id][["say_a", "say_b"][turn]], qq), 4.0); row[turn].w = 1e9; turn = 1 - turn
 	beside = {}; var fd := 2.1
 	for f in folk: var q: float = f.a.position.distance_to(pos) - (1.0 if f.has("teach") else 0.0); if q < fd: fd = q; beside = f
 	duty = {}; var dd := 3.4

@@ -129,6 +129,21 @@ N is the number of sieges already held.
 | Spouse | +5% health and 0.8 health a second; as a companion, 50% more damage and 40% more health. Marriage is open to everyone |
 | Loss | Losing a spouse: 6% less damage for 4 days |
 
+## Leaders and arguments (2.1)
+- Five seats: Steward (from 3 people), Sheriff (5), Foreman (6), Physician (8), Keeper of Spirits (10). Anyone can hold one. Nobody has to.
+- The 25 flaws fall into seven tempers (hard, soft, greedy, zealous, watchful, loose, talker). Seat and temper together make 35 ways of running things, each with daily effects and two things that can happen. Twelve secrets add a hidden effect and one more.
+- Skill for the seat runs from 0.6 to 1.6 and scales only the seat's basic good. A flaw still decides the manner.
+- Trust starts at 50 and drifts slowly toward the middle. At 60 the leader gives the hero a bonus. Under 25 their work halves. Under 10 they walk out.
+- Praise: 9 trust and more of the same for three days. Warning: 9 trust lost (14 for proud tempers) and three quiet days. One word per leader per day.
+- Dismissal costs them 16 sanity and carries a 12 to 40% chance that they leave town.
+- One leader acts on most days at most, two on every fourth, and none repeats itself within 12 days.
+- Leaders only place people who have no job, or whom a leader placed. Anyone the player assigns stays put.
+- A strict Steward stops short rations when the hungriest person falls under 50, until they are back to 88. Short rations forever kill a town.
+- The Foreman builds at most every fourth day, only with half as much again of every material in store.
+- A duty left undone under a leader is handled 54 to 94% of the time.
+- Arguments: 16, at most one every three days. Backing one side is 9 trust up and 10 down. Each has an outcome 1 to 3 days later. Left alone, they settle it and both lose trust.
+- Checked over 60 simulated days, 12 towns each: no leaders, the best, the worst, and all five of a single temper. No kind of town dies out; harsh, greedy and zealous ones end smaller.
+
 ## Duties and people (1.5)
 - Three hours a day, four duties. One always has to wait; each further one ignored costs a little sanity as well as its own price.
 - Short rations: a third less food. Full: a third more. Long days: a quarter more work, and people tire.
@@ -213,5 +228,5 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.0.0, code 12. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.1.0, code 13. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.

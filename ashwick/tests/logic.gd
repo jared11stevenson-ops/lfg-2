@@ -15,7 +15,7 @@ func _ready() -> void:
 	pacing(); looks()
 	for b in T.nodes: if not T.nodes[b].has("event"): ok(ResourceLoader.exists(Models.path(b)), "node " + b)
 	# example pack
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "2.0.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "2.1.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
 		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 58, "points"); var k := 0
@@ -30,7 +30,7 @@ func _ready() -> void:
 	var f := FileAccess.open(Game.save_path, FileAccess.WRITE); f.store_string("{broken"); f.close(); ok(Game.load_game(), "falls back to backup")
 	quality(); Game.pick_class("judge"); for i in 20: Game.give(Game.make_item(10, i % 5, "judge"))
 	Game.wear_best(); ok(Game.wear_best() == 0 and Game.equip_ok(), "wear best settles")
-	town(); print("LOGIC %d checks, %d failed" % [n, bad]); get_tree().quit(bad)
+	town(); _leaders(); print("LOGIC %d checks, %d failed" % [n, bad]); get_tree().quit(bad)
 func quality() -> void: # the resolution tuner must drop, recover and settle
 	var M := preload("res://core/main.gd"); var q := [1.0, 0, 1.0]; for i in 10: q = M.tune(30, q[0], q[1], q[2])
 	ok(is_equal_approx(q[0], 0.75), "tuner floor"); for i in 200: q = M.tune(60, q[0], q[1], q[2])
@@ -88,6 +88,35 @@ func town() -> void:
 		for q in TownSim.ppl(): ok(TownEvents.talk(q) != "", "talk")
 	ok(seen.size() >= 9, "events vary (%d kinds in 60 days)" % seen.size()); print("events seen in 60 days: ", seen.keys())
 	_promises(Db.t)
+func _leaders() -> void: var n0 := n; _seats(); print("leader checks %d" % (n - n0))
+func _seats() -> void: ## every way of running every seat, every argument both ways, and a town that outlives its leaders
+	Game.new_game(); Game.pick_class("nazarite"); TownSim.start(); var T: Dictionary = Game.s.town; for i in 11: TownSim.ppl().append(TownSim.make())
+	for b in T_order(): T.buildings[b] = 1
+	ok(Leaders.open_seats().size() == 5, "five seats open at %d" % P_count()); T.rivals = [{"name": "Gall", "leader": TownSim.make(), "grudge": 30.0, "pop": 4, "strength": 1, "ang": 0.0, "last": "", "ask": ""}]
+	for f in Db.t.flaws: ok(Db.t.tempers.has(f), "no temper for " + f)
+	for k in Db.t.seats:
+		ok(Kit.glyph(Db.t.seats[k].icon) != null, "no mark for " + k); ok(Db.t.buildings.has(Db.t.seats[k].at), "seat stands nowhere: " + k)
+		for f in Db.t.flaws:
+			for r in ["mood", "food"]: Game.add("food", 200)
+			T.sanity = 70.0; T.cult = {"on": false, "power": 0.0, "found": false}; var v := TownSim.make(); v.flaw = f; TownSim.ppl().append(v); ok(Leaders.appoint(k, v) != "" and Leaders.seat_of(v) == k, "could not appoint %s %s" % [f, k]); ok(v.job in Db.t.seats[k].jobs, "wrong job %s %s" % [k, v.job])
+			for i in 3: if Leaders.all().has(k): T.day += 13; T.acts = []; ok(Leaders.act(k) and T.acts[0].log != "" and not "{" in T.acts[0].log, "act %s %s" % [k, f])
+			if Leaders.all().has(k): ok(Leaders.all()[k].known and Leaders.all()[k].last != "", "their way is seen: %s %s" % [k, f])
+			if Leaders.all().has(k): Leaders.all()[k].trust = 90.0; ok(Leaders.bonus().size() > 0 and Game.stats().max_hp > 0, "perk " + k); ok(Leaders.praise(k) != "" and Leaders.warn(k) == "", "one word a day"); ok(Leaders.dismiss(k) != "", "dismiss " + k)
+			for q in TownSim.ppl(): q.health = 100.0; q.sanity = 70.0
+			TownSim.ppl().erase(v); while P_count() < 14: TownSim.ppl().append(TownSim.make())
+			while P_count() > 18: TownSim.ppl().pop_back()
+	for s in Db.t.twists: ok(Db.t.secrets.has(s), "twist for nobody: " + s)
+	for x in Db.t.council:
+		var d: Dictionary = Db.t.council[x]
+		for i in 2:
+			for k in Game.s.res: Game.s.res[k] = 200
+			T.bodies = 2; var a := TownSim.make(); var b := TownSim.make(); TownSim.ppl().append(a); TownSim.ppl().append(b); Leaders.all().clear(); Leaders.appoint(d.a, a); Leaders.appoint(d.b, b); ok(Leaders.fits(x), "cannot argue about " + x)
+			var q := {"id": x, "a": a.id, "b": b.id}; if d.when.has("rival"): q.r = "Gall"
+			T.later = []; T.quarrel = q; ok(Leaders.can_back(q, i), "cannot afford " + x); var l := Leaders.settle(q, i); ok(l != "" and not "{" in l and not T.has("quarrel"), "argument %s %d" % [x, i]); ok(Leaders.all()[[d.a, d.b][i]].trust > Leaders.all()[[d.a, d.b][1 - i]].trust, "the loser remembers")
+			ok(T.later.size() == 1, "no aftermath " + x); T.day += 5; T.acts = []; Leaders._after(); ok(T.later.is_empty() and T.acts.size() == 1 and not "{" in T.acts[0].log, "aftermath " + x)
+			for w in [a, b]: TownSim.ppl().erase(w)
+	Leaders.all().clear(); var z: Dictionary = TownSim.ppl()[0]; z.sore = 0; Leaders.appoint("sheriff", z); TownSim.kill(z, "died."); ok(Leaders.n("safe") == 0 and Leaders.who("sheriff").is_empty(), "the dead do not keep order"); TownSim.end_day(); ok(not Leaders.all().has("sheriff"), "empty chair cleared")
+	z = TownSim.ppl()[0]; z.sore = 0; Leaders.appoint("steward", z); Game.save(); Game.load_game(); ok(int(Leaders.who("steward").get("id", -1)) == int(z.id), "leaders survive a save"); Game.s.town.erase("leaders"); Game.s.town.erase("later"); ok(Leaders.all().is_empty() and Leaders.quarrel().is_empty(), "old saves have none")
 func _promises(T: Dictionary) -> void:
 	for id in T.quests: # both ends of every promise, and every way to let somebody down
 		var Q: Dictionary = T.quests[id]; ok(Q.ends.size() == 2 and Q.kind in ["bury", "find", "revenge", "keep", "face", "vigil"], "quest " + id); ok(Q.kind != "face" or T.enemies.has(Q.foe), "its foe"); ok(ResourceLoader.exists("res://assets/models/%s.glb" % Q.prop), "its place")

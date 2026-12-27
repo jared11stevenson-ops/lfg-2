@@ -74,8 +74,26 @@ func town_next() -> void: ## whatever is waiting for you: a decision, then the d
 	if Game.s.get("refund", false): Game.s.erase("refund"); Game.save(); popup([Kit.label("Your points are back", 36, Kit.GOLD, true), Kit.wrap("The skill trees have been rebuilt with ranks to grow into, so every point you had spent has been returned. You have %d to spend." % Game.points())], 640, "Continue", town_next); return
 	var c: Dictionary = Game.s.town.get("pending", {})
 	if not c.is_empty() and TownEvents.valid(c): event_popup(c)
+	elif _vacancy() != "": vacancy(_vacancy())
 	elif Game.s.town.siege: siege_warning()
 	elif TownSim.nights() > 0 and int(Game.s.town.get("told", 0)) != int(Game.s.town.siege_day): drums()
+func _vacancy() -> String: ## a seat that has just come open and has never been offered
+	var told: Array = Game.s.town.get("told_seats", []); for k in Leaders.open_seats(): if not k in told and Leaders.who(k).is_empty(): return k
+	return ""
+func vacancy(k: String) -> void:
+	Game.s.town.get_or_add("told_seats", []).append(k); Game.save(); var d := Leaders.def(k); var ic := _mark(k, 96); var tx := Kit.col([Kit.wrap(d.what + ".", 25), Kit.wrap("You choose who. They choose how. A town this size can do without one, but not forever.", 21, Kit.DIM)], 6); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	popup([Kit.label("Ashwick could use a %s" % d.name if k != "spirits" else "Ashwick could use a Keeper of Spirits", 36, Kit.GOLD, true), Kit.row([ic, tx], 20), Kit.button("Look for somebody", func(): place = "board"; tab = "lead"; sel = k; town_panel("lead"), 0, true)], 720, "Later", town_next, false)
+func _mark(k: String, s: float) -> Control: var c := Control.new(); c.custom_minimum_size = Vector2(s, s); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER; c.draw.connect(func(): c.draw_texture_rect(Kit.tex("medal"), Rect2(0, 0, s, s), false); Kit.icon(c, k, Vector2(s, s) / 2, s * 0.34, Kit.GOLD)); return c
+func quarrel_popup() -> void: ## two of them, one question, one tap
+	var q := Leaders.quarrel(); if q.is_empty(): return
+	var d: Dictionary = Db.t.council[q.id]; var cols := []; Sfx.play("omen", -12)
+	for i in 2:
+		var v := TownEvents.who(q["ab"[i]]); var o: Dictionary = d[["opt_a", "opt_b"][i]]; var po := portrait(v); po.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var say := _cap("\"%s\"" % TownEvents.fill(d[["say_a", "say_b"][i]], q), 23); say.size_flags_vertical = Control.SIZE_EXPAND_FILL; say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; say.custom_minimum_size = Vector2(380, 96); say.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var b := Kit.button(TownEvents.fill(o.label, q), func(): event_done(Leaders.settle(q, i)), 0, true); _off(b, not Leaders.can_back(q, i)); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var c := Kit.col([po, _cap(v.name, 25, Kit.GOLD), _cap(Leaders.def(d[["a", "b"][i]]).name, 19, Kit.DIM), say, b], 6); if not Leaders.can_back(q, i): c.add_child(_cap("There is not enough in the stores for that", 18, Color("ff9a8a")))
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.size_flags_vertical = Control.SIZE_EXPAND_FILL; var cd := Kit.card([c]); cd.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cols.append(cd)
+	popup([Kit.label(d.title, 36, Kit.GOLD, true), Kit.row(cols, 14)], 900, "Leave them to it", Callable(), false)
 func event_popup(c: Dictionary) -> void:
 	var e: Dictionary = Db.t.town_events[c.id]; var r := TownEvents.rival(c); var a := []; var face: Dictionary = r.leader if e.face == "l" else TownEvents.who(c.a); Sfx.play("omen", -10)
 	var tx := Kit.wrap(TownEvents.fill(e.text, c), 25); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; a.append(Kit.label(TownEvents.fill(e.title, c), 38, Kit.GOLD, true)); a.append(Kit.row([portrait(face), tx], 20))
@@ -169,18 +187,22 @@ func _after(m: String) -> void:
 	else: town()
 func day_report() -> void:
 	var hl := TownSim.end_day({"mood": 4.0 if Game.last_run.get("boss", false) else 0.0}); town(true); var t: Dictionary = Game.s.town; var a := [Kit.label("Day %d in Ashwick" % t.day, 40, Kit.GOLD, true)]; if hl.is_empty(): a.append(Kit.wrap("Nothing happened. People keep saying so, as if it were a gift.", 22, Kit.DIM))
-	for l in hl: a.append(Kit.wrap(l[1], 22, Color("ff9a8a") if l[2] else Kit.TEXT))
+	var said := {}
+	for q in t.get("acts", []): # what your leaders did with the day, with a face to blame
+		var v := TownEvents.who(q.a); said[q.log] = 1; if v.is_empty(): a.append(Kit.wrap(q.log, 22)); continue
+		var st := Leaders.seat_of(v); var tx := Kit.col([Kit.label(q.title if q.has("title") else ("%s, %s" % [v.name, Leaders.def(st).name.to_lower()] if st != "" else v.name), 21, Kit.GOLD, true), Kit.wrap(q.log, 22)], 2); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.alignment = BoxContainer.ALIGNMENT_CENTER; a.append(Kit.card([Kit.row([portrait(v, 0.7), tx], 16)]))
+	for l in hl: if not said.has(l[1]): a.append(Kit.wrap(l[1], 22, Color("ff9a8a") if l[2] else Kit.TEXT))
 	popup(a, 780, "Continue", town_next)
 # --- panels
 func close_panel() -> void: if panel: panel.queue_free(); panel = null; tab = ""; if hub: hub_bar(); hub.people()
 func again() -> void: if tab != "": town_panel(tab)
 func two(a: Control, b: Control, ra := 1.0, rb := 1.0) -> void: var sa := Kit.scroll(a); var sb := Kit.scroll(b); sa.size_flags_stretch_ratio = ra; sb.size_flags_stretch_ratio = rb; var r := Kit.row([sa, sb], 20); r.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(r)
-func portrait(v: Dictionary) -> Control:
-	var vc := SubViewportContainer.new(); vc.custom_minimum_size = Vector2(130, 150); vc.stretch = true; var vp := SubViewport.new(); vp.size = Vector2i(130, 150); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE; vp.transparent_bg = true; vc.add_child(vp); var a := Actor.new(); vp.add_child(a); a.setup("villager%d" % (int(v.look) % 4)); a.param("tint", Color.from_hsv(v.tint, 0.1, 1.0)); var we := WorldEnvironment.new(); we.environment = Environment.new(); we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; we.environment.ambient_light_color = Color("8f9ab8"); we.environment.ambient_light_energy = 1.7; vp.add_child(we); var l := DirectionalLight3D.new(); vp.add_child(l); l.rotation_degrees = Vector3(-12, 20, 0); l.light_energy = 1.5; l.light_color = Color("ffe6c8"); var c := Camera3D.new(); vp.add_child(c); c.position = Vector3(0.25, 1.62, 1.15); c.rotation_degrees.y = 12; c.fov = 30
+func portrait(v: Dictionary, s := 1.0) -> Control:
+	var vc := SubViewportContainer.new(); vc.custom_minimum_size = Vector2(130, 150) * s; vc.size_flags_vertical = Control.SIZE_SHRINK_CENTER; vc.stretch = true; var vp := SubViewport.new(); vp.size = Vector2i(130, 150); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE; vp.transparent_bg = true; vc.add_child(vp); var a := Actor.new(); vp.add_child(a); a.setup("villager%d" % (int(v.look) % 4)); a.param("tint", Color.from_hsv(v.tint, 0.1, 1.0)); var we := WorldEnvironment.new(); we.environment = Environment.new(); we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; we.environment.ambient_light_color = Color("8f9ab8"); we.environment.ambient_light_energy = 1.7; vp.add_child(we); var l := DirectionalLight3D.new(); vp.add_child(l); l.rotation_degrees = Vector3(-12, 20, 0); l.light_energy = 1.5; l.light_color = Color("ffe6c8"); var c := Camera3D.new(); vp.add_child(c); c.position = Vector3(0.25, 1.62, 1.15); c.rotation_degrees.y = 12; c.fov = 30
 	vc.ready.connect(func(): # look the sitter in the face, however tall they are
 		for i in 4: await get_tree().process_frame
 		if not is_instance_valid(a) or a.skel == null: return
-		var hb: int = maxi(0, a.skel.find_bone("head")); var h: Vector3 = (a.skel.global_transform * a.skel.get_bone_global_pose(hb)).origin; c.position = h + Vector3(0.22, 0.12, 1.15); c.look_at(h + Vector3(0, 0.05, 0)))
+		var hb: int = maxi(0, a.skel.find_bone("head")); var h: Vector3 = (a.skel.global_transform * a.skel.get_bone_global_pose(hb)).origin; c.position = h + Vector3(0.18, 0.06, 0.92); c.look_at(h + Vector3(0, -0.04, 0)))
 	return vc
 func _p_defend() -> void: ## the field as you see it in a siege: the wall at the top, the trees at the bottom
 	var t: Dictionary = Game.s.town; if not sel is String or not (sel.contains(",") or sel.begins_with("w")): sel = "4,1"
@@ -257,7 +279,7 @@ func _p_gear() -> void: ## the hero in the middle, what they wear around them, w
 func _gear_more() -> void: ## what you rarely need: every number, a clear-out, another class
 	var st := Game.stats(); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 26); for q in STATS: g.add_child(Kit.label(q[0], 21, Kit.DIM)); g.add_child(Kit.label(q[2] % (st[q[1]] * q[3]), 22, Kit.TEXT, true))
 	popup([Kit.label("Your numbers", 32, Kit.GOLD, true), g, Kit.button("Salvage plain gear", func(): popup([Kit.label("Salvage the plain gear?", 32, Kit.GOLD, true), Kit.wrap("Every Common and Uncommon piece in the pack becomes iron and gold. What you are wearing is safe."), Kit.button("Salvage it", func(): _junk(); sel = null; again(), 0, true)], 560, "Keep it"), 0), Kit.button("Change class", func(): sel = Game.s.cls; close_panel(); classes(), 0)], 640, "Back")
-func _cap(t: String, z: int, c: Color) -> Label: var l := Kit.label(t, z, c, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; return l
+func _cap(t: String, z: int, c := Kit.TEXT) -> Label: var l := Kit.label(t, z, c, true); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; return l
 func _right(t: String) -> Label: var l := Kit.label(t, 20, Kit.DIM); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; return l
 func _stats_card(st: Dictionary) -> Control:
 	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 14); g.add_theme_constant_override("v_separation", 0)
@@ -421,6 +443,7 @@ func hub_bar() -> void: ## as little as the town needs: who you are, what is run
 	var go := Kit.button("Take a road out" if not t.siege else "To the wall", func(): roads(), 250, true); go.custom_minimum_size.y = 76; hub_ui.add_child(go); go.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24); go.grow_horizontal = Control.GROW_DIRECTION_BEGIN; go.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	near_btn = Kit.button("", func(): near_open(), 340, true); near_btn.custom_minimum_size.y = 80; near_btn.add_theme_font_size_override("font_size", 27); near_btn.visible = false; hub_ui.add_child(near_btn); near_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24); near_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN; near_btn.grow_horizontal = Control.GROW_DIRECTION_BOTH
 func near_text() -> String: ## what the one button would do from here
+	if hub.arguing: return "Settle it"
 	if not hub.duty.is_empty(): return TownWork.title(hub.duty)
 	if not hub.beside.is_empty(): return "Learn from %s" % hub.beside.v.name.split(" ")[0] if hub.beside.has("teach") else "Speak with %s" % hub.beside.v.name.split(" ")[0]
 	match hub.near:
@@ -433,6 +456,7 @@ func near_text() -> String: ## what the one button would do from here
 	return "Enter the %s" % Db.t.buildings[hub.near].name.to_lower() if TownSim.lvl(hub.near) > 0 else "Build: %s" % Db.t.buildings[hub.near].name
 func near_open() -> void:
 	if hub == null: return
+	if hub.arguing: quarrel_popup(); return
 	if not hub.duty.is_empty(): duty_popup(hub.duty); return
 	if not hub.beside.is_empty():
 		var pq := Promises.of(hub.beside.v); if not pq.is_empty() and not pq.on: promise(hub.beside.v, pq); return
@@ -445,7 +469,8 @@ func talk(v: Dictionary) -> void: ## a word in the street, and what might come o
 	Sfx.play("ui", -4); var said := TownEvents.talk(v); var tx := Kit.col([Kit.wrap("\"%s\"" % said, 26), Kit.label(House.word(v), 21, Color("f0a8b0"), true), Kit.wrap("%s, %s" % [Db.t.survivor_skills[v.skill].name, Db.t.flaws[v.flaw].name.to_lower()], 20, Kit.DIM)], 6); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var gb := _off(Kit.button("Give a gift (3 cloth, 6 gold)" if not House.gave() else "One gift a day", func(): if House.gift(v): Sfx.play("pickup", 0); toast("%s will remember that" % v.name.split(" ")[0]), 0), House.gave() or not Game.can(House.GIFT)); var wb := Kit.button("Their work and welfare", func(): person(v), 0); for b: Button in [gb, wb]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pq := Promises.of(v); if not pq.is_empty(): promise(v, pq); return
-	popup([Kit.label(v.name, 34, Kit.GOLD, true), Kit.row([portrait(v), tx], 20), Kit.row([gb, wb], 10)], 700, "Goodbye")
+	var st := Leaders.seat_of(v); var a := [Kit.label(v.name if st == "" else "%s, %s" % [v.name, Leaders.def(st).name.to_lower()], 34, Kit.GOLD, true), Kit.row([portrait(v), tx], 20)]; if st != "": a.append(_word_row(st, func(s: String): toast(s)))
+	a.append(Kit.row([gb, wb], 10)); popup(a, 720, "Goodbye")
 func promise(v: Dictionary, q: Dictionary) -> void: ## what they have been working up to asking
 	var d := Promises.d(q); var bn: String = Db.t.biomes[q.biome].name; var tx := Kit.col([Kit.wrap("\"%s\"" % Promises.fill(d.ask, q), 24), Kit.label("%s, %s" % [bn, "within %d days" % Promises.DAYS if not q.on else ("%d days left" % Promises.left(q) if Promises.left(q) != 1 else "1 day left") if Promises.left(q) > 0 else "today is the last day"], 21, Kit.MOON, true)], 8); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var a := [Kit.label(d.name, 36, Kit.GOLD, true), Kit.row([portrait(v), tx], 20)]
 	if q.on: a.append(Kit.wrap("You promised. It is marked in gold on that forest's map once the horde is cleared.", 20, Kit.DIM)); var wk := Kit.button("Their work and welfare", func(): person(v), 0); a.append(wk); popup(a, 780, "I will"); return
@@ -470,8 +495,8 @@ func go_to(k: String) -> void:
 	if k == "gate": roads()
 	else: enter(k)
 
-const TABS := {"home": "Your house", "beasts": "Beasts", "needs": "Today", "people": "Survivors", "build": "Plans", "defend": "Defenses", "gear": "Gear", "tree": "Skills", "craft": "Forge", "tinker": "Workbench", "rivals": "Rival towns", "codex": "Codex", "settings": "Settings", "room": "The building"}
-const PAGES := {"you": ["gear", "codex", "settings"], "board": ["needs", "people", "build"], "house": ["home"], "kennel": ["beasts", "room"], "smithy": ["craft", "room"], "workshop": ["tinker", "room"], "archive": ["codex", "room"], "walls": ["defend", "room"], "watchtower": ["rivals", "room"], "tavern": ["people", "room"], "arms": ["tree"], "body": ["tree"], "calling": ["tree"]}
+const TABS := {"home": "Your house", "beasts": "Beasts", "needs": "Today", "people": "Survivors", "lead": "Leaders", "build": "Plans", "defend": "Defenses", "gear": "Gear", "tree": "Skills", "craft": "Forge", "tinker": "Workbench", "rivals": "Rival towns", "codex": "Codex", "settings": "Settings", "room": "The building"}
+const PAGES := {"you": ["gear", "codex", "settings"], "board": ["needs", "lead", "people", "build"], "house": ["home"], "kennel": ["beasts", "room"], "smithy": ["craft", "room"], "workshop": ["tinker", "room"], "archive": ["codex", "room"], "walls": ["defend", "room"], "watchtower": ["rivals", "room"], "tavern": ["people", "room"], "arms": ["tree"], "body": ["tree"], "calling": ["tree"]}
 var place := "you"
 func pages(p: String) -> Array: ## which screens live behind this door
 	if hub == null: return ["settings"]
@@ -531,7 +556,7 @@ func _person_work(D: Control, v: Dictionary, sk: Dictionary) -> void:
 	D.add_child(sh); D.add_child(Kit.wrap({"day": "Works by daylight.", "night": "Gets less done and tires faster, but keeps the town safer.", "rest": "Does no work and recovers quickly."}[v.shift], 18, Kit.DIM))
 	var has := {"idle": 1, "hunter": 1, "water": 1, "farmer": 1, "scout": 1, "guard": 1, v.job: 1, sk.job: 1}; for k in Db.t.buildings: if TownSim.lvl(k) > 0: has[Db.t.buildings[k].job] = 1
 	var J: Array = Db.t.jobs.keys().filter(func(j): return jobs_all or has.has(j)); D.add_child(Kit.wrap("Job. Their own trade is %s." % Db.t.jobs[sk.job].name.to_lower(), 21, Kit.GOLD)); var g := GridContainer.new(); g.columns = 3; for q in ["h_separation", "v_separation"]: g.add_theme_constant_override(q, 7)
-	for j in J: var b := Kit.button(Db.t.jobs[j].name, func(): v.job = j; Game.save(); again(), 0, v.job == j); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.y = 50; g.add_child(b); if j == sk.job: b.draw.connect(func(): b.draw_circle(Vector2(b.size.x - 12, 12), 5, Color("7fe07a")))
+	for j in J: var b := Kit.button(Db.t.jobs[j].name, func(): v.job = j; v.erase("by"); Game.save(); again(), 0, v.job == j); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.y = 50; g.add_child(b); if j == sk.job: b.draw.connect(func(): b.draw_circle(Vector2(b.size.x - 12, 12), 5, Color("7fe07a")))
 	D.add_child(g); if J.size() < Db.t.jobs.size(): D.add_child(Kit.button("Show every job", func(): jobs_all = true; again(), 200))
 func _p_needs() -> void: ## what the day asks, and only what is going wrong
 	var t: Dictionary = Game.s.town; var P := TownSim.ppl().size(); var A := Kit.col([], 8); var hr := Control.new(); hr.custom_minimum_size = Vector2(130, 34); hr.draw.connect(func(): for i in 3: hr.draw_texture_rect(Kit.tex("medal"), Rect2(i * 42, 0, 34, 34), false, Color.WHITE if i < t.hours else Color(0.4, 0.4, 0.45)); Kit.icon(hr, "clock", Vector2(i * 42 + 17, 17), 11, Kit.GOLD if i < t.hours else Color("55565e")))
@@ -539,7 +564,7 @@ func _p_needs() -> void: ## what the day asks, and only what is going wrong
 	for c in t.duties:
 		if not TownWork.alive(c): continue
 		var d: Dictionary = TownWork.def(c); var dn: bool = c.get("done", false); var why := TownWork.why(c); var b := _off(Kit.button("Done" if dn else "Do it", func(): do_duty(c), 104, not dn and why == ""), dn or why != ""); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var tx := Kit.col([Kit.label(TownWork.title(c), 24, Kit.DIM if dn else Kit.TEXT, true)], 1); if not dn and d.warn != "": tx.add_child(Kit.wrap("If not: " + _low(TownEvents.fill(d.warn, c)), 18, Color("ff9a8a")))
+		var tx := Kit.col([Kit.label(TownWork.title(c), 24, Kit.DIM if dn else Kit.TEXT, true)], 1); if not dn: _duty_note(tx, c, d)
 		if not dn and not d.need.is_empty(): tx.add_child(Kit.cost(d.need))
 		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.alignment = BoxContainer.ALIGNMENT_CENTER; A.add_child(Kit.card([Kit.row([Kit.pic(d.pic, 62, dn), tx, b], 12)]))
 	for q in Promises.L():
@@ -547,7 +572,7 @@ func _p_needs() -> void: ## what the day asks, and only what is going wrong
 		var l := Promises.left(q); var tx := Kit.col([Kit.label(Promises.d(q).name if q.on else "%s wants a word" % v.name, 24, Kit.TEXT, true), Kit.wrap("Promised to %s. %s, %s." % [v.name, Db.t.biomes[q.biome].name, "%d days left" % l if l > 1 else ("1 day left" if l == 1 else "today is the last day")] if q.on else "It looks like it matters.", 18, Color("ffd890"))], 1); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.alignment = BoxContainer.ALIGNMENT_CENTER; var b := Kit.button("Read" if q.on else "Listen", func(): close_panel(); promise(v, q), 104, not q.on); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var im := Kit.glyph("quest"); var ic := TextureRect.new(); ic.texture = im; ic.modulate = Kit.GOLD; ic.custom_minimum_size = Vector2(56, 56); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; A.add_child(Kit.card([Kit.row([ic, tx, b], 12)]))
 	A.add_child(Kit.wrap("You can also lend an hour inside any building.", 18, Kit.DIM))
 	var B := Kit.col([Kit.label("How Ashwick is holding", 29, Kit.GOLD, true)], 7); var fn := TownSim.food_need(); var wn := TownSim.water_need(); var sick := TownSim.ppl().filter(func(v): return v.sick).size(); var avg := func(k: String) -> float: return TownSim.ppl().reduce(func(q, v): return q + v[k], 0.0) / maxf(1, P)
-	var rows := [["Food", Game.res("food"), maxf(1, fn * 5), "c87a4a", "%.0f eaten a day, %.0f brought in" % [fn, TownSim.food_make()], true], ["Water", Game.res("water"), maxf(1, wn * 5), "5aa8e0", "%.0f drunk a day, %.0f drawn" % [wn, TownSim.water_make()], true], ["Sanity", t.sanity, 100, "9a7ae0", "Steady" if t.sanity >= 50 else ("Arguments, hoarding, slow work" if t.sanity >= 30 else ("Fights, theft, sabotage" if t.sanity >= 15 else "Murder. People are going over the wall")), true], ["Rest", 100 - avg.call("tired"), 100, "a08a60", "%d beds for %d people" % [TownSim.beds(), P], avg.call("tired") > 45], ["Nerve", 100 - avg.call("fear"), 100, "d8a24a", "They may not stand when the drums stop", avg.call("fear") > 45], ["Health", P - sick, maxi(1, P), "6ae0a0", "%d sick, %d medicine" % [sick, Game.res("medicine")], sick > 0], ["Safety", TownSim.safety(), 100, "7fb0f0", "Walls, towers and people awake at night", TownSim.nights() >= 0]]
+	var rows := [["Food", Game.res("food"), maxf(1, fn * 5), "c87a4a", "%.0f eaten a day, %.0f brought in" % [fn, TownSim.food_make()], not Leaders.acting("steward") or Game.res("food") < fn * 2.5], ["Water", Game.res("water"), maxf(1, wn * 5), "5aa8e0", "%.0f drunk a day, %.0f drawn" % [wn, TownSim.water_make()], not Leaders.acting("steward") or Game.res("water") < wn * 2.5], ["Sanity", t.sanity, 100, "9a7ae0", "Steady" if t.sanity >= 50 else ("Arguments, hoarding, slow work" if t.sanity >= 30 else ("Fights, theft, sabotage" if t.sanity >= 15 else "Murder. People are going over the wall")), true], ["Rest", 100 - avg.call("tired"), 100, "a08a60", "%d beds for %d people" % [TownSim.beds(), P], avg.call("tired") > 45], ["Nerve", 100 - avg.call("fear"), 100, "d8a24a", "They may not stand when the drums stop", avg.call("fear") > 45], ["Health", P - sick, maxi(1, P), "6ae0a0", "%d sick, %d medicine" % [sick, Game.res("medicine")], sick > 0], ["Safety", TownSim.safety(), 100, "7fb0f0", "Walls, towers and people awake at night", TownSim.nights() >= 0]]
 	for q in rows: if q[5]: var l := Kit.label(q[0], 21, Kit.TEXT, true); l.custom_minimum_size.x = 80; B.add_child(Kit.row([l, Kit.bar(q[1], q[2], Color(q[3]), 16)])); B.add_child(Kit.wrap(q[4], 18, Kit.DIM))
 	if t.bodies > 0: B.add_child(Kit.wrap("%d dead lie unburied. A graveyard and a gravedigger would help." % t.bodies, 20, Color("ff9a8a")))
 	if t.cult.found: B.add_child(Kit.wrap("There is a cult inside the walls. Its hold: %d of 100. The chapel keeps the names." % t.cult.power, 20, Color("ff9a8a")))
@@ -555,15 +580,57 @@ func _p_needs() -> void: ## what the day asks, and only what is going wrong
 	B.add_child(Kit.label("Lately", 25, Kit.GOLD, true)); for l in t.log.slice(0, 5): B.add_child(Kit.wrap(l[1], 19, Color("ff9a8a") if l[2] else Kit.TEXT))
 	if t.log.size() > 5: B.add_child(Kit.button("The whole log", func(): popup([Kit.label("Town log", 32, Kit.GOLD, true)] + t.log.slice(0, 40).map(func(l): return Kit.wrap("Day %d.  %s" % [l[0], l[1]], 20, Color("ff9a8a") if l[2] else Kit.TEXT)), 780), 190))
 	two(A, B, 1.12, 1.0)
+func _duty_note(tx: Control, c: Dictionary, d: Dictionary) -> void: ## what happens if you walk past it
+	var k := Leaders.covers(c)
+	if k != "": tx.add_child(Kit.wrap("Leave it and %s may well see to it" % Leaders.who(k).name.split(" ")[0], 18, Color("a8d8a0")))
+	elif d.warn != "": tx.add_child(Kit.wrap("If not: " + _low(TownEvents.fill(d.warn, c)), 18, Color("ff9a8a")))
 func _order(B: Control, k: String) -> void: ## one standing order: rations, or the length of the working day
 	var t: Dictionary = Game.s.town; var q: Array = {"ration": ["Rations", ["Short", "Fair", "Full"], ["A third less food. They resent it", "Everyone eats enough", "A third more food. It lifts them"]], "pace": ["Working day", ["Short", "Normal", "Long"], ["Less gets done, and people recover", "A fair day's work", "A quarter more gets done. They tire, then they drop"]]}[k]
 	B.add_child(Kit.label(q[0], 25, Kit.GOLD, true)); var r := Kit.row([], 6); for i in 3: var b := Kit.button(q[1][i], func(): t[k] = i; Game.save(); again(), 0, int(t[k]) == i); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.y = 54; r.add_child(b)
 	B.add_child(r); B.add_child(Kit.wrap(q[2][int(t[k])], 19, Kit.DIM))
+func _ordered(B: Control, k: String, st: String) -> void: ## yours to set, until you hand it to somebody
+	if not Leaders.acting(st): _order(B, k); return
+	B.add_child(Kit.wrap("%s: %s. %s decides that now." % [{"ration": "Rations", "pace": "Working day"}[k], ({"ration": ["short", "fair", "full"], "pace": ["short", "normal", "long"]}[k])[int(Game.s.town[k])], Leaders.who(st).name], 22, Kit.MOON))
+func _word_row(k: String, then: Callable) -> Control: ## the two things you can say to somebody you put in charge
+	var on := Leaders.can_speak(k); var r := Kit.row([], 8); for q in [["Praise", Leaders.praise], ["Warn", Leaders.warn]]: var b := _off(Kit.button(q[0], func(): then.call(q[1].call(k)), 0), not on); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.y = 54; r.add_child(b)
+	return r
+func _seat_card(k: String, on: bool) -> Control:
+	var d := Leaders.def(k); var v := Leaders.who(k); var empty := v.is_empty(); var tx := Kit.col([Kit.label(d.name, 24, Kit.GOLD, true)], 1); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.alignment = BoxContainer.ALIGNMENT_CENTER
+	if not Leaders.is_open(k): tx.add_child(Kit.label("When there are %d people here" % d.pop, 19, Kit.DIM)); return Kit.card([Kit.row([_mark(k, 62), tx], 14)])
+	tx.add_child(Kit.label("Nobody" if empty else v.name, 22, Color("ff9a8a") if empty else Kit.TEXT)); if not empty: tx.add_child(Kit.label(Leaders.trust_word(k) if Leaders.acting(k) else "Away, or laid up", 18, Kit.DIM))
+	var b := Kit.button("Appoint" if empty else "See", func(): place = "board" if not "lead" in pages(place) else place; tab = "lead"; sel = k; town_panel("lead"), 124, empty); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; return Kit.card([Kit.row([_mark(k, 62), tx, b], 14)], Kit.GOLD if on else Kit.EDGE)
+var picking := false
+func _p_lead() -> void: ## who runs what
+	if not sel is String or not Db.t.seats.has(sel): sel = "steward"; picking = false
+	var k: String = sel; var L := Kit.col([], 7); for q in Db.t.seats: L.add_child(_seat_card(q, q == k))
+	var d := Leaders.def(k); var v := Leaders.who(k); var D := Kit.col([Kit.label(d.name, 34, Kit.GOLD, true), Kit.wrap(d.what + ".", 21, Kit.DIM)], 9)
+	if not Leaders.is_open(k): D.add_child(Kit.wrap("Ashwick is still small enough that somebody just does it.", 23))
+	elif v.is_empty() or picking: _candidates(D, k)
+	else:
+		var r: Dictionary = Leaders.all()[k]; var w := Leaders.way(k); var tx := Kit.col([Kit.label(v.name, 30, Color("efe3c8"), true), Kit.label("%s, %s. %s" % [Db.t.survivor_skills[v.skill].name, Db.t.flaws[v.flaw].name.to_lower(), Leaders.fit_word(v, k)], 20, Kit.MOON), Kit.wrap("\"%s\"" % w.say, 23)], 4); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; D.add_child(Kit.row([portrait(v), tx], 18))
+		D.add_child(Kit.wrap("How they run it: \"%s\". %s" % [w.name, _effects(k)] if r.known else "You will see how they run it soon enough.", 21, Kit.TEXT if r.known else Kit.DIM))
+		var tl := Kit.label(Leaders.trust_word(k), 20, Kit.GOLD); tl.custom_minimum_size.x = 260; D.add_child(Kit.row([tl, Kit.bar(r.trust, 100, Color("c8a050"), 15)], 12)); D.add_child(Kit.wrap(("Because they trust you: " if r.trust >= Leaders.LOYAL else "If they come to trust you: ") + _low(d.perk_t) + ".", 19, Color("9fe8b8") if r.trust >= Leaders.LOYAL else Kit.DIM))
+		D.add_child(_word_row(k, func(s: String): again(); note(s))); D.add_child(Kit.wrap("Praise gets you more of the same, and more trust. A warning buys three quiet days, and they will not forget it." if Leaders.can_speak(k) else "You have had your word with them today.", 18, Kit.DIM))
+		var ob := Kit.button("Choose somebody else", func(): picking = true; again(), 0); var fb := Kit.button("Dismiss", func(): popup([Kit.label("Dismiss %s?" % v.name, 32, Kit.GOLD, true), Kit.wrap("They will take it to heart, and so will their friends. Some people take it over the wall."), Kit.button("Take the keys back", func(): var s := Leaders.dismiss(k); sel = k; hub.people(); again(); note(s))], 620, "Leave them be"), 0); for b: Button in [ob, fb]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.y = 52
+		D.add_child(Kit.row([ob, fb], 8))
+	two(L, D, 0.85, 1.15)
+func _effects(k: String) -> String: ## a way of doing things, in plain words
+	var o := []; var e: Dictionary = Leaders.way(k).eff
+	for q in [["food", "more food", "less food"], ["need", "people eat more", "people eat less"], ["mood", "lifts the town", "wears on the town"], ["safe", "a safer wall", "a weaker wall"], ["fight", "more fighting and theft", "less fighting and theft"], ["fear", "people are afraid", "calmer nerves"], ["tired", "people are tired", "people are rested"], ["cost", "building costs more", "building costs less"], ["gold", "brings in gold", ""], ["skim", "food goes missing", ""], ["heal", "the sick mend faster", ""], ["cult", "whispers spread", "whispers fade"], ["med", "makes medicine", ""], ["water", "more water", "less water"], ["bury", "buries the dead", ""]]:
+		if e.get(q[0], 0.0) != 0: o.append(q[1] if e[q[0]] > 0 else q[2])
+	return ", ".join(o).capitalize().left(1) + ", ".join(o).substr(1) + "." if not o.is_empty() else ""
+func _candidates(D: Control, k: String) -> void:
+	var cur := Leaders.who(k); var P := TownSim.ppl().filter(func(q): return q != cur); P.sort_custom(func(a, b): return Leaders.fit(a, k) > Leaders.fit(b, k)); D.add_child(Kit.wrap("Who do you give the keys to? They will do it their own way, and you will have to live with it.", 21, Kit.MOON))
+	for v in P:
+		var why := Leaders.why_not(v); var st := Leaders.seat_of(v); var tx := Kit.col([Kit.label(v.name, 24, Kit.TEXT, true), Kit.wrap("%s, %s. %s" % [Db.t.survivor_skills[v.skill].name, Db.t.flaws[v.flaw].name.to_lower(), Leaders.fit_word(v, k)], 19, Color("9fe8b8") if Leaders.fit(v, k) >= 1.0 else Kit.DIM)], 1); if why != "" or st != "": tx.add_child(Kit.wrap(why if why != "" else "Would have to stop being %s" % Leaders._title(st), 18, Color("ff9a8a")))
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var b := _off(Kit.button("Appoint", func(): var s := Leaders.appoint(k, v); picking = false; Sfx.play("holy", -6); if hub: hub.people(); again(); note(s), 124, why == ""), why != ""); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; D.add_child(Kit.card([Kit.row([tx, b], 12)]))
+	if not cur.is_empty(): D.add_child(Kit.button("Keep %s" % cur.name, func(): picking = false; again(), 0))
 func _pips(l: int, n := 3) -> Control: var p := Control.new(); p.custom_minimum_size = Vector2(n * 22, 20); p.draw.connect(func(): for i in n: p.draw_circle(Vector2(12 + i * 21, 13), 7, Color.BLACK); p.draw_circle(Vector2(12 + i * 21, 13), 5.5, Kit.GOLD if i < l else Color("3c3d46"))); return p
 func _p_room() -> void: ## inside a building: what it does, who works here, and anything that only happens in it
 	var k := place; var d: Dictionary = Db.t.buildings[k]; var l := TownSim.lvl(k); var t: Dictionary = Game.s.town; var A := Kit.col([], 8); A.alignment = BoxContainer.ALIGNMENT_CENTER; var pc := Kit.pic(d.model, 300, l == 0); pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; A.add_child(pc); A.add_child(_cap(d.desc, 21, Kit.DIM)); if l > 0: var pp := _pips(l); pp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; A.add_child(pp); A.add_child(_cap(d.eff[l - 1], 23, Kit.MOON))
 	if TownWork.hand(k) != "": var hb := _off(Kit.button("%s (1 of your %d hours)" % [TownWork.hand(k), t.hours] if t.hours > 0 else "No hours left today", _lend_here, 0, true), t.hours <= 0); hb.custom_minimum_size.x = 340; hb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; A.add_child(hb)
 	var B := Kit.col([], 10); if l < 3: B.add_child(_upgrade_card(k, l, d))
+	if l > 0 and Leaders.TURF.has(k) and Leaders.is_open(Leaders.TURF[k]): B.add_child(_seat_card(Leaders.TURF[k], false))
 	if l > 0: _room_extra(B, k, t); if d.job != "": B.add_child(_job(d.job))
 	two(A, B, 0.85, 1.15)
 func _upgrade_card(k: String, l: int, d: Dictionary) -> Control:
@@ -574,8 +641,8 @@ func _lend_here() -> void: var l := TownWork.lend(place); Sfx.play("pickup", 0);
 func _room_extra(B: Control, k: String, t: Dictionary) -> void: ## each building's own business
 	var P := TownSim.ppl(); var line := func(s: String, c := Kit.TEXT): B.add_child(Kit.wrap(s, 22, c))
 	match k:
-		"kitchen": _order(B, "ration"); line.call("%.0f food eaten a day." % TownSim.food_need(), Kit.DIM)
-		"bunkhouse": _order(B, "pace"); line.call("%d beds for %d people." % [TownSim.beds(), P.size()], Kit.DIM if TownSim.beds() >= P.size() else Color("ff9a8a"))
+		"kitchen": _ordered(B, "ration", "steward"); line.call("%.0f food eaten a day." % TownSim.food_need(), Kit.DIM)
+		"bunkhouse": _ordered(B, "pace", "foreman"); line.call("%d beds for %d people." % [TownSim.beds(), P.size()], Kit.DIM if TownSim.beds() >= P.size() else Color("ff9a8a"))
 		"farm": line.call("%d seeds in store. %.0f food comes in a day, %.0f is eaten." % [Game.res("seeds"), TownSim.food_make(), TownSim.food_need()])
 		"well": line.call("%d water in store. %.0f is drawn a day, %.0f is drunk." % [Game.res("water"), TownSim.water_make(), TownSim.water_need()])
 		"storehouse": B.add_child(Kit.label("In the stores", 25, Kit.GOLD, true)); B.add_child(Kit.purse())
