@@ -2,6 +2,7 @@ import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { UI, store } from './ui.js';
 import { Game } from './game.js';
+import { loadPeople } from './render/character.js';
 
 const defaults = { quality: 'auto', assist: 'full', camera: 'behind', replays: true, haptics: true, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, vol: { master: .8, crowd: .7, sfx: .9, music: .5 } };
 const saved = store.get('settings', {}), settings = { ...defaults, ...saved, vol: { ...defaults.vol, ...saved.vol } };
@@ -11,6 +12,7 @@ const paint = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r,
 try {
   ui.progress(.15, 'Chalking the lines');
   await Promise.race([Promise.all([document.fonts.load('italic 900 40px Archivo'), document.fonts.load('800 40px Archivo')]), new Promise(r => setTimeout(r, 4000))]);
+  ui.progress(.2, 'Calling the players'); await loadPeople();
   await paint(); const game = new Game(canvas, ui, audio, input, settings); ui.bind(game, audio); window.__game = game;
   ui.progress(.4, 'Filling the stands'); await paint(); game.build(); game.dir.mode = settings.camera;
   ui.progress(.75, 'Warming up'); await paint(); game.attract(); game.frame(1 / 60);

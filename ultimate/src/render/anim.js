@@ -1,10 +1,11 @@
-// Procedural animation. Nothing is keyframed: locomotion is generated from the actual
-// velocity (so feet plant instead of skating), actions are target poses solved with
-// two-bone IK, and changes of action crossfade from wherever the body happens to be.
+// Animation. Running and throwing come from motion capture, re-timed to the actual velocity
+// so feet plant instead of skating. Everything else is target poses solved with two-bone IK,
+// and changes of action crossfade from wherever the body happens to be.
 import * as THREE from 'three';
 import { BONES, NB, B, ARM_DIR, UPPER, FORE, THIGH, SHIN } from './rig.js';
 import { clamp, sat, lerp, smooth, damp, dist2, wrapPi, TAU } from '../util.js';
 import { releasePoint } from '../sim/match.js';
+import { GAITS, THROWS } from '../../assets/motion.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const REST = BONES.map(b => new THREE.Vector3(...b[2])), PAR = BONES.map(b => b[1]);
@@ -15,6 +16,15 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const HIP = 0, HR = 3, SP = 6, LH = 9, RH = 12, LP = 15, RP = 18, LF = 21, RF = 26, BP = 31, BR = 32, WR = 33, N = 36;
 const set3 = (a, o, x, y, z) => { a[o] = x; a[o + 1] = y; a[o + 2] = z; };
 const mix3 = (a, o, x, y, z, w) => { a[o] += (x - a[o]) * w; a[o + 1] += (y - a[o + 1]) * w; a[o + 2] += (z - a[o + 2]) * w; };
+
+const GK = GAITS[0].k.length / N, CAP = new Float32Array(N), TF = THROWS.backhand.length / N;
+for (const g of GAITS) g.k = Float32Array.from(g.k, v => v / 1000); for (const k of ['backhand', 'forehand']) THROWS[k] = Float32Array.from(THROWS[k], v => v / 1000);
+/** Read a captured stride at phase u (0 = left foot lands), smoothly between frames. */
+function stride(g, u, w, out) { const f = (u % 1) * GK, i = f | 0, k = f - i, a = i * N, b = (i + 1) % GK * N, q = g.k; for (let j = 0; j < N; j++) out[j] += (q[a + j] + (q[b + j] - q[a + j]) * k) * w; }
+/** Read a captured throw `t` seconds from release. */
+function thrown(type, t, out) { const q = THROWS[type], f = clamp((t - THROWS.t0) / (THROWS.t1 - THROWS.t0), 0, .9999) * (TF - 1), i = f | 0, k = f - i, a = i * N, b = a + N; for (let j = 0; j < N; j++) out[j] = q[a + j] + (q[b + j] - q[a + j]) * k; return out; }
+/** Stride rate at a speed: captured up to a hard run, then climbing the way sprinters do. */
+function cadence(sp) { const G = GAITS; if (sp <= G[0].speed) return lerp(.62, G[0].freq, sp / G[0].speed); for (let i = 1; i < G.length; i++) if (sp <= G[i].speed) return lerp(G[i - 1].freq, G[i].freq, (sp - G[i - 1].speed) / (G[i].speed - G[i - 1].speed)); return Math.min(1.95, G[2].freq + (sp - G[2].speed) * .115); }
 
 const _x = V(), _y = V(), _z = V(), _m = new THREE.Matrix4();
 function frame(d, pole, out) { _x.copy(d).normalize(); _y.copy(pole).addScaledVector(_x, -pole.dot(_x)); if (_y.lengthSq() < 1e-6) _y.set(0, 0, 1).addScaledVector(_x, -_x.z); _y.normalize(); _z.crossVectors(_x, _y); _m.makeBasis(_x, _y, _z); return out.setFromRotationMatrix(_m); }
@@ -52,7 +62,7 @@ export class Animator {
     this.pvx = p.vx; this.pvz = p.vz;
     const af = this.ax * sn + this.az * c, al = this.ax * c - this.az * sn;
     const run = this.run = sat((sp - 1.2) / 5.2), go = sat(sp / 1.1), fwd = sat(this.dz * 1.3), lat = Math.abs(this.dx);
-    const freq = .78 + sp * .142 + lat * .5 * (1 - run), duty = lerp(.62, .235, sat(sp / 7.6)); const h = Math.min(.52, sp * duty / freq * .5);
+    const cap = this.capW = damp(this.capW ?? 0, smooth((this.dz - .35) / .45) * sat((sp - .5) / .7), 9, dt), freq = lerp(.78 + sp * .142 + lat * .5 * (1 - run), cadence(sp), cap), duty = lerp(.62, .235, sat(sp / 7.6)); const h = Math.min(.52, sp * duty / freq * .5);
     const before = this.phi; this.phi = (this.phi + dt * freq * go) % 1; this.stepped = (before < .02 !== this.phi < .02 || (before < .5) !== (this.phi < .5)) && sp > 2;
     const ph = this.phi, w = lerp(.115, .075, run) + lat * .06;
     this.foot(T, LF, ph, h, duty, run, fwd, 1, w); this.foot(T, RF, (ph + .5) % 1, h, duty, run, fwd, -1, w);
@@ -77,7 +87,19 @@ export class Animator {
       const nd = run * (1 - fwd); x = lerp(x, .33, nd); y = lerp(y, 1.12, nd); z = lerp(z, .20 + a * .1, nd);
       set3(T, o, x * sd, y, z); set3(T, po, sd * lerp(.75, .45, drive), -.35, -1);
     }
-    T[BP] = 0; T[BR] = 0; T[WR] = 0; this.cut(dt, c, sn);
+    T[BP] = 0; T[BR] = 0; T[WR] = 0; if (cap > .01) this.captured(sp, freq, cap, lean, al); this.cut(dt, c, sn);
+  }
+  /** Lay the captured stride over the generated one. Past a hard run the difference between jog and run is pushed further. */
+  captured(sp, freq, w, lean, al) {
+    const G = GAITS, C = CAP.fill(0), T = this.T, u = this.phi, dx = this.dx, dz = this.dz; let len;
+    if (sp <= G[1].speed) { const k = sat((sp - G[0].speed) / (G[1].speed - G[0].speed)); stride(G[0], u, 1 - k, C); stride(G[1], u, k, C); len = lerp(G[0].speed / G[0].freq, G[1].speed / G[1].freq, k); }
+    else { const k = Math.min(1.75, (sp - G[1].speed) / (G[2].speed - G[1].speed)); stride(G[1], u, 1 - k, C); stride(G[2], u, k, C); len = lerp(G[1].speed / G[1].freq, G[2].speed / G[2].freq, k); }
+    const reach = clamp(sp / freq / len, .4, 1.5), fast = sat((sp - 4.5) / 3), arms = w * lerp(.92, .45, fast);
+    for (const o of [LF, RF]) { const z = C[o + 2] * reach, x = C[o] * .85 + dx * z, y = Math.max(.085, C[o + 1] + .93 + C[HIP + 1] + (C[o + 1] + .93 + C[HIP + 1] - .085) * fast * .25); T[o] += (x - T[o]) * w; T[o + 1] += (y - T[o + 1]) * w; T[o + 2] += (dz * z - T[o + 2]) * w; T[o + 3] += (clamp(C[o + 3], -.32, 1.25) - T[o + 3]) * w; T[o + 4] += (clamp(C[o + 4], -.3, .3) * .6 - T[o + 4]) * w; }
+    T[HIP] += (C[HIP] - T[HIP]) * w; T[HIP + 1] += (C[HIP + 1] - .02 * fast - T[HIP + 1]) * w;
+    T[HR] += (lean * .72 + .03 + (C[HR] - .12) - T[HR]) * w; T[HR + 1] += (C[HR + 1] * (1 + fast * .5) - T[HR + 1]) * w; T[HR + 2] += (clamp(-al * .040, -.42, .42) + C[HR + 2] - T[HR + 2]) * w;
+    T[SP] += (lean * .42 + .05 + (C[SP] - .09) - T[SP]) * w; T[SP + 1] += (C[SP + 1] * (1 + fast * .5) - T[SP + 1]) * w; T[SP + 2] += (C[SP + 2] - T[SP + 2]) * w;
+    for (const o of [LH, RH]) mix3(T, o, C[o], C[o + 1], C[o + 2], arms); for (const o of [LP, RP]) mix3(T, o, C[o], C[o + 1], C[o + 2], arms);
   }
   /** Change of direction: outside foot jammed into the turf, hips low, body already falling the new way. */
   cut(dt, c, sn) {
@@ -123,6 +145,10 @@ export class Animator {
         set3(T, RH, lerp(lerp(-.30, -.22, r), .02, f), lerp(lerp(1.72, 1.96, r), 1.28, f) + tw, lerp(lerp(-.16, .24, r), .48, f)); set3(T, RP, -1, .1, lerp(-.2, .1, r));
         set3(T, LH, .26, lerp(1.36, 1.0, r), lerp(.40, .05, r));
         set3(T, LF, .10, .085, .30 * rec); set3(T, RF, -.17, .085, -.24); T[LF + 4] = .1; T[RF + 4] = -.5; T[LF + 3] = 0; T[RF + 3] = .3 * r;
+      }
+      if (type !== 'hammer') { // upper body from a real backhand or flick; the feet keep the game's longer pivot step
+        const u = a === 'windup' ? -.26 + Math.sin(this.t * 5) * .012 : a === 'fake' ? -.26 + Math.sin(sat(t / .42) * Math.PI) * .20 : t < .13 ? lerp(-.26, .02, Math.pow(t / .13, 1.5)) : lerp(.02, .48, sat((t - .13) / .34)), C = thrown(type, u, CAP), k = .85 * rec;
+        T[HR] += (C[HR] - T[HR]) * k; T[HR + 1] += (C[HR + 1] * .75 - T[HR + 1]) * k; T[HR + 2] += (C[HR + 2] - T[HR + 2]) * k; for (let j = SP; j < LF; j++) T[j] += (C[j] - T[j]) * k;
       }
     } else if (a === 'block') {
       // Lunge to the side the disc is on: one arm and one leg thrown out, the other arm for balance.

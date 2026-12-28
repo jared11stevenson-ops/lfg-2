@@ -6,15 +6,13 @@ const along = (p, d) => [p[0] + ARM_DIR[0] * d, p[1] + ARM_DIR[1] * d, p[2] + AR
 export const UPPER = .283, FORE = .258, THIGH = .4252, SHIN = .4207;
 L.farm = along(L.uarm, UPPER); L.hand = along(L.farm, FORE);
 export const BONES = [
-  ['hips', -1, [0, .97, 0]], ['spine', 0, [0, 1.09, 0]], ['chest', 1, [0, 1.25, -.005]], ['neck', 2, [0, 1.455, -.018]], ['head', 3, [0, 1.535, -.004]],
+  ['hips', -1, [0, .97, 0]], ['spine', 0, [0, 1.09, 0]], ['chest', 1, [0, 1.25, -.005]], ['neck', 2, [0, 1.468, -.020]], ['head', 3, [0, 1.585, .002]],
   ['clavL', 2, L.clav], ['uarmL', 5, L.uarm], ['farmL', 6, L.farm], ['handL', 7, L.hand],
   ['clavR', 2, mir(L.clav)], ['uarmR', 9, mir(L.uarm)], ['farmR', 10, mir(L.farm)], ['handR', 11, mir(L.hand)],
   ['thighL', 0, L.thigh], ['shinL', 13, L.shin], ['footL', 14, L.foot], ['toeL', 15, L.toe],
   ['thighR', 0, mir(L.thigh)], ['shinR', 17, mir(L.shin)], ['footR', 18, mir(L.foot)], ['toeR', 19, mir(L.toe)],
 ];
 function mir(p) { return [-p[0], p[1], p[2]]; }
-/** Sculpt space -> body space for everything on the head. */
-export const HEAD = { s: 1.13, c: 1.60, dy: -.042, dz: .004 };
 export const B = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
 export const NB = BONES.length;
-export const REGION = { skin: 0, jersey: 1, shorts: 2, sock: 3, shoe: 4, eye: 5, brow: 6, hair: 7, trim: 8 };
+export const REGION = { skin: 0, jersey: 1, shorts: 2, shoe: 4, eye: 5, teeth: 8 };
