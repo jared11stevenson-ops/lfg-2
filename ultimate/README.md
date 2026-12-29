@@ -45,12 +45,13 @@ On a shared keyboard, player 2 has the arrows, Enter to pass, full stop to block
 ## Layout of the code
 
 - `src/sim/`: the match with no rendering: disc flight, rules, player movement, AI. Seeded, runs in Node.
-- `src/render/`: characters, procedural animation, stadium, effects, cameras, post-processing.
+- `src/render/`: characters, animation, stadium, effects, cameras, post-processing.
 - `src/render/sets.js`: the beach, park and campus.
 - `src/game.js`: joins simulation, rendering, input and replays. `src/ui.js`: the HUD. `src/menus.js` and `src/clubhouse.js`: the menus and career screens. `src/screens.js`: daily, tutorial, results and match cards.
 - `src/icons.js`: every icon, club crest and play diagram. `src/portraits.js`: player faces, rendered from the 3D models.
 - `src/career.js`, `src/daily.js`, `src/lesson.js`: the rules of those modes.
-- `tools/bake_characters.mjs`: sculpts the player meshes and writes `assets/characters.js`. Run `node tools/bake_characters.mjs <node_modules>` with a folder that has `three` and `meshoptimizer`.
+- `src/render/world.js` and `src/render/props.js`: photographed skies, horizons, trees and crowd; the sideline props.
+- `tools/people/`, `tools/world/`, `tools/props/`: the scripts that made everything in `assets/`. They are kept as a record, and expect the source files listed below in their working folder. The game never runs them.
 - `tools/shoot_pictures.cjs`: takes the menu pictures in `assets/pics/` from the game itself.
 - `tools/simulate.mjs`: AI against AI, with completion rate and turnovers. `node tools/simulate.mjs 20 club`
 
@@ -58,4 +59,17 @@ On a shared keyboard, player 2 has the arrows, Enter to pass, full stop to block
 
     npm test
 
-`vendor/` holds three.js (MIT). `fonts/` holds Archivo (SIL Open Font License).
+## How the assets were made
+
+- **People**: MakeHuman bodies, fitted to the game's skeleton in Blender (`bpy`), dressed with simulated cloth, and packed at three levels of detail.
+- **Movement**: motion capture, retargeted and trimmed into loops, blended with procedural reaches, throws and dives.
+- **Places**: photographed skies and horizons, scanned trees and textures. The palm trees and turf are procedural Blender models. The crowd is the game's own characters, photographed from four sides.
+- **Props**: a sentence goes to an image model (`t2i.py`), the picture goes to TripoSR for a 3D model (`i3d.py`), and `props.py` stands it upright, thins it out and packs it. It all runs on an ordinary processor, with no online service. The bench, table and lamp are scans.
+
+## Credits
+
+- Motion: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- MakeHuman and MPFB assets (CC0). Tennis shoes by punkduck (CC BY).
+- Poly Haven (CC0): skies kloofendal_48d_partly_cloudy_puresky, kloppenheim_06_puresky, kloofendal_overcast_puresky, belfast_sunset_puresky; horizons eilenriede_park, green_point_park, durban_north_beach; trees tree_small_02, island_tree_01, jacaranda_tree; textures concrete_floor, aerial_sand, gravel_floor, red_brick; models painted_wooden_bench, wooden_picnic_table, street_lamp_01.
+- LCM_Dreamshaper_v7 by SimianLuo (MIT) and TripoSR by Tripo AI and Stability AI (MIT), used to make the props. ISNet (Apache 2.0) cut the pictures out.
+- three.js (MIT), in `vendor/`. Archivo (SIL Open Font License), in `fonts/`.

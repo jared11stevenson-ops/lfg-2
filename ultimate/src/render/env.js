@@ -10,7 +10,7 @@ export { VENUES } from './sets.js';
 export const TIMES = {
   day:    { name: 'Day', sky: 'sky-day', gain: [1.25, 1.30, 1.36], lit: [1.22, 1.20, 1.10], sun: [.45, .78, .32], sunCol: '#fff3e0', sunI: 4.3, hemi: ['#bcdcff', '#7f8a5c', 1.0], env: .70, top: '#1f66bd', mid: '#8fc3ea', low: '#dcebef', glow: '#fff6e0', cloud: .52, fog: ['#c3dbe6', 70, 430], exp: 1.42, night: 0, tint: [1.015, 1.0, .97], sat: 1.08, bloom: .32 },
   golden: { name: 'Sunset', sky: 'sky-golden', gain: [2.5, 1.95, 1.75], lit: [1.40, 1.02, .76], sun: [-.74, .46, -.44], sunCol: '#ffb878', sunI: 4.6, hemi: ['#b4c2ea', '#a08458', 1.55], env: .9, top: '#34548f', mid: '#e79a6a', low: '#ffd08e', glow: '#ffdf9e', cloud: .60, fog: ['#eab487', 70, 420], exp: 1.6, night: .15, tint: [1.03, .995, .95], sat: 1.10, bloom: .34 },
-  night:  { name: 'Night', sky: 'sky-dusk', gain: [.030, .042, .085], lit: [.34, .38, .46], sun: [.42, .82, -.30], sunCol: '#eef3ff', sunI: 3.3, hemi: ['#4a5f8c', '#3d4a33', 1.1], env: .5, top: '#060a1a', mid: '#101c3a', low: '#2a3357', glow: '#223', cloud: .35, fog: ['#141d36', 90, 520], exp: 1.6, night: 1, tint: [.97, 1.0, 1.05], sat: 1.08, bloom: .62 },
+  night:  { name: 'Night', sky: 'sky-dusk', gain: [.030, .042, .085], lit: [.34, .38, .46], sun: [.42, .82, -.30], sunCol: '#eef3ff', sunI: 3.3, hemi: ['#6a7da6', '#4a5640', 1.5], env: .5, top: '#060a1a', mid: '#101c3a', low: '#2a3357', glow: '#223', cloud: .35, fog: ['#141d36', 90, 520], exp: 1.6, night: 1, tint: [.97, 1.0, 1.05], sat: 1.08, bloom: .62 },
   rain:   { name: 'Rain', sky: 'sky-rain', gain: [.92, .98, 1.04], lit: [.56, .61, .66], sun: [.30, .85, .25], sunCol: '#cfdbe6', sunI: 1.5, hemi: ['#a7b6c2', '#50583f', 1.25], env: .80, top: '#5c6b78', mid: '#8b99a3', low: '#aab4b8', glow: '#cdd6da', cloud: .95, fog: ['#97a4ab', 45, 330], exp: 1.85, night: .45, tint: [.97, 1.0, 1.03], sat: .94, bloom: .42 },
 };
 
@@ -230,7 +230,7 @@ export class Venue {
     const t = this.preset = TIMES[key], S = this.skyU, s = this.scene; this.key = key;
     S.uTop.value.set(t.top); S.uMid.value.set(t.mid); S.uLow.value.set(t.low); S.uGlow.value.set(t.glow); S.uSun.value.set(...t.sun).normalize(); S.uCloud.value = t.cloud; S.uNight.value = t.night;
     this.sun.color.set(t.sunCol); this.sun.intensity = t.sunI; this.sunDir = new THREE.Vector3(...t.sun).normalize(); this.hemi.color.set(t.hemi[0]); this.hemi.groundColor.set(t.hemi[1]); this.hemi.intensity = t.hemi[2];
-    this.fill.intensity = t.night > .9 ? 1.1 : 0; s.fog = new THREE.Fog(t.fog[0], t.fog[1], t.fog[2]); this.fieldU.uWetness.value = key === 'rain' ? 1 : 0; this.ledGain.value = t.night > .4 ? 1.5 : 1.05; this.scrMat.color.setScalar(t.night > .4 ? 1.5 : 1.0);
+    this.fill.intensity = t.night > .9 ? 2.4 : 0; s.fog = new THREE.Fog(t.fog[0], t.fog[1], t.fog[2]); this.fieldU.uWetness.value = key === 'rain' ? 1 : 0; this.ledGain.value = t.night > .4 ? 1.5 : 1.05; this.scrMat.color.setScalar(t.night > .4 ? 1.5 : 1.0);
     this.lampStrip.material.color.setScalar(t.night > .4 ? 5 : 1.1); this.lampMat.color.setScalar(t.night > .4 ? 7 : .8); for (const g of this.glows) g.material.opacity = t.night > .9 ? .9 : t.night > .4 ? .5 : 0;
 S.tSky.value = W[t.sky]; S.uGain.value.set(...t.gain); S.uHorLit.value.set(...t.lit).multiplyScalar(t.night > .9 ? .12 : 1); S.uHaze.value.set(t.fog[0]); S.uHazeS.value = key === 'golden' ? .22 : .42; this.lit.value.set(...t.lit); this.blotK.value = t.night > .9 ? .35 : key === 'rain' ? .3 : .5; this.bakeLight();
   }

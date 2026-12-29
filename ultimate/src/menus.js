@@ -7,6 +7,13 @@ import { icon, crest } from './icons.js';
 import * as Cup from './cup.js';
 import { $, el, add, paint, store, tile, choose, chip, meter, goBtn, backBtn, pic } from './dom.js';
 
+const CREDITS = [
+  ['Movement', 'The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.'],
+  ['People', 'MakeHuman and MPFB (CC0). Shoes by punkduck (CC BY).'],
+  ['Places', 'Photographs and scans from Poly Haven (CC0).'],
+  ['Sideline props', 'Drawn from words by LCM Dreamshaper v7, then turned into 3D models by TripoSR (both MIT).'],
+  ['Engine and type', 'three.js (MIT). Archivo (SIL Open Font License).'],
+];
 export const WHERE = { stadium: 'Full house, true bounce', beach: 'Soft sand, slower legs', park: 'City trees, gentle air', campus: 'Fast track-side turf' };
 export const SKY = { day: 'Clear and bright', golden: 'Low, warm sun', night: 'Under the lights', rain: 'Wet disc, more drops' };
 export const AIR = { calm: ['Calm', 'It flies true'], light: ['Breeze', 'A little drift'], strong: ['Gale', 'Bends every throw'] };
@@ -36,7 +43,7 @@ export const Menus = {
     const seg = (ic, name, note, opts, val, f) => { const d = el('div', 'seg'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', name); for (const [k, n, i] of opts) { const b = add(el('button'), i && icon(i), el('span', '', n)); b.setAttribute('aria-pressed', k === val); b.onclick = () => { for (const o of d.children) o.setAttribute('aria-pressed', o === b); f(k); save(); }; d.append(b); } return row(ic, name, note, d); };
     const sl = (ic, n, note, k) => { const i = el('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = s.vol[k]; i.id = 'vol-' + k; i.setAttribute('aria-label', n); i.oninput = () => { s.vol[k] = +i.value; this.audio?.setVolumes(s.vol); save(); }; return row(ic, n, note, i); }; const sw = [[true, 'On', 'check'], [false, 'Off', 'cross']];
     $('setOpts').replaceChildren(add(el('section'), el('h3', '', 'Picture'), seg('graphics', 'Graphics', 'Low is smoothest', [['auto', 'Auto', 'auto'], ['low', 'Low', 'rookie'], ['medium', 'Mid', 'club'], ['high', 'High', 'elite']], s.quality, v => this.game.setQuality(v)), seg('camera', 'Camera', 'Where you watch from', [['behind', 'Behind', 'user'], ['broadcast', 'Sideline', 'eye']], s.camera, v => { s.camera = v; this.game.dir.mode = v; }), seg('replay', 'Goal replays', 'See it again', sw, s.replays, v => { s.replays = v; }), seg('quake', 'Camera shake', 'On big plays', [[false, 'On', 'check'], [true, 'Off', 'cross']], s.reduceMotion, v => { s.reduceMotion = v; })),
-      add(el('section'), el('h3', '', 'Feel'), seg('assist', 'Throw assist', 'Leads your runner for you', [['full', 'Full'], ['light', 'Light'], ['off', 'Off']], s.assist, v => { s.assist = v; }), seg('buzz', 'Vibration', 'On phones that have it', sw, s.haptics, v => { s.haptics = v; this.game.buzz(30); })), add(el('section'), el('h3', '', 'Sound'), sl('volume', 'Overall', 'Everything', 'master'), sl('fans', 'Crowd', 'Cheers and murmur', 'crowd'), sl('disc', 'On the field', 'Disc, steps, whistle', 'sfx'), sl('music', 'Music', 'In the menus', 'music')));
+      add(el('section'), el('h3', '', 'Feel'), seg('assist', 'Throw assist', 'Leads your runner for you', [['full', 'Full'], ['light', 'Light'], ['off', 'Off']], s.assist, v => { s.assist = v; }), seg('buzz', 'Vibration', 'On phones that have it', sw, s.haptics, v => { s.haptics = v; this.game.buzz(30); })), add(el('section'), el('h3', '', 'Sound'), sl('volume', 'Overall', 'Everything', 'master'), sl('fans', 'Crowd', 'Cheers and murmur', 'crowd'), sl('disc', 'On the field', 'Disc, steps, whistle', 'sfx'), sl('music', 'Music', 'In the menus', 'music')), add(el('section'), el('h3', '', 'Credits'), ...CREDITS.map(([n, t]) => add(el('p', 'credit'), el('b', '', n), el('span', '', t)))));
   },
   keys() {
     const d = this.input.device, K = {
@@ -54,7 +61,7 @@ export const Menus = {
     const R = Cup.ROUNDS[c.round], opp = TEAMS[Cup.opponent(c)], br = el('div', 'bracket'); Cup.ROUNDS.forEach((Q, r) => { const box = el('div', 'ties'), n = 4 >> r; for (let i = 0; i < n; i++) { const tie = c.ties[r]?.[i], e = el('div', 'tie'); if (tie && (tie.a === c.me || tie.b === c.me)) e.classList.add('me'); for (const k of ['a', 'b']) { const t = tie ? TEAMS[tie[k]] : null, d = add(el('div'), t ? crest(t) : el('span', 'none', '?'), add(el('span', 'ab'), el('span', 'lg1', t ? t.name : 'To come'), el('span', 'sm1', t ? t.abbr : '')) , el('b', '', tie?.s ? tie.s[k === 'a' ? 0 : 1] : '')); if (tie?.s && (tie.s[0] > tie.s[1]) !== (k === 'a')) d.className = 'out'; e.append(d); } box.append(e); } br.append(add(el('div', r === c.round ? 'now' : ''), add(el('h3'), icon(r === 2 ? 'cup' : 'flag'), el('span', '', Q.name)), box)); });
     b.replaceChildren(this.matchCard({ venue: R.venue, time: R.time, wind: R.wind, difficulty: R.diff, target: R.target, teams: [TEAMS[c.me], opp], title: R.name, go: () => this.playCup() }), br, add(el('div', 'row'), backBtn('Start over', () => { store.set('cup', null); this.buildCup(); }, 'again')));
   },
-  playCup() { const c = store.get('cup', null), R = Cup.ROUNDS[c.round]; this.launch({ teams: [TEAMS[c.me], TEAMS[Cup.opponent(c)]], userTeam: 0, difficulty: R.diff, target: R.target, time: R.time, rain: R.time === 'rain', wind: this.windFor(R.wind, c.seed + c.round), venue: R.venue, gust: .2 }, () => this.playCup(), 'cup'); },
+  playCup() { const c = store.get('cup', null), R = Cup.ROUNDS[c.round]; this.launch({ teams: [TEAMS[c.me], TEAMS[Cup.opponent(c)]], userTeam: 0, difficulty: R.diff, target: R.target, time: R.time, rain: R.time === 'rain', wind: this.windFor(R.wind, c.seed + c.round), venue: R.venue, trophy: c.round === 2, gust: .2 }, () => this.playCup(), 'cup'); },
   /** One line for the menu tile that says where you left off. */
   menuNotes() {
     const c = store.get('career', null), k = store.get('cup', null), best = store.get('best', 0); const set = (go, t) => { const e = document.querySelector(`#menu [data-go=${go}] small`); if (e && t) e.textContent = t; };

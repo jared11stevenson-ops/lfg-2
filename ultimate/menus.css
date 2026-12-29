@@ -100,3 +100,5 @@ body.touch #who{bottom:auto;top:calc(76px + var(--st))}body.touch #who .im,body.
 @media(max-height:480px){body.touch #calls{top:calc(12px + var(--st));left:auto;right:calc(76px + var(--sr));transform:none;width:320px}#calls p{display:none}#touch>button{bottom:calc(14px + var(--sb))}#pause h2{font-size:24px;margin-bottom:8px}#pause .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#pause .tl{padding:12px 4px}#pause>div{width:min(680px,100%);padding:12px 16px}#foul .tl{padding:8px;gap:3px}#foul .tl>.ic{width:28px;height:28px}.pitch{height:440px}#pcard{max-height:100%}}
 @media(max-width:760px){body.touch #stall{min-width:112px;padding:3px 9px 6px}}
 @media(min-width:761px){.pick .mt{max-width:min(260px,40%)}.pick p{max-width:56%}}@media(min-width:761px) and (max-width:1100px){.pick .face{height:76%;right:-7%}.pick .mt{max-width:36%}.pick p{max-width:none}}
+#setOpts .credit { margin: 0 0 12px; max-width: 62ch; font-size: 14px; line-height: 1.45; }
+#setOpts .credit b { display: block; }

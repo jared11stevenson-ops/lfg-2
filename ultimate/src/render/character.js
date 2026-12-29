@@ -118,7 +118,7 @@ vec4 athlete(){
   if (reg < .5) {
     float l0 = dot(tx, vec3(.3, .59, .11)); c = tx * uSkin; float lum1 = dot(c, vec3(.3, .59, .11)); c = mix(vec3(lum1), c, .94);
     rough = .50 + .10 * vn(r * 240.);
-    float bd = vInfo.z * uBeard; if (bd > .01) { float g = vn(r * vec3(900., 420., 900.)); c = mix(c, uHair * .55 + c * .12, clamp(bd * (.62 + .55 * g), 0., .93)); rough = mix(rough, .78, bd); }
+    float bd = smoothstep(.05, .85, vInfo.z) * uBeard * smoothstep(.004, -.012, r.y - uBand.x + .064 + .049 + .031 * smoothstep(.017, .040, abs(r.x)) - .062 * smoothstep(.050, .069, abs(r.x))); if (bd > .01) { float g = mix(.5, vn(r * vec3(700., 330., 700.)), smoothstep(.0035, .0010, length(fwidth(r)))); c = mix(c, uHair * .45 + c * .16, clamp(bd * (.66 + .30 * g), 0., .90)); rough = mix(rough, .78, bd); }
     float slv = edge(arm - .14) * (1. - edge(arm - ${(UPPER + FORE - .01).toFixed(3)})) * step(.5, uSleeve) * step(0., r.x) * step(.2, ax);
     c = mix(c, uSecondary * .9, slv); rough = mix(rough, .75, slv);
     float bnd = headband(r); c = mix(c, uAccent * (.9 + .16 * vn(r * vec3(500., 900., 500.))), bnd); rough = mix(rough, .85, bnd);
@@ -181,7 +181,7 @@ function prepare(m, U, hair) {
           #endif
           reflectedLight.indirectDiffuse += diffuseColor.rgb * (sk * vec3(.05, .018, .010) * vAo + fr * .22 * (.4 + ambientLightColor) * vAo); }`);
   };
-  m.customProgramCacheKey = () => hair ? 'mane-1' : 'athlete-13'; return m;
+  m.customProgramCacheKey = () => hair ? 'mane-1' : 'athlete-15'; return m;
 }
 export function athleteMaterial(team, info, { away = false } = {}, cast = casting(info)) {
   const col = s => new THREE.Color(s), m = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.FrontSide }), who = META.people[cast.id];

@@ -11,6 +11,6 @@ export function propGeometry(n) {
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 /** list: [x, z, turn, scale?, tint?, y?] */
 export function prop(g, name, list, shadow = true) {
-  const mat = mats[name] ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: name === 'trophy' ? .22 : .72, metalness: name === 'trophy' ? .95 : 0 }), m = new THREE.InstancedMesh(propGeometry(name), mat, list.length), c = new THREE.Color();
+  const mat = mats[name] ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: name === 'trophy' ? .3 : .72, metalness: name === 'trophy' ? .55 : 0 }), m = new THREE.InstancedMesh(propGeometry(name), mat, list.length), c = new THREE.Color();
   list.forEach((a, i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(a[0], a[5] || 0, a[1]), Q.setFromAxisAngle(UP, a[2]), new THREE.Vector3().setScalar(a[3] || 1))); m.setColorAt(i, c.set(a[4] || '#fff')); }); m.castShadow = shadow; m.receiveShadow = true; g.add(m); return m;
 }

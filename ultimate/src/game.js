@@ -10,6 +10,7 @@ import { Athlete } from './render/character.js';
 import { Animator } from './render/anim.js';
 import { Venue, TIMES, VENUES } from './render/env.js';
 import { Bench } from './bench.js';
+import { prop } from './render/props.js';
 import { Lesson } from './lesson.js';
 import { Post } from './render/post.js';
 import { Fx } from './render/fx.js';
@@ -47,6 +48,7 @@ export class Game {
 
   // ---------------------------------------------------------------- starting things
   load(cfg) {
+    if (this.cup) { this.scene.remove(this.cup); this.cup = null; }
     for (const a of this.athletes) { this.scene.remove(a.group); a.dispose(); }
     if (this.range) { this.range.dispose(); this.range = null; } this.lesson = null; this.bench?.dispose(); this.bench = null; const place = VENUES[cfg.venue] ? cfg.venue : 'stadium';
     const m = this.m = new Match({ ...cfg, surface: VENUES[place].surface }); this.task = cfg.task ? cfg.task.watch(m) : null; this.pullAt = this.pulled = null; this.clips = []; this.clipQ = []; this.input.split = this.dir.versus = m.seats.length > 1; this.fixed = this.shape = this.dirT = null; this.cfg = cfg; const c0 = new THREE.Color(cfg.teams[0].primary), c1 = new THREE.Color(cfg.teams[1].primary); const near = Math.hypot(c0.r - c1.r, c0.g - c1.g, c0.b - c1.b) < .42; this.kit = [cfg.teams[0].primary, near ? cfg.teams[1].secondary : cfg.teams[1].primary];
@@ -125,7 +127,7 @@ export class Game {
   afterPoint() { this.pullAt = this.pulled = null; this.rec.n = 0; this.fx.resetTrail(); this.anims.forEach(a => a.reset()); }
   /** Point the camera the way the user's team is attacking and jump there. */
   behind() { const m = this.m, s = this.dir.dir = m.dir[m.userTeam < 0 ? 0 : m.userTeam]; this.aim = { x: 0, z: (m.ctl?.z ?? 0) + s * 24 }; this.pullAt = null; this.dir.dof = 0; if (m.phase === 'lineup' && m.pullTeam === m.userTeam) this.aim.z = m.disc.holder.z + s * PULL.plain; this.follow(0); this.dir.cut(); }
-  finish() { const m = this.m, w = m.winner; this.state = 'post'; this.t = 0; const star = [...m.squads[w]].sort((a, b) => score(b) - score(a))[0]; m.players.forEach(p => { p.act = null; p.vx = p.vz = 0; p.y = 0; }); m.disc.holder = star; m.disc.state = 'held'; m.celebrateFrom = Math.PI + .5; star.x = 0; star.z = 0; m.squads[w].forEach((p, i) => { if (p !== star) { p.x = (i - 3) * 1.1; p.z = 1.8 + (i % 2) * .7; } }); m.phaseT = 0; this.anims.forEach(a => a.reset()); this.dir.a0 = Math.PI; this.dir.celebrate(star, 0, 0); this.dir.cut(); this.cutIn(); this.fx.hideGuides(); this.fx.confetti([this.kit[w], m.teams[w].accent, '#ffffff'], 0, 0, 700); this.venue.cheer(1, 6); this.audio.horn(); this.audio.sting(w === m.userTeam); this.ui.results(this, star); }
+  finish() { const m = this.m, w = m.winner; this.state = 'post'; this.t = 0; const star = [...m.squads[w]].sort((a, b) => score(b) - score(a))[0]; m.players.forEach(p => { p.act = null; p.vx = p.vz = 0; p.y = 0; }); m.disc.holder = star; m.disc.state = 'held'; m.celebrateFrom = Math.PI + .5; star.x = 0; star.z = 0; m.squads[w].forEach((p, i) => { if (p !== star) { p.x = (i - 3) * 1.1; p.z = 1.8 + (i % 2) * .7; } }); m.phaseT = 0; this.anims.forEach(a => a.reset()); this.dir.a0 = Math.PI; this.dir.celebrate(star, 0, 0); this.dir.cut(); this.cutIn(); this.fx.hideGuides(); if (this.cfg?.trophy && w === m.userTeam) { this.cup = new THREE.Group(); prop(this.cup, 'trophy', [[.62, -.35, .3, 1.15, new THREE.Color(2.4, 1.9, .9), .74]]); const st = new THREE.Mesh(new THREE.CylinderGeometry(.24, .30, .74, 24), new THREE.MeshStandardMaterial({ color: '#16201b', roughness: .35 })); st.position.set(.62, .37, -.35); st.castShadow = st.receiveShadow = true; this.cup.add(st); this.scene.add(this.cup); } this.fx.confetti([this.kit[w], m.teams[w].accent, '#ffffff'], 0, 0, 700); this.venue.cheer(1, 6); this.audio.horn(); this.audio.sting(w === m.userTeam); this.ui.results(this, star); }
 
   /** Lining up a throw-off: the landing spot starts deep down the middle and is nudged from there, never dropped short. */
   aimPull(dt, i, I, h) {
