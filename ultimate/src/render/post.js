@@ -12,7 +12,7 @@ export class Post {
     // Contact shading: how much of the hemisphere above each pixel is blocked by nearby geometry.
     this.aoM = mat({ dp: { value: null }, near: { value: .1 }, far: { value: 800 }, pj: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() } }, `uniform sampler2D dp; uniform float near, far; uniform vec2 pj, px;
       float dep(vec2 u){ float z = texture2D(dp, u).r * 2. - 1.; return 2. * near * far / (far + near - z * (far - near)); }
-      vec3 at(vec2 u){ float z = dep(u); return vec3((u * 2. - 1.) * pj * z, -z); }
+      vec3 at(vec2 u){ vec2 n = vec2(textureSize(dp, 0)); u = (floor(u * n + .01) + .5) / n; float z = dep(u); return vec3((u * 2. - 1.) * pj * z, -z); } // snapped, or half-size sampling lands between pixels and bands
       void main(){ vec3 P = at(vUv); if (-P.z > 60.) { gl_FragColor = vec4(1.); return; }
         vec3 l = P - at(vUv - vec2(px.x, 0.)), r = at(vUv + vec2(px.x, 0.)) - P, d = P - at(vUv - vec2(0., px.y)), u = at(vUv + vec2(0., px.y)) - P;
         vec3 N = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u));

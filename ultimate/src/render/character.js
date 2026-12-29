@@ -148,7 +148,7 @@ function prepare(m, U, hair) {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <begin_vertex>', VERT_SHAPE).replace('#include <project_vertex>', `#include <project_vertex>
       #ifndef HAIR // whatever the shirt covers is drawn a little further back, so shorts and skin never show through a bend
-        { float rgp = floor(info.x * 12.75 + .5), under = rgp > 1.5 && rgp < 2.5 ? .15 * smoothstep(.70, .79, position.y) : rgp < .5 ? .05 * smoothstep(1.52, 1.46, position.y) * step(1.2, position.y) * step(abs(position.x), .17) : 0.; if (under > 0.) { vec4 q = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - under, 1.); gl_Position.z = q.z / q.w * gl_Position.w; } }
+        { float rgp = floor(info.x * 12.75 + .5), under = rgp > 1.5 && rgp < 2.5 ? .15 * smoothstep(.70, .79, position.y) : rgp < .5 ? (position.y > 1.2 ? .05 * smoothstep(1.52, 1.46, position.y) * step(abs(position.x), .17) : .055 * smoothstep(.622, .650, position.y) * step(abs(position.x), .25)) : 0.; if (under > 0.) { vec4 q = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - under, 1.); gl_Position.z = q.z / q.w * gl_Position.w; } }
       #endif`);
     if (hair) s.fragmentShader = s.fragmentShader.replace('#include <common>', `varying vec3 vRest; varying vec4 vInfo; varying vec2 vUvA; uniform vec3 uHair, uAccent; uniform vec2 uBand; uniform float uGhost, uWet;\n${NOISE}\n#include <common>`)
       .replace('#include <map_fragment>', `${GHOST} vec4 hx = texture2D(map, vMapUv); float kind = floor(vInfo.y * 2.55 + .5), strand = hx.r * 2.;
@@ -181,7 +181,7 @@ function prepare(m, U, hair) {
           #endif
           reflectedLight.indirectDiffuse += diffuseColor.rgb * (sk * vec3(.05, .018, .010) * vAo + fr * .22 * (.4 + ambientLightColor) * vAo); }`);
   };
-  m.customProgramCacheKey = () => hair ? 'mane-1' : 'athlete-12'; return m;
+  m.customProgramCacheKey = () => hair ? 'mane-1' : 'athlete-13'; return m;
 }
 export function athleteMaterial(team, info, { away = false } = {}, cast = casting(info)) {
   const col = s => new THREE.Color(s), m = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.FrontSide }), who = META.people[cast.id];

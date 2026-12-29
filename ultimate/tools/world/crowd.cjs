@@ -1,0 +1,1 @@
+const fs=require('fs');(async()=>{const s=await require('./shot.cjs')(700,1050);await s.p.goto(s.url+'/_/crowd.html');await s.p.waitForFunction('window.done',null,{timeout:110000});for(const k of'AM')fs.writeFileSync(__dirname+'/art/imp/crowd'+k+'.png',Buffer.from((await s.p.evaluate(k=>window[k],k)).split(',')[1],'base64'));await s.close()})()

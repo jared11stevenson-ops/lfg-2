@@ -178,4 +178,6 @@ for kind in sys.argv[2].split(','):
     for fr in range(1,30): sc.frame_set(fr)
     ev=o.evaluated_get(bpy.context.evaluated_depsgraph_get()); co=np.zeros(len(V2_)*3); ev.data.vertices.foreach_get('co',co); Y=back(co); print(kind,sex,'base',len(V),'l1',len(V1),'l2',len(Y),'moved %.3f'%np.linalg.norm(Y-V2_,axis=1).mean(),'y',Y[:,1].min().round(3),Y[:,1].max().round(3),flush=True)
     import push; Y=push.out(Y,F2,X[useB],BFi,.006 if kind=='jersey' else .004); print('pushed',push.n)
+    if kind=='shorts': # each leg stays on its own side of the middle
+        cr=.755; sd=np.sign(V[:,0]); k=np.clip((cr-V[:,1])/.03,0,1); lo_=.004+.012*np.clip((cr-V[:,1])/.12,0,1); Y[:,0]=np.where((k>0)&(sd!=0),sd*np.maximum(Y[:,0]*sd,lo_*k),Y[:,0])
     np.savez(f'out/{kind}_{sex}.npz',base=V,Y=Y,F1=np.array([q if len(q)==4 else q+[q[2]] for q in F1]),F2=np.array([q if len(q)==4 else q+[q[2]] for q in F2]),n0=len(V),n1=len(V1),w=w2,start=V2_)

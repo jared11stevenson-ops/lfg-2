@@ -140,13 +140,18 @@ def ao(V,Nn,tree,far=.55,n=40):
             if h[0] is not None: hit+=1-(h[3]/far)*.6
         out[i]=1-hit/n
     return out
+leg=lambda v:v+np.stack([np.sign(v[:,0])*np.clip((.76-v[:,1])/.01,0,1)*.5,0*v[:,0],0*v[:,0]],1)
 sexes=sys.argv[2].split(','); shared={}
 def cE(c,e): return (E[e][c.refs]*c.w[:,:,None]).sum(1)
 for sex in sexes:
     ids=[i for i,p in enumerate(PEOPLE) if p[0]==sex]; K=kits[sex]; jz,sz=[np.load(f'out/{k}_{sex}.npz') for k in('jersey','shorts')]; nj=int(K['nj'])
     P0=PEOPLE[ids[0]]; f0,V20,XR,_=R.retarget(H.body(*P0)); 
-    kw=np.vstack([jz['w'][cKDTree(jz['Y']).query(K['V'][:nj],k=3)[1]].mean(1),sz['w'][cKDTree(sz['Y']).query(K['V'][nj:],k=3)[1]].mean(1)]); kw/=kw.sum(1)[:,None]
-    hy=K['V'][:nj,1]; kk=(np.clip((.97-hy)/.15,0,1)*.72)[:,None]; sn=cKDTree(K['V'][nj:]).query(K['V'][:nj]*[1,0,1]+np.stack([0*hy,np.minimum(hy,.80)-.02,0*hy],1),k=6)[1]; kw[:nj]=kw[:nj]*(1-kk)+kw[nj:][sn].mean(1)*kk
+    kw=np.vstack([jz['w'][cKDTree(jz['Y']).query(K['V'][:nj],k=3)[1]].mean(1),sz['w'][cKDTree(leg(sz['Y'])).query(leg(K['V'][nj:]),k=3)[1]].mean(1)]); kw/=kw.sum(1)[:,None]
+    BI=R.BI; LL=[BI[b] for b in BI if b.endswith('L') and not any(t in b for t in('arm','hand','clav'))]; RR=[BI[b] for b in BI if b.endswith('R') and not any(t in b for t in('arm','hand','clav'))]; sv_=K['V'][nj:]; dn=np.clip((.80-sv_[:,1])/.05,0,1)*np.clip(np.abs(sv_[:,0])/.012,0,1)
+    for sg,own,oth in((1,LL,RR),(-1,RR,LL)): # no leg of the shorts follows the other leg
+        m=(sv_[:,0]*sg>0)*dn; mv=kw[nj:][:,oth]*m[:,None]; kw[nj:][:,oth]; q=kw[nj:].copy(); q[:,oth]-=mv; q[:,own]+=mv; kw[nj:]=q
+    jv=K['V'][:nj]; AR=[BI[b] for b in BI if 'uarm' in b or 'farm' in b or 'hand' in b]; side_=np.clip((.200-np.abs(jv[:,0]))/.02,0,1)*np.clip((1.36-jv[:,1])/.13,0,1); q=kw[:nj].copy(); mv=q[:,AR]*side_[:,None]; q[:,AR]-=mv; q[:,BI['chest']]+=mv.sum(1); kw[:nj]=q
+    hy=K['V'][:nj,1]; kk=(np.clip((.95-hy)/.14,0,1)*.46)[:,None]; sn=cKDTree(K['V'][nj:]).query(K['V'][:nj]*[1,0,1]+np.stack([0*hy,np.minimum(hy,.80)-.02,0*hy],1),k=6)[1]; kw[:nj]=kw[:nj]*(1-kk)+kw[nj:][sn].mean(1)*kk
     use=np.unique(bigF); d,ix=cKDTree(XR[use]).query(K['V'],k=12); g=np.exp(-(d/(d[:,:1]+.01))**2); g/=g.sum(1)[:,None]; ix=use[ix]
     kE=[tuple(e) for e in {(min(a,b),max(a,b)) for q in K['F'] for a,b in ((q[0],q[1]),(q[1],q[2]),(q[2],q[0]))}]
     region=np.concatenate([np.zeros(len(bv)),np.where(K['VI']<nj,1,2),np.full(len(sv),4),np.full(len(ev),5),np.full(len(tu),8)])
@@ -157,7 +162,7 @@ for sex in sexes:
     beard=np.concatenate([jawb[bv],np.zeros(len(region)-len(bv))]); pos=[];nor=[];hair=[]; aoS=None
     kfull=K['F']; KVF=K['VI'][K['F']]
     for i in ids:
-        p=PEOPLE[i]; f,V2,X,S=R.retarget(H.body(*p)); D=X-XR; KV=K['V']+(D[ix]*g[:,:,None]).sum(1); push.n=0; KV=push.out(KV,KVF.tolist(),X,[list(q) for q in BFb],.0055); 
+        p=PEOPLE[i]; f,V2,X,S=R.retarget(H.body(*p)); D=X-XR; KV=K['V']+(D[ix]*g[:,:,None]).sum(1); push.n=0; KV=push.out(KV,KVF.tolist(),X,[list(q) for q in BFb],.0055); sd_=np.sign(K['V'][:,0]); kl=np.clip((.75*KV[nj:,1].max()/K['V'][nj:,1].max()-KV[:,1])/.03,0,1)*(np.arange(len(KV))>=nj); KV[:,0]=np.where((kl>0)&(sd_!=0),sd_*np.maximum(KV[:,0]*sd_,.006*kl),KV[:,0]); 
         SV=f(shoe.fit(V2),cw(shoe)); EV=f(eye.fit(V2),cw(eye)); TV=f(tc.fit(V2)[tref]+toff,cw(tc)[tref]); bn=nrm(X,bigF); kn=nrm(KV,KVF); sF=np.array([[q[0],q[a],q[a+1]] for q in shoe.F for a in range(1,len(q)-1)]); eF=np.array([[q[0],q[a],q[a+1]] for q in eye.F for a in range(1,len(q)-1)])
         PV=np.vstack([X[bv],KV[K['VI']],SV[sv],EV[ev],TV]); NV=np.vstack([bn[bv],kn[K['VI']],nrm(SV,sF)[sv],nrm(EV,eF)[ev],nrm(TV,TF)]); pos.append(PV); nor.append(NV)
         if aoS is None: aoS=ao(PV,NV,bvh(PV,[t for t in idx if region[t[0]]!=8])); aoS[region==8]=.75; aoS[region==5]=.9
