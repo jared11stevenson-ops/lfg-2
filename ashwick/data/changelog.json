@@ -1,4 +1,16 @@
 {
+ "2.3.0": {
+  "title": "Three Ways to Stand",
+  "notes": [
+   "Every hero now has three fighting styles, thirty in all. Each one changes how you swing and what holding Attack does",
+   "Later lessons change your dodge and how you build your power, and you can mix those between styles",
+   "The last two lessons of a style only work while you stand in it",
+   "Switch between styles you know for free, at the teacher or from the pause screen in the middle of a fight",
+   "Plain health and strength steps are gone from the hero trees",
+   "The second step on every skill now does something of its own: more stones, longer stuns, further charges",
+   "All your points have been given back to spend again"
+  ]
+ },
  "2.2.0": {
   "title": "What You Are",
   "notes": [

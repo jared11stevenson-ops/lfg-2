@@ -1,6 +1,6 @@
 extends Node
 ## Save state, items, hero stats and progression.
-const SAVE := "user://ashwick.save"; const V := 7; const CAP := 30
+const SAVE := "user://ashwick.save"; const V := 8; const CAP := 30
 const SLOTS := ["weapon", "head", "chest", "hands", "legs", "feet", "trinket", "relic"]
 var s := {}; var run_cfg := {}; var last_run := {}; var save_path := SAVE; var rng := RandomNumberGenerator.new()
 func _ready() -> void: rng.randomize(); if not load_game(): new_game()
@@ -45,6 +45,11 @@ func migrate(d: Dictionary) -> Dictionary:
 			if not d.heroes[c].get("nodes", {}).is_empty(): d.refund = true
 			d.heroes[c].nodes = {}
 		d.v = 7
+	if d.v < 8: # 2.3: fighting styles replace the plain nodes. Points back, Path kept
+		for c in d.get("heroes", {}):
+			if not d.heroes[c].get("nodes", {}).is_empty(): d.refund = true
+			d.heroes[c].nodes = {}; d.heroes[c].stance = -1
+		d.v = 8
 	d.v = V # 1.7 only adds: a house, beasts and a companion, filled in below
 	for k in ["heroes", "res", "settings"]: if not d.has(k): d[k] = {}
 	var f := TownSim.fresh(); for k in f: if not d.town.has(k): d.town[k] = f[k]
@@ -57,7 +62,7 @@ func migrate(d: Dictionary) -> Dictionary:
 	d.town.beasts = d.town.beasts.filter(func(q): return Db.t.beasts.has(q.kind)); for q in d.town.beasts: for k in ["id", "lv", "hurt"]: q[k] = int(q[k])
 	for k in d.town.defs: d.town.defs[k].lv = int(d.town.defs[k].lv)
 	for v in d.town.survivors: v.id = int(v.id) if v.get("id") is float else v.get("id"); v.look = int(v.get("look", 0))
-	for c in d.heroes: d.heroes[c].level = int(d.heroes[c].get("level", 1)); d.heroes[c].path = int(d.heroes[c].get("path", -1))
+	for c in d.heroes: d.heroes[c].level = int(d.heroes[c].get("level", 1)); d.heroes[c].path = int(d.heroes[c].get("path", -1)); d.heroes[c].stance = int(d.heroes[c].get("stance", -1))
 	for v in d.town.survivors + d.town.rivals.map(func(r): return r.leader): for k in {"tired": 20.0, "fear": 10.0, "craft": {}, "shift": "day", "post": ""}: if not v.has(k): v[k] = {"tired": 20.0, "fear": 10.0, "craft": {}, "shift": "day", "post": ""}[k]
 	for k in d.town.defs.keys(): if not Db.t.defenses.has(d.town.defs[k].k): d.town.defs.erase(k)
 	d.town.duties = d.town.duties.filter(func(c): return Db.t.duties.has(c.id))
@@ -188,7 +193,9 @@ func why_not(tree: String, n: String) -> String: ## what stands between the hero
 	return "" if points() > 0 else "No points left"
 func learn(tree: String, n: String) -> bool:
 	if why_not(tree, n) != "": return false
-	hero().nodes[n] = rank(n) + 1; save(); return true
+	hero().nodes[n] = rank(n) + 1
+	if Db.t.trees[tree][n].has("style") and hero().get("stance", -1) < 0: hero().stance = int(n[1])
+	save(); return true
 func swap(tree: String, n: String) -> bool: ## trade one side of a fork for the other, and whatever was built on it
 	var T: Dictionary = Db.t.trees[tree]; var o: String = T[n].no; if rank(o) < 1 or not pay(SWAP): return false
 	var N: Dictionary = hero().nodes; N.erase(o); N[n] = 1
@@ -198,7 +205,7 @@ const SWAP := {"gold": 25}
 func respec_cost() -> Dictionary: return {"gold": 20 + 3 * spent(), "herbs": 3}
 func respec() -> bool:
 	if hero().nodes.is_empty() or not pay(respec_cost()): return false
-	hero().nodes = {}; hero().path = -1; save(); return true
+	hero().nodes = {}; hero().path = -1; hero().stance = -1; save(); return true
 func unlock_lore(src: String, boss := "") -> String:
 	var ks: Array = Db.t.lore.keys().filter(func(k): return not s.codex.has(k) and Db.t.lore[k].src == src and (boss == "" or Db.t.lore[k].get("boss", boss) == boss)); if ks.is_empty(): return ""
 	var k: String = ks[rng.randi() % ks.size()] if src != "relic" else ks[rng.randi() % mini(4, ks.size())]; s.codex[k] = int(s.town.day); return k

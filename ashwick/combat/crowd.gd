@@ -2,13 +2,13 @@ class_name Crowd extends Node3D
 ## Up to 300 fodder enemies: struct-of-arrays simulation, spatial hash, one MultiMesh per type, no nodes per enemy. Slots are the object pool.
 const CAP := 300; const CELL := 1.6; const GN := 64
 var run: Run; var n := 0; var alive := 0; var frame := 0
-var px := PackedFloat32Array(); var pz := PackedFloat32Array(); var py := PackedFloat32Array(); var vx := PackedFloat32Array(); var vz := PackedFloat32Array(); var vy := PackedFloat32Array(); var hp := PackedFloat32Array(); var ph := PackedFloat32Array(); var fl := PackedFloat32Array(); var yaw := PackedFloat32Array(); var stun := PackedFloat32Array(); var frz := PackedFloat32Array(); var burn := PackedFloat32Array(); var bleed := PackedFloat32Array(); var dot := PackedFloat32Array(); var poss := PackedFloat32Array(); var cd := PackedFloat32Array(); var atk := PackedFloat32Array(); var dying := PackedFloat32Array(); var tilt := PackedFloat32Array(); var sx := PackedFloat32Array(); var sz := PackedFloat32Array(); var sc := PackedFloat32Array()
+var px := PackedFloat32Array(); var pz := PackedFloat32Array(); var py := PackedFloat32Array(); var vx := PackedFloat32Array(); var vz := PackedFloat32Array(); var vy := PackedFloat32Array(); var hp := PackedFloat32Array(); var ph := PackedFloat32Array(); var wary := PackedFloat32Array(); var nerve := 0.0; var fl := PackedFloat32Array(); var yaw := PackedFloat32Array(); var stun := PackedFloat32Array(); var frz := PackedFloat32Array(); var burn := PackedFloat32Array(); var bleed := PackedFloat32Array(); var dot := PackedFloat32Array(); var poss := PackedFloat32Array(); var cd := PackedFloat32Array(); var atk := PackedFloat32Array(); var dying := PackedFloat32Array(); var tilt := PackedFloat32Array(); var sx := PackedFloat32Array(); var sz := PackedFloat32Array(); var sc := PackedFloat32Array()
 var ty := PackedInt32Array(); var st := PackedByteArray(); var mark := PackedByteArray(); var fade := PackedFloat32Array(); var rot := PackedFloat32Array(); var bowl := PackedFloat32Array(); var tgt := PackedInt32Array(); var head := PackedInt32Array(); var nxt := PackedInt32Array()
 var types: Array = []; var ids := {}; var mms: Array = []; var bufs: Array = []; var hpmul := 1.0; var dmgmul := 1.0; var flee := false
 var blobs: Array[MultiMesh] = []
 func setup(r: Run, pool: Array) -> void:
 	run = r
-	for a in ["px", "pz", "py", "vx", "vz", "vy", "hp", "ph", "fl", "yaw", "stun", "frz", "burn", "bleed", "dot", "poss", "cd", "atk", "dying", "tilt", "sx", "sz", "sc", "ty", "st", "mark", "fade", "tgt", "nxt", "rot", "bowl"]: var arr = get(a); arr.resize(CAP); set(a, arr)
+	for a in ["px", "pz", "py", "vx", "vz", "vy", "hp", "ph", "fl", "yaw", "stun", "frz", "burn", "bleed", "dot", "poss", "cd", "atk", "dying", "wary", "tilt", "sx", "sz", "sc", "ty", "st", "mark", "fade", "tgt", "nxt", "rot", "bowl"]: var arr = get(a); arr.resize(CAP); set(a, arr)
 	head.resize(GN * GN); head.fill(-1); nxt.fill(-1); for id in pool: _type(id)
 func _type(id: String) -> int:
 	if ids.has(id): return ids[id]
@@ -27,7 +27,7 @@ func spawn(id: String, x: float, z: float) -> int:
 	var k := _type(id); var i := -1
 	for q in CAP: if st[q] == 0: i = q; break
 	if i < 0: return -1
-	var d: Dictionary = types[k]; n = maxi(n, i + 1); alive += 1; px[i] = x; pz[i] = z; py[i] = 0; vx[i] = 0; vz[i] = 0; vy[i] = 0; hp[i] = d.hp * hpmul; ph[i] = randf() * 6.0; fl[i] = 0; stun[i] = 0; frz[i] = 0; burn[i] = 0; bleed[i] = 0; dot[i] = 0; poss[i] = 0; cd[i] = randf() * 1.5; atk[i] = 0; dying[i] = 0; tilt[i] = 0; ty[i] = k; st[i] = 1; mark[i] = 0; fade[i] = 0; rot[i] = 0; bowl[i] = 0; tgt[i] = -1; sc[i] = d.scale * randf_range(0.9, 1.14); return i
+	var d: Dictionary = types[k]; n = maxi(n, i + 1); alive += 1; px[i] = x; pz[i] = z; py[i] = 0; vx[i] = 0; vz[i] = 0; vy[i] = 0; hp[i] = d.hp * hpmul; ph[i] = randf() * 6.0; fl[i] = 0; wary[i] = 0; stun[i] = 0; frz[i] = 0; burn[i] = 0; bleed[i] = 0; dot[i] = 0; poss[i] = 0; cd[i] = randf() * 1.5; atk[i] = 0; dying[i] = 0; tilt[i] = 0; ty[i] = k; st[i] = 1; mark[i] = 0; fade[i] = 0; rot[i] = 0; bowl[i] = 0; tgt[i] = -1; sc[i] = d.scale * randf_range(0.9, 1.14); return i
 func _cell(x: float, z: float) -> int: return (int(floor(x / CELL)) & 63) * GN + (int(floor(z / CELL)) & 63)
 func near(x: float, z: float, r: float, out: PackedInt32Array) -> int: ## fills out with alive indices inside r
 	var c := 0; var r2 := r * r; out.resize(CAP)
@@ -62,6 +62,7 @@ func step(d: float) -> void:
 			if (frame + i) % 14 == 0: run.fx.burst(Vector3(x, 1.0, z), Color(1, 0.4, 0.1) if burn[i] > 0 else Color(0.7, 0.05, 0.05), 1, 3)
 			if hp[i] <= 0: kill(i, 0, 0); continue
 		if frz[i] > 0: frz[i] -= d; spd *= 0.35
+		if wary[i] > 0: wary[i] -= d * 0.12
 		if py[i] > 0 or vy[i] > 0: vy[i] -= 24 * d; py[i] = maxf(0, py[i] + vy[i] * d); tilt[i] = lerpf(tilt[i], 1.2, d * 6)
 		elif tilt[i] > 0: tilt[i] = maxf(0, tilt[i] - d * 3)
 		if run.grit and py[i] > 0 and (frame + i) % 3 == 0: _bowl(i); if st[i] != 1: continue
@@ -146,7 +147,11 @@ func kill(i: int, kx: float, kz: float, quiet := false) -> void:
 	if run.grit and not quiet: _fling(i, kx, kz)
 	if types[ty[i]].beh == 4 and not quiet: run.blast(Vector3(px[i], 0, pz[i]), types[ty[i]].dmg * dmgmul)
 	if not quiet: run.fx.burst(Vector3(px[i], 1.0, pz[i]), Color(0.75, 0.06, 0.05), 4, 7); run.on_kill(i)
+func resist(i: int, dur: float) -> float: ## later hordes learn: each time one is held it shakes the next hold off sooner
+	if nerve <= 0: return dur
+	var v := dur * maxf(0.62, 1.0 / (1.0 + wary[i] * nerve)); wary[i] = minf(3.0, wary[i] + 0.25 + dur * 0.2); return v
 func status(i: int, k: String, dur: float, dps := 0.0) -> void:
+	if k in ["freeze", "stun"]: dur = resist(i, dur)
 	match k:
 		"burn": burn[i] = maxf(burn[i], dur); dot[i] = maxf(dot[i], dps)
 		"bleed": bleed[i] = maxf(bleed[i], dur); dot[i] = maxf(dot[i], dps)
@@ -157,9 +162,9 @@ func clear_all() -> void: for i in n: if st[i] == 1: kill(i, 0, 0, true)
 
 # --- weight (Grit): bodies fold, fly, tumble and knock each other down
 func _flinch(i: int, kx: float, kz: float, launch: float) -> void:
-	var hard := launch > 0 or kx * kx + kz * kz > 33; if hard: run.grit.broke(i)
+	var hard := launch > 0 or kx * kx + kz * kz > 33; if hard: run.grit.broke(i, false)
 	if types[ty[i]].has("heavy") or run.grit.leaps.has(i): return
-	stun[i] = maxf(stun[i], 0.55 if hard else 0.24); tilt[i] = maxf(tilt[i], 0.62 if hard else 0.34)
+	stun[i] = maxf(stun[i], (0.55 if hard else 0.24) / (1.0 + wary[i] * nerve)); wary[i] = minf(3.0, wary[i] + 0.12); tilt[i] = maxf(tilt[i], 0.62 if hard else 0.34)
 	if not hard: vx[i] -= kx * 0.35; vz[i] -= kz * 0.35
 func _fling(i: int, kx: float, kz: float) -> void: ## light blows drop them where they stand, heavy ones throw them
 	var v := sqrt(kx * kx + kz * kz); run.grit.broke(i); fade[i] = 0.01

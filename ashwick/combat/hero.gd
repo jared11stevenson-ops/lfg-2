@@ -59,7 +59,7 @@ func tick(d: float) -> void:
 		held += d
 		if held > 0.38 and not heavy_done and act_t <= 0.05 and spin.is_empty(): heavy_done = true; _charge()
 	else: held = 0; heavy_done = false
-	if spin.is_empty() and dash.is_empty() and act_t <= 0 and dodge_t <= 0 and (queued or (in_atk and heavy_done)): queued = false; _swing(weapon.combo[combo], false); combo = (combo + 1) % weapon.combo.size(); combo_t = 1.1; chain += 1; if combo == 0 and in_atk: heavy_done = false; held = 0.2
+	if spin.is_empty() and dash.is_empty() and act_t <= 0 and dodge_t <= 0 and (queued or (in_atk and heavy_done)): queued = false; fin = combo == weapon.combo.size() - 1; _swing(weapon.combo[combo], false); combo = (combo + 1) % weapon.combo.size(); combo_t = 1.1; chain += 1; if combo == 0 and in_atk: heavy_done = false; held = 0.2
 	if combo_t <= 0: combo = 0; chain = 0
 	# movement
 	var mv := Vector3(in_move.x, 0, in_move.y); var sp: float = st.move * (1.0 + S("speed") - st.get("speed", 0.0)) * (1.0 + (rp() * 0.25 if mech == "charge" else (rp() * 0.1 if mech == "still" else 0.0))) * (1.32 if run.co.riding else 1.0)
@@ -75,7 +75,7 @@ func tick(d: float) -> void:
 	if moving: foot_t -= d * vel.length(); if foot_t <= 0: foot_t = 1.15; _foot()
 	position = pos; ac.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos)
 	if mech == "vow": var hb := maxi(ac.skel.find_bone("hair"), ac.skel.find_bone("hair1")); if hb >= 0: ac.skel.set_bone_pose_scale(hb, Vector3.ONE * (1.0 + 0.45 * res / st.res_cap))
-var foot_t := 0.0; var foot_s := 1.0; var craft: Craft
+var foot_t := 0.0; var foot_s := 1.0; var craft: Craft; var fin := false
 func _foot() -> void: ## prints in the mud, dust in the dry, rings in the water
 	foot_s = -foot_s; var p := pos + Vector3(cos(yaw), 0, -sin(yaw)) * 0.17 * foot_s; var m := run.forest.at(pos.x, pos.z)
 	if m.g > 0.45: run.fx.scar(p, 1.0, Color(0.7, 0.8, 0.95), 4, 0.8); return
@@ -123,23 +123,34 @@ func restored() -> void:
 func _swing(a: Dictionary, heavy: bool) -> void:
 	var dir := target_dir(); yaw = atan2(dir.x, dir.z); var t: float = a.t / (1.0 + S("aspd")); act_t = t; ac.busy = 0; ac.moving = vel.length() > 0.8; ac.act(a.anim, t); var col := Color(c.res.col).lightened(0.12)
 	if a.has("hop"): kb -= dir * a.hop
-	if a.has("shot"): pend.append({"t": t * 0.3, "f": func(): shoot(a.shot, power() * a.mult, {"kb": a.kb, "basic": true}); Boons.blow(self, heavy, 1); if heavy: run.fx.add_shake(0.25)}); return
+	var last := fin and not heavy; if not heavy: craft.fire("swing")
+	if a.has("shot"): pend.append({"t": t * 0.3, "f": func(): shoot(a.shot, power() * a.mult, {"kb": a.kb, "basic": true}); Boons.blow(self, heavy, 1); _struck(1, last, heavy); if heavy: run.fx.add_shake(0.25)}); return
 	kb += dir * (3.0 if not heavy else 4.5) * (0.4 if mounted else 1.0); Sfx.play("swing%d" % (randi() % 2), -3)
 	pend.append({"t": t * 0.38, "f": func():
-		if a.has("line"): _thrust(a, heavy); return
+		if a.has("line"): _struck(_thrust(a, heavy), last, heavy); return
 		var r: float = a.r * reach(); var half := minf(PI, deg_to_rad(a.ang * 0.5) * (1.0 + S("arc"))); run.fx.slash(pos, yaw, r, half, col, 0.3 if heavy else 0.24); if a.has("pull"): run.crowd_pull(pos, r + 4.0)
-		var k := run.hit_area(pos, r, power() * a.mult, {"kb": a.kb, "launch": (12.0 if a.has("high") else 7.0) if a.has("launch") else 0.0, "yaw": yaw, "half": half, "basic": true}); run.impact(k, heavy or a.has("launch")); Boons.blow(self, heavy or a.has("quake"), k)
+		var k := run.hit_area(pos, r, power() * a.mult, {"kb": a.kb, "launch": (12.0 if a.has("high") else 7.0) if a.has("launch") else 0.0, "yaw": yaw, "half": half, "basic": true}); run.impact(k, heavy or a.has("launch")); Boons.blow(self, heavy or a.has("quake"), k); _struck(k, last, heavy)
 		if a.has("quake"): var qp := pos + Vector3(sin(yaw), 0, cos(yaw)) * r * 0.55; run.fx.ring(qp, r * 1.15, col, 0.45); run.fx.burst(qp, Color(0.6, 0.5, 0.4), 16, 9, 0.5); run.fx.add_shake(0.45); Sfx.play("boom", -7)
-		if a.has("launch") or a.has("quake"): run.omens.on_finish(pos); craft.fire("finish")
+		if a.has("launch") or a.has("quake"): run.omens.on_finish(pos)
 		if heavy: run.fx.ring(pos + Vector3(sin(yaw), 0, cos(yaw)) * r * 0.4, r * 0.8, col, 0.35)
 		if a.has("launch") and flag("echo_finish"): run.fx.ring(pos, r * 1.6, col, 0.4); run.hit_area(pos, r * 1.6, power() * 0.9, {"kb": 8, "proc": true})})
-func _thrust(a: Dictionary, heavy: bool) -> void: ## narrow and long: rewards lining them up
+func _struck(k: int, last: bool, heavy: bool) -> void: ## what the stance makes of a blow
+	if heavy: craft.fire("heavy"); return
+	if k > 0: craft.fire("hit")
+	if last: craft.fire("finish")
+func _thrust(a: Dictionary, heavy: bool) -> int: ## narrow and long: rewards lining them up
 	var l: float = a.r * reach(); var w: float = a.line * (1.0 + S("arc")); var d := Vector3(sin(yaw), 0, cos(yaw)); var once := {}; var k := 0; var j := 0.6
 	run.fx.thrust(pos, yaw, l, w * 1.1, Color(c.res.col).lightened(0.2), 0.24)
 	while j < l: k += run.hit_area(pos + d * j, w, power() * a.mult, {"kb": a.kb, "launch": 7.0 if a.has("launch") else 0.0, "basic": true, "once": once}); j += w * 1.2
 	run.impact(k, heavy or a.has("launch")); Boons.blow(self, heavy, k); if a.has("launch"): run.omens.on_finish(pos + d * l * 0.6)
+	return k
 func _charge() -> void: ## hold after 1, 2, 3 or more hits: four different answers to a crowd
 	var hv: Dictionary = weapon.heavy; var m: float = hv.mult; var n := chain; chain = 0; combo = 0
+	if craft.style.has("heavy"): # a stance has its own answer, and a longer combo makes it hit harder
+		var dir := target_dir(); yaw = atan2(dir.x, dir.z); act_t = 0.6; ac.busy = 0; ac.act("cast" if hv.has("shot") else "heavy", 0.6); var f := 0.8 + 0.14 * mini(n, 4); Sfx.play("whoosh", 1)
+		for q: Dictionary in craft.style.heavy: run.later(0.2 + float(q.t), func(): if not dead: Skills.sub(self, q.merged({"mult": q.get("mult", 1.0) * f, "launch": 6.0}, true), 0))
+		run.later(0.24, func(): if not dead: Boons.blow(self, true, 1); craft.fire("heavy"))
+		return
 	if hv.has("shot"):
 		var s: Dictionary = hv.shot
 		match clampi(n, 0, 4):
@@ -181,7 +192,7 @@ func hurt(v: float, from: Vector3, fodder := false) -> void:
 	if dead or iframe > 0 or (fodder and fod_if > 0) or not spin.is_empty() and fodder or trial > 0 and v < 1e8: return
 	if fodder and run.grit: v = maxf(v, st.max_hp * run.grit.nip)
 	v *= 1.0 + run.omens.foe_dmg; run.omens.on_hurt()
-	if fodder: fod_if = 0.22
+	if fodder: fod_if = lerpf(0.4, 0.22, clampf((run.lvl - 1) / 11.0, 0, 1)) if run.grit else 0.22 # being swarmed kills more slowly on the early nights
 	else: iframe = 0.3
 	var arm: float = st.armor_t + S("armor") - st.get("armor", 0.0) + (rp() * 40 if flag("vow_armor") else 0.0) + (25 if flag("still") and still > 1 else 0); v *= 100.0 / (100.0 + arm * 1.6) * (1.2 if flag("vow_rage") else 1.0) * (0.6 if not dash.is_empty() else 1.0)
 	if shield > 0: var q := minf(shield, v); shield -= q; v -= q

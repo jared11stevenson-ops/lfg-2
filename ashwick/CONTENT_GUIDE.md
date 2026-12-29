@@ -43,6 +43,8 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 
 **Skill kinds:** dash, nova, arc, spin, shot, rain, pool, summon, turret, trap, mark, sentence, judgment, banish, possess, wave, riders, buff, call (bring in any model to fight), chain, mend, rush, pull. Any skill can also carry `burn`, `freeze`, `bleed`, `stun`, `mark`.
 
+**Fighting styles** are in `tools/style_text.py`: `ST(name, icon, blurb, stance, description, sty(...), 4 lessons)`. `sty` takes `heavy` (casts that replace the held attack), `all` / `last` (bends every combo step / the finisher), `shot` (bends its missiles), `stats` and one `rule`. Extra rule events: `swing`, `hit`, `finish`, `heavy`. A rule with `need` spends that much of the class resource.
+
 **Skill trees** are written class by class in `tools/tree_text.py` and played by `combat/craft.gd`. A node can carry:
 - `stats`: plain numbers, added per rank.
 - `mod`: a form. It rewrites the skill's own data: `x` multiplies a value, `p` adds to it, `s` sets it. `s` can also hold `and` (more casts that follow, with a delay `t`), `end` (a cast where a shot, trap or patch of ground finishes), `kill` (what each kill gives), `aura` (stats while you stand in it), `roam`, `walk`, `follow`, `mend`, `big` (against elites and lords) and `exec`.

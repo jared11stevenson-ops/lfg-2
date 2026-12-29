@@ -1,16 +1,27 @@
 class_name Craft extends RefCounted
 ## What the hero has learned, turned into play. Forms rewrite a skill's data; rules answer to things that happen.
-var h: Hero; var run: Run; var sk: Array = []; var form: Array = ["", "", "", ""]; var rules: Array = []; var aura := {}; var extra := {}; var t := 0.0; var was_low := false; var again := [false, false, false]
+var h: Hero; var run: Run; var sk: Array = []; var form: Array = ["", "", "", ""]; var rules: Array = []; var aura := {}; var extra := {}; var t := 0.0; var fired := 0; var was_low := false; var base := {}; var style := {}; var again := [false, false, false]
 func setup(hero: Hero) -> Craft: h = hero; run = h.run; build(); return self
 func build() -> void: ## again whenever a form is learned or lent
 	var T: Dictionary = Db.t.trees[Game.s.cls]; var own := {}; form = ["", "", "", ""]; rules = []
 	for n in Game.hero().nodes: own[n] = 1
 	own.merge(extra); sk = []; for id in h.c.skills + [h.c.ult]: sk.append(Db.t.skills[id].duplicate(true))
-	var ks := own.keys(); ks.sort()
+	var ks := own.keys(); ks.sort(); var worn: int = Game.hero().get("stance", -1); style = {}; base = {}
 	for k: String in ks: # sN_4/5 sort before their deeper sN_6/7
 		var nd: Dictionary = T.get(k, Db.t.trees.mastery.get(k, {})); if nd.is_empty(): continue
+		if nd.get("what", "") == "grow": continue
+		if nd.has("stance") and int(nd.stance) - 1 != worn: continue
+		if nd.has("style") and int(k[1]) == worn: style = nd.style; base = style.get("stats", {}); if style.has("rule"): rules.append({"r": style.rule, "cd": 0.0, "n": 0})
 		if nd.has("mod"): var j := int(k[1]) - 1; sk[j] = bend(sk[j], nd.mod); if form[j] == "": form[j] = k
 		if nd.has("rule"): rules.append({"r": nd.rule, "cd": 0.0, "n": 0})
+	for j in 4: # ranks come last, so they add to whatever form the skill has taken
+		var k := "s%d_1" % (j + 1); for i in int(Game.hero().nodes.get(k, 0)): if T.has(k) and T[k].has("mod"): sk[j] = bend(sk[j], T[k].mod)
+	arm()
+func arm() -> void: ## the weapon in hand, held the way this stance holds it
+	var w: Dictionary = Db.t.weapons[Game.hero().equip.weapon.base].duplicate(true); h.weapon = w; if style.is_empty(): return
+	for i in w.combo.size():
+		w.combo[i] = bend(w.combo[i], style.get("all", {})); if i == w.combo.size() - 1: w.combo[i] = bend(w.combo[i], style.get("last", {}))
+		if w.combo[i].has("shot"): w.combo[i].shot = bend(w.combo[i].shot, style.get("shot", {}))
 static func bend(s: Dictionary, m: Dictionary) -> Dictionary:
 	var o := s.duplicate(true)
 	for k in m.get("x", {}): if o.has(k): o[k] = o[k] * m.x[k]
@@ -23,14 +34,14 @@ static func bend(s: Dictionary, m: Dictionary) -> Dictionary:
 	return o
 func fire(ev: String, at := Vector3.INF) -> void:
 	for q in rules:
-		if q.r.get("on", "") != ev or q.cd > 0: continue
+		if q.r.get("on", "") != ev or q.cd > 0 or h.res < q.r.get("need", 0.0): continue
 		q.n += 1; if q.n < int(q.r.get("every", 1)): continue
-		q.n = 0; q.cd = float(q.r.get("cd", 0.0)); Skills.sub(h, q.r.do, 0, at)
+		h.res -= q.r.get("need", 0.0); q.n = 0; q.cd = float(q.r.get("cd", 0.0)); fired += 1; Skills.sub(h, q.r.do, 0, at)
 func tick(d: float) -> void:
 	for q in rules: q.cd -= d
 	var low: bool = h.hp < h.st.max_hp * 0.4; if low and not was_low and not h.dead: fire("low")
 	was_low = low; t -= d; if t > 0: return
-	t = 0.15; aura = {}
+	t = 0.15; aura = base.duplicate()
 	for q in rules:
 		var r: Dictionary = q.r; var m := 0.0
 		if r.has("when"): m = 1.0 if holds(r.when) else 0.0

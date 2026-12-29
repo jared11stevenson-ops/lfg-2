@@ -153,7 +153,7 @@ N is the number of sieges already held.
 ## Doors (1.8)
 - The town has no menu bar. Each screen has one door: board (day, survivors, plans), smithy, workshop, house, kennel, wall (defenses), watchtower (rivals), archive or portrait (Codex), tavern (survivors).
 - Standing orders belong to buildings: rations need a kitchen, the working day needs a bunkhouse.
-- Teachers: the three people who have been in town longest. Arms has the four skills, body has health, strength and the shared mastery tree, calling has the class resource, keystones and Paths. If one is lost, the next longest resident takes over, so skills are never locked.
+- Teachers: the three people who have been in town longest. Arms has the four skills, body has the shared mastery tree, calling has the fighting styles, keystones and Paths. If one is lost, the next longest resident takes over, so skills are never locked.
 - A lesson card shows at most two upgrades. An either-or choice comes first, then what is open now, then what opens soonest.
 - Plans show the four buildings you can best afford. "Show every building" has the rest.
 - Combat: the map shows only when looting, in sieges or with a scout along; at most three arrows and three pickup lines; damage numbers default to critical hits only.
@@ -228,8 +228,17 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.2.0, code 14. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.3.0, code 15. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
+
+## Fighting styles (2.3)
+- Three per class, 30 in all, written in `tools/style_text.py`. Lessons open at levels 3, 6, 10, 15 and 21. The first is the stance; the fourth and fifth only work in it; the second and third work in any stance.
+- One stance is worn at a time. Switching is free, at the teacher or from the pause screen, because the point is to try them.
+- A stance bends every step of whatever weapon is held, and replaces the four held attacks with one of its own, which grows 14% for each combo hit before it (up to 4).
+- Each class tree is 49 nodes: 28 for skills, 15 for styles, 4 keystones, 2 Path lessons. The ten stat nodes and four resource nodes of 2.2 are gone. The second step on each skill is written per skill.
+
+- From level 9, common enemies slowly learn to shrug off stuns and freezes (never below 62% of the time), keep a leap going through one or two heavy blows, and gain 55% health a level past 7 (was 30%). Early on, being swarmed hurts less often, and fragile heroes face one leap fewer at a time.
+- Known: in test fights the Exorcist and the Prophet usually lose the Ashen Grove at level 6, and level 14 is still easy for most styles.
 
 ## Skill trees (2.2)
 - No class shares a form, keystone text or Path lesson with another, except seven keystone effects that suit more than one hero (second chance, finishing blow, standing still, resource eruption and so on).

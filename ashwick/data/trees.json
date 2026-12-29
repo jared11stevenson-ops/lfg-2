@@ -20,10 +20,8 @@
   },
   "s1_1": {
    "name": "Longer Road",
-   "desc": "Bonebreaker Charge is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "The charge goes 12% further",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -33,8 +31,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "d8283a"
+   "icon": "dash",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "dist": 1.12
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "Three Hundred Foxes",
@@ -189,10 +193,8 @@
   },
   "s2_1": {
    "name": "Both Posts",
-   "desc": "Gates of Gaza is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "The gate is 12% wider",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -202,8 +204,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "shot",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "r": 1.12
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "Set Them on the Hill",
@@ -368,10 +376,8 @@
   },
   "s3_1": {
    "name": "Heard in Timnah",
-   "desc": "Unshorn Roar is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "They stand stunned 0.3 seconds longer",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -381,8 +387,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "d8283a"
+   "icon": "nova",
+   "col": "d8283a",
+   "mod": {
+    "p": {
+     "stun": 0.3
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "Honey in the Lion",
@@ -523,10 +535,8 @@
   },
   "s4_1": {
    "name": "Longer Arms",
-   "desc": "Jawbone Rampage is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "The storm lasts 10% longer and reaches further",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -536,8 +546,15 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "spin",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "dur": 1.1,
+     "r": 1.05
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "Heaps upon Heaps",
@@ -653,257 +670,450 @@
    "icon": "clock",
    "col": "ffc04a"
   },
-  "m_0": {
-   "name": "First Oath",
-   "desc": "You gain Vow 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Open Hands",
+   "desc": "Short, quick blows that drag people into your arms. Hold Attack to slam the ground and stun everyone near.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "d8283a"
-  },
-  "m_1": {
-   "name": "Unwashed",
-   "desc": "You can hold 6 more Vow",
-   "stats": {
-    "res_max": 6
+   "icon": "stun",
+   "col": "d8283a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 5.2,
+      "mult": 3.0,
+      "stun": 1.2,
+      "kb": 4
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 0.8,
+      "r": 0.88,
+      "kb": 0.2
+     }
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "pull",
+      "t": 0.0,
+      "r": 6.0
+     },
+     "every": 2
+    }
    },
+   "what": "stance",
+   "school": "The Wrestler",
+   "blurb": "Get hold of them. Do not let go."
+  },
+  "t0_1": {
+   "name": "Through, Not Around",
+   "desc": "Your dodge is a shoulder charge. Whatever is in the way goes over.",
+   "stats": {},
    "x": 4,
    "y": 1,
-   "req": "m_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "d8283a"
-  },
-  "m_2": {
-   "name": "Razor's Absence",
-   "desc": "Vow is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
-   "x": 4,
-   "y": 2,
-   "req": "m_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 10,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "d8283a"
-  },
-  "m_3": {
-   "name": "Vow Made Flesh",
-   "desc": "Vow is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
-   "x": 4,
-   "y": 3,
-   "req": "m_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "d8283a"
-  },
-  "a_0": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
-   },
-   "x": 5,
-   "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "dmg",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Scarred",
-   "desc": "+6 armor",
-   "stats": {
-    "armor": 6.0
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 6,
-   "step": 4,
+   "step": 0,
    "no": "",
-   "icon": "armor",
-   "col": ""
+   "icon": "dodge",
+   "col": "d8283a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.12,
+     "r": 3.2,
+     "mult": 1.1,
+     "kb": 11
+    }
+   }
   },
-  "a_3": {
-   "name": "Quick Hands",
-   "desc": "+5% attack speed",
-   "stats": {
-    "aspd": 0.05
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "aspd",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Deep Breath",
-   "desc": "+0.8 health/s",
-   "stats": {
-    "regen": 0.8
-   },
-   "x": 5,
+  "t0_2": {
+   "name": "Grip",
+   "desc": "Every blow that lands gives 3 Vow.",
+   "stats": {},
+   "x": 4,
    "y": 2,
-   "req": "a_2",
+   "req": "t0_1",
    "flag": "",
    "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 10,
-   "step": 4,
+   "step": 0,
    "no": "",
-   "icon": "regen",
-   "col": ""
+   "icon": "res",
+   "col": "d8283a",
+   "rule": {
+    "on": "hit",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 3
+    }
+   }
   },
-  "a_5": {
-   "name": "Broad Swing",
-   "desc": "+8% arc",
-   "stats": {
-    "arc": 0.08
-   },
-   "x": 6,
-   "y": 2,
-   "req": "a_3",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "arc",
-   "col": ""
-  },
-  "a_6": {
-   "name": "Brambles",
-   "desc": "+40% thorns",
-   "stats": {
-    "thorns": 0.4
-   },
-   "x": 5,
+  "t0_3": {
+   "name": "Thrown Like a Kid Goat",
+   "desc": "Every sixth blow picks up everybody in reach and throws them.",
+   "stats": {},
+   "x": 4,
    "y": 3,
-   "req": "a_4",
+   "req": "t0_0",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "thorns",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Heavy Hand",
-   "desc": "+16% knockback",
-   "stats": {
-    "knock": 0.16
-   },
-   "x": 6,
-   "y": 3,
-   "req": "a_5",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
    "icon": "wave",
-   "col": ""
-  },
-  "a_8": {
-   "name": "Blood Price",
-   "desc": "+0.8% life steal",
-   "stats": {
-    "lifesteal": 0.008
+   "col": "d8283a",
+   "rule": {
+    "on": "hit",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 5.0,
+     "mult": 2.4,
+     "kb": 15
+    },
+    "every": 6
    },
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "Thirty Men at Ashkelon",
+   "desc": "With 40 Vow, your slam spends it and comes down again, enormous.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a",
+   "rule": {
+    "on": "heavy",
+    "do": {
+     "kind": "nova",
+     "t": 0.35,
+     "r": 8.5,
+     "mult": 5.0,
+     "stun": 1.6,
+     "kb": 10
+    },
+    "need": 40
+   },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Heaps",
+   "desc": "Your swings come a third faster and wider, but lighter. Hold Attack to spin through them.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "spin",
+   "col": "d8283a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "spin",
+      "t": 0.0,
+      "dur": 1.5,
+      "tick": 0.16,
+      "r": 5.0,
+      "mult": 0.75
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 0.68,
+      "mult": 0.82,
+      "ang": 1.2
+     }
+    }
+   },
+   "what": "stance",
+   "school": "The Jawbone",
+   "blurb": "Do not stop. If you stop, you will have to think."
+  },
+  "t1_1": {
+   "name": "Off Balance",
+   "desc": "After a dodge you swing a third faster for 2 seconds.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "aspd",
+   "col": "d8283a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "buff",
+     "t": 0.0,
+     "buff": {
+      "aspd": 0.33
+     },
+     "bdur": 2.0
+    }
+   }
+  },
+  "t1_2": {
+   "name": "One More",
+   "desc": "Every third kill gives 6 Vow and a little health.",
+   "stats": {},
+   "x": 5,
+   "y": 2,
+   "req": "t1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "heal": 0.006,
+     "res": 6
+    },
+    "every": 3
+   }
+  },
+  "t1_3": {
+   "name": "With the Backs of Them",
+   "desc": "Every fifth blow goes all the way round.",
+   "stats": {},
+   "x": 5,
+   "y": 3,
+   "req": "t1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a",
+   "rule": {
+    "on": "hit",
+    "do": {
+     "kind": "arc",
+     "t": 0.0,
+     "n": 1,
+     "r": 5.6,
+     "ang": 360,
+     "mult": 1.7
+    },
+    "every": 5
+   },
+   "stance": 2
+  },
+  "t1_4": {
+   "name": "A Dry Place in Lehi",
+   "desc": "While your Vow is full you drink from every blow and hit 20% harder.",
+   "stats": {},
    "x": 5,
    "y": 4,
-   "req": "a_6",
+   "req": "t1_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
    "icon": "lifesteal",
-   "col": ""
-  },
-  "a_9": {
-   "name": "Cruel Edge",
-   "desc": "+14% crit damage",
-   "stats": {
-    "critd": 0.14
+   "col": "d8283a",
+   "rule": {
+    "when": "full",
+    "s": {
+     "lifesteal": 0.025,
+     "dmg": 0.2
+    }
    },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Both Feet Down",
+   "desc": "Slow, enormous swings with far more reach and weight, and 25 armor. Hold Attack to hurl a slab of the ground.",
+   "stats": {},
    "x": 6,
-   "y": 4,
-   "req": "a_7",
+   "y": 0,
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "critd",
-   "col": ""
+   "icon": "armor",
+   "col": "d8283a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "shot",
+      "t": 0.0,
+      "n": 1,
+      "spread": 0,
+      "spd": 16,
+      "mult": 3.6,
+      "pierce": 99,
+      "r": 2.3,
+      "life": 0.9,
+      "kb": 12
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 1.32,
+      "mult": 1.55,
+      "r": 1.2,
+      "kb": 1.7
+     }
+    },
+    "stats": {
+     "armor": 25
+    }
+   },
+   "what": "stance",
+   "school": "The Gatepost",
+   "blurb": "Stand there. Let them find out."
+  },
+  "t2_1": {
+   "name": "Turn the Hip",
+   "desc": "Dodging braces you: a shield worth 7% of your health.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "bind",
+   "col": "d8283a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "shield": 0.07
+    },
+    "cd": 2
+   }
+  },
+  "t2_2": {
+   "name": "Go On, Then",
+   "desc": "Every blow you take gives 7 Vow.",
+   "stats": {},
+   "x": 6,
+   "y": 2,
+   "req": "t2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a",
+   "rule": {
+    "on": "struck",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 7
+    }
+   }
+  },
+  "t2_3": {
+   "name": "Moved, but Not Far",
+   "desc": "When an elite hurts you, you hit back harder than it did.",
+   "stats": {},
+   "x": 6,
+   "y": 3,
+   "req": "t2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "thorns",
+   "col": "d8283a",
+   "rule": {
+    "on": "hurt",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 6.0,
+     "mult": 2.6,
+     "kb": 12
+    },
+    "cd": 1.5
+   },
+   "stance": 3
+  },
+  "t2_4": {
+   "name": "Doors, Posts, Bar and All",
+   "desc": "Stand still and you are a building: 45 more armor, 35% more damage.",
+   "stats": {},
+   "x": 6,
+   "y": 4,
+   "req": "t2_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a",
+   "rule": {
+    "when": "still",
+    "s": {
+     "armor": 45,
+     "dmg": 0.35
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "Hair Like a Lion",
@@ -1058,10 +1268,8 @@
   },
   "s1_1": {
    "name": "Long Grazing",
-   "desc": "Call the Fold is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "They stay 20% longer",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -1071,8 +1279,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "6ab0ff"
+   "icon": "summon",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "dur": 1.2
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "Rams",
@@ -1239,10 +1453,8 @@
   },
   "s2_1": {
    "name": "They Know the Way",
-   "desc": "Loose the Dogs is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "Bites open wounds that bleed 1.5 seconds longer",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -1252,8 +1464,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "6ab0ff"
+   "icon": "summon",
+   "col": "6ab0ff",
+   "mod": {
+    "p": {
+     "bleed": 1.5
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "One Great Hound",
@@ -1408,10 +1626,8 @@
   },
   "s3_1": {
    "name": "Wider Whirl",
-   "desc": "Sling Volley is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "Stones go through 2 more",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -1421,8 +1637,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "fff2d8"
+   "icon": "shot",
+   "col": "fff2d8",
+   "mod": {
+    "p": {
+     "pierce": 2
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "One Smooth Stone",
@@ -1567,10 +1789,8 @@
   },
   "s4_1": {
    "name": "The Whole Valley",
-   "desc": "Rod and Staff is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "The staff sweeps 10% wider",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -1580,8 +1800,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "6ab0ff"
+   "icon": "arc",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "r": 1.1
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "Shadow of Death",
@@ -1729,257 +1955,464 @@
    "icon": "clock",
    "col": "6ab0ff"
   },
-  "m_0": {
-   "name": "Counting Sheep",
-   "desc": "You gain Flock 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Hook and Turn",
+   "desc": "Longer, wider sweeps, and your finisher hooks the crowd to your feet. Hold Attack for two full turns of the staff.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "6ab0ff"
-  },
-  "m_1": {
-   "name": "Fresh Pasture",
-   "desc": "You can hold 6 more Flock",
-   "stats": {
-    "res_max": 6
+   "icon": "pull",
+   "col": "6ab0ff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "arc",
+      "t": 0.0,
+      "n": 2,
+      "r": 7.0,
+      "ang": 360,
+      "mult": 1.7,
+      "kb": 7
+     }
+    ],
+    "all": {
+     "x": {
+      "r": 1.18,
+      "ang": 1.15,
+      "t": 1.05
+     }
+    },
+    "rule": {
+     "on": "finish",
+     "do": {
+      "kind": "pull",
+      "t": 0.0,
+      "r": 9.0
+     }
+    }
    },
+   "what": "stance",
+   "school": "The Crook",
+   "blurb": "Bring them in. Then deal with them."
+  },
+  "t0_1": {
+   "name": "Round the Hedge",
+   "desc": "Where you dodged from, a sheep gets up and looks about.",
+   "stats": {},
    "x": 4,
    "y": 1,
-   "req": "m_0",
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "6ab0ff"
+   "icon": "dodge",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "summon",
+     "t": 0.0,
+     "who": "sheep",
+     "n": 1,
+     "dur": 9,
+     "mult": 0.6
+    },
+    "cd": 3
+   }
   },
-  "m_2": {
-   "name": "Warm Fleece",
-   "desc": "Flock is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
+  "t0_2": {
+   "name": "Count Them In",
+   "desc": "Every combo finisher gives 14 Flock.",
+   "stats": {},
    "x": 4,
    "y": 2,
-   "req": "m_1",
+   "req": "t0_1",
    "flag": "",
    "key": 0,
-   "ranks": 3,
+   "ranks": 1,
    "lv": 10,
-   "step": 3,
+   "step": 0,
    "no": "",
    "icon": "res",
-   "col": "6ab0ff"
+   "col": "6ab0ff",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 14
+    }
+   }
   },
-  "m_3": {
-   "name": "The Hundredth",
-   "desc": "Flock is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
+  "t0_3": {
+   "name": "In the Middle of Them",
+   "desc": "Each spirit beside you gives 5 armor.",
+   "stats": {},
    "x": 4,
    "y": 3,
-   "req": "m_2",
+   "req": "t0_0",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "6ab0ff"
-  },
-  "a_0": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
-   },
-   "x": 5,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "dmg",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Deep Breath",
-   "desc": "+0.8 health/s",
-   "stats": {
-    "regen": 0.8
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "regen",
-   "col": ""
-  },
-  "a_3": {
-   "name": "Light Step",
-   "desc": "+3% speed",
-   "stats": {
-    "speed": 0.03
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "speed",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Scarred",
-   "desc": "+6 armor",
-   "stats": {
-    "armor": 6.0
-   },
-   "x": 5,
-   "y": 2,
-   "req": "a_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
    "icon": "armor",
-   "col": ""
-  },
-  "a_5": {
-   "name": "Long Arm",
-   "desc": "+6% reach",
-   "stats": {
-    "reach": 0.06
+   "col": "6ab0ff",
+   "rule": {
+    "per": "allies",
+    "max": 8,
+    "s": {
+     "armor": 5
+    }
    },
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "One Gate, One Shepherd",
+   "desc": "Your finisher ends in a cold ring that freezes whoever you hooked.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "freeze",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "nova",
+     "t": 0.3,
+     "r": 6.5,
+     "mult": 1.8,
+     "freeze": 2.0,
+     "kb": 3
+    }
+   },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Stone in the Hand",
+   "desc": "Every swing also lets go a stone. Hold Attack to put five heavy ones through them.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "shot",
+   "col": "6ab0ff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "shot",
+      "t": 0.0,
+      "n": 5,
+      "spread": 34,
+      "spd": 28,
+      "mult": 3.4,
+      "pierce": 10,
+      "r": 1.3,
+      "life": 0.75,
+      "kb": 8
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.8
+     }
+    },
+    "rule": {
+     "on": "swing",
+     "do": {
+      "kind": "shot",
+      "t": 0.0,
+      "n": 1,
+      "spread": 0,
+      "spd": 28,
+      "mult": 0.85,
+      "pierce": 2,
+      "r": 0.9,
+      "life": 0.75
+     }
+    }
+   },
+   "what": "stance",
+   "school": "The Slinger",
+   "blurb": "Keep the river between you and it."
+  },
+  "t1_1": {
+   "name": "Pocketful of Gravel",
+   "desc": "Dodging scatters stones in every direction.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "shot",
+     "t": 0.0,
+     "n": 7,
+     "spread": 320,
+     "spd": 28,
+     "mult": 0.8,
+     "pierce": 3,
+     "r": 0.9,
+     "life": 0.45
+    },
+    "cd": 0.8
+   }
+  },
+  "t1_2": {
+   "name": "A Good Eye",
+   "desc": "Every fourth blow gives 10 Flock.",
+   "stats": {},
+   "x": 5,
+   "y": 2,
+   "req": "t1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "hit",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 10
+    },
+    "every": 4
+   }
+  },
+  "t1_3": {
+   "name": "Skip It Twice",
+   "desc": "Every third swing, the stone goes on to four more of them.",
+   "stats": {},
+   "x": 5,
+   "y": 3,
+   "req": "t1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "chain",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "swing",
+    "do": {
+     "kind": "chain",
+     "t": 0.0,
+     "n": 4,
+     "mult": 1.0,
+     "r": 11.0
+    },
+    "every": 3
+   },
+   "stance": 2
+  },
+  "t1_4": {
+   "name": "He Ran Toward the Army",
+   "desc": "While you are moving you throw 20% faster and crit 15% more.",
+   "stats": {},
+   "x": 5,
+   "y": 4,
+   "req": "t1_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "speed",
+   "col": "6ab0ff",
+   "rule": {
+    "when": "moving",
+    "s": {
+     "aspd": 0.2,
+     "crit": 0.15
+    }
+   },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Two Fingers in the Mouth",
+   "desc": "You hit softer. Hold Attack to whistle, and two dogs come from nowhere.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "lure",
+   "col": "6ab0ff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "summon",
+      "t": 0.0,
+      "who": "dog",
+      "n": 2,
+      "dur": 10,
+      "mult": 1.5
+     },
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 5.0,
+      "mult": 1.1,
+      "kb": 6
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.8
+     }
+    }
+   },
+   "what": "stance",
+   "school": "The Pack",
+   "blurb": "You point. They go."
+  },
+  "t2_1": {
+   "name": "Behind the Dog",
+   "desc": "Dodging hides you: a shield worth 6% of your health.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "bind",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "shield": 0.06
+    },
+    "cd": 2
+   }
+  },
+  "t2_2": {
+   "name": "Fed First",
+   "desc": "Every eighth kill gives 20 Flock.",
+   "stats": {},
    "x": 6,
    "y": 2,
-   "req": "a_3",
+   "req": "t2_1",
    "flag": "",
    "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 10,
-   "step": 4,
+   "step": 0,
    "no": "",
-   "icon": "reach",
-   "col": ""
+   "icon": "res",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 20
+    },
+    "every": 8
+   }
   },
-  "a_6": {
-   "name": "Slippery",
-   "desc": "+10% dodge recovery",
-   "stats": {
-    "dodge_cd": 0.1
-   },
-   "x": 5,
-   "y": 3,
-   "req": "a_4",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "dodge_cd",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Steady Mind",
-   "desc": "+3% cooldown reduction",
-   "stats": {
-    "cdr": 0.03
-   },
+  "t2_3": {
+   "name": "It Did Not Go Quietly",
+   "desc": "A spirit that fades takes what is near it along.",
+   "stats": {},
    "x": 6,
    "y": 3,
-   "req": "a_5",
+   "req": "t2_0",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
-   "icon": "cdr",
-   "col": ""
-  },
-  "a_8": {
-   "name": "Blood Price",
-   "desc": "+0.8% life steal",
-   "stats": {
-    "lifesteal": 0.008
+   "icon": "nova",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "fade",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 4.5,
+     "mult": 1.8,
+     "stun": 0.6,
+     "kb": 6
+    }
    },
-   "x": 5,
-   "y": 4,
-   "req": "a_6",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
-   "no": "",
-   "icon": "lifesteal",
-   "col": ""
+   "stance": 3
   },
-  "a_9": {
-   "name": "Sure Eye",
-   "desc": "+3% crit",
-   "stats": {
-    "crit": 0.03
-   },
+  "t2_4": {
+   "name": "They Know Your Voice",
+   "desc": "Each spirit beside you gives 5% damage and 2% attack speed.",
+   "stats": {},
    "x": 6,
    "y": 4,
-   "req": "a_7",
+   "req": "t2_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
-   "icon": "crit",
-   "col": ""
+   "icon": "dmg",
+   "col": "6ab0ff",
+   "rule": {
+    "per": "allies",
+    "max": 8,
+    "s": {
+     "dmg": 0.05,
+     "aspd": 0.02
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "The Ninety and Nine",
@@ -2143,10 +2576,8 @@
   },
   "s1_1": {
    "name": "Jurisdiction",
-   "desc": "Summons is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "It is heard 10% further off",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -2156,8 +2587,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "b06aff"
+   "icon": "mark",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "r": 1.1
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "Class Action",
@@ -2319,10 +2756,8 @@
   },
   "s2_1": {
    "name": "Wider Bench",
-   "desc": "Gavel Fall is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "Stuns for 0.25 seconds longer",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -2332,8 +2767,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "nova",
+   "col": "ffc04a",
+   "mod": {
+    "p": {
+     "stun": 0.25
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "Three Raps",
@@ -2516,10 +2957,8 @@
   },
   "s3_1": {
    "name": "The Crowd Outside",
-   "desc": "Pass Sentence is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "Each sentence bursts 20% wider",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -2529,8 +2968,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "b06aff"
+   "icon": "sentence",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "er": 1.2
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "Life Sentence",
@@ -2669,10 +3114,8 @@
   },
   "s4_1": {
    "name": "To the Horizon",
-   "desc": "Final Judgment is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "Judgment bursts 12% wider",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -2682,8 +3125,15 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "b06aff"
+   "icon": "judgment",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "er": 1.12,
+     "r": 1.05
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "World Without End",
@@ -2816,257 +3266,469 @@
    "icon": "clock",
    "col": "b06aff"
   },
-  "m_0": {
-   "name": "Read the Charges",
-   "desc": "You gain Verdict 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Take Your Time",
+   "desc": "Your swings are slower and land 60% harder. Hold Attack for a single falling gavel that marks all it touches.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "b06aff"
-  },
-  "m_1": {
-   "name": "Open Ledger",
-   "desc": "You can hold 6 more Verdict",
-   "stats": {
-    "res_max": 6
+   "icon": "ruin",
+   "col": "b06aff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 6.0,
+      "mult": 4.4,
+      "stun": 0.8,
+      "mark": 1,
+      "kb": 9
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 1.3,
+      "mult": 1.6,
+      "r": 1.08
+     }
+    }
    },
+   "what": "stance",
+   "school": "The Hanging Judge",
+   "blurb": "One blow. Everybody go home."
+  },
+  "t0_1": {
+   "name": "Rise When He Enters",
+   "desc": "Dodging stops the room for a moment.",
+   "stats": {},
    "x": 4,
    "y": 1,
-   "req": "m_0",
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "b06aff"
+   "icon": "stun",
+   "col": "b06aff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 4.5,
+     "mult": 0.3,
+     "stun": 0.8,
+     "kb": 0
+    },
+    "cd": 2
+   }
   },
-  "m_2": {
-   "name": "Old Cases",
-   "desc": "Verdict is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
+  "t0_2": {
+   "name": "Adjourned",
+   "desc": "Every fourth finisher gives each skill back 1.5 seconds.",
+   "stats": {},
    "x": 4,
    "y": 2,
-   "req": "m_1",
+   "req": "t0_1",
    "flag": "",
    "key": 0,
-   "ranks": 3,
+   "ranks": 1,
    "lv": 10,
-   "step": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "b06aff"
+   "icon": "clock",
+   "col": "b06aff",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "rush",
+     "t": 0.0,
+     "v": 1.5
+    },
+    "every": 4
+   }
   },
-  "m_3": {
-   "name": "Weight of Law",
-   "desc": "Verdict is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
+  "t0_3": {
+   "name": "Let the Record Show",
+   "desc": "Every third finisher sentences the marked, at half strength.",
+   "stats": {},
    "x": 4,
    "y": 3,
-   "req": "m_2",
+   "req": "t0_0",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "b06aff"
-  },
-  "a_0": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
+   "icon": "finish",
+   "col": "b06aff",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "sentence",
+     "t": 0.0,
+     "mult": 1.6,
+     "er": 1.4
+    },
+    "every": 3
    },
-   "x": 5,
-   "y": 0,
-   "req": "",
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "No Further Questions",
+   "desc": "Above 80% health you hit 25% harder, and your crits are crueler.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "dmg",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Scarred",
-   "desc": "+6 armor",
-   "stats": {
-    "armor": 6.0
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "armor",
-   "col": ""
-  },
-  "a_3": {
-   "name": "Cruel Edge",
-   "desc": "+14% crit damage",
-   "stats": {
-    "critd": 0.14
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
    "icon": "critd",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Steady Mind",
-   "desc": "+3% cooldown reduction",
-   "stats": {
-    "cdr": 0.03
+   "col": "b06aff",
+   "rule": {
+    "when": "hale",
+    "s": {
+     "dmg": 0.25,
+     "critd": 0.4
+    }
    },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Hands Where I Can See Them",
+   "desc": "Quicker, shorter blows that hold people still. Hold Attack to drag the whole room in front of you.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "bind",
+   "col": "b06aff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "pull",
+      "t": 0.0,
+      "r": 13.0
+     },
+     {
+      "kind": "nova",
+      "t": 0.25,
+      "r": 5.0,
+      "mult": 1.8,
+      "stun": 1.4,
+      "kb": 2,
+      "mark": 1
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 0.78,
+      "r": 0.92,
+      "mult": 0.88,
+      "kb": 0.3
+     }
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 3.4,
+      "mult": 0.2,
+      "stun": 0.7,
+      "kb": 0,
+      "quiet": 1
+     },
+     "every": 4
+    }
+   },
+   "what": "stance",
+   "school": "The Bailiff",
+   "blurb": "Nobody leaves until he says so."
+  },
+  "t1_1": {
+   "name": "Escorted Out",
+   "desc": "You dodge through them with your elbows out.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "dodge",
+   "col": "b06aff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.12,
+     "r": 3.4,
+     "mult": 1.0,
+     "kb": 10,
+     "mark": 1
+    }
+   }
+  },
+  "t1_2": {
+   "name": "Resisting",
+   "desc": "Every fifth blow you take, you shield yourself for 10%.",
+   "stats": {},
    "x": 5,
    "y": 2,
-   "req": "a_2",
+   "req": "t1_1",
    "flag": "",
    "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 10,
-   "step": 4,
+   "step": 0,
    "no": "",
-   "icon": "cdr",
-   "col": ""
+   "icon": "armor",
+   "col": "b06aff",
+   "rule": {
+    "on": "struck",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "shield": 0.1
+    },
+    "every": 5
+   }
   },
-  "a_5": {
-   "name": "Sure Eye",
-   "desc": "+3% crit",
-   "stats": {
-    "crit": 0.03
+  "t1_3": {
+   "name": "In Custody",
+   "desc": "Whoever is near a finisher is marked and bleeding.",
+   "stats": {},
+   "x": 5,
+   "y": 3,
+   "req": "t1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "mark",
+   "col": "b06aff",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 6.5,
+     "mult": 0.5,
+     "mark": 1,
+     "bleed": 4.0,
+     "kb": 0
+    }
    },
+   "stance": 2
+  },
+  "t1_4": {
+   "name": "Full Courtroom",
+   "desc": "1.5% damage and half a point of armor for each enemy near you.",
+   "stats": {},
+   "x": 5,
+   "y": 4,
+   "req": "t1_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "b06aff",
+   "rule": {
+    "per": "near",
+    "max": 25,
+    "s": {
+     "dmg": 0.015,
+     "armor": 0.5
+    }
+   },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Read Aloud",
+   "desc": "You strike more softly, but each swing calls a name out: light falls on two of them. Hold Attack to read the whole page.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "judgment",
+   "col": "b06aff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "rain",
+      "t": 0.0,
+      "n": 9,
+      "spread": 8,
+      "r": 2.2,
+      "mult": 1.5,
+      "over": 0.7,
+      "beam": 1,
+      "mark": 1
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.7
+     }
+    },
+    "rule": {
+     "on": "swing",
+     "do": {
+      "kind": "chain",
+      "t": 0.0,
+      "n": 2,
+      "mult": 0.75,
+      "mark": 1,
+      "r": 11.0
+     }
+    }
+   },
+   "what": "stance",
+   "school": "The Advocate",
+   "blurb": "He never touches them. He only reads."
+  },
+  "t2_1": {
+   "name": "Step Down, Please",
+   "desc": "Where you dodged from, light falls.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "rain",
+   "col": "b06aff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "rain",
+     "t": 0.0,
+     "n": 3,
+     "spread": 2.5,
+     "r": 2.2,
+     "mult": 1.1,
+     "over": 0.3,
+     "beam": 1
+    },
+    "cd": 1.5
+   }
+  },
+  "t2_2": {
+   "name": "Called as Witness",
+   "desc": "Every skill you use hastens the others by half a second.",
+   "stats": {},
    "x": 6,
    "y": 2,
-   "req": "a_3",
+   "req": "t2_1",
    "flag": "",
    "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 10,
-   "step": 4,
+   "step": 0,
    "no": "",
-   "icon": "crit",
-   "col": ""
+   "icon": "clock",
+   "col": "b06aff",
+   "rule": {
+    "on": "skill",
+    "do": {
+     "kind": "rush",
+     "t": 0.0,
+     "v": 0.5
+    }
+   }
   },
-  "a_6": {
-   "name": "Deep Breath",
-   "desc": "+0.8 health/s",
-   "stats": {
-    "regen": 0.8
-   },
-   "x": 5,
-   "y": 3,
-   "req": "a_4",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "regen",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Giant Killer",
-   "desc": "+10% damage to elites",
-   "stats": {
-    "elite_dmg": 0.1
-   },
+  "t2_3": {
+   "name": "Cross-Examined",
+   "desc": "Every skill also names five more of them.",
+   "stats": {},
    "x": 6,
    "y": 3,
-   "req": "a_5",
+   "req": "t2_0",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
-   "icon": "elite_dmg",
-   "col": ""
-  },
-  "a_8": {
-   "name": "Brambles",
-   "desc": "+40% thorns",
-   "stats": {
-    "thorns": 0.4
+   "icon": "chain",
+   "col": "b06aff",
+   "rule": {
+    "on": "skill",
+    "do": {
+     "kind": "chain",
+     "t": 0.3,
+     "n": 5,
+     "mult": 1.5,
+     "mark": 1,
+     "r": 13.0
+    }
    },
-   "x": 5,
-   "y": 4,
-   "req": "a_6",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
-   "no": "",
-   "icon": "thorns",
-   "col": ""
+   "stance": 3
   },
-  "a_9": {
-   "name": "Heavy Hand",
-   "desc": "+16% knockback",
-   "stats": {
-    "knock": 0.16
-   },
+  "t2_4": {
+   "name": "Everyone in the Room",
+   "desc": "2% attack speed for every ten you have marked, and 3% area.",
+   "stats": {},
    "x": 6,
    "y": 4,
-   "req": "a_7",
+   "req": "t2_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
-   "icon": "wave",
-   "col": ""
+   "icon": "dmg",
+   "col": "b06aff",
+   "rule": {
+    "per": "marks",
+    "max": 12,
+    "s": {
+     "aspd": 0.02,
+     "area": 0.03
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "Contempt of Court",
@@ -3223,10 +3885,8 @@
   },
   "s1_1": {
    "name": "A Wider Sky",
-   "desc": "Hail is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "Two more hailstones",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -3236,8 +3896,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "6ab0ff"
+   "icon": "rain",
+   "col": "6ab0ff",
+   "mod": {
+    "p": {
+     "n": 2
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "Fire Mingled with Hail",
@@ -3384,10 +4050,8 @@
   },
   "s2_1": {
    "name": "They Cover the Ground",
-   "desc": "Locusts is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "The swarm stays 15% longer",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -3397,8 +4061,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "8aff5a"
+   "icon": "pool",
+   "col": "8aff5a",
+   "mod": {
+    "x": {
+     "dur": 1.15
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "What the Locust Leaves",
@@ -3554,10 +4224,8 @@
   },
   "s3_1": {
    "name": "Broad as a House",
-   "desc": "Pillar of Fire is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "It burns 11% more often",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -3567,8 +4235,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ff7a22"
+   "icon": "pool",
+   "col": "ff7a22",
+   "mod": {
+    "x": {
+     "tick": 0.9
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "It Went Before Them",
@@ -3719,10 +4393,8 @@
   },
   "s4_1": {
    "name": "The Whole Plain",
-   "desc": "Fire from Heaven is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "The fire falls 8% wider",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -3732,8 +4404,15 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ff7a22"
+   "icon": "rain",
+   "col": "ff7a22",
+   "mod": {
+    "x": {
+     "r": 1.08,
+     "w": 1.08
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "The Altar on Carmel",
@@ -3896,257 +4575,490 @@
    "icon": "clock",
    "col": "ff7a22"
   },
-  "m_0": {
-   "name": "Coal to the Lips",
-   "desc": "You gain Fervor 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Shut Up in My Bones",
+   "desc": "Your fire is short, wide and terribly hot, and it burns. 20 armor. Hold Attack to breathe it out all around you.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "ff7a22"
-  },
-  "m_1": {
-   "name": "Wilderness Years",
-   "desc": "You can hold 6 more Fervor",
-   "stats": {
-    "res_max": 6
-   },
-   "x": 4,
-   "y": 1,
-   "req": "m_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "ff7a22"
-  },
-  "m_2": {
-   "name": "Burning Tongue",
-   "desc": "Fervor is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
-   "x": 4,
-   "y": 2,
-   "req": "m_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 10,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "ff7a22"
-  },
-  "m_3": {
-   "name": "The Word Unshut",
-   "desc": "Fervor is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
-   "x": 4,
-   "y": 3,
-   "req": "m_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "ff7a22"
-  },
-  "a_0": {
-   "name": "Steady Mind",
-   "desc": "+3% cooldown reduction",
-   "stats": {
-    "cdr": 0.03
-   },
-   "x": 5,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "cdr",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Wide Mercy",
-   "desc": "+5% area",
-   "stats": {
-    "area": 0.05
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "area",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_3": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "dmg",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Deep Breath",
-   "desc": "+0.8 health/s",
-   "stats": {
-    "regen": 0.8
-   },
-   "x": 5,
-   "y": 2,
-   "req": "a_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "regen",
-   "col": ""
-  },
-  "a_5": {
-   "name": "Hot Coals",
-   "desc": "+6% burn chance",
-   "stats": {
-    "burn": 0.06
-   },
-   "x": 6,
-   "y": 2,
-   "req": "a_3",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
    "icon": "burn",
-   "col": ""
-  },
-  "a_6": {
-   "name": "Scarred",
-   "desc": "+6 armor",
-   "stats": {
-    "armor": 6.0
+   "col": "ff7a22",
+   "style": {
+    "heavy": [
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 6.5,
+      "mult": 3.0,
+      "burn": 4.0,
+      "kb": 6
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 1.15,
+      "r": 1.1
+     }
+    },
+    "shot": {
+     "x": {
+      "life": 0.5
+     },
+     "p": {
+      "n": 3
+     },
+     "s": {
+      "spread": 62
+     }
+    },
+    "stats": {
+     "armor": 20
+    },
+    "rule": {
+     "on": "swing",
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 3.0,
+      "mult": 0.35,
+      "fwd": 2.5,
+      "burn": 3.0,
+      "kb": 1,
+      "quiet": 1
+     }
+    }
    },
-   "x": 5,
-   "y": 3,
-   "req": "a_4",
+   "what": "stance",
+   "school": "The Firebreather",
+   "blurb": "Close enough to smell it."
+  },
+  "t0_1": {
+   "name": "Out of the Furnace",
+   "desc": "You leave the ground burning where you dodged from.",
+   "stats": {},
+   "x": 4,
+   "y": 1,
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "dodge",
+   "col": "ff7a22",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "pool",
+     "t": 0.0,
+     "r": 2.8,
+     "dur": 3,
+     "mult": 0.6,
+     "tick": 0.4,
+     "burn": 3.0
+    }
+   }
+  },
+  "t0_2": {
+   "name": "Hot in the Mouth",
+   "desc": "Every fourth kill gives 6 Fervor.",
+   "stats": {},
+   "x": 4,
+   "y": 2,
+   "req": "t0_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "ff7a22",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 6
+    },
+    "every": 4
+   }
+  },
+  "t0_3": {
+   "name": "Heated Seven Times",
+   "desc": "Burning things burst: every tenth kill goes up like a haystack.",
+   "stats": {},
+   "x": 4,
+   "y": 3,
+   "req": "t0_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "ff7a22",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 4.8,
+     "mult": 2.2,
+     "burn": 4.0,
+     "kb": 7
+    },
+    "every": 10
+   },
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "A Fourth Man Walking",
+   "desc": "While your Fervor is above half, blows land softer and fire hits 20% harder.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
    "icon": "armor",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Slow Thunder",
-   "desc": "+10% ultimate charge",
-   "stats": {
-    "ult_gain": 0.1
+   "col": "ff7a22",
+   "rule": {
+    "when": "half",
+    "s": {
+     "armor": 30,
+     "dmg": 0.2
+    }
    },
-   "x": 6,
-   "y": 3,
-   "req": "a_5",
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Cloud Like a Hand",
+   "desc": "Your fire flies slower, and lightning comes down on whoever it finds. Hold Attack for a storm.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "ult_gain",
-   "col": ""
-  },
-  "a_8": {
-   "name": "Light Step",
-   "desc": "+3% speed",
-   "stats": {
-    "speed": 0.03
+   "icon": "stun",
+   "col": "ff7a22",
+   "style": {
+    "heavy": [
+     {
+      "kind": "rain",
+      "t": 0.0,
+      "n": 10,
+      "spread": 8.5,
+      "r": 2.1,
+      "mult": 1.3,
+      "over": 1.0,
+      "beam": 1,
+      "stun": 0.5
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 1.1,
+      "mult": 0.85
+     }
+    },
+    "rule": {
+     "on": "swing",
+     "do": {
+      "kind": "chain",
+      "t": 0.0,
+      "n": 3,
+      "mult": 0.6,
+      "stun": 0.3,
+      "r": 12.0
+     },
+     "every": 2
+    }
    },
+   "what": "stance",
+   "school": "The Weatherman",
+   "blurb": "He looks up first."
+  },
+  "t1_1": {
+   "name": "Wind at the Door",
+   "desc": "Dodging lets the wind in. It throws everybody back.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "wave",
+   "col": "ff7a22",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 5.0,
+     "mult": 0.4,
+     "kb": 15
+    },
+    "cd": 1.2
+   }
+  },
+  "t1_2": {
+   "name": "Smell of Rain",
+   "desc": "Every combo finisher gives each skill back a second.",
+   "stats": {},
+   "x": 5,
+   "y": 2,
+   "req": "t1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "rush",
+     "t": 0.0,
+     "v": 1.0
+    }
+   }
+  },
+  "t1_3": {
+   "name": "And the Sky Was Black",
+   "desc": "Each skill brings hail with it.",
+   "stats": {},
+   "x": 5,
+   "y": 3,
+   "req": "t1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "rain",
+   "col": "ff7a22",
+   "rule": {
+    "on": "skill",
+    "do": {
+     "kind": "rain",
+     "t": 0.3,
+     "n": 6,
+     "spread": 7,
+     "r": 2.0,
+     "mult": 1.0,
+     "over": 0.8,
+     "freeze": 1.5
+    }
+   },
+   "stance": 2
+  },
+  "t1_4": {
+   "name": "Three Years and Six Months",
+   "desc": "While your Fervor is full, skills return 40% faster and reach further.",
+   "stats": {},
    "x": 5,
    "y": 4,
-   "req": "a_6",
+   "req": "t1_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
-   "icon": "speed",
-   "col": ""
-  },
-  "a_9": {
-   "name": "Sure Eye",
-   "desc": "+3% crit",
-   "stats": {
-    "crit": 0.03
+   "icon": "res",
+   "col": "ff7a22",
+   "rule": {
+    "when": "full",
+    "s": {
+     "cdr": 0.4,
+     "area": 0.15
+    }
    },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Fed by the Brook",
+   "desc": "Something black flies with every throw and finds its own way. Hold Attack to let the swarm out of your coat.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "lure",
+   "col": "ff7a22",
+   "style": {
+    "heavy": [
+     {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 3.6,
+      "dur": 4.5,
+      "mult": 0.75,
+      "tick": 0.4,
+      "roam": 6.5,
+      "bleed": 2.0
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.8
+     }
+    },
+    "rule": {
+     "on": "swing",
+     "do": {
+      "kind": "shot",
+      "t": 0.0,
+      "n": 2,
+      "spread": 70,
+      "spd": 22,
+      "mult": 0.6,
+      "pierce": 4,
+      "r": 0.8,
+      "life": 1.0
+     },
+     "every": 1
+    }
+   },
+   "what": "stance",
+   "school": "The Hermit",
+   "blurb": "He is not alone out there."
+  },
+  "t2_1": {
+   "name": "Under the Juniper",
+   "desc": "Dodging gives you a breath: 1.5% of your health.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "ff7a22",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "heal": 0.015
+    },
+    "cd": 2
+   }
+  },
+  "t2_2": {
+   "name": "The Barrel Wasted Not",
+   "desc": "Every eighth kill gives 12 Fervor and a little health.",
+   "stats": {},
+   "x": 6,
+   "y": 2,
+   "req": "t2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "ff7a22",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "heal": 0.012,
+     "res": 12
+    },
+    "every": 8
+   }
+  },
+  "t2_3": {
+   "name": "Honey in the Comb",
+   "desc": "Every fifteenth kill, a small swarm of its own goes hunting.",
+   "stats": {},
+   "x": 6,
+   "y": 3,
+   "req": "t2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "ff7a22",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "pool",
+     "t": 0.0,
+     "r": 3.0,
+     "dur": 5.0,
+     "mult": 0.6,
+     "tick": 0.4,
+     "roam": 6.0
+    },
+    "every": 15
+   },
+   "stance": 3
+  },
+  "t2_4": {
+   "name": "What Doest Thou Here",
+   "desc": "Stand still and it all comes to you: 35% more damage, and healing.",
+   "stats": {},
    "x": 6,
    "y": 4,
-   "req": "a_7",
+   "req": "t2_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
-   "icon": "crit",
-   "col": ""
+   "icon": "clock",
+   "col": "ff7a22",
+   "rule": {
+    "when": "still",
+    "s": {
+     "dmg": 0.35,
+     "regen": 5.0
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "A Still Small Voice",
@@ -4301,10 +5213,8 @@
   },
   "s1_1": {
    "name": "To the Back of the Room",
-   "desc": "Banish is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "Casts out anything with 3% more health left",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -4314,8 +5224,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "banish",
+   "col": "ffc04a",
+   "mod": {
+    "p": {
+     "exec": 0.03
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "Bell, Book and Candle",
@@ -4484,10 +5400,8 @@
   },
   "s2_1": {
    "name": "A Longer Line",
-   "desc": "Salt Circle is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "The salt holds 15% longer",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -4497,8 +5411,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "fff2d8"
+   "icon": "pool",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "dur": 1.15
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "Pockets Full",
@@ -4645,10 +5565,8 @@
   },
   "s3_1": {
    "name": "Not Yet Finished",
-   "desc": "Turn the Unclean is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "They stay turned 12% longer",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -4658,8 +5576,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "b06aff"
+   "icon": "possess",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "dur": 1.12
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "Into the Swine",
@@ -4806,10 +5730,8 @@
   },
   "s4_1": {
    "name": "Two Thousand Swine",
-   "desc": "Legion Cast Out is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "Legion serves 10% longer",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -4819,8 +5741,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "b06aff"
+   "icon": "possess",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "dur": 1.1
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "For We Are Many",
@@ -4965,257 +5893,448 @@
    "icon": "clock",
    "col": "b06aff"
   },
-  "m_0": {
-   "name": "Holy Water",
-   "desc": "You gain Faith 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "At Arm's Length",
+   "desc": "You thrust further and push them back. Hold Attack to raise the cross: the weak are simply gone.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "ffc04a"
-  },
-  "m_1": {
-   "name": "Latin by Heart",
-   "desc": "You can hold 6 more Faith",
-   "stats": {
-    "res_max": 6
+   "icon": "banish",
+   "col": "ffc04a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "banish",
+      "t": 0.0,
+      "r": 6.5,
+      "mult": 2.2,
+      "exec": 0.25
+     }
+    ],
+    "all": {
+     "x": {
+      "r": 1.2,
+      "kb": 1.6,
+      "mult": 0.95
+     }
+    }
    },
+   "what": "stance",
+   "school": "The Rood",
+   "blurb": "Hold it up. Do not blink."
+  },
+  "t0_1": {
+   "name": "Get Behind Me",
+   "desc": "You dodge, and what was in front of you is thrown.",
+   "stats": {},
    "x": 4,
    "y": 1,
-   "req": "m_0",
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "ffc04a"
+   "icon": "dodge",
+   "col": "ffc04a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 4.0,
+     "mult": 0.8,
+     "kb": 13
+    },
+    "cd": 0.8
+   }
   },
-  "m_2": {
-   "name": "Old Names",
-   "desc": "Faith is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
+  "t0_2": {
+   "name": "Answered",
+   "desc": "Every combo finisher gives 9 Faith.",
+   "stats": {},
    "x": 4,
    "y": 2,
-   "req": "m_1",
+   "req": "t0_1",
    "flag": "",
    "key": 0,
-   "ranks": 3,
+   "ranks": 1,
    "lv": 10,
-   "step": 3,
+   "step": 0,
    "no": "",
    "icon": "res",
-   "col": "ffc04a"
+   "col": "ffc04a",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 9
+    }
+   }
   },
-  "m_3": {
-   "name": "Mustard Seed",
-   "desc": "Faith is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
+  "t0_3": {
+   "name": "It Knew the Word",
+   "desc": "Your finisher casts out the weak around you.",
+   "stats": {},
    "x": 4,
    "y": 3,
-   "req": "m_2",
+   "req": "t0_0",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "banish",
+   "col": "ffc04a",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "banish",
+     "t": 0.0,
+     "r": 5.5,
+     "mult": 1.2,
+     "exec": 0.22
+    }
+   },
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "The House Is Clean",
+   "desc": "While your Faith is full, you mend and hit 25% harder.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "ffc04a",
+   "rule": {
+    "when": "full",
+    "s": {
+     "dmg": 0.25,
+     "regen": 5.0
+    }
+   },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Someone Else's Mouth",
+   "desc": "You hit softly, and those you hit start hitting each other. Hold Attack to turn four of them at once.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "possess",
+   "col": "ffc04a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "possess",
+      "t": 0.0,
+      "n": 4,
+      "dur": 6,
+      "r": 9.0,
+      "mult": 1.0,
+      "burst": 1
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.72
+     }
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "possess",
+      "t": 0.0,
+      "n": 1,
+      "dur": 5,
+      "r": 5.0
+     },
+     "every": 3
+    }
+   },
+   "what": "stance",
+   "school": "The Ventriloquist",
+   "blurb": "It is not his voice. It never was."
+  },
+  "t1_1": {
+   "name": "He Was Just Here",
+   "desc": "Dodging leaves two of them fighting over where you stood.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "lure",
+   "col": "ffc04a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "possess",
+     "t": 0.0,
+     "n": 2,
+     "dur": 5,
+     "r": 5.0
+    },
+    "cd": 3
+   }
+  },
+  "t1_2": {
+   "name": "They Pay for Their Keep",
+   "desc": "Every tenth kill gives 15 Faith.",
+   "stats": {},
+   "x": 5,
+   "y": 2,
+   "req": "t1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
    "no": "",
    "icon": "res",
-   "col": "ffc04a"
+   "col": "ffc04a",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 15
+    },
+    "every": 10
+   }
   },
-  "a_0": {
-   "name": "Scarred",
-   "desc": "+6 armor",
-   "stats": {
-    "armor": 6.0
-   },
+  "t1_3": {
+   "name": "Speak When Spoken To",
+   "desc": "Each enemy you have turned gives you 3% damage.",
+   "stats": {},
    "x": 5,
-   "y": 0,
-   "req": "",
+   "y": 3,
+   "req": "t1_0",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "armor",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Giant Killer",
-   "desc": "+10% damage to elites",
-   "stats": {
-    "elite_dmg": 0.1
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "elite_dmg",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Deep Breath",
-   "desc": "+0.8 health/s",
-   "stats": {
-    "regen": 0.8
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "regen",
-   "col": ""
-  },
-  "a_3": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
    "icon": "dmg",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Steady Mind",
-   "desc": "+3% cooldown reduction",
-   "stats": {
-    "cdr": 0.03
+   "col": "ffc04a",
+   "rule": {
+    "per": "turned",
+    "max": 15,
+    "s": {
+     "dmg": 0.03
+    }
    },
-   "x": 5,
-   "y": 2,
-   "req": "a_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "cdr",
-   "col": ""
+   "stance": 2
   },
-  "a_5": {
-   "name": "Wide Mercy",
-   "desc": "+5% area",
-   "stats": {
-    "area": 0.05
-   },
-   "x": 6,
-   "y": 2,
-   "req": "a_3",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "area",
-   "col": ""
-  },
-  "a_6": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
-   },
-   "x": 5,
-   "y": 3,
-   "req": "a_4",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Sure Eye",
-   "desc": "+3% crit",
-   "stats": {
-    "crit": 0.03
-   },
-   "x": 6,
-   "y": 3,
-   "req": "a_5",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "crit",
-   "col": ""
-  },
-  "a_8": {
-   "name": "Blood Price",
-   "desc": "+0.8% life steal",
-   "stats": {
-    "lifesteal": 0.008
-   },
+  "t1_4": {
+   "name": "Room for One More",
+   "desc": "Every skill turns three more of them.",
+   "stats": {},
    "x": 5,
    "y": 4,
-   "req": "a_6",
+   "req": "t1_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "ffc04a",
+   "rule": {
+    "on": "skill",
+    "do": {
+     "kind": "possess",
+     "t": 0.2,
+     "n": 3,
+     "dur": 7,
+     "r": 10.0
+    }
+   },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Bread off the Coffin",
+   "desc": "You give a little blood with each finisher, and strike 30% harder for it. Hold Attack to spill it: a wide, costly blow.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
    "icon": "lifesteal",
-   "col": ""
-  },
-  "a_9": {
-   "name": "Slow Thunder",
-   "desc": "+10% ultimate charge",
-   "stats": {
-    "ult_gain": 0.1
+   "col": "ffc04a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 6.5,
+      "mult": 4.6,
+      "hpcost": 0.03,
+      "wounded": 1.0,
+      "bleed": 4.0,
+      "kb": 8
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 1.3
+     }
+    },
+    "rule": {
+     "on": "finish",
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 3.5,
+      "mult": 0.6,
+      "hpcost": 0.006,
+      "wounded": 1.0,
+      "kb": 3
+     }
+    }
    },
+   "what": "stance",
+   "school": "The Sin-Eater",
+   "blurb": "He takes it on himself. Most of it."
+  },
+  "t2_1": {
+   "name": "Swallow It",
+   "desc": "Dodging turns pain to a shield: 6% of your health.",
+   "stats": {},
    "x": 6,
-   "y": 4,
-   "req": "a_7",
+   "y": 1,
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
-   "icon": "ult_gain",
-   "col": ""
+   "icon": "bind",
+   "col": "ffc04a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "shield": 0.06
+    },
+    "cd": 2
+   }
+  },
+  "t2_2": {
+   "name": "Eaten Cold",
+   "desc": "Every fifth kill mends you by 2.5%.",
+   "stats": {},
+   "x": 6,
+   "y": 2,
+   "req": "t2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "ffc04a",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "heal": 0.025
+    },
+    "every": 5
+   }
+  },
+  "t2_3": {
+   "name": "Heavier Every Year",
+   "desc": "Every sixth blow you take bursts out of you.",
+   "stats": {},
+   "x": 6,
+   "y": 3,
+   "req": "t2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "thorns",
+   "col": "ffc04a",
+   "rule": {
+    "on": "struck",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 6.0,
+     "mult": 3.0,
+     "burn": 3.0,
+     "kb": 9
+    },
+    "every": 6
+   },
+   "stance": 3
+  },
+  "t2_4": {
+   "name": "Not Mine, These",
+   "desc": "Below half health you hit 35% harder and drink from every blow.",
+   "stats": {},
+   "x": 6,
+   "y": 4,
+   "req": "t2_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a",
+   "rule": {
+    "when": "half_hp",
+    "s": {
+     "dmg": 0.35,
+     "lifesteal": 0.03
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "Physician, Heal Thyself",
@@ -5370,10 +6489,8 @@
   },
   "s1_1": {
    "name": "Extra Bolts",
-   "desc": "Nightwatch Post is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "It stands 15% longer",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -5383,8 +6500,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "6ab0ff"
+   "icon": "turret",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "dur": 1.15
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "The Great Bow",
@@ -5546,10 +6669,8 @@
   },
   "s2_1": {
    "name": "Wider Jaws",
-   "desc": "Iron Teeth is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "Holds them 0.3 seconds longer",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -5559,8 +6680,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ff7a22"
+   "icon": "trap",
+   "col": "ff7a22",
+   "mod": {
+    "p": {
+     "stun": 0.3
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "Powder Kegs",
@@ -5709,10 +6836,8 @@
   },
   "s3_1": {
    "name": "Broad Fletching",
-   "desc": "Long Shot is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "Kills outright: 4% more of their health",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -5722,8 +6847,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "shot",
+   "col": "ffc04a",
+   "mod": {
+    "p": {
+     "exec": 0.04
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "Splinter",
@@ -5883,10 +7014,8 @@
   },
   "s4_1": {
    "name": "Heard on the Hills",
-   "desc": "Trumpet Blast is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "Stuns for half a second longer",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -5896,8 +7025,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "wave",
+   "col": "ffc04a",
+   "mod": {
+    "p": {
+     "stun": 0.5
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "Seven Trumpets",
@@ -6145,257 +7280,492 @@
    "icon": "clock",
    "col": "ffc04a"
   },
-  "m_0": {
-   "name": "Trim the Lamp",
-   "desc": "You gain Vigil 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Slow Breath",
+   "desc": "One heavy shot at a time, through everything. Hold Attack for a shot that kills.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "6ab0ff"
-  },
-  "m_1": {
-   "name": "Owl Eyes",
-   "desc": "You can hold 6 more Vigil",
-   "stats": {
-    "res_max": 6
+   "icon": "lock",
+   "col": "6ab0ff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "shot",
+      "t": 0.0,
+      "n": 1,
+      "spread": 0,
+      "spd": 48,
+      "mult": 6.5,
+      "pierce": 99,
+      "r": 1.2,
+      "life": 1.0,
+      "kb": 10,
+      "big": 1.5
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 1.25,
+      "mult": 2.1,
+      "r": 1.15
+     }
+    },
+    "shot": {
+     "x": {
+      "spd": 1.4,
+      "life": 1.25,
+      "r": 1.2
+     },
+     "p": {
+      "pierce": 6
+     },
+     "s": {
+      "n": 1,
+      "spread": 0
+     }
+    }
    },
+   "what": "stance",
+   "school": "The Marksman",
+   "blurb": "One. Then breathe. Then one."
+  },
+  "t0_1": {
+   "name": "Shift the Sandbag",
+   "desc": "After a dodge, your next 2 seconds of shots crit 30% more.",
+   "stats": {},
    "x": 4,
    "y": 1,
-   "req": "m_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "6ab0ff"
-  },
-  "m_2": {
-   "name": "No Relief",
-   "desc": "Vigil is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
-   "x": 4,
-   "y": 2,
-   "req": "m_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 10,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "6ab0ff"
-  },
-  "m_3": {
-   "name": "The Unblinking",
-   "desc": "Vigil is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
-   "x": 4,
-   "y": 3,
-   "req": "m_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "6ab0ff"
-  },
-  "a_0": {
-   "name": "Light Step",
-   "desc": "+3% speed",
-   "stats": {
-    "speed": 0.03
-   },
-   "x": 5,
-   "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "speed",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Sure Eye",
-   "desc": "+3% crit",
-   "stats": {
-    "crit": 0.03
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "crit",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Slippery",
-   "desc": "+10% dodge recovery",
-   "stats": {
-    "dodge_cd": 0.1
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "dodge_cd",
-   "col": ""
-  },
-  "a_3": {
-   "name": "Long Arm",
-   "desc": "+6% reach",
-   "stats": {
-    "reach": 0.06
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "reach",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
-   },
-   "x": 5,
-   "y": 2,
-   "req": "a_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_5": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 2,
-   "req": "a_3",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "dmg",
-   "col": ""
-  },
-  "a_6": {
-   "name": "Steady Mind",
-   "desc": "+3% cooldown reduction",
-   "stats": {
-    "cdr": 0.03
-   },
-   "x": 5,
-   "y": 3,
-   "req": "a_4",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "cdr",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Quick Hands",
-   "desc": "+5% attack speed",
-   "stats": {
-    "aspd": 0.05
-   },
-   "x": 6,
-   "y": 3,
-   "req": "a_5",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "aspd",
-   "col": ""
-  },
-  "a_8": {
-   "name": "Cold Iron",
-   "desc": "+6% freeze chance",
-   "stats": {
-    "freeze": 0.06
-   },
-   "x": 5,
-   "y": 4,
-   "req": "a_6",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
-   "no": "",
-   "icon": "freeze",
-   "col": ""
-  },
-  "a_9": {
-   "name": "Cruel Edge",
-   "desc": "+14% crit damage",
-   "stats": {
-    "critd": 0.14
-   },
-   "x": 6,
-   "y": 4,
-   "req": "a_7",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "step": 0,
    "no": "",
    "icon": "critd",
-   "col": ""
+   "col": "6ab0ff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "buff",
+     "t": 0.0,
+     "buff": {
+      "crit": 0.3
+     },
+     "bdur": 2.0
+    }
+   }
+  },
+  "t0_2": {
+   "name": "Counted, Not Guessed",
+   "desc": "Every fifth kill gives 12 Vigil.",
+   "stats": {},
+   "x": 4,
+   "y": 2,
+   "req": "t0_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 12
+    },
+    "every": 5
+   }
+  },
+  "t0_3": {
+   "name": "And the One Behind Him",
+   "desc": "Every fourth shot is followed by one that nothing stops.",
+   "stats": {},
+   "x": 4,
+   "y": 3,
+   "req": "t0_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "shot",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "swing",
+    "do": {
+     "kind": "shot",
+     "t": 0.12,
+     "n": 1,
+     "spread": 0,
+     "spd": 44,
+     "mult": 3.0,
+     "pierce": 99,
+     "r": 1.1,
+     "life": 1.0
+    },
+    "every": 4
+   },
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "Dead Calm",
+   "desc": "Stand still: 35% more damage, 20% more crit.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "rule": {
+    "when": "still",
+    "s": {
+     "dmg": 0.35,
+     "crit": 0.2
+    }
+   },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Loose and Run",
+   "desc": "You fire a third faster, with an extra arrow, each lighter. Hold Attack to leap back and empty the quiver.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "speed",
+   "col": "6ab0ff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "shot",
+      "t": 0.0,
+      "n": 15,
+      "spread": 130,
+      "spd": 28,
+      "mult": 1.7,
+      "pierce": 4,
+      "r": 0.9,
+      "life": 0.75
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 0.7,
+      "mult": 0.76
+     }
+    },
+    "shot": {
+     "x": {
+      "spread": 1.4
+     },
+     "p": {
+      "n": 1
+     }
+    },
+    "stats": {
+     "speed": 0.08
+    }
+   },
+   "what": "stance",
+   "school": "The Ranger",
+   "blurb": "Never where it was looking."
+  },
+  "t1_1": {
+   "name": "Over the Shoulder",
+   "desc": "You shoot as you dodge.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "shot",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "shot",
+     "t": 0.0,
+     "n": 5,
+     "spread": 50,
+     "spd": 28,
+     "mult": 1.1,
+     "pierce": 3,
+     "r": 0.9,
+     "life": 0.75
+    },
+    "cd": 0.6
+   }
+  },
+  "t1_2": {
+   "name": "Kept Moving",
+   "desc": "Every fourth volley gives 7 Vigil, whether you stand still or not.",
+   "stats": {},
+   "x": 5,
+   "y": 2,
+   "req": "t1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "swing",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 7
+    },
+    "every": 4
+   }
+  },
+  "t1_3": {
+   "name": "Two Steps Ahead",
+   "desc": "While moving you are 15% faster to shoot and dodge again sooner.",
+   "stats": {},
+   "x": 5,
+   "y": 3,
+   "req": "t1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "dodge_cd",
+   "col": "6ab0ff",
+   "rule": {
+    "when": "moving",
+    "s": {
+     "aspd": 0.15,
+     "dodge_cd": 0.5
+    }
+   },
+   "stance": 2
+  },
+  "t1_4": {
+   "name": "Quiver of the Whole Wall",
+   "desc": "Every seventh volley, arrows come down from somewhere behind you.",
+   "stats": {},
+   "x": 5,
+   "y": 4,
+   "req": "t1_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "rain",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "swing",
+    "do": {
+     "kind": "rain",
+     "t": 0.0,
+     "n": 10,
+     "spread": 7,
+     "r": 1.8,
+     "mult": 1.0,
+     "over": 0.6
+    },
+    "every": 7
+   },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Something Underfoot",
+   "desc": "You shoot less hard. Every third volley drops a trap ahead of you. Hold Attack to set four round your feet.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "trap",
+   "col": "6ab0ff",
+   "style": {
+    "heavy": [
+     {
+      "kind": "trap",
+      "t": 0.0,
+      "n": 4,
+      "r": 3.0,
+      "mult": 2.0,
+      "stun": 1.0,
+      "dur": 14,
+      "fwd": -3
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.8
+     }
+    },
+    "rule": {
+     "on": "swing",
+     "do": {
+      "kind": "trap",
+      "t": 0.0,
+      "n": 1,
+      "r": 2.8,
+      "mult": 1.7,
+      "stun": 0.8,
+      "dur": 14,
+      "fwd": 5
+     },
+     "every": 3
+    }
+   },
+   "what": "stance",
+   "school": "The Trapper",
+   "blurb": "He was here yesterday."
+  },
+  "t2_1": {
+   "name": "Mind the Step",
+   "desc": "Dodging leaves a ring of cold behind you.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "bind",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "pool",
+     "t": 0.0,
+     "r": 3.2,
+     "dur": 3.5,
+     "mult": 0.3,
+     "tick": 0.4,
+     "freeze": 1.2
+    },
+    "cd": 1
+   }
+  },
+  "t2_2": {
+   "name": "Check the Line",
+   "desc": "Every seventh kill gives 14 Vigil.",
+   "stats": {},
+   "x": 6,
+   "y": 2,
+   "req": "t2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 14
+    },
+    "every": 7
+   }
+  },
+  "t2_3": {
+   "name": "Built to Last",
+   "desc": "Each of your posts gives 10% damage and 6% attack speed.",
+   "stats": {},
+   "x": 6,
+   "y": 3,
+   "req": "t2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "armor",
+   "col": "6ab0ff",
+   "rule": {
+    "per": "posts",
+    "max": 4,
+    "s": {
+     "dmg": 0.1,
+     "aspd": 0.06
+    }
+   },
+   "stance": 3
+  },
+  "t2_4": {
+   "name": "The Field Behind Him",
+   "desc": "Every skill you use also sows three traps.",
+   "stats": {},
+   "x": 6,
+   "y": 4,
+   "req": "t2_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "rule": {
+    "on": "skill",
+    "do": {
+     "kind": "trap",
+     "t": 0.2,
+     "n": 3,
+     "r": 3.2,
+     "mult": 2.2,
+     "stun": 1.0,
+     "dur": 14,
+     "fwd": 0
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "All Quiet",
@@ -6546,10 +7916,8 @@
   },
   "s1_1": {
    "name": "A Longer Gallop",
-   "desc": "Ride Them Down is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "You ride 10% further",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -6559,8 +7927,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "d8283a"
+   "icon": "dash",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "dist": 1.1
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "There and Back",
@@ -6741,10 +8115,8 @@
   },
   "s2_1": {
    "name": "Longer Lance",
-   "desc": "Lance Storm is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "Leaves wounds that bleed 1.5 seconds longer",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -6754,8 +8126,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "fff2d8"
+   "icon": "arc",
+   "col": "fff2d8",
+   "mod": {
+    "p": {
+     "bleed": 1.5
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "The Couched Lance",
@@ -6896,10 +8274,8 @@
   },
   "s3_1": {
    "name": "Mile after Mile",
-   "desc": "Spur is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "The spur lasts 1.5 seconds longer",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -6909,8 +8285,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "d8283a"
+   "icon": "buff",
+   "col": "d8283a",
+   "mod": {
+    "p": {
+     "bdur": 1.5
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "Pale Breath",
@@ -7073,10 +8455,8 @@
   },
   "s4_1": {
    "name": "Wide as the Field",
-   "desc": "Four Winds is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "They ride 10% wider",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -7086,8 +8466,15 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "fff2d8"
+   "icon": "riders",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "w": 1.1,
+     "r": 1.06
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "And I Looked, and Behold",
@@ -7224,257 +8611,480 @@
    "icon": "clock",
    "col": "fff2d8"
   },
-  "m_0": {
-   "name": "Girth and Stirrup",
-   "desc": "You gain Charge 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Straight Seat",
+   "desc": "Your thrusts reach a third further and pierce harder. Hold Attack to charge a short way behind the point.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "d8283a"
-  },
-  "m_1": {
-   "name": "Iron Shoes",
-   "desc": "You can hold 6 more Charge",
-   "stats": {
-    "res_max": 6
+   "icon": "shot",
+   "col": "d8283a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "dash",
+      "t": 0.0,
+      "dist": 8,
+      "w": 3.0,
+      "mult": 4.6,
+      "kb": 9
+     },
+     {
+      "kind": "nova",
+      "t": 0.3,
+      "r": 4.5,
+      "mult": 1.8,
+      "kb": 9
+     }
+    ],
+    "all": {
+     "x": {
+      "r": 1.3,
+      "ang": 0.8,
+      "line": 1.15,
+      "mult": 1.1,
+      "t": 1.06
+     }
+    }
    },
+   "what": "stance",
+   "school": "The Lancer",
+   "blurb": "Line them up and go through."
+  },
+  "t0_1": {
+   "name": "Lower the Point",
+   "desc": "After a dodge you hit 30% harder for 2 seconds.",
+   "stats": {},
    "x": 4,
    "y": 1,
-   "req": "m_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "d8283a"
-  },
-  "m_2": {
-   "name": "Downhill",
-   "desc": "Charge is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
-   "x": 4,
-   "y": 2,
-   "req": "m_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 10,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "d8283a"
-  },
-  "m_3": {
-   "name": "Pale Horse's Pace",
-   "desc": "Charge is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
-   "x": 4,
-   "y": 3,
-   "req": "m_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "d8283a"
-  },
-  "a_0": {
-   "name": "Light Step",
-   "desc": "+3% speed",
-   "stats": {
-    "speed": 0.03
-   },
-   "x": 5,
-   "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "speed",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
    "icon": "dmg",
-   "col": ""
+   "col": "d8283a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "buff",
+     "t": 0.0,
+     "buff": {
+      "dmg": 0.3
+     },
+     "bdur": 2.0
+    }
+   }
   },
-  "a_2": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
+  "t0_2": {
+   "name": "Bit and Bridle",
+   "desc": "Every blow that lands gives 3 Charge.",
+   "stats": {},
+   "x": 4,
+   "y": 2,
+   "req": "t0_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a",
+   "rule": {
+    "on": "hit",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 3
+    }
+   }
+  },
+  "t0_3": {
+   "name": "Out the Other Side",
+   "desc": "Every fourth finisher carries you through them.",
+   "stats": {},
+   "x": 4,
+   "y": 3,
+   "req": "t0_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "dash",
+   "col": "d8283a",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "dash",
+     "t": 0.0,
+     "dist": 8,
+     "w": 2.2,
+     "mult": 2.4
+    },
+    "every": 4
    },
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "He Saith Among the Trumpets",
+   "desc": "At full Charge you hit 25% harder and crit 15% more.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a",
+   "rule": {
+    "when": "full",
+    "s": {
+     "dmg": 0.25,
+     "crit": 0.15
+    }
+   },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Give It Its Head",
+   "desc": "You swing 20% softer, but the ground shakes with every second blow. Hold Attack to rear up and come down.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "dash",
+   "col": "d8283a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 6.0,
+      "mult": 2.4,
+      "kb": 11,
+      "stun": 0.9
+     },
+     {
+      "kind": "nova",
+      "t": 0.3,
+      "r": 8.0,
+      "mult": 1.2,
+      "kb": 6
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.8
+     }
+    },
+    "stats": {
+     "speed": 0.1
+    },
+    "rule": {
+     "on": "swing",
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 3.8,
+      "mult": 0.8,
+      "kb": 7
+     },
+     "every": 2
+    }
+   },
+   "what": "stance",
+   "school": "The Trampler",
+   "blurb": "The horse does most of it."
+  },
+  "t1_1": {
+   "name": "Leap the Wall",
+   "desc": "Your dodge lands like a dropped cart.",
+   "stats": {},
    "x": 5,
    "y": 1,
-   "req": "a_0",
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 6,
-   "step": 4,
+   "step": 0,
    "no": "",
-   "icon": "hp",
-   "col": ""
+   "icon": "area",
+   "col": "d8283a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.26,
+     "r": 4.2,
+     "mult": 1.3,
+     "kb": 9
+    },
+    "cd": 0.8
+   }
   },
-  "a_3": {
-   "name": "Heavy Hand",
-   "desc": "+16% knockback",
-   "stats": {
-    "knock": 0.16
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "wave",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Scarred",
-   "desc": "+6 armor",
-   "stats": {
-    "armor": 6.0
-   },
+  "t1_2": {
+   "name": "Oats",
+   "desc": "Every sixth kill gives 14 Charge.",
+   "stats": {},
    "x": 5,
    "y": 2,
-   "req": "a_2",
+   "req": "t1_1",
    "flag": "",
    "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 10,
-   "step": 4,
+   "step": 0,
    "no": "",
-   "icon": "armor",
-   "col": ""
+   "icon": "res",
+   "col": "d8283a",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 14
+    },
+    "every": 6
+   }
   },
-  "a_5": {
-   "name": "Cruel Edge",
-   "desc": "+14% crit damage",
-   "stats": {
-    "critd": 0.14
-   },
-   "x": 6,
-   "y": 2,
-   "req": "a_3",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "critd",
-   "col": ""
-  },
-  "a_6": {
-   "name": "Blood Price",
-   "desc": "+0.8% life steal",
-   "stats": {
-    "lifesteal": 0.008
-   },
+  "t1_3": {
+   "name": "Do Not Look Down",
+   "desc": "While riding: 20 armor, and 12% more damage.",
+   "stats": {},
    "x": 5,
    "y": 3,
-   "req": "a_4",
+   "req": "t1_0",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
-   "icon": "lifesteal",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Ragged Edge",
-   "desc": "+6% bleed chance",
-   "stats": {
-    "bleed": 0.06
+   "icon": "speed",
+   "col": "d8283a",
+   "rule": {
+    "when": "moving",
+    "s": {
+     "armor": 20,
+     "dmg": 0.12
+    }
    },
-   "x": 6,
-   "y": 3,
-   "req": "a_5",
+   "stance": 2
+  },
+  "t1_4": {
+   "name": "The Whole Valley Heard",
+   "desc": "Every twentieth kill, a rider with no face crosses beside you.",
+   "stats": {},
+   "x": 5,
+   "y": 4,
+   "req": "t1_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "d8283a",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "riders",
+     "t": 0.0,
+     "n": 1,
+     "w": 4.0,
+     "mult": 3.0,
+     "kb": 9
+    },
+    "every": 20
+   },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Long Swathes",
+   "desc": "Everything you do is a wide, low cut that bleeds them. Hold Attack to mow a full circle, twice.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
    "icon": "bleed",
-   "col": ""
-  },
-  "a_8": {
-   "name": "Slippery",
-   "desc": "+10% dodge recovery",
-   "stats": {
-    "dodge_cd": 0.1
+   "col": "d8283a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "arc",
+      "t": 0.0,
+      "n": 2,
+      "r": 6.6,
+      "ang": 360,
+      "mult": 1.8,
+      "bleed": 5.0,
+      "kb": 5
+     }
+    ],
+    "all": {
+     "x": {
+      "ang": 2.2,
+      "line": 1.6,
+      "r": 0.95,
+      "t": 1.1
+     }
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 4.6,
+      "mult": 0.25,
+      "bleed": 4.0,
+      "kb": 0,
+      "quiet": 1
+     },
+     "every": 2
+    }
    },
-   "x": 5,
-   "y": 4,
-   "req": "a_6",
+   "what": "stance",
+   "school": "The Reaper",
+   "blurb": "Low, and level, like barley."
+  },
+  "t2_1": {
+   "name": "Cut and Turn",
+   "desc": "Dodging drags the blade: everything you pass bleeds.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
-   "icon": "dodge_cd",
-   "col": ""
+   "icon": "lifesteal",
+   "col": "d8283a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.1,
+     "r": 3.6,
+     "mult": 0.7,
+     "bleed": 5.0,
+     "kb": 2
+    },
+    "cd": 0.6
+   }
   },
-  "a_9": {
-   "name": "Quick Hands",
-   "desc": "+5% attack speed",
-   "stats": {
-    "aspd": 0.05
+  "t2_2": {
+   "name": "Gleanings",
+   "desc": "Every fifth kill gives 8 Charge and a little health.",
+   "stats": {},
+   "x": 6,
+   "y": 2,
+   "req": "t2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "d8283a",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "heal": 0.012,
+     "res": 8
+    },
+    "every": 5
+   }
+  },
+  "t2_3": {
+   "name": "A Measure of Wheat",
+   "desc": "Every tenth kill, the swathe goes on without you.",
+   "stats": {},
+   "x": 6,
+   "y": 3,
+   "req": "t2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "finish",
+   "col": "d8283a",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "arc",
+     "t": 0.0,
+     "n": 1,
+     "r": 7.0,
+     "ang": 360,
+     "mult": 2.6,
+     "bleed": 4.0,
+     "kb": 6
+    },
+    "every": 10
    },
+   "stance": 3
+  },
+  "t2_4": {
+   "name": "And They Slew the Fourth Part",
+   "desc": "Below half health you ride 15% faster and cut 35% harder.",
+   "stats": {},
    "x": 6,
    "y": 4,
-   "req": "a_7",
+   "req": "t2_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
-   "icon": "aspd",
-   "col": ""
+   "icon": "ruin",
+   "col": "d8283a",
+   "rule": {
+    "when": "half_hp",
+    "s": {
+     "speed": 0.15,
+     "dmg": 0.35
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "Outride Death",
@@ -7634,10 +9244,8 @@
   },
   "s1_1": {
    "name": "All Over",
-   "desc": "Potsherd is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "Bleeds for 1.5 seconds longer",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -7647,8 +9255,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "d8283a"
+   "icon": "nova",
+   "col": "d8283a",
+   "mod": {
+    "p": {
+     "bleed": 1.5
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "Curse the Day",
@@ -7796,10 +9410,8 @@
   },
   "s2_1": {
    "name": "Seven Nights",
-   "desc": "Sackcloth and Ashes is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "You sit in it 12% longer",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -7809,8 +9421,15 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "fff2d8"
+   "icon": "pool",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "dur": 1.12,
+     "bdur": 1.12
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "Seven Days and Seven Nights",
@@ -7993,10 +9612,8 @@
   },
   "s3_1": {
    "name": "Out of the North",
-   "desc": "Out of the Whirlwind is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "The answer is 15% louder",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -8006,8 +9623,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "6ab0ff"
+   "icon": "whirl",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "burst": 1.15
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "Where Wast Thou",
@@ -8155,10 +9778,8 @@
   },
   "s4_1": {
    "name": "To the Four Corners",
-   "desc": "Twice as Much is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "It is given back 10% wider",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -8168,8 +9789,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "restore",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "r": 1.1
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "And After This Lived Job",
@@ -8342,257 +9969,467 @@
    "icon": "clock",
    "col": "ffc04a"
   },
-  "m_0": {
-   "name": "Naked I Came",
-   "desc": "You gain Patience 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Down to the Quick",
+   "desc": "Faster, crueler swings, and every finisher costs you a little skin. Hold Attack to cut deep, harder the worse off you are.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "9fb4c8"
-  },
-  "m_1": {
-   "name": "The Lord Gave",
-   "desc": "You can hold 6 more Patience",
-   "stats": {
-    "res_max": 6
-   },
-   "x": 4,
-   "y": 1,
-   "req": "m_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "9fb4c8"
-  },
-  "m_2": {
-   "name": "Bitter Water",
-   "desc": "Patience is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
-   "x": 4,
-   "y": 2,
-   "req": "m_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 10,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "9fb4c8"
-  },
-  "m_3": {
-   "name": "Seven Thousand Sheep",
-   "desc": "Patience is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
-   "x": 4,
-   "y": 3,
-   "req": "m_2",
-   "flag": "",
-   "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "9fb4c8"
-  },
-  "a_0": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
-   },
-   "x": 5,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "dmg",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Deep Breath",
-   "desc": "+0.8 health/s",
-   "stats": {
-    "regen": 0.8
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "regen",
-   "col": ""
-  },
-  "a_3": {
-   "name": "Ragged Edge",
-   "desc": "+6% bleed chance",
-   "stats": {
-    "bleed": 0.06
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
    "icon": "bleed",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Brambles",
-   "desc": "+40% thorns",
-   "stats": {
-    "thorns": 0.4
+   "col": "9fb4c8",
+   "style": {
+    "heavy": [
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 5.8,
+      "mult": 3.0,
+      "hpcost": 0.05,
+      "wounded": 2.0,
+      "bleed": 5.0,
+      "kb": 7
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 0.8,
+      "mult": 1.05
+     }
+    },
+    "rule": {
+     "on": "finish",
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 4.0,
+      "mult": 0.8,
+      "hpcost": 0.012,
+      "wounded": 1.5,
+      "bleed": 3.0,
+      "kb": 2
+     }
+    }
    },
-   "x": 5,
-   "y": 2,
-   "req": "a_2",
+   "what": "stance",
+   "school": "The Scraper",
+   "blurb": "It hurts. He has stopped mentioning it."
+  },
+  "t0_1": {
+   "name": "Raw",
+   "desc": "After a dodge you strike a third faster for 2 seconds.",
+   "stats": {},
+   "x": 4,
+   "y": 1,
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "thorns",
-   "col": ""
-  },
-  "a_5": {
-   "name": "Quick Hands",
-   "desc": "+5% attack speed",
-   "stats": {
-    "aspd": 0.05
-   },
-   "x": 6,
-   "y": 2,
-   "req": "a_3",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
    "icon": "aspd",
-   "col": ""
+   "col": "9fb4c8",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "buff",
+     "t": 0.0,
+     "buff": {
+      "aspd": 0.33
+     },
+     "bdur": 2.0
+    }
+   }
   },
-  "a_6": {
-   "name": "Scarred",
-   "desc": "+6 armor",
-   "stats": {
-    "armor": 6.0
-   },
-   "x": 5,
-   "y": 3,
-   "req": "a_4",
+  "t0_2": {
+   "name": "Used to It",
+   "desc": "Every fourth blow that lands gives 8 Patience.",
+   "stats": {},
+   "x": 4,
+   "y": 2,
+   "req": "t0_1",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
    "no": "",
-   "icon": "armor",
-   "col": ""
+   "icon": "res",
+   "col": "9fb4c8",
+   "rule": {
+    "on": "hit",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 8
+    },
+    "every": 4
+   }
   },
-  "a_7": {
-   "name": "Steady Mind",
-   "desc": "+3% cooldown reduction",
-   "stats": {
-    "cdr": 0.03
-   },
-   "x": 6,
+  "t0_3": {
+   "name": "Skin After Skin",
+   "desc": "Below half health, every blow gives some of it back.",
+   "stats": {},
+   "x": 4,
    "y": 3,
-   "req": "a_5",
+   "req": "t0_0",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "cdr",
-   "col": ""
-  },
-  "a_8": {
-   "name": "Blood Price",
-   "desc": "+0.8% life steal",
-   "stats": {
-    "lifesteal": 0.008
-   },
-   "x": 5,
-   "y": 4,
-   "req": "a_6",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
    "icon": "lifesteal",
-   "col": ""
-  },
-  "a_9": {
-   "name": "Wide Mercy",
-   "desc": "+5% area",
-   "stats": {
-    "area": 0.05
+   "col": "9fb4c8",
+   "rule": {
+    "when": "half_hp",
+    "s": {
+     "lifesteal": 0.035
+    }
    },
-   "x": 6,
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "Let the Day Perish",
+   "desc": "Below 40% health you hit 45% harder.",
+   "stats": {},
+   "x": 4,
    "y": 4,
-   "req": "a_7",
+   "req": "t0_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "9fb4c8",
+   "rule": {
+    "when": "low",
+    "s": {
+     "dmg": 0.45
+    }
+   },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Sit Down",
+   "desc": "Slower blows, 30 armor, and the ground round you smoulders. Hold Attack to throw the ashes up.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "armor",
+   "col": "9fb4c8",
+   "style": {
+    "heavy": [
+     {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 6.0,
+      "dur": 3.5,
+      "mult": 0.8,
+      "tick": 0.4,
+      "burn": 3.0,
+      "freeze": 0.5
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 1.2,
+      "mult": 1.2
+     }
+    },
+    "stats": {
+     "armor": 30
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 3.6,
+      "dur": 2.0,
+      "mult": 0.35,
+      "tick": 0.4,
+      "burn": 2.0
+     },
+     "every": 3
+    }
+   },
+   "what": "stance",
+   "school": "The Man in the Ashes",
+   "blurb": "He sits. They come. It goes badly for them."
+  },
+  "t1_1": {
+   "name": "Cover Your Face",
+   "desc": "Dodging shields you for 7% of your health.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "bind",
+   "col": "9fb4c8",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "shield": 0.07
+    },
+    "cd": 2
+   }
+  },
+  "t1_2": {
+   "name": "Still Sitting",
+   "desc": "Every fourth blow you take gives 14 Patience and mends you a little.",
+   "stats": {},
+   "x": 5,
+   "y": 2,
+   "req": "t1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "9fb4c8",
+   "rule": {
+    "on": "struck",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "heal": 0.015,
+     "res": 14
+    },
+    "every": 4
+   }
+  },
+  "t1_3": {
+   "name": "It Comes Off on You",
+   "desc": "Every fifth blow you take, the fire goes the other way.",
+   "stats": {},
+   "x": 5,
+   "y": 3,
+   "req": "t1_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "thorns",
+   "col": "9fb4c8",
+   "rule": {
+    "on": "struck",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 6.0,
+     "mult": 2.4,
+     "burn": 5.0,
+     "kb": 7
+    },
+    "every": 5
+   },
+   "stance": 2
+  },
+  "t1_4": {
+   "name": "Consider the Ostrich",
+   "desc": "Stand still and you mend fast, and hit 30% harder.",
+   "stats": {},
+   "x": 5,
+   "y": 4,
+   "req": "t1_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "regen",
+   "col": "9fb4c8",
+   "rule": {
+    "when": "still",
+    "s": {
+     "regen": 8.0,
+     "dmg": 0.3
+    }
+   },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Out of the Storm",
+   "desc": "Your blows are lighter, and wind follows them. Hold Attack to call a small whirlwind down.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "whirl",
+   "col": "9fb4c8",
+   "style": {
+    "heavy": [
+     {
+      "kind": "whirl",
+      "t": 0.0,
+      "r": 5.0,
+      "dur": 1.6,
+      "mult": 0.35,
+      "tick": 0.3,
+      "burst": 2.4,
+      "kb": 9,
+      "fwd": 4
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.85,
+      "kb": 1.4
+     }
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "pull",
+      "t": 0.0,
+      "r": 7.0
+     },
+     "every": 3
+    }
+   },
+   "what": "stance",
+   "school": "The One Who Answered",
+   "blurb": "He asked a question. It is still answering."
+  },
+  "t2_1": {
+   "name": "Out of His Place",
+   "desc": "Dodging leaves the wind standing where you were.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "wave",
+   "col": "9fb4c8",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 5.0,
+     "mult": 0.7,
+     "kb": 13
+    },
+    "cd": 1
+   }
+  },
+  "t2_2": {
+   "name": "Hast Thou an Arm",
+   "desc": "Every third finisher gives each skill back 2 seconds.",
+   "stats": {},
+   "x": 6,
+   "y": 2,
+   "req": "t2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "clock",
+   "col": "9fb4c8",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "rush",
+     "t": 0.0,
+     "v": 2.0
+    },
+    "every": 3
+   }
+  },
+  "t2_3": {
+   "name": "Lightnings, That They May Go",
+   "desc": "Each skill sends lightning through seven of them.",
+   "stats": {},
+   "x": 6,
+   "y": 3,
+   "req": "t2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "chain",
+   "col": "9fb4c8",
+   "rule": {
+    "on": "skill",
+    "do": {
+     "kind": "chain",
+     "t": 0.3,
+     "n": 7,
+     "mult": 1.4,
+     "stun": 0.4,
+     "r": 13.0
+    }
+   },
+   "stance": 3
+  },
+  "t2_4": {
+   "name": "Bind the Pleiades",
+   "desc": "While your Patience is above half, everything you do is wider, and returns 25% sooner.",
+   "stats": {},
+   "x": 6,
+   "y": 4,
+   "req": "t2_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
    "icon": "area",
-   "col": ""
+   "col": "9fb4c8",
+   "rule": {
+    "when": "half",
+    "s": {
+     "area": 0.2,
+     "cdr": 0.25
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "Skin of My Teeth",
@@ -8747,10 +10584,8 @@
   },
   "s1_1": {
    "name": "Longer Service",
-   "desc": "The Ring is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "They serve 20% longer",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -8760,8 +10595,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "bind",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "dur": 1.2
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "Kings Shall Serve Thee",
@@ -8897,10 +10738,8 @@
   },
   "s2_1": {
    "name": "Six Points",
-   "desc": "Seal of Solomon is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "The seal bites 11% more often",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -8910,8 +10749,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "ffc04a"
+   "icon": "pool",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "tick": 0.9
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "The Molten Sea",
@@ -9057,10 +10902,8 @@
   },
   "s3_1": {
    "name": "To the Bone",
-   "desc": "Divide the Living is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "The blades are 10% broader",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -9070,8 +10913,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "fff2d8"
+   "icon": "shot",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "r": 1.1
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "Half to the One, Half to the Other",
@@ -9211,10 +11060,8 @@
   },
   "s4_1": {
    "name": "Old Debts",
-   "desc": "The Seventy-Two is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "They serve 12% longer",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -9224,8 +11071,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "b06aff"
+   "icon": "host",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "dur": 1.12
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "Seventy and Two",
@@ -9368,257 +11221,482 @@
    "icon": "clock",
    "col": "b06aff"
   },
-  "m_0": {
-   "name": "An Understanding Heart",
-   "desc": "You gain Wisdom 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Let It Be Done",
+   "desc": "You barely strike. Every fourth blow a lesser spirit steps up to do it for you. Hold Attack to send for one.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "ffc04a"
-  },
-  "m_1": {
-   "name": "Proverbs",
-   "desc": "You can hold 6 more Wisdom",
-   "stats": {
-    "res_max": 6
+   "icon": "bind",
+   "col": "ffc04a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "bind",
+      "t": 0.0,
+      "r": 0.0,
+      "mult": 2.0,
+      "dur": 16
+     },
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 5.0,
+      "mult": 1.2,
+      "kb": 7
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.72
+     }
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "bind",
+      "t": 0.0,
+      "r": 0.0,
+      "mult": 1.6,
+      "dur": 14
+     },
+     "every": 5
+    }
    },
+   "what": "stance",
+   "school": "The King",
+   "blurb": "He does not raise his hand. Others do."
+  },
+  "t0_1": {
+   "name": "Ivory, Apes and Peacocks",
+   "desc": "Dodging leaves a glitter behind that drags them in.",
+   "stats": {},
    "x": 4,
    "y": 1,
-   "req": "m_0",
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "ffc04a"
+   "icon": "lure",
+   "col": "ffc04a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "pull",
+     "t": 0.0,
+     "r": 8.0
+    },
+    "cd": 2
+   }
   },
-  "m_2": {
-   "name": "Cedar of Lebanon",
-   "desc": "Wisdom is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
+  "t0_2": {
+   "name": "Tribute",
+   "desc": "Every seventh kill gives 14 Wisdom.",
+   "stats": {},
    "x": 4,
    "y": 2,
-   "req": "m_1",
+   "req": "t0_1",
    "flag": "",
    "key": 0,
-   "ranks": 3,
+   "ranks": 1,
    "lv": 10,
-   "step": 3,
+   "step": 0,
    "no": "",
    "icon": "res",
-   "col": "ffc04a"
+   "col": "ffc04a",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 14
+    },
+    "every": 7
+   }
   },
-  "m_3": {
-   "name": "Vanity of Vanities",
-   "desc": "Wisdom is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
+  "t0_3": {
+   "name": "The Queen Had No More Spirit in Her",
+   "desc": "Each servant gives 7% damage.",
+   "stats": {},
    "x": 4,
    "y": 3,
-   "req": "m_2",
+   "req": "t0_0",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
-   "no": "",
-   "icon": "res",
-   "col": "ffc04a"
-  },
-  "a_0": {
-   "name": "Steady Mind",
-   "desc": "+3% cooldown reduction",
-   "stats": {
-    "cdr": 0.03
-   },
-   "x": 5,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "cdr",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Wide Mercy",
-   "desc": "+5% area",
-   "stats": {
-    "area": 0.05
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "area",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_3": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
    "icon": "dmg",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Deep Breath",
-   "desc": "+0.8 health/s",
-   "stats": {
-    "regen": 0.8
+   "col": "ffc04a",
+   "rule": {
+    "per": "bound",
+    "max": 6,
+    "s": {
+     "dmg": 0.07
+    }
    },
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "Seven Hundred Wives",
+   "desc": "Every skill also sends for a lesser spirit.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "ffc04a",
+   "rule": {
+    "on": "skill",
+    "do": {
+     "kind": "bind",
+     "t": 0.2,
+     "r": 0.0,
+     "mult": 1.8,
+     "dur": 16
+    }
+   },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Divide It",
+   "desc": "Quick, exact cuts, half again as likely to land where it matters. Hold Attack for two blades, crosswise.",
+   "stats": {},
+   "x": 5,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "finish",
+   "col": "ffc04a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "shot",
+      "t": 0.0,
+      "n": 2,
+      "spread": 22,
+      "spd": 28,
+      "mult": 2.8,
+      "pierce": 99,
+      "r": 1.6,
+      "life": 0.75,
+      "kb": 7
+     },
+     {
+      "kind": "arc",
+      "t": 0.0,
+      "n": 1,
+      "r": 5.0,
+      "ang": 360,
+      "mult": 1.6
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 0.8,
+      "ang": 0.85,
+      "mult": 1.02
+     }
+    },
+    "stats": {
+     "crit": 0.12
+    }
+   },
+   "what": "stance",
+   "school": "The Judge of Two Mothers",
+   "blurb": "Bring the sword."
+  },
+  "t1_1": {
+   "name": "The Other Woman Spoke",
+   "desc": "After a dodge you crit 30% more for 2 seconds.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "critd",
+   "col": "ffc04a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "buff",
+     "t": 0.0,
+     "buff": {
+      "crit": 0.3
+     },
+     "bdur": 2.0
+    }
+   }
+  },
+  "t1_2": {
+   "name": "He Knew by the Face",
+   "desc": "Every combo finisher gives 10 Wisdom.",
+   "stats": {},
    "x": 5,
    "y": 2,
-   "req": "a_2",
+   "req": "t1_1",
    "flag": "",
    "key": 0,
-   "ranks": 2,
+   "ranks": 1,
    "lv": 10,
-   "step": 4,
+   "step": 0,
    "no": "",
-   "icon": "regen",
-   "col": ""
+   "icon": "res",
+   "col": "ffc04a",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 10
+    }
+   }
   },
-  "a_5": {
-   "name": "Giant Killer",
-   "desc": "+10% damage to elites",
-   "stats": {
-    "elite_dmg": 0.1
-   },
-   "x": 6,
-   "y": 2,
-   "req": "a_3",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
-   "no": "",
-   "icon": "elite_dmg",
-   "col": ""
-  },
-  "a_6": {
-   "name": "Scarred",
-   "desc": "+6 armor",
-   "stats": {
-    "armor": 6.0
-   },
+  "t1_3": {
+   "name": "To Each Her Half",
+   "desc": "Every finisher also throws a blade to either side.",
+   "stats": {},
    "x": 5,
    "y": 3,
-   "req": "a_4",
+   "req": "t1_0",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "shot",
+   "col": "ffc04a",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "shot",
+     "t": 0.0,
+     "n": 2,
+     "spread": 180,
+     "spd": 28,
+     "mult": 1.9,
+     "pierce": 99,
+     "r": 1.4,
+     "life": 0.75,
+     "kb": 6
+    }
+   },
+   "stance": 2
+  },
+  "t1_4": {
+   "name": "All Israel Heard",
+   "desc": "Above 80% health you hit 25% harder and strike 10% faster.",
+   "stats": {},
+   "x": 5,
+   "y": 4,
+   "req": "t1_3",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a",
+   "rule": {
+    "when": "hale",
+    "s": {
+     "dmg": 0.25,
+     "aspd": 0.1
+    }
+   },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Line and Plummet",
+   "desc": "Every fourth blow marks the floor with a small seal. Hold Attack to draw a proper one under you.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "pool",
+   "col": "ffc04a",
+   "style": {
+    "heavy": [
+     {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 5.0,
+      "dur": 6,
+      "mult": 0.7,
+      "tick": 0.4,
+      "freeze": 0.8,
+      "seal": 1
+     },
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 5.0,
+      "mult": 1.6,
+      "kb": 5
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 1.08
+     }
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 3.0,
+      "dur": 4,
+      "mult": 0.45,
+      "tick": 0.4,
+      "fwd": 2.5,
+      "freeze": 0.6,
+      "seal": 1
+     },
+     "every": 4
+    }
+   },
+   "what": "stance",
+   "school": "The Builder",
+   "blurb": "Measure it. Mark it. Stand on it."
+  },
+  "t2_1": {
+   "name": "No Hammer Was Heard",
+   "desc": "You leave a seal where you dodged from.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "dodge",
+   "col": "ffc04a",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "pool",
+     "t": 0.0,
+     "r": 3.0,
+     "dur": 3.5,
+     "mult": 0.45,
+     "tick": 0.4,
+     "freeze": 0.8,
+     "seal": 1
+    },
+    "cd": 2
+   }
+  },
+  "t2_2": {
+   "name": "Stone Made Ready",
+   "desc": "Every fifth blow gives 9 Wisdom.",
+   "stats": {},
+   "x": 6,
+   "y": 2,
+   "req": "t2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "ffc04a",
+   "rule": {
+    "on": "hit",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 9
+    },
+    "every": 5
+   }
+  },
+  "t2_3": {
+   "name": "Jachin and Boaz",
+   "desc": "On any seal: 40 armor and quick healing.",
+   "stats": {},
+   "x": 6,
+   "y": 3,
+   "req": "t2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
    "icon": "armor",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Slow Thunder",
-   "desc": "+10% ultimate charge",
-   "stats": {
-    "ult_gain": 0.1
+   "col": "ffc04a",
+   "rule": {
+    "when": "seal",
+    "s": {
+     "armor": 40,
+     "regen": 5.0
+    }
    },
-   "x": 6,
-   "y": 3,
-   "req": "a_5",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "ult_gain",
-   "col": ""
+   "stance": 3
   },
-  "a_8": {
-   "name": "King's Share",
-   "desc": "+10% drop chance",
-   "stats": {
-    "loot": 0.1
-   },
-   "x": 5,
-   "y": 4,
-   "req": "a_6",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
-   "no": "",
-   "icon": "loot",
-   "col": ""
-  },
-  "a_9": {
-   "name": "Sure Eye",
-   "desc": "+3% crit",
-   "stats": {
-    "crit": 0.03
-   },
+  "t2_4": {
+   "name": "The Glory Filled the House",
+   "desc": "On any seal: 35% more damage, and everything you do is wider.",
+   "stats": {},
    "x": 6,
    "y": 4,
-   "req": "a_7",
+   "req": "t2_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
-   "icon": "crit",
-   "col": ""
+   "icon": "ruin",
+   "col": "ffc04a",
+   "rule": {
+    "when": "seal",
+    "s": {
+     "dmg": 0.35,
+     "area": 0.15
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "Peace on Every Side",
@@ -9754,10 +11832,8 @@
   },
   "s1_1": {
    "name": "A Longer Evening",
-   "desc": "Milk and a Blanket is 8% larger",
-   "stats": {
-    "s1_area": 0.08
-   },
+   "desc": "The lamp burns 12% longer",
+   "stats": {},
    "x": 0,
    "y": 1,
    "req": "s1_0",
@@ -9767,8 +11843,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "8aff5a"
+   "icon": "lure",
+   "col": "8aff5a",
+   "mod": {
+    "x": {
+     "dur": 1.12
+    }
+   },
+   "what": "grow"
   },
   "s1_4": {
    "name": "In a Lordly Dish",
@@ -9926,10 +12008,8 @@
   },
   "s2_1": {
    "name": "Longer Pegs",
-   "desc": "Tent Pegs is 8% larger",
-   "stats": {
-    "s2_area": 0.08
-   },
+   "desc": "Pins them 0.3 seconds longer",
+   "stats": {},
    "x": 1,
    "y": 1,
    "req": "s2_0",
@@ -9939,8 +12019,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "fff2d8"
+   "icon": "shot",
+   "col": "fff2d8",
+   "mod": {
+    "p": {
+     "stun": 0.3
+    }
+   },
+   "what": "grow"
   },
   "s2_4": {
    "name": "Both Hands Full",
@@ -10083,10 +12169,8 @@
   },
   "s3_1": {
    "name": "Swing from the Heel",
-   "desc": "Drive It Home is 8% larger",
-   "stats": {
-    "s3_area": 0.08
-   },
+   "desc": "You reach someone 12% further away",
+   "stats": {},
    "x": 2,
    "y": 1,
    "req": "s3_0",
@@ -10096,8 +12180,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "d8283a"
+   "icon": "finish",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "dist": 1.12
+    }
+   },
+   "what": "grow"
   },
   "s3_4": {
    "name": "Again, and Again",
@@ -10246,10 +12336,8 @@
   },
   "s4_1": {
    "name": "The Whole Camp",
-   "desc": "Between the Temples is 8% larger",
-   "stats": {
-    "s4_area": 0.08
-   },
+   "desc": "One more visit",
+   "stats": {},
    "x": 3,
    "y": 1,
    "req": "s4_0",
@@ -10259,8 +12347,14 @@
    "lv": 3,
    "step": 5,
    "no": "",
-   "icon": "area",
-   "col": "8aff5a"
+   "icon": "sleep",
+   "col": "8aff5a",
+   "mod": {
+    "p": {
+     "n": 1
+    }
+   },
+   "what": "grow"
   },
   "s4_4": {
    "name": "Let Him Sleep",
@@ -10373,257 +12467,460 @@
    "icon": "clock",
    "col": "8aff5a"
   },
-  "m_0": {
-   "name": "Soft Steps",
-   "desc": "You gain Stillness 8% faster",
-   "stats": {
-    "res_gain": 0.08
-   },
+  "t0_0": {
+   "name": "Soft Voice",
+   "desc": "You strike gently, and people near you grow slow. Hold Attack to put a whole room to sleep.",
+   "stats": {},
    "x": 4,
    "y": 0,
    "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 1,
-   "step": 3,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "5fd0b0"
-  },
-  "m_1": {
-   "name": "Bread and Salt",
-   "desc": "You can hold 6 more Stillness",
-   "stats": {
-    "res_max": 6
+   "icon": "lure",
+   "col": "5fd0b0",
+   "style": {
+    "heavy": [
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 7.0,
+      "mult": 0.8,
+      "stun": 2.4,
+      "kb": 0
+     }
+    ],
+    "all": {
+     "x": {
+      "mult": 0.72,
+      "kb": 0.2
+     }
+    },
+    "rule": {
+     "on": "hit",
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 4.2,
+      "mult": 0.1,
+      "freeze": 1.4,
+      "kb": 0,
+      "quiet": 1
+     },
+     "every": 2
+    }
    },
+   "what": "stance",
+   "school": "The Hostess",
+   "blurb": "You look tired. Sit down."
+  },
+  "t0_1": {
+   "name": "Mind the Curtain",
+   "desc": "Where you dodged from, they stop and stare.",
+   "stats": {},
    "x": 4,
    "y": 1,
-   "req": "m_0",
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 5,
-   "step": 3,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "5fd0b0"
+   "icon": "dodge",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 4.5,
+     "mult": 0.3,
+     "stun": 1.0,
+     "kb": 0
+    },
+    "cd": 1.8
+   }
   },
-  "m_2": {
-   "name": "Good with Her Hands",
-   "desc": "Stillness is 8% stronger",
-   "stats": {
-    "res_power": 0.08
-   },
+  "t0_2": {
+   "name": "One Lump or Two",
+   "desc": "Every seventh kill mends you by 2.5%.",
+   "stats": {},
    "x": 4,
    "y": 2,
-   "req": "m_1",
+   "req": "t0_1",
    "flag": "",
    "key": 0,
-   "ranks": 3,
+   "ranks": 1,
    "lv": 10,
-   "step": 3,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "5fd0b0"
+   "icon": "heal",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "mend",
+     "t": 0.0,
+     "heal": 0.025,
+     "res": 5
+    },
+    "every": 7
+   }
   },
-  "m_3": {
-   "name": "Blessed Above Women",
-   "desc": "Stillness is 12% stronger",
-   "stats": {
-    "res_power": 0.12
-   },
+  "t0_3": {
+   "name": "They Never Woke",
+   "desc": "Every third finisher strikes all of them where they sleep.",
+   "stats": {},
    "x": 4,
    "y": 3,
-   "req": "m_2",
+   "req": "t0_0",
    "flag": "",
    "key": 0,
-   "ranks": 3,
-   "lv": 17,
-   "step": 3,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
-   "icon": "res",
-   "col": "5fd0b0"
-  },
-  "a_0": {
-   "name": "Light Step",
-   "desc": "+3% speed",
-   "stats": {
-    "speed": 0.03
+   "icon": "ruin",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "nova",
+     "t": 0.0,
+     "r": 8.0,
+     "mult": 3.0,
+     "kb": 3
+    },
+    "every": 3
    },
-   "x": 5,
-   "y": 0,
-   "req": "",
+   "stance": 1
+  },
+  "t0_4": {
+   "name": "She Tucked Him In",
+   "desc": "While your Stillness is full, your crits hit twice as cruelly.",
+   "stats": {},
+   "x": 4,
+   "y": 4,
+   "req": "t0_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "speed",
-   "col": ""
-  },
-  "a_1": {
-   "name": "Sure Eye",
-   "desc": "+3% crit",
-   "stats": {
-    "crit": 0.03
-   },
-   "x": 6,
-   "y": 0,
-   "req": "",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 2,
-   "step": 4,
-   "no": "",
-   "icon": "crit",
-   "col": ""
-  },
-  "a_2": {
-   "name": "Slippery",
-   "desc": "+10% dodge recovery",
-   "stats": {
-    "dodge_cd": 0.1
-   },
-   "x": 5,
-   "y": 1,
-   "req": "a_0",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
-   "no": "",
-   "icon": "dodge_cd",
-   "col": ""
-  },
-  "a_3": {
-   "name": "Cruel Edge",
-   "desc": "+14% crit damage",
-   "stats": {
-    "critd": 0.14
-   },
-   "x": 6,
-   "y": 1,
-   "req": "a_1",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 6,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
    "icon": "critd",
-   "col": ""
-  },
-  "a_4": {
-   "name": "Hardened",
-   "desc": "+6% health",
-   "stats": {
-    "hp": 0.06
+   "col": "5fd0b0",
+   "rule": {
+    "when": "full",
+    "s": {
+     "critd": 0.7
+    }
    },
+   "stance": 1
+  },
+  "t1_0": {
+   "name": "Workman's Hammer",
+   "desc": "Slow, short, dreadful blows. Hold Attack to nail one spot of ground, and everyone on it.",
+   "stats": {},
    "x": 5,
-   "y": 2,
-   "req": "a_2",
+   "y": 0,
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
    "no": "",
-   "icon": "hp",
-   "col": ""
-  },
-  "a_5": {
-   "name": "Whetted",
-   "desc": "+5% damage",
-   "stats": {
-    "dmg": 0.05
+   "icon": "ruin",
+   "col": "5fd0b0",
+   "style": {
+    "heavy": [
+     {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 3.8,
+      "mult": 5.4,
+      "fwd": 2.5,
+      "stun": 1.4,
+      "kb": 4
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 1.28,
+      "mult": 1.6,
+      "r": 0.98
+     }
+    }
    },
-   "x": 6,
-   "y": 2,
-   "req": "a_3",
+   "what": "stance",
+   "school": "The Hammer",
+   "blurb": "She put her right hand to it."
+  },
+  "t1_1": {
+   "name": "Set It, Then Swing",
+   "desc": "After a dodge you hit 30% harder for 2 seconds.",
+   "stats": {},
+   "x": 5,
+   "y": 1,
+   "req": "",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 10,
-   "step": 4,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
    "no": "",
    "icon": "dmg",
-   "col": ""
+   "col": "5fd0b0",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "buff",
+     "t": 0.0,
+     "buff": {
+      "dmg": 0.3
+     },
+     "bdur": 2.0
+    }
+   }
   },
-  "a_6": {
-   "name": "Steady Mind",
-   "desc": "+3% cooldown reduction",
-   "stats": {
-    "cdr": 0.03
-   },
+  "t1_2": {
+   "name": "Good Dry Oak",
+   "desc": "Every combo finisher gives 14 Stillness.",
+   "stats": {},
+   "x": 5,
+   "y": 2,
+   "req": "t1_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 14
+    }
+   }
+  },
+  "t1_3": {
+   "name": "Smote, and Smote Off",
+   "desc": "Your finisher shakes the ground twice.",
+   "stats": {},
    "x": 5,
    "y": 3,
-   "req": "a_4",
+   "req": "t1_0",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
    "no": "",
-   "icon": "cdr",
-   "col": ""
-  },
-  "a_7": {
-   "name": "Ragged Edge",
-   "desc": "+6% bleed chance",
-   "stats": {
-    "bleed": 0.06
+   "icon": "stun",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "finish",
+    "do": {
+     "kind": "nova",
+     "t": 0.25,
+     "r": 6.0,
+     "mult": 1.5,
+     "stun": 0.9,
+     "kb": 5
+    }
    },
-   "x": 6,
-   "y": 3,
-   "req": "a_5",
-   "flag": "",
-   "key": 0,
-   "ranks": 2,
-   "lv": 14,
-   "step": 4,
-   "no": "",
-   "icon": "bleed",
-   "col": ""
+   "stance": 2
   },
-  "a_8": {
-   "name": "Blood Price",
-   "desc": "+0.8% life steal",
-   "stats": {
-    "lifesteal": 0.008
-   },
+  "t1_4": {
+   "name": "Pierced and Stricken Through",
+   "desc": "Killing an elite makes you twice as dreadful for 6 seconds.",
+   "stats": {},
    "x": 5,
    "y": 4,
-   "req": "a_6",
+   "req": "t1_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
-   "icon": "lifesteal",
-   "col": ""
-  },
-  "a_9": {
-   "name": "Quick Hands",
-   "desc": "+5% attack speed",
-   "stats": {
-    "aspd": 0.05
+   "icon": "elite_dmg",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "elite",
+    "do": {
+     "kind": "buff",
+     "t": 0.0,
+     "buff": {
+      "dmg": 0.6,
+      "crit": 0.2
+     },
+     "bdur": 6.0
+    }
    },
+   "stance": 2
+  },
+  "t2_0": {
+   "name": "Barefoot",
+   "desc": "Your blows are a third faster and you move more quickly. Hold Attack to appear behind somebody and end it.",
+   "stats": {},
+   "x": 6,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 3,
+   "step": 0,
+   "no": "",
+   "icon": "finish",
+   "col": "5fd0b0",
+   "style": {
+    "heavy": [
+     {
+      "kind": "finish",
+      "t": 0.0,
+      "r": 2.8,
+      "dist": 11,
+      "mult": 3.6,
+      "exec": 0.25,
+      "kb": 5
+     }
+    ],
+    "all": {
+     "x": {
+      "t": 0.7,
+      "mult": 0.76,
+      "kb": 0.6
+     }
+    },
+    "stats": {
+     "speed": 0.08,
+     "crit": 0.06
+    }
+   },
+   "what": "stance",
+   "school": "The Knife in the Dark",
+   "blurb": "In and out. Nobody saw."
+  },
+  "t2_1": {
+   "name": "Out Under the Flap",
+   "desc": "Dodging makes you faster and harder to hit for 2 seconds.",
+   "stats": {},
+   "x": 6,
+   "y": 1,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 6,
+   "step": 0,
+   "no": "",
+   "icon": "speed",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "dodge",
+    "do": {
+     "kind": "buff",
+     "t": 0.0,
+     "buff": {
+      "speed": 0.25,
+      "armor": 30
+     },
+     "bdur": 2.0
+    }
+   }
+  },
+  "t2_2": {
+   "name": "Not a Sound",
+   "desc": "Every fifth kill gives 10 Stillness.",
+   "stats": {},
+   "x": 6,
+   "y": 2,
+   "req": "t2_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 10,
+   "step": 0,
+   "no": "",
+   "icon": "res",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "kill",
+    "do": {
+     "kind": "gain",
+     "t": 0.0,
+     "v": 10
+    },
+    "every": 5
+   }
+  },
+  "t2_3": {
+   "name": "Again, Between the Ribs",
+   "desc": "Every sixth blow lets go a fan of pegs.",
+   "stats": {},
+   "x": 6,
+   "y": 3,
+   "req": "t2_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 15,
+   "step": 0,
+   "no": "",
+   "icon": "shot",
+   "col": "5fd0b0",
+   "rule": {
+    "on": "hit",
+    "do": {
+     "kind": "shot",
+     "t": 0.0,
+     "n": 5,
+     "spread": 70,
+     "spd": 28,
+     "mult": 1.3,
+     "pierce": 3,
+     "r": 0.9,
+     "life": 0.75,
+     "stun": 0.6
+    },
+    "every": 6
+   },
+   "stance": 3
+  },
+  "t2_4": {
+   "name": "Asleep and Weary",
+   "desc": "While you are moving: 20% more crit, and crueler ones.",
+   "stats": {},
    "x": 6,
    "y": 4,
-   "req": "a_7",
+   "req": "t2_3",
    "flag": "",
    "key": 0,
-   "ranks": 2,
-   "lv": 18,
-   "step": 4,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
    "no": "",
-   "icon": "aspd",
-   "col": ""
+   "icon": "critd",
+   "col": "5fd0b0",
+   "rule": {
+    "when": "moving",
+    "s": {
+     "crit": 0.2,
+     "critd": 0.3
+    }
+   },
+   "stance": 3
   },
   "k_0": {
    "name": "Not Without a Hammer",

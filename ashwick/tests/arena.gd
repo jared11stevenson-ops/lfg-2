@@ -275,10 +275,10 @@ func crafts() -> void: ## every rule answers to what it says it answers to
 		var T: Dictionary = Db.t.trees[cls]; var all := {}; for k in T: if T[k].has("rule"): all[k] = T[k]
 		if cls == "judge": for k in Db.t.trees.mastery: if Db.t.trees.mastery[k].has("rule"): all[k] = Db.t.trees.mastery[k]
 		for k in all:
-			fresh(cls, {}, 25); var h := r.hero; Game.hero().nodes = {k: 1}; h.craft.build(); ok(h.craft.rules.size() == 1, cls + k); var q: Dictionary = h.craft.rules[0]; r.crowd.clear_all(); r.crowd.hpmul = 30; pack(40); r.crowd.step(0.001)
+			fresh(cls, {}, 25); var h := r.hero; Game.hero().nodes = {k: 1}; Game.hero().stance = int(all[k].get("stance", 0)) - 1; h.craft.build(); ok(h.craft.rules.size() == 1, cls + k); var q: Dictionary = h.craft.rules[0]; r.crowd.clear_all(); r.crowd.hpmul = 30; pack(40); r.crowd.step(0.001)
 			if q.r.has("on"):
-				for i in 60: h.craft.fire(q.r.on, h.pos)
-				ok(q.cd > 0 or q.r.get("cd", 0) == 0, "%s %s fires" % [cls, k]); run_for(1.0)
+				for i in 60: h.res = h.st.res_cap; h.craft.fire(q.r.on, h.pos)
+				ok(h.craft.fired > 0, "%s %s fires" % [cls, k]); run_for(1.0)
 			else:
 				h.hp = h.st.max_hp; h.res = h.st.res_cap; h.still = 2
 				match q.r.get("when", ""):
@@ -297,3 +297,19 @@ func crafts() -> void: ## every rule answers to what it says it answers to
 				h.craft.t = 0; h.craft.tick(0.01); ok(not h.craft.aura.is_empty(), "%s %s holds" % [cls, k])
 	# trading forms keeps what was built on them; a form can be lent for a run
 	fresh("judge", {}, 20); Game.hero().nodes = {"s1_0": 1, "s1_4": 1, "s1_6": 1}; Game.s.res.gold = 100; ok(Game.swap("judge", "s1_5") and Game.hero().nodes.has("s1_7") and not Game.hero().nodes.has("s1_4") and not Game.hero().nodes.has("s1_6"), "trade a form"); Game.hero().nodes = {}; r.hero.craft.build(); r.omens.take({"id": "", "node": "s2_5", "flag": "", "name": "x", "col": "ffffff"}); ok(r.hero.craft.form[1] == "s2_5" and Game.hero().nodes.is_empty(), "lent for one run")
+func styles() -> void: ## three ways to fight: each combo and each held attack lands, and none is hopeless or absurd
+	var cls: String = OS.get_cmdline_user_args()[1]
+	for i in [-1, 0, 1, 2]:
+		var line := "%-9s %-26s" % [cls, Db.t.trees[cls]["t%d_0" % i].school if i >= 0 else "none"]
+		for part in ["combo", "held", "all", "dodge"]:
+			fresh(cls, {}, 20); var h := r.hero; r.grit = null; r.crowd.clear_all(); for f in r.foes: f.queue_free()
+			r.foes.clear(); Game.hero().nodes = {}; if i >= 0: for e in 5 if part in ["all", "dodge"] else 1: Game.hero().nodes["t%d_%d" % [i, e]] = 1
+			Game.hero().stance = i; h.craft.build(); r.crowd.hpmul = 60; pack(90); var e := r._foe("thrall", h.pos + Vector3(0, 0, 3)); r.foes.append(e); e.intro = 0; e.max_hp = 1e6; e.hp = 1e6; h.st.crit = 0; h.st.regen = 0; r.crowd.step(0.001)
+			var t0 := 0.0; var low := []; for x in r.crowd.n: low.append(r.crowd.hp[x] if r.crowd.st[x] == 1 else 0.0); t0 += low[x]
+			for f in 60 * 8:
+				h.iframe = 1; h.ult = 0; h.hp = h.st.max_hp * 0.6; h.in_atk = false; if part in ["combo", "all"]: h.queued = h.act_t <= 0
+				if part == "held" and f % 60 == 0: h.chain = 0; h._charge()
+				if part == "dodge" and f % 90 == 0: h.dodge()
+				h.pos = Vector3(0, 0, 11) if false else h.pos; r.step(1 / 60.0, 1 / 60.0); for x in low.size(): low[x] = minf(low[x], maxf(0, r.crowd.hp[x]) if r.crowd.st[x] == 1 else 0.0)
+			var dmg: float = (t0 - low.reduce(func(a, b): return a + b, 0.0)) / h.st.power; var ed: float = (e.max_hp - e.hp) / h.st.power; ok(part == "dodge" or dmg + ed > 3, "%s %d %s hurts" % [cls, i, part]); line += " | %s %4d+%3d res%3d" % [part, dmg, ed, h.res]
+		print(line)

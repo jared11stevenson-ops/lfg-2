@@ -18,7 +18,7 @@ static func _do(h: Hero, s: Dictionary, k: int) -> void:
 	if s.has("big") and s.kind == "shot": # made for something large, so it looks for one
 		var far := 17.0; for f in run.foes: if not f.dead and f.intro <= 0 and f.pos.distance_to(h.pos) < far: far = f.pos.distance_to(h.pos); dir = (f.pos - h.pos).normalized()
 	var r: float = s.get("r", 4.0) * ar
-	if s.has("hpcost"): h.hp = maxf(1, h.hp - h.st.max_hp * float(s.hpcost)); dmg *= 1.0 + float(s.wounded) * (1.0 - h.hp / h.st.max_hp); h.gain(12)
+	if s.has("hpcost"): h.hp = maxf(1, h.hp - h.st.max_hp * float(s.hpcost)); dmg *= 1.0 + float(s.wounded) * (1.0 - h.hp / h.st.max_hp); if s.hpcost >= 0.04: h.gain(12)
 	if not s.has("sub"): h.yaw = atan2(dir.x, dir.z); h.act_t = 0.35; h.pend.clear(); h.ac.busy = 0; h.ac.act(s.anim, 0.55); Sfx.play(s.sfx, 1); fx.burst(h.pos + Vector3.UP, col, 10, 6); fx.glow(h.pos, 4, col, 0.4)
 	var c: Vector3 = s.get("at", h.pos) + dir * float(s.get("fwd", 0.0))
 	if s.has("buff"): h.buffs.append({"s": s.buff, "t": float(s.bdur)}); h.craft.t = 0
@@ -45,7 +45,8 @@ static func _do(h: Hero, s: Dictionary, k: int) -> void:
 		"turret": run.allies.turret(h.pos + dir * 1.5, s, dmg, k)
 		"trap": for i in int(s.n): var a = i * TAU / s.n; run.allies.trap(c + (dir * 3 + Vector3(cos(a), 0, sin(a)) * (2.6 if s.n < 7 else 4.6) if s.n > 1 else Vector3.ZERO), s, dmg, o, r, k)
 		"call": for i in int(s.n): var a: float = i * TAU / s.n + 0.7; run.allies.call_up(s, c + (Vector3(cos(a), 0, sin(a)) if s.n > 1 else Vector3(-0.5, 0, -0.9)) * (2.5 + s.get("scale", 1.0)), h.S("s%d_dmg" % k), k, o)
-		"mend": h.hp = minf(h.st.max_hp, h.hp + h.st.max_hp * float(s.get("heal", 0.0))); h.shield = maxf(h.shield, h.st.max_hp * float(s.get("shield", 0.0))); h.ult = minf(100, h.ult + s.get("ult", 0.0)); fx.ring(h.pos, 3, Color(0.6, 1, 0.65) if s.has("heal") else col, 0.5)
+		"mend": h.hp = minf(h.st.max_hp, h.hp + h.st.max_hp * float(s.get("heal", 0.0))); h.shield = maxf(h.shield, h.st.max_hp * float(s.get("shield", 0.0))); h.ult = minf(100, h.ult + s.get("ult", 0.0)); h.gain(s.get("res", 0.0)); if s.get("heal", 0.0) >= 0.05 or s.has("shield"): fx.ring(h.pos, 3, Color(0.6, 1, 0.65) if s.has("heal") else col, 0.5)
+		"gain": h.gain(s.v)
 		"rush": for i in 3: h.cds[i] = maxf(0, h.cds[i] - s.v)
 		"pull": fx.ring(c, r, col, 0.4); run.crowd_pull(c, r)
 		"chain": # one word, or one bolt, going from body to body
@@ -96,7 +97,7 @@ static func _do(h: Hero, s: Dictionary, k: int) -> void:
 			run.later(0.1, func():
 				if best and not best.dead and not best.boss and not best.d.has("mini") and not best.d.has("beast") and best.hp < best.max_hp * s.exec: best.hurt(1e7)
 				fx.ring(to, r, col, 0.4); fx.beam(to, 0.5, 9, col, 0.4); fx.burst(to, col, 20, 11); fx.add_shake(0.6); run.impact(run.hit_area(to, r, dmg, o.merged({"launch": 6.0, "exec": float(s.exec)})), true)
-				if run.kills > k0: h.cds[2] = minf(h.cds[2], 0.25))
+				if run.kills > k0 and k > 0: h.cds[2] = minf(h.cds[2], 0.25))
 		"sleep":
 			fx.ring(h.pos, r, col, 1.0); var c0 := h.pos; run.hit_area(c0, r, dmg * 0.1, o.merged({"quiet": true, "kb": 0, "st": o.st.merged({"stun": float(s.stun)}, true)}, true)); h.iframe = maxf(h.iframe, 0.4 + s.n * 0.15)
 			for i in int(s.n): run.later(0.4 + i * 0.15, func():

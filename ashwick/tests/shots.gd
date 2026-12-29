@@ -21,9 +21,10 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 	if Game.s.town.siege: for k in ["bunkhouse", "chapel", "smithy", "kitchen", "tavern"]: Game.s.town.buildings[k] = 1
 	if Game.s.town.siege: var ks := ["4,1", "2,1", "6,1", "3,0", "5,0", "4,2", "3,1", "5,1"]; var kk := ["trench", "barricade", "barricade", "ballista", "ballista", "pit", "salt", "barricade"]; Game.s.town.buildings.walls = 2; for i in 8: Game.s.town.defs[ks[i]] = {"k": kk[i], "lv": 2, "hp": 1.0}; TownSim.ppl()[i].post = ks[i] if i < 5 else "w%d" % (i - 5)
 	if stage in ["party", "ride"]: var pv := TownSim.add_survivor(); pv.skill = "healer" if Db.t.survivor_skills.has("healer") else pv.skill; Game.s.town.mate = pv.id; Game.s.town.beasts.append({"id": 9001, "kind": {"pines": "elk", "marsh": "bear", "ashen": "kinglion"}[bio], "name": "Ember", "lv": 4, "xp": 0.0, "fed": 100.0, "hurt": 0}); Game.s.town.beast = 9001
-	for x in OS.get_environment("NODES").split(",", false): Game.hero().nodes[x] = 1 # which forms to show
+	for x in OS.get_environment("NODES").split(",", false): Game.hero().nodes[x] = 1; Game.hero().stance = int(x[1]) if x[0] == "t" and x.ends_with("_0") else Game.hero().get("stance", -1)
 	var r := Run.new(); add_child(r); var bo := stage if Db.t.bosses.has(stage) else ""; r.start({"biome": bio, "seed": 9, "mode": "siege" if stage == "square" else (stage if stage in ["siege", "raid"] else "forest"), "boss": bo}); r.paused = true; r.auto = true; r.hero.hp = 99999; r.hero.st.max_hp = 99999; var b = load("res://tests/bot.gd").new(); b.r = r
 	var n: int = {"horde": 330, "ult": 400, "siege": 400, "raid": 400}.get(stage, 120)
+	if stage == "pause": r.hud.call_deferred("show_pause")
 	if stage == "loot": r.kills = 400; r._cleared(); n = 420
 	if stage == "boss" or bo != "": r.phase = Run.P.LOOT; r.ring_bell(); n = 420
 	if bo != "": r.crowd.clear_all(); r.arn.t = 4.2; r.boss.hp = 1e9; r.boss.max_hp = 1e9; r.boss.warded = false; n = 480 if bo in ["ferry", "oldwick", "mire"] else 400
@@ -66,7 +67,7 @@ func ui(q: PackedStringArray) -> void:
 	for i in 12: Game.give(Game.make_item(12, i % 6, "judge"))
 	for i in 7: Game.unlock_lore("relic")
 	TownSim.go_rogue(TownSim.add_survivor()); TownSim.end_day(); t.siege = false; t.pending = {}; for k in ["weapon", "head", "chest", "feet", "trinket"]: Game.hero().equip[k] = Game.make_item(9, 2, "judge") if k == "" else (Game.make_weapon("w_gavel", 2, 9) if k == "weapon" else Game.make_armor(k, 1 + randi() % 3, 9))
-	for k in ["s1_0", "s1_0", "s1_1", "m_0", "a_0", "a_2", "k_0", "s1_4", "s2_0"]: Game.learn("judge", k)
+	for k in ["s1_0", "s1_0", "s1_1", "t0_0", "t0_1", "t1_0", "k_0", "s1_4", "s2_0"]: Game.learn("judge", k)
 	var m = load("res://core/main.tscn").instantiate(); add_child(m)
 	for s in q.slice(1):
 		match s:
