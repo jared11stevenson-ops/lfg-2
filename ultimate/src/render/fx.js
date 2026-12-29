@@ -1,5 +1,6 @@
 // Disc, trail, aim guides, player markers, particles, rain.
 import * as THREE from 'three';
+import { keyed } from './light.js';
 import { clamp, lerp, sat } from '../util.js';
 
 export class Fx {
@@ -9,10 +10,10 @@ export class Fx {
   }
   // ---------------------------------------------------------------- disc
   makeDisc() {
-    const p = [[0, .017], [.075, .0168], [.105, .0150], [.122, .0105], [.1335, .002], [.1365, -.007], [.1335, -.0135], [.1275, -.012], [.1245, .001], [.110, .0085], [.070, .0125], [0, .0128]].map(a => new THREE.Vector2(...a));
-    const g = new THREE.LatheGeometry(p, 48); const c = this.dc = document.createElement('canvas'); c.width = c.height = 512; this.discTex = new THREE.CanvasTexture(c); this.discTex.colorSpace = THREE.SRGBColorSpace; this.discTex.anisotropy = 8;
+    const k = [[0, .0172], [.030, .0172], [.060, .0170], [.082, .0165], [.100, .0154], [.1135, .0134], [.1235, .0098], [.1305, .0044], [.1348, -.0020], [.1366, -.0080], [.1352, -.0122], [.1315, -.0140], [.1278, -.0126], [.1262, -.0080], [.1254, -.0010], [.1215, .0050], [.110, .0092], [.090, .0118], [.060, .0130], [0, .0132]].map(a => new THREE.Vector3(a[0], a[1], 0)), n = 72, curve = new THREE.CatmullRomCurve3(k, false, 'centripetal'); // moulded profile, with the raised flight rings on the shoulder
+    const p = Array.from({ length: n + 1 }, (_, i) => { const q = curve.getPoint(i / n), x = Math.max(0, q.x), top = q.y > .004 && i < n * .5; return new THREE.Vector2(x, q.y + (top && x > .088 && x < .122 ? .00045 * Math.max(0, Math.sin((x - .088) / .034 * Math.PI * 12)) : 0)); }); const g = new THREE.LatheGeometry(p, 128); const c = this.dc = document.createElement('canvas'); c.width = c.height = 512; this.discTex = new THREE.CanvasTexture(c); this.discTex.colorSpace = THREE.SRGBColorSpace; this.discTex.anisotropy = 8;
     const m = this.discMat = new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: .38, clearcoat: .5, clearcoatRoughness: .3, emissive: '#fff', emissiveIntensity: .10 });
-    m.onBeforeCompile = s => { s.uniforms.uTop = { value: this.discTex }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; uniform sampler2D uTop;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = texture2D(uTop, vL.xz / .28 + .5).rgb; if (vL.y < .0) diffuseColor.rgb *= .85;'); };
+    m.defines = { ...m.defines, RIM_K: '1.' }; m.onBeforeCompile = s => { keyed(s); s.uniforms.uTop = { value: this.discTex }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; uniform sampler2D uTop;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = texture2D(uTop, vL.xz / .28 + .5).rgb; if (vL.y < .0) diffuseColor.rgb *= .85;'); };
     this.disc = new THREE.Mesh(g, m); this.disc.castShadow = true; this.disc.scale.setScalar(1.22); this.scene.add(this.disc); this.spinA = 0;
   }
   paintDisc(a, b) {
