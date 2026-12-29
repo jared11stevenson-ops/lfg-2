@@ -6,7 +6,7 @@ import { FIELD } from '../sim/config.js';
 import { W, HORIZON, skyMaterial, woods, blots, crowdMaterial, crowdGeometry } from './world.js';
 import { prop } from './props.js';
 import { KEY, SOFT, keyed, keyAt } from './light.js';
-import { buildBowl, plan, ring } from './stadium.js';
+import { buildBowl, plan, ring, seat } from './stadium.js';
 import { Soup } from './soup.js';
 export { VENUES } from './sets.js';
 
@@ -46,10 +46,14 @@ vec3 turf(vec2 p, out float paint){
   float big = fbm(p * .11), mid = n2(p * .9); c *= .72 + .54 * big; c = mix(c, vec3(.128, .150, .045), smoothstep(.50, .85, fbm(p * .23 + 7.)) * .26);
   c *= .90 + .20 * mid;
   vec3 near = texture2D(tTurf, p / 1.6).rgb, far = texture2D(tTurf, mat2(.8, .6, -.6, .8) * p / 5.3).rgb; c *= mix(vec3(1.), near / .36, .80 * FINE) * mix(vec3(1.), far / .36, .38);
+#ifndef LITE
   // Layers on top of the lawn: a second, coarser grass that has crept in; clover; pale clippings; and thatch showing through.
   vec3 g0 = texture2D(tGrain, mat2(.8, -.6, .6, .8) * p / 3.7).rgb; float creep = smoothstep(.48, .66, fbm(p * .42 + 21.) + (g0.g - .5) * .5); c = mix(c, c * vec3(.80, 1.06, .62) + vec3(.004, .010, 0.), creep * .55);
   float clv = smoothstep(.66, .74, fbm(p * 1.3 + 40.)) * smoothstep(.45, .6, n2(p * .33 + 9.)); c = mix(c, vec3(.045, .120, .040) * (.7 + g0.r * .7), clv * .55 * FINE);
   float clip = smoothstep(.74, .90, texture2D(tGrain, mat2(.6, .8, -.8, .6) * p / 1.1).b) * smoothstep(.35, .7, n2(p * .6 + 3.)); c += vec3(.085, .095, .030) * clip * .45 * FINE; c = mix(c, vec3(.150, .125, .055), smoothstep(.60, .82, g0.r) * smoothstep(.45, .8, n2(p * .8 + 60.)) * .28);
+#else
+  vec3 g0 = near;
+#endif
   // End zones are tinted turf, not flat paint.
   float ez = step(32., a.y) * inside; vec3 zc = p.y > 0. ? uZoneA : uZoneB; c = mix(c, zc * (.62 + .22 * mid + .30 * stripe) * .62, ez * .58);
   float wear = (uKind > 1.5 ? 1.9 : 1.) * smoothstep(.55, .85, fbm(p * .5 + 3.) + .22 * exp(-abs(a.y - 32.) * .35)) * inside; c = mix(c, vec3(.17, .14, .07), wear * .28);
@@ -154,6 +158,8 @@ export class Venue {
   raise(home, away) {
     const k = plan(home).key; if (this.bowl?.userData.key === k) return; const was = this.bowl; this.bowl = buildBowl(this, home, away); if (was) { this.sets.stadium.remove(was); was.userData.free(); } this.sets.stadium.add(this.bowl); if (this.preset) this.lamps();
   }
+  /** The costlier shadow work, trimmed on slow machines. */
+  shades() { const t = this.preset, l = this.q?.lite; this.fieldU.uMulti.value = l || this.place === 'park' || this.place === 'beach' ? 0 : t.multi || 0; KEY.uKeyB.value.z = l ? 0 : t.clouds ?? 0; }
   keyMode() { return this.preset.night < .4 ? (this.place === 'stadium' ? 1 : 0) : this.preset.night > .9 && this.place !== 'stadium' ? -1 : 0; }
   lamps() { const n = this.preset.night > .4; this.bowlKit.lamp.color.setScalar(n ? 5 : 1.1); this.lampStrip.material.color.setScalar(n ? 5 : 1.1); this.bowlKit.lamp2.color.setScalar(n ? 9 : 1.0); }
   ledMaterial(tile) {
@@ -212,7 +218,7 @@ export class Venue {
   /** Swap the whole setting. Sets are kept once built. */
   setVenue(key = 'stadium') {
     if (!this.sets[key]) this.root.add(this.sets[key] = BUILD[key](this)); for (const k in this.sets) this.sets[k].visible = k === key; this.place = key; if (key === 'stadium' && this.homeTeams) this.raise(...this.homeTeams); if (this.preset) KEY.uKeyA.value.w = this.keyMode();
-    if (this.preset) this.fieldU.uMulti.value = key === 'park' || key === 'beach' ? 0 : this.preset.multi || 0; this.fieldU.uKind.value = { stadium: 0, beach: 1, park: 2, campus: 0 }[key]; this.grass.visible = this.q.grass > 0 && key !== 'beach';
+    if (this.preset) this.shades(); this.fieldU.uKind.value = { stadium: 0, beach: 1, park: 2, campus: 0 }[key]; this.grass.visible = this.q.grass > 0 && key !== 'beach';
     const H = HORIZON[key], S = this.skyU; S.tHor.value = W[H.map]; S.uHor.value.set(H.at, H.rep, H.lo / H.rep, H.hi / H.rep); S.uHazeK.value = H.haze; S.uLamps.value = H.lamps; if (this.key) this.bakeLight();
   }
   /** Light everything from the sky that is actually up there. */
@@ -222,15 +228,16 @@ export class Venue {
   setTime(key) {
     const t = this.preset = TIMES[key], S = this.skyU, s = this.scene; this.key = key;
     S.uTop.value.set(t.top); S.uMid.value.set(t.mid); S.uLow.value.set(t.low); S.uGlow.value.set(t.glow); S.uSun.value.set(...t.sun).normalize(); S.uCloud.value = t.cloud; S.uNight.value = t.night;
-    this.sun.color.set(t.sunCol); this.sun.intensity = t.sunI; this.sunDir = new THREE.Vector3(...t.sun).normalize(); KEY.uKeyA.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, this.keyMode()); KEY.uKeyB.value.set(0, 0, t.clouds ?? 0, t.through ?? .4); this.hemi.color.set(t.hemi[0]); this.hemi.groundColor.set(t.hemi[1]); this.hemi.intensity = t.hemi[2];
-    this.fill.color.set(t.rimCol); this.fieldU.uMulti.value = this.place === 'park' || this.place === 'beach' ? 0 : t.multi || 0; for (const b of this.beams) b.visible = t.night > .4; this.beamK.value = t.night > .9 ? .060 : .035; s.fog = new THREE.Fog(t.fog[0], t.fog[1], t.fog[2]); this.fieldU.uWetness.value = key === 'rain' ? 1 : 0; this.ledGain.value = t.night > .4 ? 1.5 : 1.05; this.scrMat.color.setScalar(t.night > .4 ? 1.5 : 1.0);
+    this.sun.color.set(t.sunCol); this.sun.intensity = t.sunI; this.sunDir = new THREE.Vector3(...t.sun).normalize(); KEY.uKeyA.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, this.keyMode()); KEY.uKeyB.value.w = t.through ?? .4; this.hemi.color.set(t.hemi[0]); this.hemi.groundColor.set(t.hemi[1]); this.hemi.intensity = t.hemi[2];
+    this.fill.color.set(t.rimCol); this.shades(); for (const b of this.beams) b.visible = t.night > .4; this.beamK.value = t.night > .9 ? .060 : .035; s.fog = new THREE.Fog(t.fog[0], t.fog[1], t.fog[2]); this.fieldU.uWetness.value = key === 'rain' ? 1 : 0; this.ledGain.value = t.night > .4 ? 1.5 : 1.05; this.scrMat.color.setScalar(t.night > .4 ? 1.5 : 1.0);
     if (this.bowlKit) this.lamps(); this.lampMat.color.setScalar(t.night > .4 ? 7 : .8); for (const g of this.glows) g.material.opacity = t.night > .9 ? .9 : t.night > .4 ? .5 : 0;
 S.tSky.value = W[t.sky]; S.uGain.value.set(...t.gain); S.uHorLit.value.set(...t.lit).multiplyScalar(t.night > .9 ? .12 : 1); S.uHaze.value.set(t.fog[0]); S.uHazeS.value = key === 'golden' ? .22 : .42; this.lit.value.set(...t.lit); this.blotK.value = t.night > .9 ? .35 : key === 'rain' ? .3 : .5; this.bakeLight();
   }
   setTeams(teams) { const id = plan(teams[0]); this.fieldU.uMow.value = id.pattern; this.healed(id.seed); this.paint(teams); this.setBoards(teams); this.crowdU.uA.value.set(teams[0].primary); this.crowdU.uB.value.set(teams[1].primary); if (this.place === 'stadium') this.raise(teams[0], teams[1]); this.homeTeams = teams; this.tents.forEach((t, i) => t.userData.mat.color.set(teams[i].primary)); this.scoreboard(teams, [0, 0], 'Welcome'); }
   setQuality(q) {
     this.q = q; const sh = this.sun.shadow; sh.mapSize.set(q.shadow, q.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } const e = this.ext = q.shadow >= 4096 ? 27 : 23; Object.assign(sh.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 160 }); sh.camera.updateProjectionMatrix();
-    this.grass.visible = q.grass > 0 && this.place !== 'beach'; this.grass.geometry.instanceCount = Math.floor(this.grassMax * q.grass); for (const c of this.crowds) c.mesh.geometry.instanceCount = Math.floor(c.n * q.crowd);
+    if (this.liteOn !== !!q.lite) { this.liteOn = !!q.lite; const D = this.fieldMat.defines ??= {}; if (q.lite) D.LITE = 1; else delete D.LITE; this.fieldMat.needsUpdate = true; } if (this.preset) this.shades();
+    this.grass.visible = q.grass > 0 && this.place !== 'beach'; this.grass.geometry.instanceCount = Math.floor(this.grassMax * q.grass); if (this.seatIM) this.seatIM.geometry = seat(q.hero); for (const c of this.crowds) c.mesh.geometry.instanceCount = Math.floor(c.n * q.crowd);
   }
   cheer(v, hold = 1) { this.exciteT = Math.max(this.exciteT, v * (1 + hold)); }
   update(dt, focus, cam, wind, players) {

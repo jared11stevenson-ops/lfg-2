@@ -4,14 +4,14 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const root = path.join(__dirname, '..'), out = path.join(root, 'assets/pics'), mt = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2' };
 // who: [team, index, x, z, face, act, actTime, extra]; cam: [x, y, z, look x, y, z, fov]
 const S = {
-  quick: { venue: 'stadium', time: 'golden', a: 0, b: 1, who: [[0, 3, 0, 0, 1.35, 'layout', .34], [1, 4, -1.9, .5, 1.5, 'run', 7]], disc: [1.55, 1.0, .32], cam: [1.2, .55, 3.7, .35, .95, 0, 38] },
+  quick: { venue: 'stadium', time: 'golden', a: 0, b: 1, who: [[0, 3, 0, 0, -1.35, 'layout', .34], [1, 4, 1.9, .5, -1.5, 'run', 7]], disc: [-1.55, 1.0, -.32], cam: [-1.2, .6, -3.9, -.3, 1.25, 0, 42] },
   career: { venue: 'campus', time: 'day', a: 6, b: 0, who: [[0, 0, -1.7, .2, .25, 'cross', 1], [0, 3, -.8, -.3, .1, null, 1], [0, 1, 0, .35, 0, 'cross', 1], [0, 4, .85, -.3, -.1, null, 1], [0, 5, 1.7, .2, -.25, 'cross', 1]], cam: [0, 1.0, 3.7, 0, 1.22, 0, 38] },
-  cup: { venue: 'stadium', time: 'night', a: 7, b: 0, who: [[0, 3, 0, 0, .1, 'celebrate', 1.0, 0], [0, 1, -1.25, -.4, .4, 'celebrate', .9, 1], [0, 5, 1.25, -.45, -.4, 'celebrate', 1.2, 5]], held: 0, cam: [.4, .7, 3.7, 0, 1.5, 0, 40] },
+  cup: { venue: 'stadium', time: 'night', a: 7, b: 0, who: [[0, 3, 0, 0, 3.24, 'celebrate', 1.0, 0], [0, 1, 1.25, .4, 3.54, 'celebrate', .9, 1], [0, 5, -1.25, .45, 2.74, 'celebrate', 1.2, 5]], held: 0, cam: [-.4, .7, -3.9, 0, 1.6, 0, 44] },
   daily: { venue: 'beach', time: 'golden', a: 3, b: 5, who: [[0, 0, 0, 0, .9, 'windup', .45], [1, 3, 1.9, 1.4, -2.2, 'guard', 1]], held: 0, cam: [2.4, 1.2, 3.0, .45, 1.15, .3, 38] },
   versus: { venue: 'park', time: 'day', a: 4, b: 5, who: [[0, 3, -.42, 0, 1.2, 'jump', .30], [1, 3, .48, .1, -1.2, 'jump', .33]], disc: [.05, 2.95, .1], cam: [.3, .8, 4.0, .03, 1.95, 0, 42] },
   lesson: { venue: 'park', time: 'day', a: 2, b: 1, who: [[0, 0, -1.7, .4, 1.3, 'throw', .2], [0, 3, 2.3, -.7, -1.35, null, 1]], disc: [.4, 1.35, .05], cam: [.4, 1.35, 4.0, .3, 1.1, 0, 42] },
-  range: { range: 1, cam: [3, 3.2, -31, 0, 2.6, 0, 46] },
-  stadium: { venue: 'stadium', time: 'golden', a: 0, b: 1, far: 1, cam: [0, 3.4, -13, 0, 3.4, 10, 50] },
+  range: { range: 1, cam: [3, 3.0, -31, -.5, 3.4, 0, 48] },
+  stadium: { venue: 'stadium', time: 'golden', a: 0, b: 1, far: 1, still: 1, cam: [-15, 7, -30, 5, 7, 30, 56] },
   beach: { venue: 'beach', time: 'day', a: 3, b: 5, far: 1, cam: [-5, 2.8, -12, 3, 2.2, 6, 50] },
   park: { venue: 'park', time: 'golden', a: 2, b: 6, far: 1, cam: [4, 2.8, -12, -2, 3.0, 8, 50] },
   campus: { venue: 'campus', time: 'day', a: 4, b: 1, far: 1, cam: [-5, 3.0, -13, 5, 2.8, 8, 50] },
@@ -33,7 +33,7 @@ const S = {
         const d = m.disc; d.state = s.held != null ? 'held' : 'air'; d.holder = s.held != null ? L[s.held][0] : null; if (s.disc) [d.x, d.y, d.z] = s.disc; else if (s.held == null) d.x = 400; d.vx = 3; d.vy = d.vz = 0; d.nx = .12; d.ny = .97; d.nz = .2; g.path = null; g.anims.forEach(a => a.reset()); g.fx.trail && (g.fx.trail.visible = false);
         for (let u = 0; u < 45; u++) { L.forEach(([q, tm, act]) => { q.actT = act && act !== 'run' ? Math.min(tm, u / 44 * tm) : 0; if (act === 'run') { q.x = L[0][0].x - 1.9; } }); if (s.disc) [d.x, d.y, d.z] = s.disc; g.frame(1 / 60); }
       }
-      const c = [...s.cam], D = g.dir; if (s.far) { const L = [...m.players].filter(q => q.team === 0 || 1), cx = L.reduce((a, q) => a + q.x, 0) / 14 * .6, cz = L.reduce((a, q) => a + q.z, 0) / 14; c[0] += cx; c[3] += cx; c[2] += cz; c[5] += cz; } D.pos.set(c[0], c[1], c[2]); D.look.set(c[3], c[4], c[5]); D.fov = c[6]; D.dof = s.far ? 0 : 0; g.fx.hideGuides(); g.post.render = R; g.frame(1 / 960);
+      const c = [...s.cam], D = g.dir; if (s.far && !s.still) { const L = [...m.players].filter(q => q.team === 0 || 1), cx = L.reduce((a, q) => a + q.x, 0) / 14 * .6, cz = L.reduce((a, q) => a + q.z, 0) / 14; c[0] += cx; c[3] += cx; c[2] += cz; c[5] += cz; } D.pos.set(c[0], c[1], c[2]); D.look.set(c[3], c[4], c[5]); D.fov = c[6]; D.dof = s.far ? 0 : 0; g.fx.hideGuides(); g.post.render = R; g.frame(1 / 960);
     }, S[n]);
     await p.waitForTimeout(80); await p.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 78 }); console.log(n, fs.statSync(path.join(out, n + '.jpg')).size); await p.evaluate(() => 0);
   }

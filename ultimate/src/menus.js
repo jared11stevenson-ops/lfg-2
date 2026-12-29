@@ -12,6 +12,8 @@ const CREDITS = [
   ['People', 'MakeHuman and MPFB (CC0). Shoes by punkduck (CC BY).'],
   ['Places', 'Photographs and scans from Poly Haven (CC0).'],
   ['Sideline props', 'Drawn from words by LCM Dreamshaper v7, then turned into 3D models by TripoSR (both MIT).'],
+  ['Commentary', 'Spoken by Kokoro, an open voice model (Apache 2.0). Both voices are computer made.'],
+  ['Crowd and effects', 'Made from written descriptions by MOSS-SoundEffect v2 from OpenMOSS (Apache 2.0).'],
   ['Engine and type', 'three.js (MIT). Archivo (SIL Open Font License).'],
 ];
 export const WHERE = { stadium: 'Full house, true bounce', beach: 'Soft sand, slower legs', park: 'City trees, gentle air', campus: 'Fast track-side turf' };

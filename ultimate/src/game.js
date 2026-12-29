@@ -20,7 +20,7 @@ import { Range } from './range.js';
 import { clamp, damp, lerp, sat, dist2, wrapPi } from './util.js';
 
 export const QUALITY = {
-  low:    { shadow: 1024, grass: 0,   crowd: .7, msaa: 0, dpr: 1.25, lod: 1, ao: 0, bench: 0 },
+  low:    { shadow: 1024, grass: 0,   crowd: .7, msaa: 0, dpr: 1.25, lod: 1, ao: 0, bench: 0, lite: 1 },
   medium: { shadow: 2048, grass: .8, crowd: 1, msaa: 4, dpr: 2, lod: 0, ao: 1, bench: 1 },
   high:   { shadow: 4096, grass: 1,   crowd: 1,   msaa: 4, dpr: 2,    lod: 0, ao: 1, bench: 1, hero: 1 },
 };

@@ -1,0 +1,20 @@
+catches|16|A series of single sharp hand claps on hard plastic, like a frisbee being caught, each separated by a second of silence, dry close microphone
+murmur|24|The steady murmur of a huge crowd talking in an outdoor stadium before a sports match, no music, constant level
+throws|16|A series of quick airy whooshes of an object thrown fast past the microphone, each separated by a second of silence
+slides|16|A body falls heavily and slides across grass, thud then scraping cloth, repeated several times with pauses of silence
+whistles|12|A sports referee blows a pea whistle, one short blast, pause, then a long blast, outdoors
+steps|14|One person running on grass in sports shoes, steady footsteps, close microphone
+blocks|14|A series of hard loud slaps, a hand smacking an object out of the air, each separated by a second of silence
+groan|6|A large stadium crowd groans in disappointment together
+ooh|6|A large stadium crowd gasps "oooh" together at a near miss
+cheer2|8|A large sports crowd cheers loudly and claps after a great play
+drums|14|Football supporters drumming on big bass drums in a stadium with a driving steady rhythm, crowd chanting along
+chant|16|Thousands of football supporters singing a wordless chant together in a stadium
+clap|14|A stadium crowd claps together in a steady rhythm in unison
+horn|5|A loud stadium air horn blast
+fanfare|10|A triumphant orchestral brass fanfare with timpani for winning a sports trophy
+sea|24|Gentle ocean waves breaking on a sandy beach, with a few gulls far away
+park|24|Quiet city park in summer with birds singing and leaves rustling
+rain|20|Steady heavy rain falling on grass and roofs, no thunder
+murmur2|24|Busy ambience of a packed sports stadium during play, thousands of people chattering, distant shouts, no music
+drops|12|A light plastic frisbee dropping onto grass, repeated several times with pauses of silence
