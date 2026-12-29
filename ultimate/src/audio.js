@@ -41,7 +41,7 @@ export class Audio {
     this.layers.forEach((l, i) => { l.gn.gain.setTargetAtTime(on * (real ? .22 * big * k : 1) * l.g * (.22 + k * (1.5 + i * .9)) * sw, t, .08); l.bp.frequency.setTargetAtTime(l.f * (1 + k * .35), t, .1); });
     if (real) { this.bed('murmur', on * big * (.34 + k * .5) * sw, dt); this.bed('murmur2', on * many * (menu ? .10 : .20 + k * .75), dt); this.bed('rain', on * (rain ? .55 : 0), dt); this.bed('sea', on * (this.place === 'beach' ? .5 : 0), dt); this.bed('park', on * (this.place === 'park' ? .6 : this.place === 'campus' ? .28 : 0) * (rain ? .15 : 1), dt);
       this.calm = (this.calm ?? 9) + dt; if (on && !menu && ex > .68 && ex > was + .12 && this.calm > 2.2) { this.calm = 0; this.play(ex > .92 ? 'cheer' : 'cheer2', (.55 + ex * .45) * (big * .75 + .25), { bus: 'crowd' }); }
-      else if (on && !menu && this.place === 'stadium' && (this.nextSong -= dt) < 0) { this.nextSong = 22 + Math.random() * 22; const q = ['drums', 'chant', 'clap'][(this.song = ((this.song ?? Math.random() * 3 | 0) + 1) % 3)]; this.play(q, .34, { bus: 'crowd', vary: 0 }); } }
+      else if (on && !menu && this.place === 'stadium' && (this.nextSong -= dt) < 0) { this.nextSong = 22 + Math.random() * 22; const q = ['drums', 'clap'][(this.song = ((this.song ?? Math.random() * 2 | 0) + 1) % 2)]; this.play(q, .34, { bus: 'crowd', vary: 0 }); } }
     this.music(dt);
   }
   env(node, t, a, peak, d) { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(peak, t + a); node.gain.exponentialRampToValueAtTime(.0001, t + a + d); }

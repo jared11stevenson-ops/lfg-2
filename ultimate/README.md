@@ -70,7 +70,7 @@ On a shared keyboard, player 2 has the arrows, Enter to pass, full stop to block
 - **Props**: a sentence goes to an image model (`t2i.py`), the picture goes to TripoSR for a 3D model (`i3d.py`), and `props.py` stands it upright, thins it out and packs it. It all runs on an ordinary processor, with no online service. The bench, table and lamp are scans.
 
 - **Close-ups**: on High graphics, players near the lens are subdivided when the match loads, so outlines stay round.
-- **Sound**: `effects.py` turns the sentences in `clips.txt` into sound, `listen.py` checks each take against its description with an audio recognition model, `say.py` speaks the commentary, and `pack.py` cuts and levels everything into two files.
+- **Sound**: `enc.py` and `gen.py` turn the sentences in `clips.txt` into sound, `listen.py` checks each take against its description with an audio recognition model, `say.py` speaks the commentary, and `pack.py` cuts and levels everything into two files.
 
 ## Credits
 
