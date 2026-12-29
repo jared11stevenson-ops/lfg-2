@@ -9,11 +9,12 @@ var chain := 0; var pd := 0.0; var focus := 0.0
 var in_move := Vector2.ZERO; var in_atk := false
 func setup(r: Run, p: Vector3) -> Hero:
 	run = r; c = Game.cls(); st = Game.stats(); mech = c.mech; pos = p; mounted = mech == "charge"; hp = st.max_hp; weapon = Db.t.weapons[Game.hero().equip.weapon.base]; ac = Actor.new(); add_child(ac); ac.setup(c.model, 1.12 if not mounted else 1.05); ac.weapon(Game.hero().equip.weapon.base); Boons.dress(ac)
-	lamp = OmniLight3D.new(); lamp.light_color = Color("ffc890"); lamp.omni_range = 13; lamp.light_energy = 1.7; lamp.position = Vector3(0, 3, 0.6); add_child(lamp); res = 100.0 if mech == "faith" else 0.0; return self
+	lamp = OmniLight3D.new(); lamp.light_color = Color("ffc890"); lamp.omni_range = 13; lamp.light_energy = 1.7; lamp.position = Vector3(0, 3, 0.6); add_child(lamp); res = 100.0 if mech == "faith" else 0.0; craft = Craft.new().setup(self); return self
 func flag(f: String) -> bool: return st.flags.has(f) or run.omens.flags.has(f)
 func S(k: String) -> float:
 	var v: float = st.get(k, 0.0)
 	for b in buffs: v += b.s.get(k, 0.0)
+	if craft: v += craft.aura.get(k, 0.0)
 	return v
 func rp() -> float: return res / maxf(st.res_cap, 1) * st.res_cap / 100.0 * (1.0 + st.get("res_power", 0.0))
 func power() -> float: ## current damage of a 1.0x hit
@@ -49,9 +50,9 @@ func tick(d: float) -> void:
 	dodge_cd -= d; iframe -= d; pd -= d; focus -= d; fod_if -= d; combo_t -= d; last_kill += d; act_t -= d; shield = maxf(0, shield - d * 2)
 	for i in range(buffs.size() - 1, -1, -1): buffs[i].t -= d; if buffs[i].t <= 0: buffs.remove_at(i)
 	hp = minf(st.max_hp, hp + S("regen") * d)
-	_mechanic(d); Boons.tick(self, d)
+	_mechanic(d); Boons.tick(self, d); craft.tick(d)
 	for i in range(pend.size() - 1, -1, -1): pend[i].t -= d; if pend[i].t <= 0: var q: Callable = pend[i].f; pend.remove_at(i); q.call()
-	if not spin.is_empty(): spin.t -= d; spin.n -= d; if spin.n <= 0: spin.n = spin.tick; run.fx.slash(pos, randf() * TAU, spin.r, PI, spin.col, 0.22); run.hit_area(pos, spin.r, power() * spin.mult, spin.o); Sfx.play("swing0", 0)
+	if not spin.is_empty(): spin.t -= d; spin.n -= d; if spin.n <= 0: spin.n = spin.tick; spin.age = spin.get("age", 0.0) + spin.tick; var sr: float = spin.r * (1.0 + spin.grow * minf(1.0, spin.age / spin.dur)); run.fx.slash(pos, randf() * TAU, sr, PI, spin.col, 0.22); run.hit_area(pos, sr, power() * spin.mult, spin.o); Sfx.play("swing0", 0)
 	if spin.get("t", 1.0) <= 0: spin = {}
 	# attack input: tap = combo, hold = heavy, keep holding = keep fighting
 	if in_atk:
@@ -74,7 +75,7 @@ func tick(d: float) -> void:
 	if moving: foot_t -= d * vel.length(); if foot_t <= 0: foot_t = 1.15; _foot()
 	position = pos; ac.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos)
 	if mech == "vow": var hb := maxi(ac.skel.find_bone("hair"), ac.skel.find_bone("hair1")); if hb >= 0: ac.skel.set_bone_pose_scale(hb, Vector3.ONE * (1.0 + 0.45 * res / st.res_cap))
-var foot_t := 0.0; var foot_s := 1.0
+var foot_t := 0.0; var foot_s := 1.0; var craft: Craft
 func _foot() -> void: ## prints in the mud, dust in the dry, rings in the water
 	foot_s = -foot_s; var p := pos + Vector3(cos(yaw), 0, -sin(yaw)) * 0.17 * foot_s; var m := run.forest.at(pos.x, pos.z)
 	if m.g > 0.45: run.fx.scar(p, 1.0, Color(0.7, 0.8, 0.95), 4, 0.8); return
@@ -101,7 +102,7 @@ func _mechanic(d: float) -> void:
 			gain(17 * d if vel.length() > 3 else -22 * d); tr_t -= d
 			if tr_t <= 0 and vel.length() > 3 and res > 15: tr_t = 0.2; var big = flag("trample_plus") and res >= st.res_cap - 1; var k := run.hit_area(pos + vel.normalized() * 0.8, 2.0 if not big else 3.6, power() * 0.55 * rp() * (1 + S("s1_dmg")), {"kb": 6, "quiet": true, "trample": true}); if k > 0: Sfx.play("hoof", 2); if big: run.fx.ring(pos, 3.6, Color(c.res.col), 0.3)
 func on_kill(p: Vector3) -> void:
-	kills += 1; last_kill = 0; ult = minf(100, ult + 0.62 * (1 + S("ult_gain"))); run.omens.on_kill()
+	kills += 1; last_kill = 0; ult = minf(100, ult + 0.62 * (1 + S("ult_gain"))); run.omens.on_kill(); craft.fire("kill", p)
 	match mech:
 		"vow": gain(2.0); if flag("vow_armor") and kills % 10 == 0: hp = minf(st.max_hp, hp + st.max_hp * (0.04 if run.grit == null else 0.02))
 		"flock": gain(3.0)
@@ -129,7 +130,7 @@ func _swing(a: Dictionary, heavy: bool) -> void:
 		var r: float = a.r * reach(); var half := minf(PI, deg_to_rad(a.ang * 0.5) * (1.0 + S("arc"))); run.fx.slash(pos, yaw, r, half, col, 0.3 if heavy else 0.24); if a.has("pull"): run.crowd_pull(pos, r + 4.0)
 		var k := run.hit_area(pos, r, power() * a.mult, {"kb": a.kb, "launch": (12.0 if a.has("high") else 7.0) if a.has("launch") else 0.0, "yaw": yaw, "half": half, "basic": true}); run.impact(k, heavy or a.has("launch")); Boons.blow(self, heavy or a.has("quake"), k)
 		if a.has("quake"): var qp := pos + Vector3(sin(yaw), 0, cos(yaw)) * r * 0.55; run.fx.ring(qp, r * 1.15, col, 0.45); run.fx.burst(qp, Color(0.6, 0.5, 0.4), 16, 9, 0.5); run.fx.add_shake(0.45); Sfx.play("boom", -7)
-		if a.has("launch") or a.has("quake"): run.omens.on_finish(pos)
+		if a.has("launch") or a.has("quake"): run.omens.on_finish(pos); craft.fire("finish")
 		if heavy: run.fx.ring(pos + Vector3(sin(yaw), 0, cos(yaw)) * r * 0.4, r * 0.8, col, 0.35)
 		if a.has("launch") and flag("echo_finish"): run.fx.ring(pos, r * 1.6, col, 0.4); run.hit_area(pos, r * 1.6, power() * 0.9, {"kb": 8, "proc": true})})
 func _thrust(a: Dictionary, heavy: bool) -> void: ## narrow and long: rewards lining them up
@@ -153,27 +154,27 @@ func _charge() -> void: ## hold after 1, 2, 3 or more hits: four different answe
 		3: _swing({"t": 0.6, "r": 5.6, "ang": 360, "mult": m * 0.95, "kb": 1, "anim": "spin", "pull": 1}, true)
 		4: _swing({"t": 0.75, "r": 6.0, "ang": 360, "mult": m * 1.35, "kb": 14, "anim": "smash", "launch": 1, "quake": 1}, true)
 func perfect() -> void: ## dodged a real attack at the last moment
-	pd = 0; focus = 3.0; ult = minf(100, ult + 8); dodge_cd = 0; run.slow = maxf(run.slow, 0.45); run.fx.ring(pos, 5, Color(0.75, 0.9, 1), 0.5); run.hud.toast("Perfect dodge", Color("bfe0ff")); Sfx.play("perfect", 0); Game.buzz(40, 0.7)
+	pd = 0; focus = 3.0; ult = minf(100, ult + 8); dodge_cd = 0; run.slow = maxf(run.slow, 0.45); run.fx.ring(pos, 5, Color(0.75, 0.9, 1), 0.5); run.hud.toast("Perfect dodge", Color("bfe0ff")); Sfx.play("perfect", 0); Game.buzz(40, 0.7); craft.fire("perfect")
 func shoot(s: Dictionary, dmg: float, o: Dictionary) -> void:
 	var n: int = int(s.n) + int(S("extra_proj")) + (1 if flag("moving_vigil") else 0); var sp: float = maxf(s.spread, 9.0 * (n - 1)); Sfx.play("arrow", -4)
-	for i in n: var a := yaw + deg_to_rad(sp) * ((i + 0.5) / n - 0.5); run.shots.append({"p": pos + Vector3(sin(a), 1.0, cos(a)), "v": Vector3(sin(a), 0, cos(a)) * s.spd, "r": s.r * (1.0 + S("area") * 0.5), "life": s.life * reach(), "dmg": dmg, "pierce": int(s.pierce), "hit": {}, "o": o, "col": Color(s.get("col", "ffffff"))})
+	for i in n: var a := yaw + deg_to_rad(sp) * ((i + 0.5) / n - 0.5); run.shots.append({"end": s.get("end"), "k": s.get("k", 0), "p": s.get("at", pos) + Vector3(sin(a), 1.0, cos(a)), "v": Vector3(sin(a), 0, cos(a)) * s.spd, "r": s.r * (1.0 + S("area") * 0.5), "life": s.life * reach(), "dmg": dmg, "pierce": int(s.pierce), "hit": {}, "o": o, "col": Color(s.get("col", "ffffff"))})
 func _dash(d: float) -> void:
-	dash.t -= d; vel = dash.dir * dash.spd; dash.n -= d; if dash.n <= 0: dash.n = 0.05; run.hit_area(pos + dash.dir, dash.w, dash.dmg, dash.o); run.fx.burst(pos, dash.col, 3, 5)
+	dash.t -= d; vel = dash.dir * dash.spd; dash.n -= d; if dash.n <= 0: dash.n = 0.05; run.hit_area(pos + dash.dir, dash.w, dash.dmg, dash.o); run.fx.burst(pos, dash.col, 3, 5); if dash.trail and pos.distance_to(dash.get("tp", Vector3.INF)) > 2.2: dash.tp = pos; Skills.sub(self, dash.trail, dash.k)
 	if dash.t <= 0: run.impact(6, true); dash = {}
 func dodge() -> void:
 	if dodge_cd > 0 or dead: return
 	dodge_cd = 1.1 / (1.0 + S("dodge_cd")); dodge_t = 0.26; iframe = 0.36; pd = 0.3; chain = 0; act_t = 0; pend.clear(); queued = false; if in_move.length() > 0.1: yaw = atan2(in_move.x, in_move.y)
-	ac.busy = 0; ac.moving = false; ac.act("dodge", 0.32); Sfx.play("dodge"); Boons.dodged(self); if flag("dodge_nova"): run.fx.ring(pos, 4.5, Color(c.res.col)); run.hit_area(pos, 4.5, power() * 0.8, {"kb": 9, "proc": true})
+	ac.busy = 0; ac.moving = false; ac.act("dodge", 0.32); Sfx.play("dodge"); Boons.dodged(self); craft.fire("dodge"); if flag("dodge_nova"): run.fx.ring(pos, 4.5, Color(c.res.col)); run.hit_area(pos, 4.5, power() * 0.8, {"kb": 9, "proc": true})
 func skill(i: int) -> bool:
 	if dead: return false
-	var id: String = c.skills[i] if i < 3 else c.ult; var s: Dictionary = Db.t.skills[id]
+	var s: Dictionary = craft.sk[i]
 	if i < 3 and (cds[i] > 0 or res < s.cost): return false
 	if i == 3 and ult < 100: return false
 	if i < 3:
-		cds[i] = s.cd * (1.0 - minf(0.5, S("cdr"))) * (1.0 - minf(0.5, S("s%d_cd" % (i + 1)))); res -= s.cost
+		cds[i] = s.cd * (1.0 - minf(0.5, S("cdr"))) * (1.0 - minf(0.5, S("s%d_cd" % (i + 1)))); res -= s.cost; if s.has("charges"): craft.again[i] = not craft.again[i]; if craft.again[i]: cds[i] = 0.3
 	else: ult = 25.0 if flag("ult_refund") else 0.0; run.fx.add_shake(0.9); run.flash = 0.28; Game.buzz(120, 1.0); run.slow = 0.35; run.cine = 1.0; iframe = maxf(iframe, 0.8); Sfx.play("bell", -6)
 	if i == 3: run.say(s.name)
-	Skills.cast(self, s, i + 1); if i < 3 and flag("skill_echo") and randf() < 0.35: run.later(0.45, func(): Skills.cast(self, s, i + 1))
+	Skills.cast(self, s, i + 1); craft.fire("skill"); craft.fire("s%d" % (i + 1)); if i < 3 and flag("skill_echo") and randf() < 0.35: run.later(0.45, func(): Skills.cast(self, s, i + 1))
 	return true
 func hurt(v: float, from: Vector3, fodder := false) -> void:
 	if pd > 0 and not fodder and not dead: perfect(); return
@@ -187,8 +188,10 @@ func hurt(v: float, from: Vector3, fodder := false) -> void:
 	if run.co.riding: run.co.ba.hp -= v * 0.7; v *= 0.6
 	if mech == "patience": gain(v / st.max_hp * 150)
 	elif mech == "still" and not flag("kenite"): res = maxf(0, res - (4 if fodder else 25))
-	hp -= v; run.hud_hurt = 1.0; Game.buzz(35, 0.8); ac.hit_flash(Color(1, 0.2, 0.15)); Sfx.play("hurt", -3); Boons.struck(self); if S("thorns") > 0: run.hit_area(pos, 3, v * S("thorns") * 3, {"kb": 3, "proc": true})
+	hp -= v; run.hud_hurt = 1.0; Game.buzz(35, 0.8); ac.hit_flash(Color(1, 0.2, 0.15)); Sfx.play("hurt", -3); Boons.struck(self); craft.fire("struck"); if not fodder: craft.fire("hurt")
+	if S("thorns") > 0: run.hit_area(pos, 3, v * S("thorns") * 3, {"kb": 3, "proc": true})
 	if not fodder: kb += (pos - from).normalized() * 9; run.fx.add_shake(0.5); if act_t <= 0: ac.act("hit", 0.25)
+	if hp <= 0 and S("undying") > 0: hp = 1.0
 	if hp <= 0:
 		if mech == "patience" and trial_cd <= 0: trial = 6.0; trial_n = 0; trial_cd = 45.0 if flag("blameless") else 90.0; hp = 1; run.say("The Trial"); run.slow = 0.5; run.fx.ring(pos, 7, Color(0.6, 0.8, 1), 0.7); run.hit_area(pos, 5, power(), {"kb": 9, "proc": true}); Sfx.play("bell", 2); return
 		if flag("second_wind") and not used_wind: used_wind = true; hp = st.max_hp * 0.4; iframe = 2.0; run.fx.ring(pos, 10, Color(c.res.col), 0.8); run.hit_area(pos, 10, power() * 3, {"kb": 14}); run.say("Not yet."); return

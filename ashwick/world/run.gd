@@ -90,9 +90,11 @@ func hit_area(c: Vector3, r: float, dmg: float, o := {}) -> int:
 		var t: Dictionary = crowd.types[crowd.ty[i]]
 		if o.has("banish") and t.get("demon", 0): v *= 2.0
 		var mx: float = t.hp * crowd.hpmul; if (o.has("exec") and crowd.hp[i] < mx * o.exec) or (h.flag("executioner") and crowd.hp[i] < mx * 0.2): v = 99999
+		if o.has("vs"): v *= Craft.vs(o, crowd.burn[i], crowd.frz[i])
 		n += 1; _procs(i, v, cr, o); if v < 9999 and (cr or n < 5) and not o.has("quiet") and grit == null: fx.number(Vector3(crowd.px[i], 0, crowd.pz[i]), v, cr)
 		if n < 7 and not o.has("quiet"): fx.burst(Vector3(crowd.px[i], 1.1, crowd.pz[i]), (Color(1, 0.75, 0.4) if not cr else Color(1, 0.95, 0.6)) if grit == null else Color(0.55, 0.03, 0.025), 3 if grit == null else 5, 8, 0.3)
 		var dead := crowd.hurt(i, v, dx / l * kb, dz / l * kb, Color.WHITE, ln * randf_range(0.7, 1.2) if ln > 0 else 0.0)
+		if dead and o.has("kill"): h.craft.slain(o, Vector3(crowd.px[i], 0, crowd.pz[i]))
 		if dead and o.has("banish"): fx.beam(Vector3(crowd.px[i], 0, crowd.pz[i]), 0.35, 5, Color(1, 0.85, 0.5), 0.4); if h.flag("purify") and randf() < 0.4: h.gain(2); later(0.1, func(): hit_area(Vector3(crowd.px[i], 0, crowd.pz[i]), 2.2, dmg * 0.4, {"kb": 3, "proc": true, "quiet": true}))
 		if dead and o.has("trample") and h.flag("pale_rider") and randf() < 0.012: allies.rider(randi() % 4, Vector3(dx, 0, dz), 3, h.power() * 2, {"kb": 8}, Color.WHITE)
 	for f in foes:
@@ -104,10 +106,13 @@ func hit_area(c: Vector3, r: float, dmg: float, o := {}) -> int:
 		var v := dmg * (1.0 + h.S("elite_dmg")) * randf_range(0.9, 1.1); var cr := randf() < h.crit() or h.mech == "still" and (f.stun > 0 or f.frz > 0); if cr: v *= 1.0 + h.S("critd")
 		h.trial_n += 0.7
 		if h.mech == "faith" and f.d.get("demon", 0): v *= 1.5
+		if o.has("big"): v *= o.big
+		if o.has("vs"): v *= Craft.vs(o, f.burn, f.frz)
+		if o.has("exec") and not o.has("banish") and not f.boss and not f.d.has("mini") and not f.d.has("ward") and not f.d.has("beast") and f.hp < f.max_hp * o.exec: v = 1e7
 		if o.has("mark") or (h.mech == "verdict" and o.has("basic")): f.mark = true
 		for s: String in o.get("st", {}): f.status(s, o.st[s], h.st.power * 0.6)
 		for s in ["burn", "bleed", "freeze"]: if randf() < h.S(s) * 0.7: f.status(s, 3.0, h.st.power * 0.5)
-		f.hurt(v, v3.normalized() * kb); fx.number(f.pos + Vector3.UP, v, cr, Color(1, 0.85, 0.5)); fx.burst(f.pos + Vector3(0, 1.4, 0), Color(1, 0.7, 0.35), 5, 9); n += 1; h.hp = minf(h.st.max_hp, h.hp + v * h.S("lifesteal")); h.ult = minf(100, h.ult + 0.35)
+		f.hurt(v, v3.normalized() * kb); fx.number(f.pos + Vector3.UP, v, cr, Color(1, 0.85, 0.5)); fx.burst(f.pos + Vector3(0, 1.4, 0), Color(1, 0.7, 0.35), 5, 9); n += 1; h.hp = minf(h.st.max_hp, h.hp + v * h.S("lifesteal")); h.ult = minf(100, h.ult + 0.35); if f.dead and o.has("kill"): h.craft.slain(o, f.pos)
 	if n > 0 and not o.has("quiet"): (grit.sound(o) if grit else Sfx.hit()); if o.has("basic") and h.mech == "fervor": h.gain(minf(8, n * 1.6))
 	if o.has("heal") and n > 0: h.hp = minf(h.st.max_hp, h.hp + h.st.max_hp * o.heal * n)
 	return n
@@ -126,10 +131,15 @@ func sentence(dmg: float, er: float, o: Dictionary, col: Color) -> void:
 	var c := 0
 	for i in crowd.n:
 		if crowd.st[i] == 1 and crowd.mark[i]:
-			crowd.mark[i] = 0; var p := crowd.pos(i); c += 1; if c < 16: fx.beam(p, 0.5, 8, col, 0.45); fx.ring(p, er, col, 0.35)
-			var ex: bool = hero.flag("exec_sentence") and crowd.hp[i] < crowd.types[crowd.ty[i]].hp * crowd.hpmul * 0.3; crowd.hurt(i, 99999.0 if ex else dmg, randf_range(-4, 4), randf_range(-4, 4), col, 6)
+			if not o.has("keep"): crowd.mark[i] = 0
+			var p := crowd.pos(i); c += 1; if c < 16: fx.beam(p, 0.5, 8, col, 0.45); fx.ring(p, er, col, 0.35)
+			var ex: bool = (hero.flag("exec_sentence") or o.has("ex")) and crowd.hp[i] < crowd.types[crowd.ty[i]].hp * crowd.hpmul * (0.3 if hero.flag("exec_sentence") else o.ex); var gone := crowd.hurt(i, 99999.0 if ex else dmg, randf_range(-4, 4), randf_range(-4, 4), col, 6)
+			if gone and o.has("kill"): hero.craft.slain(o, p)
 			if c < 40: later(0.05 + c * 0.004, func(): hit_area(p, er, dmg * 0.35, o.merged({"proc": true, "quiet": true}, true)))
-	for f in foes: if f.mark and not f.dead: f.mark = false; f.hurt(dmg * 2.2); fx.beam(f.pos, 1.2, 10, col, 0.5); fx.number(f.pos, dmg * 2.2, true); c += 1
+	for f in foes:
+		if not f.mark or f.dead: continue
+		var v: float = dmg * 2.2 * o.get("big", 1.0); f.mark = o.has("keep"); f.hurt(v); fx.beam(f.pos, 1.2, 10, col, 0.5); fx.number(f.pos, v, true); c += 1
+		if f.dead and o.has("kill"): hero.craft.slain(o, f.pos)
 	impact(c, true); Sfx.play("boom")
 func crowd_pull(c: Vector3, r: float) -> void: var k := crowd.near(c.x, c.z, r, buf); for a in k: var i := buf[a]; crowd.vx[i] += (c.x - crowd.px[i]) * 3.2; crowd.vz[i] += (c.z - crowd.pz[i]) * 3.2
 func enemy_shot(p: Vector3, dir: Vector3, spd: float, dmg: float, col: Color) -> void: if eshots.size() < 90: eshots.append({"p": p, "v": dir * spd, "t": 4.0, "dmg": dmg, "col": col})
@@ -140,10 +150,13 @@ func _shots(d: float) -> void:
 		for j in ids:
 			if s.hit.has(j) or dead: continue
 			s.hit[j] = true; s.pierce -= 1; var v: float = s.dmg * randf_range(0.9, 1.1) * (1.0 + hero.S("fodder_dmg")); var cr := randf() < hero.crit(); if cr: v *= 1.0 + hero.S("critd")
-			_procs(j, v, cr, s.o); fx.number(crowd.pos(j), v, cr); fx.burst(s.p, s.col, 3, 7, 0.3); var n: Vector3 = s.v.normalized() * s.o.get("kb", 3); crowd.hurt(j, v, n.x, n.z); Sfx.hit(); if hero.mech == "fervor" and s.o.has("basic"): hero.gain(1.5)
+			if s.o.has("vs"): v *= Craft.vs(s.o, crowd.burn[j], crowd.frz[j])
+			if s.o.has("exec") and crowd.hp[j] < crowd.types[crowd.ty[j]].hp * crowd.hpmul * s.o.exec: v = 99999
+			_procs(j, v, cr, s.o); fx.number(crowd.pos(j), v, cr); fx.burst(s.p, s.col, 3, 7, 0.3); var n: Vector3 = s.v.normalized() * s.o.get("kb", 3); if crowd.hurt(j, v, n.x, n.z) and s.o.has("kill"): hero.craft.slain(s.o, crowd.pos(j))
+			Sfx.hit(); if hero.mech == "fervor" and s.o.has("basic"): hero.gain(1.5)
 			if s.pierce < 0: dead = true
 		for f in foes: if not dead and not f.dead and not s.hit.has(f) and Vector2(f.pos.x - s.p.x, f.pos.z - s.p.z).length() < s.r + f.d.radius: s.hit[f] = true; hit_area(f.pos, 0.3, s.dmg, s.o.merged({"kb": s.o.get("kb", 3)})); s.pierce -= 3; if s.pierce < 0: dead = true
-		if dead: shots.remove_at(i)
+		if dead: shots.remove_at(i); if s.get("end"): Skills.sub(hero, s.end, s.k, Vector3(s.p.x, 0, s.p.z))
 	for i in range(eshots.size() - 1, -1, -1):
 		if i >= eshots.size(): continue # the boss fell to a reflected hit
 		var s: Dictionary = eshots[i]; s.p += s.v * d; s.t -= d; fx.orb(s.p, 0.75, s.col); if Vector2(hero.pos.x - s.p.x, hero.pos.z - s.p.z).length() < 0.85: hero.hurt(s.dmg, s.p); s.t = 0
@@ -157,11 +170,19 @@ func _shots(d: float) -> void:
 		if w.r > w.max and i < waves.size(): waves.remove_at(i)
 	for i in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[i]; z.t -= d; z.n -= d; if z.follow: z.p = hero.pos
+		if z.has("roam"):
+			var k := crowd.near(z.p.x, z.p.z, 13, buf2); var g := hero.pos if k == 0 else crowd.pos(buf2[int(z.t * 1.5) % k])
+			for f in foes: if not f.dead and f.pos.distance_to(z.p) < 13: g = f.pos
+			z.p = z.p.move_toward(g, z.roam * d)
+		if z.has("walk"): z.p += z.dir * z.walk * d
+		if z.has("trail"): z.tn -= d; if z.tn <= 0: z.tn = 0.45; Skills.sub(hero, z.trail, z.k, z.p)
+		if z.has("mend") and hero.pos.distance_to(z.p) < z.r + 0.5: hero.hp = minf(hero.st.max_hp, hero.hp + hero.st.max_hp * z.mend * d)
+		var goes: bool = z.follow or z.has("roam") or z.has("walk")
 		if z.has("suck") and z.n <= 0: crowd_pull(z.p, z.suck)
 		if z.n <= 0: z.n = z.tick; hit_area(z.p, z.r, z.dmg, z.o); if z.beam: fx.beam(z.p, z.r * 0.6, 9, z.col, 0.5); fx.burst(z.p, z.col, 7, 9)
-		if z.follow: fx.burst(z.p + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)) * z.r * 0.7, z.col, 3, 5)
-		if z.follow and int(time * 8) % 3 == 0: fx._q(z.p, 0, z.r, z.r, z.col * 0.3, 0.12, 5)
-		if z.t <= 0: zones.remove_at(i)
+		if goes: fx.burst(z.p + Vector3(randf_range(-1, 1), 0.3, randf_range(-1, 1)) * z.r * 0.7, z.col, 3, 5)
+		if goes and int(time * 8) % 3 == 0: fx._q(z.p, 0, z.r, z.r, z.col * 0.3, 0.12, 5)
+		if z.t <= 0: zones.remove_at(i); if z.get("end"): Skills.sub(hero, z.end, z.k, z.p)
 # --- kills and drops
 func on_kill(i: int) -> void:
 	kills += 1; streak += 1; streak_t = 2.0; var t: Dictionary = crowd.types[crowd.ty[i]]; var p := crowd.pos(i); hero.on_kill(p); if phase == P.HORDE: omens.on_kills(kills)
@@ -203,6 +224,7 @@ func on_foe_dead(f: Foe) -> void:
 	hero.on_kill(f.pos); xp(f.d.xp * (1 + lvl * 0.12)); slow = 0.25; fx.add_shake(0.8)
 	if f.boss: _boss_dead(f); return
 	if f.d.has("ward"): return
+	hero.craft.fire("elite")
 	if f.d.has("mini"): var sl: Dictionary = Game.s.stats.get_or_add("slain", {}); sl[f.id] = sl.get(f.id, 0) + 1; kills += 1; slow = 0.8; Game.buzz(120, 0.9); _drop(f.d.loot, f.pos, "iron", f.id); return
 	elites += 1; kills += 1; omens.rerolls += 1; _drop(f.d.loot, f.pos, ["iron", "herbs", "salt", "cloth"][randi() % 4], f.id); got("gold", 8 + lvl * 2)
 	if f == leader: _finish_raid()
@@ -275,7 +297,7 @@ func ring_bell() -> void:
 	if phase != P.LOOT or ev.busy(): return
 	co.scatter()
 	if dv.inside(): dv.leave(true); say("It has come for you")
-	phase = P.BOSS; arena = true; fader = 1.0; Sfx.play("bell", 5); crowd.flee = false; hero.pos = Vector3(0, 0, 9); cam_p = hero.pos; boss = _foe(pick_boss(), Vector3(0, 0, -1)); boss.max_hp *= (1.0 + 0.15 * ev.vows) * minf(1.0, 0.65 + 0.07 * lvl); boss.hp = boss.max_hp; arn = Arena.new(); arn.setup(self); foes.append(boss); hero.lock = boss; hero.hp = minf(hero.st.max_hp, hero.hp + hero.st.max_hp * (0.4 if grit == null else 0.2)); Sfx.music(boss.d.music, 0.8); say(boss.d.name); later(1.6, func(): voice(boss, 0)); fx.ring(boss.pos, 18, boss.col, 1.2); fx.pool(Vector3.ZERO, 21.5, boss.col * 0.18, 600)
+	act_node = {}; act_t = 0; phase = P.BOSS; arena = true; fader = 1.0; Sfx.play("bell", 5); crowd.flee = false; hero.pos = Vector3(0, 0, 9); cam_p = hero.pos; boss = _foe(pick_boss(), Vector3(0, 0, -1)); boss.max_hp *= (1.0 + 0.15 * ev.vows) * minf(1.0, 0.65 + 0.07 * lvl); boss.hp = boss.max_hp; arn = Arena.new(); arn.setup(self); foes.append(boss); hero.lock = boss; hero.hp = minf(hero.st.max_hp, hero.hp + hero.st.max_hp * (0.4 if grit == null else 0.2)); Sfx.music(boss.d.music, 0.8); say(boss.d.name); later(1.6, func(): voice(boss, 0)); fx.ring(boss.pos, 18, boss.col, 1.2); fx.pool(Vector3.ZERO, 21.5, boss.col * 0.18, 600)
 func _interact(d: float) -> void:
 	var best := {}; var bd := 2.6; if ev.busy(): act_node = {}; act_t = 0; return
 	if grit and grit.hush: for n in forest.nodes: if not n.done and Db.t.nodes.get(n.k, {}).has("res"): var l: float = n.p.distance_to(hero.pos); if l < bd: bd = l; best = n

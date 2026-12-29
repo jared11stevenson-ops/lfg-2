@@ -35,7 +35,7 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 
 ## Omens
 - Offered at 40, 110 and 200 kills and on clearing (sieges: 80, 300, 700, 1300, 2100). Cursed shrines and lamps add one each.
-- 36 in the table: 14 active, 12 passive (3 ranks; Forked Tongue 2), 4 wagers, 6 fusions. Class omens come from the class tree: any twist or keystone you do not own.
+- 36 in the table: 14 active, 12 passive (3 ranks; Forked Tongue 2), 4 wagers, 6 fusions. Class omens come from the class tree: a form for a skill that has none yet, or a keystone you do not own, lent for one run.
 - A ready fusion always appears. A class omen appears 60% of the time, a wager 25% after the first pick.
 - One reroll to start, one more per elite killed. Cards ignore taps for 0.35 s so mashing Attack cannot choose for you.
 - Omens never touch the save.
@@ -61,9 +61,9 @@ Values and calls the spec left open. Individual item, enemy, skill, tree and bui
 - If the timer ends inside, the forest boss drags you out to it.
 
 ## Hero and gear
-- Tree points: 2 per level after the first, 1 extra every 5 levels, 1 per town level after the first. About 70 by level 30, against 150 ranks in a class tree, so nobody fills it.
-- Each class tree has 44 nodes with 1 to 5 ranks, and each rank asks for a higher level. A skill's first line needs level 13 to finish and its last opens at 18, so nothing is maxed early.
-- Twists (level 12) and keystones (levels 10 and 20) come in pairs: taking one shuts the other.
+- Tree points: 2 per level after the first, 1 extra every 5 levels, 1 per town level after the first. About 70 by level 30, against about 80 a class tree can take and 50 in the shared one, so nobody fills both.
+- Each class tree has 48 nodes (2.2). Each skill: damage (4 ranks of 9%), size (3 of 8%), cooldown (3 of 6%), two forms, and a deeper version of each form.
+- Forms open at levels 5, 7, 9 and 11 (skills 1 to 3, then the Ultimate), their deeper versions at 16, 18, 20 and 22. Keystones open at 10 and 20, Path lessons at 15. Forms and keystones come in pairs: taking one shuts the other. A teacher trades one side for the other for 25 gold.
 - Saves from before 1.4 get every spent point back.
 - Respec: 20 gold + 3 per point + 3 herbs.
 - Rarity stat multiplier: 1 / 1.25 / 1.6 / 2.1 / 2.8 / 3.6. Traits: 1 / 1 / 2 / 3 / 4 / 4.
@@ -228,5 +228,13 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.1.0, code 13. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.2.0, code 14. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
+
+## Skill trees (2.2)
+- No class shares a form, keystone text or Path lesson with another, except seven keystone effects that suit more than one hero (second chance, finishing blow, standing still, resource eruption and so on).
+- Forms were compared by damage over 6 to 8 seconds against 90 tough enemies and one elite (`tests/arena.tscn -- forms <class>`). A form may be weaker against the horde if it is better against elites, heals or controls.
+- The shared mastery tree ends in three choices of two at level 22.
+- 2.2 returns every spent point. The Path is kept.
+- From level 9 in the forest, the horde has more health (30% a level past 7, was 17%) and leaps from further away for more, but never more than five leaps are marked at once so the ground stays readable. Turned elites come back sooner (half the time, was 70%).
+- Large summons keep to the far side of the hero, so they do not block the view.

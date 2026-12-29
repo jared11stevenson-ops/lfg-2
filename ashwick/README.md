@@ -13,7 +13,7 @@ Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to
 - Tap one to four times, then hold, for four different heavy attacks. Dodge at the last instant for a perfect dodge.
 - Orange marks on the map are optional trouble with good rewards.
 - Violet marks are hollow trees. Climb in for a horde and a mini boss, or sometimes something stranger. The loot timer keeps running inside, and you can walk out by the way you came.
-- **Gear:** tap a slot to see only what fits it, tap an item to compare, then Wear. **Skill tree:** skills have ranks, and higher ranks open as you level.
+- **Gear:** tap a slot to see only what fits it, tap an item to compare, then Wear. **Skills:** each skill can take one of two forms that change how it works, and higher ranks open as you level.
 - Hold **interact** for 2 seconds to free a survivor.
 - In town, walk up to a door or a person and tap the button. Forging is at the smithy, rations in the kitchen, the day's duties, survivors and building plans on the board in the square. The map button (top right) goes straight to any of them.
 - The three founders teach skills: arms, body and calling. A green sign over one means there is something to learn.

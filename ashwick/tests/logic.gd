@@ -6,7 +6,7 @@ func _ready() -> void:
 	Game.save_path = "user://logic.save"; Game.new_game(); var T := Db.t
 	# content counts from the spec
 	ok(T.classes.size() == 10, "10 classes"); ok(T.traits.size() >= 30, "30 traits"); ok(T.survivor_skills.size() >= 40, "40 skills"); ok(T.flaws.size() >= 25, "25 flaws"); ok(T.secrets.size() >= 25, "25 secrets"); ok(T.buildings.size() == 16, "16 buildings"); ok(T.bosses.size() == 6 and T.biomes.size() == 3 and T.town_events.size() >= 28 and T.omens.size() >= 36, "content counts"); ok(T.trees.mastery.size() == 30, "mastery 30")
-	for c in T.classes: ok(T.trees[c].size() == 44, c + " tree"); ok(T.classes[c].weapons.size() == 3 and T.classes[c].skills.size() == 3 and T.classes[c].paths.size() == 2, c + " kit"); for s in T.classes[c].skills + [T.classes[c].ult]: ok(T.skills.has(s), s)
+	for c in T.classes: ok(T.trees[c].size() == 48, c + " tree"); ok(T.classes[c].weapons.size() == 3 and T.classes[c].skills.size() == 3 and T.classes[c].paths.size() == 2, c + " kit"); for s in T.classes[c].skills + [T.classes[c].ult]: ok(T.skills.has(s), s)
 	for e in T.enemies: ok(ResourceLoader.exists(Models.path(T.enemies[e].model)), "model " + e); ok(T.enemies[e].tier != "fodder" or Models.mesh(T.enemies[e].model).get_faces().size() / 3 < 1000, "fodder tris " + e)
 	for b in T.biomes: for x in T.biomes[b].fodder + T.biomes[b].elites: ok(T.enemies.has(x), b + " " + x)
 	for b in T.bosses: ok(T.bosses[b].phases.size() == 3 and T.resources.has(T.bosses[b].unique), "boss " + b)
@@ -15,7 +15,7 @@ func _ready() -> void:
 	pacing(); looks()
 	for b in T.nodes: if not T.nodes[b].has("event"): ok(ResourceLoader.exists(Models.path(b)), "node " + b)
 	# example pack
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "2.1.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "2.2.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
 		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 58, "points"); var k := 0
@@ -38,7 +38,7 @@ func quality() -> void: # the resolution tuner must drop, recover and settle
 	ok(flips == 0, "tuner settles, %d flips" % flips)
 func pacing() -> void: # no skill may be finished early, and choices must exclude each other
 	Game.pick_class("judge"); var h := Game.hero(); h.level = 4; for i in 9: for k in Db.t.trees.judge: Game.learn("judge", k)
-	ok(Game.rank("s1_0") <= 2 and Game.rank("s1_3") == 0 and Game.points() == 0, "level 4 is only a start"); h.level = 30; h.nodes = {"s1_0": 5, "s1_1": 4}; ok(Game.learn("judge", "s1_4") and not Game.learn("judge", "s1_5"), "forks exclude"); ok(Game.stats().s1_dmg > 0.29, "ranks add up"); h.nodes = {}; h.level = 1; Game.s.heroes.erase("judge")
+	ok(Game.rank("s1_0") <= 2 and Game.rank("s1_4") == 0 and Game.points() == 0, "level 4 is only a start"); h.level = 30; h.nodes = {"s1_0": 4, "s1_1": 3}; ok(Game.learn("judge", "s1_4") and not Game.learn("judge", "s1_5"), "forks exclude"); ok(Game.stats().s1_dmg > 0.29, "ranks add up"); h.nodes = {}; h.level = 1; Game.s.heroes.erase("judge")
 func looks() -> void: # every picture the menus ask for exists
 	for r in Db.t.resources: ok(Kit.tex(Kit.RES_PIC.get(r, r)) != null, "picture " + r)
 	for w in Db.t.weapons: ok(Kit.tex(w) != null, "picture " + w)

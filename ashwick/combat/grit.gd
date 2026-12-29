@@ -23,7 +23,7 @@ func horde(d: float) -> void:
 	if hush:
 		wait += d; run._interact(d); if taken >= 3 or wait > 75: wake()
 		return
-	var k := minf(1, run.time / 45.0); run.spawn_acc += d * lerpf(15, 32, k) * lerpf(0.7, 1.0, ease); run.crowd.hpmul = run.hp0 * (1.0 + 0.17 * maxf(0, run.lvl - 7)) * (0.62 + 0.5 * minf(1, run.kills / CLEAR))
+	var k := minf(1, run.time / 45.0); run.spawn_acc += d * lerpf(15, 32, k) * lerpf(0.7, 1.0, ease); run.crowd.hpmul = run.hp0 * (1.0 + 0.3 * maxf(0, run.lvl - 7)) * (0.62 + 0.5 * minf(1, run.kills / CLEAR))
 	while run.spawn_acc > 1: run.spawn_acc -= 1; if run.crowd.alive < lerpf(85, 165, k) * lerpf(0.66, 1.0, ease) * (1.0 + 0.3 * edge): run._spawn()
 	if run.kills >= next_elite: next_elite += maxi(28, 62 - 2 * run.lvl); run._elite()
 	if shape == "early" and run.meter > 0.42 and run.boss == null and not run.hero.dead: lord()
@@ -72,12 +72,12 @@ func tick(d: float) -> void:
 		else: c.stun[i] = 0.2; c.fl[i] = 0.75 + 0.25 * sin(l.t * 40); c.tilt[i] = 0.3; c.atk[i] = 0.9
 	if run.crowd.flee or hush or run.phase == Run.P.DONE: return
 	cd -= d; if cd > 0: return
-	var hard := clampf((run.lvl - 1) / 17.0, 0, 1); var heat := clampf(run.meter + 0.06 * (run.lvl - 1), 0, 1); cd = (1.0 - 0.25 * edge) * lerpf(2.6, 1.5, heat) * lerpf(1.15, 0.62, hard) * randf_range(0.8, 1.2); var want := int(lerpf(1, 2, ease)) + int(heat * 3 * lerpf(0.5, 1, ease)) + randi() % 2 + int(run.lvl / 9.0) + int(edge * 2); var buf := PackedInt32Array(); var k := c.near(h.pos.x, h.pos.z, 8.0 + 5.0 * edge, buf); var at := h.pos + h.vel * lerpf(0.4, 0.7, hard); var used: Array = []
-	for t in mini(k, 40):
+	var hard := clampf((run.lvl - 1) / 17.0, 0, 1); var heat := clampf(run.meter + 0.06 * (run.lvl - 1), 0, 1); cd = (1.0 - 0.25 * edge) * lerpf(2.6, 1.5, heat) * lerpf(1.15, 0.62, hard) * randf_range(0.8, 1.2); var want := int(lerpf(1, 2, ease)) + int(heat * 3 * lerpf(0.5, 1, ease)) + randi() % 2 + int(run.lvl / 9.0) + int(edge * 2); want = mini(want, 5 - leaps.size()); var buf := PackedInt32Array(); var k := c.near(h.pos.x, h.pos.z, 8.0 + 9.0 * edge, buf); var at := h.pos + h.vel * lerpf(0.4, 0.7, hard); var used: Array = []
+	for t in mini(k, 40 + int(60 * edge)):
 		var i := buf[randi() % k]; if want <= 0: break
 		var p := c.pos(i); var l := p.distance_to(h.pos); var an := atan2(p.x - h.pos.x, p.z - h.pos.z)
 		if leaps.has(i) or l < 2.6 or c.py[i] > 0 or c.stun[i] > 0 or c.poss[i] > 0 or c.types[c.ty[i]].beh in [1, 2, 4] or used.any(func(u): return absf(angle_difference(u, an)) < 0.7): continue
-		used.append(an); want -= 1; made += 1; var to := at if used.size() == 1 else h.pos + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (0.6 + wide * 1.1); leaps[i] = {"t": lerpf(0.62, 0.45, hard), "go": false, "to": to, "dmg": maxf((11.0 + 2.6 * run.lvl) * run.dm() * lerpf(0.55, 1.0, ease), h.st.max_hp * (lerpf(0.07, 0.2, clampf((run.lvl - 1) / 11.0, 0, 1)) + 0.08 * edge)) * FRAIL.get(Game.s.cls, 1.0)}; c.yaw[i] = atan2(to.x - p.x, to.z - p.z); run.fx.tele_circle(to, wide - 0.05, 0.86, Color(1, 0.1, 0.05))
+		used.append(an); want -= 1; made += 1; var to := at if used.size() == 1 else h.pos + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (0.6 + wide * 1.1); leaps[i] = {"t": lerpf(0.62, 0.45, hard), "go": false, "to": to, "dmg": maxf((11.0 + 2.6 * run.lvl) * run.dm() * lerpf(0.55, 1.0, ease), h.st.max_hp * (lerpf(0.07, 0.2, clampf((run.lvl - 1) / 11.0, 0, 1)) + 0.12 * edge)) * FRAIL.get(Game.s.cls, 1.0)}; c.yaw[i] = atan2(to.x - p.x, to.z - p.z); run.fx.tele_circle(to, wide - 0.05, 0.86, Color(1, 0.1, 0.05))
 	if used.is_empty(): return
 	Sfx.play("growl", -5, 0.25); if not said and not Game.s.stats.get("leap_tip", false): said = true; Game.s.stats.leap_tip = true; run.hud.toast("Red ground: something will leap there", Color("ff8a70"))
 func broke(i: int) -> void: leaps.erase(i) # a heavy blow lands before it jumps

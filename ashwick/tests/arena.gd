@@ -20,7 +20,7 @@ func pack(n: int) -> void:
 func run_for(sec: float, atk := false) -> void:
 	for i in int(sec * 60): r.hero.hp = r.hero.st.max_hp; r.hero.in_atk = atk; r.step(1 / 60.0, 1 / 60.0)
 func _ready() -> void:
-	var a := OS.get_cmdline_user_args(); sd = int(a[1]) if a.size() > 1 else 7; Game.save_path = "user://arena_%s_%d.save" % [a[0], sd]; call(a[0]); print("ARENA ", a[0], " failed: ", bad); get_tree().quit(bad)
+	var a := OS.get_cmdline_user_args(); sd = int(a[1]) if a.size() > 1 and a[1].is_valid_int() else 7; Game.save_path = "user://arena_%s_%s.save" % [a[0], a[1] if a.size() > 1 else "7"]; call(a[0]); print("ARENA ", a[0], " failed: ", bad); get_tree().quit(bad)
 func omens() -> void:
 	for id in Db.t.omens: # every omen, every rank, then ten seconds in a crowd without swinging
 		fresh("judge"); var c: Dictionary = r.omens.card(id); for i in int(c.max): r.omens.take(r.omens.card(id))
@@ -31,9 +31,9 @@ func omens() -> void:
 		fresh(cl); var got := 0
 		for i in 60:
 			var cs: Array = r.omens.roll(); ok(cs.size() == 3, "three cards"); ok(cs[0].name != cs[1].name and cs[1].name != cs[2].name and cs[0].name != cs[2].name, "cards differ")
-			for q in cs: if q.flag != "" and got < 12: got += 1; r.omens.take(q); ok(r.hero.flag(q.flag), "class flag " + q.flag); break
+			for q in cs: if q.has("node") and got < 12: got += 1; r.omens.take(q); ok(r.hero.craft.extra.has(q.node) and Game.hero().nodes.is_empty(), "lent " + q.node); break
 		pack(40); for i in 4: r.hero.res = 999; r.hero.ult = 100; r.hero.cds = [0.0, 0.0, 0.0]; r.hero.skill(i); run_for(1.5)
-		ok(got > 4, "class omens for " + cl)
+		ok(got == 6, "class omens for " + cl)
 func weapons() -> void:
 	var out := {}
 	for w in Db.t.weapons:
@@ -234,7 +234,7 @@ func grit() -> void: ## the rebuilt fight: where it applies, what blows do to bo
 		fresh("nazarite", {"boss": "pale"}, 9); geared("nazarite", 9); r.hero.st = Game.stats(); r.grit.shape = s; r.grit.hush = s == "silent"; b.r = r; var seen: Array = []; var last := -1; var i2 := 0
 		if s == "silent": r.crowd.clear_all()
 		while not r.over and i2 < 60 * 420: i2 += 1; r.hero.hp = r.hero.st.max_hp; b.bot(); r.step(1 / 60.0, 1 / 60.0); if r.phase != last: last = r.phase; seen.append(Run.P.keys()[last])
-		print("%-7s %.0fs %s" % [s, i2 / 60.0, seen]); ok(r.over, s + " ends"); ok(seen == (["HORDE", "BOSS", "LOOT", "DONE"] if s == "early" else ["HORDE", "LOOT", "BOSS", "DONE"]), s + " order"); ok(Game.last_run.win and Game.last_run.boss, s + " counts as won"); if s == "ambush": ok(r.grit.sprung and not r.grit.trap, "ambush sprang and ended")
+		print("%-7s %.0fs %s" % [s, i2 / 60.0, seen]); ok(r.over, s + " ends"); if not r.over: print("STUCK phase %d t %.0f trap %s living %d foes %s hero %s act %s ev %s dv %s" % [r.phase, r.timer, r.grit.trap, r.grit.living(), r.foes.map(func(f): return [f.id, f.hp, f.pos]), r.hero.pos, r.act_node.get("k", ""), r.ev.busy(), r.dv.inside()]); ok(seen == (["HORDE", "BOSS", "LOOT", "DONE"] if s == "early" else ["HORDE", "LOOT", "BOSS", "DONE"]), s + " order"); ok(Game.last_run.win and Game.last_run.boss, s + " counts as won"); if s == "ambush": ok(r.grit.sprung and not r.grit.trap, "ambush sprang and ended")
 
 func boons2() -> void: ## every special piece, on every class that can hold it
 	for cls in Db.t.classes:
@@ -246,3 +246,54 @@ func boons2() -> void: ## every special piece, on every class that can hold it
 			r.crowd.step(0.001); h.chain = 0; h._charge(); run_for(1.6); var h1 := 0.0; for i in r.crowd.n: h1 += maxf(0, r.crowd.hp[i])
 			print("%-9s %-10s one heavy: %d kills" % [cls, k, r.kills - k0]); ok(r.kills > k0 or h1 < h0, "%s with %s hurts" % [cls, k])
 		ok(had >= 2, "%s has %d weapons worth finding" % [cls, had])
+func bell() -> void: ## the boss arriving while you stand at the bell must not leave a hand on the attack button
+	fresh("nazarite"); r._cleared(); r.act_node = {"k": "bell", "p": r.hero.pos}; r.ring_bell(); ok(r.act_node.is_empty() and r.phase == Run.P.BOSS, "attack is attack again")
+func forms() -> void: ## every form of every skill: it casts, it changes something, and it is not absurd
+	var only := OS.get_cmdline_user_args().slice(1)
+	for cls in Db.t.classes:
+		if not only.is_empty() and not cls in only: continue
+		for j in 4:
+			var line := "%-9s s%d " % [cls, j + 1]; var base := 1.0; var L := [[], ["4"], ["4", "6"], ["5"], ["5", "7"]]
+			for q in L:
+				fresh(cls, {}, 20); var h := r.hero; r.grit = null; r.crowd.clear_all(); for f in r.foes: f.queue_free()
+				r.foes.clear(); Game.hero().nodes = {}; for x in q: Game.hero().nodes["s%d_%s" % [j + 1, x]] = 1
+				h.craft.build(); h.res = 60; h.in_atk = false; r.crowd.hpmul = 60; pack(90); h.yaw = 0; var e := r._foe("thrall", h.pos + Vector3(0, 0, 4)); r.foes.append(e); e.intro = 0; e.max_hp = 1e6; e.hp = 1e6; h.st.regen = 0; h.st.crit = 0; h.st.lifesteal = 0; r.crowd.step(0.001)
+				if cls == "judge" and j == 2: for i in r.crowd.n: r.crowd.mark[i] = 1
+				var t0 := 0.0; var low := []; for i in r.crowd.n: low.append(r.crowd.hp[i] if r.crowd.st[i] == 1 else 0.0); t0 += low[i]
+				h.hp = h.st.max_hp * 0.5; h.ult = 100; h.cds = [0.0, 0.0, 0.0]; ok(h.skill(j), "%s s%d %s casts" % [cls, j + 1, q]); var healed := 0.0; var was := h.hp; var sh := h.shield
+				for i in 60 * (8 if j == 3 else 6):
+					h.iframe = 1; h.ult = 0; h.still = 0
+					if h.craft.again[mini(j, 2)] and h.cds[mini(j, 2)] <= 0 and j < 3 and h.craft.sk[j].has("charges") and i < 60: h.res = 60; h.skill(j)
+					r.step(1 / 60.0, 1 / 60.0); for x in low.size(): low[x] = minf(low[x], maxf(0, r.crowd.hp[x]) if r.crowd.st[x] == 1 else 0.0)
+					healed += maxf(0, h.hp - was); was = h.hp
+				var t1: float = low.reduce(func(a, b): return a + b, 0.0)
+				var dmg: float = (t0 - t1) / h.st.power; var ed: float = (e.max_hp - e.hp) / h.st.power; if q.is_empty(): base = dmg + ed * 2
+				line += "| %s %4d+%3d x%.1f%s " % ["".join(q) if q else "base", dmg, ed, (dmg + ed * 2) / maxf(1, base), " H%d" % (healed / h.st.max_hp * 100) if healed > h.st.max_hp * 0.01 else ""]
+			print(line)
+func crafts() -> void: ## every rule answers to what it says it answers to
+	for cls in Db.t.classes:
+		var T: Dictionary = Db.t.trees[cls]; var all := {}; for k in T: if T[k].has("rule"): all[k] = T[k]
+		if cls == "judge": for k in Db.t.trees.mastery: if Db.t.trees.mastery[k].has("rule"): all[k] = Db.t.trees.mastery[k]
+		for k in all:
+			fresh(cls, {}, 25); var h := r.hero; Game.hero().nodes = {k: 1}; h.craft.build(); ok(h.craft.rules.size() == 1, cls + k); var q: Dictionary = h.craft.rules[0]; r.crowd.clear_all(); r.crowd.hpmul = 30; pack(40); r.crowd.step(0.001)
+			if q.r.has("on"):
+				for i in 60: h.craft.fire(q.r.on, h.pos)
+				ok(q.cd > 0 or q.r.get("cd", 0) == 0, "%s %s fires" % [cls, k]); run_for(1.0)
+			else:
+				h.hp = h.st.max_hp; h.res = h.st.res_cap; h.still = 2
+				match q.r.get("when", ""):
+					"low", "half_hp": h.hp = h.st.max_hp * 0.3
+					"empty": h.res = 5
+					"moving": h.vel = Vector3(6, 0, 0)
+					"seal": h.on_seal = true
+					"flock": for i in 5: r.allies.summon("sheep", 9, 1)
+				match q.r.get("per", ""):
+					"allies": for i in 3: r.allies.summon("sheep", 9, 1)
+					"posts": r.allies.turret(h.pos, h.craft.sk[0], 1, 1)
+					"bound": r.allies.bind("demon", h.pos, 9, 1, 1, true)
+					"marks": for i in r.crowd.n: r.crowd.mark[i] = 1
+					"turned": for i in r.crowd.n: r.crowd.poss[i] = 5
+					"near": r.near_n = 12
+				h.craft.t = 0; h.craft.tick(0.01); ok(not h.craft.aura.is_empty(), "%s %s holds" % [cls, k])
+	# trading forms keeps what was built on them; a form can be lent for a run
+	fresh("judge", {}, 20); Game.hero().nodes = {"s1_0": 1, "s1_4": 1, "s1_6": 1}; Game.s.res.gold = 100; ok(Game.swap("judge", "s1_5") and Game.hero().nodes.has("s1_7") and not Game.hero().nodes.has("s1_4") and not Game.hero().nodes.has("s1_6"), "trade a form"); Game.hero().nodes = {}; r.hero.craft.build(); r.omens.take({"id": "", "node": "s2_5", "flag": "", "name": "x", "col": "ffffff"}); ok(r.hero.craft.form[1] == "s2_5" and Game.hero().nodes.is_empty(), "lent for one run")

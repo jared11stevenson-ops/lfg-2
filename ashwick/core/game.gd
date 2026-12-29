@@ -1,6 +1,6 @@
 extends Node
 ## Save state, items, hero stats and progression.
-const SAVE := "user://ashwick.save"; const V := 6; const CAP := 30
+const SAVE := "user://ashwick.save"; const V := 7; const CAP := 30
 const SLOTS := ["weapon", "head", "chest", "hands", "legs", "feet", "trinket", "relic"]
 var s := {}; var run_cfg := {}; var last_run := {}; var save_path := SAVE; var rng := RandomNumberGenerator.new()
 func _ready() -> void: rng.randomize(); if not load_game(): new_game()
@@ -40,6 +40,11 @@ func migrate(d: Dictionary) -> Dictionary:
 	if d.v < 5: # 1.5: a siege is now announced, and losing one is final. Nobody loads into one unwarned.
 		if d.town.get("siege", false): d.town.siege = false; d.town.siege_day = int(d.town.day) + 2; d.town.last_siege = int(d.town.day)
 		d.v = 5
+	if d.v < 7: # 2.2 rewrote every tree: hand every spent point back, keep the Path
+		for c in d.get("heroes", {}):
+			if not d.heroes[c].get("nodes", {}).is_empty(): d.refund = true
+			d.heroes[c].nodes = {}
+		d.v = 7
 	d.v = V # 1.7 only adds: a house, beasts and a companion, filled in below
 	for k in ["heroes", "res", "settings"]: if not d.has(k): d[k] = {}
 	var f := TownSim.fresh(); for k in f: if not d.town.has(k): d.town[k] = f[k]
@@ -177,12 +182,19 @@ func why_not(tree: String, n: String) -> String: ## what stands between the hero
 	var T: Dictionary = Db.t.trees[tree]; var nd: Dictionary = T[n]; var r := rank(n); var lv := int(nd.get("lv", 1)) + int(nd.get("step", 0)) * r
 	if r >= int(nd.get("ranks", 1)): return "Mastered"
 	if nd.get("no", "") != "" and rank(nd.no) > 0: return "Shut off by %s" % T[nd.no].name
+	if nd.has("path") and hero().path != int(nd.path) - 1: return "Needs the Path of %s" % cls().paths[int(nd.path) - 1].name
 	if nd.req != "" and rank(nd.req) < 1: return "Needs %s first" % T[nd.req].name
 	if hero().level < lv: return "Opens at level %d" % lv
 	return "" if points() > 0 else "No points left"
 func learn(tree: String, n: String) -> bool:
 	if why_not(tree, n) != "": return false
 	hero().nodes[n] = rank(n) + 1; save(); return true
+func swap(tree: String, n: String) -> bool: ## trade one side of a fork for the other, and whatever was built on it
+	var T: Dictionary = Db.t.trees[tree]; var o: String = T[n].no; if rank(o) < 1 or not pay(SWAP): return false
+	var N: Dictionary = hero().nodes; N.erase(o); N[n] = 1
+	for d in T: if T[d].req == o and N.has(d): N.erase(d); for e in T: if T[e].req == n and T[e].get("what", "") == "deep": N[e] = 1
+	save(); return true
+const SWAP := {"gold": 25}
 func respec_cost() -> Dictionary: return {"gold": 20 + 3 * spent(), "herbs": 3}
 func respec() -> bool:
 	if hero().nodes.is_empty() or not pay(respec_cost()): return false

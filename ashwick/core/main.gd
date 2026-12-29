@@ -71,7 +71,7 @@ func intro() -> void: popup([Kit.label("The road brought you back", 38, Kit.GOLD
 func town(chained := false) -> void:
 	TownSim.start(); set_world(Hub.new()); screen(); hub_ui = Control.new(); ui.add_child(hub_ui); Kit.fill(hub_ui); hub_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; hub_ui.offset_left = Kit.inset(); hub_ui.offset_right = -Kit.inset(); hub_bar(); if not chained: call_deferred("town_next")
 func town_next() -> void: ## whatever is waiting for you: a decision, then the drums
-	if Game.s.get("refund", false): Game.s.erase("refund"); Game.save(); popup([Kit.label("Your points are back", 36, Kit.GOLD, true), Kit.wrap("The skill trees have been rebuilt with ranks to grow into, so every point you had spent has been returned. You have %d to spend." % Game.points())], 640, "Continue", town_next); return
+	if Game.s.get("refund", false): Game.s.erase("refund"); Game.save(); popup([Kit.label("Your points are back", 36, Kit.GOLD, true), Kit.wrap("The skill trees have been rewritten from the ground up. Every skill now has two forms that change how it works, so every point you had spent has been returned. You have %d to spend." % Game.points())], 640, "Continue", town_next); return
 	var c: Dictionary = Game.s.town.get("pending", {})
 	if not c.is_empty() and TownEvents.valid(c): event_popup(c)
 	elif _vacancy() != "": vacancy(_vacancy())
@@ -669,32 +669,61 @@ func _p_build() -> void: ## the next few worth building; the rest on request
 
 func _p_tree() -> void: ## one teacher, a few roads, and only the next step or two on each
 	if not Lessons.ROLES.has(place): place = "arms"
-	var h := Game.hero(); var R: Dictionary = Lessons.ROLES[place]; var q := Kit.label("\"%s\"" % R.line, 22, Kit.DIM); q.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var pl := Kit.label("%d %s to spend" % [Game.points(), "point" if Game.points() == 1 else "points"], 28, Kit.GOLD if Game.points() > 0 else Kit.DIM, true); body.add_child(Kit.row([q, pl]))
+	var h := Game.hero()
+	var rc := Game.respec_cost(); var rb := Kit.button("Take back all points", func(): popup([Kit.label("Unlearn everything?", 32, Kit.GOLD, true), Kit.wrap("Every point comes back, from all three teachers, and so does your Path."), Kit.cost(rc), _off(Kit.button("Unlearn", func(): Game.respec(); again(), 0, true), not Game.can(rc) or h.nodes.is_empty())], 540, "Keep them"), 240); rb.custom_minimum_size.y = 46; rb.add_theme_font_size_override("font_size", 19); rb.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var R: Dictionary = Lessons.ROLES[place]; var q := Kit.label("\"%s\"" % R.line, 22, Kit.DIM); q.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var pl := Kit.label("%d %s to spend" % [Game.points(), "point" if Game.points() == 1 else "points"], 28, Kit.GOLD if Game.points() > 0 else Kit.DIM, true); body.add_child(Kit.row([q, rb, pl], 24))
 	var row := Kit.row([], 12); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; var TR := Lessons.tracks(place); for tr in TR: row.add_child(_track(tr))
 	if place == "calling": row.add_child(_paths())
-	body.add_child(row); var rc := Game.respec_cost(); var rb := Kit.button("Take back all points", func(): popup([Kit.label("Unlearn everything?", 32, Kit.GOLD, true), Kit.wrap("Every point comes back, from all three teachers, and so does your Path."), Kit.cost(rc), _off(Kit.button("Unlearn", func(): Game.respec(); again(), 0, true), not Game.can(rc) or h.nodes.is_empty())], 540, "Keep them"), 240); rb.custom_minimum_size.y = 46; rb.add_theme_font_size_override("font_size", 19); rb.size_flags_horizontal = Control.SIZE_SHRINK_END; body.add_child(rb)
+	body.add_child(row)
 func _track(tr: Dictionary) -> Control:
 	var T: Dictionary = Db.t.trees[tr.tree]; var have := 0; var all := 0; for k in tr.ids: have += Game.rank(k); if T[k].no == "" or T[k].no > k: all += int(T[k].get("ranks", 1))
 	var col := Color(tr.col); var top := Control.new(); top.custom_minimum_size = Vector2(0, 112); top.draw.connect(func():
 		var c := Vector2(top.size.x / 2, 54); var big: Texture2D = Kit.glyph(tr.icon); if tr.icon.begins_with("sk_"): top.draw_texture_rect(big, Rect2(c - Vector2.ONE * 46, Vector2.ONE * 92), false)
 		else: top.draw_texture_rect(Kit.tex("medal"), Rect2(c - Vector2.ONE * 46, Vector2.ONE * 92), false); Kit.icon(top, tr.icon, c, 38, col.lightened(0.25))
 		top.draw_arc(c, 50, -PI / 2, -PI / 2 + TAU, 48, Color(0, 0, 0, 0.6), 6, true); if have > 0: top.draw_arc(c, 50, -PI / 2, -PI / 2 + TAU * minf(1.0, have / float(maxi(1, all))), 48, Kit.GOLD, 6, true))
-	var nm := Kit.wrap(tr.name, 23, Color("efe3c8")); nm.add_theme_font_override("font", Kit.bold); nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var C := Kit.col([top, nm], 6); var N := Lessons.next(tr)
+	var nm := Kit.wrap(tr.name, 23, Color("efe3c8")); nm.add_theme_font_override("font", Kit.bold); nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var C := Kit.col([top, nm], 6); var N := Lessons.next(tr); var hd := Lessons.held(tr)
+	if hd != "": C.add_child(_held(tr, hd)); if N.is_empty() and tr.ids.size() == 2: C.add_child(Kit.wrap(T[hd].desc, 20, Kit.MOON))
 	for i in N.size():
-		if i == 1: C.add_child(_cap("or", 18, Kit.DIM) if T[N[1]].no == N[0] else Kit.rule())
-		C.add_child(_lesson(tr, N[i]))
+		if i == 1: C.add_child(Kit.rule())
+		C.add_child(_lesson(tr, N[i]) if T[N[i]].no == "" else _fork(tr, N[i]))
 	if N.is_empty():
 		var w := ""; for k in tr.ids: var y := Game.why_not(tr.tree, k); if y.begins_with("Needs"): w = y + ". The one who teaches the body knows it."
-		for k in tr.ids: if tr.ids.size() == 2 and Game.rank(k) > 0: w = "You hold %s. %s" % [T[k].name, T[k].desc]
-		C.add_child(Kit.wrap(w if w != "" else "There is nothing left to teach you here.", 20, Kit.DIM))
+		if hd == "" or tr.ids.size() > 2: C.add_child(Kit.wrap(w if w != "" else "There is nothing left to teach you here.", 20, Kit.DIM))
 	var f := Control.new(); f.size_flags_vertical = Control.SIZE_EXPAND_FILL; C.add_child(f); var more := Kit.button("See the whole road", func(): _road(tr), 0); more.custom_minimum_size.y = 44; more.add_theme_font_size_override("font_size", 18); if tr.ids.size() > 2: C.add_child(more)
 	C.size_flags_vertical = Control.SIZE_EXPAND_FILL; var cd := Kit.card([C], Kit.GOLD if Game.points() > 0 and N.any(func(k): return Game.why_not(tr.tree, k) == "") else Kit.EDGE); cd.get_child(0).size_flags_vertical = Control.SIZE_EXPAND_FILL; cd.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cd.size_flags_stretch_ratio = 1.0; cd.custom_minimum_size.x = 200; return cd
 func _lesson(tr: Dictionary, k: String) -> Control: ## one upgrade: what it is, what it gives, and the button
 	var n: Dictionary = Db.t.trees[tr.tree][k]; var rk := Game.rank(k); var mx := int(n.get("ranks", 1)); var why := Game.why_not(tr.tree, k); var nm: String = n.name.trim_prefix(tr.name + ": ").trim_suffix(": " + tr.name); var a := [Kit.wrap(nm, 21, Kit.TEXT), Kit.wrap(n.desc, 19, Kit.MOON)]; a[0].add_theme_font_override("font", Kit.bold)
-	if mx > 1: a.append(_pips(rk, mx))
+	if mx > 1: a[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL; var pp := _pips(rk, mx); pp.size_flags_vertical = Control.SIZE_SHRINK_CENTER; a[0] = Kit.row([a[0], pp], 6)
 	if why == "": var b := Kit.button("Learn", func(): if Game.learn(tr.tree, k): Sfx.play("level", -6); again() , 0, true); b.custom_minimum_size.y = 50; a.append(b)
 	else: a.append(Kit.wrap(why, 18, Color("aab4d8") if why.begins_with("Opens") else Kit.DIM))
 	return Kit.col(a, 4)
+func _medal(n: Dictionary, px: float, on := true) -> Control: ## a medal with the node's sign on it
+	var g := Control.new(); g.custom_minimum_size = Vector2(px, px); var col := Color(n.col).lightened(0.3) if n.get("col", "") != "" else Color("d8c8a0"); g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	g.draw.connect(func(): g.draw_texture_rect(Kit.tex("medal"), Rect2(0, 0, px, px), false, Color.WHITE if on else Color(0.6, 0.6, 0.66)); Kit.icon(g, n.get("icon", "key"), Vector2(px, px) / 2, px * 0.38, col if on else Color(col, 0.5))); return g
+func _held(tr: Dictionary, k: String) -> Control: ## the form a skill has taken; tap to trade it
+	var n: Dictionary = Db.t.trees[tr.tree][k]; var b := Button.new(); b.custom_minimum_size = Vector2(0, 58); for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, Kit.lit(Color("191b23").lerp(Kit.GOLD, 0.05 if st == "normal" else 0.14), Kit.GOLD.darkened(0.35), 1))
+	var tx := Kit.wrap(n.name, 19, Color("ffd88a")); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var q := Kit.row([_medal(n, 40), tx, _medal({"icon": "repeat", "col": "8a8478"}, 24)], 8); b.add_child(q); Kit.fill(q); q.offset_left = 8; q.offset_right = -6
+	for c in q.find_children("*", "Control", true, false): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	q.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.pressed.connect(func(): _choose(tr, k)); return b
+func _fork(tr: Dictionary, k: String) -> Control: ## two ways to take a skill, kept to one line each until asked
+	var T: Dictionary = Db.t.trees[tr.tree]; var o: String = T[k].no; var why := Game.why_not(tr.tree, k); var form: bool = T[k].get("what", "") == "form"
+	var a: Array = [_cap("Choose its form" if form else "Choose one", 19, Kit.GOLD if why == "" else Kit.DIM)]
+	for q in [mini(int(k.right(1)), int(o.right(1))), maxi(int(k.right(1)), int(o.right(1)))]: var id := k.left(k.rfind("_") + 1) + str(q) if tr.tree != "mastery" else ("x_%d" % (24 + (int(k.substr(2)) - 24) % 3) if q == mini(int(k.right(1)), int(o.right(1))) else "x_%d" % (27 + (int(k.substr(2)) - 24) % 3)); var l := Kit.wrap(T[id].name, 20, Kit.TEXT if why == "" else Color("a8a294")); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; a.append(Kit.row([_medal(T[id], 38, why == ""), l], 8))
+	var b := Kit.button("Choose" if why == "" else "Look closer", func(): _choose(tr, k), 0, why == ""); b.custom_minimum_size.y = 48; a.append(b); if why != "": a.append(Kit.wrap(why, 18, Color("aab4d8")))
+	return Kit.col(a, 5)
+func _choose(tr: Dictionary, k: String) -> void: ## both sides next to each other, with what each becomes
+	var T: Dictionary = Db.t.trees[tr.tree]; var ids := [k, T[k].no]; ids.sort(); var row := Kit.row([], 18); var had := Lessons.held(tr); var pop := []
+	for id: String in ids:
+		var n: Dictionary = T[id]; var why := Game.why_not(tr.tree, id); var t := Kit.wrap(n.name, 27, Color("ffd88a")); t.add_theme_font_override("font", Kit.bold); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var ds := Kit.wrap(n.desc, 22); var a: Array = [_medal(n, 92), t, ds]
+		for d in T: if T[d].req == id and T[d].get("what", "") == "deep": a += [Kit.rule(), Kit.wrap("Later, at level %d: %s" % [int(T[d].lv), T[d].name], 19, Kit.GOLD if Game.rank(d) > 0 else Color("aab4d8")), Kit.wrap(T[d].desc, 19, Kit.DIM)]
+		var f := Control.new(); f.size_flags_vertical = Control.SIZE_EXPAND_FILL; a.append(f)
+		if Game.rank(id) > 0: a.append(_cap("This is yours", 22, Color("7fe07a")))
+		elif had != "": a.append(Kit.cost(Game.SWAP)); a.append(_off(Kit.button("Trade for this", func(): if Game.swap(tr.tree, id): Sfx.play("level", -4); again(), 0, true), not Game.can(Game.SWAP)))
+		elif why == "": a.append(Kit.button("Take this", func(): if Game.learn(tr.tree, id): Sfx.play("level", -2); again(), 0, true))
+		else: a.append(_cap(why, 20, Kit.DIM))
+		var c := Kit.col(a, 8); c.custom_minimum_size.x = 420; c.size_flags_vertical = Control.SIZE_EXPAND_FILL; var cd := Kit.card([c], Kit.GOLD if Game.rank(id) > 0 or why == "" else Kit.EDGE); cd.get_child(0).size_flags_vertical = Control.SIZE_EXPAND_FILL; row.add_child(cd)
+	pop.append(_cap(tr.name, 32, Kit.GOLD)); if had != "": pop.append(_cap("Your teacher will retrain you. Nothing else is lost.", 20, Kit.DIM))
+	pop.append(row); popup(pop, 960, "Back")
 func _road(tr: Dictionary) -> void: ## every step on one road, for anyone who wants to plan
 	var T: Dictionary = Db.t.trees[tr.tree]; var a := [Kit.label(tr.name, 34, Kit.GOLD, true)]
 	for k in tr.ids:

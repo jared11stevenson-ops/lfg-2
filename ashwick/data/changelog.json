@@ -1,4 +1,18 @@
 {
+ "2.2.0": {
+  "title": "What You Are",
+  "notes": [
+   "Every skill tree has been rewritten, one hero at a time. No two are alike any more",
+   "Every skill has two forms, and each changes how it plays: send the spirits into four great boars, or turn a whole crowd against itself",
+   "Each form has a stronger version waiting at a higher level",
+   "New keystones and Path lessons that belong to one hero only",
+   "Changed your mind? A teacher will trade one form for the other for a little gold",
+   "Omens can lend you a form or a keystone for a single run",
+   "All your points have been given back to spend again",
+   "Fixed: if a boss arrived while you stood by the bell, the Attack button could stay a hand for the whole fight",
+   "Higher levels are more dangerous"
+  ]
+ },
  "2.1.0": {
   "title": "The Keys",
   "notes": [

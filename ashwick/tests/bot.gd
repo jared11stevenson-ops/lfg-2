@@ -5,7 +5,8 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); Game.save_path = "user://bot_%s_%s.save" % [a[0], a[1]]; Game.new_game(); Game.pick_class(a[0]); TownSim.start(); var mode: String = a[2] if a.size() > 2 else "forest"; Game.hero().level = int(a[3]) if a.size() > 3 else 1
 	if Game.hero().level >= 12: Game.hero().path = randi() % 2
 	var L: int = Game.hero().level
-	for i in 5: for k in Db.t.trees[a[0]]: Game.learn(a[0], k)
+	var skip := "4" if OS.get_environment("FORM") == "b" else "5" # which side of every fork to take
+	for i in 5: for k: String in Db.t.trees[a[0]]: if not (Db.t.trees[a[0]][k].get("what", "") == "form" and k.ends_with(skip)): Game.learn(a[0], k)
 	if L > 3: Game.hero().equip.weapon = Game.make_weapon(Game.cls().weapons[0], mini(3, 1 + L / 8), L)
 	for q in Game.SLOTS: if q != "weapon" and L > 3: Game.hero().equip[q] = Game.make_armor(q, mini(3, L / 6), L)
 	var cfg := {"biome": a[1], "mode": mode, "seed": 5 if a.size() < 6 else int(a[5])}; if a.size() > 4: cfg.boss = a[4]

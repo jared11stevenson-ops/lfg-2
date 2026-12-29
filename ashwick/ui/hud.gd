@@ -70,8 +70,9 @@ func _mid(l: Label) -> Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENT
 func show_pause() -> void:
 	if pause or run.over: return
 	run.paused = true; pause = ColorRect.new(); pause.color = Color(0, 0, 0, 0.72); add_child(pause); Kit.fill(pause); pause.mouse_filter = MOUSE_FILTER_STOP; var c := CenterContainer.new(); pause.add_child(c); Kit.fill(c)
-	var kl := Kit.col([], 10); for s in run.hero.c.skills + [run.hero.c.ult]: var sk: Dictionary = Db.t.skills[s]; var im := Kit.pic("sk_" + s, 66); im.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var tx := Kit.col([Kit.label(sk.name, 23, Kit.TEXT, true), Kit.wrap(sk.desc, 19, Kit.DIM)], 0); tx.custom_minimum_size.x = 430; kl.add_child(Kit.row([im, tx], 14))
+	var kl := Kit.col([], 10); for s: String in run.hero.c.skills + [run.hero.c.ult]: var sk: Dictionary = Db.t.skills[s]; var fm := _form_of((run.hero.c.skills + [run.hero.c.ult]).find(s)); var im := Kit.pic("sk_" + s, 66); im.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var tx := Kit.col([Kit.label(sk.name, 23, Kit.TEXT, true), Kit.wrap(sk.desc if fm.is_empty() else "%s: %s" % [fm.name, fm.desc], 19, Kit.DIM if fm.is_empty() else Color("ffd88a"))], 0); tx.custom_minimum_size.x = 430; kl.add_child(Kit.row([im, tx], 14))
 	var two := Kit.row([kl], 50); c.add_child(two); two.add_child(Kit.col([Kit.label("Paused", 44, Kit.GOLD, true), Kit.button("Resume", _resume, 380, true), Kit.button("Abandon run (half of loot lost)", func(): _resume(); run.hero.dead = true; run._end({"win": false, "dead": true}), 380) if run.sg == null else (Kit.button("Give up the wall, hold the square", func(): _resume(); run.sg.breach(false), 380) if run.sg.stage == 0 else Kit.label("There is nowhere left to fall back to", 22, Color("ff8a6a")))], 16))
+func _form_of(i: int) -> Dictionary: var k: String = run.hero.craft.form[i]; return Db.t.trees[Game.s.cls].get(k, {}) if k != "" else {}
 func _resume() -> void: if pause: pause.queue_free(); pause = null; run.paused = false
 func _notification(w: int) -> void: if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_GO_BACK_REQUEST: show_pause()
 func _process(d: float) -> void:
@@ -174,7 +175,7 @@ func _draw() -> void:
 		match k:
 			"atk": ic = "a_" + Game.hero().equip.weapon.base if run.act_node.is_empty() else "hand"; fr = run.act_t / run.need() if not run.act_node.is_empty() else 0.0
 			"dodge": on = h.dodge_cd <= 0
-			"s0", "s1", "s2": var i := int(k[1]); var sk: Dictionary = Db.t.skills[h.c.skills[i]]; ic = sk.kind; on = h.cds[i] <= 0 and h.res >= sk.cost; col = Color(sk.col); art = "sk_" + str(h.c.skills[i])
+			"s0", "s1", "s2": var i := int(k[1]); var sk: Dictionary = h.craft.sk[i]; ic = sk.kind; on = h.cds[i] <= 0 and h.res >= sk.cost; col = Color(sk.col); art = "sk_" + str(h.c.skills[i])
 			"ult": var sk: Dictionary = Db.t.skills[h.c.ult]; ic = sk.kind; on = h.ult >= 100; fr = h.ult / 100.0; col = Color(sk.col); art = "sk_" + str(h.c.ult)
 			"lock": if h.mech == "": pass
 		if k == "ride": if not run.co.can_ride(): continue
@@ -183,8 +184,9 @@ func _draw() -> void:
 		var pic: Texture2D = Kit.glyph(art) if art != "" else null
 		if pic: draw_circle(c, r + 4, Color(0.03, 0.03, 0.04, 0.8)); draw_texture_rect(pic, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2), false, Color.WHITE if on else Color(0.42, 0.44, 0.52, 0.9)); draw_texture_rect(Kit.tex("ring"), Rect2(c - Vector2.ONE * (r + 5), Vector2.ONE * (r + 5) * 2), false, Color(col.lightened(0.45), 1.0) if on else Color(0.4, 0.4, 0.45, 0.9))
 		else: draw_texture_rect(Kit.tex("medal"), Rect2(c - Vector2.ONE * r * 1.06, Vector2.ONE * r * 2.12), false, Color(1, 1, 1, 0.88) if on else Color(0.55, 0.56, 0.62, 0.6))
+		if art != "": var fm := _form_of(3 if k == "ult" else int(k[1])); if not fm.is_empty(): var b := c + Vector2(r, -r) * 0.68; draw_circle(b, 19, Color(0.04, 0.04, 0.06, 0.92)); draw_arc(b, 19, 0, TAU, 28, Kit.GOLD, 2, true); Kit.icon(self, fm.icon, b, 13, Color(1, 0.88, 0.6))
 		if k in ["s0", "s1", "s2"]: # cooldown sweep, and a flash when it comes back
-			var i := int(k[1]); var full: float = maxf(0.1, Db.t.skills[h.c.skills[i]].cd); var cf := clampf(h.cds[i] / full, 0, 1); if cf > 0: hot[k] = 1.0; draw_arc(c, r * 0.5, -PI / 2, -PI / 2 + TAU * cf, 36, Color(0, 0, 0, 0.5), r)
+			var i := int(k[1]); var full: float = maxf(0.1, h.craft.sk[i].cd); var cf := clampf(h.cds[i] / full, 0, 1); if cf > 0: hot[k] = 1.0; draw_arc(c, r * 0.5, -PI / 2, -PI / 2 + TAU * cf, 36, Color(0, 0, 0, 0.5), r)
 			elif hot.get(k, 0.0) > 0: draw_circle(c, r, Color(col, hot[k] * 0.45))
 		if k == "ult" and on: draw_circle(c, r + 5 + sin(run.time * 6) * 4, Color(col, 0.16)); draw_arc(c, r + 5 + sin(run.time * 6) * 4, 0, TAU, 44, Color(Kit.GOLD, 0.6), 2, true)
 		if fr > 0: draw_arc(c, r - 4, -PI / 2, -PI / 2 + TAU * minf(fr, 1), 44, Color(col if fr < 1 else Kit.GOLD, 0.95), 6, true)
