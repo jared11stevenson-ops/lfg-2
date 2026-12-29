@@ -67,3 +67,4 @@ kbd{font:inherit;font-weight:800;border:2px solid currentColor;padding:0 6px;mar
 @media(prefers-reduced-motion:reduce){#star.on{animation:none}}
 body.intro #hud>*:not(#say):not(#pauseBtn),body.intro #touch{visibility:hidden}#coach .hd span{white-space:nowrap}#coach .hd b{font-size:21px}
 body #shot.pull{width:auto;grid-template-columns:auto auto;padding:8px 16px 9px}#shot.pull .g{display:none}
+@media(max-width:760px){#replayTag{padding:6px 12px;white-space:nowrap}#replayTag b{font-size:20px;margin-right:9px}#replayTag span{font-size:13px}#clipName{padding:5px 12px;font-size:14px}}

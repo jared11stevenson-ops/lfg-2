@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../util.js';
 
 export class Director {
-  constructor() { this.cam = new THREE.PerspectiveCamera(46, 1.6, .15, 900); this.pos = new THREE.Vector3(0, 8, -40); this.look = new THREE.Vector3(); this.tp = new THREE.Vector3(); this.tl = new THREE.Vector3(); this.fov = 46; this.tf = 46; this.dir = 1; this.shake = 0; this.t = 0; this.mode = 'behind'; this.dof = 0; this.rush = 0; this.aspect = 1.6; this.shot = 0; this.shotT = 0; }
+  constructor() { this.cam = new THREE.PerspectiveCamera(46, 1.6, .3, 900); this.pos = new THREE.Vector3(0, 8, -40); this.look = new THREE.Vector3(); this.tp = new THREE.Vector3(); this.tl = new THREE.Vector3(); this.fov = 46; this.tf = 46; this.dir = 1; this.shake = 0; this.t = 0; this.mode = 'behind'; this.dof = 0; this.rush = 0; this.aspect = 1.6; this.shot = 0; this.shotT = 0; }
   resize(a) { this.aspect = a; this.cam.aspect = a; }
   /** Portrait screens need a taller lens to keep the same width of field in view. */
   lens(f) { return this.aspect >= 1.25 ? f : clamp(2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.25 / this.aspect) * 180 / Math.PI, f, 58 + (f - 34) * .6); }

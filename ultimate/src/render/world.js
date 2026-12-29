@@ -2,6 +2,11 @@
 import * as THREE from 'three';
 import { KEY, KEY_GLSL } from './light.js';
 
+// A vertex whose normals cancel out would shade to "not a number", and the blur passes would smear that one pixel into a blob.
+{ const K = THREE.ShaderChunk, fix = (k, a, b) => { if (!K[k].includes(a)) throw new Error('shader chunk changed: ' + k); K[k] = K[k].replace(a, b); };
+  fix('normal_fragment_begin', 'vec3 normal = normalize( vNormal );', 'vec3 normal = dot( vNormal, vNormal ) > 1e-12 ? normalize( vNormal ) : normalize( vViewPosition );');
+  K.opaque_fragment = 'if ( ! ( dot( abs( outgoingLight ), vec3( 1. ) ) < 1e4 ) ) outgoingLight = max( diffuseColor.rgb, 0. ) * .3;\noutgoingLight = max( outgoingLight, 0. );\n' + K.opaque_fragment; }
+
 const DIR = new URL('../../assets/world/', import.meta.url).href;
 const FILES = { 'sky-day': 'jpg', 'sky-golden': 'jpg', 'sky-rain': 'jpg', 'sky-dusk': 'jpg', 'horizon-park': 'webp', 'horizon-campus': 'webp', 'horizon-beach': 'webp', trees: 'webp', crowd: 'webp', 'crowd-shirt': 'jpg', turf: 'jpg', grain: 'jpg', brick: 'jpg' };
 const TILED = new Set(['turf', 'grain', 'brick']), PLAIN = new Set(['crowd-shirt', 'grain', 'sky-day', 'sky-golden', 'sky-rain', 'sky-dusk']);
@@ -26,14 +31,14 @@ export const HORIZON = {
 export function skyMaterial(U, noise) {
   return new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 vD; uniform sampler2D tSky, tHor; uniform vec3 uLow, uGain, uSun, uHorLit, uHaze; uniform vec4 uHor; uniform float uNight, uTime, uHazeK, uHazeS, uLamps; ${noise}
+    fragmentShader: `varying vec3 vD; uniform sampler2D tSky, tHor; uniform vec3 uLow, uGain, uSun, uHorLit, uHaze, uFogC; uniform vec4 uHor; uniform float uNight, uTime, uHazeK, uHazeS, uLamps; ${noise}
     void main(){ vec3 d = normalize(vD); float a = atan(d.x, -d.z), el = asin(clamp(d.y, -1., 1.)) * 57.29578;
       vec2 u = vec2(.5 + (a - atan(uSun.x, -uSun.z)) / 6.2831853, (max(el, -4.) + 5.4) / 95.4); vec3 c = textureLod(tSky, u, 0.).rgb; c = c * c * 6. * uGain;
       if (uNight > .9) { vec2 g = d.xz / (d.y + .4) * 130., id = floor(g); c += step(.990, h21(id)) * smoothstep(.45, 0., length(fract(g) - .5)) * vec3(.8, .9, 1.) * smoothstep(.12, .4, d.y) * (.5 + .5 * sin(uTime * 2. + h21(id) * 40.)); }
       { float sd = max(dot(d, uSun), 0.), up = step(uNight, .3); c += up * vec3(1., .82, .58) * (smoothstep(.99955, .99985, sd) * 26. + pow(sd, 900.) * 3. + pow(sd, 60.) * .35); }
       c = mix(c, uHaze, exp(-max(el, 0.) * .13) * uHazeS * step(uNight, .9));
       float hu = uHor.x + a / 6.2831853 * uHor.y; vec2 h = vec2(hu, clamp((el - uHor.z) / (uHor.w - uHor.z), .004, .999)); vec2 dx = dFdx(h), dy = dFdy(h); dx.x -= floor(dx.x + .5); dy.x -= floor(dy.x + .5);
-      if (el < uHor.w) { vec4 s = textureGrad(tHor, h, dx, dy); vec3 q = s.rgb * uHorLit; q = mix(q, uHaze, uHazeK);
+      if (el < uHor.w) { vec4 s = textureGrad(tHor, h, dx, dy); vec3 q = s.rgb * uHorLit; q = mix(q, uHaze, uHazeK); q = mix(q, uFogC, smoothstep(uHor.z + 1.1, uHor.z - .1, el)); /* the photograph ends here: below it, only distance */
         if (uLamps * uNight > .4) { vec2 w = h * vec2(4096. / 6., 173. / 5.), id = floor(w), f = abs(fract(w) - .5); q += step(.66, h21(id)) * smoothstep(.10, .34, dot(s.rgb, vec3(.33))) * step(max(f.x, f.y), .34) * mix(vec3(1., .66, .32), vec3(.8, .9, 1.), step(.8, h21(id + 9.))) * uNight * uNight * 1.1; }
         c = mix(c, q, s.a * (1. - smoothstep(uHor.w - (uHor.w - uHor.z) * (uHor.y > 1.5 ? .16 : .03), uHor.w, el))); }
       gl_FragColor = vec4(c, 1.); }` });

@@ -517,11 +517,24 @@ export class Match {
     const P = this.players;
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
       const a = P[i], b = P[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), h = this.disc.holder;
-      const min = (a === h || b === h) && a.team !== b.team ? .95 : .58;
+      const fa = a.act === 'layout' || a.act === 'slide' || a.act === 'getup', fb = b.act === 'layout' || b.act === 'slide' || b.act === 'getup';
+      if (fa !== fb) { this.sidestep(fa ? a : b, fa ? b : a); continue; } if (fa) { this.untangle(a, b); continue; }
+      const min = (a === h || b === h) && a.team !== b.team ? 1.06 : .72;
       if (d > min || d < 1e-4 || Math.abs(a.y - b.y) > .8) continue;
       const push = (min - d) / d, ka = a === h ? 0 : b === h ? 1 : .5;
       a.x -= dx * push * ka; a.z -= dz * push * ka; b.x += dx * push * (1 - ka); b.z += dz * push * (1 - ka);
     }
+  }
+  /** Two people laid out roll apart: their nearest points from hands to feet are kept a body's width from each other. */
+  untangle(a, b) {
+    if (Math.abs(a.y - b.y) > .8 || dist2(a.x, a.z, b.x, b.z) > 2.6) return; const as = Math.sin(a.face), ac = Math.cos(a.face), bs = Math.sin(b.face), bc = Math.cos(b.face); let D = 9, ox = 0, oz = 0;
+    for (const u of [-.8, -.3, .2, .7]) for (const v of [-.8, -.3, .2, .7]) { const x = b.x + bs * v - a.x - as * u, z = b.z + bc * v - a.z - ac * u, d = Math.hypot(x, z); if (d < D) { D = d; ox = x; oz = z; } }
+    if (D >= .5) return; if (D < 1e-3) { ox = b.x - a.x || .01; oz = b.z - a.z; D = Math.hypot(ox, oz); } const k = Math.min(.03, (.5 - Math.min(D, .5)) / 2) / D; a.x -= ox * k; a.z -= oz * k; b.x += ox * k; b.z += oz * k;
+  }
+  /** Someone on their feet steps clear of someone laid out: the whole length of the body, not just the hips. */
+  sidestep(down, up) {
+    if (up === this.disc.holder || Math.abs(up.y - down.y) > .8) return; const fx = Math.sin(down.face), fz = Math.cos(down.face), dx = up.x - down.x, dz = up.z - down.z, t = clamp(dx * fx + dz * fz, -.85, .95); let ox = dx - fx * t, oz = dz - fz * t, d = Math.hypot(ox, oz);
+    if (d >= .5) return; if (d < 1e-3) { ox = fz; oz = -fx; d = 1; } const k = Math.min(.055, .5 - (d === 1 ? 0 : d)) / d; up.x += ox * k; up.z += oz * k;
   }
   moveDisc(dt) {
     const d = this.disc;

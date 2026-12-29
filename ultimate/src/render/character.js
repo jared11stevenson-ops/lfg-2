@@ -97,6 +97,7 @@ vRest = position; vInfo = info; vUvA = uv;
     if (rg < .5) transformed += normal * uBulk * .5 * smoothstep(.42, .30, arm) * step(.25, ax) ;
     if (rg > .5 && rg < 2.5) {
       transformed += normal * (max(uBulk, 0.) * .8 - (rg > 1.5 ? .012 * smoothstep(.785, .825, p.y) : 0.));
+      if (rg < 1.5 && ax < .28 && p.y < 1.04) { float h = 1.04 - p.y; transformed.y += h * .36; transformed.xz *= 1. - .13 * smoothstep(.0, .22, h); } /* a shirt that stops at the hip */
       float k = rg < 1.5 ? smoothstep(1.20, .84, p.y) * step(ax, .28) : smoothstep(.86, .60, p.y) * .8;
       float l = length(uSway) + 1e-4, away = max(0., dot(normal, uSway / l)); transformed += uSway * k * (.12 + .88 * away) + normal * k * uFlut * (sin(uCloth * 19. + p.y * 31. + p.x * 17.) * .6 + .5);
       if (rg < 1.5) transformed += normal * uFlut * .45 * smoothstep(.08, .18, arm) * step(.2, ax) * (sin(uCloth * 23. + p.z * 40.) * .5 + .5);
@@ -121,7 +122,7 @@ vec3 jerseyColor(vec3 r, float arm){
   else if (uPattern < 2.5) c = mix(c, uSecondary, edge(ax - .118 - (1.3 - t) * .10) * step(1.2, t));
   else if (uPattern < 3.5) c = mix(c, uSecondary, edge(t - 1.392 + ax * .12));
   else if (uPattern < 4.5) c = mix(c, uSecondary, edge(.028 - abs(t - 1.17 - r.x * .62)) + edge(.009 - abs(t - 1.105 - r.x * .62)));
-  else c = mix(c, uSecondary, smoothstep(1.20, .86, t) * step(.5, fract((r.x + t * .5) * 26. + .25) ) * .85);
+  else c = mix(c, uSecondary, smoothstep(1.20, .86, t) * smoothstep(-1., 1., (abs(fract((r.x + t * .5) * 26. + .25) - .5) - .25) / max(fwidth((r.x + t * .5) * 26.), .02)) * .85);
   c = mix(c, uAccent, sl);
   float neck = length((r - vec3(0., 1.503, .004)) / vec3(.100, .092, .104)); c = mix(c, uAccent, edge(1.17 - neck) * step(1.36, t));
   float stitch = min(min(abs(arm - .160), abs(t - .815)), abs(neck - 1.20) * .09); if (t > 1.36 || t < .85 || ax > .2) c *= 1. - .16 * smoothstep(.0016, .0006, stitch);
@@ -142,10 +143,10 @@ vec4 athlete(){
   } else if (reg < 1.5) {
     c = jerseyColor(r, arm); rough = .74;
     vec2 uv = vec2(r.z < 0. ? .25 - r.x / .60 : .75 + r.x / .60, (r.y - 1.055) / .31);
-    if (ax < .149 && uv.y > 0. && uv.y < 1.) { bool ok = r.z < 0. ? (uv.x > .01 && uv.x < .49) : (uv.x > .51 && uv.x < .99); if (ok) { float a = texture2D(uPrint, uv).a; c = mix(c, uInk, a * smoothstep(.0, .03, abs(r.z))); rough = mix(rough, .5, a); } }
+    if (ax < .149 && uv.y > 0. && uv.y < 1.) { bool ok = r.z < 0. ? (uv.x > .01 && uv.x < .49) : (uv.x > .51 && uv.x < .99); if (ok) { float a = texture2D(uPrint, uv).a, halo = textureLod(uPrint, uv, 4.).a; c = mix(c, uPrimary, smoothstep(.04, .22, halo)); c = mix(c, uInk, a * smoothstep(.0, .03, abs(r.z))); rough = mix(rough, .5, a); } }
     { float damp = uSweat * smoothstep(.40, .72, vn(r * vec3(9., 6., 9.)) * .45 + .75 * exp(-pow(ax * 7.5, 2.)) * smoothstep(1.02, 1.30, r.y) + .8 * smoothstep(.05, .0, abs(arm + .03)) * step(1.25, r.y)); c *= 1. - .30 * damp * (.35 + dot(c, vec3(.33))); rough -= .12 * damp; }
     c *= .94 + .12 * vn(r * vec3(60., 26., 60.)); float mesh = sin(r.y * 2100.) * sin((r.x + r.z) * 2100.); c *= .97 + .05 * mesh * smoothstep(.0016, .0004, fwidth(r.y));
-  } else if (reg < 2.5) { if (r.y > .90) discard; c = uShorts; float s = edge(.013 - abs(r.z + .004)) * step(.12, ax); c = mix(c, uAccent, s); c = mix(c, uPrimary, edge(.612 - r.y)); c *= .95 + .10 * vn(r * vec3(70., 30., 70.)); float hem = min(abs(r.y - .618), abs(abs(r.z + .004) - .017) + step(ax, .12)); c *= 1. - .22 * smoothstep(.0018, .0006, hem); rough = .78; }
+  } else if (reg < 2.5) { if (r.y > .965) discard; c = uShorts; float s = edge(.013 - abs(r.z + .004)) * step(.12, ax); c = mix(c, uAccent, s); c = mix(c, uPrimary, edge(.612 - r.y)); c *= .95 + .10 * vn(r * vec3(70., 30., 70.)); float hem = min(abs(r.y - .618), abs(abs(r.z + .004) - .017) + step(ax, .12)); c *= 1. - .22 * smoothstep(.0018, .0006, hem); rough = .78; }
   else if (reg < 4.5) {
     float g = dot(tx, vec3(.3, .59, .11)), logo = smoothstep(.10, .3, tx.b - tx.r); c = vec3(g); rough = .55;
     if (r.y > .125) { c = mix(c * 1.05, uPrimary * (.5 + .6 * g), edge(.013 - abs(r.y - .236)) + edge(.005 - abs(r.y - .212))); c *= .92 + .1 * vn(r * vec3(500., 200., 500.)); rough = .95; }
@@ -154,7 +155,7 @@ vec4 athlete(){
   else { float t = abs(fract(vUvA.x * 33. * .42 * (vUvA.x > .5 ? 1. : 1.)) - .5); c = mix(vec3(.82, .78, .70), vec3(.55, .16, .14), smoothstep(.62, .72, vUvA.y)) * mix(.55, 1., smoothstep(.0, .10, t)); rough = .22; }
   // Grass stain and dirt build up on whoever has been laying out.
   float mud = uMud * smoothstep(.42, .75, vn(r * 13.) * .7 + vn(r * 41.) * .4) * step(.0, 1.52 - r.y); c = mix(c, vec3(.16, .15, .07), mud * .55);
-  rough = mix(rough, .28, uWet * .7); c *= mix(1., .80, uWet);
+  rough = mix(rough, reg > .5 && reg < 2.5 ? .56 : .28, uWet * .7); c *= mix(1., .80, uWet);
   return vec4(c, rough);
 }
 #include <common>`;
@@ -173,7 +174,7 @@ function prepare(m, U, hair) {
         diffuseColor.rgb = kind > 1.5 ? vec3(.012) : kind > .5 ? uHair * .55 : uHair * mix(.35, 1.5, clamp(strand * .62, 0., 1.)) * mix(.35, 1., vInfo.x); diffuseColor.a = min(1., hx.a * (kind > .5 && kind < 1.5 ? 2.4 : kind > 1.5 ? 1.6 : 1.));
         float bnd = kind < .5 ? headband(vRest) : 0.; diffuseColor.rgb = mix(diffuseColor.rgb, uAccent, bnd); diffuseColor.a = max(diffuseColor.a, bnd); diffuseColor.rgb *= mix(1., .7, uWet);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.62, .5, strand * .5), .32, uWet);')
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal) ; { float n = strand - 1.; normal = normalize(normal + vec3(n, n * .4, 0.) * .16); }')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{ float n = strand - 1.; normal = normalize(normal + vec3(n, n * .4, 0.) * .16); }')
       .replace('#include <aomap_fragment>', `{ // stretched highlight running across the strands
           vec3 V = normalize(vViewPosition), dp = dFdx(vViewPosition), dq = dFdy(vViewPosition); vec2 a = dFdx(vUvA), b = dFdy(vUvA); vec3 T = normalize(dp * b.x - dq * a.x + 1e-6);
           reflectedLight.indirectDiffuse *= mix(.45, 1., vInfo.x); reflectedLight.directDiffuse += diffuseColor.rgb * uSoftCol * .3 * max(0., dot(normal, uSoftDir) * .6 + .4) * vInfo.x; reflectedLight.indirectSpecular *= .35 * vInfo.x;
@@ -182,7 +183,7 @@ function prepare(m, U, hair) {
           #endif
         }`);
     else s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG_HEAD)
-      .replace('#include <color_fragment>', `${GHOST} vec4 ath = athlete(); diffuseColor.rgb = ath.rgb * mix(.6, 1., vInfo.y);`)
+      .replace('#include <color_fragment>', `${GHOST} vec4 ath = athlete(); { float rg = floor(vInfo.x * 12.75 + .5), cloth = step(.5, rg) * step(rg, 2.5); diffuseColor.rgb = ath.rgb * mix(mix(.84, rg > 1.5 ? .97 : .88, cloth), 1., vInfo.y); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ath.a;')
       .replace('#include <normal_fragment_maps>', `
         { float rg = floor(vInfo.x * 12.75 + .5); if (rg > .5 && rg < 2.5) { // folds draped in a cloth simulation
@@ -191,7 +192,7 @@ function prepare(m, U, hair) {
           else if (rg < .5) { float d = dot(texture2D(uAtlas, vUvA).rgb, vec3(.33)); vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), r1 = cross(q1, normal), r2 = cross(normal, q0); float det = dot(q0, r1); vec3 gr = sign(det) * (dFdx(d) * r1 + dFdy(d) * r2); normal = normalize(abs(det) * normal - gr * .0022 * smoothstep(.0012, .0003, length(q0))); float pf = smoothstep(.0011, .00025, length(dFdx(vRest))); if (pf > 0.) { vec3 w = vRest * 620.; float p0 = vn(w), px = vn(w + vec3(.35, 0., 0.)) - p0, py = vn(w + vec3(0., .35, 0.)) - p0; normal = normalize(normal + (q0 / (length(q0) + 1e-9) * px + q1 / (length(q1) + 1e-9) * py) * -.16 * pf); } } }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n{ float rg = floor(vInfo.x * 12.75 + .5); if (rg > .5 && rg < 2.5) material.specularColor *= .5; else if (rg < .5) material.specularColor *= .75; }`)
       .replace('#include <aomap_fragment>', `
-        float vAo = vInfo.y; reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= vAo * vAo;
+        float vAo = vInfo.y; { float rg = floor(vInfo.x * 12.75 + .5); vAo = mix(vAo, 1., rg < .5 ? .35 : rg < 1.5 ? .5 : rg < 2.5 ? .72 : 0.); } reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= vAo * vAo;
         if (uSoftCol.r > .001) { vec3 V = normalize(vViewPosition), H = normalize(V + uSoftDir); float nl = max(0., dot(normal, uSoftDir) * .72 + .28), gl = pow(max(0., dot(normal, H)), mix(90., 8., roughnessFactor)) * mix(.9, .04, roughnessFactor); reflectedLight.directDiffuse += (diffuseColor.rgb * nl * .34 + gl * .5) * uSoftCol * vAo; }
         { vec3 V = normalize(vViewPosition); float fr = pow(1. - saturate(dot(normal, V)), 3.), sk = 1. - step(.5, floor(vInfo.x * 12.75 + .5));
           #if NUM_DIR_LIGHTS > 0
@@ -200,7 +201,7 @@ function prepare(m, U, hair) {
           #endif
           reflectedLight.indirectDiffuse += diffuseColor.rgb * (sk * vec3(.05, .018, .010) * vAo + fr * .22 * (.4 + ambientLightColor) * vAo); }`);
   };
-  m.customProgramCacheKey = () => hair ? 'mane-3' : 'athlete-17'; return m;
+  m.customProgramCacheKey = () => hair ? 'mane-4' : 'athlete-21'; return m;
 }
 export function athleteMaterial(team, info, { away = false } = {}, cast = casting(info)) {
   const col = s => new THREE.Color(s), m = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.FrontSide }), who = META.people[cast.id];
@@ -236,7 +237,8 @@ export class Athlete {
     }
   }
   /** Thin out someone standing between the lens and the play. */
-  ghost(k) { this.mat.userData.u.uGhost.value = k; }
+  /** Anyone about to fill the lens dissolves out in a blink. They never linger half there, because that reads as a dotted screen. */
+  ghost(dist, dt) { const u = this.mat.userData.u.uGhost; this.gone = dist < (this.gone ? 6 : 5.3); u.value = Math.min(1, Math.max(0, u.value + (this.gone ? -dt : dt) / .16)); }
   /** Cloth lag, blinking and expression. `a` is the Animator, `happy` opens the mouth. */
   live(dt, a, p, happy) {
     const u = this.mat.userData.u, c = Math.cos(a.yaw), s = Math.sin(a.yaw), lx = p.vx * c - p.vz * s, lz = p.vx * s + p.vz * c, al = a.ax * c - a.az * s, af = a.ax * s + a.az * c, sp = Math.hypot(lx, lz), k = 1 - Math.exp(-9 * dt), w = u.uSway.value;

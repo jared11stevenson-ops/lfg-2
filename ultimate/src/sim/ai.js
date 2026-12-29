@@ -70,6 +70,16 @@ export function think(m, dt) {
   const air = m.disc.state === 'air';
   offense(m, dt, air); defense(m, dt, air);
   if (air) chase(m, dt);
+  elbowRoom(m, air ? 1.3 : 2.1);
+}
+/** Nobody runs in a huddle: people drift apart unless one is covering the other or has the disc to deal with. */
+function elbowRoom(m, R) {
+  const h = m.disc.holder;
+  for (const p of m.players) {
+    if (p === h || p.busy || p.marking || m.isUser(p) || (m.disc.state !== 'held' && dist2(p.x, p.z, m.disc.x, m.disc.z) < 2)) continue; let x = 0, z = 0;
+    for (const q of m.players) { if (q === p || q === p.assigned || q.assigned === p) continue; const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d < R && d > .01) { const k = (1 - d / R) * 1.5 / d; x += dx * k; z += dz * k; } }
+    const l = Math.hypot(x, z); if (l > .02) { const k = Math.min(1, .8 / l); p.mx += x * k; p.mz += z * k; }
+  }
 }
 
 function lineup(m) {
@@ -305,7 +315,7 @@ function chase(m, dt) {
   const off = m.squads[m.offense], def = m.squads[1 - m.offense];
   const tgt = ti.receiver, age = m.time - ti.at;
   if (d.tipped) { // loose disc: anyone close goes for it
-    for (const p of m.players) if (!p.busy && dist2(p.x, p.z, d.x, d.z) < 4) { const i = intercept(m, p); goTo(p, i.x, i.z, true, .3); play(m, p, i, dt, true); }
+    for (const sq of [off, def]) for (const p of sq.filter(p => !p.busy && dist2(p.x, p.z, d.x, d.z) < 4).sort((a, b) => dist2(a.x, a.z, d.x, d.z) - dist2(b.x, b.z, d.x, d.z)).slice(0, 2)) { const i = intercept(m, p); goTo(p, i.x, i.z, true, .3); play(m, p, i, dt, true); }
     return;
   }
   const ri = tgt ? intercept(m, tgt) : null;
@@ -333,6 +343,7 @@ function play(m, p, i, dt, eager) {
     if ((rival || later > 2.1) && m.rng.chance(eager ? .5 : .25)) return m.jump(p);
   }
   if (i.slack > -.04) return;
+  let mates = 0, near = 0; for (const q of m.players) if (q !== p && (q.act === 'layout' || q.act === 'slide') && dist2(q.x, q.z, p.x, p.z) < 7) { near++; if (q.team === p.team) mates++; } if (mates || near > 1) return; /* one from each side goes for it; anyone else would only land on the pile */
   const l = at(.30), ld = dist2(l.x, l.z, p.x, p.z);
   if (l.y < 1.35 && ld > 1.7 && ld < 3.9 + p.speed * .06) {
     const a = Math.atan2(l.x - p.x, l.z - p.z), fwd = Math.cos(a - Math.atan2(p.vx, p.vz));

@@ -24,6 +24,11 @@ float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * 
 
 const HW = FIELD.halfW, glf = v => v.toFixed(3);
 const FIELD_GLSL = NOISE + `
+#ifdef BLADE // one blade samples one point, so it reads the average of the ground round it
+#define TX(t, u) textureLod(t, u, 6.)
+#else
+#define TX(t, u) texture2D(t, u)
+#endif
 uniform sampler2D uArt, tTurf, tGrain; uniform vec3 uZoneA, uZoneB; uniform sampler2D uScar; uniform float uWetness, uKind, uMow, uMulti;
 float ln(float d, float w){ float a = fwidth(d) + 1e-4; return 1. - smoothstep(w - a, w + a, abs(d)); }
 vec3 sand(vec2 p, out float paint){
@@ -45,18 +50,18 @@ vec3 turf(vec2 p, out float paint){
   vec2 vd = normalize(p - cameraPosition.xz + 1e-3); c *= 1. + (stripe * 2. - 1.) * vd.y * .10;
   float big = fbm(p * .11), mid = n2(p * .9); c *= .72 + .54 * big; c = mix(c, vec3(.128, .150, .045), smoothstep(.50, .85, fbm(p * .23 + 7.)) * .26);
   c *= .90 + .20 * mid;
-  vec3 near = texture2D(tTurf, p / 1.6).rgb, far = texture2D(tTurf, mat2(.8, .6, -.6, .8) * p / 5.3).rgb; c *= mix(vec3(1.), near / .36, .80 * FINE) * mix(vec3(1.), far / .36, .38);
+  vec3 near = TX(tTurf, p / 1.6).rgb, far = TX(tTurf, mat2(.8, .6, -.6, .8) * p / 5.3).rgb; c *= mix(vec3(1.), near / .36, .80 * FINE) * mix(vec3(1.), far / .36, .38);
 #ifndef LITE
   // Layers on top of the lawn: a second, coarser grass that has crept in; clover; pale clippings; and thatch showing through.
-  vec3 g0 = texture2D(tGrain, mat2(.8, -.6, .6, .8) * p / 3.7).rgb; float creep = smoothstep(.48, .66, fbm(p * .42 + 21.) + (g0.g - .5) * .5); c = mix(c, c * vec3(.80, 1.06, .62) + vec3(.004, .010, 0.), creep * .55);
+  vec3 g0 = TX(tGrain, mat2(.8, -.6, .6, .8) * p / 3.7).rgb; float creep = smoothstep(.48, .66, fbm(p * .42 + 21.) + (g0.g - .5) * .5); c = mix(c, c * vec3(.80, 1.06, .62) + vec3(.004, .010, 0.), creep * .55);
   float clv = smoothstep(.66, .74, fbm(p * 1.3 + 40.)) * smoothstep(.45, .6, n2(p * .33 + 9.)); c = mix(c, vec3(.045, .120, .040) * (.7 + g0.r * .7), clv * .55 * FINE);
-  float clip = smoothstep(.74, .90, texture2D(tGrain, mat2(.6, .8, -.8, .6) * p / 1.1).b) * smoothstep(.35, .7, n2(p * .6 + 3.)); c += vec3(.085, .095, .030) * clip * .45 * FINE; c = mix(c, vec3(.150, .125, .055), smoothstep(.60, .82, g0.r) * smoothstep(.45, .8, n2(p * .8 + 60.)) * .28);
+  float clip = smoothstep(.74, .90, TX(tGrain, mat2(.6, .8, -.8, .6) * p / 1.1).b) * smoothstep(.35, .7, n2(p * .6 + 3.)); c += vec3(.085, .095, .030) * clip * .45 * FINE; c = mix(c, vec3(.150, .125, .055), smoothstep(.60, .82, g0.r) * smoothstep(.45, .8, n2(p * .8 + 60.)) * .28);
 #else
   vec3 g0 = near;
 #endif
   // End zones are tinted turf, not flat paint.
-  float ez = step(32., a.y) * inside; vec3 zc = p.y > 0. ? uZoneA : uZoneB; c = mix(c, zc * (.62 + .22 * mid + .30 * stripe) * .62, ez * .58);
-  float wear = (uKind > 1.5 ? 1.9 : 1.) * smoothstep(.55, .85, fbm(p * .5 + 3.) + .22 * exp(-abs(a.y - 32.) * .35)) * inside; c = mix(c, vec3(.17, .14, .07), wear * .28);
+  float ez = step(32., a.y) * inside; vec3 zc = p.y > 0. ? uZoneA : uZoneB; c = mix(c, zc * (.70 + .10 * mid + .16 * stripe) * .66 * mix(vec3(1.), near / .36, .45 * FINE) * mix(vec3(1.), far / .36, .20), ez * .80);
+  float wear = (uKind > 1.5 ? 1.9 : 1.) * smoothstep(.55, .85, fbm(p * .5 + 3.) + .22 * exp(-abs(a.y - 32.) * .35)) * inside; c = mix(c, vec3(.17, .14, .07), wear * .28 * (1. - .7 * ez));
   vec4 sc = texture2D(uScar, vec2(.5 + p.x / 46., .5 + p.y / 104.)) * step(a.x, 22.9) * step(a.y, 51.9); float torn = sc.r * smoothstep(.12, .55, sc.r * .7 + g0.g * .55); c = mix(c, mix(vec3(.105, .078, .042), vec3(.150, .115, .065), g0.r) * mix(1., .6, uWetness), clamp(torn, 0., .88)); c = mix(c, c * 1.22 + vec3(.012, .014, .004), sc.g * .55);
   paint = 0.;
   float yl = step(a.x, ${glf(HW + .05)}), xl = step(a.y, 50.05);
@@ -90,7 +95,7 @@ export class Venue {
   // ------------------------------------------------------------- sky
   buildSky() {
     const U = this.skyU = { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uCloud: { value: .5 }, uNight: { value: 0 }, uTime: this.time };
-    Object.assign(U, { tSky: { value: W['sky-day'] }, tHor: { value: W['horizon-campus'] }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uHorLit: { value: new THREE.Vector3(1, 1, 1) }, uHaze: { value: new THREE.Color() }, uHor: { value: new THREE.Vector4() }, uHazeK: { value: .2 }, uHazeS: { value: .4 }, uLamps: { value: 1 } });
+    Object.assign(U, { tSky: { value: W['sky-day'] }, tHor: { value: W['horizon-campus'] }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uHorLit: { value: new THREE.Vector3(1, 1, 1) }, uHaze: { value: new THREE.Color() }, uFogC: { value: new THREE.Color() }, uHor: { value: new THREE.Vector4() }, uHazeK: { value: .2 }, uHazeS: { value: .4 }, uLamps: { value: 1 } });
     this.skyMat = skyMaterial(U, NOISE);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), this.skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.root.add(this.sky);
   }
@@ -106,6 +111,7 @@ export class Venue {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform vec3 uP[14];\n#define FINE 1.\n' + FIELD_GLSL + MULTI_GLSL)
         .replace('#include <color_fragment>', `float paint; diffuseColor.rgb = turf(vW.xz, paint); float occ = 1.;
           for (int i = 0; i < 14; i++) { vec2 q = vW.xz - uP[i].xy; float dq = dot(q, q); occ *= 1. - (.42 * exp(-dq * 9.) + .16 * exp(-dq * 2.2)) * exp(-uP[i].z * 1.6); } diffuseColor.rgb *= occ; if (uMulti > .01) diffuseColor.rgb *= floods(vW.xz);`)
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= mix(.28, 1., uWetness);') // dry grass has no sheen: seen low against the light it went mint green
         .replace('#include <roughnessmap_fragment>', 'float pud = uWetness * smoothstep(.54, .74, fbm(vW.xz * .32 + 11.)) * .8; float roughnessFactor = mix(roughness - uWetness * .18, .34, pud);')
         .replace('#include <normal_fragment_maps>', `{ vec2 p = vW.xz; float k = 1. - smoothstep(.02, .10, length(fwidth(p))); vec2 q = p / 7.; if (uKind > .5 && uKind < 1.5) { float e = 1. / 512., a = texture2D(tGrain, q).g, b = texture2D(tGrain, q + vec2(e, 0.)).g, c = texture2D(tGrain, q + vec2(0., e)).g; normal = normalize(normal + (viewMatrix * vec4(a - b, 0., a - c, 0.)).xyz * 2.6); } else { q = p / 1.6; float e = 1. / 512., a = texture2D(tTurf, q).g, b = texture2D(tTurf, q + vec2(e, 0.)).g, c = texture2D(tTurf, q + vec2(0., e)).g; normal = normalize(normal + (viewMatrix * vec4(a - b, 0., a - c, 0.)).xyz * .5 * k * (1. - pud)); } }`);
     };
@@ -143,9 +149,9 @@ export class Venue {
           float outside = step(${glf(HW - .1)}, abs(base.x)) * .35; float hgt = (.058 + outside * .05) * aI.w * fade; float cs = cos(aI.z), sn = sin(aI.z); vec3 lp = position; lp.xz = mat2(cs, sn, -sn, cs) * lp.xz * 1.25; vT = lp.y;
           vec2 push = vec2(0.); for (int i = 0; i < 14; i++) { vec2 q = base - uP[i].xy; float e = exp(-dot(q, q) * 14.) * step(uP[i].z, .2); push += normalize(q + 1e-3) * e * .05; hgt *= 1. - e * .6; }
           float sway = sin(uTime * 2.6 + base.x * .7 + base.y * .5) * .5 + sin(uTime * 5.1 + base.x * 2.1) * .25; lp.y *= hgt; lp.xz += (uWind * .004 * (1. + sway) + push) * vT; vec3 transformed = vec3(base.x + lp.x, lp.y, base.y + lp.z); vB = vec3(base.x, 0., base.y);`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; varying float vT;\n#define FINE .3\n' + FIELD_GLSL).replace('#include <color_fragment>', 'float paint; diffuseColor.rgb = turf(vB.xz, paint) * mix(.84, 1.42, clamp(vT, 0., 1.));').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; varying float vT;\n#define FINE .3\n#define BLADE\n' + FIELD_GLSL).replace('#include <color_fragment>', 'float paint; diffuseColor.rgb = turf(vB.xz, paint) * mix(.86, 1.16, clamp(vT, 0., 1.));').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= .28;').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };
-    this.grass = new THREE.Mesh(g, m); this.grass.frustumCulled = false; this.grass.receiveShadow = true; this.root.add(this.grass);
+    m.depthWrite = false; /* blades are too fine for the depth passes: contact shading would read each one as a wall */ this.grass = new THREE.Mesh(g, m); this.grass.renderOrder = 5; this.grass.frustumCulled = false; this.grass.receiveShadow = true; this.root.add(this.grass);
   }
 
   // ------------------------------------------------------------- stands
@@ -231,7 +237,7 @@ export class Venue {
     this.sun.color.set(t.sunCol); this.sun.intensity = t.sunI; this.sunDir = new THREE.Vector3(...t.sun).normalize(); KEY.uKeyA.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, this.keyMode()); KEY.uKeyB.value.w = t.through ?? .4; this.hemi.color.set(t.hemi[0]); this.hemi.groundColor.set(t.hemi[1]); this.hemi.intensity = t.hemi[2];
     this.fill.color.set(t.rimCol); this.shades(); for (const b of this.beams) b.visible = t.night > .4; this.beamK.value = t.night > .9 ? .060 : .035; s.fog = new THREE.Fog(t.fog[0], t.fog[1], t.fog[2]); this.fieldU.uWetness.value = key === 'rain' ? 1 : 0; this.ledGain.value = t.night > .4 ? 1.5 : 1.05; this.scrMat.color.setScalar(t.night > .4 ? 1.5 : 1.0);
     if (this.bowlKit) this.lamps(); this.lampMat.color.setScalar(t.night > .4 ? 7 : .8); for (const g of this.glows) g.material.opacity = t.night > .9 ? .9 : t.night > .4 ? .5 : 0;
-S.tSky.value = W[t.sky]; S.uGain.value.set(...t.gain); S.uHorLit.value.set(...t.lit).multiplyScalar(t.night > .9 ? .12 : 1); S.uHaze.value.set(t.fog[0]); S.uHazeS.value = key === 'golden' ? .22 : .42; this.lit.value.set(...t.lit); this.blotK.value = t.night > .9 ? .35 : key === 'rain' ? .3 : .5; this.bakeLight();
+S.tSky.value = W[t.sky]; S.uGain.value.set(...t.gain); S.uHorLit.value.set(...t.lit).multiplyScalar(t.night > .9 ? .12 : 1); S.uHaze.value.set(t.fog[0]); S.uFogC.value.set(t.fog[0]).multiplyScalar(t.night > .9 ? .22 : 1); S.uHazeS.value = key === 'golden' ? .22 : .42; this.lit.value.set(...t.lit); this.blotK.value = t.night > .9 ? .35 : key === 'rain' ? .3 : .5; this.bakeLight();
   }
   setTeams(teams) { const id = plan(teams[0]); this.fieldU.uMow.value = id.pattern; this.healed(id.seed); this.paint(teams); this.setBoards(teams); this.crowdU.uA.value.set(teams[0].primary); this.crowdU.uB.value.set(teams[1].primary); if (this.place === 'stadium') this.raise(teams[0], teams[1]); this.homeTeams = teams; this.tents.forEach((t, i) => t.userData.mat.color.set(teams[i].primary)); this.scoreboard(teams, [0, 0], 'Welcome'); }
   setQuality(q) {
