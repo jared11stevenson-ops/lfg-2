@@ -110,7 +110,7 @@ Twelve matched bot careers each way: 10.6 lost bouts a circuit with habitats, 12
 
 ## Outcome of 1.6
 - Browser build: runs in Chromium, 54 MB to load, saves survive closing the page. Eight scripted playthroughs pass inside the browser. The app download went from 161 to 77 MB by halving model textures.
-- Partners: four roles between 43% and 60% against each other (60 bot fights each, before a last small nudge to snare and shield). Carrying one against a rival without one is a real edge, so rivals match you.
+- Partners: on the shipped numbers (84 bot fights each) snare wins 62%, mend 55%, shield 51%, strike 50%, and nobody 32%. Snare is a little strong and is the first thing to trim. Carrying one against a rival without one is a real edge, so rivals match you.
 - Broods: 0 to 3 eggs in a bot's first circuit, 4 to 11 over two. They made no measurable difference to how often bots lose.
 - Careers: all nine finish one circuit and all nine finish two. Worst wall 7, down from 8.
 - Found on the way: partners did nothing on landing (an `else` bound to the wrong `if`), and the first clean rules run had not included the partner tests. The checker now catches that shape. The den's bug row fell off the screen for a bug with four molts, which predates this version.
