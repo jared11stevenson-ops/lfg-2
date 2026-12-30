@@ -14,7 +14,7 @@ void fragment() {
 	float u = smoothstep(-0.12, 0.12, (a * 0.6 + b * 0.4 - 0.5) * 1.6 + (t1.a - t0.a) * 0.45); vec4 g = mix(t0, t1, u); vec3 c = g.rgb / 0.2 * mix(lum(c1) * 1.15, lum(c0) * 1.5, u);
 	float p = smoothstep(-0.1, 0.1, (max(m.r, (1.0 - lay_.g) * 1.05) - 0.5) * 1.3 + (b - 0.5) * 0.7 + (t2.a - g.a) * 0.4); c = mix(c, t2.rgb / 0.2 * lum(path) * 1.05, p); float h = mix(g.a, t2.a, p);
 	c *= 0.72 + 0.56 * a; c = mix(vec3(lum(c)), c, 0.72);
-	float edge = m.g + (b - 0.5) * 0.3; float wt = smoothstep(0.47, 0.55, edge + (0.5 - h) * 0.12); float pd = puddle(m, a, b, t2.a); float damp = max(smoothstep(0.2, 0.5, edge), max(wet * 0.55, smoothstep(0.0, 0.6, pd) * 0.9)); c *= mix(1.0, 0.45, damp);
+	float edge = m.g + (b - 0.5) * 0.3; float wt = smoothstep(0.47, 0.55, edge + (0.5 - h) * 0.12); float pd = puddle(m, a, b, t2.a); float damp = max(smoothstep(0.2, 0.5, edge), max(max(wet * 0.55, smoothstep(0.3, 1.0, 1.0 - lay_.b) * 0.7), smoothstep(0.0, 0.6, pd) * 0.9)); c *= mix(1.0, 0.45, damp);
 	vec2 f1 = w.xz * 0.11 + fx_time * vec2(0.012, 0.007); vec2 f2 = w.zx * 0.17 - fx_time * vec2(0.009, 0.015); float r0 = texture(noise, f1).r + texture(noise, f2).r; vec2 rn = vec2(texture(noise, f1 + vec2(0.012, 0.0)).r + texture(noise, f2 + vec2(0.0, 0.012)).r, texture(noise, f1 + vec2(0.0, 0.012)).r + texture(noise, f2 + vec2(0.012, 0.0)).r) - r0;
 	vec3 sx = dFdx(VERTEX); vec3 sy = dFdy(VERTEX); vec3 r1 = cross(sy, NORMAL); vec3 r2 = cross(NORMAL, sx); float det = dot(sx, r1); float hh = h * 0.09 * (1.0 - max(wt, pd)); vec3 gr = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2);
 	NORMAL = normalize(abs(det) * NORMAL - clamp(gr, -abs(det), abs(det)) - (VIEW_MATRIX * vec4(rn.x, 0.0, rn.y, 0.0)).xyz * wt * 2.5 * abs(det) + NORMAL * 1e-8);

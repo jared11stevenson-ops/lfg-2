@@ -43,10 +43,10 @@ func prop(n: String, p: Vector3, r := 0.0, rad := 0.0, s := 1.0) -> Node3D:
 	var o := Models.inst(n); o.position = p; o.rotation.y = r; o.scale = Vector3.ONE * s; add_child(o); if rad > 0: block(p.x, p.z, rad); clear.append(Vector3(p.x, p.z, maxf(rad, 0.8) + 1.5))
 	for m: MeshInstance3D in Models.meshes(o): m.visibility_range_end = 62
 	return o
-func block(x: float, z: float, r: float) -> void:
+func block(x: float, z: float, r: float, low := false) -> void: ## low: the hero walks round it, the forest's own go over
 	for gx in range(int(floor((x - r - 0.5) / TC)), int(floor((x + r + 0.5) / TC)) + 1): for gz in range(int(floor((z - r - 0.5) / TC)), int(floor((z + r + 0.5) / TC)) + 1):
 		var k := gx * 1000 + gz; if not grid.has(k): grid[k] = PackedFloat32Array()
-		grid[k].append_array(PackedFloat32Array([x, z, r]))
+		grid[k].append_array(PackedFloat32Array([x, z, -r if low else r]))
 func unblock(x: float, z: float) -> void: ## forget whatever was solid at exactly this spot
 	for k in grid:
 		var a: PackedFloat32Array = grid[k]; var o := PackedFloat32Array(); for i in range(0, a.size(), 3): if absf(a[i] - x) > 0.01 or absf(a[i + 1] - z) > 0.01: o.append_array(a.slice(i, i + 3))
@@ -60,7 +60,8 @@ func push(x: float, z: float, r: float, climbs := false) -> Vector2: ## the hill
 	if c != null:
 		var i := 0
 		while i < c.size():
-			var dx: float = x - c[i]; var dz: float = z - c[i + 1]; var R: float = c[i + 2] + r; var q := dx * dx + dz * dz
+			if climbs and c[i + 2] < 0: i += 3; continue
+			var dx: float = x - c[i]; var dz: float = z - c[i + 1]; var R: float = absf(c[i + 2]) + r; var q := dx * dx + dz * dz
 			if q < R * R: q = sqrt(q) + 0.0001; x = c[i] + dx / q * R; z = c[i + 1] + dz / q * R
 			i += 3
 	if hill and not climbs and absf(x - hill.c.x) < 44 and absf(z - hill.c.z) < 44: return hill.hold(x, z, r) # a boulder may not shove anyone into the cliff
@@ -170,7 +171,7 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 		var p := hill.c + Vector3(rng.randf_range(-42, 42), 0, rng.randf_range(-42, 42)); var h := high(p.x, p.z); if h < 0.12 or at(p.x, p.z).r > 0.3 or fn.get_noise_2d(p.x * 4.0, p.z * 4.0) < -0.05: continue
 		var k := hill._ix(p.x, p.z); var dip := 0.0; for q in [-1, 1, -Massif.N, Massif.N]: dip = maxf(dip, absf(hill.top[clampi(k + q, 0, hill.top.size() - 1)] - h))
 		if dip > 0.8: continue # only on the flats: nothing hangs off a cliff
-		p.y = lie(p.x, p.z) - 0.04 if h - lie(p.x, p.z) < 0.4 else h - 0.12 - dip * 0.35; put.call(["grass", "grass", "grass1", "grass", "fern", "grass1", "bush", "grass", "fern", "pebbles"][rng.randi() % 10], p, rng.randf_range(0.55, 1.15))
+		p.y = lie(p.x, p.z) - 0.04 if h - lie(p.x, p.z) < 0.4 else h - 0.12 - dip * 0.35; put.call(("fern" if hill.wet[k] > 0.3 and rng.randf() < 0.6 else ["grass", "grass", "grass1", "grass", "fern", "grass1", "bush", "grass", "fern", "pebbles"][rng.randi() % 10]), p, rng.randf_range(0.55, 1.15))
 	var mats := {}
 	for k: String in ch:
 		var n: String = k.split("|")[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(n); mm.instance_count = ch[k].size(); for i in ch[k].size(): mm.set_instance_transform(i, ch[k][i])

@@ -228,7 +228,7 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.7.1, code 21. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.8.0, code 22. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
 
 ## Skills to carry (2.4)
@@ -305,3 +305,12 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - The outline is ragged by 10 m either way. Edges rise at 0.42 to 1.5 in 1, so some sides are slopes and some are crags. Strays thin out over the next 20 m.
 - Moss was dropped. Flat tops of stones show the forest floor's own texture, worked out the same way as the ground's.
 - The pine wood carries on up the slope wherever there is soil to root in.
+
+## 2.8.0: land that was formed, not placed
+- The kit (`tools/make_kit.py`, all Poly Haven, CC0): `rock_face_01` and `rock_face_02` at 900 triangles, `rock_09` as slabs at 380, `namaqualand_boulder_05` as worn boulders at 300, and a 15-stone spill at 660, beside the 620-triangle block from 2.7.0. Only shapes are used. The surface is laid on in world space by one shader, so six scans read as one rock.
+- Order of work in `massif.gd`: `_beds` (ledges every 2.3 m on a 0.17 rad slant), `_drain` (each square metre passes its rain to the lowest neighbour; more than about 7 m2 of catchment starts to cut, up to 2.4 m), `_earth`, `_stones`, `_spill`, `_strays`, `_ribs`.
+- Stones in the hill turn only to the bedding and to two joint directions at right angles, with 35% give towards the local wall. Loose stones turn any way they like.
+- Fallen stone: rubble within 1.5 m of the wall, single stones larger the further they rolled, amount by the height of rock above. Worn round stones only where water runs.
+- Up to 5 springs with pools, at least 9 m apart.
+- Up to 13 ridges across the Pines, 14 to 34 m long with a 3.4 m break every 5 to 8 m. Low blocks (`Forest.block(..., low)`) stop the hero and not the horde: the first version stopped both and up to a third of a crowd got stuck.
+- Checked on six seeds: walls hold, loot reachable, at least 85% of a crowd crosses a ridge in 14 seconds.

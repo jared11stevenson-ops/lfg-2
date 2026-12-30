@@ -9,7 +9,7 @@ func go(sd: int, horde: bool) -> Run:
 func _ready() -> void:
 	var A := OS.get_cmdline_user_args(); var pic := A[0] != "check"; RenderingServer.render_loop_enabled = false; Game.pick_class("judge"); Game.hero().level = 6; TownSim.start(); Game.s.settings.gfx = 2 if pic else 0; OS.set_environment("SHAPE", "plain"); OS.set_environment("PLACE", "cut")
 	if pic: OS.set_environment("WEATHER", "clear"); await shots(A)
-	else: for sd in [3, 11, 27, 58, 90, 123]: await check(sd)
+	else: for sd in ([3, 11, 27, 58, 90, 123] if A.size() < 2 else Array(A.slice(1)).map(func(x): return int(x))): await check(sd)
 	print("HILL ", n, " checks, ", bad, " failed"); get_tree().quit()
 func check(sd: int) -> void:
 	var t0 := Time.get_ticks_msec(); var r := go(sd, true); var h := r.forest.hill; var ms := Time.get_ticks_msec() - t0; ok(h != null, "a hill"); ok(h.count > 90 and h.count < 1000, "%d stones" % h.count); ok(h.arch != Vector3.INF, "an arch, seed %d" % sd)
@@ -45,6 +45,14 @@ func check(sd: int) -> void:
 	var nd := r.drops.size(); hero.pos = r.forest.zones[4].c; r.step(1 / 60.0, 1 / 60.0); var inrock := 0; for o in r.drops: if h.dist(o.p.x, o.p.z) < 0.3: inrock += 1
 	ok(nd > 20 and inrock == 0, "%d of %d pickups in the rock" % [inrock, nd])
 	ok(up > 20, "%d start on the rocks" % up); ok(near > c.alive * 0.8, "%d of %d came down" % [near, c.alive]); ok(lost == 0, "%d walk on air" % lost)
+	ok(h.mouths.size() > 0, "water comes out somewhere"); ok(h.ribs.size() > 5, "%d ridges" % h.ribs.size())
+	for x in r.forest.nodes: var q := r.forest.push(x.p.x, x.p.z, 0.4); ok(q.distance_to(Vector2(x.p.x, x.p.z)) < 1.8, "%s can be reached (%.1f)" % [x.k, q.distance_to(Vector2(x.p.x, x.p.z))])
+	var over := Vector3(-sin(h.strike), 0, cos(h.strike)); var through := 0; var sent := 0
+	for p: Vector3 in h.ribs.slice(0, 4): # the horde on one side of a ridge, the hero on the other
+		c.clear_all(); for i in 40: c.spawn("shambler", p.x + over.x * 13 + (i % 8 - 4) * 1.2, p.z + over.z * 13 + (i / 8 - 2) * 1.2)
+		for i in 60 * 14: hero.pos = p - over * 9; c.step(1 / 60.0)
+		for i in c.n: if c.st[i] == 1: sent += 1; through += int(Vector2(c.px[i] - hero.pos.x, c.pz[i] - hero.pos.z).length() < 9)
+	c.clear_all(); ok(through > sent * 0.85, "%d of %d got past a ridge" % [through, sent])
 	print("seed %d: %d stones, %d m2, %.1f m tall, hidden %d/%d, %d/%d came down, built in %d ms" % [sd, h.count, rock, tall, hid, opn, near, c.alive, ms]); r.queue_free(); await get_tree().process_frame
 func shots(A: PackedStringArray) -> void:
 	var r := go(11, OS.has_environment("HORDE")); var h := r.forest.hill
@@ -54,7 +62,8 @@ func shots(A: PackedStringArray) -> void:
 			var e: float = {"edge1": 2.5, "edge2": -0.7, "edge3": 0.6}[s]; var q := 44.0
 			while q > 20 and h.dist(h.c.x + cos(e) * q, h.c.z + sin(e) * q) > 2.0: q -= 0.5
 			p = h.c + Vector3(cos(e), 0, sin(e)) * q
-		if s == "arch": p = h.arch + (h.arch - h.c).normalized() * -7.0
+		if s.begins_with("rib"): p = h.ribs[int(s.substr(3))] + Vector3(0.5, 0, 2.5)
+		elif s == "arch": p = h.arch + (h.arch - h.c).normalized() * -7.0
 		elif want < 9: var best := 9.0; for i in 72: var a := i * TAU / 72; var q := h.c + Vector3(cos(a), 0, sin(a)) * 17.0; if h.dist(q.x, q.z) > 2.5 and absf(angle_difference(a, want)) < best: best = absf(angle_difference(a, want)); p = q
 		r.hero.pos = p; r.cam_p = p; r.hero.iframe = 99
 		if OS.has_environment("HORDE"): r.crowd.clear_all(); for i in 170: var a := i * 2.4; var q := 7.0 + 17.0 * sqrt(i / 170.0); r.crowd.spawn(["shambler", "ghoul", "wolf"][i % 3], p.x + cos(a) * q, p.z + sin(a) * q)

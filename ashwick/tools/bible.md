@@ -90,7 +90,7 @@ Ten, from scripture and its edges. A hero is defined by a power nobody else has.
 
 {{biomes}}
 
-**The hill.** Hollow Pines has a rock massif 60 m across with the roads cut through it as gorges, a natural bridge over one of them, and Sayle's Cut in the middle. It is built from one 620-triangle stone, turned, stretched and sunk into itself about 500 times, breaking out of slopes of ordinary forest floor (`world/massif.gd`). The hero is held by the walls. The horde climbs over them. It is a trial: if it plays well, the marsh and the ash get their own.
+**The hill.** Hollow Pines has a rock massif 60 m across with the roads cut through it as gorges, a natural bridge over one of them, and Sayle's Cut in the middle. It is kitbashed from six stones (two layered faces, a slab, a block, a worn boulder, a spill of rubble), about 750 pieces, but shaped in the order land is: beds laid down on one slant, rain cutting gullies through them, springs and pools where the water comes out, rubble under the cliffs it fell from, moss and ferns where it is wet (`world/massif.gd`). Low ridges of the same rock come up through the rest of the Pines on the same line. The hero is held by the walls. The horde climbs over them. It is a trial: if it plays well, the marsh and the ash get their own.
 
 **Named places.** Twenty of them. Five of a forest's own places turn up on each walk, in a different spot every time, so no walk shows them all. The name comes up as you arrive. Put your hand on the one thing that asks for it and something happens, once: the sheep all turn round, the choir's lamps go out one at a time, the mill wheel starts turning the wrong way. You come away with supplies, and the first time with a page for the Codex.
 

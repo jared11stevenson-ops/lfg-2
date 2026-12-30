@@ -2,6 +2,7 @@
 #include "res://shaders/surface.gdshaderinc"
 uniform sampler2D tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray floor_tex : source_color, repeat_enable, filter_linear_mipmap; uniform sampler2D noise : repeat_enable, filter_linear_mipmap; uniform vec3 c0 : source_color; uniform vec3 c1 : source_color; // the forest floor, exactly as ground.gdshader lays it
+uniform sampler2D land : repeat_disable, filter_linear; uniform vec2 land_o; uniform vec3 dip = vec3(0.0, 1.0, 0.0); // r height of the soil, g how wet, b road
 uniform vec3 stone : source_color = vec3(0.42); uniform vec3 earth : source_color = vec3(0.2); uniform float moss = 1.0; uniform float stir = 0.0;
 varying vec3 wp; varying vec3 wn; varying float vary;
 void vertex() {
@@ -20,11 +21,13 @@ void face(vec3 v, mat4 VIEW_M, out vec3 c, out vec3 nn, out float rough, out flo
 	vec3 n = normalize(wn); vec3 fl = cross(dFdy(wp), dFdx(wp)); float ll = dot(fl, fl); fl = ll > 1e-16 ? fl * inversesqrt(ll) : n; fl *= sign(dot(fl, n) + 1e-4); n = normalize(mix(n, fl, 0.6)); // broken faces, not melted ones
 	 vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; vec3 q = vec3(wp.x, wp.y * 1.25, wp.z);
 	vec2 a = lay(q, w, 0.21); float big = texture(tex, wp.xz * 0.031 + wp.y * 0.013).r; // near grain, and one broad stain that ignores where one stone ends
-	float bed = sin((wp.y + wp.x * 0.12 + wp.z * 0.07) * 2.3 + (big - 0.5) * 7.0) * 0.5 + 0.5; // the beds it was laid down in run straight through every stone
-	float hb = a.y; float crack = smoothstep(0.36, 0.16, a.y); float l = (0.60 + a.x * 0.76) * (1.0 - 0.55 * crack); c = stone * l * mix(0.72, 1.16, big) * mix(0.84, 1.08, bed) * mix(0.93, 1.07, vary);
-	float wild = texture(tex, wp.xz * 0.12 + 0.6).r; float up = n.y; float g = smoothstep(0.62, 0.86, normalize(wn).y + (wild - 0.5) * 0.75 + (a.y - 0.5) * 0.55 + (big - 0.5) * 0.7) * moss; c = mix(c, forest_floor(wp.xz) * (1.0 - 0.4 * crack), g * 0.95); // what grows up here is what grows down there
+float at = dot(wp, dip); float bed = sin(at * 2.73 + (big - 0.5) * 3.0) * 0.5 + 0.5; float seam = mix(texture(tex, vec2((at + (big - 0.5) * 0.9) * 0.10, 0.31)).r, texture(tex, vec2(at * 0.33, 0.13)).r, 0.3); float seam2 = texture(tex, vec2(at * 0.045, 0.77)).r; // one bed, one colour, right across the hill, whichever stone it happens to be in
+	vec2 lu = (wp.xz - land_o) / 88.0; vec4 L = lu.x > 0.0 && lu.y > 0.0 && lu.x < 1.0 && lu.y < 1.0 ? texture(land, lu) : vec4(0.0);
+	float hb = a.y; float crack = smoothstep(0.36, 0.16, a.y) * (1.0 - 0.75 * smoothstep(0.5, 0.9, n.y)); float l = (0.60 + a.x * 0.76) * (1.0 - 0.55 * crack); c = stone * l * mix(0.72, 1.16, big) * mix(0.80, 1.10, smoothstep(0.15, 0.6, bed)) * mix(1.0, mix(0.70, 1.26, smoothstep(0.28, 0.72, seam)), 0.35 + 0.65 * smoothstep(0.35, 0.62, texture(tex, vec2(wp.x + wp.z, wp.y) * 0.05 + 0.4).r)) * (1.0 - 0.45 * smoothstep(0.93, 1.0, sin(at * 5.1 + (a.y - 0.5) * 2.0)) * (1.0 - abs(dot(n, dip)))) * mix(vec3(0.86, 0.92, 1.04), vec3(1.08, 1.01, 0.91), smoothstep(0.3, 0.7, seam2));
+	float soft = textureLod(tex, wp.xz * 0.21 + 0.37, 3.5).g; float wild = texture(tex, wp.xz * 0.12 + 0.6).r; float up = n.y; float g = smoothstep(0.74, 1.04, normalize(wn).y + (wild - 0.5) * 0.75 + (soft - 0.5) * 0.9 + (big - 0.5) * 0.7 + L.g * 0.22) * moss; c = mix(c, forest_floor(wp.xz) * (1.0 - 0.4 * crack), g * 0.95); // what grows up here is what grows down there
+	c = mix(c, vec3(0.045, 0.068, 0.028) * (0.5 + a.x), moss * (1.0 - g) * smoothstep(0.25, 0.8, L.g + (wild - 0.5) * 0.9 - 0.25 * abs(n.y))  * 0.75); // moss where the water runs
 	float drip = smoothstep(0.62, 0.8, texture(tex, vec2((wp.x + wp.z) * 0.11, wp.y * 0.012)).r) * (1.0 - abs(up)); c *= 1.0 - 0.35 * drip; // black weeping down the faces
-	float foot = smoothstep(0.0, 1.5, wp.y + (a.y - 0.5) * 1.1); c = mix(earth * (0.3 + a.x * 0.6), c, mix(0.25, 1.0, foot)); c *= mix(0.68, 1.0, smoothstep(0.0, 3.0, wp.y)); // earth thrown up at the foot, dark at the bottom of the cut
+	float over = wp.y - L.r; vec3 low = mix(forest_floor(wp.xz) * 0.8, earth * (0.3 + a.x * 0.6), smoothstep(0.3, 0.6, L.b)); c = mix(low, c, smoothstep(-0.05, 0.62, over + (soft - 0.5) * 0.9 + (wild - 0.5) * 0.5)); c *= mix(0.62, 1.0, smoothstep(-0.1, 1.6, over)); // the soil creeps up every stone from wherever the soil really is
 	nn = bump(v, normalize((VIEW_M * vec4(n, 0.0)).xyz), hb * mix(0.085, 0.05, g)); rough = mix(0.88, 0.96, g); sp = 0.22;
-	float soak = wet * smoothstep(-0.2, 0.9, up); c *= 1.0 - 0.18 * soak; rough = mix(rough, 0.48, soak * 0.8); sp = mix(sp, 0.42, soak); c *= cloud_shade(wp.xz);
+	float soak = max(wet * smoothstep(-0.2, 0.9, up), smoothstep(0.35, 0.9, L.g) * 0.8); c *= 1.0 - 0.18 * soak; rough = mix(rough, 0.48, soak * 0.8); sp = mix(sp, 0.42, soak); c *= cloud_shade(wp.xz);
 }
