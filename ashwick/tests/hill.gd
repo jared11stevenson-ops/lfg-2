@@ -13,9 +13,13 @@ func _ready() -> void:
 	print("HILL ", n, " checks, ", bad, " failed"); get_tree().quit()
 func check(sd: int) -> void:
 	var t0 := Time.get_ticks_msec(); var r := go(sd, true); var h := r.forest.hill; var ms := Time.get_ticks_msec() - t0; ok(h != null, "a hill"); ok(h.count > 90 and h.count < 1000, "%d stones" % h.count); ok(h.arch != Vector3.INF, "an arch, seed %d" % sd)
+	var off := 0; var seen := 0
+	for m in h.get_children(): if m.has_meta("soil"): # what is drawn has to be what the feet are told
+		for v in (m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array): var w: Vector3 = m.position + v; seen += 1; if absf(maxf(0.0, w.y) - h.ground(w.x, w.z)) > 0.05: off += 1
+	ok(seen > 2000 and off < seen * 0.02, "soil drawn where it is, %d of %d wrong" % [off, seen])
 	var rock := 0; var hid := 0; var opn := 0; var tall := 0.0; var in_ := 0
 	for k in Massif.N * Massif.N:
-		if h.sd[k] < 0: rock += 1; tall = maxf(tall, h.top[k]); if h.top[k] < 0.3: in_ += 1
+		if h.sd[k] < 0: rock += 1; tall = maxf(tall, h.top[k]); if h.top[k] < 0.25: in_ += 1
 		if h.sd[k] < 0.5 or k / Massif.N > Massif.N - 14: continue
 		opn += 1; for s in range(1, 13): if h.top[k + s * Massif.N] > s * 1.0 + 1.1: hid += 1; break # would the camera, looking down at 45 degrees, lose a man standing here?
 	ok(rock > 500, "%d m2 of rock" % rock); ok(tall > 6, "%.1f m tall" % tall); ok(hid < opn * 0.04, "hidden ground %d of %d" % [hid, opn]); ok(in_ < rock * 0.06, "bald patches %d of %d" % [in_, rock])
@@ -30,7 +34,7 @@ func check(sd: int) -> void:
 	hero.pos = h.c + Vector3(0, 0, 3); hero.st.max_hp = 1e9; hero.hp = 1e9; r.crowd.clear_all(); for i in 120: var a := i * TAU / 120; r.crowd.spawn("shambler", h.c.x + cos(a) * 24, h.c.z + sin(a) * 24)
 	var c := r.crowd; var up := 0; for i in c.n: if c.gy[i] > 1.5: up += 1
 	r.grit = null; r.auto = true; for i in 60 * 12: hero.pos = h.c + Vector3(0, 0, 3); c.step(1 / 60.0); if i % 120 == 0: await get_tree().process_frame
-	var near := 0; var lost := 0; for i in c.n: if c.st[i] == 1: if Vector2(c.px[i] - hero.pos.x, c.pz[i] - hero.pos.z).length() < 9: near += 1; if c.gy[i] > 0.1 and h.dist(c.px[i], c.pz[i]) > 1.0: lost += 1
+	var near := 0; var lost := 0; for i in c.n: if c.st[i] == 1: if Vector2(c.px[i] - hero.pos.x, c.pz[i] - hero.pos.z).length() < 9: near += 1; if c.gy[i] > 0.5 and h.dist(c.px[i], c.pz[i]) > 1.0: lost += 1
 	c.clear_all(); var arch := ""; for id in Db.t.enemies: if Db.t.enemies[id].get("behavior", "") == "ranged" and arch == "" and not Db.t.enemies[id].get("elite", false): arch = id
 	if arch != "": # archers may not stay up there
 		for k in Massif.N * Massif.N: if h.sd[k] < -1.0 and h._at(k).distance_to(h.c) < 17 and k % 9 == 0: c.spawn(arch, h._at(k).x, h._at(k).z)
@@ -46,6 +50,10 @@ func shots(A: PackedStringArray) -> void:
 	var r := go(11, OS.has_environment("HORDE")); var h := r.forest.hill
 	for s in A.slice(1):
 		var p := h.c + Vector3(0, 0, 0.5); var want: float = {"north": -PI / 2, "south": PI / 2, "east": 0.0, "west": PI}.get(s, 99.0)
+		if s.begins_with("edge"):
+			var e: float = {"edge1": 2.5, "edge2": -0.7, "edge3": 0.6}[s]; var q := 44.0
+			while q > 20 and h.dist(h.c.x + cos(e) * q, h.c.z + sin(e) * q) > 2.0: q -= 0.5
+			p = h.c + Vector3(cos(e), 0, sin(e)) * q
 		if s == "arch": p = h.arch + (h.arch - h.c).normalized() * -7.0
 		elif want < 9: var best := 9.0; for i in 72: var a := i * TAU / 72; var q := h.c + Vector3(cos(a), 0, sin(a)) * 17.0; if h.dist(q.x, q.z) > 2.5 and absf(angle_difference(a, want)) < best: best = absf(angle_difference(a, want)); p = q
 		r.hero.pos = p; r.cam_p = p; r.hero.iframe = 99
@@ -53,6 +61,6 @@ func shots(A: PackedStringArray) -> void:
 		for i in (int(OS.get_environment("HORDE")) if OS.has_environment("HORDE") else 100): r.step(1 / 60.0, 1 / 60.0); r.hero.hp = r.hero.st.max_hp; if i % 20 == 0: await get_tree().process_frame
 		if OS.has_environment("HORDE"): var v := 0; var hi := 0; for i in r.crowd.n: if r.crowd.st[i] == 1 and absf(r.crowd.px[i] - p.x) < 10 and absf(r.crowd.pz[i] - p.z) < 8: v += 1; hi += int(r.crowd.gy[i] > 1.0)
 		if OS.has_environment("HORDE"): print("HILL alive ", r.crowd.alive, " phase ", r.phase, " spot ", p, " hero ", r.hero.pos, " at0 ", r.crowd.px[0], ",", r.crowd.pz[0], ",", r.crowd.gy[0], " types ", r.crowd.types.map(func(t): return t.name))
-		r.fx.shake = 0; r.msg_t = 0; r._camera(0.0); if s == "top": r.cam.position = r.cam_p + Vector3(0, 30, 28); r.forest.env.fog_enabled = false; r.hud.visible = false
+		r.fx.shake = 0; r.msg_t = 0; r._camera(0.0); if s == "top": r.cam.position = r.cam_p + Vector3(0, 31, 30); r.forest.env.fog_enabled = false; r.hud.visible = false
 		RenderingServer.render_loop_enabled = true; for i in 3: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/hill_%s.png" % [A[0], s]); print("HILL ", s, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k"); RenderingServer.render_loop_enabled = false

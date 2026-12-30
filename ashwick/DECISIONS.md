@@ -228,7 +228,7 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.7.0, code 20. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.7.1, code 21. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
 
 ## Skills to carry (2.4)
@@ -298,3 +298,10 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - **The camera rule:** rock south of open ground climbs at 0.7 m per metre, so it never hides a fight. North faces are true cliffs.
 - The hero, wagon and loot are kept out of the rock by a 1 m distance field. The horde, elites, bosses and allies climb it: 7 m/s up, 13 down.
 - Sayle's Cut always takes one of the five places in Hollow Pines while the hill is on trial.
+
+## 2.7.1: settling the hill in
+- The forest floor itself climbs the hill: a 1 m soil mesh in 11 m tiles using the flat ground's own material, so there is no seam. Stones are only placed where the soil is steeper than 1.15 in 1 or the face stands more than 1.1 m clear of it, and as outcrops elsewhere. About 500 stones instead of 800.
+- Soil banks 0.32 m against every wall over 3 m. The hero, ground marks and warnings follow it.
+- The outline is ragged by 10 m either way. Edges rise at 0.42 to 1.5 in 1, so some sides are slopes and some are crags. Strays thin out over the next 20 m.
+- Moss was dropped. Flat tops of stones show the forest floor's own texture, worked out the same way as the ground's.
+- The pine wood carries on up the slope wherever there is soil to root in.

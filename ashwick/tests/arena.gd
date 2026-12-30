@@ -149,7 +149,9 @@ func skill_for(job: String) -> String:
 	return "guard"
 func company() -> void: ## survivors and beasts on the road, taming, riding, dying, coming home
 	for j in Db.t.aids:
-		var v := road(skill_for(j)); ok(not r.co.ma.is_empty() and r.co.aid.name == Db.t.aids[j].name, "aid " + j); r.crowd.hpmul = 14; pack(40); var h0 := _pool(); run_for(6); ok(_pool() < h0 * 0.995, "%s fights (%d of %d dealt)" % [j, h0 - _pool(), h0]); print(j, " dealt ", int(h0 - _pool()), " of ", int(h0)); ok(is_finite(r.hero.st.power), "numbers " + j)
+		var v := road(skill_for(j)); ok(not r.co.ma.is_empty() and r.co.aid.name == Db.t.aids[j].name, "aid " + j); r.crowd.hpmul = 14; pack(40); var h0 := _pool(); var was := r.crowd.hp.duplicate(); var on := r.crowd.st.duplicate(); run_for(6); var dealt := 0.0
+		for i in was.size(): if on[i] == 1: dealt += maxf(0.0, was[i] - (r.crowd.hp[i] if r.crowd.st[i] == 1 else 0.0)) # only those who were there: others keep arriving
+		ok(dealt > h0 * 0.005, "%s fights (%d of %d dealt)" % [j, dealt, h0]); print(j, " dealt ", int(dealt), " of ", int(h0)); ok(is_finite(r.hero.st.power), "numbers " + j)
 	var v := road(skill_for("healer")); r.crowd.clear_all(); r.hero.hp = r.hero.st.max_hp * 0.4; r.co.cd = 0; r.step(0.016, 0.016); ok(r.hero.hp > r.hero.st.max_hp * 0.45, "the healer heals")
 	r.co.ma.hp = 0; r.step(0.016, 0.016); ok(r.co.ma.down > 0, "goes down"); r.hero.pos = r.co.ma.p; for i in 60 * 3: r.crowd.clear_all(); r.hero.pos = r.co.ma.p; r.step(1 / 60.0, 1 / 60.0)
 	ok(r.co.ma.down <= 0 and r.co.ma.hp > 0, "lifted up"); r.co.ma.hp = 0

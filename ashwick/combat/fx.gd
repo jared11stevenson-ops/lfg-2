@@ -18,7 +18,7 @@ func flash(p: Vector3, col: Color, e: float, r := 9.0) -> void: ## blows and spe
 	if lamps.is_empty(): return
 	var l: OmniLight3D = lamps[li]; li = (li + 1) % lamps.size(); l.position = p + Vector3(0, 1.8, 0); l.light_color = Color(maxf(col.r, 0.05), maxf(col.g, 0.05), maxf(col.b, 0.05)); l.light_energy = e * 0.6; l.omni_range = r; l.visible = true
 func scar(p: Vector3, r: float, col: Color, kind: int, dur: float, yaw := -1.0) -> void: ## marks on the ground, oldest replaced first
-	scars.set_instance_transform(ci, Transform3D(Basis(Vector3.UP, yaw if yaw != -1.0 else randf() * TAU) * Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, 0.035 + ci * 0.0001, p.z))); scars.set_instance_color(ci, col); scars.set_instance_custom_data(ci, Color(time, dur, kind, randf() * 40)); ci = (ci + 1) % 180
+	scars.set_instance_transform(ci, Transform3D(Basis(Vector3.UP, yaw if yaw != -1.0 else randf() * TAU) * Basis().scaled(Vector3(r, 1, r)), Vector3(p.x, lie(p) + 0.035 + ci * 0.0001, p.z))); scars.set_instance_color(ci, col); scars.set_instance_custom_data(ci, Color(time, dur, kind, randf() * 40)); ci = (ci + 1) % 180
 func puff(p: Vector3, col: Color, n := 4, size := 0.9, life := 0.9, spd := 1.2) -> void: ## painted smoke and dust
 	for i in maxi(1, int(n * density)):
 		smokes.set_instance_transform(mi_, Transform3D(Basis(), Vector3(p.x, maxf(p.y, 0.25), p.z))); smokes.set_instance_color(mi_, Color(col, size)); smokes.set_instance_custom_data(mi_, Color(time, life * randf_range(0.7, 1.25), randf() * 50, spd)); mi_ = (mi_ + 1) % 160
@@ -26,8 +26,9 @@ func tick(d: float) -> void:
 	for l: OmniLight3D in lamps: if l.visible: l.light_energy *= 1.0 - minf(1, d * 7); l.visible = l.light_energy > 0.08
 	time += d; RenderingServer.global_shader_parameter_set("fx_time", time); shake = maxf(0, shake - d * 3.2)
 	for i in range(numbers.size() - 1, -1, -1): numbers[i].t += d; if numbers[i].t > 0.7: numbers.remove_at(i)
+func lie(p: Vector3) -> float: var r := get_parent() as Run; return r.forest.hill.ground(p.x, p.z) if r and r.forest is Forest and r.forest.hill else 0.0 ## marks and warnings follow the soil
 func _q(p: Vector3, yaw: float, sx: float, sz: float, col: Color, dur: float, kind: float, w := 0.0) -> void:
-	quads.set_instance_transform(qi, Transform3D(Basis(Vector3.UP, yaw) * Basis().scaled(Vector3(sx, 1, sz)), Vector3(p.x, p.y + 0.06 + qi * 0.0004, p.z))); quads.set_instance_color(qi, col); quads.set_instance_custom_data(qi, Color(time, dur, kind, w)); qi = (qi + 1) % 200
+	quads.set_instance_transform(qi, Transform3D(Basis(Vector3.UP, yaw) * Basis().scaled(Vector3(sx, 1, sz)), Vector3(p.x, p.y + lie(p) + 0.06 + qi * 0.0004, p.z))); quads.set_instance_color(qi, col); quads.set_instance_custom_data(qi, Color(time, dur, kind, w)); qi = (qi + 1) % 200
 func slash(p: Vector3, yaw: float, r: float, half: float, col: Color, dur := 0.26) -> void:
 	if plain: col = col.lerp(Color(0.8, 0.76, 0.7), 0.6) * 0.42; dur *= 0.7
 	_q(p + Vector3(0, 0.95, 0), yaw, r, r, col, dur, 0, half)
