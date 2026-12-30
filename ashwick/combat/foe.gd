@@ -42,12 +42,13 @@ func tick(dt: float) -> void:
 	for i in cds.size():
 		var a: Dictionary = atks()[i]; var reach: float = a.get("r", 0.0) if a.kind in ["sweep", "slam"] else a.get("dist", 40.0)
 		if cds[i] <= 0 and dist < reach + 0.4 and poss <= 0: cds[i] = a.cd * randf_range(0.9, 1.25); _begin(a, dir, dist); _place(); return
-	var keep: float = d.get("keep", 2.2 if not boss else 3.0); var sp: float = d.speed * slow
+	var keep: float = d.get("keep", 2.2 if not boss else 3.0) if lift < 0.6 else 1.2; var sp: float = d.speed * slow
 	if dist > keep: pos += dir * sp * dt; ac.move(true, sp / 4.0)
-	elif d.has("keep") and dist < keep - 2: pos -= dir * sp * 0.7 * dt; ac.move(true, 0.8)
+	elif d.has("keep") and lift < 0.6 and dist < keep - 2: pos -= dir * sp * 0.7 * dt; ac.move(true, 0.8)
 	else: ac.move(false)
 	_place()
-func _place() -> void: var c := run.forest.push(pos.x, pos.z, 0.8); pos = Vector3(c.x, 0, c.y); position = pos; ac.rotation.y = yaw
+var lift := 0.0
+func _place() -> void: var c := run.forest.push(pos.x, pos.z, 0.8, true); pos = Vector3(c.x, 0, c.y); var up := run.forest.high(c.x, c.y); lift = move_toward(lift, up, get_process_delta_time() * (7.0 if up > lift else 13.0)); position = pos + Vector3.UP * lift; ac.rotation.y = yaw
 func _begin(a: Dictionary, dir: Vector3, dist: float) -> void:
 	cur = a; tele = a.tele; aim = dir; yaw = atan2(dir.x, dir.z); var c := Color(1, 0.12, 0.06).lerp(col, 0.25); ac.moving = false
 	match a.kind:

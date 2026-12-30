@@ -2,13 +2,13 @@ class_name Crowd extends Node3D
 ## Up to 300 fodder enemies: struct-of-arrays simulation, spatial hash, one MultiMesh per type, no nodes per enemy. Slots are the object pool.
 const CAP := 300; const CELL := 1.6; const GN := 64
 var run: Run; var n := 0; var alive := 0; var frame := 0
-var px := PackedFloat32Array(); var pz := PackedFloat32Array(); var py := PackedFloat32Array(); var vx := PackedFloat32Array(); var vz := PackedFloat32Array(); var vy := PackedFloat32Array(); var hp := PackedFloat32Array(); var ph := PackedFloat32Array(); var wary := PackedFloat32Array(); var nerve := 0.0; var fl := PackedFloat32Array(); var yaw := PackedFloat32Array(); var stun := PackedFloat32Array(); var frz := PackedFloat32Array(); var burn := PackedFloat32Array(); var bleed := PackedFloat32Array(); var dot := PackedFloat32Array(); var poss := PackedFloat32Array(); var cd := PackedFloat32Array(); var atk := PackedFloat32Array(); var dying := PackedFloat32Array(); var tilt := PackedFloat32Array(); var sx := PackedFloat32Array(); var sz := PackedFloat32Array(); var sc := PackedFloat32Array()
+var px := PackedFloat32Array(); var pz := PackedFloat32Array(); var py := PackedFloat32Array(); var gy := PackedFloat32Array(); var vx := PackedFloat32Array(); var vz := PackedFloat32Array(); var vy := PackedFloat32Array(); var hp := PackedFloat32Array(); var ph := PackedFloat32Array(); var wary := PackedFloat32Array(); var nerve := 0.0; var fl := PackedFloat32Array(); var yaw := PackedFloat32Array(); var stun := PackedFloat32Array(); var frz := PackedFloat32Array(); var burn := PackedFloat32Array(); var bleed := PackedFloat32Array(); var dot := PackedFloat32Array(); var poss := PackedFloat32Array(); var cd := PackedFloat32Array(); var atk := PackedFloat32Array(); var dying := PackedFloat32Array(); var tilt := PackedFloat32Array(); var sx := PackedFloat32Array(); var sz := PackedFloat32Array(); var sc := PackedFloat32Array()
 var ty := PackedInt32Array(); var st := PackedByteArray(); var mark := PackedByteArray(); var fade := PackedFloat32Array(); var rot := PackedFloat32Array(); var bowl := PackedFloat32Array(); var tgt := PackedInt32Array(); var head := PackedInt32Array(); var nxt := PackedInt32Array()
 var types: Array = []; var ids := {}; var mms: Array = []; var bufs: Array = []; var hpmul := 1.0; var dmgmul := 1.0; var flee := false
 var blobs: Array[MultiMesh] = []
 func setup(r: Run, pool: Array) -> void:
 	run = r
-	for a in ["px", "pz", "py", "vx", "vz", "vy", "hp", "ph", "fl", "yaw", "stun", "frz", "burn", "bleed", "dot", "poss", "cd", "atk", "dying", "wary", "tilt", "sx", "sz", "sc", "ty", "st", "mark", "fade", "tgt", "nxt", "rot", "bowl"]: var arr = get(a); arr.resize(CAP); set(a, arr)
+	for a in ["px", "pz", "py", "gy", "vx", "vz", "vy", "hp", "ph", "fl", "yaw", "stun", "frz", "burn", "bleed", "dot", "poss", "cd", "atk", "dying", "wary", "tilt", "sx", "sz", "sc", "ty", "st", "mark", "fade", "tgt", "nxt", "rot", "bowl"]: var arr = get(a); arr.resize(CAP); set(a, arr)
 	head.resize(GN * GN); head.fill(-1); nxt.fill(-1); for id in pool: _type(id)
 func _type(id: String) -> int:
 	if ids.has(id): return ids[id]
@@ -27,7 +27,7 @@ func spawn(id: String, x: float, z: float) -> int:
 	var k := _type(id); var i := -1
 	for q in CAP: if st[q] == 0: i = q; break
 	if i < 0: return -1
-	var d: Dictionary = types[k]; n = maxi(n, i + 1); alive += 1; px[i] = x; pz[i] = z; py[i] = 0; vx[i] = 0; vz[i] = 0; vy[i] = 0; hp[i] = d.hp * hpmul; ph[i] = randf() * 6.0; fl[i] = 0; wary[i] = 0; stun[i] = 0; frz[i] = 0; burn[i] = 0; bleed[i] = 0; dot[i] = 0; poss[i] = 0; cd[i] = randf() * 1.5; atk[i] = 0; dying[i] = 0; tilt[i] = 0; ty[i] = k; st[i] = 1; mark[i] = 0; fade[i] = 0; rot[i] = 0; bowl[i] = 0; tgt[i] = -1; sc[i] = d.scale * randf_range(0.9, 1.14); return i
+	var d: Dictionary = types[k]; n = maxi(n, i + 1); alive += 1; px[i] = x; pz[i] = z; py[i] = 0; gy[i] = run.forest.high(x, z); vx[i] = 0; vz[i] = 0; vy[i] = 0; hp[i] = d.hp * hpmul; ph[i] = randf() * 6.0; fl[i] = 0; wary[i] = 0; stun[i] = 0; frz[i] = 0; burn[i] = 0; bleed[i] = 0; dot[i] = 0; poss[i] = 0; cd[i] = randf() * 1.5; atk[i] = 0; dying[i] = 0; tilt[i] = 0; ty[i] = k; st[i] = 1; mark[i] = 0; fade[i] = 0; rot[i] = 0; bowl[i] = 0; tgt[i] = -1; sc[i] = d.scale * randf_range(0.9, 1.14); return i
 func _cell(x: float, z: float) -> int: return (int(floor(x / CELL)) & 63) * GN + (int(floor(z / CELL)) & 63)
 func near(x: float, z: float, r: float, out: PackedInt32Array) -> int: ## fills out with alive indices inside r
 	var c := 0; var r2 := r * r; out.resize(CAP)
@@ -46,7 +46,7 @@ func step(d: float) -> void:
 	frame += 1; var hero := run.hero; var hx := hero.pos.x; var hz := hero.pos.z; var blk := run.allies.blockers; var bn := blk.size(); var cf := 0.55 if run.mode != "" else 0.5
 	head.fill(-1)
 	for i in n: if st[i] == 1: var c := _cell(px[i], pz[i]); nxt[i] = head[c]; head[c] = i
-	var par := frame & 1; var forest := run.forest; var sg = run.sg if run.sg else run.wg
+	var par := frame & 1; var forest := run.forest; var hilly: bool = forest is Forest and forest.hill != null; var sg = run.sg if run.sg else run.wg
 	for i in n:
 		var s := st[i]
 		if s == 0: continue
@@ -88,6 +88,7 @@ func step(d: float) -> void:
 				var bp: Vector3 = blk[b]; var bx := bp.x - x; var bz := bp.z - z; var bl := bx * bx + bz * bz
 				if bl < 7.0 and bl < dist * dist: tx = bx; tz = bz; dist = sqrt(bl) + 0.001; stop = 1.2; if cd[i] <= 0 and dist < 1.6: cd[i] = 1.0; atk[i] = 1; run.allies.bite(b, t.dmg * dmgmul)
 				if bl < 1.0: x -= bx * 0.5; z -= bz * 0.5
+			if hilly and gy[i] > 0.6 and beh != 1: stop = 0.6; beh = 0 if beh == 2 else beh # nobody stands on a cliff and shoots: they come down first
 			var ux := tx / dist; var uz := tz / dist; yaw[i] = lerp_angle(yaw[i], atan2(tx, tz), minf(1, d * 9))
 			if beh == 1: var w := sin(run.time * 3.0 + i) * 0.9; wx = (ux - uz * w) * spd; wz = (uz + ux * w) * spd
 			elif dist > stop: wx = ux * spd; wz = uz * spd; if beh == 3 and dist < 6.5 and cd[i] <= 0: cd[i] = 3.0; vx[i] = ux * 11; vz[i] = uz * 11; atk[i] = 1
@@ -111,8 +112,9 @@ func step(d: float) -> void:
 						j = nxt[j]
 			sx[i] = ox * 5.0; sz[i] = oz * 5.0
 		vx[i] *= 1.0 - minf(1, 6 * d); vz[i] *= 1.0 - minf(1, 6 * d); x += (wx + vx[i] + sx[i]) * d; z += (wz + vz[i] + sz[i]) * d
-		if (i & 3) == (frame & 3) and t.beh != 1: var c: Vector2 = forest.push(x, z, 0.4); x = c.x; z = c.y
-		px[i] = x; pz[i] = z; ph[i] += d * (2.0 + (absf(wx) + absf(wz)) * 1.9)
+		if (i & 3) == (frame & 3) and t.beh != 1: var c: Vector2 = forest.push(x, z, 0.4, true); x = c.x; z = c.y
+		px[i] = x; pz[i] = z; if hilly: var up := forest.high(x, z); gy[i] = move_toward(gy[i], up, d * (7.0 if up > gy[i] else 13.0))
+		ph[i] += d * (2.0 + (absf(wx) + absf(wz)) * 1.9)
 		if dist > 46 and not flee: _recycle(i, hx, hz)
 	_draw()
 func _recycle(i: int, hx: float, hz: float) -> void:
@@ -130,7 +132,7 @@ func _draw() -> void:
 			if st[i] == 0 or ty[i] != k: continue
 			var dx := px[i] - hx; var dz := pz[i] - hz; if dx * dx + dz * dz > hidden: continue
 			var s := sc[i]; var cy := cos(yaw[i]) * s; var sy := sin(yaw[i]) * s; var ct := cos(tilt[i]); var sn := sin(tilt[i])
-			b[o] = cy; b[o + 1] = -sy * sn; b[o + 2] = sy * ct; b[o + 3] = px[i]; b[o + 4] = 0; b[o + 5] = s * ct; b[o + 6] = s * sn; b[o + 7] = py[i] + 0.15 * minf(1.5, absf(tilt[i])); b[o + 8] = -sy; b[o + 9] = -cy * sn; b[o + 10] = cy * ct; b[o + 11] = pz[i]
+			b[o] = cy; b[o + 1] = -sy * sn; b[o + 2] = sy * ct; b[o + 3] = px[i]; b[o + 4] = 0; b[o + 5] = s * ct; b[o + 6] = s * sn; b[o + 7] = gy[i] + py[i] + 0.15 * minf(1.5, absf(tilt[i])); b[o + 8] = -sy; b[o + 9] = -cy * sn; b[o + 10] = cy * ct; b[o + 11] = pz[i]
 			b[o + 12] = ph[i]; b[o + 13] = atk[i]; b[o + 14] = maxf(fl[i], 0.35 if poss[i] > 0 else (0.18 if mark[i] else 0.0)); b[o + 15] = dying[i] if fade[i] <= 0 or dying[i] > 0.1 else 0.0
 			if run.grit and py[i] > 0.0: var h := 0.85 * minf(1, py[i] * 2.5); b[o + 3] -= b[o + 1] * h; b[o + 7] += (s - b[o + 5]) * h; b[o + 11] -= b[o + 9] * h # tumble about the middle, not the heels
 			o += 16
@@ -182,7 +184,7 @@ func _corpse(i: int, d: float) -> void:
 		if was > 0 and sp > 20: vy[i] = 2.2; py[i] = 0.03; vx[i] *= 0.55; vz[i] *= 0.55; rot[i] *= 0.6; run.fx.scar(Vector3(px[i], 0, pz[i]), randf_range(0.6, 1.1), Color(0.02, 0.0035, 0.003), 0, 30.0); run.fx.burst(Vector3(px[i], 0.2, pz[i]), Color(0.36, 0.3, 0.25), 2, 4)
 		var k := pow(0.001, d); vx[i] *= k; vz[i] *= k; tilt[i] = move_toward(wrapf(tilt[i], -PI, PI), 1.52 if wrapf(tilt[i], -PI, PI) >= 0 else -1.52, d * 9); fade[i] += d; if fade[i] > 1.0: dying[i] += d * 1.6
 	if sp > 25 and (frame + i) % 2 == 0: # into a tree, a rock, a wall
-		var c: Vector2 = run.forest.push(px[i], pz[i], 0.4); if absf(c.x - px[i]) + absf(c.y - pz[i]) > 0.02: px[i] = c.x; pz[i] = c.y; vx[i] *= -0.25; vz[i] *= -0.25; run.fx.burst(Vector3(c.x, 1.0, c.y), Color(0.5, 0.03, 0.03), 6, 6); Sfx.play("thud1", -1, 0.2, 80)
+		var c: Vector2 = run.forest.push(px[i], pz[i], 0.4, gy[i] > 0.6); if absf(c.x - px[i]) + absf(c.y - pz[i]) > 0.02: px[i] = c.x; pz[i] = c.y; vx[i] *= -0.25; vz[i] *= -0.25; run.fx.burst(Vector3(c.x, 1.0, c.y), Color(0.5, 0.03, 0.03), 6, 6); Sfx.play("thud1", -1, 0.2, 80)
 	if dying[i] >= 1.0: st[i] = 0; alive -= 1
 func _bowl(i: int) -> void: ## a thrown body takes others with it
 	if bowl[i] >= (9 if run.hero.flag("boon_weight") else 3) or py[i] > 1.9 or run.grit.leaps.has(i): return

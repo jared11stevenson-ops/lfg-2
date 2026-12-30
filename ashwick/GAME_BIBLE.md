@@ -4,7 +4,7 @@ Everything about the game in one place. **Spoilers from the first page.** The ta
 
 Where to look for more: `LORE_BIBLE.md` (the full truth, and rules for writers), `DECISIONS.md` (every number and why), `CONTENT_GUIDE.md` (how to add things), `README.md` (how to build).
 
-**In the game now:** 10 heroes, 80 skills, 38 enemies and mini bosses, 6 lords, 16 weapons, 13 armor sets, 30 traits, 36 omens, 16 buildings, 41 trades, 25 flaws, 25 secrets, 28 town decisions, 9 people with stories, 99 Codex pages
+**In the game now:** 10 heroes, 80 skills, 38 enemies and mini bosses, 6 lords, 16 weapons, 13 armor sets, 30 traits, 36 omens, 16 buildings, 41 trades, 25 flaws, 25 secrets, 28 town decisions, 9 people with stories, 100 Codex pages
 
 ---
 
@@ -224,11 +224,14 @@ Ten, from scripture and its edges. A hero is defined by a power nobody else has.
 | Weeping Marsh | 2 | Drowned, Bog Crawler, Bat Swarm, Road Leech, Drowned, Shambler, Wickling | Mother of the Mire, The Ferryman |
 | Ashen Grove | 3 | Ash Imp, Ghoul, Cinder Hound, Shambler, Wickling, Hanged Man | The Cinder Stag, Old Wick, First Lamplighter |
 
-**Named places.** Nineteen of them. Five of a forest's own places turn up on each walk, in a different spot every time, so no walk shows them all. The name comes up as you arrive. Put your hand on the one thing that asks for it and something happens, once: the sheep all turn round, the choir's lamps go out one at a time, the mill wheel starts turning the wrong way. You come away with supplies, and the first time with a page for the Codex.
+**The hill.** Hollow Pines has a rock massif 60 m across with the roads cut through it as gorges, a natural bridge over one of them, and Sayle's Cut in the middle. It is built from one 620-triangle stone, turned, stretched and sunk into itself about 800 times (`world/massif.gd`). The hero is held by the walls. The horde climbs over them. It is a trial: if it plays well, the marsh and the ash get their own.
+
+**Named places.** Twenty of them. Five of a forest's own places turn up on each walk, in a different spot every time, so no walk shows them all. The name comes up as you arrive. Put your hand on the one thing that asks for it and something happens, once: the sheep all turn round, the choir's lamps go out one at a time, the mill wheel starts turning the wrong way. You come away with supplies, and the first time with a page for the Codex.
 
 | Place | Forest | What happens when you touch it | Page |
 |---|---|---|---|
 | The Choir Stalls | Hollow Pines | Somebody turned the page for you | Seating Plan |
+| Sayle's Cut | Hollow Pines | It is on this one too | Survey Notes, On the Hill |
 | The Long Supper | Hollow Pines | Every candle leans toward you | Hire of Chairs |
 | Eli's Fold | Hollow Pines | They all turn round | Pebbles in a Coat Pocket |
 | The Wishing Tree | Hollow Pines | There is already one with your name | The Ribbons You Can Still Read |
@@ -462,7 +465,7 @@ Some nights the lamps go out, one at a time, furthest from you first. Three to s
 | Ashwick, Before | The Same First Morning, Names Under the Whitewash, What the Gate Keeps |
 | The One Who Left | Notebook, First Page, A Stake in the Pines, A Stake in the Water, A Stake in the Ash, What the Caller Hasn't Got, What the Gray Lady Said, What the Thin Man Counts, The Lid, The Last Leaf of the Register, The Box With the Boots In, Forty-Two, Your Hand on the Gate, The Stone You Can Walk Past, What You Heard Through the Lid, One Left Over |
 | What They Left | Maud's Shopping List, The Back of a Drawing, A Joint, Drawn Full Size, Last Page of the Notebook, Case Notes, Final, A Tune, Unfinished, Bess's Turnip List, Things to Remember (in a tin), To Whom It May Concern, Marrow Ford |
-| Places | Seating Plan, Hire of Chairs, Pebbles in a Coat Pocket, The Ribbons You Can Still Read, Notes for the New Girl, A Complaint About a Signpost, Table of Fares, Peg Bag, Lines, From the Verger, on the Subsidence, Night Nurse's Book, Miller's Reckoning, Cobbler's Tickets, Goode's Second Daybook, Rent Book, How to Mind a Mound, Butcher's Bill, Arrangements for the Day, Teller's Sheet |
+| Places | Seating Plan, Survey Notes, On the Hill, Hire of Chairs, Pebbles in a Coat Pocket, The Ribbons You Can Still Read, Notes for the New Girl, A Complaint About a Signpost, Table of Fares, Peg Bag, Lines, From the Verger, on the Subsidence, Night Nurse's Book, Miller's Reckoning, Cobbler's Tickets, Goode's Second Daybook, Rent Book, How to Mind a Mound, Butcher's Bill, Arrangements for the Day, Teller's Sheet |
 
 **How it is told.** In found pages, in what people let slip, in four lines from each lord, and in painted scenes. Never by a narrator who explains. See *Rules for writers* in `LORE_BIBLE.md`.
 
@@ -551,6 +554,7 @@ These came up, and the answer was no. Don't bring them back without a new reason
 
 # 16. Every version so far
 
+- **2.7.0** One Stone
 - **2.6.0** Somebody Lived Here
 - **2.5.0** The Ones Who Wave
 - **2.4.1** Clean Glass

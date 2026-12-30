@@ -228,7 +228,7 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.6.0, code 19. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.7.0, code 20. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
 
 ## Skills to carry (2.4)
@@ -282,7 +282,7 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - Paintings are 1408 x 815, portraits 520 x 640, WebP.
 
 ## Named places (2.6)
-- 19 places: 6 in Hollow Pines, 7 in Weeping Marsh, 6 in Ashen Grove. Each run picks 5 of its forest's own, plus a cabin yard, water, and one older landmark.
+- 20 places: 7 in Hollow Pines, 7 in Weeping Marsh, 6 in Ashen Grove. Each run picks 5 of its forest's own, plus a cabin yard, water, and one older landmark.
 - The name shows for 4.2 s, once per run, within 13.5 m. Touching the place takes 1 second, works after the forest is cleared, and works once per run.
 - Spoils grow 5% per enemy level. The first touch ever gives a Codex page and XP (30, plus 14 per enemy level).
 - 10 flocks of 4 to 8 crows (7 on Low), 6 hares (3 on Low, none in the ash). Crows go up at 8 m. The far lamp stands 17 to 21 m off and goes out at 9.5 m.
@@ -290,3 +290,11 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - Story paintings are packed as lossy images at quality 0.86.
 - In town: hens once there is a kitchen or a farm, washing by the bunkhouse, a stall by the kitchen, and one trophy on the gate for the first lord of each forest you have beaten.
 - Scenes you have seen can be watched again from the Codex. The opening is always listed.
+
+## 2.7: one stone
+- Asset reuse, tried on one area: a hill in Hollow Pines, 30 m in radius, up to about 13 m high. One mesh (Poly Haven `rock_07`, CC0, cut from 14,844 to 620 triangles) placed about 800 times, and one 1024 texture (`rock_face_04`, CC0).
+- What hides the reuse: 24 ways to sit times a free spin and lean, stretching from 0.16 to 6 m, sinking stones into each other, and a texture, moss, stain and bedding laid on in world space so they run across the joins.
+- The hill is raised wherever the roads are not, so every seed gives different gorges. Roads are left about 9 m wide. Clefts under 4 m are filled so nobody gets pinched.
+- **The camera rule:** rock south of open ground climbs at 0.7 m per metre, so it never hides a fight. North faces are true cliffs.
+- The hero, wagon and loot are kept out of the rock by a 1 m distance field. The horde, elites, bosses and allies climb it: 7 m/s up, 13 down.
+- Sayle's Cut always takes one of the five places in Hollow Pines while the hill is on trial.

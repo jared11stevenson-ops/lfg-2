@@ -29,9 +29,9 @@ func _fight(a: Dictionary, d: float, buf: PackedInt32Array) -> void:
 	if a.p.distance_to(h.pos) > 30.0: a.p = h.pos + Vector3(2, 0, 1)
 	var sh: bool = a.get("shoot", false); var reach: float = 11.0 if sh else a.r + (1.2 if big else 0.0); var goal: Vector3 = tp if tp != Vector3.INF else h.pos + Vector3(cos(a.a), 0, sin(a.a) if a.get("lead", 3.4) < 4.4 else -absf(sin(a.a))) * a.get("lead", 3.4); var to: Vector3 = goal - a.p; to.y = 0; var l := to.length(); var stop: float = reach * 0.75 if tp != Vector3.INF else 0.8; var go := l > stop
 	if sh and tp != Vector3.INF and l < 5.0: to = -to; go = true
-	if go: a.p += to.normalized() * minf(l * 4.0, a.spd) * d; var q := run.forest.push(a.p.x, a.p.z, 0.4); a.p = Vector3(q.x, 0, q.y)
+	if go: a.p += to.normalized() * minf(l * 4.0, a.spd) * d; var q := run.forest.push(a.p.x, a.p.z, 0.4, true); a.p = Vector3(q.x, 0, q.y)
 	if l > 0.3: a.yaw = lerp_angle(a.yaw, atan2(goal.x - a.p.x, goal.z - a.p.z), minf(1, d * 9))
-	a.n.move(go, a.spd / 5.6); a.n.position = a.p; a.n.rotation.y = a.yaw
+	a.n.move(go, a.spd / 5.6); a.n.position = a.p + Vector3.UP * run.forest.high(a.p.x, a.p.z); a.n.rotation.y = a.yaw
 	if a.cd <= 0 and tp != Vector3.INF and l < reach + 0.4:
 		a.cd = a.rate; var v: float = h.power() * a.m
 		if sh: a.n.act("shoot", 0.4); var dir: Vector3 = (tp - a.p).normalized(); run.shots.append({"p": a.p + Vector3(0, 1.1, 0), "v": dir * 30, "r": 0.7, "life": 0.6, "dmg": v, "pierce": 2, "hit": {}, "o": a.get("o", {"kb": 3}), "col": a.col})

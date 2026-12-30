@@ -116,3 +116,6 @@ godot --headless res://tests/bot.tscn -- judge ashen forest 14   # full run by a
 godot --headless res://tests/places.tscn -- check             # walks into every named place
 python3 tools/lint.py                                        # one-line if/else traps
 ```
+
+## Building with one stone
+`world/massif.gd` raises a hill round any zone: make one, add it to the forest, call `setup(forest, centre)` before loot is placed, and set `forest.hill`. Only one per forest for now. Colour comes from the biome keys `hill` (stone) and `path` (earth at the foot). Moss is off where the biome has embers. To change the stone, run `tools/make_hill.py`. Check with `res://tests/hill.tscn -- check`.

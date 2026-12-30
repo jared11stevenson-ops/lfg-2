@@ -11,7 +11,7 @@ func build(biome: Dictionary, sd: int, kind := "forest") -> void:
 		if i < 6 and (rng.randf() < 0.8 or i in [1, 3, 4]): _path(zones[i].c, zones[i + 3].c)
 	for i in [1, 3, 5, 7]: _path(zones[i].c, zones[i].c + (zones[i].c - zones[4].c).normalized() * 60)
 	_blob(Vector3.ZERO, 21, 2)
-	for z in zones: if z.kind != "arena": _blob(z.c, 12, 2); if z.kind == "water" or z.kind in Places.WET or (b.name.contains("Marsh") and not z.kind in ["yard", "cabins"] and rng.randf() < 0.6): z.w = z.c + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(12, 18) * (-1.0 if z.kind == "steeple" else 1.0)); _blob(z.w, 8, 1)
+	for z in zones: if z.kind != "arena": _blob(z.c, 12 if z.kind != "cut" else 7.5, 2); if z.kind == "water" or z.kind in Places.WET or (b.name.contains("Marsh") and not z.kind in ["yard", "cabins"] and rng.randf() < 0.6): z.w = z.c + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(12, 18) * (-1.0 if z.kind == "steeple" else 1.0)); _blob(z.w, 8, 1)
 	_ground(); _atmos()
 	if kind == "forest": _landmarks()
 	elif kind == "raid": _raid()
@@ -51,7 +51,10 @@ func unblock(x: float, z: float) -> void: ## forget whatever was solid at exactl
 	for k in grid:
 		var a: PackedFloat32Array = grid[k]; var o := PackedFloat32Array(); for i in range(0, a.size(), 3): if absf(a[i] - x) > 0.01 or absf(a[i + 1] - z) > 0.01: o.append_array(a.slice(i, i + 3))
 		grid[k] = o
-func push(x: float, z: float, r: float) -> Vector2:
+var hill: Massif
+func high(x: float, z: float) -> float: return hill.high(x, z) if hill else 0.0
+func push(x: float, z: float, r: float, climbs := false) -> Vector2: ## the hill stops the hero and anything placed. The forest's own go over it
+	if hill and not climbs and absf(x - hill.c.x) < 36 and absf(z - hill.c.z) < 36: var h := hill.hold(x, z, r); x = h.x; z = h.y
 	var c = grid.get(int(floor(x / TC)) * 1000 + int(floor(z / TC)))
 	if c != null:
 		var i := 0
@@ -62,6 +65,7 @@ func push(x: float, z: float, r: float) -> Vector2:
 	return Vector2(x, z)
 func _landmarks() -> void:
 	prop("shrine", Vector3(0, 0, -7), 0, 2.2); bell = Vector3(0, 0, -7); for i in 6: var a := i * TAU / 6 + 0.3; prop("pillar", Vector3(cos(a), 0, sin(a)) * 21.5, a, 0.6)
+	for z in zones: if z.kind == "cut": hill = Massif.new(); add_child(hill); hill.setup(self, z.c)
 	for z in zones:
 		var c: Vector3 = z.c; if Db.t.places.has(z.kind): Places.build(self, z); continue
 		match z.kind:
@@ -148,12 +152,23 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 	for i in cnt: for j in cnt:
 		var p := Vector3(-145 + i * g + rng.randf_range(-1.9, 1.9), 0, -145 + j * g + rng.randf_range(-1.9, 1.9)); var out := absf(p.x) > HALF or absf(p.z) > HALF; var m := at(p.x, p.z) if not out else Color.BLACK
 		if m.r > 0.25 or m.g > 0.2 or m.b > 0.15 or not _open(p): continue
+		if hill and hill.dist(p.x, p.z) < 0.8:
+			var k := hill._ix(p.x, p.z); if k >= 0 and hill.top[k] > 2.5 and hill.clear_n[k] > 11 and rng.randf() < 0.55: put.call(b.trees[rng.randi() % b.trees.size()], Vector3(p.x, hill.top[k] - 0.5, p.z), rng.randf_range(0.6, 1.0))
+			continue
 		var v := fn.get_noise_2d(p.x, p.z)
 		if out or v > -0.05: if out or rng.randf() < 0.72: var s := rng.randf_range(0.8, 1.35); put.call(b.trees[rng.randi() % b.trees.size()], p, s); block(p.x, p.z, 0.42 * s)
 		if v > -0.05 and not out and rng.randf() < 0.5 and not b.ember: for q in 3: var a := rng.randf() * TAU; put.call(["fern", "bush", "pebbles", "grass1", "fern", "grass1", "pebbles", "bush", "mushroom"][rng.randi() % 9], p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.6, 1.5), rng.randf_range(0.5, 1.0)) # things gather at the foot of a tree
 		if not out and v < 0.1 and rng.randf() < 0.16: var s := rng.randf_range(0.5, 1.2); put.call(SMALL[rng.randi() % SMALL.size()], p + Vector3(1.6, 0, 1), s)
 		elif not out and rng.randf() < 0.05: var n: String = BIG[rng.randi() % BIG.size()]; var s := rng.randf_range(0.8, 1.25); put.call(n, p, s); block(p.x, p.z, {"log": 0.5, "roots": 0.9, "stump": 0.7}.get(n, 1.3) * s)
-	for i in int(8000 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: if fn.get_noise_2d(p.x * 3.0, p.z * 3.0) > -0.12: var z := rng.randf(); put.call("fern" if z < b.get("ferns", 0.1) * 0.6 else ("flowers" if z > 0.985 else ("grass1" if z > 0.8 else "grass")), p, rng.randf_range(0.8, 1.6))
+	for i in int(8000 * density):
+		var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r >= 0.4 or m.g >= 0.3 or fn.get_noise_2d(p.x * 3.0, p.z * 3.0) <= -0.12: continue
+		p.y = maxf(0.0, high(p.x, p.z) - 0.22); if p.y > 0 and rng.randf() < 0.45: continue
+		var z := rng.randf(); put.call("fern" if z < b.get("ferns", 0.1) * 0.6 else ("flowers" if z > 0.985 else ("grass1" if z > 0.8 else "grass")), p, rng.randf_range(0.8, 1.6))
+	if hill and not b.ember: for i in int(1500 * density): # what grows on the hill
+		var p := hill.c + Vector3(rng.randf_range(-32, 32), 0, rng.randf_range(-32, 32)); var h := high(p.x, p.z); if h < 0.8 or fn.get_noise_2d(p.x * 4.0, p.z * 4.0) < -0.05: continue
+		var k := hill._ix(p.x, p.z); var dip := 0.0; for q in [-1, 1, -Massif.N, Massif.N]: dip = maxf(dip, absf(hill.top[clampi(k + q, 0, hill.top.size() - 1)] - h))
+		if dip > 0.8: continue # only on the flats: nothing hangs off a cliff
+		p.y = h - 0.12 - dip * 0.35; put.call(["grass", "grass", "grass1", "grass", "fern", "flowers", "bush"][rng.randi() % 7], p, rng.randf_range(0.55, 1.15))
 	var mats := {}
 	for k: String in ch:
 		var n: String = k.split("|")[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(n); mm.instance_count = ch[k].size(); for i in ch[k].size(): mm.set_instance_transform(i, ch[k][i])

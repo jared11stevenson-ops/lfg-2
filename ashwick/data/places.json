@@ -10,6 +10,17 @@
   },
   "title": "Seating Plan"
  },
+ "cut": {
+  "forest": "pines",
+  "name": "Sayle's Cut",
+  "prompt": "Hold to feel for the notch",
+  "stir": "It is on this one too",
+  "spoils": {
+   "stone": 24,
+   "iron": 8
+  },
+  "title": "Survey Notes, On the Hill"
+ },
  "supper": {
   "forest": "pines",
   "name": "The Long Supper",

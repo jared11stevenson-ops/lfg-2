@@ -22,5 +22,6 @@ func _ready() -> void:
 		r.queue_free(); await get_tree().process_frame
 	print("PLACES ", n, " checks, ", bad, " failed"); get_tree().quit()
 func shot(r: Run, d: String, nm: String) -> void:
-	r.fx.shake = 0; r.msg_t = 0; r.places.show_t = 2.0; r._camera(0.0); RenderingServer.render_loop_enabled = true; for i in (3 if nm.ends_with("a") else 24): await get_tree().process_frame
+	r.fx.shake = 0; r.msg_t = 0; r.places.show_t = 2.0; r._camera(0.0); if OS.has_environment("UP"): r.cam.position = r.cam_p + Vector3(0, 1, 0.95) * float(OS.get_environment("UP")); r.hud.visible = false
+	RenderingServer.render_loop_enabled = true; for i in (3 if nm.ends_with("a") else 24): await get_tree().process_frame
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [d, nm]); print("PLACES ", nm, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k"); RenderingServer.render_loop_enabled = false

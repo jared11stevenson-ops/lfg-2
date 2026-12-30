@@ -4,7 +4,8 @@ const WET := ["ferry", "school", "steeple", "nursery", "mill", "shoes"]
 static func ids(b: Dictionary) -> Array: ## the places this forest has
 	return Db.t.places.keys().filter(func(k): return Db.t.biomes[Db.t.places[k].forest].name == b.name)
 static func pick(b: Dictionary, rng: RandomNumberGenerator) -> Array: ## five of its places, somewhere people lived, water, and one more
-	var L := ids(b); L.sort(); shuffle(L, rng); var o: Array = L.slice(0, 5) + ["cabins", "water", ["ruins", "camp", "graves", "stones"][rng.randi() % 4]]
+	var L := ids(b); L.sort(); shuffle(L, rng); if L.has("cut"): L.erase("cut"); if not OS.has_environment("NOHILL"): L.push_front("cut") # the hill is on trial: it stands in every pine forest for now
+	var o: Array = L.slice(0, 5) + ["cabins", "water", ["ruins", "camp", "graves", "stones"][rng.randi() % 4]]
 	while o.size() < 8: o.append(["camp", "deep"][o.size() % 2])
 	shuffle(o, rng); var want := OS.get_environment("PLACE") # for looking at one: it goes where the road begins
 	if want != "": var i := o.find(want); if i >= 0: o[i] = o[6]
@@ -42,6 +43,9 @@ static func build(f: Forest, z: Dictionary) -> void:
 		"cross":
 			for i in 5: var a := i * TAU / 5 + 0.3; put.call("sign", cos(a) * 5.0 * float(i > 0), sin(a) * 5.0 * float(i > 0), a * 2.0, 0.35, 1.25 if i == 0 else 1.0)
 			f.litter(c, ["cart", "crate", "lantern", "barrel", "rock1"], 7, 10); lamps.append(glow(parts[0], Vector3(0, 2.4, 0.6), "ffc080", 2.0, 6)); at = c + Vector3(0, 0, 1.7)
+		"cut":
+			var h := f.hill; var o := MeshInstance3D.new(); o.mesh = Models.mesh("hillstone"); o.material_override = h.surface(true); o.transform = Transform3D(Basis(Vector3.UP, 0.5) * Basis.from_scale(Vector3(1.0, 2.5, 1.15)) * Basis(Vector3.RIGHT, PI / 2), c + Vector3(0, 2.2, -2.6)); f.add_child(o); h.stone = o; parts.append(o); f.block(c.x, c.z - 2.6, 1.25); at = c + Vector3(0, 0, -0.6)
+			put.call("tripod", 2.7, -0.9, 0.5, 0.45); put.call("sign", -3.4, -3.0, 0.4, 0.35, 0.8); var l := f.prop("lantern", c + Vector3(1.7, 0, -2.1)); parts.append(l); lamps.append(_lamp(l)); lamps.append(glow(l, Vector3(-0.6, 1.5, 0.9), "ffc080", 2.6, 7)); f.litter(c, ["crate", "bucket"], 4, 6)
 		"ferry":
 			var y := w.z - 6.2; put.call("pier", 0, y, 0.0); put.call("boat", 2.6, y + 2.6, 0.25, 0.0, 1.25); lamps.append(glow(parts[0], Vector3(-1.0, 1.7, 3.3), "ffb060", 3.2, 8)); at = c + Vector3(0.6, 0, y + 1.0)
 			put.call("board", -3.2, y - 3.6, 0.3, 0.7); f.litter(c + Vector3(0, 0, -3), ["barrel", "crate", "bucket", "crate", "lantern"], 4, 8)
@@ -131,6 +135,8 @@ func _stir(id: String, z: Dictionary) -> void:
 		"ribbons": Sfx.play("gust", 0); run.fx.ring(z.c, 6, Color(0.75, 0.8, 1.0), 1.0); _sway(P[0], "rotation:y", P[0].rotation.y + 0.35, 2.2)
 		"beds": Sfx.play("creak", 0); run.later(0.9, func(): Sfx.play("creak", -5)); run.fx.ring(P[8].position, 1.6, Color(0.7, 0.8, 1.0), 1.4)
 		"cross": Sfx.play("creak", 0); for i in P.size(): var to := atan2(-(h.z - P[i].position.z), h.x - P[i].position.x); _sway(P[i], "rotation:y", P[i].rotation.y + angle_difference(P[i].rotation.y, to), 1.1, 0.15 * i)
+		"cut": # the whole hill, at once
+			Sfx.play("scrape", 3, 0.0); run.fx.add_shake(0.5); var hl := run.forest.hill; hl.create_tween().tween_method(hl.rumble, 1.0, 0.0, 2.4); run.later(1.0, func(): run.fx.burst(z.c + Vector3(0, 1.4, -2.6), Color(0.5, 0.47, 0.42), 40, 6); Sfx.play("thud0", 3); P[0].transform.basis = Basis(Vector3.UP, 0.5) * Basis.from_scale(Vector3(1.15, 2.5, 1.0)) * Basis(Vector3.BACK, PI / 2) * Basis(Vector3.RIGHT, -PI / 2))
 		"ferry": Sfx.play("creak", -2); run.later(1.0, func(): Sfx.play("drip", 0)); _sway(P[1], "position", P[1].position + Vector3(3, 0, 17), 8.0, 0.4)
 		"yard": Sfx.play("whoosh", 0); for i in P.size(): _sway(P[i], "scale:x", 1.06, 0.12, 0.05 * i)
 		"school": Sfx.play("children", 2, 0.0); _snuff(z, 3.0, 0.4)

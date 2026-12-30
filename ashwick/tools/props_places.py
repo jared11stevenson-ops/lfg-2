@@ -204,6 +204,11 @@ def crook(p): p.cyl((0,-1.0,.08),(0,.6,.08),.035,.035,W2,6); A=[(0,.6),(.05,.85)
 def wreath(p): # reeds and small bells, for the drowned
     for i in range(12): a0,a1=i*.5236,(i+1)*.5236; p.cyl((c(a0)*.45,s(a0)*.45,.08),(c(a1)*.45,s(a1)*.45,.08),.075,.075,'5a6a3a' if i%2 else '6f6a3c',5)
     [ball(p,(c(a)*.45,s(a)*.45,.17),.05,'c9a04a',5) for a in(.3,1.7,3.0,4.6)]
+@b
+def tripod(p): # a surveyor's level, left pointing at the rock
+    for i in range(3): a=i*2.094+.5; p.cyl((c(a)*.62,0,s(a)*.62),(c(a)*.07,1.42,s(a)*.07),.028,.04,W2,6); p.cyl((c(a)*.62,-.05,s(a)*.62),(c(a)*.6,.1,s(a)*.6),.02,.034,IR,5)
+    p.mt=3; p.cyl((0,1.4,0),(0,1.52,0),.13,.13,'8a6a34',10); p.cyl((0,1.52,0),(0,1.6,0),.05,.05,'8a6a34',8); p.cyl((0,1.69,.3),(0,1.69,-.34),.05,.062,'a07c3c',9); p.cyl((0,1.69,-.34),(0,1.69,-.39),.075,.075,'8a6a34',9); p.cyl((0,1.79,.14),(0,1.79,-.14),.022,.022,'a07c3c',6); p.mt=None
+    p.box((.52,.3,.3),(.2,.012,.15),'d8cfb0',rot=(12,30,4)); p.cyl((.3,.03,.5),(.75,.03,.72),.03,.03,IR,5)
 def job(n): p=P(7); Q[n](p); p.out(n); return n,len(p.V)//3
 if __name__=='__main__':
     with Pool(4) as q: print(*[f'{a}:{b_}' for a,b_ in q.map(job,sys.argv[1:] or list(Q))])

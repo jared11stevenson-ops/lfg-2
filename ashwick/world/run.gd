@@ -213,7 +213,9 @@ func xp(v: float) -> void:
 func _drops(d: float) -> void:
 	var mag := 3.2 * (1 + hero.S("magnet")) + (30.0 if phase == P.DONE or grit and grit.down else 0.0)
 	for i in range(drops.size() - 1, -1, -1):
-		var o: Dictionary = drops[i]; o.t += d; var to: Vector3 = hero.pos - o.p; var l := to.length(); var g: bool = o.has("item"); var col := Color(Db.t.rarity[str(int(o.item.rar))].col) if g else Color(Db.t.resources[o.k].col); if o.t > 0.5 and l < mag: o.p += to / maxf(l, 0.1) * d * (7 + o.t * 6)
+		var o: Dictionary = drops[i]
+		if o.t == 0.0 and forest is Forest and forest.hill: var q: Vector2 = forest.hill.hold(o.p.x, o.p.z, 0.8); o.p = Vector3(q.x, o.p.y, q.y) # what falls on the hill rolls down to the road
+		o.t += d; var to: Vector3 = hero.pos - o.p; var l := to.length(); var g: bool = o.has("item"); var col := Color(Db.t.rarity[str(int(o.item.rar))].col) if g else Color(Db.t.resources[o.k].col); if o.t > 0.5 and l < mag: o.p += to / maxf(l, 0.1) * d * (7 + o.t * 6)
 		if l < 45: fx.orb(o.p + Vector3(0, 0.55 + sin(time * 4 + i) * 0.12, 0), 0.75 if g else 0.42, col)
 		if o.has("boon"):
 			if int((time + i) * 60) % 20 == 0: fx.beam(o.p, 0.34, 13, Color(Db.t.boons[o.item.boon].col), 0.7)

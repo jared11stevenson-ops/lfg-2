@@ -13,6 +13,23 @@ pews=('pines','The Choir Stalls','Hold to press a key','Somebody turned the page
 He does not sing. He only moves his mouth, and he is very good. He has every word.
 
 It took me until last Thursday to work out what was bothering me. I had thought he was following us."""),
+cut=('pines',"Sayle's Cut",'Hold to feel for the notch','It is on this one too',dict(stone=24,iron=8),'Survey Notes, On the Hill',"""E. SAYLE, SURVEYOR. The hill north of the road, which is on nobody's map, including the two I have drawn.
+
+*Tuesday.* Took levels. Good gray stone in big blocks, well bedded. Somebody has cut the road through it very clean and left no spoil. Ate my lunch against a block with a notch in the shoulder, about the size of a loaf. The boy put his sandwich in it.
+
+*Wednesday.* Boy found another with a notch. We were pleased. We thought, quarrymen.
+
+*Thursday.* I have been a fool about this and will set it down in order.
+
+The notch is on every stone. It is on top, or underneath, or round the back, where you have to dig to get your hand in. Some of them are ten feet high and some would go in a pocket. I took a rubbing of the first and carried it about the hill all day like a woman trying to match a button.
+
+There are not a great many stones here. There is one. It has been turned over, and stood on its end, and pulled, and used again. Whoever built this had seen a stone. They had seen just the one, and they were making it do.
+
+The boy laughed, and then he stopped laughing and asked why a person would need to build a hill. I said I didn't know. I said maybe they had only ever been told about them.
+
+*Friday.* Did not go up.
+
+I had my breakfast at the tavern window and watched people go by to work. I had never before noticed how many of them favor the left leg."""),
 supper=('pines','The Long Supper','Hold to sit down','Every candle leans toward you',dict(food=30),'Hire of Chairs',"""To the Harvest Supper Committee, from Jos. Marrable, FURNITURE LET BY THE DAY.
 
 Hire of trestles ............ 4

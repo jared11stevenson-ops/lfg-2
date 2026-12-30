@@ -35,7 +35,8 @@ func room_at(p: Vector3) -> int: ## the chamber a point is in, or nearest to
 	var bi := 0; for i in rooms.size(): if p.distance_to(rooms[i].c) - rooms[i].r < p.distance_to(rooms[bi].c) - rooms[bi].r: bi = i
 	return bi
 func _on(i: int, p: Vector2) -> Vector2: return Geometry2D.get_closest_point_to_segment(p, Vector2(links[i][0].x, links[i][0].z), Vector2(links[i][1].x, links[i][1].z))
-func push(x: float, z: float, r: float) -> Vector2:
+func high(_x: float, _z: float) -> float: return 0.0
+func push(x: float, z: float, r: float, _climbs := false) -> Vector2:
 	var p := super(x, z, r); var bd := INF; var bc := Vector2.ZERO; var br := 1.0
 	for i in rooms.size(): if i <= open: var c := Vector2(rooms[i].c.x, rooms[i].c.z); var d: float = p.distance_to(c) - rooms[i].r; if d < bd: bd = d; bc = c; br = rooms[i].r
 	for i in links.size(): if i < open: var c := _on(i, p); var d := p.distance_to(c) - 3.2; if d < bd: bd = d; bc = c; br = 3.2
