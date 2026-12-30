@@ -124,7 +124,7 @@ func train_rate(b: Dictionary, i: int) -> float:   # share of a point a day
 	var k: String = b.get("task", ""); if k == "" or not can_train(b, k): return 0.0
 	return .4 * (1.0 + (.30 * int(hab(i).level) if Data.HABITATS[i].stat == k else 0.0)) * (1.5 if at_home(b, i) else 1.0)
 func settle_in(b: Dictionary, i: int) -> bool:   # den -> habitat. The last bug, and one in the middle of a bout, stay put.
-	if not hab_open(i) or hab_used(i) >= hab_room(i) or p.roster.size() < 2 or b not in p.roster or p.pending.get("bug", -9) == b.id or p.night.get("bug", -9) == b.id: return false
+	if not hab_open(i) or hab_used(i) >= hab_room(i) or p.roster.size() < 2 or b not in p.roster or p.pending.get("bug", -9) == b.id or b.id in p.pending.get("squad", []) or p.night.get("bug", -9) == b.id: return false
 	p.roster.erase(b); _house(b, i); if p.active == b.id: p.active = p.roster[0].id
 	save(); return true
 func _house(b: Dictionary, i: int) -> void: hab(i).bugs.append(b); b.task = best_task(b, i); b.prog = 0.0
@@ -301,6 +301,45 @@ func lose_bout(rid: String) -> Dictionary:
 	else:
 		out.salvage = b.gear.values(); var by: String = Data.rival(rid).name; p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": by}); _strip(b)
 	pass_day(); p.active = p.roster[0].id if p.roster.size() else -1; p.pending = {}; save(); return out
+# ---- titans: one under each region, awake once its champion has fallen. Three of yours, one after another.
+func titan_awake(i: int) -> bool: return _champ(i) in p.beaten
+func titan_log(i: int) -> Dictionary: return p.get("titans", {}).get(Titans.at(i).key, {})
+func titan_rest(i: int) -> int:   # days until it stirs again. A new circuit wakes them all.
+	var t := titan_log(i); return 0 if t.is_empty() or int(t.circuit) != int(p.circuit) else maxi(0, Titans.REST - (int(p.get("days", 0)) - int(t.day)))
+func trio() -> Array:   # who goes down, in order: your pick, or the three strongest
+	var t: Array = p.get("trio", []).map(func(i): return bug(i)).filter(func(b): return not b.is_empty()); if t.size(): return t.slice(0, Titans.TEAM)
+	t = p.roster.duplicate(); t.sort_custom(func(a, b): return Data.power(a) > Data.power(b)); return t.slice(0, Titans.TEAM)
+func titan_odds(i: int) -> String:   # measured against a trio raised to meet it, armed as its region arms you
+	var want := Data.power({"species": "stagmaw", "level": Titans.level(i, p.circuit), "gear": {"weapon": {"key": "thorn_axe", "rarity": mini(2, i)}, "plate": {"key": "bronze_plate", "rarity": mini(2, i)}}}); var k := 0.0
+	for b in trio(): k += float(Data.power(b)) / want / Titans.TEAM
+	return "They are ready for it" if k > 1.08 else ("An even match" if k > .90 else ("They are outmatched" if k > .70 else "Close to hopeless"))
+func begin_titan(i: int) -> void:   # written before the first blow, like any bout
+	var t: Array = trio().map(func(b): return b.id); p.pending = {"titan": i, "rival": "", "bug": t[0], "squad": t, "hp": [1.0, 1.0], "tick": 0, "seed": rng.randi() % 100000, "fate": "kill", "state": {}}; p.seen["titan_%d" % i] = true; save()
+func titan_check(st: Dictionary) -> void:
+	if p.pending.has("titan") and not p.pending.has("sealed"): p.pending.state = st; p.pending.tick = maxi(1, int(st.tick)); save()
+func titan_seal(won: bool, st: Dictionary) -> void:
+	if p.pending.has("titan") and not p.pending.has("sealed"): p.pending.state = st; p.pending.sealed = 1 if won else -1; save()
+func has_gear(key: String) -> bool:
+	if p.stash.any(func(it): return it.key == key): return true
+	for b in p.roster + residents(): for s in b.gear: if b.gear[s] and b.gear[s].key == key: return true
+	return false
+func end_titan() -> Dictionary:   # settles a sealed bout, won or lost, whether the app lived to show it or not
+	var pd: Dictionary = p.pending; var i: int = pd.titan; var T := Titans.at(i); var lv := Titans.level(i, p.circuit); var out := {"titan": i, "won": int(pd.get("sealed", -1)) > 0, "down": pd.state.get("down", [])}; p.bouts += 1; bump("leg", pd.state.get("legs", []).filter(func(x): return x <= 0).size())
+	var team: Array = pd.squad.map(func(n): return bug(n)).filter(func(b): return not b.is_empty())
+	if out.won:
+		out.first = titan_log(i).is_empty(); if not p.has("titans"): p.titans = {}
+		var fast := mini(int(titan_log(i).get("fast", 99999)), int(pd.state.get("tick", 99999))); p.titans[T.key] = {"kills": int(titan_log(i).get("kills", 0)) + 1, "day": int(p.get("days", 0)) + 1, "circuit": p.circuit, "fast": fast}; bump("titan"); bump("wins"); p.wins += 1
+		out.purse = int((160 + lv * 26) * (1.0 if out.first else .6) * (1.0 + .08 * work("trophies"))); p.amber += out.purse; out.xp = 90 + lv * 26; out.ups = 0
+		for b in team: b.wins += 1; out.ups += give_xp(b, out.xp)
+		for b in p.roster: if b not in team: give_xp(b, out.xp / 2)
+		if not has_gear(T.relic): out.relic = item(T.relic, mini(3, 1 + int(p.circuit) + int(i == 3))); p.stash.append(out.relic)
+		else: out.spoils = spoils(mini(3, i + 1)); p.spoils = out.spoils
+	else:
+		var n: int = clampi(int(out.down[0]) if out.down.size() else int(pd.state.get("on", 0)), 0, pd.squad.size() - 1); var b := bug(pd.squad[n]); out.bug = b; out.salvage = b.get("gear", {}).values()
+		if b.size(): p.graves.append({"name": b.name, "species": b.species, "level": b.level, "wins": b.wins, "by": T.name}); _strip(b); p.roster.erase(b)
+		for x in p.roster: give_xp(x, 20 + lv * 5)
+	pass_day(); if bug(p.active).is_empty(): p.active = p.roster[0].id if p.roster.size() else -1
+	p.pending = {}; save(); return out
 # ---- what you have done, ever. Bounties measure against it.
 func bump(k: String, n := 1) -> void: p.tally[k] = int(p.tally.get(k, 0)) + n
 func count(k: String) -> int: return int(p.tally.get(k, 0))
@@ -316,6 +355,7 @@ func feat_count(k: String) -> int:
 		"housed": return residents().size()
 		"prime": return int((p.roster + residents()).any(func(b): return points(b) >= Data.TRAIN_ALL))
 		"species": return Data.SPECIES.keys().filter(func(s): return int(p.codex.get(s, {}).get("linked", 0)) > 0).size()
+		"titans": return p.get("titans", {}).size()
 		"emperor": return int("emperor" in p.beaten or count("circuits") > 0)
 	return count(k)
 func record(sim: FightSim, won: bool, foe: Dictionary) -> void:   # personal bests from any staked bout
@@ -326,7 +366,7 @@ func today() -> String: return Time.get_date_string_from_system()
 func daily(day := "") -> Array:   # a new board only when the date moves forward, so turning the clock back changes nothing
 	if day == "": day = today()
 	if p.daily.get("day", "") < day:
-		var r := RandomNumberGenerator.new(); r.seed = hash(day) + int(p.next) % 7; var pool: Array = Data.BOUNTIES.filter(func(b): return b.k != "watch" or night_open()); var l := []; var reg := 0
+		var r := RandomNumberGenerator.new(); r.seed = hash(day) + int(p.next) % 7; var pool: Array = Data.BOUNTIES.filter(func(b): return (b.k != "watch" or night_open()) and (b.k != "leg" or titan_awake(0))); var l := []; var reg := 0
 		for i in 4: if unlocked_region(i): reg = i
 		while l.size() < 3:
 			var b: Dictionary = pool[r.randi() % pool.size()]; pool.erase(b); var n: int = r.randi_range(b.n[0], b.n[1]); l.append({"k": b.k, "n": n, "from": count(b.k), "text": b.t % n if n != 1 else (b.t % n).trim_suffix("s"), "pay": int(b.pay * (1.0 + .35 * reg)), "paid": false})

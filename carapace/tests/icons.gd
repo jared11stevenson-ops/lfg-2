@@ -15,8 +15,8 @@ func _ready() -> void:
 		var v := stage(256); var b := BugRig.new(); v.add_child(b); b.build({"species": sp, "gear": {}}); b.rotation.y = -.45; for i in 40: b.idle(false); b.animate(.03)
 		var c := Camera3D.new(); v.add_child(c); c.fov = 24; var y: float = b.bone_pos("head").y + ({"goliarch": .16, "manthrax": .16, "lunath": .16, "scarabast": .20, "phasmora": .16, "lampyra": .0}.get(sp, .06) as float); c.look_at_from_position(Vector3(0, y + .1, {"goliarch": 3.5, "stagmaw": 3.5, "scarabast": 3.7, "phasmora": 3.5}.get(sp, 3.0)), Vector3(0, y, .15)); c.current = true; await shoot(v, "res://assets/icons/%s.png" % sp)
 	for k in Data.GEAR:
-		if k == "claws" or only.size(): continue
-		var v := stage(192); var g: Dictionary = Data.GEAR[k]; var grp: String = "weapons" if g.slot == "weapon" else ("mutations" if g.slot in ["crown", "dorsal", "tail"] else "armour"); var n: Node3D = load("res://assets/gear/%s.glb" % k).instantiate(); var h := Node3D.new(); v.add_child(h); h.add_child(n)
+		if k == "claws" or (only.size() and k not in only): continue
+		var v := stage(192); var g: Dictionary = Data.GEAR[k]; var grp: String = "relics" if g.has("relic") else "weapons" if g.slot == "weapon" else ("mutations" if g.slot in ["crown", "dorsal", "tail"] else "armour"); var n: Node3D = load("res://assets/gear/%s.glb" % k).instantiate(); var h := Node3D.new(); v.add_child(h); h.add_child(n)
 		var m: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]; var mt := BugRig.material("gear", grp).duplicate() as ShaderMaterial; mt.set_shader_parameter("glow_color", Color("ffb23c")); mt.set_shader_parameter("tint", Color(1.25, 1.15, 1.0)); m.material_override = mt; var bb := m.mesh.get_aabb(); n.position = -bb.get_center(); var r := bb.size.length() * .5
 		h.rotation = Vector3(0, -1.15 if g.slot == "weapon" else (.5 if g.slot != "dorsal" and g.slot != "tail" else 2.2), 0); if g.slot == "weapon": h.rotation.z = -.7
 		var c := Camera3D.new(); v.add_child(c); c.fov = 20; c.look_at_from_position(Vector3(0, r * .5, r / sin(deg_to_rad(10)) * 1.0), Vector3.ZERO); c.current = true; await shoot(v, "res://assets/icons/%s.png" % k)

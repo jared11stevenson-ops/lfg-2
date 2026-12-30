@@ -10,6 +10,7 @@ func _go() -> void:
 	while secs < cap * 60 and not done_() and Time.get_ticks_msec() - t0 < 100000:
 		if g.p.roster.is_empty(): S.empty += 1; hunt(best_region(), false); continue
 		if g.p.roster.size() < 3 and rng.randf() < .7: hunt(best_region(), false); continue
+		titans()
 		var id: String = next_rival(); var r := Data.rival(id); outfit(id); var mine := Data.power(g.active()); var foe := Data.power(g.rival_bug(id))
 		# a sane player does not walk a weak bug into a killer: train on old rivals or hunt first
 		if foe > mine * 1.18 and g.p.beaten.size() and rng.randf() < .75:
@@ -19,10 +20,11 @@ func _go() -> void:
 		if streak[id] > S.wall: S.wall = streak[id]; S.wallat = id
 		for k in 4: if g.unlocked_region(k) and not region_at.has(k): region_at[k] = secs / 60
 	var by := []; for k in region_at: by.append("%d" % region_at[k])
-	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d works=%d trained=%d/%d back=%d drills=%d hatched=%d" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size(), g.p.get("works", {}).values().reduce(func(a, b): return int(a) + int(b), 0), g.points(g.active()), S.get("pts", 0), S.get("back", 0), S.get("drills", 0), S.get("hatched", 0)]); quit()
+	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d works=%d trained=%d/%d back=%d drills=%d hatched=%d titans=%d-%d %s" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size(), g.p.get("works", {}).values().reduce(func(a, b): return int(a) + int(b), 0), g.points(g.active()), S.get("pts", 0), S.get("back", 0), S.get("drills", 0), S.get("hatched", 0), S.get("tw", 0), S.get("tl", 0), ",".join(tlog)]); quit()
 var habs := OS.get_environment("NOHAB") == ""; var circuits := 1; var first_at := 0.0
 func done_() -> bool:
 	if "emperor" not in g.p.beaten: return false
+	titans()
 	if g.p.circuit + 1 >= circuits: return true
 	first_at = secs / 60; g.next_circuit(); return false
 func best_region() -> int:
@@ -79,6 +81,17 @@ func outfit(id: String) -> void:   # strongest bug, best gear by power, temper w
 	for k in ["trophies", "forge", "nursery", "drums", "larder", "infirmary"]:   # works come after the bug itself is looked after
 		if g.work_cost(k) > 0 and g.p.amber > g.work_cost(k) + 300: g.build(k); secs += 6
 	for sl in b.gear.keys(): if g.p.amber > 120: g.temper(b.gear[sl])
+var tlog := []; var tried := {}
+func titans() -> void:   # goes down once a trio stands an even chance, and once more after a loss when it has grown
+	if OS.get_environment("NOTITAN") != "": return
+	for i in 4:
+		if not g.titan_awake(i) or g.titan_rest(i) > 0 or (g.titan_log(i).size() and int(g.titan_log(i).circuit) == int(g.p.circuit)) or g.p.roster.size() < 4: continue
+		var way: String = g.titan_odds(i); if way in ["Close to hopeless", "They are outmatched"] or int(tried.get(i, -99)) + 4 > int(g.p.get("days", 0)): continue
+		keep(); g.begin_titan(i); var pd: Dictionary = g.p.pending; var s := TitanSim.new(); s.setup_titan(Titans.at(i), Titans.stats(i, g.p.circuit), pd.squad.map(func(n): return {"stats": Data.stats(g.bug(n)), "gauge": 5.0 * g.work("drums")}), pd.seed); var x := TitanBrain.new(0, clampf(sk + minf(.12, S.bouts * .004), 0, 1), rng.randi())
+		while not s.over: s.step([x.think(s), FightSim.Cmd.new()]); s.events.clear()
+		secs += s.tick / 60.0 * 1.1 + 25; g.titan_seal(s.winner == 0, s.state()); var o: Dictionary = g.end_titan(); tried[i] = int(g.p.get("days", 0)); tlog.append("%s%s@%d" % ["W" if o.won else "L", Titans.at(i).key[0], secs / 60]); S["tw" if o.won else "tl"] = S.get("tw" if o.won else "tl", 0) + 1
+		if o.has("spoils"): g.take_spoil(o.spoils[0])
+		if not o.won: S.dead += 1
 func bout(id: String, r: Dictionary) -> bool:
 	keep(); S.bouts += 1; g.begin_bout(id); var foe: Dictionary = g.rival_bug(id); var s := FightSim.new(); s.setup(Data.stats(g.active()), Data.stats(foe), rng.randi() % 99999); s.set_mate(0, Data.mate(g.partner())); s.set_mate(1, Data.mate(g.rival_mate(id))); s.arena = Data.REGIONS[r.region].key; s.f[0].gauge = g.p.pending.gauge[0]; var learn := minf(.12, S.bouts * .004); var x := AiBrain.new(0, clampf(sk + learn, 0, 1), rng.randi()); var y := AiBrain.new(1, g.rival_skill(id), rng.randi()); y.h = Data.HABITS[r.habit]; s.f[1].champ = id if Data.SECOND_WIND.has(id) else ""
 	while not s.over: s.step([x.think(s), y.think(s)]); s.events.clear()

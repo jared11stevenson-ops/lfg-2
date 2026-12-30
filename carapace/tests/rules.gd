@@ -95,6 +95,38 @@ func _brood_rules() -> void:
 	g.call_home(h, 0); g.p.active = h.id; ok(g.partner().get("id", -1) != h.id, "a hatchling can fight")
 	var pure: Dictionary = {}; for z in 6: g.hab(0).bugs = [g.new_bug("lunath", 6), g.new_bug("lunath", 6)]; g.hab(0).erase("egg"); g.brood(0, g.hab(0).bugs[0].id, g.hab(0).bugs[1].id); pure = g.hab(0).egg.kid; ok(pure.species == "lunath" and pure.grade == 1 and not pure.has("blood"), "a pure line is stronger")
 	var lan: GDScript = load("res://src/net/lan.gd"); ok(lan.clean(h).blood == h.blood and not lan.clean({"species": "vespyr", "blood": "vespyr"}).has("blood") and not lan.clean({"species": "vespyr", "blood": "dragon"}).has("blood"), "blood is checked on the wire"); g.free()
+func _tsim(i := 0, n := 3) -> TitanSim:
+	var t := []; for k in n: t.append({"stats": Data.stats({"species": ["goliarch", "lunath", "manthrax"][k], "level": 8, "gear": {}}), "gauge": 0.0})
+	var s := TitanSim.new(); s.setup_titan(Titans.at(i), Titans.stats(i), t, 3); s.cd = 99999; s.sig_cd = 99999; return s
+func _titan_rules() -> void:
+	var idle := FightSim.Cmd.new()
+	for i in 4:   # each signature happens, warns first, and ends
+		var s := _tsim(i); s.sig_cd = 0; s.cd = 0; var saw := {}; var warned := false; var ended := false
+		for k in 1500:
+			for q in s.squad: q.hp = q.hpmax
+			s.step([idle, idle]); warned = warned or s.warning(0).size() > 0 or s.zones.any(func(z): return z.k == "pool" and z.age < z.warn); for e in s.events: if e.e == "sig": saw[e.k] = true
+			s.events = []; if saw.size() and s.act == "": ended = true; break
+		ok(saw.has(Titans.at(i).sig) and warned and ended, "%s: %s warns, lands and ends" % [Titans.at(i).name, Titans.at(i).sig])
+	var s := _tsim(); s.legs[2] = 1; s.legs[0] = 0; s.part = 2; s._wound(2, 5); ok(s.downed() and s.falls == 1, "the second broken leg topples it"); var h: float = s.f[1].hp; s._hurt(1, 10); var heart: float = h - s.f[1].hp
+	var t := _tsim(); h = t.f[1].hp; t._hurt(1, 10); ok(heart > (h - t.f[1].hp) * 5, "the heart hurts far more than a leg (%.1f to %.1f)" % [heart, h - t.f[1].hp])
+	for k in TitanSim.WINDOW + 5: s.step([idle, idle])
+	ok(not s.downed() and s.f[1].st == FightSim.St.FREE, "it gets up again"); for k in 6: s.legs[k] = 0
+	s._topple(); for k in TitanSim.WINDOW + 60: s.step([idle, idle])
+	ok(s.downed(), "with six gone it never rises"); s.f[1].hp = 1; s._hurt(1, 5); ok(s.over and s.winner == 0, "and the heart ends it")
+	s = _tsim(); ok(s.can_call(0) == false, "no swap before the horn fills"); s.f[0].horn = 100; var hp0: float = s.f[0].hp; s.f[0].hp = hp0 * .5; var c := FightSim.Cmd.new(); c.press = FightSim.CALL; s.step([c, idle]); ok(s.on == 1 and s.standing() == 3 and absf(s.squad[0].hp - hp0 * .5) < 3, "the next one swaps in and the first keeps its wounds")
+	s._fall(0); for k in 100: s.step([idle, idle])
+	ok(s.on != 1 and s.standing() == 2 and not s.over, "when one falls the next steps in"); var st: Dictionary = JSON.parse_string(JSON.stringify(s.state())); var u := _tsim(); u.restore(st); ok(u.on == s.on and u.standing() == 2 and absf(u.f[1].hp - s.f[1].hp) < .1 and u.down.size() == 1 and int(u.down[0]) == 1, "a saved bout comes back as it was")
+	s._fall(0); for k in 100: s.step([idle, idle])
+	s._fall(0); ok(s.over and s.winner == 1 and s.down == [1, 0, 2] or s.down == [1, 2, 0], "three down is the end, in the order they fell")
+	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_titan.save"; g.p = g.fresh(); g.rng.seed = 9; for sp in ["goliarch", "vespyr", "formaul", "lunath"]: g.add_bug(g.new_bug(sp, 8))
+	ok(not g.titan_awake(0), "asleep until the champion falls"); g.p.beaten = ["moss", "pell", "brakka", "root"]; ok(g.titan_awake(0) and not g.titan_awake(1), "then awake"); var ids: Array = g.trio().map(func(b): return b.id); ok(ids.size() == 3, "three go down"); g.begin_titan(0); ok(not g.settle_in(g.bug(ids[1]), 0), "nobody slips out of the lair")
+	st = {"hp": [0, .5, 1], "legs": [0, 0, 0, 1, 1, 1], "tick": 900, "on": 1, "down": [0]}; g.titan_check(st); g.titan_seal(true, st); g.titan_seal(false, st); g.load_game(); ok(g.p.pending.sealed == 1, "a sealed win survives a restart and cannot be resealed"); var am: int = g.p.amber; var o: Dictionary = g.end_titan()
+	ok(o.won and o.first and o.relic.key == "stump_ram" and g.has_gear("stump_ram") and g.p.amber > am and g.p.roster.size() == 4 and g.p.pending.is_empty(), "first kill: relic, amber, nobody lost"); ok(g.feat_count("titans") == 1 and g.count("leg") == 3, "it is written down"); ok(g.titan_rest(0) == Titans.REST, "and it rests")
+	for k in Titans.REST: g.pass_day()
+	ok(g.titan_rest(0) == 0, "then stirs again"); g.begin_titan(0); g.titan_seal(true, st); o = g.end_titan(); ok(not o.first and o.spoils.size() == 3 and not o.has("relic"), "later kills pay in gear")
+	g.p.trio = [ids[0], ids[1], ids[2]]; g.begin_titan(0); st.down = [2, 0]; g.titan_seal(false, st); var worn: int = g.bug(ids[2]).gear.size(); o = g.end_titan(); ok(not o.won and o.bug.id == ids[2] and g.bug(ids[2]).is_empty() and g.bug(ids[0]).size() > 0 and g.p.graves[-1].by == "Grumhold", "a loss costs the first that fell, and only that one")
+	g.begin_titan(0); g.titan_seal(false, {}); o = g.end_titan(); ok(o.bug.size() > 0, "a bout sealed with nothing recorded still settles"); g.p.beaten = []; g.p.circuit = 1; ok(not g.titan_awake(0), "a new circuit puts it back to sleep"); g.p.beaten = ["root"]; ok(g.titan_rest(0) == 0, "and wakes it rested")
+	for x in 200: for it in g.spoils(3): if Data.GEAR[it.key].has("relic"): ok(false, "a relic turned up at random")
 func _works_rules() -> void:
 	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_works.save"; g.p = g.fresh(); g.rng.seed = 2; g.add_bug(g.new_bug("goliarch", 9)); g.p.amber = 100000; var it: Dictionary = g.item("bronze_helm", 1); var c0: int = g.temper_cost(it); g.begin_bout("moss"); var p0: int = g.win_bout("moss", "claim", 0, false).purse; g.p.beaten = []
 	for k in Data.WORKS: for i in 3: ok(g.build(k), "%s %d built" % [k, i + 1])
@@ -139,7 +171,7 @@ func _go() -> void:
 	var sb := {"species": "goliarch", "level": 5, "gear": {}}; for z in [["helm", "bark_helm"], ["plate", "bark_plate"]]: sb.gear[z[0]] = {"key": z[1], "rarity": 0}
 	ok(Data.set_of(sb.gear) == "", "two pieces are no set"); sb.gear.greaves = {"key": "bark_greave", "rarity": 0}; ok(Data.set_of(sb.gear) == "bark", "three pieces are")
 	ok(not lan.clean({"species": "goliarch", "gear": {"helm": {"key": "bark_helm", "rarity": 2, "etch": "keen"}}}).gear.helm.has("etch"), "weapon etching refused on a helm")
-	ok(true, "malformed payloads survive"); _works_rules(); _mate_rules(); _brood_rules(); _species_rules(); _habitat_rules(); _sim_rules(); _hunt_rules()
+	ok(true, "malformed payloads survive"); _works_rules(); _mate_rules(); _brood_rules(); _titan_rules(); _species_rules(); _habitat_rules(); _sim_rules(); _hunt_rules()
 	var gv: Node = load("res://src/view/gov.gd").new(); gv.level = 0
 	for z in 9: gv.level = gv.judge(28.0 - gv.level * 3.5, 20.0)
 	ok(gv.level == 3, "slow phone settles at step 3 (%d)" % gv.level)

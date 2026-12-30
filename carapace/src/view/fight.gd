@@ -62,11 +62,12 @@ func _end() -> void:
 	if mode != "demo": Sfx.sting("sting_win" if sim.winner == me else "sting_loss")
 	phase = "end"; pt = 0; slow = 1.1; hud.show_controls = false; hud.press = 0
 
-func _voice(i: int, vol := -2.0, pitch := 1.0) -> void: Sfx.play("voice_" + str(bugs[i].species), vol, pitch * (1.04 - .06 * (Data.SPECIES[bugs[i].species].scale as float)), .03)
+func _sp(i: int) -> Dictionary: return Data.SPECIES[bugs[i].species]
+func _voice(i: int, vol := -2.0, pitch := 1.0) -> void: Sfx.play("voice_" + str(bugs[i].species), vol, pitch * (1.04 - .06 * (_sp(i).scale as float)), .03)
 func chest(i: int) -> Vector3: return rigs[i].bone_pos("chest") + Vector3(0, .25, 0)
 func _events(evs: Array) -> void:
 	for e in evs:
-		var w: int = e.w; var q := sim.f[w]; var r := rigs[w]; var mine := w == me; var mid := chest(0).lerp(chest(1), .5); var glow: Color = Data.SPECIES[bugs[w].species].glow
+		var w: int = e.w; var q := sim.f[w]; var r := rigs[w]; var mine := w == me; var mid := chest(0).lerp(chest(1), .5); var glow: Color = _sp(w).glow
 		if mode == "ai" and e.has("w"):   # the ledger counts only bouts with something at stake
 			if e.w == me and e.e in ["parry", "ko", "evade", "frenzy", "call"]: Game.bump(e.e)
 			elif e.w == me and e.e == "rout": Game.bump("captain")
@@ -92,7 +93,7 @@ func _events(evs: Array) -> void:
 			"counter": Sfx.play("block"); fx.burst("spark", mid, Color.WHITE); hud.call_out("Countered", Ui.LEAF if mine else Ui.BLOOD)
 			"broken", "throw": Sfx.play("break"); hud.call_out("Guard broken" if e.e == "broken" else "Thrown down", Ui.BLOOD if mine else Ui.AMBER, true); shake = .4; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .5))
 			"spent": if mine: hud.call_out("Exhausted", Ui.BLOOD)
-			"frenzy": Sfx.play("frenzy", -1); _voice(w, 0, 1.1); zoom = 1.6; shake = .6; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 9, .8); fx.burst("petal", chest(w), Color(glow, .8)); hud.call_out(Data.SPECIES[bugs[w].species].art, glow, true); r.trail_on = 2.4; Sfx.play("cheer", -8); Sfx.haptic(120)
+			"frenzy": Sfx.play("frenzy", -1); _voice(w, 0, 1.1); zoom = 1.6; shake = .6; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 9, .8); fx.burst("petal", chest(w), Color(glow, .8)); hud.call_out(_sp(w).art, glow, true); r.trail_on = 2.4; Sfx.play("cheer", -8); Sfx.haptic(120)
 			"burst": Sfx.play("swing_heavy", -5, 1.2); fx.burst("petal", chest(w), Color(glow, .35), Vector3.UP, .7); fx.ring(r.global_position + Vector3(0, .15, 0), glow, e.r * (2.3 if e.l else 1.7), .35); _art_fx(w, e.l, glow); if e.l: Sfx.play("hit_heavy", 2, .8); shake = .8; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .6), Vector3.UP, 2)
 			"blink": fx.burst("petal", r.global_position + Vector3(0, 1, 0), Color(glow, .9), Vector3.UP, 1.3); r.global_position = Vector3(q.pos.x, 0, q.pos.y); r.prev_pos = r.global_position; fx.burst("petal", chest(w), Color(glow, .9)); Sfx.play("dodge", 0, 1.3)
 			"call":
@@ -194,7 +195,7 @@ func _ball(d: float) -> void:
 		if ball.visible:
 			var r := rigs[i]; var f := Vector3(sin(r.rotation.y), 0, cos(r.rotation.y)); ball.position = r.global_position + f * (1.0 + ball_r) + Vector3(0, ball_r * .96, 0); ball.basis = Basis(Vector3.UP, r.rotation.y) * Basis(Vector3.RIGHT, pt * 9.0) * Basis.from_scale(Vector3.ONE * ball_r)
 		return
-func _ichor(i: int) -> Color: return (Data.SPECIES[bugs[i].species].film_a as Color).lerp(Color("7fae3a"), .45)
+func _ichor(i: int) -> Color: return (_sp(i).film_a as Color).lerp(Color("7fae3a"), .45)
 
 func _process(d: float) -> void:
 	focus = maxf(0, focus - d); hud.cine = focus > 0; rigs[me].visible = focus <= 0; pt += d; slow = maxf(0, slow - d); combo_t -= d; if combo_t <= 0: combo = 0

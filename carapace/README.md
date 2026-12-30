@@ -12,6 +12,7 @@ Catch bugs, arm them, and send them into the pit. A landscape mobile game for Go
 - **Den works.** Six lasting improvements, bought with amber.
 - **Ledger and circuits.** Daily bounties, feats, a codex and records; beat the Emperor and a harder circuit opens.
 - **Partners.** A second bug waits at the rail and leaps in when you call. Strike, snare, shield or mend, by species.
+- **Titans.** One colossal bug sleeps under each region. Beat the champion and it wakes. Three of yours go in, one after another: break its legs, bring it down, strike the heart.
 - **Broods.** Two residents lay an egg; the young one carries both lines.
 - **Wi-Fi duel.** Two phones on one network, real stakes on both sides.
 
@@ -43,11 +44,11 @@ A store release needs your own upload key and an `.aab` export.
 
     godot --headless -s tests/compile.gd      # every script compiles; no dangling else
     godot --headless -s tests/rules.gd        # saves, economy, whole circuit, hostile network data
-    godot tests/play.tscn -- <journey> <out>  # new menus pit loss resume yard comfort molt night second ledger books feed field works habitat spar keepers brood mate; lan_host with lan_guest
+    godot tests/play.tscn -- <journey> <out>  # new menus pit loss resume yard comfort molt night second ledger books feed field works habitat spar keepers brood mate titan titan_loss; lan_host with lan_guest
     godot --headless -s tests/lanstress.gd -- 200   # connect and drop a Wi-Fi duel in every way, 200 times
     godot --headless -s tests/sound.gd        # every cue exists, fight layers match
-    godot tests/audit.tscn -- quick           # draw calls, triangles, memory, leaks (leave out quick for every region)
-    tests/bal.sh species|weapon|skill|career|molt|arena|night 3
+    godot tests/audit.tscn -- quick           # draw calls, triangles, memory, leaks (lairs: the four titans; no word: everything)
+    tests/bal.sh species|weapon|skill|career|molt|arena|night|titan 3
     CIRCUITS=2 tests/career.sh                # whole bot careers, permadeath included
 
 `tests/bal.sh` finds the engine through `GODOT`.

@@ -54,6 +54,11 @@ const GEAR := {
 	"reaper_sickle": {"slot": "weapon", "name": "Reaper Sickles", "dmg": .93, "speed": 1.12, "reach": 2.15, "two": true, "leech": .05, "tier": 2, "text": "A pair. Clean hits heal the bearer."},
 	"censer_mace": {"slot": "weapon", "name": "Censer Mace", "dmg": 1.05, "speed": .97, "reach": 2.2, "frenzy": .18, "tier": 1, "text": "Its smoke stokes Frenzy."},
 	"tide_trident": {"slot": "weapon", "name": "Tide Trident", "dmg": 1.09, "speed": .97, "reach": 2.9, "tier": 2, "text": "Three points, three arguments."},
+	# relics: never found at random. Each is cut from one titan.
+	"stump_ram": {"slot": "weapon", "name": "Stump Ram", "dmg": 1.36, "speed": .94, "reach": 2.5, "chip": .14, "relic": true, "text": "Grumhold's knee, still growing."},
+	"jaw_glaive": {"slot": "weapon", "name": "Jaw Glaive", "dmg": 1.12, "speed": 1.0, "reach": 3.2, "leech": .03, "relic": true, "text": "One tine of Ossivor. It has not finished eating."},
+	"night_lash": {"slot": "weapon", "name": "Night Lash", "dmg": 1.02, "speed": 1.09, "reach": 3.0, "frenzy": .10, "relic": true, "text": "Noctivane's whip. Lit from inside, and it still twitches."},
+	"queens_scythe": {"slot": "weapon", "name": "Queen's Scythe", "dmg": 1.19, "speed": 1.03, "reach": 2.8, "frenzy": .16, "relic": true, "text": "It opened the Emperor's door for a thousand years."},
 	"bark_helm": {"slot": "helm", "name": "Ironbark Helm", "hp": 6, "guard": 1, "tier": 0, "text": "Living wood that remembers axes."},
 	"bark_plate": {"slot": "plate", "name": "Ironbark Plate", "hp": 12, "guard": 1, "tier": 0, "text": "Thorned at the shoulder."},
 	"bark_greave": {"slot": "greaves", "name": "Ironbark Greaves", "hp": 5, "stam": 6, "tier": 0, "text": "Light enough to run in."},
@@ -107,6 +112,7 @@ const BOUNTIES := [
 	{"k": "captain", "n": [2, 3], "t": "Kill %d swarm captains", "pay": 80}, {"k": "broken", "n": [4, 8], "t": "Break %d guards", "pay": 70}, {"k": "evade", "n": [5, 10], "t": "Dodge %d blows", "pay": 60},
 	{"k": "frenzy", "n": [3, 5], "t": "Unleash Frenzy %d times", "pay": 60}, {"k": "link", "n": [2, 4], "t": "Link %d wild bugs", "pay": 80}, {"k": "gold", "n": [1, 2], "t": "Make %d gold links", "pay": 90},
 	{"k": "point", "n": [2, 4], "t": "Train %d points in the habitats", "pay": 70}, {"k": "session", "n": [1, 2], "t": "Hold %d habitat sessions", "pay": 60},
+	{"k": "leg", "n": [4, 8], "t": "Break %d titan legs", "pay": 110},
 	{"k": "watch", "n": [2, 4], "t": "Survive %d watches of the Long Night", "pay": 110},
 ]
 
@@ -122,6 +128,7 @@ const FEATS := [
 	{"id": "night8", "name": "Before Dawn", "t": "Survive 8 watches in one night", "k": "night", "n": 8, "pay": 500}, {"id": "all", "name": "Entomologist", "t": "Link every species", "k": "species", "n": 16, "pay": 400},
 	{"id": "eight", "name": "Full House", "t": "House 8 bugs in your habitats", "k": "housed", "n": 8, "pay": 200}, {"id": "peak", "name": "In Its Prime", "t": "Train one bug as far as it will go", "k": "prime", "n": 1, "pay": 300}, {"id": "spar", "name": "House Rules", "t": "Hold 20 habitat sessions", "k": "session", "n": 20, "pay": 200},
 	{"id": "morph", "name": "One in Sixteen", "t": "Link a rare morph", "k": "morph", "n": 1, "pay": 200}, {"id": "works", "name": "Built to Last", "t": "Finish one of the den works", "k": "works3", "n": 1, "pay": 300}, {"id": "gate", "name": "A Name on the Gate", "t": "Beat the Carapace Emperor", "k": "emperor", "n": 1, "pay": 500},
+	{"id": "titan", "name": "Giant Killer", "t": "Bring down a titan", "k": "titan", "n": 1, "pay": 200}, {"id": "titan4", "name": "Nothing Left Below", "t": "Bring down all four titans", "k": "titans", "n": 4, "pay": 600}, {"id": "legs", "name": "Lumberjack", "t": "Break 40 titan legs", "k": "leg", "n": 40, "pay": 250},
 ]
 
 ## Molts: at each of these levels a bug sheds its shell and grows one of two changes, for good.

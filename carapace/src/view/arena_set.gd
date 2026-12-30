@@ -50,7 +50,8 @@ func ground(size := 90.0, kind := -1.0) -> void:
 	var g := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(size, size); g.mesh = p; var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader")
 	m.set_shader_parameter("g_nrm", load("res://assets/tex/ground_nrm.png")); m.set_shader_parameter("g_mask", load("res://assets/tex/ground_mask.png")); m.set_shader_parameter("col_a", region.ground_a); m.set_shader_parameter("col_b", region.ground_b); m.set_shader_parameter("kind", kind); m.set_shader_parameter("accent", (region.flora as Color).lerp(Color("5a5a30"), .45).darkened(.25)); m.set_shader_parameter("seam", region.ember); g.material_override = m; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 
-func build_arena(r: Dictionary) -> void:
+func build_arena(r: Dictionary, lair := -1) -> void:   # lair: the titan that lives here, or -1
+	if lair >= 0: r = r.duplicate(); r.merge(Titans.LAIR[lair], true)
 	light(r); ground(90.0, {"rotwood": 0.0, "ossuary": 1.0, "gloamcap": 2.0, "amber": 3.0}[r.key]); var rng := RandomNumberGenerator.new(); rng.seed = 11; var stone := env_mat("stone", r.stone, r.ember); var flora := env_mat("flora", r.flora, r.ember, .35); var bone := env_mat("flora", Color("e9dcc0"), r.ember)
 	var N := 26; var bays := []; var gates := []
 	for i in N: var a := TAU * i / N; (gates if i in [0, N / 2] else bays).append(at(a, 16.9, 1.04))
@@ -71,6 +72,16 @@ func build_arena(r: Dictionary) -> void:
 		"ossuary": many("rib_bones", bone, _ring(6, 25, 5.2, rng, 2.0), false); many("broken_column", stone, _ring(8, 15.0, .8, rng, .3)); many("grass_blades", flora, _ring(10, 15.3, .55, rng, .5), false)
 		"gloamcap": many("giant_mushroom", env_mat("flora", Color("7f9be0"), r.ember), _ring(12, 15.6, .9, rng, .6) + _ring(9, 23, 4.0, rng, 3.0), false); many("broken_column", stone, _ring(5, 14.9, .8, rng, .3)); many("grass_blades", flora, _ring(16, 15.4, .7, rng, .6), false)
 		"amber": many("amber_cluster", flora, _ring(12, 15.2, .75, rng, .5) + _ring(8, 23, 4.2, rng, 2.5), false); many("broken_column", stone, _ring(6, 15.0, .9, rng, .2))
+	if lair >= 0:   # nobody watches these. The floor has been pushed up from below and everything grows bigger.
+		xs = []; for i in 20: var a := TAU * i / 20.0 + rng.randf() * .2; xs.append(Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, rng.randf_range(-.9, -.4)) * Basis.from_scale(Vector3(rng.randf_range(.7, 1.3), rng.randf_range(.35, .6), rng.randf_range(.9, 1.6))), Vector3(sin(a), 0, cos(a)) * rng.randf_range(13.5, 14.6)))
+		many("boulder", stone, xs)
+		var dim := func(m: ShaderMaterial) -> ShaderMaterial: m.set_shader_parameter("glow", .7); return m   # at this size full glow is a searchlight
+		match r.key:
+			"rotwood": many("root_arch", dim.call(env_mat("flora", Color("6a4c34"), r.ember, .9)), _ring(6, 18.6, 7.0, rng, 1.0))
+			"ossuary": many("rib_bones", bone, _ring(7, 18.8, 8.5, rng, 1.0), false)
+			"gloamcap": many("giant_mushroom", dim.call(env_mat("flora", Color("6f8fe8"), r.ember)), _ring(9, 19.0, 6.5, rng, 1.5), false)
+			"amber": many("amber_cluster", dim.call(env_mat("flora", Color("c98a4a"), r.ember)), _ring(9, 18.8, 5.5, rng, 1.0), false)
+		_motes(r); return
 	_crowd(rng); _motes(r)
 
 func _ring(n: int, rad: float, s: float, rng: RandomNumberGenerator, jr := 1.0) -> Array:

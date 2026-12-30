@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7 Titans
+- Four titans, one asleep under each region: Grumhold the weevil beneath the stump, Ossivor the antlion, Noctivane the whip spider and Imperatrix the termite queen. Each wakes when you beat its region's champion.
+- Three of your bugs go in, one after another. Break its legs; every second one brings it down and opens its heart. The horn button swaps in the next bug, and each arrives with its partner trick.
+- Each titan has its own weapon: a charge you can lead into the wall, an ambush from under the sand, whips in the dark, a brood and a floor of resin. At half vitality it wakes fully.
+- Win, and everyone who fell is carried out alive. Lose or leave, and it keeps the first that fell.
+- Four relic weapons, each cut from a titan and found nowhere else. A beaten titan grows back in eight days and then pays in gear.
+- Lairs: every arena has a dark twin with no crowd, for its titan. Titan voices, three feats, one bounty and a record.
+
 ## 1.6 Kinship
 - Play in a browser: the whole game runs on a web page, on a phone or a computer, with nothing to install. Wi-Fi duels are the one thing it leaves out.
 - Partners: a second bug waits at the rail. Its horn fills as you fight, and one tap calls it in. Strikers and snarers leap on the foe through any guard, shields break you out of a beating, menders patch you up.

@@ -33,7 +33,7 @@ static func clean(b: Variant) -> Dictionary:
 	if b.get("morph") is String and Data.MORPHS.has(b.morph): o.morph = b.morph
 	if b.get("tint") is String and Color.html_is_valid(b.tint): o.tint = b.tint
 	if b.get("gear") is Dictionary:
-		for s in Data.SLOTS: var g: Variant = b.gear.get(s); if g is Dictionary and Data.GEAR.has(g.get("key", "")) and Data.GEAR[g.key].slot == s and Data.GEAR[g.key].has("tier"): o.gear[s] = {"id": 0, "key": str(g.key), "rarity": clampi(int(g.get("rarity", 0)), 0, 3)}; if g.get("etch") is String and g.etch in Data.etch_pool(g.key) and o.gear[s].rarity > 0: o.gear[s].etch = g.etch
+		for s in Data.SLOTS: var g: Variant = b.gear.get(s); if g is Dictionary and Data.GEAR.has(g.get("key", "")) and Data.GEAR[g.key].slot == s and (Data.GEAR[g.key].has("tier") or Data.GEAR[g.key].has("relic")): o.gear[s] = {"id": 0, "key": str(g.key), "rarity": clampi(int(g.get("rarity", 0)), 0, 3)}; if g.get("etch") is String and g.etch in Data.etch_pool(g.key) and o.gear[s].rarity > 0: o.gear[s].etch = g.etch
 	if b.get("trained") is Dictionary:   # points are capped here too, so a doctored save gains nothing
 		var tr := {}; var left := Data.TRAIN_ALL
 		for k in Data.TRAIN: var v := clampi(int(b.trained.get(k, 0)) if (b.trained.get(k, 0) is int or b.trained.get(k, 0) is float) else 0, 0, mini(Data.TRAIN_EACH, left)); left -= v; if v: tr[k] = v

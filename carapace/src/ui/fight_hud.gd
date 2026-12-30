@@ -8,7 +8,7 @@ var stick_id := -1; var stick_o := Vector2.ZERO; var stick := Vector2.ZERO; var 
 var calls: Array = []; var pulse := {}; var clock := 0.0; var show_controls := true; var hint := ""; var hint_t := 0.0; var ins := Vector4.ZERO; var flash := 0.0
 const BTN := {"light": [FightSim.LIGHT, 58.0, "LIGHT"], "heavy": [FightSim.HEAVY, 64.0, "HEAVY"], "break": [FightSim.BREAK, 47.0, "BREAK"], "dodge": [FightSim.DODGE, 50.0, "DODGE"], "frenzy": [FightSim.FRENZY, 50.0, "FRENZY"], "lock": [FightSim.LOCK, 34.0, "LOCK"], "call": [FightSim.CALL, 46.0, "PARTNER"]}
 const KEYS := {KEY_J: FightSim.LIGHT, KEY_K: FightSim.HEAVY, KEY_L: FightSim.BREAK, KEY_SPACE: FightSim.DODGE, KEY_F: FightSim.FRENZY, KEY_TAB: FightSim.LOCK, KEY_Q: FightSim.CALL}
-var face: Texture2D   # the partner on the button; null when nobody is at the rail
+var call_name := "PARTNER"; var face: Texture2D   # the partner on the button; null when nobody is at the rail
 
 func _ready() -> void: Ui.full(self); mouse_filter = MOUSE_FILTER_IGNORE; Ui.fonts(); ins = Ui.safe(self)
 func _bpos(k: String) -> Vector2:
@@ -124,7 +124,7 @@ func _draw() -> void:
 		_txt(Vector2(ax, top + 68), names[i], 30, Ui.BONE, al, Ui.display); if q.kos: _txt(Vector2(ax + (0 if not fl else 0), top + 94), "%d swarm KO" % q.kos, 20, Ui.DIM, al)
 		var cx := ax + (0.0 if not fl else -0.0); for t in _states(q):   # what is on this bug right now, soonest to matter first
 			var tw := Ui.bold.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 20; var r := Rect2(cx if not fl else cx - tw, top + 104, tw, 25); draw_rect(r, Color(0, 0, 0, .62)); draw_rect(Rect2(r.position, Vector2(3, 25)) if not fl else Rect2(r.end.x - 3, r.position.y, 3, 25), t[1]); draw_string(Ui.bold, r.position + Vector2(10, 19), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, t[1]); cx += (tw + 6) * (-1 if fl else 1)
-	if task.is_empty(): var left := maxi(0, (FightSim.TIME_LIMIT - sim.tick) / 60); _txt(Vector2(W * .5, top + 30), "%d:%02d" % [left / 60, left % 60], 36, Ui.BONE if left > 20 else Ui.BLOOD, HORIZONTAL_ALIGNMENT_CENTER, Ui.display)
+	if task.is_empty(): var left := maxi(0, (sim.limit - sim.tick) / 60); _txt(Vector2(W * .5, top + 30), "%d:%02d" % [left / 60, left % 60], 36, Ui.BONE if left > 20 else Ui.BLOOD, HORIZONTAL_ALIGNMENT_CENTER, Ui.display)
 	if show_controls: for k in 2: draw_rect(Rect2(W * .5 - 9 + k * 12, ins.y + 64, 6, 20), Color(Ui.BONE, .55))
 	_draw_captains(); _draw_guard(); _draw_calls()
 	if show_controls and not cine: _draw_controls()
@@ -185,7 +185,7 @@ func _draw_controls() -> void:
 			draw_arc(p, r - 5, -PI / 2, -PI / 2 + TAU * q.gauge / 100.0, 48, col, 8, true); if ready: draw_circle(p, r - 9, Color(col, .35 + .3 * sin(clock * 9)))
 		if k == "call":
 			draw_texture_rect(face, Rect2(p - Vector2.ONE * r * .74, Vector2.ONE * r * 1.48), false, Color.WHITE if ready else Color(.42, .40, .38)); draw_arc(p, r - 4, -PI / 2, -PI / 2 + TAU * q.horn / 100.0, 40, col, 6, true); if q.horn >= 100: draw_arc(p, r + 6 + 3 * sin(clock * 8), 0, TAU, 40, Color(col, .7), 3, true)
-			_txt(p + Vector2(0, r * .98), BTN[k][2] if q.horn >= 100 else "%d" % int(q.horn), 17, Color(Ui.BONE, .95), HORIZONTAL_ALIGNMENT_CENTER); continue
+			_txt(p + Vector2(0, r * .98), call_name if q.horn >= 100 else "%d" % int(q.horn), 17, Color(Ui.BONE, .95), HORIZONTAL_ALIGNMENT_CENTER); continue
 		_glyph(k, p + Vector2(0, -8 if k != "lock" else 0), r * .40, Ui.INK if on else Color(col, 1.0 if ready else .5)); if k != "lock": _txt(p + Vector2(0, r * .66), BTN[k][2], 17, Color(col if k != "frenzy" else Ui.BONE, .95 if ready else .7), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _glyph(k: String, c: Vector2, s: float, col: Color) -> void:

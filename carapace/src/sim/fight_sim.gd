@@ -45,7 +45,7 @@ class Fighter:
 
 var f: Array[Fighter] = [Fighter.new(), Fighter.new()]
 var tick := 0; var over := false; var winner := -1; var events: Array = []; var rng := RandomNumberGenerator.new()
-var hitstop := 0; var slow_foe := 1.0   # comfort option: the rival winds up more slowly
+var hitstop := 0; var limit := TIME_LIMIT; var slow_foe := 1.0   # comfort option: the rival winds up more slowly
 # swarm: structure of arrays
 var gp := PackedVector2Array(); var gv := PackedVector2Array(); var gh := PackedFloat32Array(); var gs := PackedInt32Array(); var gt := PackedInt32Array(); var gyaw := PackedFloat32Array()
 var reserve := [70, 70]; var swarm_on := true
@@ -96,7 +96,7 @@ func step(cmds: Array) -> void:
 		if q.ward > 0: q.ward -= 1
 		if q.fury > 0: q.fury -= 1
 		if q.bleed > 0: q.bleed -= 1; if q.bleed % 20 == 0: _hurt(i, 1.5, false)
-	if not over and tick >= TIME_LIMIT:
+	if not over and tick >= limit:
 		var w := 0 if f[0].hp / f[0].hpmax >= f[1].hp / f[1].hpmax else 1; ev("time", w); _fall(1 - w)
 
 ## One counter, three uses: a scarab builds it by moving, a stick insect by standing still, a dragonfly gets a short window from a clean dodge.
@@ -173,6 +173,8 @@ func threat(i: int) -> Dictionary:
 	var o := f[1 - i]; if o.st != St.ATTACK or o.t > o.wind or o.kind >= 2 or dist() > o.s.reach + 2.8: return {"on": false, "left": 999, "dir": 0, "heavy": false, "unblock": false}
 	return {"on": true, "left": o.wind - o.t, "dir": mirror(o.dir), "heavy": o.kind == 1, "unblock": o.unblock}
 
+## What is coming that no guard will stop: {} or {text, k (0..1 of the wait)}. Titans fill this in.
+func warning(_i: int) -> Dictionary: return {}
 func parry_window(i: int) -> int: return PARRY_WINDOW + (5 if "quick_eyes" in f[i].molts else 0)
 func _spend(q: Fighter, a: float) -> void:
 	q.stam -= a; q.rest = 34

@@ -116,3 +116,25 @@ Twelve matched bot careers each way: 10.6 lost bouts a circuit with habitats, 12
 - Found on the way: partners did nothing on landing (an `else` bound to the wrong `if`), and the first clean rules run had not included the partner tests. The checker now catches that shape. The den's bug row fell off the screen for a bug with four molts, which predates this version.
 - Next: titans (one colossal bug a region, fought by three of yours in turn), 3 v 3 duels, and whatever a real phone says.
 
+
+# 1.7.0 "Titans": one colossal bug a region
+**What it is.** Beat a region's champion and its titan wakes. Three of your bugs go into its lair, one at a time. It is about four times their height, so the duel changes: you fight a place, not a face.
+
+| | Grumhold | Ossivor | Noctivane | Imperatrix |
+|---|---|---|---|---|
+| Region | Rotwood | Ossuary | Gloamcap | Amber Throne |
+| Body | weevil under a rotten stump | antlion | whip spider | termite queen |
+| Own trick | charge | burrows, erupts under you | puts the lights out, long whips | calls her brood, resin pools |
+
+- **Legs, then heart.** All six legs can be broken. Every second one brings it down and opens its heart for six and a half seconds. With all six gone it can no longer rise.
+- **Same hands.** Its swings come from three sides and are blocked and parried like any other. Stomps, charges and eruptions cannot be blocked: dodge or leave.
+- **Tagging.** The horn button sends in the next bug, which arrives with its partner trick. If one falls, the next goes in.
+- **Stakes.** Bring it down and everyone who fell is carried out alive. Fail, or leave, and it keeps the first that fell. Written to disk as it happens.
+- **Reward.** The first kill gives a weapon cut from the body, found nowhere else. It wakes again after some days, for amber and gear.
+- **Order of work.** 1 bodies, 2 rules with tests, 3 view and lairs, 4 screens, saves and rewards, 5 relic weapons and sound, 6 balance, playtests, ship.
+
+## Outcome of 1.7
+- Bot win rates against each titan (45 fights a cell, trio raised to its level), weak / middling / good player: Grumhold 71 / 73 / 84%, Ossivor 56 / 64 / 87%, Noctivane 51 / 64 / 82%, Imperatrix 44 / 62 / 71%. Fights last about 90 to 150 seconds.
+- Careers: all nine finish one circuit with titans in. Middling and good bots lost one titan fight in 24; newcomers lost 10 of 21 and still brought down 11. All nine finish two circuits as well. Second-circuit titans were too soft (bots won 32 of 32) and were made stronger; newcomers now lose there too, middling and good bots still rarely do.
+- Lairs: 142-160 thousand triangles and about 70 draw calls in the opening view, less than a hunt. Full-size textures peak at 111 MB.
+- Found on the way: every hit on the open heart was being scored as a hit on a leg, because the blow stunned the titan an instant before the damage was counted. Fights ran five minutes until that was fixed.

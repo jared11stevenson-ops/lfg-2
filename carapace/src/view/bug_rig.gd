@@ -62,7 +62,7 @@ func wear(gear: Dictionary) -> void:
 				var two: bool = Data.GEAR[key].get("two", false)
 				# grip sits in the claw; blade leaves the fist forward and up
 				var xf := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(62)) * Basis.from_scale(Vector3.ONE * lerpf(gs, 1.0, .5)), Vector3(-.012, -.105, .035))
-				weapon_nodes.append(_attach("handR", key, "weapons", r, xf)); weapon_len = Data.GEAR[key].reach * .5
+				var wg := "relics" if Data.GEAR[key].has("relic") else "weapons"; weapon_nodes.append(_attach("handR", key, wg, r, xf)); weapon_len = Data.GEAR[key].reach * .5
 				if two: xf.origin.x *= -1.0; weapon_nodes.append(_attach("handL", key, "weapons", r, xf))
 			"plate":
 				_attach("chest", key, "armour", r, Transform3D(S * Basis.from_scale(Vector3(1.0, 1.0, .98)), Vector3(0, .02, 0)))

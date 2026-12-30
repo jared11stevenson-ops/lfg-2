@@ -62,6 +62,40 @@ def tide_trident():
     for y,h in((-.17,1.18),(0,1.32),(.17,1.18)): blade(s,[(0,y,.80),(0,y*1.05,.95),(0,y*1.0,h-.10),(0,y*.9,h)],[.022,.030,.032,.002],.012); s.tube([(0,y,h-.13),(0,y+.055*(1 if y>=0 else -1),h-.17)],[.016,.002],C,k=.01,n=5)
     s.ell((0,0,.77),(.034,.034,.034),D,k=.004); s.torus((0,0,.68),.026,.010,m=C); return s
 
+# ---------------------------------------------------------------- relics: each cut from one of the four titans
+@item('relics',2000)
+def stump_ram():
+    s=Sculpt(); haft(s,-.40,.62,.021); s.tube([(0,-.30,.78),(0,-.12,.80),(0,.12,.80),(0,.28,.79)],[.175,.150,.150,.165],B,k=.02,n=26,rf=rings(9,.12))
+    for i in range(7):
+        a=i*2*np.pi/7; x=V(np.cos(a),0,np.sin(a)); s.tube([x*.12+V(0,-.26,.79),x*.17+V(0,-.36,.79),x*.13+V(0,-.45,.79+.03*(i%2))],[.045,.034,.003],A,k=.025,n=9)
+        s.tube([x*.13+V(0,.10,.79),x*.17+V(0,.0,.79),x*.13+V(0,-.18,.79)],[.012,.026,.010],A,k=.015,n=12)
+    for r in(.13,.09,.05): s.torus((0,.285,.79),r,.010,(0,1,0),C)
+    s.ell((0,.28,.79),(.032,.03,.032),D,k=.004); s.ell((0,-.31,.79),(.085,.05,.085),D,k=.006)
+    for a in(0,2.1,4.2): s.tube([(.02*np.cos(a),.02*np.sin(a),.66),(.05*np.cos(a),.05*np.sin(a),.52),(.024*np.cos(a+1),.024*np.sin(a+1),.36)],[.020,.014,.003],B,k=.012,n=12)
+    return s
+@item('relics',2000)
+def jaw_glaive():
+    s=Sculpt(); haft(s,-.62,.66,.019); s.tube([(0,.02,.62),(0,-.10,.86),(0,-.11,1.16),(0,.06,1.44)],[.050,.074,.058,.003],A,k=.012,flat=((1,0,0),3.4),n=28)
+    for z,y,l in((.78,-.10,.13),(.94,-.145,.16),(1.10,-.135,.13),(1.24,-.085,.09)): s.tube([(0,y+.02,z),(0,y-l*.6,z+.03),(0,y-l,z+.10)],[.032,.022,.002],A,k=.018,flat=((1,0,0),2.2),n=9)
+    s.tube([(0,.03,.66),(0,.16,.78),(0,.20,.94)],[.036,.026,.002],A,k=.014,flat=((1,0,0),2),n=12); s.ell((0,0,.67),(.040,.046,.040),D,k=.006); s.torus((0,0,.60),.032,.013,m=C); s.torus((0,0,.55),.026,.009,m=C)
+    s.tube([(0,0,-.60),(0,.02,-.72),(0,.0,-.84)],[.026,.018,.002],A,k=.01,n=8); return s
+@item('relics',2000)
+def night_lash():   # a whip caught mid-swing: plates on a glowing cord, narrowing to a barb
+    s=Sculpt(); haft(s,-.20,.20,.019); P=[(0,.02*np.sin(t*5)*t+.20*t*t*(-1),.20+1.36*t) for t in np.linspace(0,1,12)]
+    s.tube(P,[.020,.012,.006],D,k=.003,n=34)
+    for i in range(1,11):
+        a=np.array(P[i]); b=np.array(P[i+1]) if i<11 else a; w=.046-.0026*i; s.tube([tuple(a-(b-a)*.30),tuple(a+(b-a)*.12),tuple(a+(b-a)*.42)],[w*.75,w,w*.35],A,k=.004,flat=((1,0,0),1.7),n=9)
+        if i%2: s.tube([tuple(a),tuple(a+V(0,.055+w*.6,-.03))],[w*.5,.002],C,k=.008,n=5); s.tube([tuple(a),tuple(a+V(0,-.055-w*.6,-.03))],[w*.5,.002],C,k=.008,n=5)
+    e=np.array(P[-1]); s.tube([tuple(e-V(0,-.03,.08)),tuple(e),tuple(e+V(0,-.09,.12))],[.018,.030,.002],A,k=.006,flat=((1,0,0),2.4),n=10)
+    s.ell((0,0,.20),(.050,.050,.022),A,k=.006); [s.tube([(0,0,.20),(0,k*.08,.22),(0,k*.11,.30)],[.022,.015,.002],C,k=.008,n=8) for k in(1,-1)]; return s
+@item('relics',2000)
+def queens_scythe():
+    s=Sculpt(); haft(s,-.50,.82,.019); s.tube([(0,.05,.80),(0,-.12,.98),(0,-.40,1.00),(0,-.66,.80),(0,-.78,.50)],[.055,.090,.082,.052,.002],A,k=.012,flat=((1,0,0),4.6),n=34)
+    s.tube([(0,-.06,.90),(0,-.36,.93),(0,-.60,.76)],[.018,.022,.006],D,k=.006,n=20)
+    for y,z in((-.16,1.04),(-.32,1.06),(-.48,.98)): s.tube([(0,y,z-.02),(0,y+.02,z+.09)],[.026,.002],C,k=.014,n=6)
+    for k in(-1,0,1): s.tube([(0,.03,.80),(k*.05,.13,.92),(k*.08,.16,1.08+.05*(k==0))],[.030,.020,.002],A,k=.014,n=11)
+    s.ell((0,.02,.82),(.046,.052,.052),D,k=.006); s.torus((0,0,.73),.032,.013,m=C); s.torus((0,0,.67),.026,.009,m=C); return s
+
 # ---------------------------------------------------------------- armour: three sets. origin = bone head
 def _pauldron(sty):
     s=Sculpt(); n={'bark':3,'bronze':3,'amber':2}[sty]
@@ -290,6 +324,7 @@ TAU_=2*np.pi
 PAL = dict(
  station=dict(c1='4c3a28',c2='8a6a44',ed='e8cfa0',fl='6f8f3a',hn='d9c8a4',gl='ffb84a',metal=.0,rough=.66,pit=.35,pitscale=13,scale=.42,aod=.6,wear=.6,bump=.9,gr='26241a'),
  weapons=dict(c1='4b4d52',c2='8d9097',ed='f1e6c8',fl='4a2616',hn='c9b487',gl='ffb23c',metal=.95,rough=.30,pit=.25,wear=.9),
+ relics=dict(c1='3a2a22',c2='7c5a3c',ed='f6e0b0',fl='2c1a14',hn='dcc79a',gl='ff9a3c',metal=.35,rough=.34,pit=.45,wear=.95),
  armour=dict(c1='5a3e1e',c2='9c7434',ed='f6dc96',fl='6b1a1a',hn='d8c49a',gl='ffb23c',metal=.9,rough=.34,pit=.35,wear=.9),
  mutations=dict(c1='3a2420',c2='6e4230',ed='e8c48a',fl='7a2f2a',hn='b79c74',gl='ff8a3c',metal=.2,rough=.36,pit=.4,wear=.7),
  stone=dict(c1='7d7466',c2='b3a68d',ed='e6dcc2',fl='2a1c14',hn='cdbb93',gl='ff8a2a',metal=.0,rough=.82,pit=.35,pitscale=9,scale=.28,aod=.6,wear=.6,bump=.9,gr='2e2a1c'),

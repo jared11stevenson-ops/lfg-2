@@ -32,6 +32,21 @@ func _init() -> void:
 			var flip := (k + i + j) % 2 == 0; var pr := [rs[i], rs[j]] if flip else [rs[j], rs[i]]; var sp: String = Data.SPECIES.keys()[(k * 7 + i * 3 + j) % Data.SPECIES.size()]; var mt := pr.map(func(w): return {} if w == "none" else _bug(ks[w]))
 			var s := fight(_bug(sp), _bug(sp), .6, .6, sd + k * 101 + i * 11 + j, true, mt[0], mt[1]); m += 1; ticks += s.tick; var w: String = pr[s.winner]; win[w] = win.get(w, 0) + 1; cnt[pr[0]] = cnt.get(pr[0], 0) + 1; cnt[pr[1]] = cnt.get(pr[1], 0) + 1
 		for k in rs: print("SP %s %d %d" % [k, win.get(k, 0), cnt[k]])
+	elif a[0] == "titan":   # an average trio of the level and gear a keeper has by then. Also: how long it takes, and what does the hurting
+		var why := {}
+		for i in 4: for sk in ([.40, .55, .70] if a.size() < 4 else [float(a[3])]):
+			var w := 0; var tm := 0; var left := 0; var fl := 0
+			for k in n:
+				var team := []; for j in 3: var sp: String = Data.SPECIES.keys()[(k * 5 + j * 3 + i + sd) % Data.SPECIES.size()]; team.append({"stats": Data.stats(Data.grow({"species": sp, "name": sp, "level": Titans.LIST[i].level + [0, -2, -3][j], "grade": 1, "gear": {"weapon": {"key": "censer_mace", "rarity": mini(3, i)}, "plate": {"key": "bronze_plate", "rarity": mini(3, i)}}}))})
+				var s := TitanSim.new(); s.setup_titan(Titans.at(i), Titans.stats(i), team, sd + k * 31); var b := TitanBrain.new(0, sk, sd * 3 + k)
+				while not s.over:
+					s.step([b.think(s), FightSim.Cmd.new()])
+					for e in s.events: var id: String = e.e + ("" if not e.has("k") or e.e not in ["quake", "sig"] else ":" + str(e.k)); why[id] = why.get(id, 0) + 1
+					s.events.clear()
+				m += 1; ticks += s.tick; tm += s.tick; if s.winner == 0: w += 1; left += s.standing()
+				fl += s.falls
+			print("SP %s_%.2f %d %d" % [Titans.LIST[i].key, sk, w, n]); print("TIME  %s %.2f: %d s, %.1f left, %.1f falls" % [Titans.LIST[i].key, sk, tm / 60 / n, float(left) / maxi(1, w), float(fl) / n])
+		if a.size() > 3: print("TIME ", why)
 	elif a[0] == "career":   # an average player (.55) with the bug and gear the circuit has handed out by then
 		var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_career.save"; g.p = g.fresh(); g.rng.seed = sd; g.add_bug(g.new_bug("goliarch", 1))
 		for r in Data.RIVALS:
