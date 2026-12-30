@@ -1,4 +1,14 @@
 {
+ "2.9.0": {
+  "title": "A Better Light",
+  "notes": [
+   "The rock has twice the resolution and its own scanned bumps, cracks and worn edges. The flat tops are gone.",
+   "The ground in every forest and in the town has real relief now: leaves, mud and cobbles catch the light.",
+   "Scanned props (logs, stumps, crates, barrels, chests, statues) are twice as sharp.",
+   "Light fills the shadows from the sky, and bounces up off the road onto the foot of the cliffs. Folds and gorges hold the dark.",
+   "Boss fights and nights now darken the way they were always meant to."
+  ]
+ },
  "2.8.0": {
   "title": "Older Than the Road",
   "notes": [

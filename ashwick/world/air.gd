@@ -1,20 +1,21 @@
 class_name Air extends Node3D
 ## Everything between the ground and the camera: light, sky, fog, weather and ray tracing. Moods change with the phase of a run.
 const WEATHER := {"pines": ["clear", "rain", "leaves", "rain", "clear"], "marsh": ["rain", "fog", "clear", "rain"], "ashen": ["ash", "embers", "ash"], "town": ["clear", "rain", "leaves"]}
-var f: Forest; var env: Environment; var sun: DirectionalLight3D; var fill: OmniLight3D; var g := 1; var weather := "clear"; var wetness := 0.0; var dim := 0.0; var dusk := 0.0; var base := {}; var m := {}; var drops: GPUParticles3D; var bolt := 9.0; var bolt_l := 0.0; var rtq: MeshInstance3D; var shafts: Array = []; var snd := 0.0
+var f: Forest; var env: Environment; var sun: DirectionalLight3D; var sky: DirectionalLight3D; var fill: OmniLight3D; var g := 1; var weather := "clear"; var wetness := 0.0; var dim := 0.0; var dusk := 0.0; var base := {}; var m := {}; var drops: GPUParticles3D; var bolt := 9.0; var bolt_l := 0.0; var rtq: MeshInstance3D; var shafts: Array = []; var snd := 0.0
 static func ray() -> bool: return int(Game.setting("rt", 1)) == 1 and int(Game.setting("gfx", 1)) >= 1 and not tired
 static var tired := false ## set when this phone cannot keep up, until the game is restarted or the setting is touched
+const FILL := 1.15; const SKY := 0.9
 func setup(fo: Forest) -> void:
 	f = fo; g = int(Game.setting("gfx", 1)); var b := f.b; var rng := f.rng; dusk = rng.randf(); var town: bool = b.get("ground", "") == "town"; var key := "town" if town else ("ashen" if b.ember else ("marsh" if b.name.contains("Marsh") else "pines")); var W: Array = WEATHER[key]; weather = W[rng.randi() % W.size()]; if b.has("weather"): weather = b.weather
 	if OS.has_environment("WEATHER"): weather = OS.get_environment("WEATHER")
 	var fogc := Color(b.fog).lerp(Color("5a4048"), dusk * 0.35); if weather == "rain": fogc = fogc.lerp(Color("39434f"), 0.35)
 	var we := WorldEnvironment.new(); env = Environment.new(); we.environment = env; add_child(we); env.background_mode = Environment.BG_COLOR; env.background_color = fogc * 0.75
-	# light from the whole sky: cold above, the colour of the fog at the edge, the colour of the soil from below
-	var sm := ProceduralSkyMaterial.new(); var amb := Color(b.amb); sm.sky_top_color = amb.lightened(0.12); sm.sky_horizon_color = amb.lerp(fogc, 0.45); sm.ground_horizon_color = fogc.lerp(Color(b.c1), 0.4); sm.ground_bottom_color = Color(b.c1).darkened(0.25); sm.sky_curve = 0.25; sm.sun_angle_max = 0.0; var sky := Sky.new(); sky.sky_material = sm; sky.radiance_size = Sky.RADIANCE_SIZE_64; env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_sky_contribution = 1.0; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# light from the whole sky. A Sky resource ignored every change of strength, so nights and bosses never dimmed. It is made of two plain things: a steady fill, and a soft lamp overhead on the side away from the sun
+	var amb := Color(b.amb); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = amb.lerp(Color(b.c1), 0.3); env.ambient_light_sky_contribution = 0.0; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled = true; env.fog_light_color = fogc; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_density = 1.0; env.fog_depth_curve = 0.9; env.fog_sky_affect = 1.0; env.fog_light_energy = 0.75
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.75; env.glow_enabled = g >= 1; env.glow_intensity = 0.6; env.glow_bloom = 0.05; env.adjustment_enabled = true; env.adjustment_saturation = 1.04; env.adjustment_contrast = 1.1; env.adjustment_color_correction = _grade(key)
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-46 + dusk * 16, 40 + rng.randf() * 60, 0); sun.shadow_enabled = g >= 1; sun.shadow_opacity = 0.86; sun.shadow_blur = 1.5; add_child(sun)
+	sky = DirectionalLight3D.new(); sky.rotation_degrees = Vector3(-58, sun.rotation_degrees.y + 165, 0); sky.light_color = amb.lightened(0.15); sky.light_specular = 0.25; sky.shadow_enabled = false; sky.visible = g >= 1; add_child(sky)
 	if g >= 2: sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 58; sun.directional_shadow_split_1 = 0.42; sun.directional_shadow_blend_splits = true
 	else: sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 42
 	RenderingServer.directional_shadow_atlas_set_size(4096 if g >= 2 else 2048, true); RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][g])
@@ -60,8 +61,9 @@ func want(r: Run) -> Dictionary: ## how it should look right now
 		Run.P.DEAD: o.sun_e = base.sun_e * 0.4; o.amb = base.amb * 0.5; o.far = base.far * 0.6
 	return o
 func _apply() -> void:
-	sun.light_color = m.sun; sun.light_energy = m.sun_e * (1.0 - 0.85 * dim) + bolt_l * 5.0; env.ambient_light_energy = m.amb * (1.0 - 0.72 * dim) + bolt_l * 1.2; env.fog_depth_begin = m.near; env.fog_depth_end = m.far; env.fog_light_color = m.fog; env.background_color = (m.fog as Color) * 0.75; if fill: fill.light_energy = 1.5 + 1.0 * dim
+	sun.light_color = m.sun; sun.light_energy = m.sun_e * (1.0 - 0.85 * dim) + bolt_l * 5.0; env.ambient_light_energy = (m.amb * (1.0 - 0.72 * dim) + bolt_l * 1.2) * FILL * (1.5 if g < 1 else 1.0); sky.light_energy = m.amb * (1.0 - 0.72 * dim) * SKY + bolt_l; env.fog_depth_begin = m.near; env.fog_depth_end = m.far; env.fog_light_color = m.fog; env.background_color = (m.fog as Color) * 0.75; if fill: fill.light_energy = 1.5 + 1.0 * dim
 	RenderingServer.global_shader_parameter_set("wet", wetness); RenderingServer.global_shader_parameter_set("cloud", m.cloud); var mc := ((m.sun as Color).lerp(Color(f.b.get("rim", "8fb0ff")), 0.6)).srgb_to_linear(); RenderingServer.global_shader_parameter_set("moon", Vector3(mc.r, mc.g, mc.b) * 1.15 * (1.0 - 0.4 * dim))
+	if f.hill: f.hill.glow((m.sun as Color).srgb_to_linear() * Color(f.b.path).srgb_to_linear() * sun.light_energy * 1.1)
 	if rtq: rtq.material_override.set_shader_parameter("sun", sun.global_basis.z if sun.is_inside_tree() else sun.basis.z)
 func tick(d: float, r: Run = null) -> void:
 	var w := want(r); var k := minf(1.0, d * 0.9)

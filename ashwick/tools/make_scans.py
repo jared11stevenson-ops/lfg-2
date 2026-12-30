@@ -11,10 +11,10 @@ L=dict(rock0=('rock_07',420,2.1,(0,0,0),.75,.45,512),rock1=('rock_09',420,2.1,(0
  stump=('tree_stump_01',650,1.7,(0,0,0),.9,.7,512),log=('dead_tree_trunk',700,4.6,(0,0,0),1.,.8,512),roots=('root_cluster_01',900,3.2,(0,0,0),.6,.5,512),barrel=('wine_barrel_01',420,1.05,(0,0,0),.75,.75,256),crate=('wooden_crate_01',260,.95,(0,0,0),.7,.65,256),
  bucket=('wooden_bucket_01',400,.5,(0,0,0),.75,.7,256),lantern=('wooden_lantern_01',500,.62,(0,0,0),.9,.7,256),chest=('treasure_chest',1300,1.35,(0,0,0),.95,.8,512),statue=('gothic_statue',1700,2.5,(0,0,0),1,.0,512))
 def job(n):
-    src,tris,size,rot,br,sat,ts=L[n]; g=files(src)['gltf']['1k']['gltf']; d=f'{K}/{src}_g'; a=get(g['url'],f'{d}/{src}.gltf'); im={}
+    src,tris,size,rot,br,sat,ts=L[n]; tris=int(tris*1.6); ts*=2; g=files(src)['gltf']['1k']['gltf']; d=f'{K}/{src}_g'; a=get(g['url'],f'{d}/{src}.gltf'); im={}
     for k,v in g['include'].items():
-        if 'nor_gl' not in k: get(v['url'],f'{d}/{k}')
-        else: os.makedirs(os.path.dirname(f'{d}/{k}'),exist_ok=True); os.path.exists(f'{d}/{k}') or Image.new('RGB',(4,4),(128,128,255)).save(f'{d}/{k}')
+        if os.path.exists(f'{d}/{k}') and os.path.getsize(f'{d}/{k}')<2000 and k.endswith(('jpg','png')): os.remove(f'{d}/{k}') # placeholders from an older version
+        get(v['url'],f'{d}/{k}')
     J=json.load(open(a)); tot=sum(J['accessors'][p['indices']]['count']//3 for m in J['meshes'] for p in m['primitives']); w=f'{d}/w.glb'; o=f'{d}/s.glb'
     subprocess.run([GT,'weld',a,w],check=True,stdout=subprocess.DEVNULL); subprocess.run([GT,'simplify',w,o,'--ratio',str(min(1,tris/tot)),'--error','0.2'],check=True,stdout=subprocess.DEVNULL)
     B=open(o,'rb').read(); jl=struct.unpack('<I',B[12:16])[0]; J=json.loads(B[20:20+jl]); D=B[28+jl:]
@@ -41,6 +41,6 @@ def job(n):
     inc=sorted(k for k in g['include'] if 'diff' in k and 'glass' not in k); a=np.asarray(Image.open(f'{d}/{inc[0]}').convert('RGB').resize((ts,ts),Image.LANCZOS),float)/255; ao=[k for k in g['include'] if k.replace('arm','diff')==inc[0]]
     if n=='statue': a=np.full_like(a,.42)
     if ao: x=np.asarray(Image.open(f'{d}/{ao[0]}').convert('RGB').resize((ts,ts),Image.LANCZOS),float)/255; a=a*(.35+.65*x[...,:1])*(1 if n!='statue' else .6+.8*x[...,1:2])
-    a=a.mean(-1,keepdims=True)*(1-sat)+a*sat; Image.fromarray((a*br*255).clip(0,255).astype(np.uint8)).save(f'{O}/scan_{n}.webp',quality=88); print(n,len(F),'tris',(hi-lo).round(2)*size/(hi-lo).max())
+    a=a.mean(-1,keepdims=True)*(1-sat)+a*sat; Image.fromarray((a*br*255).clip(0,255).astype(np.uint8)).save(f'{O}/scan_{n}.webp',quality=88); nm=[k for k in g['include'] if k.replace('nor_gl','diff')==inc[0]]; nm and Image.open(f'{d}/{nm[0]}').convert('RGB').resize((ts,ts),Image.LANCZOS).save(f'{O}/scan_{n}_n.webp',quality=90); print(n,len(F),'tris',bool(nm),(hi-lo).round(2)*size/(hi-lo).max())
 if __name__=='__main__':
     with Pool(4) as p: p.map(job,sys.argv[1:] or list(L),1)

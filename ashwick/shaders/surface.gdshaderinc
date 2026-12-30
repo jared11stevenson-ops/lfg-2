@@ -17,10 +17,7 @@ vec3 bump(vec3 view_pos, vec3 n, float h) { // surface tilt from screen-space he
 	vec3 sx = dFdx(view_pos); vec3 sy = dFdy(view_pos); vec3 r1 = cross(sy, n); vec3 r2 = cross(n, sx); float det = dot(sx, r1);
 	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); vec3 o = abs(det) * n - clamp(g, -abs(det) * 1.2, abs(det) * 1.2); float l = dot(o, o); return l > 1e-20 ? o * inversesqrt(l) : n; // a sliver of a triangle has no slope to measure
 }
-bool hidden_by_hero(vec3 wp, vec3 cam, vec2 frag, float r0, float r1) { // dither away whatever stands between the camera and the hero
-	vec3 d = player_pos + vec3(0.0, 1.0, 0.0) - cam; float t = dot(wp - cam, d) / dot(d, d); if (t > 0.97) return false;
-	float a = smoothstep(r0, r1, length(wp - (cam + d * t)) + max(0.0, t - 0.75) * 9.0); vec3 q = wp * 5.0; float n = 0.5 + 0.22 * sin(q.x * 1.3 + sin(q.y * 1.7) * 1.4) + 0.18 * sin(q.z * 1.9 + q.y * 0.8 + sin(q.x * 2.3)) + 0.10 * sin((q.x + q.y + q.z) * 3.1); return a < clamp(n, 0.06, 0.94); // a torn edge fixed to the thing itself: nothing crawls, nothing stipples
-}
+#include "res://shaders/hidden.gdshaderinc"
 vec3 sheen(vec3 n, vec3 v, mat4 inv_view, float rough) { // stand-in for a reflected sky: cold above, warm at the horizon
 	vec3 r = normalize((inv_view * vec4(reflect(-v, n), 0.0)).xyz + vec3(0.0, 1e-5, 0.0)); float up = smoothstep(-0.15, 0.9, r.y); return mix(vec3(0.05, 0.045, 0.05), vec3(0.62, 0.72, 0.95), up * up) * (1.0 - rough) + vec3(0.8, 0.5, 0.25) * pow(clamp(1.0 - abs(r.y), 0.0, 1.0), 6.0) * 0.18;
 }

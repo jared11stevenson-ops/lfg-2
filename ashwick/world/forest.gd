@@ -30,7 +30,7 @@ func at(x: float, z: float) -> Color: return mask.get_pixel(clampi(int(x + 130),
 var gmat: ShaderMaterial
 func _ground() -> void:
 	noise_tex = NoiseTexture2D.new(); noise_tex.width = 256; noise_tex.height = 256; noise_tex.seamless = true; noise_tex.generate_mipmaps = true; var fn := FastNoiseLite.new(); fn.frequency = 0.016; fn.fractal_octaves = 5; fn.seed = 5; noise_tex.noise = fn
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("noise", noise_tex); m.set_shader_parameter("mask", ImageTexture.create_from_image(mask)); m.set_shader_parameter("ember", float(b.ember)); m.set_shader_parameter("tex", load("res://assets/tex/ground_%s.webp" % b.get("ground", "pines")))
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/ground.gdshader"); m.set_shader_parameter("noise", noise_tex); m.set_shader_parameter("mask", ImageTexture.create_from_image(mask)); m.set_shader_parameter("ember", float(b.ember)); m.set_shader_parameter("tex", load("res://assets/tex/ground_%s.webp" % b.get("ground", "pines"))); m.set_shader_parameter("ntex", load("res://assets/tex/ground_%s_n.webp" % b.get("ground", "pines"))); m.set_shader_parameter("fine", int(Game.setting("gfx", 1)) > 0)
 	for k in ["c0", "c1", "path", "water"]: m.set_shader_parameter(k, Color(b[k]))
 	gmat = m; var pm := PlaneMesh.new(); pm.size = Vector2(16, 16) # in pieces, because one mesh can only be lit by eight lamps
 	var small := PlaneMesh.new(); small.size = Vector2(8, 8); var town: bool = b.get("ground", "") == "town"
@@ -177,7 +177,7 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 		var n: String = k.split("|")[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(n); mm.instance_count = ch[k].size(); for i in ch[k].size(): mm.set_instance_transform(i, ch[k][i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var tree: bool = n in b.trees
 		if not mats.has(n):
-			var soft: bool = n in SOFT; var m := Models.surface({"occlude": 1.0 if tree or n in BIG else 0.0, "sway": 1.0 if tree or soft else 0.0, "scan": Models.scan_tex(n), "moss": 0.0 if b.ember else 0.85})
+			var soft: bool = n in SOFT; var scan := Models.scan_tex(n) != null; var m: ShaderMaterial = Models.scan(n).duplicate() if scan else Models.surface({"sway": 1.0 if tree or soft else 0.0}); m.set_shader_parameter("occlude", 1.0 if tree or n in BIG else 0.0); m.set_shader_parameter("moss", 0.0 if b.ember else 0.85)
 			if soft: m.set_shader_parameter("dull", b.get("dry", 0.35) * 0.5); m.set_shader_parameter("hue", Color(b.get("leaf", "b8c4a8")).lerp(Color.WHITE, 0.55) * 1.0)
 			elif tree: m.set_shader_parameter("dull", 0.0)
 			else: m.set_shader_parameter("dull", 0.35); m.set_shader_parameter("hue", Color(b.get("stone", "ffffff")))

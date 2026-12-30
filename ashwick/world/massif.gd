@@ -129,6 +129,9 @@ func _stones(din: PackedFloat32Array, solid: PackedByteArray, r: RandomNumberGen
 			_add(Transform3D(bedded(r, Vector3(w * 1.05, tall * 0.5, 0.9), yaw), Vector3(p.x - sin(yaw) * 0.9, h - tall * 0.5 - 0.25, p.z - cos(yaw) * 0.9)))
 		else: var half := Vector3(w * r.randf_range(0.95, 1.25), maxf(tall * 0.55, w * 0.45), w * r.randf_range(0.9, 1.15)); _add(Transform3D(bedded(r, half, yaw), Vector3(p.x, h - half.y * 0.95, p.z)))
 		if tall > 1.8 and r.randf() < 0.7: var th := r.randf_range(0.22, 0.42); _add(Transform3D(bedded(r, Vector3(w * 1.3, th, w * 1.1), yaw), Vector3(p.x + g.x * 0.3, h - th * 0.3, p.z + g.y * 0.3)), "k_slab") # the hard bed on top, standing out a little
+		if w > 1.5 and din[k] > 1.2: # what has split off and still lies on top
+			for q2 in 1 + r.randi() % 3: var s := w * r.randf_range(0.2, 0.46); var o := Vector2.from_angle(r.randf() * TAU) * w * r.randf_range(0.1, 0.75); _add(Transform3D(bedded(r, Vector3(s * 1.25, s * r.randf_range(0.45, 0.9), s), yaw + r.randf_range(-0.4, 0.4)), Vector3(p.x + o.x, h + s * 0.12, p.z + o.y)), "hillstone" if r.randf() < 0.6 else "k_slab")
+			if r.randf() < 0.4: var s := r.randf_range(0.4, 0.8); var o := Vector2.from_angle(r.randf() * TAU) * w * 0.6; _add(Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis.from_scale(Vector3(s, s * 0.6, s)), Vector3(p.x + o.x, h - 0.05, p.z + o.y)), "k_scree")
 		if tall > 4.0: var y := h - tall * r.randf_range(0.4, 0.62); _add(Transform3D(bedded(r, Vector3(w * 1.25, 0.26, 1.0), yaw), Vector3(p.x + g.x * 0.55, y, p.z + g.y * 0.55)), "k_slab")
 	_arch(r)
 func finish() -> void: _heights(); _show(); _apron()
@@ -199,15 +202,19 @@ func _show() -> void: ## one mesh, one material, drawn in patches of 18 m so the
 			if not ch.has(k): ch[k] = []
 			ch[k].append(t)
 		for k in ch: var mi := _draw(ch[k], false, kind); if kind == "k_scree" or kind == "k_round": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 40
-	var im := Image.create(N, N, false, Image.FORMAT_RGBAH); for k in N * N: var p := _at(k); im.set_pixel(k % N, k / N, Color(maxf(0.0, soil[k]), wet[k], f.at(p.x, p.z).r, 1))
+	var crown := top.duplicate() # how high the land stands around each spot, for how much sky it loses
+	for t in 3:
+		var o := crown.duplicate(); for j in range(2, N - 2): for i in range(2, N - 2): var k := j * N + i; crown[k] = (o[k] * 2.0 + o[k - 2] + o[k + 2] + o[k - 2 * N] + o[k + 2 * N]) / 6.0
+	var im := Image.create(N, N, false, Image.FORMAT_RGBAH); for k in N * N: var p := _at(k); im.set_pixel(k % N, k / N, Color(maxf(0.0, soil[k]), wet[k], f.at(p.x, p.z).r, crown[k]))
 	var lt := ImageTexture.create_from_image(im); for m: ShaderMaterial in [surface(false), surface(true)]: m.set_shader_parameter("land", lt); m.set_shader_parameter("land_o", Vector2(c.x - N * 0.5, c.z - N * 0.5)); m.set_shader_parameter("dip", dip)
 func surface(over: bool) -> ShaderMaterial:
 	if mat == null:
-		mat = ShaderMaterial.new(); mat.shader = load("res://shaders/hill.gdshader"); mat.set_shader_parameter("tex", load("res://assets/tex/hill.webp")); mat.set_shader_parameter("stone", Color(f.b.get("hill", "7c7a78"))); mat.set_shader_parameter("moss", 0.0 if f.b.ember else 1.0); mat.set_shader_parameter("earth", Color(f.b.path))
+		mat = ShaderMaterial.new(); mat.shader = load("res://shaders/hill.gdshader"); mat.set_shader_parameter("tex", load("res://assets/tex/hill.webp")); mat.set_shader_parameter("ntex", load("res://assets/tex/hill_n.webp")); mat.set_shader_parameter("fine", int(Game.setting("gfx", 1)) > 0); mat.set_shader_parameter("stone", Color(f.b.get("hill", "7c7a78"))); mat.set_shader_parameter("moss", 0.0 if f.b.ember else 1.0); mat.set_shader_parameter("earth", Color(f.b.path))
 		for q in ["noise", "c0", "c1"]: mat.set_shader_parameter(q, f.gmat.get_shader_parameter(q))
 		mat.set_shader_parameter("floor_tex", f.gmat.get_shader_parameter("tex")); mat2 = mat.duplicate(); mat2.shader = load("res://shaders/hill_over.gdshader")
 	return mat2 if over else mat
 func _draw(ts: Array, over: bool, kind := "hillstone") -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(kind); mm.instance_count = ts.size(); count += ts.size(); for i in ts.size(): mm.set_instance_transform(i, ts[i])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = surface(over); mi.visibility_range_end = 64; add_child(mi); return mi
+func glow(c: Color) -> void: if mat: for m: ShaderMaterial in [mat, mat2]: m.set_shader_parameter("bounce", Vector3(c.r, c.g, c.b))
 func rumble(v: float) -> void: for m in [mat, mat2]: m.set_shader_parameter("stir", v)

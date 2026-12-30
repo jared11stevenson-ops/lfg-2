@@ -23,7 +23,7 @@ static func surface(p := {}) -> ShaderMaterial: ## the material every static thi
 static var _scan := {}
 static func scan_tex(n: String) -> Texture2D: var q := "res://assets/tex/scan_%s.webp" % n; return load(q) if ResourceLoader.exists(q) else null
 static func scan(n: String) -> ShaderMaterial:
-	if not _scan.has(n): _scan[n] = surface({"occlude": 1.0, "scan": scan_tex(n)})
+	if not _scan.has(n): var m := ShaderMaterial.new(); m.shader = load("res://shaders/scan.gdshader"); m.set_shader_parameter("occlude", 1.0); m.set_shader_parameter("scan", scan_tex(n)); m.set_shader_parameter("scann", scan_tex(n + "_n")); _scan[n] = m
 	return _scan[n]
 static var _cast := {}
 static func cast(n: String) -> ShaderMaterial: ## baked characters, see tools/cast

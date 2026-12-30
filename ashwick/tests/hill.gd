@@ -12,7 +12,7 @@ func _ready() -> void:
 	else: for sd in ([3, 11, 27, 58, 90, 123] if A.size() < 2 else Array(A.slice(1)).map(func(x): return int(x))): await check(sd)
 	print("HILL ", n, " checks, ", bad, " failed"); get_tree().quit()
 func check(sd: int) -> void:
-	var t0 := Time.get_ticks_msec(); var r := go(sd, true); var h := r.forest.hill; var ms := Time.get_ticks_msec() - t0; ok(h != null, "a hill"); ok(h.count > 90 and h.count < 1000, "%d stones" % h.count); ok(h.arch != Vector3.INF, "an arch, seed %d" % sd)
+	var t0 := Time.get_ticks_msec(); var r := go(sd, true); var h := r.forest.hill; var ms := Time.get_ticks_msec() - t0; ok(h != null, "a hill"); ok(h.count > 90 and h.count < 1200, "%d stones" % h.count); ok(h.arch != Vector3.INF, "an arch, seed %d" % sd)
 	var off := 0; var seen := 0
 	for m in h.get_children(): if m.has_meta("soil"): # what is drawn has to be what the feet are told
 		for v in (m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array): var w: Vector3 = m.position + v; seen += 1; if absf(maxf(0.0, w.y) - h.ground(w.x, w.z)) > 0.05: off += 1

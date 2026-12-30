@@ -228,7 +228,7 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.8.0, code 22. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.9.0, code 23. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
 
 ## Skills to carry (2.4)
@@ -314,3 +314,13 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - Up to 5 springs with pools, at least 9 m apart.
 - Up to 13 ridges across the Pines, 14 to 34 m long with a 3.4 m break every 5 to 8 m. Low blocks (`Forest.block(..., low)`) stop the hero and not the horde: the first version stopped both and up to a third of a crowd got stuck.
 - Checked on six seeds: walls hold, loot reachable, at least 85% of a crowd crosses a ridge in 14 seconds.
+
+## 2.9.0: sharper stone, better light
+- Hill skin at 2048 px (one tile is 4.8 m) with the scan's own normal map, laid on from three sides. Before, every bump was guessed from the screen (`bump()`), which went blocky. Low quality still guesses.
+- Kit triangles: faces 1,700, block 1,000, slab 680, worn 460. Each corner stores how much sky it sees (56 rays) and whether it is an edge or a fold: edges rub pale, folds hold dirt.
+- `land` alpha holds how high the hill stands around each metre, so gorges lose sky light. Up to 62% at 5.5 m deep.
+- Light bounced off the road: sun colour x road colour, fading upward over about 4 m.
+- 1 to 3 blocks lie on the bigger tops, to break up flat plates.
+- All four grounds have normal maps (1024 px a layer). Props: 512 or 1024 px, 1.6 times the triangles, normal maps, in their own shader `scan.gdshader`.
+- Sky light: the Sky resource ignored `ambient_light_energy`, so mood changes only moved the sun. Replaced with a steady fill (1.15) and an unshadowed lamp opposite the sun (0.9). Low quality uses the fill alone, at 1.5 times.
+- Pictures taken in the first few frames show props unlit until their shader is ready. That is the test, not the game.

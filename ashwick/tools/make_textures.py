@@ -44,6 +44,11 @@ def ground(names,cols,keep,s=1024):
         g=a.mean(-1,keepdims=True); big=nd.gaussian_filter(g,(90,90,0),mode='wrap'); a=a*(g.mean()/big)**.7            # even out the scan so tiling does not show
         L.append(np.dstack([np.clip(a,0,1)**(1/2.2),norm(hgt(n,s),.2)]))
     return np.concatenate(L)
+def relief(names,s=1024): # the scans' own normal maps (OpenGL way up) in RG, and how open each point is in B
+    L=[]
+    for n in names:
+        r=files(n)['nor_gl']['1k']['jpg']; a=arr(Image.open(get(r['url'],f'{K}/{n}_nor_gl.jpg')),s); h=hgt(n,s); a[...,2]=np.clip(.78+(h-nd.gaussian_filter(h,14,mode='wrap'))*2.2-.3*np.clip(nd.gaussian_filter(h,4,mode='wrap')-h,0,1),0,1); L.append(a)
+    return np.concatenate(L)
 def cut(n,box,a='Alpha'):
     d=tex(n if n!='fir' else 'fir_tree_01','Diffuse' if n!='fir' else 'twig_diff').convert('RGB'); m=tex(n if n!='fir' else 'fir_tree_01',a,'png').convert('L').resize(d.size); d.putalpha(m); return d.crop(box)
 def leaf():
@@ -95,5 +100,5 @@ G=dict(pines=(('forest_leaves_02','mud_forest','stony_dirt_path'),('4a5a48','2c3
  ashen=(('burned_ground_01','rocks_ground_08','dry_ground_rocks'),('4a403c','3a2c2a','4a3a34'),(.6,.35,.3)),town=(('forrest_ground_01','mud_forest','cobblestone_floor_08'),('42503c','3a3a2c','62605e'),(.3,.5,.4)))
 if __name__=='__main__':
     d=detail(); save('detail',d,len(d)//512,95)
-    for k,v in G.items(): save('ground_'+k,ground(*v),3)
+    for k,v in G.items(): save('ground_'+k,ground(*v),3); save('ground_%s_n'%k,relief(v[0]),3)
     save('leaf',leaf())

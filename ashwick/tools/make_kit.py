@@ -25,12 +25,20 @@ def slim(V,F,tris):
 def nrm(V,F):
     n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.zeros_like(V); [np.add.at(N,F[:,k],n) for k in range(3)]; return N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-12)
 def cube(V): V=V-(V.max(0)+V.min(0))/2; return V/np.abs(V).max(0)
-def out(n,V,F): glb(n,V,F,nrm(V,F),np.ones((len(V),4)),uv=np.zeros((len(V),2)),uv2=np.zeros((len(V),2))); print(n,len(F),'triangles')
+def light(V,F): # red: how much sky each corner sees past its own stone. green: 0 in a fold, 1 on an edge that sticks out
+    N=nrm(V,F); r=np.random.default_rng(1); d=r.normal(size=(56,3)); d/=np.linalg.norm(d,axis=1,keepdims=True); A,E1,E2=V[F[:,0]],V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]; ao=np.ones(len(V)); cv=np.zeros(len(V)); m=np.zeros(len(V))
+    for i in range(len(V)):
+        q=d+N[i]*1.02; q/=np.linalg.norm(q,axis=1,keepdims=True); o=V[i]+N[i]*.02; p=np.cross(q[:,None],E2[None]); t=(p*E1).sum(-1); t=np.where(np.abs(t)<1e-9,1e-9,t); s=o-A; u=(p*s).sum(-1)/t; w=np.cross(s,E1); v=(q@w.T)/t; z=(w*E2).sum(-1)/t; ao[i]=1-((u>=0)&(v>=0)&(u+v<=1)&(z>.01)&(z<1.1)).any(1).mean()
+    for a,b in((0,1),(1,2),(2,0)):
+        e=V[F[:,b]]-V[F[:,a]]; l=np.linalg.norm(e,axis=1)+1e-9; np.add.at(cv,F[:,a],-(e*N[F[:,a]]).sum(1)/l); np.add.at(m,F[:,a],1); np.add.at(cv,F[:,b],(e*N[F[:,b]]).sum(1)/l); np.add.at(m,F[:,b],1)
+    return np.stack([ao,np.clip(.5+cv/np.maximum(m,1)*1.1,0,1),0*ao,0*ao+1],1)
+def out(n,V,F): glb(n,V,F,nrm(V,F),light(V,F),uv=np.zeros((len(V),2)),uv2=np.zeros((len(V),2))); print(n,len(F),'triangles')
 if __name__=='__main__':
-    for n,src,t in(('k_face0','rock_face_01',900),('k_face1','rock_face_02',900)):
+    for n,src,t in(('k_face0','rock_face_01',1700),('k_face1','rock_face_02',1700)):
         V,F=load(src); a=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]).sum(0); print(src,len(F),'size',np.ptp(V,0).round(2),'looks',(a/np.linalg.norm(a)).round(2)); y=np.arctan2(a[0],a[2]); c,s=np.cos(-y),np.sin(-y); V=V@np.array([[c,0,s],[0,1,0],[-s,0,c]]).T; V,F=slim(V,F,t); out(n,cube(V),F)
-    V,F=load('rock_09'); print('rock_09',np.ptp(V,0).round(3)); V,F=slim(V,F,380); out('k_slab',cube(V),F)
-    V,F=load('namaqualand_boulder_05'); V,F=slim(V,F,300); B=(cube(V),F); out('k_round',*B)
+    V,F=load('rock_09'); print('rock_09',np.ptp(V,0).round(3)); V,F=slim(V,F,680); out('k_slab',cube(V),F)
+    V,F=load('namaqualand_boulder_05'); V,F=slim(V,F,460); B=(cube(V),F); out('k_round',*B)
+    V,F=slim(*load('rock_07'),1000); out('hillstone',cube(V),F)
     a=slim(*load('rock_07'),44); b=slim(*load('namaqualand_boulder_05'),44); r=np.random.default_rng(4); W=[];G=[];n=0 # a spill of broken stone, thick in the middle
     for i in range(15):
         v,f=(a,b)[i%4==3]; q=np.linalg.qr(r.normal(size=(3,3)))[0]; q*=np.sign(np.linalg.det(q)); d=np.sqrt(r.random()); t=r.random()*6.283; z=(.36-.2*d)*r.uniform(.6,1.15); W.append(cube(v)@q.T*z*np.array([1,.8,1])+[np.cos(t)*d*.8,z*.35,np.sin(t)*d*.8]); G.append(f+n); n+=len(v)
