@@ -17,7 +17,13 @@ func _ready() -> void:
 	for b in T.nodes: if not T.nodes[b].has("event"): ok(ResourceLoader.exists(Models.path(b)), "node " + b)
 	# example pack
 	var o7 := Game.migrate({"v": 7, "cls": "judge", "town": TownSim.fresh(), "heroes": {"judge": {"level": 14, "path": 1, "nodes": {"m_0": 2, "s1_0": 1}}}}); ok(o7.heroes.judge.nodes.is_empty() and o7.heroes.judge.path == 1 and o7.heroes.judge.stance == -1 and o7.get("refund", false), "a 2.2 save gets its points back and keeps its Path")
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "2.4.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	for e: String in T.enemies: # a horde creature must face outward: the engine wants triangles wound against their normals
+		var cr := Models.crowd(e)
+		if cr.is_empty(): continue
+		var a: Array = cr.mesh.surface_get_arrays(0); var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var good := 0
+		for i in range(0, ix.size(), 3): var p: Vector3 = a[Mesh.ARRAY_VERTEX][ix[i]]; good += int((a[Mesh.ARRAY_VERTEX][ix[i + 2]] - p).cross(a[Mesh.ARRAY_VERTEX][ix[i + 1]] - p).dot(a[Mesh.ARRAY_NORMAL][ix[i]]) >= 0)
+		ok(good > ix.size() / 3 * 0.8, "%s is drawn inside out" % e)
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "2.4.1", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
 		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 58, "points"); var k := 0

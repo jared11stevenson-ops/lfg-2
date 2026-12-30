@@ -105,7 +105,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	var k: String = {KEY_J: "atk", KEY_K: "dodge", KEY_1: "s0", KEY_2: "s1", KEY_3: "s2", KEY_U: "ult", KEY_L: "lock", KEY_ESCAPE: "pause"}.get(e.physical_keycode, ""); if k == "": return
 	if e.pressed: _press(k)
 	elif k == "atk": run.hero.in_atk = false
-func _t(s: String, p: Vector2, sz := 22, c := Kit.TEXT, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void: draw_string_outline(font, p, s, al, w, sz, 5, Color(0, 0, 0, 0.75)); draw_string(font, p, s, al, w, sz, c)
+func _t(s: String, p: Vector2, sz := 22, c := Kit.TEXT, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void: draw_string_outline(font, p, s, al, w, sz, 5, Color(0, 0, 0, 0.75 * c.a * c.a)); draw_string(font, p, s, al, w, sz, c)
 var _say := ""; var _frame := Kit.plate("bar", 0, 7)
 func _prompt(k: String) -> String:
 	var t: String = {"cage": "Hold to free them", "cabin": "Hold to open the cage", "bell": "Hold to ring the bell", "home": "Hold to walk home", "chest": "Hold to open", "relic": "Hold to take the relic"}.get(k, Db.t.nodes.get(k, {}).get("prompt", "Hold to gather"))
@@ -125,7 +125,7 @@ func _draw() -> void:
 	if run.fader > 0: draw_rect(Rect2(Vector2(-ins, 0), s + Vector2(ins * 2, 0)), Color(0.02, 0.02, 0.04, minf(1, run.fader * 1.3)))
 	for n in run.fx.numbers: # pooled damage numbers
 		var p: Vector3 = n.p + Vector3(0, n.t * 1.9, 0); if run.cam.is_position_behind(p): continue
-		var q := run.cam.unproject_position(p) - position; var z := int((30 if n.c else 20) * (1.35 - minf(0.35, n.t * 2))); draw_string_outline(font, q, n.v, HORIZONTAL_ALIGNMENT_CENTER, -1, z, 5, Color(0, 0, 0, 0.8 * (1 - n.t))); draw_string(font, q, n.v, HORIZONTAL_ALIGNMENT_CENTER, -1, z, Color(Kit.GOLD if n.c else n.col, 1.2 - n.t * 1.4))
+		var q := run.cam.unproject_position(p) - position; var z := int((30 if n.c else 20) * (1.35 - minf(0.35, n.t * 2))); draw_string_outline(font, q, n.v, HORIZONTAL_ALIGNMENT_CENTER, -1, z, 5, Color(0, 0, 0, 0.8 * pow(clampf(1.2 - n.t * 1.4, 0, 1), 2))); draw_string(font, q, n.v, HORIZONTAL_ALIGNMENT_CENTER, -1, z, Color(Kit.GOLD if n.c else n.col, 1.2 - n.t * 1.4))
 	# vitals
 	var hd := Game.hero(); var pc := Vector2(66, 66); var X := 128.0; draw_circle(pc, 48, Color(0.02, 0.02, 0.03, 0.7)); draw_texture_rect(Kit.tex("medal"), Rect2(pc - Vector2.ONE * 52, Vector2.ONE * 104), false); draw_texture_rect(Kit.tex("h_" + h.c.model), Rect2(pc - Vector2.ONE * 37, Vector2.ONE * 74), false); draw_arc(pc, 46, -PI / 2, -PI / 2 + TAU * clampf(hd.xp / Game.xp_need(hd.level), 0, 1), 40, Kit.GOLD, 4, true)
 	draw_circle(pc + Vector2(36, 36), 17, Color("14151b")); draw_arc(pc + Vector2(36, 36), 17, 0, TAU, 24, Color("c0a068"), 2.5, true); _t("%d" % hd.level, pc + Vector2(20, 43), 20, Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 32)

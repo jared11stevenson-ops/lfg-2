@@ -31,7 +31,15 @@ static func _split(ap: AnimationPlayer, lower: bool) -> AnimationLibrary:
 func weapon(n: String) -> void:
 	if hand == null: return
 	for c in hand.get_children(): c.queue_free()
-	if n != "": hand.add_child(Models.inst(n))
+	if n == "": return
+	var w := Models.inst(n); hand.add_child(w); if spirit != null: _wear(Models.meshes(w), spirit)
+var spirit: ShaderMaterial = null; static var _spirit: ShaderMaterial
+func _wear(L: Array, m: Material) -> void: ## a ghost carries a ghost of a sword
+	for p in L:
+		if not p is MeshInstance3D: continue
+		if not p.has_meta("own"): p.set_meta("own", p.material_override)
+		p.material_override = m if m else p.get_meta("own"); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if m else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; if m: p.set_instance_shader_parameter("tint", tint_); p.set_instance_shader_parameter("ghost", ghost_)
+var tint_ := Color.WHITE; var ghost_ := 0.0
 func has(a: String) -> bool: return up.has_animation(a)
 var seated := false
 ## hair and cloth hang back when the body moves: bone -> [drag, sway, only backwards]
@@ -71,4 +79,9 @@ func tick(d: float) -> void:
 func hit_flash(c := Color.WHITE) -> void: flash = 1.0; flash_col = c
 func param(k: String, v: Variant) -> void:
 	if steed: steed.param(k, v)
+	if k == "tint": tint_ = v
+	if k == "ghost":
+		ghost_ = v; if _spirit == null: _spirit = ShaderMaterial.new(); _spirit.shader = load("res://shaders/ghost.gdshader")
+		var want: ShaderMaterial = _spirit if ghost_ >= 0.5 else null
+		if want != spirit: spirit = want; _wear(parts, want); if hand: for c in hand.get_children(): _wear(Models.meshes(c), want)
 	for p: MeshInstance3D in parts: p.set_instance_shader_parameter(k, v)

@@ -34,6 +34,7 @@ static func crowd(n: String) -> Dictionary: ## {mesh, mat} for a horde creature 
 	if _crowd.has(n): return _crowd[n]
 	var fp := "res://assets/cast/%s.crowd" % n; if not FileAccess.file_exists(fp): return {}
 	var f := FileAccess.open(fp, FileAccess.READ); var q := f.get_buffer(20).to_int32_array(); var nv := q[0]; var fr := q[2] + q[3] + q[4]; var uf := f.get_buffer(nv * 8).to_float32_array(); var ix := f.get_buffer(q[1] * 4).to_int32_array()
+	for i in range(0, ix.size(), 3): var w := ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = w # the engine faces triangles the other way round: without this they are drawn inside out
 	var uv := PackedVector2Array(); uv.resize(nv); for i in nv: uv[i] = Vector2(uf[i * 2], uf[i * 2 + 1])
 	var P := PackedFloat32Array(); P.resize(nv * fr * 4); var N := PackedByteArray(); N.resize(nv * fr * 4); var v0 := PackedVector3Array(); v0.resize(nv); var n0 := PackedVector3Array(); n0.resize(nv)
 	for k in fr:

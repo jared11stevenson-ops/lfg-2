@@ -20,8 +20,8 @@ void fragment() {
 	float k = 1.0 + (s.r - 0.5) * 2.0 * GAIN[id]; float mud = (1.0 - smoothstep(0.0, 0.55, rp.y + (s.r - 0.5) * 0.7)) * 0.38; // road dirt climbs the hems
 	vec3 c = COLOR.rgb * 1.3 * mix(k, 1.0, em); c = mix(c, vec3(0.055, 0.045, 0.036) * k, mud * (1.0 - em));
 	ALBEDO = c * mix(tint.rgb, vec3(1.0), em) * mix(1.0, cloud_shade(wq), 0.7) * (1.0 - 0.18 * wet * (1.0 - em)); ROUGHNESS = mix(mix(s.b, 0.4, metal * 0.3), 0.35, wet * 0.45); BACKLIGHT = id <= 1 ? c * vec3(0.38, 0.2, 0.15) : vec3(0.0); SPECULAR = id == 0 ? 0.35 : (id == 2 ? 0.4 : (metal > 0.5 ? 0.9 : 0.15));
-	EMISSION = COLOR.rgb * em * glow + rim * f * rim_str + flash.rgb * flash.a + metal * sheen(nn, VIEW, INV_VIEW_MATRIX, s.b) * (0.10 + COLOR.rgb * 1.5) * k * tint.rgb;
+	EMISSION = COLOR.rgb * em * glow + rim * f * rim_str + flash.rgb * flash.a * (0.05 + pow(1.0 - clamp(dot(nn, VIEW), 0.0, 1.0), 2.8) * 0.9) + metal * sheen(nn, VIEW, INV_VIEW_MATRIX, s.b) * (0.10 + COLOR.rgb * 1.5) * k * tint.rgb;
 	EMISSION += (n < dissolve + 0.12 && dissolve > 0.0) ? vec3(1.6, 0.5, 0.1) : vec3(0.0);
 	EMISSION = clamp(EMISSION, vec3(0.0), vec3(8.0));
-	if (ghost > 0.0) { EMISSION += tint.rgb * (0.25 + f * 1.4) * ghost; if (mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) discard; }
+	EMISSION += tint.rgb * (0.05 + f * 1.6) * ghost; // half here: solid, with the light catching its edge. Fuller ghosts wear ghost.gdshader
 }

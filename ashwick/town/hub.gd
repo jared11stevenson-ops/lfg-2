@@ -45,14 +45,14 @@ func _dress() -> void: ## small things that make it lived in; they stay whatever
 		var a := r.randf() * TAU; var p := Vector3(cos(a), 0, sin(a)) * r.randf_range(9, 30); if forest.at(p.x, p.z).r > 0.25 or forest.push(p.x, p.z, 0.4).distance_to(Vector2(p.x, p.z)) > 0.01: continue
 		var o := Models.inst("fern" if i % 5 == 0 else ("bush" if i % 9 == 0 else ("flowers" if i % 13 == 0 else ("flags" if i % 7 == 0 else "grass")))); add_child(o); o.position = p; o.rotation.y = a * 7; o.scale = Vector3.ONE * r.randf_range(0.6, 1.0)
 const CHIMNEY := {"kitchen": [2.1, 2.2, 2.2], "bunkhouse": [2.3, 3.6, 2.5], "infirmary": [2.1, 2.6, 2.4], "smithy": [2.1, 2.0, 2.3], "workshop": [2.3, 2.2, 2.2], "tavern": [2.6, 2.8, 2.4]}
-static var _smoke: ParticleProcessMaterial; static var _puff: QuadMesh
+static var _smoke: ParticleProcessMaterial; static var _puff: QuadMesh ## unlit, so painted as dark as the night it is in
 func smoke(on: Node3D, k: String) -> void:
 	if not CHIMNEY.has(k) or Game.setting("gfx", 1) < 1: return
 	if _smoke == null:
 		_smoke = ParticleProcessMaterial.new(); _smoke.direction = Vector3.UP; _smoke.spread = 8; _smoke.gravity = Vector3(0.35, 0.25, 0.1); _smoke.initial_velocity_min = 0.7; _smoke.initial_velocity_max = 1.1; _smoke.angle_max = 360; var cu := Curve.new(); cu.add_point(Vector2(0, 0.25)); cu.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = cu; _smoke.scale_curve = ct
-		var gr := Gradient.new(); gr.offsets = [0.0, 0.15, 1.0]; gr.colors = [Color(0.5, 0.5, 0.55, 0), Color(0.5, 0.5, 0.56, 0.3), Color(0.6, 0.62, 0.7, 0)]; var gt := GradientTexture1D.new(); gt.gradient = gr; _smoke.color_ramp = gt
+		var gr := Gradient.new(); gr.offsets = [0.0, 0.15, 1.0]; gr.colors = [Color(0.20, 0.21, 0.26, 0), Color(0.20, 0.21, 0.27, 0.17), Color(0.26, 0.29, 0.38, 0)]; var gt := GradientTexture1D.new(); gt.gradient = gr; _smoke.color_ramp = gt
 		_puff = QuadMesh.new(); _puff.size = Vector2(1.7, 1.7); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.vertex_color_use_as_albedo = true
-		var rt := GradientTexture2D.new(); rt.width = 64; rt.height = 64; rt.fill = GradientTexture2D.FILL_RADIAL; rt.fill_from = Vector2(0.5, 0.5); rt.fill_to = Vector2(0.5, 0.0); var g2 := Gradient.new(); g2.colors = [Color.WHITE, Color(1, 1, 1, 0)]; rt.gradient = g2; mt.albedo_texture = rt; _puff.material = mt
+		var rt := GradientTexture2D.new(); rt.width = 64; rt.height = 64; rt.fill = GradientTexture2D.FILL_RADIAL; rt.fill_from = Vector2(0.5, 0.5); rt.fill_to = Vector2(0.5, 0.0); var g2 := Gradient.new(); g2.offsets = [0.0, 0.45, 1.0]; g2.colors = [Color.WHITE, Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)]; rt.gradient = g2; mt.albedo_texture = rt; _puff.material = mt
 	var g := GPUParticles3D.new(); g.amount = 14; g.lifetime = 5; g.preprocess = 5; g.process_material = _smoke; g.draw_pass_1 = _puff; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var c: Array = CHIMNEY[k]; on.add_child(g); g.position = Vector3(c[0] * 0.55, c[1] + 2.95, -c[2] * 0.5)
 func _mood() -> void: ## what the town looks like when it is losing its mind
 	if blds.has("mood"): blds.mood.queue_free()

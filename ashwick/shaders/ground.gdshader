@@ -19,6 +19,6 @@ void fragment() {
 	vec3 sx = dFdx(VERTEX); vec3 sy = dFdy(VERTEX); vec3 r1 = cross(sy, NORMAL); vec3 r2 = cross(NORMAL, sx); float det = dot(sx, r1); float hh = h * 0.09 * (1.0 - max(wt, pd)); vec3 gr = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2);
 	NORMAL = normalize(abs(det) * NORMAL - clamp(gr, -abs(det), abs(det)) - (VIEW_MATRIX * vec4(rn.x, 0.0, rn.y, 0.0)).xyz * wt * 2.5 * abs(det) + NORMAL * 1e-8);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); float foam = smoothstep(0.45, 0.5, edge) * (1.0 - smoothstep(0.52, 0.62, edge)) * smoothstep(0.95, 1.1, r0);
-	c = mix(c, water * (0.45 + r0 * 0.5) + foam * 0.12, wt); c = mix(c, water * (0.3 + r0 * 0.2) + c * 0.3, pd * 0.75); ALBEDO = c * cloud_shade(w.xz); ROUGHNESS = mix(mix(0.95, 0.42, damp), 0.08, max(wt, pd)); SPECULAR = mix(mix(0.1, 0.45, damp), 0.7, max(wt, pd));
+	c = mix(c, water * (0.45 + r0 * 0.5) + foam * 0.12, wt); c = mix(c, water * (0.3 + r0 * 0.2) + c * 0.3, pd * 0.75); ALBEDO = c * cloud_shade(w.xz); ROUGHNESS = mix(mix(0.95, 0.42, damp), 0.08, max(wt, pd)); SPECULAR = mix(mix(0.1, 0.45, damp), 0.7, max(wt, pd)); vec3 dn = fwidth(NORMAL); ROUGHNESS = min(1.0, sqrt(ROUGHNESS * ROUGHNESS + min(dot(dn, dn) * 1.5, 0.5))); // no single bright pixels where the shore is steeper than a pixel is wide
 	EMISSION = ember * vec3(1.0, 0.25, 0.04) * smoothstep(0.47, 0.5, b) * (1.0 - smoothstep(0.5, 0.53, b)) * smoothstep(0.5, 0.62, a) * (1.0 - h) * 1.5 * (0.7 + 0.5 * sin(fx_time * 1.7 + a * 30.0)) * (1.0 - p) + max(wt, pd * 0.7) * (water * 0.12 + vec3(0.25, 0.32, 0.42) * fr * 0.5);
 }

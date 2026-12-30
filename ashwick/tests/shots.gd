@@ -30,6 +30,11 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 	if bo != "": r.crowd.clear_all(); r.arn.t = 4.2; r.boss.hp = 1e9; r.boss.max_hp = 1e9; r.boss.warded = false; n = 480 if bo in ["ferry", "oldwick", "mire"] else 400
 	if stage == "lamps": r.kills = 400; r._cleared(); r.ev.start({"k": "ev_lamps", "p": r.hero.pos}); n = 60
 	if stage == "omen": r.auto = false
+	if stage == "zoo": # the horde, close enough to see what is wrong with it
+		r.grit = null; r.auto = true; r.crowd.clear_all(); r.hud.visible = false; var K: Array = OS.get_environment("ZOO").split(",") if OS.has_environment("ZOO") else r.biome.fodder; r.hero.pos += Vector3(0, 0, 6)
+		for i in K.size() * 2: r.crowd.spawn(K[i % K.size()], r.hero.pos.x - 4.0 + i % K.size() * 1.9, r.hero.pos.z - 6.0 - (i / K.size()) * 2.4)
+		for i in 50: r.hero.iframe = 1; r.step(1 / 60.0, 1 / 60.0)
+		r.cam.position = r.hero.pos + Vector3(0, 2.4, 1.0); r.cam.rotation_degrees = Vector3(-22, 0, 0); await save("%s_zoo" % bio); return
 	if stage == "arts": # each of the four new skills in a crowd, part way through
 		Game.hero().kit = [5, 6, 7, 8]; r.hero.craft.build(); r.grit = null; r.auto = true; var at := r.hero.pos; var ago := OS.get_environment("AGO").split(",", false)
 		for ak in 4:

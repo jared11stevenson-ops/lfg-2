@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 // Painted puffs: round, lit from above, eaten away from the inside. INSTANCE_CUSTOM = (birth, life, seed, speed)
-global uniform float fx_time; varying float t; varying float sd; varying vec4 co;
+global uniform float fx_time; varying flat float t; varying flat float sd; varying flat vec4 co;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
 float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float rn(float s) { return fract(sin(s * 91.17) * 43758.5); }

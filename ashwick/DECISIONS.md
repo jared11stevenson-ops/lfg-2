@@ -228,7 +228,7 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.4.0, code 16. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.4.1, code 17. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
 
 ## Skills to carry (2.4)
@@ -257,3 +257,13 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - 2.2 returns every spent point. The Path is kept.
 - From level 9 in the forest, the horde has more health (30% a level past 7, was 17%) and leaps from further away for more, but never more than five leaps are marked at once so the ground stays readable. Turned elites come back sooner (half the time, was 70%).
 - Large summons keep to the far side of the hero, so they do not block the view.
+
+## Visual faults found and fixed (2.4.1)
+- `.crowd` meshes are wound counter-clockwise and Godot wants clockwise, so `Models.crowd` swaps two corners of every triangle. Without it the whole horde is drawn inside out, as it was from 2.0 to 2.4. `tests/logic.gd` checks it.
+- Shader values that are the same for a whole effect are passed as `flat`. Blended ones differ slightly from pixel to pixel, and an effect on its first frame loses whole rows.
+- `face_us()` turns a smoothed normal back toward the viewer where a fold bends it away, which drew black lines along capes. The rim light uses the angle from before that correction, or hems glow.
+- `smoothstep` with its edges reversed is undefined on some phone chips. None are left.
+- `tools/cast/comb.py` bends hair normals toward the shape of the head. Run it after `ship.py`.
+- Horde hair is a cap with a few heavy locks (`matted` in `who.py`): loose strands do not survive at under 1,000 triangles.
+- Ghosts at half strength or more wear `ghost.gdshader`, which adds light, instead of dropping every other pixel.
+- Known: in 2 of 21 test runs the hunters event ended with their captain still alive at 75 seconds. Cause not found; no event code changed in 2.4.1.
