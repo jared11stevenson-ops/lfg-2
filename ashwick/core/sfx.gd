@@ -32,5 +32,8 @@ func music(n: String, fade := 1.6) -> void:
 	if s is AudioStreamOggVorbis: s.loop = true
 	a.stream = s; a.volume_db = -60.0; if s: a.play()
 	var tw := create_tween().set_parallel(); tw.tween_property(a, "volume_db", mvol(), fade); tw.tween_property(b, "volume_db", -60.0, fade * 1.3); tw.chain().tween_callback(func(): if b.volume_db < -50.0: b.stop())
-func mvol() -> float: return linear_to_db(maxf(0.001, Game.setting("music", 0.7))) - 5.0
+var low := 0.0
+func mvol() -> float: return linear_to_db(maxf(0.001, Game.setting("music", 0.7))) - 5.0 - low
+func duck(on: bool) -> void: ## the music gets out of the way of a voice
+	low = 11.0 if on else 0.0; create_tween().tween_property(mus[side], "volume_db", mvol(), 0.8)
 func refresh() -> void: mus[side].volume_db = mvol()

@@ -21,6 +21,9 @@ Prepare in town, take the gate, choose a forest. Clear the horde, loot for up to
 - Settings: graphics, automatic frame rate, frame rate counter, vibration, sound, button size, left-handed mode.
 - Desktop testing keys: WASD, J attack, K dodge, 1 to 3 skills, U ultimate, L lock-on, Esc pause.
 
+- **People:** some who come to the gate have stories. Sit with them, answer them, and bury them if it comes to that. The dead stay dead.
+- **Nights:** when the lamps go out, take one. Reach the people outside and lead them to any door that still has a light. Your lamp stops the thing that walks, while the oil lasts.
+- **Scenes:** tap for the next picture, or Skip. Voices are in Settings.
 - **The day:** you have three hours. Spend them on duties (gold signs in town) or by lending a hand at a building.
 - **Sieges:** drums give two nights' notice. Build on the field before the wall in Defenses and give people posts. If the wall falls there is one last stand in the square. **Lose the square and everything is erased except the Lore Codex.**
 
@@ -73,4 +76,4 @@ Menu frames come from `tools/make_ui.py`. Item, building and portrait pictures a
 | `data/`, `content_updates/` | All content, as JSON |
 | `tests/`, `tools/` | Checks and asset generators (not in the APK) |
 
-See also `DECISIONS.md`, `CONTENT_GUIDE.md` and `LORE_BIBLE.md` (spoilers).
+See also `GAME_BIBLE.md` (everything in one place, spoilers), `DECISIONS.md`, `CONTENT_GUIDE.md` and `LORE_BIBLE.md` (spoilers).

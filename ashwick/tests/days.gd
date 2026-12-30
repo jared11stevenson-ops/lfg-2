@@ -3,7 +3,7 @@ extends Node
 func _ready() -> void:
 	Game.save_path = "user://days_%s.json" % OS.get_cmdline_user_args()[0]
 	for how in OS.get_cmdline_user_args():
-		var o := {"alive": 0.0, "sanity": 0.0, "food": 0.0, "gold": 0.0, "dead": 0.0, "rogue": 0.0, "acts": 0.0, "row": 0.0, "walk": 0.0, "low": 0.0}; var N := 12
+		var o := {"alive": 0.0, "sanity": 0.0, "food": 0.0, "gold": 0.0, "dead": 0.0, "rogue": 0.0, "acts": 0.0, "row": 0.0, "walk": 0.0, "low": 0.0, "souls_lost": 0.0, "toll": 0.0, "nights": 0.0}; var N := 12
 		for g in N: run(how, g, o)
 		var line: String = "%-9s" % how; for k in o: line += " %s %.1f" % [k, o[k] / N]
 		print(line)
@@ -25,5 +25,17 @@ func run(how: String, g: int, o: Dictionary) -> void:
 		for v in TownSim.ppl(): if v.job == "idle": v.job = "farmer" if TownSim.food_make() < TownSim.food_need() else ("water" if TownSim.water_make() < TownSim.water_need() else Leaders._trade(v))
 		for c in TownWork.open().slice(0, 2): TownWork.perform(c)
 		var held := Leaders.all().size(); var r0: int = T.rivals.size(); TownSim.end_day({"mood": 0.0}); o.acts += T.acts.size(); o.walk += maxi(0, held - Leaders.all().size()); o.rogue += T.rivals.size() - r0; o.low += int(T.sanity < 50); if T.siege: TownSim.siege_result(true)
+		for q in T.queue.duplicate(): T.queue.erase(q); _tale(q, how, g); o.nights += int(q.k == "walk")
+		if how != "cold" and not Souls.here().is_empty() and T.hours > 0: Souls.sit(Souls.here().pick_random())
 		T.erase("pending"); peak = maxi(peak, TownSim.ppl().size())
-	o.alive += TownSim.ppl().size(); o.sanity += T.sanity; o.food += Game.res("food"); o.gold += Game.res("gold"); o.dead += T.log.filter(func(l): return " died" in l[1]).size()
+	o.souls_lost += T.graves.size(); o.toll += T.toll; o.alive += TownSim.ppl().size(); o.sanity += T.sanity; o.food += Game.res("food"); o.gold += Game.res("gold"); o.dead += T.log.filter(func(l): return " died" in l[1]).size()
+func _tale(q: Dictionary, how: String, g: int) -> void: ## "cold" never sits up, never goes out at night
+	match q.k:
+		"scene": Souls.choose(q, 0)
+		"visit": if how != "cold" and not Souls.prey().is_empty(): Souls.sit_up(Souls.prey())
+		"walk":
+			var P := TownSim.ppl().duplicate(); P.shuffle()
+			if how == "cold": Night.stay_in()
+			else: Night.settle(P.slice(0, 3), P.slice(3, 4) if randf() < 0.45 else [], false)
+		"gone": Souls.bury(q.id, 0)
+		"tell": Souls.tell(g % 2 == 0)

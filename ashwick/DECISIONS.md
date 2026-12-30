@@ -228,7 +228,7 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.4.1, code 17. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.5.0, code 18. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
 
 ## Skills to carry (2.4)
@@ -267,3 +267,16 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - Horde hair is a cap with a few heavy locks (`matted` in `who.py`): loose strands do not survive at under 1,000 triangles.
 - Ghosts at half strength or more wear `ghost.gdshader`, which adds light, instead of dropping every other pixel.
 - Known: in 2 of 21 test runs the hunters event ended with their captain still alive at 75 seconds. Cause not found; no event code changed in 2.4.1.
+
+## The people, the night and the way out (2.5)
+- Nine people arrive on set days (2 to 11), one at a time. Each tells their story in scenes, one a day at most.
+- Grief is `town.toll`, 0 to 100, never shown as a number. From 30 the names of the dead appear over faces in the horde; from 60 the view trembles a little and damage drops. Sitting with somebody takes an hour and lowers it.
+- The three things: one at a time. Their hold on a person grows daily. Sitting up lowers it, listening gives a clue and raises it. At the top, the person is lost. A page appears at 30.
+- Night walk: 78 s, 3 to 6 people, a lamp goes out every 8.5 s falling to 5.5 s. The shade walks at 2.1 to 3.5 m/s and stops within 7.5 m of a lit lamp. Oil burns 7 a second doing that, 0.7 otherwise. Whoever is still outside at the end has a 45% chance. Staying in bed loses each of up to three people 42% of the time, 25% with a Sheriff.
+- Osie cannot die. She falls silent instead.
+- The way out has no marker, counter or hint. Its numbers and tune are rolled per town. The Codex notebook only writes down what has been found. It outlives the town only as pages: a new Ashwick starts the chain again.
+- The gate: 4 s still at the gate in the first part of a siege, then the horde backs away for 7 s.
+- Grief costs at most a little damage because the point is to feel it, not to be punished twice.
+- Over 60 simulated days: a player who sits with people and goes out at night loses about 2 of the 9. One who never does loses about 5. Ordinary town survival is unchanged from 2.4.1.
+- Scenes are stills with a slow camera, played once and always skippable. The voice is Kokoro, English, mixed from two British male voices and slowed. Every line was read back by a speech recogniser. Voice volume is in Settings.
+- Paintings are 1408 x 815, portraits 520 x 640, WebP.

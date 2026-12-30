@@ -2,7 +2,7 @@ class_name Hub extends Node3D
 ## Walkable town. Buildings, lights and people appear as Ashwick grows.
 signal open(what: String)
 const SLOTS := {"well": [0, 0], "farm": [-20, 11], "kitchen": [-10, -6], "bunkhouse": [-19, -4], "infirmary": [10, -6], "smithy": [11, 5], "workshop": [20, 9], "storehouse": [20, -4], "walls": [0, 24], "watchtower": [-9, 21], "chapel": [0, -17], "tavern": [-11, 5], "graveyard": [15, -18], "stage": [10, 14], "archive": [-14, -18], "house": [26, -13], "kennel": [-28, 3]}
-var hero: Actor; var pos := Vector3(0, 0, 4.5); var mv := Vector2.ZERO; var cam: Camera3D; var folk: Array = []; var near := ""; var blds := {}; var t := 0.0; var yaw := 0.0; var beside := {}; var says := 6.0; var brawl: Array = []; var forest: Forest; var cp := Vector3.ZERO; var marks: Array = []; var duty := {}; var night := false; var pack: Array = []
+var hero: Actor; var pos := Vector3(0, 0, 4.5); var mv := Vector2.ZERO; var cam: Camera3D; var folk: Array = []; var near := ""; var blds := {}; var t := 0.0; var yaw := 0.0; var beside := {}; var says := 6.0; var brawl: Array = []; var forest: Forest; var cp := Vector3.ZERO; var marks: Array = []; var duty := {}; var night := false; var pack: Array = []; var nw: Night = null; var chair := {}; var chairs: Array = []
 func _ready() -> void:
 	forest = Forest.new(); add_child(forest); var b: Dictionary = Db.t.biomes.pines.duplicate(); night = int(Game.s.town.day) % 2 == 0; b.fogd = 0.011; b.sun_e = 1.0 if night else 1.5; b.sun = "8fb0f0" if night else "ffc890"; b.amb = "6a78a8" if night else "a08a80"; b.fog = "2c3850" if night else "6a5450"; b.path = "57493a"; b.ember = 0; b.c0 = "20241e"; b.c1 = "39402f"; b.ground = "town"
 	forest.b = b; forest.rng.seed = 77; forest.mask = Image.create(260, 260, false, Image.FORMAT_RGB8); forest._blob(Vector3.ZERO, 11, 0); for k in SLOTS: forest._path(Vector3.ZERO, Vector3(SLOTS[k][0], 0, SLOTS[k][1]))
@@ -102,13 +102,13 @@ func people() -> void:
 	for s in signs: s.queue_free()
 	signs.clear(); folk.clear(); row.clear(); beside = {}; brawl.clear(); var TT := {}; for r in Lessons.ROLES: var q := Lessons.teacher(r); if not q.is_empty() and not TT.has(q.id): TT[q.id] = r
 	var P := TownSim.ppl().duplicate(); P.sort_custom(func(a, b): return int(TT.has(a.id) or Leaders.seat_of(a) != "") > int(TT.has(b.id) or Leaders.seat_of(b) != "")); for i in mini(P.size(), 28):
-		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0))
+		var v: Dictionary = P[i]; var a := Actor.new(); add_child(a); a.setup("villager%d" % (int(v.look) % 4), 0.98 if v.get("soul", "") != "osie" else 0.7); a.param("tint", Color.from_hsv(v.tint, 0.12, 1.0))
 		var f := {"a": a, "home": Vector3.ZERO, "goal": Vector3.ZERO, "w": randf_range(3, 14), "v": v, "do": "idle"}; var n := next_spot(f); f.home = n[0]; f.goal = n[0]; f.do = n[1]; a.position = n[0]; folk.append(f)
 		for m in marks: if m.c.get("a") == v.id and "{a}" in TownWork.def(m.c).text: f.home = m.p + Vector3(0.9, 0, -0.6); f.goal = f.home; a.position = f.home; f.do = "idle"; f.w = 1e9
 		if TT.has(v.id): _teach(f, TT[v.id])
 		elif Leaders.seat_of(v) != "": _badge(f, Leaders.def(Leaders.seat_of(v)).icon)
 		var pq := Promises.of(v); if not pq.is_empty(): _asks(f, pq)
-	_row_sign()
+	_row_sign(); _chairs()
 	for a in pack: a.queue_free()
 	pack.clear(); for q in Game.s.town.beasts.slice(0, 6): var a := Actor.new(); add_child(a); a.setup(Db.t.beasts[q.kind].model); Company.dress(a, Db.t.beasts[q.kind], 0.95); a.position = (Vector3(-25.2, 0, 4.5) if int(q.id) != int(Game.s.town.beast) else Vector3(-1.6, 0, 6.2)) + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-2, 2)); a.rotation.y = randf() * TAU; a.set_meta("me", int(q.id) == int(Game.s.town.beast)); pack.append(a)
 	if Game.s.town.sanity < 30 and folk.size() > 5: brawl = [folk[3], folk[5]]
@@ -123,6 +123,15 @@ func _row_sign() -> void: ## two of them in the square, not keeping their voices
 	for i in 2: var f: Dictionary = row[i]; f.home = ROW + Vector3(-0.95 + 1.9 * i, 0, 0); f.goal = f.home; f.a.position = f.home; f.do = "idle"; f.w = 1e9; f.a.rotation.y = PI / 2 if i == 0 else -PI / 2
 	var n := Node3D.new(); add_child(n); n.position = ROW; signs.append(n); shout = n
 	for s in [["glow", 0.022, 0], ["medal", 0.0066, 1], ["quarrel", 0.0066, 2]]: var sp := Sprite3D.new(); sp.texture = Kit.tex(s[0]) if s[2] < 2 else Kit.glyph(s[0]); sp.pixel_size = s[1]; sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sp.no_depth_test = true; sp.render_priority = 10 + s[2]; sp.position.y = 4.6; n.add_child(sp); sp.modulate = Color(1, 0.4, 0.25, 0.7) if s[2] == 0 else (Color("ffb08a") if s[2] == 2 else Color.WHITE)
+func _chairs() -> void: ## the ones who are gone left a place each. Nobody has the heart to move them
+	for c in chairs: c.n.queue_free()
+	chairs.clear(); var i := 0
+	for g in Game.s.town.graves:
+		var w: String = Db.t.souls.get(g.id, {}).get("at", "square"); var p := Vector3(-3.2, 0, 17.2) if w == "gate" else (Vector3(SLOTS[w][0], 0, SLOTS[w][1]) * 0.7 if SLOTS.has(w) and w != "well" else Vector3(-7, 0, 9)); p += Vector3(2.0 + 1.5 * (i % 2), 0, 1.4); i += 1; var c := forest.push(p.x, p.z, 0.8); p = Vector3(c.x, 0, c.y); var n := Node3D.new(); add_child(n); n.position = p; n.add_child(Models.inst("stump")); var l := Models.inst("lantern"); n.add_child(l); l.position = Vector3(0.55, 0, 0.35); l.scale = Vector3.ONE * 0.6
+		var o := OmniLight3D.new(); o.light_color = Color("ffc070"); o.light_energy = 0.9; o.omni_range = 3.2; o.position = Vector3(0.4, 0.9, 0.4); n.add_child(o); chairs.append({"n": n, "g": g, "p": p})
+func welcome() -> void: ## whoever loves you best has been watching the road
+	var L: Array = folk.filter(func(f): return f.v.has("soul") and not f.has("teach") and Leaders.seat_of(f.v) == "" or f.v.get("close", 0) >= 50); L.sort_custom(func(a, b): return a.v.get("close", 0) > b.v.get("close", 0))
+	for i in mini(2, L.size()): var f: Dictionary = L[i]; f.a.position = pos + Vector3(-2.6 + 5.2 * i, 0, 2.6); f.goal = pos + Vector3(-1.5 + 3.0 * i, 0, 1.0); f.do = "idle"; f.w = 9.0; get_tree().create_timer(1.0 + 1.9 * i).timeout.connect(func(): if is_instance_valid(f.a) and nw == null: speak(f, Souls.hi(f.v) if f.v.has("soul") else ["You came back.", "There you are.", "I'd started to count."].pick_random(), 3.6))
 const ROW := Vector3(-0.8, 0, 12.4); var shout: Node3D
 func _teach(f: Dictionary, role: String) -> void: ## a teacher stays put, with a sign over them that lights when there is something to learn
 	var p := Vector3(Lessons.SPOT[role][0], 0, Lessons.SPOT[role][1]); f.teach = role; f.home = p; f.goal = p; f.a.position = p; f.do = "idle"; f.w = 1e9; f.a.rotation.y = atan2(-p.x, 6 - p.z); var on := Lessons.ready(role); var n := Node3D.new(); add_child(n); n.position = p; signs.append(n)
@@ -145,6 +154,8 @@ func _process(d: float) -> void:
 	for a in pack:
 		a.tick(d); if a.get_meta("me"): var to: Vector3 = pos - a.position; to.y = 0; if to.length() > 2.6: a.position += to.normalized() * minf(6.0, to.length() * 2.2) * d; a.rotation.y = lerp_angle(a.rotation.y, atan2(to.x, to.z), d * 7); a.move(true, 1.0)
 		if a.get_meta("me") and pos.distance_to(a.position) <= 2.6: a.move(false)
+	if nw: for f in folk: if f.a.visible: f.a.tick(d)
+	if nw: nw.tick(d); near = ""; beside = {}; duty = {}; arguing = false; return
 	for f in folk:
 		f.a.tick(d); var to: Vector3 = f.goal - f.a.position; to.y = 0
 		if to.length() > 0.3: var q := forest.push(f.a.position.x + to.normalized().x * 1.7 * d, f.a.position.z + to.normalized().z * 1.7 * d, 0.3); f.a.position = Vector3(q.x, 0, q.y); f.a.rotation.y = lerp_angle(f.a.rotation.y, atan2(to.x, to.z), d * 6); f.a.move(true, 0.42); f.w -= d * 0.3
@@ -164,3 +175,4 @@ func _process(d: float) -> void:
 	near = ""; var bd := 6.0
 	for k in blds: var p: Vector3 = blds[k].position; var l := Vector2(p.x - pos.x, p.z - pos.z).length() - (1.0 if TownSim.lvl(k) > 0 or k == "house" else 0.0); if l < bd and (k == "house" or TownSim.lvl(k) > 0 or blds[k].get_child_count() > 0): bd = l; near = k
 	if pos.z > 20 and absf(pos.x) < 5: near = "gate"
+	chair = {}; for ch in chairs: if ch.p.distance_to(pos) < 2.4: chair = ch.g

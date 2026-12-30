@@ -6,7 +6,7 @@ const CLEAR := 300.0; const LOOT_T := 180.0
 var mode := "forest"; var biome: Dictionary; var bid := ""; var phase := P.HORDE; var forest: Forest; var crowd: Crowd; var fx: Fx; var hero: Hero; var allies: Allies; var arts: Arts; var hud: Control; var cam: Camera3D
 var foes: Array[Foe] = []; var shots: Array = []; var eshots: Array = []; var hazards: Array = []; var zones: Array = []; var waves: Array = []; var drops: Array = []; var q: Array = []; var buf := PackedInt32Array(); var buf2 := PackedInt32Array()
 var time := 0.0; var kills := 0; var elites := 0; var meter := 0.0; var timer := LOOT_T; var hits := 0; var hide_dist := 34.0; var near_n := 0; var marked := 0; var hs := 0.0; var slow := 0.0; var flash := 0.0; var hud_hurt := 0.0; var msg := ""; var msg_t := 0.0; var lvl := 1; var boss: Foe = null; var next_elite := 45; var spawn_acc := 0.0; var drum := 0.0; var act_node := {}; var act_t := 0.0; var wall := 100.0; var arena := false; var fader := 0.0; var streak := 0; var streak_t := 0.0; var rival := {}
-var loot := {"res": {}, "items": [], "surv": [], "lore": [], "xp": 0.0, "levels": 0}; var run_boss := ""; var over := false; var paused := false; var auto := false; var danger := 0; var cam_p := Vector3.ZERO; var leader: Foe = null; var omens: Omens; var cine := 0.0; var arn: Arena; var ev: Events; var dv: Delve; var sg: Siege = null; var wg: Wagon = null; var qu: Quest; var grit: Grit = null; var co: Company; var hp0 := 1.0; var salt := randi() % 9999
+var loot := {"res": {}, "items": [], "surv": [], "lore": [], "xp": 0.0, "levels": 0}; var run_boss := ""; var over := false; var paused := false; var auto := false; var danger := 0; var cam_p := Vector3.ZERO; var leader: Foe = null; var omens: Omens; var cine := 0.0; var arn: Arena; var ev: Events; var dv: Delve; var sg: Siege = null; var wg: Wagon = null; var qu: Quest; var grit: Grit = null; var co: Company; var signs: Signs; var hp0 := 1.0; var salt := randi() % 9999
 func start(cfg: Dictionary) -> void:
 	mode = cfg.get("mode", "forest"); bid = cfg.get("biome", "pines"); biome = Db.t.biomes[bid].duplicate(true); run_boss = cfg.get("boss", ""); rival = cfg.get("rival", {}); danger = int(cfg.get("danger", 0)); var hl: int = Game.hero().level; lvl = maxi(int(biome.level), int(hl * 0.85)) + int(cfg.get("danger", 0)) * 4
 	if cfg.has("road"): danger = mini(4, int(cfg.road.leg) - 1); lvl = maxi(int(biome.level), int(hl * 0.85)) + 2 + 3 * (int(cfg.road.leg) - 1)
@@ -19,6 +19,7 @@ func start(cfg: Dictionary) -> void:
 	if mode == "siege": sg = Siege.new(); sg.setup(self)
 	co.setup(self); _warm(); hud = load("res://ui/hud.gd").new(); hud.run = self; var cl := CanvasLayer.new(); add_child(cl); cl.add_child(hud); qu = Quest.new(); qu.run = self; qu.place()
 	Sfx.music("m_horde"); say({"forest": biome.name, "siege": "Hold the wall", "raid": rival.get("name", "Raid")}[mode]); if cfg.has("road"): wg = Wagon.new(); wg.setup(self, cfg.road)
+	signs = Signs.new(); signs.run = self; signs.setup()
 	if Grit.on(cfg): grit = Grit.new(); grit.setup(self); grit.begin()
 	for i in 0 if grit else (150 if mode == "forest" else (80 if mode == "raid" else 45)): _spawn()
 func _warm() -> void: ## load everything this road can throw at you now, not in the middle of the fight
@@ -56,7 +57,7 @@ func step(d: float, rd: float) -> void:
 	for i in range(q.size() - 1, -1, -1): q[i][0] -= d; if q[i][0] <= 0: var f: Callable = q[i][1]; q.remove_at(i); f.call()
 	if over: return
 	hero.tick(d); if grit: grit.tick(d)
-	crowd.step(d); allies.tick(d); co.tick(d); if wg: wg.tick(d)
+	signs.tick(d); crowd.step(d); allies.tick(d); co.tick(d); if wg: wg.tick(d)
 	for i in range(foes.size() - 1, -1, -1):
 		if foes[i].dead: foes.remove_at(i)
 		else: foes[i].tick(d)
@@ -237,7 +238,9 @@ func _boss_dead(f: Foe) -> void: # 5-8 items, 3+ class items, 1+ epic, unique re
 	for u in Db.t.items: if f.id in Db.t.items[u].get("drop_from", []) and randf() < Db.t.items[u].drop_rate * 5: drops.append({"p": f.pos, "item": Game.make_unique(u, lvl), "t": 0.0})
 	got("gold", 60 + lvl * 8); var l := Game.unlock_lore("boss", f.id); if l != "": loot.lore.append(l)
 	if wg and not wg.dead: wg.bonus(f.pos)
-	voice(f, 3); say("%s has fallen" % f.d.name); Sfx.play("bell"); if grit and grit.boss_fallen(): return
+	voice(f, 3); say("%s has fallen" % f.d.name)
+	if f.id == "ferry": var fw := Way.ferry(); if fw != "": quote = fw; quote_t = 6.0; loot.lore.append("w11")
+	Sfx.play("bell"); if grit and grit.boss_fallen(): return
 	Sfx.music(biome.music, 4)
 # --- director
 func _spawn() -> void:
@@ -324,6 +327,7 @@ func _collect(n: Dictionary) -> void:
 	if n.k == "echo": n.done = true; act_node = {}; dv.look(); return
 	if n.k.begins_with("ev_"): n.done = true; act_node = {}; ev.start(n); return
 	if n.k == "mend": wg.mend(); return
+	if n.k in ["stake", "mile", "straight"]: signs.take(n); return
 	if n.k == "home":
 		if wg and not wg.dead: wg.choose()
 		else: _end({"win": true})

@@ -64,6 +64,38 @@ Objects that carry the thread, so that they can be planted early and paid off la
 - **The clean nail.** Six are rusted. The seventh has never been wet. It pays off in update 6.
 - **The gate opens outward.** A gate built to keep things out opens inward. Nobody in town remarks on it. One page does, once.
 
+## The one who left (2.5)
+**This is the only escape there has ever been, and the whole of the secret chain in the game is the player working out how it was done.**
+
+Tam Pell was nineteen, chain boy to E. Sayle, the surveyor. He was lost in the marsh, and his mother Maud was certain that he was dead. She buried an empty box with his boots in, and she grieved with all her heart. He was alive, a mile out. Counted in, and counted out, with nobody lying in the ground: his line in the book came to nothing. For him, and nobody else before or since, the road ran straight.
+
+- **The rule.** Whatever is counted comes back. To get out you must be counted *out*, and that happens in one way: someone truly mourns you while you are still alive. It cannot be faked, and it cannot be known. If they learn that you live, they have hold of you again, and the road bends.
+- **So the way out is paid for by whoever loves you most, and they can never be told.** That is why hardly anybody gets out, and why nobody comes back to say so.
+- **Telling Maud** un-mourns her son. The road walks him home from Marrow Ford, where he had a shop and a wife. He never forgives it. **Not telling her** leaves her grieving at an empty grave beside the one person who knows. Neither is right.
+- **The player does all of it properly**, lies in the box, hears it, and walks a straight road until they can see washing on a line. Then the Thin Man falls in beside them with his book. They are in it seven times, and one left over. They never come out even. (This is truth 7, the seven hands, and updates 6 and 10, glimpsed. Never explain "seven".)
+- It pays off older pages: the forty-second burial that Fenn began and did not finish (l06) is Tam's, and the ferryman's forty-second penny (l36) was his fare *out*.
+
+### The three things
+They are not lords and cannot be fought. Each is a way the count works on people. Each tells the truth about the way out, and takes something for it.
+
+| It | What it is | Who it comes for | What it knows |
+|---|---|---|---|
+| The Caller | Everyone the count has kept, put away like coats in a cupboard. It wants to be let in because that is all any of them wanted | The grieving. It uses their dead | It has everyone's voice but one. Tam Pell was "signed for" |
+| The Gray Lady | The kindness of the count: a hand on your hair, telling you to stop | The tired, who look after everybody | You are not held by the road. You are held by whoever will not let go |
+| The Thin Man | The count's bookkeeper. Never cruel, and very tired of it | The guilty, who are already keeping score | One line in his book comes to nothing |
+
+### The people
+| Who | What they carry | How they are tied in |
+|---|---|---|
+| Maud Pell | A lamp, kept on the left | Tam's mother. The rule was made out of her |
+| Osie Crane, eleven | Charcoal drawings that are always right | Draws the order of the stakes. Cannot die, but can stop speaking |
+| Ansel Crane | Her father, a carpenter | Lost Ruthie, his wife. The Caller has her voice |
+| Isaac Thorne | A tin star and a notebook | Sheriff of Harrow's End, which had ninety-one people. He began the sum and never finished it |
+| Dr Lenora Vey | Everybody's pain but her own | The Gray Lady sits with her patients |
+| Jonah Reed | A fiddle, and a tune he always gets wrong | The tune is the well's, all but one note |
+| Bess Orrin and Dov Harker | Each other, if you let them | Her mother began the first cult. His brother Ned was the boy at Thorne's window |
+| Tam Pell | A surveyor's chain | Only comes if Maud is told |
+
 ## What launch reveals
 The road loops and the measurements are impossible (l01, l02, l10, l14). The gate predates the town (l03). There was a vote, by raised hands (l11, l13, l30). A bell with no clapper (l07). Baptisms equal burials (l06, l17). Who the three lords were (l19 to l21). It is a spiral (l18). Sieges push the gate *shut* (l29). The final launch fragment gives the player the plaster hand with their own scar, and no explanation.
 

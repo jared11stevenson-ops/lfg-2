@@ -1,0 +1,32 @@
+{
+ "caller": {
+  "name": "The Caller",
+  "icon": "sleep",
+  "col": "8fb4e8",
+  "what": "It stands outside doors and uses the voices of the dead. It is always cold. It only ever wants to be let in.",
+  "seen": "Something has been calling to {a} at night, in a voice that {a} knows.",
+  "ask": "You sit in the dark with {a} and you do not cover your ears. It is very good. It gets the laugh right. And because it has only ever had the voices of people it has kept, there is one name you wait for all night, that {a} says over and over, and that it never once answers to. When you ask it for that voice there is a silence, and then, quite humbly, it says: *I haven't got him.*",
+  "letters": "aenlps",
+  "sit": "You talk over it. You talk all night, about nothing, about fish, until your voice cracks, and when it gets light {a} is asleep with a hand wound in your coat."
+ },
+ "grey": {
+  "name": "The Gray Lady",
+  "icon": "physician",
+  "col": "b8b4c0",
+  "what": "She comes to the tired at four in the morning. She has never told a lie. She only wants everyone to be able to stop.",
+  "seen": "{a} has been getting very calm, and talks about a woman in gray.",
+  "ask": "She sits down on the other side of the bed. She has nice hands. You ask her if anyone has ever got out, and {a} stops breathing, and she tells you, because she does not lie: *One. His mother let him go. I have never seen anything so cruel. Everyone else's mother holds on.* Then she asks you how long it is since you slept.",
+  "letters": "hktmuo",
+  "sit": "You open the shutters. You bang pans. You make {a} walk up and down, and up and down, and sing the rude one about the miller. At four o'clock somebody sighs behind you, very patiently. You sing louder."
+ },
+ "counter": {
+  "name": "The Thin Man",
+  "icon": "census",
+  "col": "d8c890",
+  "what": "He stands where the lamplight stops, pointing. He is not cruel about it. He has a great deal to get through and he would like the number to come out.",
+  "seen": "{a} has started counting, very quietly, all day long, and does not seem to know it.",
+  "ask": "You stand at the edge of the lamp with {a}, and he does you both. You feel it in your teeth. He is courteous about it. You ask him what the number is. He goes back through his pages, and wets his thumb. *It ought to be even,* he says. *In and out. It has been one short for ten years.* And he looks at you, for some time, with the pencil lifted. *You,* he says, *don't come out at one either.*",
+  "letters": "dyfrwi",
+  "sit": "You throw his count. It is the only thing you can think of. You shout numbers, any numbers, seven, ninety, four, all night long, until {a} is laughing and crying and shouting them too, and out past the lamp someone patiently turns back to the first page."
+ }
+}

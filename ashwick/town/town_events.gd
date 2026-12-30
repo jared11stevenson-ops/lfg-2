@@ -60,15 +60,17 @@ static func _fx(f: Dictionary, c: Dictionary) -> String:
 	for i in int(f.get("recruit", 0)): var v := TownSim.make(); TownSim.ppl().append(v); line += " %s, %s." % [v.name, Db.t.survivor_skills[v.skill].name.to_lower()]
 	if line != "": TownSim.log_(line, f.get("mood", 0) < 0 and not f.has("chance"))
 	if f.has("reveal") and not a.known: TownSim.reveal(a)
-	if f.has("rogue"): TownSim.go_rogue(a, 35, true)
-	if f.has("leave"): TownSim.ppl().erase(a)
-	if f.has("kill"): TownSim.kill(a, "was dragged out by the neighbours.")
+	if f.has("rogue") and not a.has("soul"): TownSim.go_rogue(a, 35, true)
+	if f.has("leave") and not a.has("soul"): TownSim.ppl().erase(a)
+	if f.has("kill") and not a.has("soul"): TownSim.kill(a, "was dragged out by the neighbours.")
 	for v in [a, b]: if v in TownSim.ppl() and v.health <= 0: TownSim.kill(v, "did not last the night.")
 	if f.has("chance"): line = (line + " " + _fx(f.win if Game.rng.randf() < f.chance else f.lose, c)).strip_edges()
 	if f.has("rogue") and line == "": line = "They were gone before the lamps were lit."
 	TownSim.level(); return line
 # --- talking
 static func bark(v: Dictionary) -> String:
+	var own := Souls.gossip(); if own == "" and v.has("soul"): own = Souls.bark(v)
+	if own != "": return own
 	var B: Dictionary = Db.t.barks; var ks := []; var st := Leaders.seat_of(v); if st != "" and Game.rng.randf() < 0.45: return Leaders.way(st, v).say
 	if v.cult: ks.append("cult")
 	if v.sick: ks.append("sick")

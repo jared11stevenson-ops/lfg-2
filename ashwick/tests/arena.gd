@@ -322,3 +322,14 @@ func styles() -> void: ## three ways to fight: each combo and each held attack l
 				h.pos = Vector3(0, 0, 11) if false else h.pos; r.step(1 / 60.0, 1 / 60.0); for x in low.size(): low[x] = minf(low[x], maxf(0, r.crowd.hp[x]) if r.crowd.st[x] == 1 else 0.0)
 			var dmg: float = (t0 - low.reduce(func(a, b): return a + b, 0.0)) / h.st.power; var ed: float = (e.max_hp - e.hp) / h.st.power; ok(part == "dodge" or dmg + ed > 3, "%s %d %s hurts" % [cls, i, part]); line += " | %s %4d+%3d res%3d" % [part, dmg, ed, h.res]
 		print(line)
+func signs() -> void: ## what the way out puts into real runs
+	for b in Way.ROAD:
+		fresh("judge", {"biome": b}); ok(not r.forest.nodes.any(func(n): return n.k == "stake"), "nothing there for those who have not been told"); fresh_way(b); var N := r.forest.nodes.filter(func(n): return n.k == "stake"); ok(N.size() == 1, "one stake in " + b); if N.is_empty(): continue
+		r.crowd.clear_all(); r.phase = Run.P.LOOT; r.timer = 100; r.hero.pos = N[0].p + Vector3(1, 0, 0); r.omens.due = 0; r._interact(0.016); ok(r.act_node.get("k", "") == "stake", "within reach: %s" % [r.act_node]); r._collect(N[0]); ok(Way.w().got.has(b) and Game.s.codex.has({"pines": "w02", "marsh": "w03", "ashen": "w04"}[b]), "found, and written down"); run_for(0.5)
+	fresh("judge", {"biome": "pines"}); Way.start(); Way.w().grave = 1; r.free(); r = Run.new(); add_child(r); r.start({"mode": "forest", "biome": "pines", "seed": 5}); r.paused = true; r.auto = true; var S := r.forest.nodes.filter(func(n): return n.k == "straight"); ok(S.size() == 1, "the road is there"); var out := []; r.finished.connect(func(x): out.append(x)); if S.size() == 1: r._collect(S[0]); ok(out.size() == 1 and out[0].has("straight"), "and it ends the run: %s" % [out.size()])
+	fresh("judge", {"mode": "siege"}); Way.start(); Souls.toll(80); ok(not Way.has("gate"), "not yet"); r.hero.pos = Vector3(0, 0, Siege.WALL_Z + 2.0); r.hero.in_move = Vector2.ZERO; var i := 0
+	while not Way.has("gate") and i < 60 * 30: i += 1; r.hero.hp = r.hero.st.max_hp; r.hero.in_atk = false; r.hero.pos = Vector3(0, 0, Siege.WALL_Z + 2.0); r.hero.kb = Vector3.ZERO; r.step(1 / 60.0, 1 / 60.0)
+	ok(Way.has("gate"), "a hand on the gate, after %.1f s" % (i / 60.0)); ok(r.crowd.flee, "they stop pushing"); for k in 60 * 9: r.hero.hp = r.hero.st.max_hp; r.step(1 / 60.0, 1 / 60.0)
+	ok(not r.crowd.flee and not r.over, "and then they start again")
+	fresh("judge"); Souls.join("maud"); TownSim.kill(Souls.who("maud"), "is dead."); Game.s.town.toll = 70.0; run_for(1); r.signs.cry = 0.0; run_for(0.2); ok(r.signs.shown == "Maud Pell", "you see her in the crowd: " + r.signs.shown)
+func fresh_way(b: String) -> void: Way.start(); r.free(); r = Run.new(); add_child(r); r.start({"mode": "forest", "biome": b, "seed": 7}); r.paused = true; r.auto = true

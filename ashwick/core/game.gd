@@ -13,7 +13,7 @@ func pick_class(c: String) -> void:
 		s.heroes[c] = {"level": 1, "xp": 0, "nodes": {}, "path": -1, "equip": {}}; var w: String = Db.t.classes[c].weapons[0]; var it := make_weapon(w, 0, 1); s.heroes[c].equip.weapon = it
 	save()
 func fall() -> Dictionary: ## the town is overrun: everything goes but the Codex (and the phone's own settings). Returns what there was
-	unlock_lore("fall"); var o := {"day": int(s.town.day), "souls": s.town.survivors.map(func(v): return v.name), "cls": s.cls, "level": int(hero().level), "won": int(s.town.won), "codex": s.codex.size()}; var keep := {"codex": s.codex, "seen": s.seen, "fell": int(s.get("fell", 0)) + 1}
+	unlock_lore("fall"); var o := {"day": int(s.town.day), "souls": s.town.survivors.map(func(v): return v.name), "cls": s.cls, "level": int(hero().level), "won": int(s.town.won), "codex": s.codex.size()}; var keep := {"codex": s.codex, "seen": s.seen, "scenes": s.get("scenes", {}), "fell": int(s.get("fell", 0)) + 1}
 	new_game(); s.merge(keep, true); save(); save(); return o # twice, so the backup copy forgets as well
 func hero() -> Dictionary: return s.heroes.get(s.cls, {})
 func cls() -> Dictionary: return Db.t.classes[s.cls]
@@ -171,7 +171,7 @@ func stats() -> Dictionary:
 		var nd: Dictionary = Db.t.trees[s.cls].get(n, Db.t.trees.mastery.get(n, {})); put.call(nd.get("stats", {}), float(h.nodes[n])); if nd.get("flag", "") != "": o.flags[nd.flag] = true
 	if h.path >= 0: var p: Dictionary = c.paths[h.path]; put.call(p.stats); o.flags[p.flag] = true
 	for q in House.bonus(): put.call(q[0], q[1])
-	for q in Company.bonus() + Promises.bonus() + Leaders.bonus(): put.call(q)
+	for q in Company.bonus() + Promises.bonus() + Leaders.bonus() + Souls.bonus(): put.call(q)
 	var lv: int = h.level; o.max_hp = (c.hp + 11.0 * lv) * (1 + o.get("hp", 0.0)); o.power = (c.dmg + o.wdmg) * (1 + 0.07 * (lv - 1)) * (1 + o.get("dmg", 0.0)); o.move = c.speed * (1 + minf(o.get("speed", 0.0), 0.5)); o.armor_t = c.armor + o.get("armor", 0.0); o.res_cap = c.res.max + o.get("res_max", 0.0)
 	return o
 func xp_need(l: int) -> int: return int(90 + 55 * l + 14 * l * l)

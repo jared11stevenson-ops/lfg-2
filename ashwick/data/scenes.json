@@ -1,0 +1,240 @@
+{
+ "intro": [
+  {
+   "pic": "road1",
+   "move": "in",
+   "who": "n",
+   "text": "You left by the north gate, at first light. You did everything right."
+  },
+  {
+   "pic": "road2",
+   "move": "left",
+   "who": "n",
+   "text": "You kept the sun on one hand. You didn't look back, because you had been told not to, and because you were afraid that you'd be sorry."
+  },
+  {
+   "pic": "town1",
+   "move": "in",
+   "who": "n",
+   "text": "And in the evening there were lights ahead. And you thought, oh, that's a pretty place. Somebody there is cooking onions."
+  },
+  {
+   "pic": "gate1",
+   "move": "out",
+   "who": "n",
+   "text": "It was Ashwick. It is always Ashwick."
+  },
+  {
+   "pic": "eyes1",
+   "move": "in",
+   "who": "n",
+   "text": "There are people here. They're kind. They will lay a place for you, and they'll ask you if you're cold. And every night the trees come a little closer, to hear what you say."
+  },
+  {
+   "pic": "well1",
+   "move": "in",
+   "who": "n",
+   "text": "There is no way out. Everybody will tell you so. Listen to how they say it."
+  }
+ ],
+ "night": [
+  {
+   "pic": "night1",
+   "move": "right",
+   "who": "n",
+   "text": "Some nights they don't come to the wall. Some nights they're already in."
+  },
+  {
+   "pic": "night2",
+   "move": "in",
+   "who": "n",
+   "text": "You take the lamp round. You get them indoors. There are always more of them than there is of you."
+  }
+ ],
+ "caller": [
+  {
+   "pic": "caller1",
+   "move": "in",
+   "who": "n",
+   "text": "It stands outside, where the step is. It's cold. It has your mother's voice, and it's so sorry to be a bother."
+  },
+  {
+   "pic": "caller1",
+   "move": "out",
+   "who": "c",
+   "text": "It's only me. Let me in, love. It's only me."
+  }
+ ],
+ "grey": [
+  {
+   "pic": "grey1",
+   "move": "in",
+   "who": "n",
+   "text": "She comes at four in the morning, to the ones who are tired. She has never once told a lie."
+  },
+  {
+   "pic": "grey1",
+   "move": "out",
+   "who": "g",
+   "text": "You can stop now. Nobody would mind."
+  }
+ ],
+ "counter": [
+  {
+   "pic": "count1",
+   "move": "in",
+   "who": "n",
+   "text": "He stands where the lamplight ends. He points at every one of you, and his lips move."
+  },
+  {
+   "pic": "count1",
+   "move": "out",
+   "who": "x",
+   "text": "Eighty-nine. Ninety. And you."
+  }
+ ],
+ "siege": [
+  {
+   "pic": "drums1",
+   "move": "in",
+   "who": "n",
+   "text": "And then there are the nights with drums."
+  }
+ ],
+ "burial": [
+  {
+   "pic": "grave1",
+   "move": "in",
+   "who": "n",
+   "text": "You carry them up the hill yourself. That's the rule. Nobody ever made it. It's just what's done."
+  },
+  {
+   "pic": "chair1",
+   "move": "in",
+   "who": "n",
+   "text": "In the morning there's a chair with nobody in it. And everybody walks round it."
+  }
+ ],
+ "wedding": [
+  {
+   "pic": "wed1",
+   "move": "in",
+   "who": "n",
+   "text": "And once, in all that dark, there was a wedding. You should know that. It ought to be written down as well."
+  },
+  {
+   "pic": "wed1",
+   "move": "out",
+   "who": "n",
+   "text": "For one whole evening, nobody looked at the trees."
+  }
+ ],
+ "note": [
+  {
+   "pic": "note1",
+   "move": "in",
+   "who": "t",
+   "text": "I'm not a clever man. I just write it down. Every way we tried, and what the road did about it."
+  },
+  {
+   "pic": "stake1",
+   "move": "in",
+   "who": "t",
+   "text": "Somebody did get out. I've found his marks. And he was going the other way."
+  }
+ ],
+ "box": [
+  {
+   "pic": "box1",
+   "move": "in",
+   "who": "n",
+   "text": "There is a small stone, with nobody under it. His mother paid for it herself."
+  },
+  {
+   "pic": "maud1",
+   "move": "in",
+   "who": "n",
+   "text": "She wept, and she meant it. And somewhere on the east road, at that same minute, a boy looked up, and the road was straight."
+  }
+ ],
+ "told": [
+  {
+   "pic": "tam1",
+   "move": "in",
+   "who": "n",
+   "text": "You told her he was alive. You did it to be kind."
+  },
+  {
+   "pic": "tam2",
+   "move": "in",
+   "who": "k",
+   "text": "No. No, no. Who told her?"
+  }
+ ],
+ "funeral": [
+  {
+   "pic": "fun1",
+   "move": "in",
+   "who": "n",
+   "text": "You can't ask them to pretend. It knows the difference. One of them has to think that you are dead."
+  },
+  {
+   "pic": "fun2",
+   "move": "in",
+   "who": "n",
+   "text": "So you lie there, in the dark, with your hands folded, and you listen to somebody love you."
+  }
+ ],
+ "straight": [
+  {
+   "pic": "str1",
+   "move": "in",
+   "who": "n",
+   "text": "And the road was straight."
+  },
+  {
+   "pic": "str2",
+   "move": "left",
+   "who": "n",
+   "text": "There was a field. There was a washing line, with somebody's shirts on it, and they were moving. You had forgotten that about wind."
+  },
+  {
+   "pic": "mile1",
+   "move": "in",
+   "who": "n",
+   "text": "There was a stone at the side of the road. It said, Ashwick, one mile. It had never in your life said one."
+  },
+  {
+   "pic": "count1",
+   "move": "in",
+   "who": "x",
+   "text": "In, and out. In, and out. It ought to come to nothing. But you don't come out at nothing. You come to seven. And there's always one left over."
+  },
+  {
+   "pic": "gate1",
+   "move": "in",
+   "who": "n",
+   "text": "It was getting dark. There were lights ahead. And somebody was holding up a lamp."
+  },
+  {
+   "pic": "maud2",
+   "move": "in",
+   "who": "n",
+   "text": "They had buried you that morning. They had to watch you walk in."
+  }
+ ],
+ "fall": [
+  {
+   "pic": "fall1",
+   "move": "out",
+   "who": "n",
+   "text": "It burned until morning. The gate was never touched. It never is."
+  },
+  {
+   "pic": "road1",
+   "move": "in",
+   "who": "n",
+   "text": "And then there was a road, and a gate at the end of it, and three people, who'd never met you."
+  }
+ ]
+}

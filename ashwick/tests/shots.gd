@@ -108,6 +108,25 @@ func ui(q: PackedStringArray) -> void:
 			"event": t.sanity = 60.0; m.town(true); m.event_popup({"id": "r_gate", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id, "r": t.rivals[0].name})
 			"event2": m.town(true); m.event_popup({"id": "bread", "a": TownSim.ppl()[0].id, "b": TownSim.ppl()[1].id})
 			"roads": m.town(); m.roads()
+			"come", "scene", "visit", "gone", "tell", "nightask", "notebook", "well", "stage", "yard", "soultalk", "story", "nightwalk", "welcome":
+				t.pending = {}; t.duties = []; t.siege = false; t.siege_day = 0; t.told_seats = ["steward", "sheriff", "foreman", "physician", "spirits"]; Game.s.scenes = {"burial": 1, "night": 1, "caller": 1, "grey": 1, "counter": 1}
+				for id in ["maud", "ansel", "osie", "thorne", "bess", "dov", "jonah"]: if Souls.who(id).is_empty() and not id in t.met: Souls.join(id)
+				t.queue = []; t.way = {}; Way.start(); t.queue = []; Way.stake("pines"); Way.stake("marsh"); Souls.flag("order"); m.town(true)
+				match s:
+					"come": t.queue = [{"k": "come", "id": "maud"}]; m.tale.next()
+					"scene": t.queue = [{"k": "scene", "id": "thorne", "i": 0}]; m.tale.next()
+					"visit": t.thing = {"k": "counter", "who": "thorne"}; Souls.who("thorne").hold = 62.0; t.queue = [{"k": "visit"}]; m.tale.next()
+					"gone": TownSim.kill(Souls.who("jonah"), "is dead."); m.tale.next()
+					"tell": t.queue = [{"k": "tell"}]; m.tale.next()
+					"nightask": t.queue = [{"k": "walk"}]; m.tale.next()
+					"notebook": Way.stake("ashen"); Way.knock(Way.ROAD.map(func(k): return Way.w().n[k])); Way.ring(Way.w().tune.duplicate()); Way.hear("caller"); Way.hear("grey"); m.enter("you"); m.town_panel("codex"); m.sel = "note"; m.again()
+					"well": m.enter("well")
+					"stage": Way.stake("ashen"); Way.knock(Way.ROAD.map(func(k): return Way.w().n[k])); m.enter("stage")
+					"yard": Way.stake("ashen"); Way.knock(Way.ROAD.map(func(k): return Way.w().n[k])); Way.ring(Way.w().tune.duplicate()); m.enter("graveyard")
+					"soultalk": m.talk(Souls.who("maud"))
+					"story": m.screen(); Story.play(m.ui, "intro"); for i in 12: await get_tree().process_frame
+					"nightwalk": t.graves = [{"id": "jonah", "name": "Jonah Reed", "day": 3, "why": "", "said": ""}]; m.start_night(); m.hub.pos = m.hub.nw.out[0].p + Vector3(3, 0, 1); m.hub.cp = m.hub.pos; m.hub.nw.ip = m.hub.pos + Vector3(-4, 0, -4.5); for i in 5: m.hub.nw.tick(0.06)
+					"welcome": m.hub.welcome(); for i in 6: await get_tree().process_frame
 			"mate": m.town(); m.choose_party("mate")
 			"arms", "body", "calling", "board", "kitchen", "smithy", "workshop", "chapel", "you", "walls": m.town(true); m.enter(s)
 			"smithy2": m.town(true); m.enter("smithy"); m.cmode = "mend"; m.sel = Game.hero().equip.weapon; m.again()

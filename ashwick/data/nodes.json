@@ -159,5 +159,20 @@
   "event": 1,
   "name": "",
   "prompt": "Hold to mend the wagon (8 wood)"
+ },
+ "stake": {
+  "event": 1,
+  "name": "A stake",
+  "prompt": "Hold to look closer"
+ },
+ "mile": {
+  "event": 1,
+  "name": "A milestone",
+  "prompt": "Hold to look closer"
+ },
+ "straight": {
+  "event": 1,
+  "name": "The road",
+  "prompt": "Hold to go and see"
  }
 }

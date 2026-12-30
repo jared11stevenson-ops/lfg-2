@@ -72,6 +72,15 @@ Written in `tools/town_text.py`. A seat has `ways`, one per temper, each with `s
 ### Special gear (`boons.json`)
 `name`, `slot`, `base` (weapons only), `col`, `desc`, and `on`: a list of `[model, bone, x, y, z, scale]` worn on the hero. Wearing it sets the flag `boon_<id>`; what it does lives in `combat/boons.gd`.
 
+### People with stories (`souls.json`, written in `tools/souls_text.py`)
+`skill`, `flaw`, `day` (first day they can arrive), `thing` (`caller`, `grey`, `counter` or empty), `come`, `sit`, `bark`, `held` (three stages of being haunted), `scenes` (with `opts` and `fx`), `fate`, `bury` (three choices), `after` (what is said 1, 3, 7 and 14 days later) and a letter. Add a painted face as `assets/story/f_<id>.webp`. Keep the rules in section 7 of the game bible.
+
+### Scenes (`scenes.json`, written in `tools/scene_text.py`)
+A list of `pic`, `move` (in, out, left, right, up, down), `who` and `text`; `|` is a pause. Paint `assets/story/<pic>.webp`, record with `tools/voice.py`, then call `await Story.once(ui, "<id>")`.
+
+### The game bible
+`GAME_BIBLE.md` is built. Edit `tools/bible.md` and run `python3 tools/make_bible.py` after `tools/gen_data.py`.
+
 ### Words
 Codex pages, barks, lords' lines, secrets, flaws and forest descriptions live in `tools/lore_text.py`. Read the rules for writers in `LORE_BIBLE.md` first. A secret's text must stay true to its `eff` in `secrets.json`, and `%s` is replaced by the person's name everywhere it appears.
 

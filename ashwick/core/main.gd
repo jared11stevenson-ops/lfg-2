@@ -1,6 +1,6 @@
 extends Node
 ## Screen flow: title -> class -> town hub <-> run -> results -> day report.
-var layer: CanvasLayer; var ui: Control; var world: Node; var hub: Hub; var panel: Control; var tab := ""; var body: VBoxContainer; var sel = null; var stick := -1; var so := Vector2.ZERO; var hub_ui: Control; var near_btn: Button; var tree_tab := ""; var fps_l: Label; var q_t := 0.0; var q_scale := 1.0; var q_good := 0; var q_cap := 1.0
+var layer: CanvasLayer; var ui: Control; var world: Node; var hub: Hub; var panel: Control; var tale := Tale.new(self); var tab := ""; var body: VBoxContainer; var sel = null; var stick := -1; var so := Vector2.ZERO; var hub_ui: Control; var near_btn: Button; var tree_tab := ""; var fps_l: Label; var q_t := 0.0; var q_scale := 1.0; var q_good := 0; var q_cap := 1.0
 func _ready() -> void:
 	get_tree().set_quit_on_go_back(false); layer = CanvasLayer.new(); layer.layer = 5; add_child(layer); var fl := CanvasLayer.new(); fl.layer = 9; add_child(fl); fps_l = Kit.label("", 18, Kit.DIM); fps_l.position = Vector2(700, 2); fl.add_child(fps_l); apply_settings(); title()
 func apply_settings() -> void:
@@ -66,13 +66,18 @@ func classes() -> void:
 	var info := [Kit.label(c.name, 50, Color("efe3c8"), true), Kit.label(c.title, 25, Kit.GOLD), Kit.wrap(c.desc, 22), Kit.label("Resource: %s" % c.res.name, 21, Color(c.res.col).lightened(0.3), true)]
 	for s in c.skills + [c.ult]: var d: Dictionary = Db.t.skills[s]; var im := Kit.pic("sk_" + s, 58); im.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var dx := Kit.rich("[b]%s[/b]\n[color=#a8a292]%s[/color]" % [d.name, d.desc]); info.append(Kit.row([im, dx], 12))
 	info.append(Kit.label("Paths: %s or %s" % [c.paths[0].name, c.paths[1].name], 20, Kit.DIM)); var m := MarginContainer.new(); ui.add_child(m); Kit.fill(m); for s in ["left", "top", "right", "bottom"]: m.add_theme_constant_override("margin_" + s, 36)
-	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var v := Kit.col([Kit.scroll(Kit.col(info, 9)), Kit.button("Walk as the %s" % c.name, func(): Game.pick_class(sel); TownSim.start(); town(); if Game.s.stats.runs == 0: intro(), 0, true)], 12); v.custom_minimum_size.x = 560; m.add_child(Kit.row([names, sp, v], 20))
+	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var v := Kit.col([Kit.scroll(Kit.col(info, 9)), Kit.button("Walk as the %s" % c.name, func(): Game.pick_class(sel); TownSim.start(); _begin(), 0, true)], 12); v.custom_minimum_size.x = 560; m.add_child(Kit.row([names, sp, v], 20))
+func _begin() -> void:
+	town(); if Game.s.stats.runs > 0: return
+	await Story.once(ui, "intro"); if hub: intro()
 func intro() -> void: popup([Kit.label("The road brought you back", 38, Kit.GOLD, true), Kit.wrap("You left Ashwick this morning by the north gate and walked until dark. The lights ahead were Ashwick's."), Kit.wrap("Three people are still here. They need food, water and a reason to stay sane. Everything they lack is out in the trees, and so is everyone else the road has swallowed."), Kit.wrap("Clear a forest. Loot it. Survive what comes for you. Bring people home.", 22, Kit.MOON), Kit.wrap("Walk up to people and doors in town. The three who stayed can teach you. The board in the square says what the day needs. The rest is behind the door you would expect.", 21, Kit.DIM)], 760, "Enter Ashwick")
 # --- town hub
 func town(chained := false) -> void:
 	TownSim.start(); set_world(Hub.new()); screen(); hub_ui = Control.new(); ui.add_child(hub_ui); Kit.fill(hub_ui); hub_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; hub_ui.offset_left = Kit.inset(); hub_ui.offset_right = -Kit.inset(); hub_bar(); if not chained: call_deferred("town_next")
 func town_next() -> void: ## whatever is waiting for you: a decision, then the drums
 	if Game.s.get("refund", false): Game.s.erase("refund"); Game.save(); popup([Kit.label("Your points are back", 36, Kit.GOLD, true), Kit.wrap("The skill trees have been rewritten from the ground up. Every skill now has two forms that change how it works, so every point you had spent has been returned. You have %d to spend." % Game.points())], 640, "Continue", town_next); return
+	if hub and hub.nw: return
+	if not Game.s.town.siege and tale.waiting(): tale.next(); return
 	var c: Dictionary = Game.s.town.get("pending", {})
 	if not c.is_empty() and TownEvents.valid(c): event_popup(c)
 	elif _vacancy() != "": vacancy(_vacancy())
@@ -121,7 +126,7 @@ func _process(_d: float) -> void:
 		var nt := near_text() if panel == null else ""; near_btn.visible = nt != ""; if nt != "" and near_btn.text != nt: near_btn.text = nt
 		if OS.has_feature("pc") and stick < 0: hub.mv = Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)), int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))).limit_length(1)
 func _unhandled_input(e: InputEvent) -> void:
-	if hub == null or panel: return
+	if hub == null or panel or hub.nw and hub.nw.over: return
 	if e is InputEventScreenTouch:
 		if e.pressed and stick < 0: stick = e.index; so = e.position
 		elif not e.pressed and e.index == stick: stick = -1; hub.mv = Vector2.ZERO
@@ -129,6 +134,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if panel: close_panel()
+		elif hub and hub.nw: pass
 		elif hub: Game.save(); title()
 		elif world and not world is Run and Game.s.cls != "": get_tree().quit()
 	if w == NOTIFICATION_APPLICATION_PAUSED and Game.s.has("cls") and Game.s.cls != "": Game.save()
@@ -158,15 +164,17 @@ func go(cfg: Dictionary) -> void:
 	hub = null; screen(); center(Kit.label("The road opens", 44, Kit.GOLD), 1.0); await get_tree().process_frame; await get_tree().process_frame; Game.save(); var r := Run.new(); set_world(r); r.finished.connect(func(x): Perf.keep(cfg); results(x)); r.start(cfg); Perf.begin(); screen()
 func siege_warning() -> void:
 	var t: Dictionary = Game.s.town; var p := TownSim.siege_plan(); var men := TownSim.ppl().filter(func(v): return v.post != "").size(); var b := Kit.button("Look over the defenses first", func(): town_panel("defend"), 0)
-	popup([Kit.label("They come tonight", 40, Color("ff6a5a"), true), Kit.wrap("The drums have stopped. No one leaves by the gate until this is done." if t.by == "" else "%s is at the treeline with torches. No one leaves by the gate until this is done." % t.by), Kit.wrap("Hold the wall for %d seconds. If it falls, you have one last stand in the square." % p.time), Kit.wrap("If the square falls, everything is lost: your heroes, your gear and Ashwick itself. Only the Codex remains.", 25, Color("ff9a8a")), Kit.label("%d of %d defenses standing, %d people at their posts" % [t.defs.values().filter(func(d): return d.hp > 0.2).size(), TownSim.def_cap(), men], 23, Kit.MOON, true), Kit.wrap("Your hero should be wearing their best. There is still time for that.", 21, Kit.DIM), b, Kit.button("Not yet", func(): pass, 0)], 760, "To the wall", func(): go({"biome": "pines", "mode": "siege", "raiders": t.by != ""}))
+	popup([Kit.label("They come tonight", 40, Color("ff6a5a"), true), Kit.wrap("The drums have stopped. No one leaves by the gate until this is done." if t.by == "" else "%s is at the treeline with torches. No one leaves by the gate until this is done." % t.by), Kit.wrap("Hold the wall for %d seconds. If it falls, you have one last stand in the square." % p.time), Kit.wrap("If the square falls, everything is lost: your heroes, your gear and Ashwick itself. Only the Codex remains.", 25, Color("ff9a8a")), Kit.label("%d of %d defenses standing, %d people at their posts" % [t.defs.values().filter(func(d): return d.hp > 0.2).size(), TownSim.def_cap(), men], 23, Kit.MOON, true), Kit.wrap("Your hero should be wearing their best. There is still time for that.", 21, Kit.DIM), b, Kit.button("Not yet", func(): pass, 0)], 760, "To the wall", func(): await Story.once(ui, "siege"); go({"biome": "pines", "mode": "siege", "raiders": t.by != ""}))
 func drums() -> void: ## the notice, once for each siege
 	Game.s.town.told = Game.s.town.siege_day; Game.save(); Sfx.play("drum", 4); popup([Kit.label("Drums", 42, Color("ff6a5a"), true), Kit.wrap("Far off, in the trees. The watch has counted this before: %s, and then they come to the walls." % ("one night" if TownSim.nights() == 1 else "%d nights" % TownSim.nights())), Kit.wrap("If the wall falls you will have one last stand in the square. If the square falls, everything is lost: heroes, gear and town. Only the Codex survives.", 24, Color("ff9a8a")), Kit.wrap("Build on the field before the wall. Give people a post. A day passes with each road you take.", 23, Kit.MOON), Kit.button("See the defenses", func(): town_panel("defend"), 0, true)], 760, "Continue")
 func fallen(r: Dictionary) -> void: ## the end of this Ashwick
+	screen(); await Story.play(ui, "fall")
 	var f: Dictionary = r.fall; var cn: String = Db.t.classes[f.cls].name; Sfx.music("m_night"); set_world(_stage([Db.t.classes[f.cls].model])); var cam := Camera3D.new(); world.add_child(cam); cam.position = Vector3(0, 1.7, 6); cam.make_current(); screen(); Sfx.play("bell", 2)
 	popup([Kit.label("Ashwick has fallen", 46, Color("ff6a5a"), true), Kit.wrap("It stood for %d days and held %d %s. The %s, level %d, fell at the well." % [f.day, f.won, "siege" if f.won == 1 else "sieges", cn, f.level]), Kit.wrap("With them: " + ", ".join(f.souls.slice(0, 24)) + (" and %d more." % (f.souls.size() - 24) if f.souls.size() > 24 else "."), 22, Kit.DIM) if f.souls.size() > 0 else Kit.wrap("There was nobody left to name.", 22, Kit.DIM), Kit.wrap("In the morning there is a road, and a gate at the end of it, and three people who have never met you.", 24), Kit.wrap("The Codex remembers. %d fragments." % f.codex, 24, Kit.MOON)], 780, "Walk back", classes)
 func results(r: Dictionary) -> void:
 	await get_tree().process_frame; if r.has("push"): go(r.push); return
 	if r.has("fall"): fallen(r); return
+	if r.has("straight"): screen(); await Story.play(ui, "straight"); Way.walk()
 	Sfx.music("m_night"); screen(); var win: bool = r.win; var h: String = {"forest": "You came home" if win else "The road took you", "siege": "The wall held" if not r.get("breach", false) else "The square held", "raid": "The raid is over"}[r.mode] if not r.get("dead", false) else "The road took you"
 	var a := [Kit.label(h, 44, Kit.GOLD if win else Color("ff6a5a"), true), Kit.label("%d slain, %d elites, %d:%02d %s" % [r.kills, r.elites, int(r.time) / 60, int(r.time) % 60, "on the road" if r.mode != "siege" else "until dawn"], 23, Kit.DIM)]; var rs := []
 	for k in r.loot.res: if r.loot.res[k] > 0: rs.append(Kit.chip(k, "%d" % r.loot.res[k], Color(Db.t.resources[k].col).lightened(0.35), 36))
@@ -193,12 +201,33 @@ func day_report() -> void:
 		var v := TownEvents.who(q.a); said[q.log] = 1; if v.is_empty(): a.append(Kit.wrap(q.log, 22)); continue
 		var st := Leaders.seat_of(v); var tx := Kit.col([Kit.label(q.title if q.has("title") else ("%s, %s" % [v.name, Leaders.def(st).name.to_lower()] if st != "" else v.name), 21, Kit.GOLD, true), Kit.wrap(q.log, 22)], 2); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.alignment = BoxContainer.ALIGNMENT_CENTER; a.append(Kit.card([Kit.row([portrait(v, 0.7), tx], 16)]))
 	for l in hl: if not said.has(l[1]): a.append(Kit.wrap(l[1], 22, Color("ff9a8a") if l[2] else Kit.TEXT))
+	if hub: hub.welcome()
 	popup(a, 780, "Continue", town_next)
+func start_night() -> void: ## see town/night.gd
+	if hub == null or hub.nw: return
+	if panel: close_panel()
+	hub.people(); for c in hub_ui.get_children(): c.queue_free()
+	var n := Night.new(); n.setup(hub, self); var g := Control.new(); hub_ui.add_child(g); Kit.fill(g); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.draw.connect(func(): _night_hud(g, n)); var tm := Timer.new(); g.add_child(tm); tm.wait_time = 0.05; tm.timeout.connect(g.queue_redraw); tm.start()
+func _night_hud(g: Control, n: Night) -> void:
+	var c := Vector2(g.size.x / 2, 44); var L := n.left(); g.draw_string_outline(Kit.bold, c + Vector2(-300, 0), "%d still outside" % L, HORIZONTAL_ALIGNMENT_CENTER, 600, 30, 8, Color.BLACK); g.draw_string(Kit.bold, c + Vector2(-300, 0), "%d still outside" % L, HORIZONTAL_ALIGNMENT_CENTER, 600, 30, Kit.GOLD); g.draw_rect(Rect2(c + Vector2(-130, 18), Vector2(260, 12)), Color(0, 0, 0, 0.7)); g.draw_rect(Rect2(c + Vector2(-128, 20), Vector2(256 * n.oil / 100.0, 8)), Color("ffc060") if n.oil > 25 else Color("ff6a4a")); g.draw_string(Kit.body, c + Vector2(-300, 56), "Lamp oil" if not n.lit else "It has stopped", HORIZONTAL_ALIGNMENT_CENTER, 600, 20, Kit.DIM if not n.lit else Color("9ab4d8"))
+	for o in n.out: if o.st == 0: _way_to(g, o.p, Color("ffd890"))
+	if n.lure.on: _way_to(g, n.lure.p, Color("ffd890")) # it calls like anybody else
+func _way_to(g: Control, p: Vector3, col: Color) -> void: ## where a voice is coming from
+	var s := hub.cam.unproject_position(p + Vector3.UP); var r := Rect2(Vector2(60, 140), g.size - Vector2(120, 230)); if r.has_point(s): return
+	var c := g.size / 2; var d := (s - c).normalized(); if hub.cam.is_position_behind(p): d = -d
+	var e := c + d * minf(absf((r.size.x / 2) / d.x) if absf(d.x) > 0.001 else 9999.0, absf((r.size.y / 2) / d.y) if absf(d.y) > 0.001 else 9999.0); var q := d.orthogonal(); g.draw_colored_polygon(PackedVector2Array([e + d * 16, e - d * 8 + q * 11, e - d * 8 - q * 11]), col)
+func dark(a: float) -> void: ## everything goes out for a moment
+	var r := ColorRect.new(); r.color = Color(0.01, 0.01, 0.02, a); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(r); Kit.fill(r); var tw := r.create_tween(); tw.tween_property(r, "modulate:a", 0.0, 1.2); tw.tween_callback(r.queue_free)
+func night_over(ok: Array, bad: Array) -> void:
+	await get_tree().create_timer(1.6).timeout; if hub == null: return
+	for q in Game.s.town.queue.duplicate(): if q.k == "walk": Game.s.town.queue.erase(q)
+	Game.save(); town(true); tale._morning(ok, bad, false)
 # --- panels
 func close_panel() -> void: if panel: panel.queue_free(); panel = null; tab = ""; if hub: hub_bar(); hub.people()
 func again() -> void: if tab != "": town_panel(tab)
 func two(a: Control, b: Control, ra := 1.0, rb := 1.0) -> void: var sa := Kit.scroll(a); var sb := Kit.scroll(b); sa.size_flags_stretch_ratio = ra; sb.size_flags_stretch_ratio = rb; var r := Kit.row([sa, sb], 20); r.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(r)
 func portrait(v: Dictionary, s := 1.0) -> Control:
+	if v.has("soul") and Tale.painted(v.soul): return Tale.face(v.soul, 150.0 * s)
 	var vc := TextureRect.new(); vc.custom_minimum_size = Vector2(130, 150) * s; vc.size_flags_vertical = Control.SIZE_SHRINK_CENTER; vc.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; vc.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; var vp := SubViewport.new(); vp.size = Vector2i(260, 300); vp.msaa_3d = Viewport.MSAA_4X; vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE; vc.texture = vp.get_texture(); vp.transparent_bg = true; vc.add_child(vp); var a := Actor.new(); vp.add_child(a); a.setup("villager%d" % (int(v.look) % 4)); a.param("tint", Color.from_hsv(v.tint, 0.1, 1.0)); var we := WorldEnvironment.new(); we.environment = Environment.new(); we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; we.environment.ambient_light_color = Color("8f9ab8"); we.environment.ambient_light_energy = 1.7; vp.add_child(we); var l := DirectionalLight3D.new(); vp.add_child(l); l.rotation_degrees = Vector3(-12, 20, 0); l.light_energy = 1.5; l.light_color = Color("ffe6c8"); var c := Camera3D.new(); vp.add_child(c); c.position = Vector3(0.25, 1.62, 1.15); c.rotation_degrees.y = 12; c.fov = 30
 	vc.ready.connect(func(): # look the sitter in the face, however tall they are
 		for i in 4: await get_tree().process_frame
@@ -329,9 +358,11 @@ func _p_codex() -> void:
 	var L := Kit.col([], 6); var D := Kit.col([], 12); var cats := {}; for k in Db.t.lore: var c: String = Db.t.lore[k].cat; if not cats.has(c): cats[c] = []
 	for k in Db.t.lore: cats[Db.t.lore[k].cat].append(k)
 	L.add_child(Kit.label("%d of %d fragments" % [Game.s.codex.size(), Db.t.lore.size()], 23, Kit.DIM))
-	if not (sel is String and Game.s.codex.has(sel)): var ks: Array = Game.s.codex.keys().filter(func(q): return Db.t.lore.has(q)); if not ks.is_empty(): sel = ks[-1] # open at the newest page
+	if Way.on(): var nb := Kit.button("Thorne's Notebook", func(): sel = "note"; again(), 0, sel is String and sel == "note"); L.add_child(nb)
+	if not (sel is String and (Game.s.codex.has(sel) or sel == "note")): var ks: Array = Game.s.codex.keys().filter(func(q): return Db.t.lore.has(q)); if not ks.is_empty(): sel = ks[-1] # open at the newest page
 	for c in cats: var got: Array = cats[c].filter(func(q): return Game.s.codex.has(q)); L.add_child(Kit.row([Kit.label(c, 26, Kit.GOLD if not got.is_empty() else Kit.DIM, true), _right("%d of %d" % [got.size(), cats[c].size()])])); for k in got: var b := Kit.button(Db.t.lore[k].name, func(): sel = k; again(), 0, sel == k); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48; L.add_child(b)
-	if sel is String and Db.t.lore.has(sel): var e: Dictionary = Db.t.lore[sel]; D.add_child(Kit.label(e.name, 38, Color("efe3c8"), true)); D.add_child(Kit.label("%s. Found on day %d." % [e.cat, Game.s.codex[sel]], 20, Kit.DIM)); D.add_child(Kit.page(e.text))
+	if sel is String and sel == "note": tale.notebook(D)
+	elif sel is String and Db.t.lore.has(sel): var e: Dictionary = Db.t.lore[sel]; D.add_child(Kit.label(e.name, 38, Color("efe3c8"), true)); D.add_child(Kit.label("%s. Found on day %d." % [e.cat, Game.s.codex[sel]], 20, Kit.DIM)); D.add_child(Kit.page(e.text))
 	else: D.add_child(Kit.wrap("Relics in the forest, the dying words of its lords, and the secrets your own people keep. Every fragment is part of one question: why does every road return?", 25, Kit.DIM))
 	two(L, D, 0.7, 1.3)
 func _p_settings() -> void:
@@ -339,9 +370,9 @@ func _p_settings() -> void:
 	var opt := func(n: String, k: String, d, o: Array):
 		var r := Kit.row([], 8); var l := Kit.label(n, 25, Kit.TEXT, true); l.custom_minimum_size.x = 260; r.add_child(l); for x in o: r.add_child(Kit.button(x[0], func(): s[k] = x[1]; apply_settings(); Game.save(); again(), 130, is_equal_approx(float(s.get(k, d)), float(x[1]))))
 		A.add_child(r)
-	opt.call("Graphics", "gfx", 1, [["Low", 0], ["Medium", 1], ["High", 2]]); opt.call("Ray tracing (Medium and High)", "rt", 1, [["Off", 0], ["On", 1]]); opt.call("Smooth frame rate", "auto", true, [["Automatic", true], ["Fixed", false]]); opt.call("Show frame rate", "fps", false, [["Off", false], ["On", true]]); opt.call("Vibration", "buzz", true, [["Off", false], ["On", true]]); opt.call("Music", "music", 0.7, [["Off", 0.0], ["Quiet", 0.35], ["Normal", 0.7], ["Loud", 1.0]]); opt.call("Sound", "sfx", 0.9, [["Off", 0.0], ["Quiet", 0.45], ["Normal", 0.9]]); opt.call("Screen shake", "shake", 1.0, [["Off", 0.0], ["Half", 0.5], ["Full", 1.0]]); opt.call("Damage numbers", "nums", 1, [["Off", 0], ["Big hits", 1], ["All", 2]]); opt.call("Button size", "btn", 1.0, [["Small", 0.88], ["Normal", 1.0], ["Large", 1.12]]); opt.call("Handedness", "left", false, [["Right", false], ["Left", true]])
+	opt.call("Graphics", "gfx", 1, [["Low", 0], ["Medium", 1], ["High", 2]]); opt.call("Ray tracing (Medium and High)", "rt", 1, [["Off", 0], ["On", 1]]); opt.call("Smooth frame rate", "auto", true, [["Automatic", true], ["Fixed", false]]); opt.call("Show frame rate", "fps", false, [["Off", false], ["On", true]]); opt.call("Vibration", "buzz", true, [["Off", false], ["On", true]]); opt.call("Music", "music", 0.7, [["Off", 0.0], ["Quiet", 0.35], ["Normal", 0.7], ["Loud", 1.0]]); opt.call("Voices", "voice", 1.0, [["Off", 0.0], ["Quiet", 0.45], ["Normal", 1.0]]); opt.call("Sound", "sfx", 0.9, [["Off", 0.0], ["Quiet", 0.45], ["Normal", 0.9]]); opt.call("Screen shake", "shake", 1.0, [["Off", 0.0], ["Half", 0.5], ["Full", 1.0]]); opt.call("Damage numbers", "nums", 1, [["Off", 0], ["Big hits", 1], ["All", 2]]); opt.call("Button size", "btn", 1.0, [["Small", 0.88], ["Normal", 1.0], ["Large", 1.12]]); opt.call("Handedness", "left", false, [["Right", false], ["Left", true]])
 	A.add_child(Kit.row([Kit.button("Performance report", func(): var tx := Perf.report(); popup([Kit.label("Performance report", 34, Kit.GOLD, true), Kit.wrap(tx, 21), Kit.button("Copy", func(): DisplayServer.clipboard_set(tx), 0, true)], 720), 340), Kit.label("How the last three runs ran on this phone. Nothing is sent anywhere.", 20, Kit.DIM)], 14))
-	A.add_child(Kit.wrap("Icons from Game-icons.net by Lorc, Delapouite and contributors, CC BY 3.0, recolored.", 18, Kit.DIM))
+	A.add_child(Kit.wrap("Icons from Game-icons.net by Lorc, Delapouite and contributors, CC BY 3.0, recolored. Scenes painted with DreamShaper XL and read by Kokoro, both computer made.", 18, Kit.DIM))
 	A.add_child(Kit.button("Erase save and start over", func(): popup([Kit.label("Erase everything?", 34, Color("ff6a5a"), true), Kit.wrap("Heroes, gear, town and Codex will be gone for good."), Kit.button("Erase it all", func(): Game.new_game(); Game.save(); sel = null; title())], 560, "Keep my save"), 340)); body.add_child(Kit.scroll(A))
 
 # --- 1.7: who walks with you, and the house
@@ -445,6 +476,7 @@ func hub_bar() -> void: ## as little as the town needs: who you are, what is run
 	near_btn = Kit.button("", func(): near_open(), 340, true); near_btn.custom_minimum_size.y = 80; near_btn.add_theme_font_size_override("font_size", 27); near_btn.visible = false; hub_ui.add_child(near_btn); near_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24); near_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN; near_btn.grow_horizontal = Control.GROW_DIRECTION_BOTH
 func near_text() -> String: ## what the one button would do from here
 	if hub.arguing: return "Settle it"
+	if not hub.chair.is_empty() and hub.beside.is_empty(): return "Sit in %s's place" % Souls.first(hub.chair)
 	if not hub.duty.is_empty(): return TownWork.title(hub.duty)
 	if not hub.beside.is_empty(): return "Learn from %s" % hub.beside.v.name.split(" ")[0] if hub.beside.has("teach") else "Speak with %s" % hub.beside.v.name.split(" ")[0]
 	match hub.near:
@@ -458,6 +490,7 @@ func near_text() -> String: ## what the one button would do from here
 func near_open() -> void:
 	if hub == null: return
 	if hub.arguing: quarrel_popup(); return
+	if not hub.chair.is_empty() and hub.beside.is_empty(): tale.chair(hub.chair); return
 	if not hub.duty.is_empty(): duty_popup(hub.duty); return
 	if not hub.beside.is_empty():
 		var pq := Promises.of(hub.beside.v); if not pq.is_empty() and not pq.on: promise(hub.beside.v, pq); return
@@ -471,7 +504,7 @@ func talk(v: Dictionary) -> void: ## a word in the street, and what might come o
 	var gb := _off(Kit.button("Give a gift (3 cloth, 6 gold)" if not House.gave() else "One gift a day", func(): if House.gift(v): Sfx.play("pickup", 0); toast("%s will remember that" % v.name.split(" ")[0]), 0), House.gave() or not Game.can(House.GIFT)); var wb := Kit.button("Their work and welfare", func(): person(v), 0); for b: Button in [gb, wb]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pq := Promises.of(v); if not pq.is_empty(): promise(v, pq); return
 	var st := Leaders.seat_of(v); var a := [Kit.label(v.name if st == "" else "%s, %s" % [v.name, Leaders.def(st).name.to_lower()], 34, Kit.GOLD, true), Kit.row([portrait(v), tx], 20)]; if st != "": a.append(_word_row(st, func(s: String): toast(s)))
-	a.append(Kit.row([gb, wb], 10)); popup(a, 720, "Goodbye")
+	a.append_array(tale.talk_rows(v)); a.append(Kit.row([gb, wb], 10)); popup(a, 720, "Goodbye")
 func promise(v: Dictionary, q: Dictionary) -> void: ## what they have been working up to asking
 	var d := Promises.d(q); var bn: String = Db.t.biomes[q.biome].name; var tx := Kit.col([Kit.wrap("\"%s\"" % Promises.fill(d.ask, q), 24), Kit.label("%s, %s" % [bn, "within %d days" % Promises.DAYS if not q.on else ("%d days left" % Promises.left(q) if Promises.left(q) != 1 else "1 day left") if Promises.left(q) > 0 else "today is the last day"], 21, Kit.MOON, true)], 8); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var a := [Kit.label(d.name, 36, Kit.GOLD, true), Kit.row([portrait(v), tx], 20)]
 	if q.on: a.append(Kit.wrap("You promised. It is marked in gold on that forest's map once the horde is cleared.", 20, Kit.DIM)); var wk := Kit.button("Their work and welfare", func(): person(v), 0); a.append(wk); popup(a, 780, "I will"); return
@@ -532,7 +565,7 @@ func _p_people() -> void:
 	for v in P:
 		var bad: bool = v.sick or v.hunger < 40 or v.sanity < 40 or v.has("hurt"); var tag: String = Db.t.jobs[v.job].name if v.shift != "rest" else "Resting"; var b := Kit.button(v.name, func(): sel = v; again(), 0, v == sel); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 54; L.add_child(b); b.draw.connect(func(): b.draw_string(Kit.body, Vector2(b.size.x - 210, 35), tag, HORIZONTAL_ALIGNMENT_RIGHT, 180, 19, Kit.DIM if not v == sel else Color("e8d0b0")); if bad: b.draw_circle(Vector2(b.size.x - 14, 14), 6, Color("ff7a5a")))
 	if sel is Dictionary and sel.has("skill"):
-		var v: Dictionary = sel; var sk: Dictionary = Db.t.survivor_skills[v.skill]; D.add_child(Kit.row([portrait(v), Kit.col([Kit.label(v.name, 34, Color("efe3c8"), true), Kit.label("%s, %s" % [sk.name, Db.t.flaws[v.flaw].name.to_lower()], 23, Kit.GOLD), Kit.wrap(Db.t.flaws[v.flaw].desc, 20, Kit.DIM), Kit.wrap("Secret: " + (Db.t.secrets[v.secret].name if v.known else "something they are not saying"), 20, Kit.MOON)], 3)], 18)); D.get_child(0).get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v: Dictionary = sel; var sk: Dictionary = Db.t.survivor_skills[v.skill]; D.add_child(Kit.row([portrait(v), Kit.col([Kit.label(v.name, 34, Color("efe3c8"), true), Kit.label("%s, %s" % [sk.name, Db.t.flaws[v.flaw].name.to_lower()], 23, Kit.GOLD), Kit.wrap(Db.t.flaws[v.flaw].desc, 20, Kit.DIM), Kit.wrap(("Secret: " if not v.has("soul") else "") + (Db.t.secrets.get(v.secret, {"name": Souls.of(v).get("who", "nothing they would mind you knowing")}).name if v.known else "something they are not saying"), 20, Kit.MOON)], 3)], 18)); D.get_child(0).get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var low := 0; for s in [["Hungry", v.hunger, "c87a4a"], ["Thirsty", v.thirst, "5aa8e0"], ["Unwell", v.health, "b3202c"], ["Troubled", v.sanity, "9a7ae0"], ["Tired", 100 - v.tired, "a08a60"], ["Frightened", 100 - v.fear, "d8a24a"]]: if s[1] < 60: low += 1; var l := Kit.label(s[0], 20); l.custom_minimum_size.x = 104; D.add_child(Kit.row([l, Kit.bar(s[1], 100, Color(s[2]), 13)]))
 		if low == 0: D.add_child(Kit.label("Fed, rested and steady", 21, Color("7fe0a0"), true))
 		var tb := Kit.row([], 8); for q in [["them", "Them"], ["work", "Their work"]]: var b := Kit.button(q[1], func(): ptab = q[0]; again(), 0, ptab == q[0]); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.y = 50; tb.add_child(b)
@@ -640,6 +673,7 @@ func _upgrade_card(k: String, l: int, d: Dictionary) -> Control:
 	tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return Kit.card([Kit.row([tx, b], 12)], Kit.GOLD if why == "" else Kit.EDGE)
 func _lend_here() -> void: var l := TownWork.lend(place); Sfx.play("pickup", 0); hub_bar(); again(); note(l)
 func _room_extra(B: Control, k: String, t: Dictionary) -> void: ## each building's own business
+	tale.room(B, k)
 	var P := TownSim.ppl(); var line := func(s: String, c := Kit.TEXT): B.add_child(Kit.wrap(s, 22, c))
 	match k:
 		"kitchen": _ordered(B, "ration", "steward"); line.call("%.0f food eaten a day." % TownSim.food_need(), Kit.DIM)

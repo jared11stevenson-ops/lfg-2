@@ -1,6 +1,6 @@
 class_name TownSim
 ## Pure town simulation on Game.s.town. One call to end_day() per forest run.
-static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "teach": {}, "mate": 0, "beast": 0, "beasts": [], "quests": [], "quested": [], "wagon": 0, "leaders": {}, "acts": [], "later": [], "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
+static func fresh() -> Dictionary: return {"day": 1, "level": 1, "sanity": 70.0, "bodies": 0, "survivors": [], "buildings": {"well": 1, "farm": 1}, "cult": {"on": false, "power": 0.0, "found": false}, "rivals": [], "log": [], "siege": false, "mourn": 0, "seeded": false, "won": 0, "siege_day": 0, "last_siege": 0, "by": "", "defs": {}, "duties": [], "hours": 3, "ration": 1, "pace": 1, "teach": {}, "mate": 0, "beast": 0, "beasts": [], "quests": [], "quested": [], "wagon": 0, "leaders": {}, "acts": [], "later": [], "met": [], "graves": [], "queue": [], "thing": {}, "toll": 0.0, "night_day": 4, "flags": {}, "way": {}, "house": {"lv": 0, "items": {}, "owned": [], "trophies": [], "stand": {}, "spouse": 0, "guest": 0}}
 static func t() -> Dictionary: return Game.s.town
 static func lvl(b: String) -> int: return int(Game.s.town.buildings.get(b, 0)) if Game.s.has("town") else 0
 static func ppl() -> Array: return t().survivors
@@ -67,7 +67,9 @@ static func level() -> void:
 	while t().level < 10 and score() >= need(int(t().level) + 1): t().level += 1; log_("Ashwick has grown. Town level %d." % t().level); Game.gain_xp(150 * t().level)
 static func mood(d: float) -> void: t().sanity = clampf(t().sanity + d, 0, 100)
 static func kill(v: Dictionary, why: String) -> void:
-	ppl().erase(v); House.lost(v); scare(6); t().bodies += 1; t().mourn += 1; log_("%s %s" % [v.name, why], true); mood(-5)
+	if not v in ppl(): return
+	if v.get("soul", "") == "osie": Souls.silence(v); return # nobody in this town will let a child die
+	ppl().erase(v); Souls.lost(v, why); House.lost(v); scare(6); t().bodies += 1; t().mourn += 1; log_("%s %s" % [v.name, why], true); mood(-5)
 	for o in ppl(): if o.bond.get(str(int(v.id)), 0) > 2: o.sanity -= 15
 static func scare(n: float) -> void: for v in ppl(): v.fear = clampf(v.fear + n, 0, 100)
 # --- the field before the wall. Slots are "column,row" (9 by 3, row 0 nearest the wall); wall posts are "w0" to "w4".
@@ -159,7 +161,7 @@ static func end_day(run := {}) -> Array: ## returns the headlines
 		if flaw(v, "steal") > 0 and Game.rng.randf() < 0.3 * clampf(1.0 + Leaders.n("fight"), 0.3, 1.4): Game.add("food", -int(flaw(v, "steal"))); log_("Someone has been in the stores again.", true)
 		if not v.known and t().day - v.since >= 3 and Game.rng.randf() < 0.16: reveal(v)
 		if P.size() > 1: var o = pick(P); if o.id != v.id: var k := str(int(o.id)); v.bond[k] = clampi(int(v.bond.get(k, 0)) + (1 if Game.rng.randf() < 0.5 + t().sanity * 0.004 else -1), -5, 5)
-	Company.day(); House.day(); Promises.day(); Leaders.day(); _break(); _cult(); _rivals()
+	Company.day(); House.day(); Promises.day(); Leaders.day(); Souls.day(); _break(); _cult(); _rivals()
 	while ppl().size() < 2: log_("A stranger is standing at the gate, as if they had always been there."); ppl().append(make())
 	for v in ppl(): v.sanity = clampf(v.sanity, 0, 100); v.health = clampf(v.health, 1, 100)
 	t().safe_bonus = 0; var gap := int(t().day) - int(t().last_siege)
@@ -199,9 +201,9 @@ static func _break() -> void: # 5.3 breakdown ladder
 		if flaw(v, "fight") > 0 and Game.rng.randf() < clampf(1.0 + Leaders.n("fight"), 0.3, 1.6) * flaw(v, "fight") * (1.6 - S / 100.0): var b = pick(P); if b.id != v.id: b.health -= 15; b.sanity -= 5; log_("%s swung at %s." % [v.name, b.name], true)
 		if v.sanity < 15 and P.size() > 3 and Game.rng.randf() < 0.12 + flaw(v, "rogue"): go_rogue(v)
 static func go_rogue(v: Dictionary, grudge := 40, forced := false) -> void:
-	if not v in ppl() or (not forced and int(t().get("left", 0)) == int(t().day)): return
+	if not v in ppl() or (not forced and (int(t().get("left", 0)) == int(t().day) or v.has("soul"))): return
 	t().left = int(t().day)
-	ppl().erase(v); var band := []; for o in ppl().duplicate(): if (o.sanity < 25 or o.bond.get(str(int(v.id)), 0) > 3) and band.size() < 4 and ppl().size() > 3: ppl().erase(o); band.append(o.name)
+	ppl().erase(v); var band := []; for o in ppl().duplicate(): if not o.has("soul") and (o.sanity < 25 or o.bond.get(str(int(v.id)), 0) > 3) and band.size() < 4 and ppl().size() > 3: ppl().erase(o); band.append(o.name)
 	for r in t().rivals: if Game.rng.randf() < 0.35 and r.pop < 40: r.pop += 1 + band.size(); r.grudge = minf(100, r.grudge + 10); log_("%s left for %s." % [v.name, r.name], true); return
 	var used: Array = t().rivals.map(func(r): return r.name); var free: Array = Db.t.names.town.filter(func(n): return not n in used); var nm: String = pick(free) if free.size() > 0 else "%s's Hold" % v.name.split(" ")[1]
 	t().rivals.append({"name": nm, "leader": v, "grudge": float(grudge), "pop": 3 + band.size(), "strength": 1, "ang": Game.rng.randf() * TAU, "last": "", "ask": ""}); log_("%s went over the wall%s and founded %s." % [v.name, " with %d others" % band.size() if band.size() else "", nm], true); mood(-5); Game.unlock_lore("rival")
@@ -218,7 +220,7 @@ static func _cult() -> void:
 static func _seed_cult(v: Dictionary) -> void: v.cult = true; t().cult = {"on": true, "power": 10.0, "found": false}
 static func deal(v: Dictionary, how: String) -> void: ## exile | convert | execute
 	match how:
-		"exile": log_("%s was put outside the gate." % v.name, true); mood(-3); go_rogue(v, 65 if v.cult else 80, true)
+		"exile": log_("%s was put outside the gate." % v.name, true); Souls.toll(6 if not v.has("soul") else 16); mood(-3); go_rogue(v, 65 if v.cult else 80, true)
 		"execute": kill(v, "was hanged by order of the gate."); mood(-8 if not v.cult else -4); for r in t().rivals: r.grudge = minf(100, r.grudge + 12)
 		"convert":
 			if not Game.pay({"herbs": 3, "gold": 15}): return
