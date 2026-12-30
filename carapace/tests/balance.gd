@@ -1,8 +1,8 @@
 extends SceneTree
 # headless bot fights: godot --headless --path . -s tests/balance.gd -- <mode> <n> <seed>
 func _bug(sp: String, lv := 8, gear := {}) -> Dictionary: return {"species": sp, "level": lv, "gear": gear}
-func fight(a: Dictionary, b: Dictionary, sa: float, sb: float, sd: int, swarm := true) -> FightSim:
-	var s := FightSim.new(); s.setup(Data.stats(a), Data.stats(b), sd, swarm); s.arena = Data.REGIONS[sd % 4].key; var x := AiBrain.new(0, sa, sd * 3 + 1); var y := AiBrain.new(1, sb, sd * 5 + 2)
+func fight(a: Dictionary, b: Dictionary, sa: float, sb: float, sd: int, swarm := true, ma := {}, mb := {}) -> FightSim:
+	var s := FightSim.new(); s.setup(Data.stats(a), Data.stats(b), sd, swarm); s.set_mate(0, Data.mate(ma)); s.set_mate(1, Data.mate(mb)); s.arena = Data.REGIONS[sd % 4].key; var x := AiBrain.new(0, sa, sd * 3 + 1); var y := AiBrain.new(1, sb, sd * 5 + 2)
 	while not s.over: s.step([x.think(s), y.think(s)]); _t(s)
 	return s
 func _t(s: FightSim) -> void:
@@ -26,6 +26,12 @@ func _init() -> void:
 			var s := fight(_bug(sp, 8, g[0]), _bug(sp, 8, g[1]), .6, .6, sd + k * 101 + i * 11 + j); m += 1; ticks += s.tick
 			var w: String = pr[s.winner]; win[w] = win.get(w, 0) + 1; cnt[pr[0]] = cnt.get(pr[0], 0) + 1; cnt[pr[1]] = cnt.get(pr[1], 0) + 1
 		for k in ks: print("SP %s %d %d" % [k, win.get(k, 0), cnt[k]])
+	elif a[0] == "mate":   # each kind of partner against each other kind, and against nobody
+		var win := {}; var cnt := {}; var ks := {"strike": "goliarch", "snare": "threnody", "shield": "bastillid", "mend": "lunath", "none": ""}; var rs: Array = ks.keys()
+		for k in n: for i in rs.size(): for j in range(i + 1, rs.size()):
+			var flip := (k + i + j) % 2 == 0; var pr := [rs[i], rs[j]] if flip else [rs[j], rs[i]]; var sp: String = Data.SPECIES.keys()[(k * 7 + i * 3 + j) % Data.SPECIES.size()]; var mt := pr.map(func(w): return {} if w == "none" else _bug(ks[w]))
+			var s := fight(_bug(sp), _bug(sp), .6, .6, sd + k * 101 + i * 11 + j, true, mt[0], mt[1]); m += 1; ticks += s.tick; var w: String = pr[s.winner]; win[w] = win.get(w, 0) + 1; cnt[pr[0]] = cnt.get(pr[0], 0) + 1; cnt[pr[1]] = cnt.get(pr[1], 0) + 1
+		for k in rs: print("SP %s %d %d" % [k, win.get(k, 0), cnt[k]])
 	elif a[0] == "career":   # an average player (.55) with the bug and gear the circuit has handed out by then
 		var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_career.save"; g.p = g.fresh(); g.rng.seed = sd; g.add_bug(g.new_bug("goliarch", 1))
 		for r in Data.RIVALS:

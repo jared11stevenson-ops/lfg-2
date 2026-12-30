@@ -213,11 +213,23 @@ func odds(id: String) -> String:
 	var k := float(Data.power(active())) / Data.power(rival_bug(id)); return "You are favoured" if k > 1.12 else ("An even match" if k > .93 else ("You are the underdog" if k > .78 else "Close to hopeless"))
 func fate_of(id: String) -> String: var f: String = Data.rival(id).fate; return f if f != "coin" else ("claim" if rng.randf() < .5 else "kill")
 
+## The bug at the rail. Unless you choose one (or none, -1), the strongest of the others goes.
+func partner() -> Dictionary:
+	var want: int = int(p.get("partner", 0)); if want < 0: return {}
+	var rest: Array = p.roster.filter(func(b): return b.id != p.active); var best := {}
+	for b in rest: if b.id == want: return b
+	for b in rest: if best.is_empty() or Data.power(b) > Data.power(best): best = b
+	return best
+func rival_mate(id: String) -> Dictionary:   # past the first region a keeper matches you: a partner for a partner
+	var r := Data.rival(id); if partner().is_empty() or (r.region == 0 and p.circuit == 0): return {}
+	var pool: Array = Data.REGIONS[r.region].wild.keys() if Data.REGIONS[r.region].wild is Dictionary else Array(Data.REGIONS[r.region].wild); pool = pool.filter(func(s): return s != r.species); var s: String = pool[absi(hash(id + "mate")) % pool.size()]
+	return {"id": -2, "species": s, "name": r.name.split(" ")[0] + "'s " + Data.SPECIES[s].name, "level": maxi(1, rival_bug(id).level - 1), "xp": 0, "gear": {}, "wins": 0}
+
 func begin_bout(rid: String) -> void:   # written before the first blow, so quitting never dodges the stakes
-	var b := active(); p.pending = {"rival": rid, "bug": b.id, "hp": [1.0, 1.0], "gauge": [5 * work("drums"), 0], "tick": 0, "seed": rng.randi() % 100000, "fate": fate_of(rid)}; save()
+	var b := active(); p.pending = {"rival": rid, "bug": b.id, "hp": [1.0, 1.0], "gauge": [5 * work("drums"), 0], "tick": 0, "seed": rng.randi() % 100000, "fate": fate_of(rid), "mate": partner().get("id", 0)}; save()
 func checkpoint(sim: FightSim) -> void:
 	if p.pending.is_empty() or sim.over: return
-	p.pending.hp = [sim.f[0].hp / sim.f[0].hpmax, sim.f[1].hp / sim.f[1].hpmax]; p.pending.gauge = [sim.f[0].gauge, sim.f[1].gauge]; p.pending.tick = sim.tick; save()
+	p.pending.hp = [sim.f[0].hp / sim.f[0].hpmax, sim.f[1].hp / sim.f[1].hpmax]; p.pending.gauge = [sim.f[0].gauge, sim.f[1].gauge]; p.pending.horn = [sim.f[0].horn, sim.f[1].horn]; p.pending.tick = sim.tick; save()
 
 func seal(won: bool) -> void:   # the result is on disk before the death animation: closing the app cannot undo it
 	if p.pending.is_empty(): return
@@ -237,8 +249,8 @@ func win_bout(rid: String, verdict: String, kos: int, flawless: bool) -> Diction
 		if g.has("weapon"): out.weapon = item(g.weapon.key, 0); p.stash.append(out.weapon)
 		if place(foe) == "": out.erase("claimed"); purse += 120
 	if held.is_empty(): p.taken.erase(rid)
-	b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump(out.verdict); out.xp = int((38 + lv * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
-	for x in p.roster: if x.id != b.id and x.id != out.get("claimed", {}).get("id", -1): give_xp(x, out.xp / 2)   # the bench trains too
+	var pal: int = int(p.pending.get("mate", 0)); b.wins += 1; p.wins += 1; p.bouts += 1; bump("wins"); bump(out.verdict); out.xp = int((38 + lv * 14) * (1.0 if first else .6)); out.ups = give_xp(b, out.xp)
+	for x in p.roster: if x.id != b.id and x.id != out.get("claimed", {}).get("id", -1): give_xp(x, out.xp if x.id == pal else out.xp / 2)   # the bench trains too, and a partner earns a full share
 	p.worn.erase(rid)
 	if first: p.beaten.append(rid)
 	p.amber += purse; out.purse = purse; out.spoils = spoils(r.region, verdict == "kill"); pass_day(); p.pending = {}; p.spoils = out.spoils; save(); return out

@@ -4,7 +4,8 @@ extends RefCounted
 ## Stances: 0 high, 1 left, 2 right, always in the owner's own frame. An attack from my right arrives on your left.
 
 enum St { FREE, ATTACK, RECOIL, STUN, DODGE, BREAK, HELD, BROKEN, DOWN, FRENZY, FALLEN, PARRY }
-const LIGHT := 1; const HEAVY := 2; const BREAK := 4; const DODGE := 8; const FRENZY := 16; const LOCK := 32
+const LIGHT := 1; const HEAVY := 2; const BREAK := 4; const DODGE := 8; const FRENZY := 16; const LOCK := 32; const CALL := 64
+const MATE_AIM := 24; const MATE_HIT := 40; const MATE_END := 92; const MATE_R := 2.3   # a partner leaps, picks its spot, lands, leaves
 const RADIUS := 13.0; const TIME_LIMIT := 180 * 60
 const BODY := 1.9; const PARRY_WINDOW := 14; const COUNTER_WINDOW := 15; const PER_SIDE := 22
 
@@ -39,6 +40,7 @@ class Fighter:
 	var stance := 0; var stance_t := 99; var st := St.FREE; var t := 0; var dur := 0; var locked := false; var want_lock := true
 	var kind := 0; var dir := 0; var wind := 0; var act := 4; var chain := 0; var unblock := false; var landed := false; var serial := 0
 	var dash := Vector2.ZERO; var venom := 0; var bleed := 0; var buffered := 0; var buffer_t := 0; var riposte := 0; var kos := 0; var morale := 0.0; var guarded := 0; var ward := 0; var lift := 0; var mire := 0; var molts: Array = []; var heart := false; var fury := 0; var champ := ""; var phase := 0; var charge := 0; var dazzle := 0; var roar := 0
+	var mate := {}; var horn := 0.0; var mt := -1; var mpos := Vector2.ZERO; var maim := Vector2.ZERO   # the bug waiting at the rail
 	func set_st(v: int, d: int) -> void: st = v as St; t = 0; dur = d
 
 var f: Array[Fighter] = [Fighter.new(), Fighter.new()]
@@ -78,6 +80,7 @@ func step(cmds: Array) -> void:
 	tick += 1
 	for i in 2: _control(i, cmds[i])
 	for i in 2: _advance(i)
+	for i in 2: if f[i].mate.size(): _mate(i)
 	_separate()
 	if swarm_on: _swarm()
 	if arena != "": _hazards()
@@ -121,6 +124,7 @@ func _control(i: int, c: Cmd) -> void:
 	elif q.buffer_t > 0:
 		q.buffer_t -= 1
 		if q.st == St.FREE or (q.st == St.ATTACK and q.t > q.wind + q.act): p |= q.buffered
+	if p & CALL: _call(i); p &= ~CALL; q.buffered &= ~CALL
 	if q.rest > 0: q.rest -= 1
 	elif q.st in [St.FREE, St.RECOIL, St.HELD]:
 		q.stam = minf(q.s.stam, q.stam + (24.0 if not q.spent else 30.0) * (1.45 if "deep_lungs" in q.molts else 1.0) / 60.0)
@@ -205,7 +209,7 @@ func _untouchable(q: Fighter) -> bool:
 func _break(i: int) -> void: _spend(f[i], 11.0); f[i].buffer_t = 0; f[i].chain = 0; f[i].landed = false; f[i].set_st(St.BREAK, 46); f[i].vel = fwd(f[i].yaw) * 5.0; ev("lunge", i)
 
 func _parry(i: int) -> void:
-	var q := f[i]; var o := f[1 - i]; q.set_st(St.PARRY, 34); q.buffer_t = 0; q.riposte = 0; o.set_st(St.STUN, 52 if o.kind == 0 else 42); _spend(o, 26.0); q.stam = minf(q.s.stam, q.stam + 12.0); q.gauge = minf(100, q.gauge + 14); hitstop = 7
+	var q := f[i]; var o := f[1 - i]; q.set_st(St.PARRY, 34); q.buffer_t = 0; q.riposte = 0; o.set_st(St.STUN, 52 if o.kind == 0 else 42); _spend(o, 26.0); q.stam = minf(q.s.stam, q.stam + 12.0); q.gauge = minf(100, q.gauge + 14); q.horn = minf(100, q.horn + 8); hitstop = 7
 	if q.s.species == "cicadon": o.gauge = maxf(0, o.gauge - 22)
 	if q.s.species == "lampyra": o.dazzle = 240; ev("dazzle", 1 - i)
 	ev("parry", i, {"d": q.stance})
@@ -294,7 +298,7 @@ func _strike(i: int) -> void:
 		q.dur += 8; if q.s.species == "formaul" and not heavy and q.chain == 1: q.landed = true
 		ev("block", 1 - i, {"h": heavy, "d": q.dir}); if chip > 0: _hurt(1 - i, minf(chip, maxf(0.0, o.hp - 1.0)))
 		return
-	q.landed = true; hitstop = 8 if heavy else 4
+	q.landed = true; hitstop = 8 if heavy else 4; q.horn = minf(100, q.horn + (3.5 if heavy else 2.0))
 	q.gauge = minf(100, q.gauge + (11.0 if heavy else 7.0) * (1.0 + q.s.frenzy)); o.gauge = minf(100, o.gauge + 5.0 * (1.0 + o.s.frenzy))
 	if q.s.leech > 0: q.hp = minf(q.hpmax, q.hp + dm * q.s.leech * 2.0)
 	if q.s.species == "vespyr" and not heavy: o.venom = 150
@@ -333,6 +337,40 @@ func _frenzy_hit(i: int, last: bool) -> void:
 	elif guard: o.set_st(St.RECOIL, 10)
 	elif o.lift <= 0: o.set_st(St.STUN, 24); o.vel = d.normalized() * 1.2
 	ev("block" if guard else "hit", 1 - i, {"h": last, "d": q.t / 8 % 3, "a": dm}); hitstop = 6 if last else 2; _hurt(1 - i, dm)
+
+## The partner. Its horn fills with time and blows landed. Strikers and snarers leap at the foe: a guard does not stop them, a dodge does.
+func set_mate(i: int, m: Dictionary) -> void: f[i].mate = m; f[i].horn = 35.0 if m.size() else 0.0
+func can_call(i: int) -> bool:
+	var q := f[i]; if q.mate.is_empty() or q.horn < 100.0 or q.mt >= 0 or over or f[1 - i].roar > 0: return false
+	return q.st in [St.FREE, St.ATTACK, St.RECOIL, St.PARRY, St.DODGE] or (q.mate.role == "shield" and q.st in [St.STUN, St.HELD, St.BROKEN])   # only a shield can break in on a beating
+func _call(i: int) -> void:
+	if not can_call(i): return
+	var q := f[i]; var to := (f[1 - i].pos - q.pos).normalized(); q.horn = 0; q.mt = 0; q.mpos = (q.pos - to * 5.0 + to.orthogonal() * (4.0 if tick % 2 else -4.0)).limit_length(RADIUS - .4); q.maim = q.pos; ev("call", i)
+func mate_threat(i: int) -> bool: var o := f[1 - i]; return o.mt >= 8 and o.mt < MATE_HIT and o.mate.role in ["strike", "snare"]   # something is about to land on bug i
+func _mate(i: int) -> void:
+	var q := f[i]; var o := f[1 - i]; var m := q.mate; var onto: bool = m.role in ["strike", "snare"]
+	if q.mt < 0: if q.st != St.FALLEN: q.horn = minf(100, q.horn + .055)
+	if q.mt < 0: return
+	q.mt += 1
+	if q.mt <= MATE_AIM: q.maim = o.pos if onto else (q.pos + (o.pos - q.pos).normalized().orthogonal() * 1.7).limit_length(RADIUS - .6)
+	if q.mt < MATE_HIT: q.mpos = q.mpos.lerp(q.maim, .12 if q.mt < MATE_AIM else .24)
+	elif q.mt >= MATE_END: q.mt = -1; return
+	if q.mt != MATE_HIT: return
+	q.mpos = q.maim; ev("mate_land", i, {"p": q.maim, "on": onto})
+	if swarm_on: for g in gp.size(): if g / PER_SIDE != i and gs[g] < 3 and gp[g].distance_to(q.maim) < 3.0: _mob_hit(g, i, 3.0, (gp[g] - q.maim).normalized() * 7.0)
+	match m.role:
+		"shield":
+			q.ward = maxi(q.ward, 200)
+			if q.st in [St.STUN, St.HELD, St.BROKEN]: q.set_st(St.FREE, 0); q.lift = 0; if o.st == St.BREAK: o.set_st(St.RECOIL, 20)
+			if dist() < 5.0 and not _untouchable(o) and o.st not in [St.FALLEN, St.DOWN]: o.set_st(St.RECOIL, 28); o.chain = 0; o.vel = (o.pos - q.pos).normalized() * 9.0
+			return
+		"mend": q.hp = minf(q.hpmax, q.hp + q.hpmax * .055); q.stam = q.s.stam; q.spent = false; q.venom = 0; q.bleed = 0; q.mire = 0; q.dazzle = 0; return
+	if o.pos.distance_to(q.maim) > MATE_R or o.st == St.FALLEN or _untouchable(o): if o.st == St.DODGE or o.pos.distance_to(q.maim) > MATE_R: ev("mate_miss", i); o.gauge = minf(100, o.gauge + 6)
+	else:
+		var strike: bool = m.role == "strike"; var dm: float = (10.5 if strike else 7.0) * (.52 + float(m.might) * .04) * (22.0 / (12.0 + o.s.guard)); var away := (o.pos - q.mpos).normalized() if o.pos.distance_to(q.mpos) > .1 else fwd(q.yaw)
+		if strike and o.st != St.DOWN: o.set_st(St.STUN, 34); o.vel = away * 4.0; o.chain = 0; o.riposte = 0
+		elif not strike: o.mire = maxi(o.mire, 170); _spend(o, 24.0); if o.st in [St.FREE, St.ATTACK, St.RECOIL]: o.set_st(St.STUN, 18); o.chain = 0
+		hitstop = 6; ev("hit", 1 - i, {"h": strike, "d": 0, "a": dm, "mate": true}); _hurt(1 - i, dm)
 
 func st_near(i: int) -> bool: return dist() < 4.5 and f[1 - i].st != St.FALLEN
 func _hurt(i: int, a: float, direct := true) -> void:
@@ -458,7 +496,7 @@ func _swarm() -> void:
 # ---- LAN: the host simulates, the guest renders these
 func snapshot() -> Array:
 	var a := [tick, over, winner, hitstop, reserve + cap + [gh[cap[0]] if cap[0] >= 0 else 0.0, gh[cap[1]] if cap[1] >= 0 else 0.0]]
-	for q in f: a.append([q.pos, q.yaw, q.vel, q.hp, q.stam, q.spent, q.gauge, q.stance, q.st, q.t, q.dur, q.locked, q.kind, q.dir, q.wind, q.act, q.chain, q.unblock, q.riposte, q.kos, q.morale, q.serial, q.venom, q.bleed, q.ward, q.fury, q.lift, q.mire, q.charge, q.dazzle])
+	for q in f: a.append([q.pos, q.yaw, q.vel, q.hp, q.stam, q.spent, q.gauge, q.stance, q.st, q.t, q.dur, q.locked, q.kind, q.dir, q.wind, q.act, q.chain, q.unblock, q.riposte, q.kos, q.morale, q.serial, q.venom, q.bleed, q.ward, q.fury, q.lift, q.mire, q.charge, q.dazzle, snappedf(q.horn, .1), q.mt, q.mpos, q.maim])
 	var m := PackedByteArray(); m.resize(gp.size() * 7)   # 7 bytes a mite keeps a frame under one UDP packet
 	for g in gp.size(): m.encode_s16(g * 7, int(gp[g].x * 2000)); m.encode_s16(g * 7 + 2, int(gp[g].y * 2000)); m[g * 7 + 4] = gs[g]; m[g * 7 + 5] = clampi(gt[g], 0, 255); m[g * 7 + 6] = int(fposmod(gyaw[g], TAU) / TAU * 255)
 	a.append(m); a.append(hz); return a
@@ -468,7 +506,7 @@ func apply(a: Array) -> void:
 	for i in 2: if cap[i] >= 0 and cap[i] < gh.size(): gh[cap[i]] = a[4][4 + i]
 	for i in 2:
 		var q := f[i]; var v: Array = a[5 + i]
-		q.pos = v[0]; q.yaw = v[1]; q.vel = v[2]; q.hp = v[3]; q.stam = v[4]; q.spent = v[5]; q.gauge = v[6]; q.stance = v[7]; q.st = v[8]; q.t = v[9]; q.dur = v[10]; q.locked = v[11]; q.kind = v[12]; q.dir = v[13]; q.wind = v[14]; q.act = v[15]; q.chain = v[16]; q.unblock = v[17]; q.riposte = v[18]; q.kos = v[19]; q.morale = v[20]; q.serial = v[21]; q.venom = v[22]; q.bleed = v[23]; q.ward = v[24]; q.fury = v[25]; q.lift = v[26]; q.mire = v[27]; q.charge = v[28]; q.dazzle = v[29]
+		q.pos = v[0]; q.yaw = v[1]; q.vel = v[2]; q.hp = v[3]; q.stam = v[4]; q.spent = v[5]; q.gauge = v[6]; q.stance = v[7]; q.st = v[8]; q.t = v[9]; q.dur = v[10]; q.locked = v[11]; q.kind = v[12]; q.dir = v[13]; q.wind = v[14]; q.act = v[15]; q.chain = v[16]; q.unblock = v[17]; q.riposte = v[18]; q.kos = v[19]; q.morale = v[20]; q.serial = v[21]; q.venom = v[22]; q.bleed = v[23]; q.ward = v[24]; q.fury = v[25]; q.lift = v[26]; q.mire = v[27]; q.charge = v[28]; q.dazzle = v[29]; q.horn = v[30]; q.mt = v[31]; q.mpos = v[32]; q.maim = v[33]
 	hz = a[8]; var m: PackedByteArray = a[7]; if m.size() != gp.size() * 7: return
 	for g in gp.size():
 		var np := Vector2(m.decode_s16(g * 7), m.decode_s16(g * 7 + 2)) / 2000.0; gv[g] = gv[g].lerp((np - gp[g]) * 30.0, .4) if np.distance_to(gp[g]) < 1.0 else Vector2.ZERO

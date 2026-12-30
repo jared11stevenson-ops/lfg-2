@@ -238,6 +238,10 @@ static func rival(id: String) -> Dictionary:
 
 const CIRCUIT_NAMES := ["First Circuit", "Second Circuit", "Third Circuit"]
 ## Combat-ready numbers for a bug: species + level + link quality + everything it wears.
+## What a species does when its keeper's other bug calls it in.
+const MATES := {"goliarch": "strike", "stagmaw": "strike", "scarabast": "strike", "akridon": "strike", "odonax": "strike", "vespyr": "strike", "manthrax": "strike", "threnody": "snare", "scolopex": "snare", "phasmora": "snare", "skorvane": "snare", "bastillid": "shield", "lampyra": "shield", "cicadon": "shield", "lunath": "mend", "formaul": "mend"}
+const MATE_TEXT := {"strike": ["Striker", "Leaps onto the foe and stuns it. A guard will not stop it."], "snare": ["Snarer", "Leaps onto the foe, slows it and drains its stamina."], "shield": ["Shield", "Breaks you out of a beating, shoves the foe off and halves damage for a while."], "mend": ["Mender", "Restores vitality and all stamina, and clears venom, bleeding and webs."]}
+static func mate(bug: Dictionary) -> Dictionary: return {} if bug.is_empty() else {"species": bug.species, "role": MATES[bug.species], "might": stats(bug).might}
 static func stats(bug: Dictionary) -> Dictionary:
 	var sp: Dictionary = SPECIES[bug.species]; var lv: int = bug.level - 1; var iv: float = 1.0 + .04 * float(bug.get("grade", 0)) + (.05 if MORPHS.has(bug.get("morph", "")) else 0.0)
 	var s := {"hp": sp.hp * iv + lv * 4.0, "might": sp.might * iv + lv * .32, "guard": sp.guard * iv + lv * .30, "swift": sp.swift * iv + lv * .08, "stam": sp.stam + lv * .8,

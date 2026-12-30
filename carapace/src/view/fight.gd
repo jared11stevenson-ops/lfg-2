@@ -12,6 +12,8 @@ func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: Str
 	mode = opt.get("mode", "ai"); me = opt.get("me", 0); bugs = [a, b]; sim.setup(Data.stats(a), Data.stats(b), opt.get("seed", 1), opt.get("swarm", true)); teach = opt.get("teach", 0)
 	if mode not in ["yard", "spar"]: sim.arena = region.key
 	if opt.has("resume"): var r: Dictionary = opt.resume; for i in 2: sim.f[i].hp = maxf(1, sim.f[i].hpmax * r.hp[i]); sim.f[i].gauge = r.gauge[i]
+	for i in 2: mates[i] = (opt.get("mates", [{}, {}]) as Array)[i]; sim.set_mate(i, Data.mate(mates[i]))
+	if opt.has("resume") and opt.resume.has("horn"): for i in 2: if sim.f[i].mate.size(): sim.f[i].horn = opt.resume.horn[i]
 	if opt.has("lead"): sim.f[0].gauge = maxf(sim.f[0].gauge, float(opt.lead))
 	if opt.has("resume"): sim.tick = opt.resume.tick
 	if mode in ["ai", "demo", "spar"]: brains[1] = AiBrain.new(1, opt.get("skill", .5), opt.get("seed", 1) + 5)
@@ -21,11 +23,13 @@ func start(region: Dictionary, a: Dictionary, b: Dictionary, na: String, nb: Str
 	if mode == "demo": brains[0] = AiBrain.new(0, opt.get("skill", .6), opt.get("seed", 1) + 9)
 	arena = ArenaSet.new(); add_child(arena); arena.build_arena(region); fx = Fx.new(); add_child(fx)
 	for i in 2: var r := BugRig.new(); add_child(r); r.build(bugs[i]); r.trail_color = Data.SPECIES[bugs[i].species].glow; rigs.append(r)
+	for i in 2: if mates[i].size(): var r := BugRig.new(); add_child(r); r.build(mates[i]); r.visible = false; r.position = Vector3(0, -30, 0); mrigs[i] = r; r.set_all("edge", Color(1, .16, .07, .32) if i != me else Color(1, .75, .3, .30))
 	rigs[1 - me].set_all("edge", Color(1, .16, .07, .32))   # the one you fight always carries a red rim
 	if a.species == b.species: rigs[1 - me].mat.set_shader_parameter("hue_mix", .55); rigs[1 - me].mat.set_shader_parameter("hue_color", (Data.SPECIES[a.species].film_b as Color).lerp(Color("5a6a8a"), .45))
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = ArenaSet.mesh_of("res://assets/bugs/miteling.glb"); mm.instance_count = FightSim.PER_SIDE * 2
 	swarm = MultiMeshInstance3D.new(); swarm.multimesh = mm; swarm.custom_aabb = AABB(Vector3(-20, -1, -20), Vector3(40, 6, 40)); swarm.material_override = arena.swarm_material(team[0] if me == 0 else team[1], team[1] if me == 0 else team[0]); add_child(swarm); gph.resize(mm.instance_count); swarm.visible = sim.swarm_on
-	cam = Camera3D.new(); cam.fov = 52; cam.far = 160; add_child(cam); cam.current = true; layer = CanvasLayer.new(); add_child(layer); hud = FightHud.new(); layer.add_child(hud); hud.sim = sim; hud.me = me; hud.cam = cam; hud.rigs = rigs; hud.names = [na, nb]; hud.pause_pressed.connect(func(): pause_pressed.emit())
+	cam = Camera3D.new(); cam.fov = 52; cam.far = 160; add_child(cam); cam.current = true; layer = CanvasLayer.new(); add_child(layer); hud = FightHud.new(); layer.add_child(hud); hud.sim = sim; hud.me = me; hud.cam = cam; hud.rigs = rigs; hud.names = [na, nb]; if mates[me].size(): hud.face = load("res://assets/icons/%s.png" % mates[me].species)
+	hud.pause_pressed.connect(func(): pause_pressed.emit())
 	hud.shown = [sim.f[0].hp / sim.f[0].hpmax, sim.f[1].hp / sim.f[1].hpmax]; hud.ghost = hud.shown.duplicate(); hud.show_controls = false; _sync(0.0); cam_yaw = sim.f[me].yaw; Sfx.fight_music(region.key); Sfx.ambience(true); Sfx.play("gong", -4)
 	for r in rigs: r.prev_pos = r.global_position
 
@@ -91,6 +95,15 @@ func _events(evs: Array) -> void:
 			"frenzy": Sfx.play("frenzy", -1); _voice(w, 0, 1.1); zoom = 1.6; shake = .6; hud.flash = .5; fx.ring(r.global_position + Vector3(0, .1, 0), glow, 9, .8); fx.burst("petal", chest(w), Color(glow, .8)); hud.call_out(Data.SPECIES[bugs[w].species].art, glow, true); r.trail_on = 2.4; Sfx.play("cheer", -8); Sfx.haptic(120)
 			"burst": Sfx.play("swing_heavy", -5, 1.2); fx.burst("petal", chest(w), Color(glow, .35), Vector3.UP, .7); fx.ring(r.global_position + Vector3(0, .15, 0), glow, e.r * (2.3 if e.l else 1.7), .35); _art_fx(w, e.l, glow); if e.l: Sfx.play("hit_heavy", 2, .8); shake = .8; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .6), Vector3.UP, 2)
 			"blink": fx.burst("petal", r.global_position + Vector3(0, 1, 0), Color(glow, .9), Vector3.UP, 1.3); r.global_position = Vector3(q.pos.x, 0, q.pos.y); r.prev_pos = r.global_position; fx.burst("petal", chest(w), Color(glow, .9)); Sfx.play("dodge", 0, 1.3)
+			"call":
+				var m: String = q.mate.species; Sfx.play("voice_" + m, 0); Sfx.play("roar_high", -8, 1.2); fx.burst("dust", Vector3(q.mpos.x, .1, q.mpos.y), Color(arena.region.ground_b, .6)); hud.call_out("%s, in!" % mates[w].name if mine else "Their partner leaps in", Ui.LEAF if mine else Ui.BLOOD, true); if mine: Sfx.haptic(50)
+			"mate_land":
+				var lp := Vector3(e.p.x, .1, e.p.y); var mg: Color = Data.SPECIES[q.mate.species].glow; Sfx.play("hit_heavy", -2, .85); fx.burst("dust", lp, Color(arena.region.ground_b, .7), Vector3.UP, 2.0); fx.ring(lp, mg, 6, .4); shake = maxf(shake, .5)
+				match q.mate.role:
+					"shield": fx.ring(r.global_position + Vector3(0, .8, 0), Color(.70, .55, 1), 9, .6); hud.call_out("Shielded", Ui.LEAF if mine else Ui.BLOOD)
+					"mend": fx.burst("star", chest(w), Color("8dff9a"), Vector3.UP, 2.0); fx.burst("petal", chest(w), Color(.6, 1, .6, .8)); hud.call_out("Mended", Ui.LEAF if mine else Ui.BLOOD); Sfx.play("link_done", -6)
+					"snare": fx.burst("petal", lp + Vector3(0, .5, 0), Color(1, 1, 1, .8), Vector3.UP, 1.4)
+			"mate_miss": Sfx.play("dodge", -4); if not mine: hud.call_out("Dodged the partner", Ui.ICE)
 			"omen": Sfx.play("roar_low", -9, .55); hud.call_out({"rotwood": "The roots stir", "ossuary": "The sand gives way", "gloamcap": "Spores rising", "amber": "Resin boils"}[arena.region.key], Color(arena.region.ember)); shake = maxf(shake, .2)
 			"quake":
 				var hp := Vector3(e.p.x, .1, e.p.y); shake = maxf(shake, .55); Sfx.play("break", -4, .7)
@@ -113,6 +126,19 @@ func _events(evs: Array) -> void:
 			"nip": if mine: Sfx.play("nip", -8)
 			"time": hud.call_out("Time. The crowd decides.", Ui.BONE, true)
 			"fallen": Sfx.play("fall", 2); _voice(w, -3, .7); Sfx.play("cheer", -2); shake = 1.0; hud.flash = .6; fx.burst("dust", r.global_position, Color(arena.region.ground_b, .7), Vector3.UP, 2); fx.burst("blood", chest(w), _ichor(w)); hud.call_out("Fallen" if mine else "Down", Ui.BLOOD if mine else Ui.AMBER, true); Sfx.haptic(250)
+## Partners: a rig for each, posed from a borrowed fighter so it uses the same strikes as everyone else.
+var mates: Array = [{}, {}]; var mrigs: Array = [null, null]; var mimic := FightSim.Fighter.new()
+func _mates(d: float) -> void:
+	for i in 2:
+		var r: BugRig = mrigs[i]; if r == null: continue
+		var q := sim.f[i]; var t := q.mt; var on := t >= 0 and focus <= 0; if r.visible != on: r.visible = on; r.prev_pos = Vector3(q.mpos.x, 0, q.mpos.y); r.global_position = r.prev_pos
+		if not on: continue
+		var out := smoothstep(66, FightSim.MATE_END, t); var hop := sin(PI * clampf(t / float(FightSim.MATE_HIT), 0, 1)) * 2.6 + out * out * 9.0; var back := Vector2(q.mpos.x, q.mpos.y).normalized() * out * 5.0; var p := Vector3(q.mpos.x + back.x, hop, q.mpos.y + back.y)
+		r.global_position = r.global_position.lerp(p, 1 - exp(-d * 24)); var to := sim.f[1 - i].pos - q.mpos; if to.length() > .4: r.rotation.y = lerp_angle(r.rotation.y, FightSim._yaw(to), 1 - exp(-d * 14))
+		if out > 0: r.idle(); r.spread_wings(1.0); r.wing_buzz = .5
+		elif q.mate.role in ["strike", "snare"]: mimic.s = q.mate; mimic.st = FightSim.St.ATTACK; mimic.kind = 1; mimic.dir = 0; mimic.t = t; mimic.wind = FightSim.MATE_HIT; mimic.act = 5; mimic.dur = 74; mimic.locked = true; r.pose_from(mimic); r.spread_wings(.8 if t < FightSim.MATE_HIT else .2)
+		else: r.roar(clampf((t - 26) / 40.0, 0, 1.6))
+		if sim.hitstop <= 0: r.animate(maxf(d, .0001))
 var spikes: Array = []; var spike_m: MultiMeshInstance3D; var pads: Array = []
 func _hazard_view(d: float) -> void:   # ground pads for the warning and the lingering kinds, spikes for the ones that erupt
 	if sim.arena == "" and spikes.is_empty(): return
@@ -242,7 +268,7 @@ func _sync(d: float) -> void:
 		if sim.hitstop <= 0 or phase != "fight": r.animate(maxf(d, .0001))
 	for i in 2:   # a raised wall glows; so does the red rim that marks the foe
 		var on := sim.f[i].ward > 0 or sim.f[i].phase == 1; if on != bool(rigs[i].get_meta("ward", false)): rigs[i].set_meta("ward", on); rigs[i].set_all("edge", (Color(.70, .55, 1, .9) if sim.f[i].ward > 0 else Color(1, .22, .05, 1.1)) if on else (Color(1, .16, .07, .32) if i != me else Color(0, 0, 0, 0)))
-	_ball(d)
+	_ball(d); _mates(d)
 	if not sim.swarm_on: return
 	var mm := swarm.multimesh
 	for g in sim.gp.size():

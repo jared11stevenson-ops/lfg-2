@@ -2,7 +2,7 @@ class_name Lan
 extends Node
 ## Two keepers on one Wi-Fi. The host simulates; the guest sends inputs and renders snapshots.
 signal found(ip: String, who: String); signal met(info: Dictionary); signal ready_both(); signal got_state(a: Array, ev: Array); signal got_cmd(m: Vector2, s: int, p: int); signal verdict(v: String); signal lost(); signal yielded()
-const PORT := 24590; const BEACON := 24591; const PROTO := 5
+const PORT := 24590; const BEACON := 24591; const PROTO := 6
 var peer: ENetMultiplayerPeer; var hosting := false; var beacon: PacketPeerUDP; var ears: PacketPeerUDP; var bt := 0.0; var other := {}; var mine := {}; var n := 0; var pend: Array = []; var oks := {}
 func _ready() -> void: multiplayer.peer_disconnected.connect(func(_i): _lost()); multiplayer.server_disconnected.connect(_lost); multiplayer.connection_failed.connect(_lost); multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, PROTO, mine)); multiplayer.peer_connected.connect(func(i): if hosting: hello.rpc_id(i, PROTO, mine))
 ## Whatever arrives is handed on once the engine has finished reading. Closing the connection from inside one of its own callbacks crashes the game.
@@ -44,7 +44,7 @@ static func clean(b: Variant) -> Dictionary:
 	return o
 @rpc("any_peer", "reliable") func hello(proto: int, info: Dictionary) -> void:
 	var b := clean(info.get("bug")); if proto != PROTO or b.is_empty(): _lost(); return
-	other = {"keeper": str(info.get("keeper", "Keeper")).left(24), "bug": b, "seed": int(info.get("seed", 1))}; _tell(met, [other])
+	other = {"keeper": str(info.get("keeper", "Keeper")).left(24), "bug": b, "seed": int(info.get("seed", 1)), "mate": clean(info.get("mate"))}; _tell(met, [other])
 func agree() -> void: _ok(true); agreed.rpc()
 @rpc("any_peer", "reliable") func agreed() -> void: _ok(false)
 func _ok(me_: bool) -> void: oks[me_] = true; if oks.size() == 2: _tell(ready_both)
@@ -59,7 +59,7 @@ func send_cmd(c: FightSim.Cmd) -> void:
 	if c.press or c.stance >= 0: act.rpc_id(1, c.move, c.stance, c.press)
 	else: steer.rpc_id(1, c.move)
 @rpc("any_peer", "unreliable_ordered") func steer(m: Vector2) -> void: _tell(got_cmd, [m.limit_length(1), -1, 0])
-@rpc("any_peer", "reliable") func act(m: Vector2, s: int, p: int) -> void: _tell(got_cmd, [m.limit_length(1), clampi(s, -1, 2), p & 63])
+@rpc("any_peer", "reliable") func act(m: Vector2, s: int, p: int) -> void: _tell(got_cmd, [m.limit_length(1), clampi(s, -1, 2), p & 127])
 func send_verdict(v: String) -> void: judged.rpc(v)
 @rpc("any_peer", "reliable") func judged(v: String) -> void: if v in ["claim", "kill", "spare"]: _tell(verdict, [v])
 func send_yield() -> void: gave_up.rpc_id(1)

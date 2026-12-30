@@ -4,7 +4,7 @@ extends RefCounted
 var skill := .5; var me := 1; var rng := RandomNumberGenerator.new()
 var seen := -1; var plan := ""; var plan_dir := 0; var cool := 40; var held := -1; var feint := false; var strafe := 1.0; var strafe_t := 0; var mood := 0; var mood_t := 0; var stance_cd := 0; var stance := 0
 ## What this keeper cannot help doing. Shown on the stakes screen, and meant to be punished. See Data.HABITS.
-var h := {}
+var h := {}; var dodge_mt := -1
 func hb(k: String, d := 0.0) -> float: return float(h.get(k, d))
 
 func _init(who := 1, sk := .5, sd := 7) -> void: me = who; skill = sk; rng.seed = sd
@@ -15,6 +15,17 @@ func think(sim: FightSim) -> FightSim.Cmd:
 	if strafe_t <= 0: strafe_t = rng.randi_range(40, 130); strafe = [-1.0, 1.0, .0][rng.randi() % 3] if rng.randf() < .2 else (1.0 if rng.randf() < .5 else -1.0)
 	if mood_t <= 0: mood_t = rng.randi_range(240, 520); mood = 1 if sim.swarm_on and q.gauge < 85 and rng.randf() < hb("swarm") + (.30 if sim.cap[1 - me] < 0 else .30 + .3 * skill) else 0
 	if q.gauge >= 100 and d < 3.6 and q.st == S.FREE and o.st not in [S.DODGE] and rng.randf() < .02 + .05 * skill: c.press = FightSim.FRENZY; return c
+	if q.horn >= 100 and sim.can_call(me):   # when to send the partner in depends on what it is good for
+		var good := false
+		match q.mate.role:
+			"strike": good = d < 6.5 and o.st in [S.ATTACK, S.RECOIL, S.FREE] and o.st != S.DODGE
+			"snare": good = d < 7.0
+			"shield": good = q.hp < q.hpmax * .8 and (q.st in [S.STUN, S.HELD, S.BROKEN] or (inc.on and d < 4.0))
+			"mend": good = q.hp < q.hpmax * .72
+		if good and rng.randf() < .012 + .05 * skill: c.press = FightSim.CALL; return c
+	if sim.mate_threat(me):
+		if o.mt == 8: dodge_mt = rng.randi_range(28, 36) if rng.randf() < lerpf(.12, .66, skill) else -1
+		if o.mt == dodge_mt and q.st == S.FREE: c.press = FightSim.DODGE; c.move = dir.orthogonal() * strafe if strafe != 0 else -dir; return c
 	# --- defence: one decision per incoming attack, made after a human-scale reaction delay
 	var react := int(lerpf(25, 12, skill)) + (4 if q.dazzle > 0 else 0)
 	if inc.on and d < o.s.reach + 1.6 and q.st in [S.FREE, S.RECOIL]:

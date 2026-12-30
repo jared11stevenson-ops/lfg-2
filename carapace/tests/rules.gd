@@ -61,6 +61,28 @@ func _habitat_rules() -> void:
 	ok(g.place(g.new_bug("formaul", 1)) == "" and g.residents().size() == 6 and not g.call_home(n, 0), "until those are full too"); var am: int = g.p.amber; g.let_go(n, 0); ok(g.p.amber > am and g.residents().size() == 5, "a resident can be set free")
 	g.p.circuit = 1; g.p.beaten = []; g.p.habitats["1"] = {"bugs": [], "level": 0, "last": -1}; ok(g.hab_open(1), "habitats stay open when a new circuit shuts the gates")
 	var lan: GDScript = load("res://src/net/lan.gd"); var cl: Dictionary = lan.clean({"species": "goliarch", "level": 5, "trained": {"might": 99, "hp": 99, "guard": 99, "nope": 9, "swift": "x"}}); ok(cl.trained == {"hp": 5, "might": 5, "guard": 2}, "trained points are capped on the wire")
+func _mate_sim(role: String, near := true) -> FightSim:
+	var s := _pair(); s.set_mate(0, Data.mate({"species": {"strike": "goliarch", "snare": "threnody", "shield": "bastillid", "mend": "lunath"}[role], "level": 9, "gear": {}})); s.f[0].pos = Vector2(0, 1.5 if near else 5.0); s.f[1].pos = Vector2(0, -1.5 if near else -5.0); s.f[0].horn = 100; return s
+func _mrun(s: FightSim, n: int, a := 0, b := 0, bm := Vector2.ZERO, at := 0) -> Array:   # n ticks; a pressed on the first, b on tick at
+	var evs := []
+	for k in n: s.hitstop = 0; s.step([FightSim.Cmd.new(Vector2.ZERO, -1, a if k == 0 else 0), FightSim.Cmd.new(bm if k == at else Vector2.ZERO, -1, b if k == at else 0)]); evs.append_array(s.events); s.events = []
+	return evs
+func _mate_rules() -> void:
+	ok(Data.MATES.size() == Data.SPECIES.size(), "every species knows what to do as a partner")
+	var s := _pair(); ok(not s.can_call(0), "nobody to call"); s.f[0].horn = 100; _mrun(s, 60, FightSim.CALL); ok(s.f[0].mt == -1, "and calling does nothing")
+	s = _mate_sim("strike"); s.f[0].horn = 40; _mrun(s, 5, FightSim.CALL); ok(s.f[0].mt == -1 and s.f[0].horn > 40, "an unfilled horn does not sound, but it fills")
+	s = _mate_sim("strike"); var hp := s.f[1].hp; var ev := _mrun(s, 60, FightSim.CALL); ok(s.f[1].hp < hp - 5 and ev.any(func(e): return e.e == "call") and ev.any(func(e): return e.e == "hit" and e.has("mate")), "a striker lands through a standing guard (%.1f)" % (hp - s.f[1].hp)); ok(s.f[0].horn < 10, "the horn is spent"); _mrun(s, 60); ok(s.f[0].mt == -1, "and the striker leaves")
+	s = _mate_sim("strike"); hp = s.f[1].hp; ev = _mrun(s, 60, FightSim.CALL, FightSim.DODGE, Vector2(1, 0), 31); ok(s.f[1].hp == hp and ev.any(func(e): return e.e == "mate_miss"), "a dodge beats it")
+	s = _mate_sim("snare"); _mrun(s, 60, FightSim.CALL); ok(s.f[1].mire > 100 and s.f[1].stam < s.f[1].s.stam - 10, "a snarer slows and tires")
+	s = _mate_sim("shield"); s.f[0].set_st(FightSim.St.STUN, 60); _mrun(s, 45, FightSim.CALL); ok(s.f[0].ward > 100 and s.f[0].st != FightSim.St.STUN and s.dist() > 3.2, "a shield breaks up a beating")
+	s = _mate_sim("strike"); s.f[0].set_st(FightSim.St.STUN, 60); ok(not s.can_call(0), "a striker cannot")
+	s = _mate_sim("mend", false); s.f[0].hp = 30; s.f[0].bleed = 400; s.f[0].stam = 5; _mrun(s, 45, FightSim.CALL); ok(s.f[0].hp > 33 and s.f[0].bleed == 0 and s.f[0].stam > 50, "a mender mends")
+	s = _mate_sim("strike"); s.f[1].hp = 1; _mrun(s, 60, FightSim.CALL); ok(s.over and s.winner == 0, "a partner may take the finish"); var snap := s.snapshot(); var t := _pair(); t.apply(snap); ok(t.f[0].mt == s.f[0].mt and var_to_bytes(snap).size() < 1200, "partners fit in a Wi-Fi frame (%d bytes)" % var_to_bytes(snap).size())
+	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_mate.save"; g.p = g.fresh(); g.rng.seed = 4; g.add_bug(g.new_bug("goliarch", 5)); g.p.active = g.p.roster[0].id; ok(g.partner().is_empty() and g.rival_mate("khepra").is_empty(), "one bug: no partner on either side")
+	g.add_bug(g.new_bug("lunath", 2)); g.add_bug(g.new_bug("vespyr", 9)); ok(g.partner().species == "vespyr", "the strongest spare goes to the rail"); g.p.partner = g.p.roster[1].id; ok(g.partner().species == "lunath", "or the one you picked"); g.save(); g.load_game(); ok(g.partner().species == "lunath", "the pick survives a save")
+	for r in Data.RIVALS: var m: Dictionary = g.rival_mate(r.id); ok(m.is_empty() if r.region == 0 else (Data.SPECIES.has(m.species) and m.species != r.species), "%s's partner" % r.id)
+	var xp := [g.p.roster[1].xp, g.p.roster[1].level]; g.begin_bout("moss"); g.win_bout("moss", "spare", 0, false); ok(g.p.roster[1].level > xp[1] or g.p.roster[1].xp > xp[0], "a partner learns"); g.p.partner = -1; ok(g.partner().is_empty() and g.rival_mate("khepra").is_empty(), "alone by choice, and so is the rival")
+	g.p.partner = 0; g.begin_bout("moss"); var pal: int = g.p.pending.mate; g.lose_bout("moss"); ok(g.bug(pal).size() > 0, "losing never costs the partner")
 func _works_rules() -> void:
 	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_works.save"; g.p = g.fresh(); g.rng.seed = 2; g.add_bug(g.new_bug("goliarch", 9)); g.p.amber = 100000; var it: Dictionary = g.item("bronze_helm", 1); var c0: int = g.temper_cost(it); g.begin_bout("moss"); var p0: int = g.win_bout("moss", "claim", 0, false).purse; g.p.beaten = []
 	for k in Data.WORKS: for i in 3: ok(g.build(k), "%s %d built" % [k, i + 1])

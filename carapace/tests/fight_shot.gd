@@ -3,7 +3,7 @@ extends Node
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); var f := Fight.new(); add_child(f)
 	var g := {"weapon": {"key": "mandible_greatblade", "rarity": 2}, "helm": {"key": "bronze_helm", "rarity": 1}, "plate": {"key": "bronze_plate", "rarity": 1}, "greaves": {"key": "bronze_greave", "rarity": 1}}; var h := {"weapon": {"key": "tide_trident", "rarity": 1}, "dorsal": {"key": "thorn_ridge", "rarity": 0}}
-	f.start(Data.REGIONS[int(a[1])], {"species": a[2], "level": 8, "gear": g}, {"species": a[3], "level": 8, "gear": h}, "Ash", "Brakka", {"mode": "demo", "seed": int(a[4]), "skill": .8}); f.hud.show_controls = true
+	f.start(Data.REGIONS[int(a[1])], {"species": a[2], "level": 8, "gear": g}, {"species": a[3], "level": 8, "gear": h}, "Ash", "Brakka", {"mode": "demo", "seed": int(a[4]), "skill": .8, "mates": [{"species": OS.get_environment("MATE"), "level": 8, "gear": {}, "name": "Pip"}, {"species": "threnody", "level": 8, "gear": {}, "name": "Foe"}] if OS.get_environment("MATE") else [{}, {}]}); f.hud.show_controls = true
 	for t in a.slice(5):
 		if t.begins_with("i"): while f.pt < float(t.substr(1)): await get_tree().process_frame
 		else:
@@ -22,6 +22,11 @@ func _ready() -> void:
 				var id: String = {"0": "root", "1": "khepra", "2": "nyx", "3": "emperor"}[a[1]]; f.mode = "ai"; f.sim.f[1].champ = id; Game.path = "user://shot.save"; f.sim.f[0].pos = Vector2(0, 1.4); f.sim.f[1].pos = Vector2(0, -1.4); f._sync(0); for k in 30: f._camera(.05)
 				f.set_physics_process(false); f.set_process(false); f.sim.f[0].venom = 60; f.sim._hurt(1, f.sim.f[1].hpmax * .55); f._events(f.sim.events); f.sim.events = []; for k in int(t.substr(1)): f._process(.1); await get_tree().process_frame
 				if int(t.substr(1)) > 15: for k in 20: f._camera(.05)
+				for k in 2: await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png(a[0] + t + ".png"); get_tree().quit(); return
+			if t.begins_with("m"):   # mN: A's partner <first of the two sprites after a colon> photographed N ticks after the call
+				f.set_physics_process(false); f.brains = [null, null]; var s := f.sim; s.f[0].pos = Vector2(0, 1.8); s.f[1].pos = Vector2(0, -1.8); s.f[0].horn = 100; f._sync(0); for k in 30: f._camera(.05)
+				for k in int(t.substr(1)): s.hitstop = 0; s.step([FightSim.Cmd.new(Vector2.ZERO, -1, FightSim.CALL if k == 0 else 0), FightSim.Cmd.new()]); f._events(s.events); s.events = []; f._sync(.0167); if k % 5 == 0: await get_tree().process_frame
 				for k in 2: await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png(a[0] + t + ".png"); get_tree().quit(); return
 			if t.begins_with("h"):   # hN: hazard photographed N ticks after its omen

@@ -6,17 +6,20 @@ signal pause_pressed
 var sim: FightSim; var me := 0; var names := ["", ""]; var titles := ["", ""]; var cam: Camera3D; var rigs: Array = []
 var stick_id := -1; var stick_o := Vector2.ZERO; var stick := Vector2.ZERO; var touches := {}; var press := 0; var stance_req := -1; var ghost := [1.0, 1.0]; var shown := [1.0, 1.0]
 var calls: Array = []; var pulse := {}; var clock := 0.0; var show_controls := true; var hint := ""; var hint_t := 0.0; var ins := Vector4.ZERO; var flash := 0.0
-const BTN := {"light": [FightSim.LIGHT, 58.0, "LIGHT"], "heavy": [FightSim.HEAVY, 64.0, "HEAVY"], "break": [FightSim.BREAK, 47.0, "BREAK"], "dodge": [FightSim.DODGE, 50.0, "DODGE"], "frenzy": [FightSim.FRENZY, 50.0, "FRENZY"], "lock": [FightSim.LOCK, 34.0, "LOCK"]}
-const KEYS := {KEY_J: FightSim.LIGHT, KEY_K: FightSim.HEAVY, KEY_L: FightSim.BREAK, KEY_SPACE: FightSim.DODGE, KEY_F: FightSim.FRENZY, KEY_TAB: FightSim.LOCK}
+const BTN := {"light": [FightSim.LIGHT, 58.0, "LIGHT"], "heavy": [FightSim.HEAVY, 64.0, "HEAVY"], "break": [FightSim.BREAK, 47.0, "BREAK"], "dodge": [FightSim.DODGE, 50.0, "DODGE"], "frenzy": [FightSim.FRENZY, 50.0, "FRENZY"], "lock": [FightSim.LOCK, 34.0, "LOCK"], "call": [FightSim.CALL, 46.0, "PARTNER"]}
+const KEYS := {KEY_J: FightSim.LIGHT, KEY_K: FightSim.HEAVY, KEY_L: FightSim.BREAK, KEY_SPACE: FightSim.DODGE, KEY_F: FightSim.FRENZY, KEY_TAB: FightSim.LOCK, KEY_Q: FightSim.CALL}
+var face: Texture2D   # the partner on the button; null when nobody is at the rail
 
 func _ready() -> void: Ui.full(self); mouse_filter = MOUSE_FILTER_IGNORE; Ui.fonts(); ins = Ui.safe(self)
 func _bpos(k: String) -> Vector2:
 	var b := Vector2(size.x - ins.z, size.y - ins.w)
-	var z: float = Game.cfg.get("hud", 1.0); var o: Vector2 = {"light": Vector2(-74, -238), "heavy": Vector2(-84, -92), "break": Vector2(-222, -74), "dodge": Vector2(-218, -190), "frenzy": Vector2(-74, -368), "lock": Vector2(-330, -58)}[k] * z
+	var z: float = Game.cfg.get("hud", 1.0); var o: Vector2 = {"light": Vector2(-74, -238), "heavy": Vector2(-84, -92), "break": Vector2(-222, -74), "dodge": Vector2(-218, -190), "frenzy": Vector2(-74, -368), "lock": Vector2(-330, -58), "call": Vector2(-206, -312)}[k] * z
 	return b + o if not Game.cfg.get("lefty", false) else Vector2(ins.x - o.x, b.y + o.y)
 func _hit(p: Vector2) -> String:
 	var best := ""; var bd := 1.0
-	for k in BTN: var d: float = p.distance_to(_bpos(k)) / (BTN[k][1] * 1.22 * float(Game.cfg.get("hud", 1.0))); if d < bd: bd = d; best = k
+	for k in BTN:
+		if k == "call" and face == null: continue
+		var d: float = p.distance_to(_bpos(k)) / (BTN[k][1] * 1.22 * float(Game.cfg.get("hud", 1.0))); if d < bd: bd = d; best = k
 	return best
 
 func _input(e: InputEvent) -> void:
@@ -34,7 +37,7 @@ func _input(e: InputEvent) -> void:
 			KEY_RIGHT: stance_req = 2
 			KEY_ESCAPE: pause_pressed.emit()
 	elif e is InputEventJoypadButton and e.pressed:
-		var m := {JOY_BUTTON_RIGHT_SHOULDER: FightSim.LIGHT, JOY_BUTTON_X: FightSim.BREAK, JOY_BUTTON_A: FightSim.DODGE, JOY_BUTTON_Y: FightSim.FRENZY, JOY_BUTTON_LEFT_SHOULDER: FightSim.LOCK, JOY_BUTTON_B: FightSim.HEAVY}; if m.has(e.button_index): _act(m[e.button_index])
+		var m := {JOY_BUTTON_RIGHT_SHOULDER: FightSim.LIGHT, JOY_BUTTON_X: FightSim.BREAK, JOY_BUTTON_A: FightSim.DODGE, JOY_BUTTON_Y: FightSim.FRENZY, JOY_BUTTON_LEFT_SHOULDER: FightSim.LOCK, JOY_BUTTON_B: FightSim.HEAVY, JOY_BUTTON_DPAD_UP: FightSim.CALL}; if m.has(e.button_index): _act(m[e.button_index])
 
 func _act(bit: int) -> void: press |= bit; for k in BTN: if BTN[k][0] == bit: pulse[k] = .16
 func _touch(id: int, p: Vector2, down: bool) -> void:
@@ -45,7 +48,7 @@ func _touch(id: int, p: Vector2, down: bool) -> void:
 		else:
 			var k := _hit(p); touches[id] = {"o": p, "k": k, "t": clock, "done": false}
 			# a parry cannot wait to see whether this becomes a swipe
-			if k in ["break", "dodge", "frenzy", "lock"] or (k == "heavy" and sim and sim.threat(me).on and sim.threat(me).left <= sim.parry_window(me) + 3): _act(BTN[k][0]); touches[id].done = true
+			if k in ["break", "dodge", "frenzy", "lock", "call"] or (k == "heavy" and sim and sim.threat(me).on and sim.threat(me).left <= sim.parry_window(me) + 3): _act(BTN[k][0]); touches[id].done = true
 	else:
 		if id == stick_id: stick_id = -1; stick = Vector2.ZERO
 		if touches.has(id): var t: Dictionary = touches[id]; if t.k != "" and not t.done: _act(BTN[t.k][0])
@@ -151,6 +154,7 @@ func _draw_guard() -> void:
 		var k := clampf(1.0 - inc.left / 46.0, 0, 1); var par: bool = inc.left <= sim.parry_window(me); var col := Ui.BLOOD if not inc.unblock else Color("ff8a1f"); if par and not inc.unblock: col = Color("fff0b8")
 		_arc(c, R, inc.dir, .46, Color(0, 0, 0, .6), 24); _arc(c, R, inc.dir, .43, col, 16 + (4 if par else 0)); _arc(c, R + 40 * (1.0 - k) + 6, inc.dir, .30, Color(col, .5 + .5 * k), 5)
 		var a: float = [-PI / 2, PI * .86, PI * .14][inc.dir]; var tp := c + Vector2.from_angle(a) * (R + 46); if Game.cfg.assist: _txt(tp + Vector2(0, 8), "PARRY" if par else ("DODGE" if inc.unblock else ("HEAVY" if inc.heavy else "BLOCK")), 21, col, HORIZONTAL_ALIGNMENT_CENTER)
+	if sim.mate_threat(me): var mk := clampf(float(o.mt) / FightSim.MATE_HIT, 0, 1); draw_arc(c + Vector2(0, R * 2.2), 30, -PI / 2, -PI / 2 + TAU * mk, 30, Ui.BLOOD, 7, true); _txt(c + Vector2(0, R * 2.2 + 62), "PARTNER: DODGE", 24, Ui.BLOOD.lightened(.2), HORIZONTAL_ALIGNMENT_CENTER); pulse["dodge"] = maxf(pulse.get("dodge", 0.0), .05)
 	if q.st == FightSim.St.HELD: var k := 1.0 - float(q.t) / FightSim.COUNTER_WINDOW; draw_arc(c, R * .55, -PI / 2, -PI / 2 + TAU * k, 30, Ui.AMBER, 8, true); _txt(c + Vector2(0, 8), "BREAK", 30, Ui.AMBER, HORIZONTAL_ALIGNMENT_CENTER); pulse["break"] = .16
 	elif o.st in [FightSim.St.BROKEN, FightSim.St.STUN, FightSim.St.DOWN] and o.dur > 40: _txt(c + Vector2(0, 8), "OPEN", 28, Ui.AMBER, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -169,14 +173,19 @@ func _draw_controls() -> void:
 	draw_circle(so, 78, Color(0, 0, 0, .32)); draw_arc(so, 78, 0, TAU, 48, Color(Ui.BONE, al), 3, true); draw_circle(so + stick * 78, 32, Color(Ui.BONE, al + .15))
 	var q := sim.f[me]
 	for k in BTN:
+		if k == "call" and face == null: continue
 		var p := _bpos(k); var r: float = BTN[k][1] * float(Game.cfg.get("hud", 1.0)); var on: bool = pulse.get(k, 0.0) > 0; var col := Ui.BONE; var ready := true
 		match k:
 			"heavy": col = Ui.AMBER
 			"frenzy": col = Ui.BLOOD; ready = q.gauge >= 100
 			"lock": ready = q.want_lock
+			"call": col = Ui.LEAF; ready = sim.can_call(me)
 		draw_circle(p, r, Color(Ui.INK, .62) if not on else Color(col, .85)); draw_arc(p, r, 0, TAU, 48, Color(col, .85 if ready else .3), 3, true)
 		if k == "frenzy":
 			draw_arc(p, r - 5, -PI / 2, -PI / 2 + TAU * q.gauge / 100.0, 48, col, 8, true); if ready: draw_circle(p, r - 9, Color(col, .35 + .3 * sin(clock * 9)))
+		if k == "call":
+			draw_texture_rect(face, Rect2(p - Vector2.ONE * r * .74, Vector2.ONE * r * 1.48), false, Color.WHITE if ready else Color(.42, .40, .38)); draw_arc(p, r - 4, -PI / 2, -PI / 2 + TAU * q.horn / 100.0, 40, col, 6, true); if q.horn >= 100: draw_arc(p, r + 6 + 3 * sin(clock * 8), 0, TAU, 40, Color(col, .7), 3, true)
+			_txt(p + Vector2(0, r * .98), BTN[k][2] if q.horn >= 100 else "%d" % int(q.horn), 17, Color(Ui.BONE, .95), HORIZONTAL_ALIGNMENT_CENTER); continue
 		_glyph(k, p + Vector2(0, -8 if k != "lock" else 0), r * .40, Ui.INK if on else Color(col, 1.0 if ready else .5)); if k != "lock": _txt(p + Vector2(0, r * .66), BTN[k][2], 17, Color(col if k != "frenzy" else Ui.BONE, .95 if ready else .7), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _glyph(k: String, c: Vector2, s: float, col: Color) -> void:
