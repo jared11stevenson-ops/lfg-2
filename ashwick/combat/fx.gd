@@ -52,6 +52,14 @@ func burst(p: Vector3, col: Color, n := 6, spd := 7.0, life := 0.45, size := 1.0
 func number(p: Vector3, v: float, crit := false, col := Color.WHITE) -> void:
 	var show_: int = Game.setting("nums", 1); if show_ == 2 and (numbers.size() < 40 or crit) or show_ == 1 and crit and numbers.size() < 8: numbers.append({"p": p + Vector3(randf_range(-0.4, 0.4), 2.0, 0), "v": str(int(v)), "t": 0.0, "c": crit, "col": col})
 func add_shake(v: float) -> void: shake = minf(1.0, maxf(shake, v))
-func orb_begin() -> void: on = 0
+var cords: MultiMesh; var cn := 0
+func cord(a: Vector3, b: Vector3, w: float, col: Color) -> void: ## a rope, a chain or a line of light between two points, drawn for this frame only
+	if cords == null:
+		var c := CylinderMesh.new(); c.top_radius = 0.5; c.bottom_radius = 0.5; c.height = 1; c.radial_segments = 5; c.rings = 1; c.cap_top = false; c.cap_bottom = false; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.vertex_color_use_as_albedo = true; c.material = mt
+		cords = MultiMesh.new(); cords.transform_format = MultiMesh.TRANSFORM_3D; cords.use_colors = true; cords.mesh = c; cords.instance_count = 160; var mi := MultiMeshInstance3D.new(); mi.multimesh = cords; mi.custom_aabb = AABB(Vector3(-400, -60, -400), Vector3(800, 160, 800)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	var y := b - a; var l := y.length(); if cn >= 160 or l < 0.05: return
+	y /= l; var x := (y.cross(Vector3.UP) if absf(y.y) < 0.95 else Vector3.RIGHT).normalized(); cords.set_instance_transform(cn, Transform3D(Basis(x * w, y * l, x.cross(y) * w), (a + b) * 0.5)); cords.set_instance_color(cn, col); cn += 1
+func orb_begin() -> void: on = 0; cn = 0
 func orb(p: Vector3, s: float, col: Color) -> void: if on < 260: orbs.set_instance_transform(on, Transform3D(Basis().scaled(Vector3.ONE * s), p)); orbs.set_instance_color(on, col); on += 1
-func orb_end() -> void: orbs.visible_instance_count = on
+func orb_end() -> void:
+	orbs.visible_instance_count = on; if cords: cords.visible_instance_count = cn

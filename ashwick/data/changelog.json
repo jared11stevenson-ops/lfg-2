@@ -1,4 +1,15 @@
 {
+ "2.4.0": {
+  "title": "What You Carry",
+  "notes": [
+   "Every hero has three new skills and a second Ultimate, forty in all, and no two heroes share one",
+   "You still carry three skills and an Ultimate, but now you choose which. Tap Carry another at the arms teacher",
+   "The new skills open at levels 4, 8 and 12, and the second Ultimate at 14. They cost no points to open",
+   "With the three fighting styles, that is 120 ways to set up each hero before you spend a point",
+   "Every new skill has two forms and its own lessons. Points only count for skills you are carrying, and you can take them back for the usual price",
+   "Your old skills, forms and points are as you left them"
+  ]
+ },
  "2.3.0": {
   "title": "Three Ways to Stand",
   "notes": [

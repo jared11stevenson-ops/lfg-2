@@ -11,7 +11,7 @@ static func cast(h: Hero, s: Dictionary, k: int) -> void:
 	_do(h, s, k); var end: float = s.dist * h.area() * (1.0 + h.S("s%d_area" % k)) / 26.0 if s.kind == "dash" else 0.15
 	for a: Dictionary in s.get("and", []): h.run.later(maxf(0.01, float(a.t) + (end if a.has("at") else 0.0) + float(a.get("lag", 0.0))), func(): if not h.dead: sub(h, a, k))
 static func sub(h: Hero, a: Dictionary, k: int, at := Vector3.INF) -> void: ## a cast that comes out of another cast, or out of a rule
-	var s := {"col": Color(h.c.res.col).to_html(false) if k == 0 else h.craft.sk[k - 1].col, "kb": 4, "mult": 1.0, "sub": 1}.merged(a, true); s.erase("at"); if at != Vector3.INF: s.at = at
+	var s := {"col": Color(h.c.res.col).to_html(false) if k == 0 else h.craft.all[k - 1].col, "kb": 4, "mult": 1.0, "sub": 1}.merged(a, true); s.erase("at"); if at != Vector3.INF: s.at = at
 	_do(h, s, k)
 static func _do(h: Hero, s: Dictionary, k: int) -> void:
 	var run := h.run; var o := opts(h, s, k); var dmg: float = h.power() * s.get("mult", 1.0) * (1.0 + h.S("s%d_dmg" % k)); var ar: float = h.area() * (1.0 + h.S("s%d_area" % k)); var col := Color(s.col); var dir := h.target_dir(); var fx := run.fx
@@ -48,6 +48,7 @@ static func _do(h: Hero, s: Dictionary, k: int) -> void:
 		"mend": h.hp = minf(h.st.max_hp, h.hp + h.st.max_hp * float(s.get("heal", 0.0))); h.shield = maxf(h.shield, h.st.max_hp * float(s.get("shield", 0.0))); h.ult = minf(100, h.ult + s.get("ult", 0.0)); h.gain(s.get("res", 0.0)); if s.get("heal", 0.0) >= 0.05 or s.has("shield"): fx.ring(h.pos, 3, Color(0.6, 1, 0.65) if s.has("heal") else col, 0.5)
 		"gain": h.gain(s.v)
 		"rush": for i in 3: h.cds[i] = maxf(0, h.cds[i] - s.v)
+		"stages": pass
 		"pull": fx.ring(c, r, col, 0.4); run.crowd_pull(c, r)
 		"chain": # one word, or one bolt, going from body to body
 			var L: Array = []; var from: Vector3 = c; var kn := run.crowd.near(from.x, from.z, s.get("r", 12.0) * ar, run.buf); for q in kn: L.append(run.crowd.pos(run.buf[q]))
@@ -97,7 +98,7 @@ static func _do(h: Hero, s: Dictionary, k: int) -> void:
 			run.later(0.1, func():
 				if best and not best.dead and not best.boss and not best.d.has("mini") and not best.d.has("beast") and best.hp < best.max_hp * s.exec: best.hurt(1e7)
 				fx.ring(to, r, col, 0.4); fx.beam(to, 0.5, 9, col, 0.4); fx.burst(to, col, 20, 11); fx.add_shake(0.6); run.impact(run.hit_area(to, r, dmg, o.merged({"launch": 6.0, "exec": float(s.exec)})), true)
-				if run.kills > k0 and k > 0: h.cds[2] = minf(h.cds[2], 0.25))
+				if run.kills > k0 and k > 0: h.craft.ready(k, 0.25))
 		"sleep":
 			fx.ring(h.pos, r, col, 1.0); var c0 := h.pos; run.hit_area(c0, r, dmg * 0.1, o.merged({"quiet": true, "kb": 0, "st": o.st.merged({"stun": float(s.stun)}, true)}, true)); h.iframe = maxf(h.iframe, 0.4 + s.n * 0.15)
 			for i in int(s.n): run.later(0.4 + i * 0.15, func():
@@ -106,6 +107,7 @@ static func _do(h: Hero, s: Dictionary, k: int) -> void:
 				else: var kn := run.crowd.near(c0.x, c0.z, r, run.buf); if kn > 0: p = run.crowd.pos(run.buf[randi() % kn])
 				if p == Vector3.INF: return
 				var q := h.pos; h.pos = p + Vector3(0.8, 0, 0.4); var w := h.pos - q; h.yaw = atan2(w.x, w.z); fx.thrust(q, h.yaw, w.length(), 0.6, col, 0.25); fx.slash(p, randf() * TAU, 3.4, PI, col, 0.25); Sfx.play("crit", -4); run.hs = 0.03; run.hit_area(p, 3.4 * ar, dmg, o.merged({"kb": 4, "launch": 5.0}, true)); h.ac.act("atk2", 0.15))
+		"tether", "leap", "dare", "critters", "fence", "muster", "ward", "counter", "store", "herd", "totem", "share", "doom", "plague", "swap", "jar", "door", "wall", "barrage", "circuit", "boomer", "trail", "bait", "tide", "echo", "double", "veil", "nail", "hang", "orbit", "ray": run.arts.cast(s, k, c, r, dmg, ar, col, dir, o)
 		"buff": if s.has("fill"): h.res = h.st.res_cap; fx.ring(h.pos, 5, col, 0.5)
 static func _live(s: Dictionary, k: int, dir: Vector3, z: Dictionary) -> Dictionary: ## ground that moves, mends, drags or ends badly
 	z.k = k; z.dir = dir; z.tn = 0.3

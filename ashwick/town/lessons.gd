@@ -17,14 +17,14 @@ static func tracks(role: String) -> Array: ## [{name, icon, col, tree, ids}], ea
 	var grab := func(tr: Dictionary, f: Callable) -> Array: var ks: Array = tr.keys().filter(f); ks.sort_custom(func(a, b): return tr[a].y * 10 + tr[a].x < tr[b].y * 10 + tr[b].x); return ks
 	match role:
 		"arms":
-			var S: Array = c.skills + [c.ult]
-			for j in 4: o.append({"name": Db.t.skills[S[j]].name, "icon": "sk_" + S[j], "col": Db.t.skills[S[j]].col, "tree": cl, "ids": grab.call(T, func(k): return k.begins_with("s%d_" % (j + 1)))})
+			var S := Game.pool(); var K := Game.kit()
+			for i in 4: var j: int = K[i] - 1; o.append({"slot": i, "name": Db.t.skills[S[j]].name, "icon": "sk_" + S[j], "col": Db.t.skills[S[j]].col, "tree": cl, "ids": grab.call(T, func(k): return k.begins_with("s%d_" % (j + 1)))})
 		"body":
 			for i in 3: o.append({"name": ["The Road", "The Camp", "The Hunt"][i], "icon": ["speed", "regen", "loot"][i], "col": ["7fb0f0", "7fc070", "c79c4a"][i], "tree": "mastery", "ids": grab.call(M, func(k): return int(M[k].x) % 3 == i)})
 		"calling":
 			for i in 3: var z: Dictionary = T.get("t%d_0" % i, {}); if not z.is_empty(): o.append({"name": z.school, "icon": z.icon, "col": c.res.col, "tree": cl, "blurb": z.blurb, "style": i, "ids": range(5).map(func(e): return "t%d_%d" % [i, e])})
 			o.append({"name": "Keystones", "icon": "key", "col": "ffc04a", "tree": cl, "ids": ["k_0", "k_1", "k_2", "k_3"]})
-			var extra: Array = T.keys().filter(func(k): return not (k.length() > 3 and k[0] == "s" and k[1] in "1234" and k[2] == "_") and not k.begins_with("p_") and not (k[0] == "t" and k[1] in "012" and k[2] == "_") and not k in ["k_0", "k_1", "k_2", "k_3"]); if not extra.is_empty(): o.append({"name": "More", "icon": "key", "col": "8ab4ff", "tree": cl, "ids": extra}) # whatever updates have added
+			var extra: Array = T.keys().filter(func(k): return not (k.length() > 3 and k[0] == "s" and k[1] in "12345678" and k[2] == "_") and not k.begins_with("p_") and not (k[0] == "t" and k[1] in "012" and k[2] == "_") and not k in ["k_0", "k_1", "k_2", "k_3"]); if not extra.is_empty(): o.append({"name": "More", "icon": "key", "col": "8ab4ff", "tree": cl, "ids": extra}) # whatever updates have added
 	return o
 static func next(tr: Dictionary) -> Array: ## at most two upgrades worth showing now: a choice first, then what is open, then what opens soonest
 	var T: Dictionary = Db.t.trees[tr.tree]; var L := []

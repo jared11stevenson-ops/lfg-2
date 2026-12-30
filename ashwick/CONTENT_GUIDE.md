@@ -43,6 +43,8 @@ All content is data. The game loads `data/*.json`, then every folder in `content
 
 **Skill kinds:** dash, nova, arc, spin, shot, rain, pool, summon, turret, trap, mark, sentence, judgment, banish, possess, wave, riders, buff, call (bring in any model to fight), chain, mend, rush, pull. Any skill can also carry `burn`, `freeze`, `bleed`, `stun`, `mark`.
 
+**Skills that take time** are in `tools/skill_text.py`, four per class: `S(id, name, icon, kind, cooldown, cost, animation, sound, color, description, 3 lesson names, G(...), form A, form B, numbers)`. Their kinds run in `combat/arts.gd`: `cast` begins one, `_step` runs each frame, `_end` finishes. Kinds: tether, leap, dare, critters, fence, muster, ward, counter, store, herd, totem, share, doom, orbit, plague, ray, stages, swap, jar, door, wall, barrage, circuit, boomer, trail, bait, tide, echo, double, veil, nail. `fx.cord(a, b, width, color)` draws a rope or beam for one frame. Test with `MORE=1 godot --headless res://tests/arena.tscn -- forms <class>` and look with `tests/shots.tscn -- <folder> run:<class>:marsh:14:arts`.
+
 **Fighting styles** are in `tools/style_text.py`: `ST(name, icon, blurb, stance, description, sty(...), 4 lessons)`. `sty` takes `heavy` (casts that replace the held attack), `all` / `last` (bends every combo step / the finisher), `shot` (bends its missiles), `stats` and one `rule`. Extra rule events: `swing`, `hit`, `finish`, `heavy`. A rule with `need` spends that much of the class resource.
 
 **Skill trees** are written class by class in `tools/tree_text.py` and played by `combat/craft.gd`. A node can carry:

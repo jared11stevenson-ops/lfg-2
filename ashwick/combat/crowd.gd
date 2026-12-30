@@ -81,7 +81,8 @@ func step(d: float) -> void:
 		else:
 			cd[i] -= d; var beh: int = t.beh; var stop := 1.15 + (0.6 if hero.mounted else 0.0)
 			if beh == 2: stop = 7.5
-			var gn := false
+			var gn := false; var bt := false; var sp := run.arts.spot
+			if sp != Vector3.INF and (sp.x - x) * (sp.x - x) + (sp.z - z) * (sp.z - z) < run.arts.spot_r * run.arts.spot_r: tx = sp.x - x; tz = sp.z - z; dist = sqrt(tx * tx + tz * tz) + 0.001; bt = true; stop = 1.6
 			if sg and dist > 5.0 and i % 5 < sg.share: var a: Vector3 = sg.aim(x, z); tx = a.x - x; tz = a.z - z; dist = sqrt(tx * tx + tz * tz) + 0.001; gn = true; stop = sg.stop if beh != 2 else 8.0
 			for b in bn: # spirit sheep and dogs draw the front rank
 				var bp: Vector3 = blk[b]; var bx := bp.x - x; var bz := bp.z - z; var bl := bx * bx + bz * bz
@@ -96,8 +97,9 @@ func step(d: float) -> void:
 					if st[i] != 1: continue
 				elif beh == 4: hp[i] = 0; kill(i, 0, 0); continue
 				if gn: pass
+				elif bt: cd[i] = randf_range(1.0, 2.0); atk[i] = 1
 				elif beh == 2: cd[i] = randf_range(2.4, 4.0); atk[i] = 1; run.enemy_shot(Vector3(x, 1, z), Vector3(ux, 0, uz), 9.0, t.dmg * dmgmul, Color(1, 0.5, 0.15))
-				else: cd[i] = randf_range(1.1, 1.9); atk[i] = 1; if tx * tx + tz * tz < 6.5: hero.hurt(t.dmg * dmgmul, Vector3(x, 0, z), true)
+				else: cd[i] = randf_range(1.1, 1.9); atk[i] = 1; if tx * tx + tz * tz < 6.5 and not bt: hero.hurt(t.dmg * dmgmul, Vector3(x, 0, z), true)
 		atk[i] = maxf(0, atk[i] - d * 2.6)
 		if (i & 1) == par: # separation on alternate frames
 			var ox := 0.0; var oz := 0.0; var gx := int(floor(x / CELL)); var gz := int(floor(z / CELL)); var cnt := 0; var rad: float = t.radius * 2.0

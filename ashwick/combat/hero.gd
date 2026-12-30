@@ -124,6 +124,7 @@ func _swing(a: Dictionary, heavy: bool) -> void:
 	var dir := target_dir(); yaw = atan2(dir.x, dir.z); var t: float = a.t / (1.0 + S("aspd")); act_t = t; ac.busy = 0; ac.moving = vel.length() > 0.8; ac.act(a.anim, t); var col := Color(c.res.col).lightened(0.12)
 	if a.has("hop"): kb -= dir * a.hop
 	var last := fin and not heavy; if not heavy: craft.fire("swing")
+	run.arts.swung(a, heavy)
 	if a.has("shot"): pend.append({"t": t * 0.3, "f": func(): shoot(a.shot, power() * a.mult, {"kb": a.kb, "basic": true}); Boons.blow(self, heavy, 1); _struck(1, last, heavy); if heavy: run.fx.add_shake(0.25)}); return
 	kb += dir * (3.0 if not heavy else 4.5) * (0.4 if mounted else 1.0); Sfx.play("swing%d" % (randi() % 2), -3)
 	pend.append({"t": t * 0.38, "f": func():
@@ -135,6 +136,7 @@ func _swing(a: Dictionary, heavy: bool) -> void:
 		if heavy: run.fx.ring(pos + Vector3(sin(yaw), 0, cos(yaw)) * r * 0.4, r * 0.8, col, 0.35)
 		if a.has("launch") and flag("echo_finish"): run.fx.ring(pos, r * 1.6, col, 0.4); run.hit_area(pos, r * 1.6, power() * 0.9, {"kb": 8, "proc": true})})
 func _struck(k: int, last: bool, heavy: bool) -> void: ## what the stance makes of a blow
+	if k > 0: run.arts.landed(); if heavy: run.arts.landed()
 	if heavy: craft.fire("heavy"); return
 	if k > 0: craft.fire("hit")
 	if last: craft.fire("finish")
@@ -178,18 +180,25 @@ func dodge() -> void:
 	ac.busy = 0; ac.moving = false; ac.act("dodge", 0.32); Sfx.play("dodge"); Boons.dodged(self); craft.fire("dodge"); if flag("dodge_nova"): run.fx.ring(pos, 4.5, Color(c.res.col)); run.hit_area(pos, 4.5, power() * 0.8, {"kb": 9, "proc": true})
 func skill(i: int) -> bool:
 	if dead: return false
-	var s: Dictionary = craft.sk[i]
-	if i < 3 and (cds[i] > 0 or res < s.cost): return false
+	var s: Dictionary = craft.sk[i]; var k: int = craft.kit[i]; var mid: int = craft.part.get(k, 0); var art := run.arts
+	if i < 3 and (cds[i] > 0 or (mid == 0 and res < s.cost and not art.echo.get("free", false))): return false
 	if i == 3 and ult < 100: return false
 	if i < 3:
-		cds[i] = s.cd * (1.0 - minf(0.5, S("cdr"))) * (1.0 - minf(0.5, S("s%d_cd" % (i + 1)))); res -= s.cost; if s.has("charges"): craft.again[i] = not craft.again[i]; if craft.again[i]: cds[i] = 0.3
+		cds[i] = s.cd * (1.0 - minf(0.5, S("cdr"))) * (1.0 - minf(0.5, S("s%d_cd" % k))) * (0.5 if art.echo.get("half", false) and s.kind != "echo" else 1.0); res -= s.cost if mid == 0 and not art.echo.get("free", false) else 0.0; if s.has("charges"): craft.again[i] = not craft.again[i]; if craft.again[i]: cds[i] = 0.3
 	else: ult = 25.0 if flag("ult_refund") else 0.0; run.fx.add_shake(0.9); run.flash = 0.28; Game.buzz(120, 1.0); run.slow = 0.35; run.cine = 1.0; iframe = maxf(iframe, 0.8); Sfx.play("bell", -6)
 	if i == 3: run.say(s.name)
-	Skills.cast(self, s, i + 1); craft.fire("skill"); craft.fire("s%d" % (i + 1)); if i < 3 and flag("skill_echo") and randf() < 0.35: run.later(0.45, func(): Skills.cast(self, s, i + 1))
+	if s.has("stages"): # said in parts: each tap is the next one
+		var P: Array = s.stages; var q: Dictionary = P[mid].duplicate(true); if q.has("r"): q.r *= s.r
+		for w in ["name", "anim", "sfx", "col", "desc"]: if not q.has(w): q[w] = s[w]
+		for w in ["verse", "verse2"]: if s.has(w): q["and"] = q.get("and", []) + [s[w]]
+		craft.part[k] = (mid + 1) % P.size(); if craft.part[k] > 0: cds[i] = 0.45
+		s = q; s.mult = s.get("mult", 1.0)
+	Skills.cast(self, s, k); craft.fire("skill"); craft.fire("s%d" % k); art.said(s, k); if i < 3 and flag("skill_echo") and randf() < 0.35 and not s.kind in ["echo", "double", "veil", "leap", "circuit", "swap"]: run.later(0.45, func(): Skills.cast(self, s, k))
 	return true
 func hurt(v: float, from: Vector3, fodder := false) -> void:
 	if pd > 0 and not fodder and not dead: perfect(); return
 	if dead or iframe > 0 or (fodder and fod_if > 0) or not spin.is_empty() and fodder or trial > 0 and v < 1e8: return
+	if v < 1e8 and run.arts.absorb(v): return
 	if fodder and run.grit: v = maxf(v, st.max_hp * run.grit.nip)
 	v *= 1.0 + run.omens.foe_dmg; run.omens.on_hurt()
 	if fodder: fod_if = lerpf(0.4, 0.22, clampf((run.lvl - 1) / 11.0, 0, 1)) if run.grit else 0.22 # being swarmed kills more slowly on the early nights

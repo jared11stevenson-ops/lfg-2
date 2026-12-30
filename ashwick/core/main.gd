@@ -684,6 +684,7 @@ func _track(tr: Dictionary) -> Control:
 	var nm := Kit.wrap(tr.name, 23, Color("efe3c8")); nm.add_theme_font_override("font", Kit.bold); nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var C := Kit.col([top, nm], 6); var N := Lessons.next(tr); var hd: Array = tr.ids.filter(func(k): return T[k].no != "" and Game.rank(k) > 0)
 	for k in hd: C.add_child(_held(tr, k)); if tr.icon == "key": C.add_child(Kit.wrap(T[k].desc, 18, Kit.MOON))
 	if tr.has("style"): C.add_child(_stance(tr))
+	if tr.has("slot"): var cb := Kit.button("Carry another", func(): _carry(int(tr.slot)), 0); cb.custom_minimum_size.y = 44; cb.add_theme_font_size_override("font_size", 18); C.add_child(cb)
 	for i in N.size():
 		if i == 1: C.add_child(Kit.rule())
 		C.add_child(_lesson(tr, N[i]) if T[N[i]].no == "" else _fork(tr, N[i]))
@@ -699,6 +700,17 @@ func _lesson(tr: Dictionary, k: String) -> Control: ## one upgrade: what it is, 
 	if why == "": var b := Kit.button("Learn", func(): if Game.learn(tr.tree, k): Sfx.play("level", -6); again() , 0, true); b.custom_minimum_size.y = 50; a.append(b)
 	else: a.append(Kit.wrap(why, 18, Color("aab4d8") if why.begins_with("Opens") else Kit.DIM))
 	return Kit.col(a, 4)
+func _carry(slot: int) -> void: ## everything this hero could put on that button, and what it does
+	var P := Game.pool(); var K := Game.kit(); var g := GridContainer.new(); g.columns = 2; for q in ["h_separation", "v_separation"]: g.add_theme_constant_override(q, 10)
+	for t: int in ([4, 8] if slot == 3 else [1, 2, 3, 5, 6, 7]):
+		var id: String = P[t - 1]; var d: Dictionary = Db.t.skills[id]; var op := int(Game.OPENS.get(t, 1)); var open: bool = int(Game.hero().level) >= op; var im := Kit.pic("sk_" + id, 72, not open); im.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var nm := Kit.wrap(d.name, 23, Kit.TEXT if open else Color("a8a294")); nm.add_theme_font_override("font", Kit.bold); var tx := Kit.col([nm, Kit.wrap(d.desc, 18, Kit.MOON if open else Kit.DIM)], 2); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b: Control = _cap("Level %d" % op, 19, Color("aab4d8"))
+		if K[slot] == t: b = _cap("Here", 20, Color("7fe07a"))
+		elif open: b = Kit.button("Swap" if t in K else "Carry", _take_up.bind(slot, t), 110, true)
+		b.custom_minimum_size.x = 110; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var cd := Kit.card([Kit.row([im, tx, b], 12)], Kit.GOLD if K[slot] == t else Kit.EDGE); cd.custom_minimum_size.x = 570; g.add_child(cd)
+	popup([_cap("Choose your Ultimate" if slot == 3 else "What goes on this button?", 30, Kit.GOLD), g], 1180, "Back")
+func _take_up(slot: int, t: int) -> void: Game.carry(slot, t); Sfx.play("level", -6); again()
 func _stance(tr: Dictionary) -> Control: ## what this way of fighting is, and whether you are standing in it
 	var i := int(tr.style); var b := Kit.wrap("\"%s\"" % tr.blurb, 18, Kit.DIM); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if Game.rank("t%d_0" % i) < 1: return b

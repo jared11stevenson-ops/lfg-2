@@ -1,22 +1,25 @@
 class_name Craft extends RefCounted
 ## What the hero has learned, turned into play. Forms rewrite a skill's data; rules answer to things that happen.
 var h: Hero; var run: Run; var sk: Array = []; var form: Array = ["", "", "", ""]; var rules: Array = []; var aura := {}; var extra := {}; var t := 0.0; var fired := 0; var was_low := false; var base := {}; var style := {}; var again := [false, false, false]
+var all: Array = []; var kit: Array = [1, 2, 3, 4]; var part := {}
 func setup(hero: Hero) -> Craft: h = hero; run = h.run; build(); return self
 func build() -> void: ## again whenever a form is learned or lent
-	var T: Dictionary = Db.t.trees[Game.s.cls]; var own := {}; form = ["", "", "", ""]; rules = []
+	var T: Dictionary = Db.t.trees[Game.s.cls]; var own := {}; form = ["", "", "", "", "", "", "", ""]; rules = []; kit = Game.kit()
 	for n in Game.hero().nodes: own[n] = 1
-	own.merge(extra); sk = []; for id in h.c.skills + [h.c.ult]: sk.append(Db.t.skills[id].duplicate(true))
+	own.merge(extra); all = []; for id in Game.pool(): all.append(Db.t.skills[id].duplicate(true))
+	for n: String in own.keys(): if n[0] == "s" and n[2] == "_" and not int(n[1]) in kit: own.erase(n) # a skill left at home does nothing
 	var ks := own.keys(); ks.sort(); var worn: int = Game.hero().get("stance", -1); style = {}; base = {}
 	for k: String in ks: # sN_4/5 sort before their deeper sN_6/7
 		var nd: Dictionary = T.get(k, Db.t.trees.mastery.get(k, {})); if nd.is_empty(): continue
 		if nd.get("what", "") == "grow": continue
 		if nd.has("stance") and int(nd.stance) - 1 != worn: continue
 		if nd.has("style") and int(k[1]) == worn: style = nd.style; base = style.get("stats", {}); if style.has("rule"): rules.append({"r": style.rule, "cd": 0.0, "n": 0})
-		if nd.has("mod"): var j := int(k[1]) - 1; sk[j] = bend(sk[j], nd.mod); if form[j] == "": form[j] = k
+		if nd.has("mod"): var j := int(k[1]) - 1; all[j] = bend(all[j], nd.mod); if form[j] == "": form[j] = k
 		if nd.has("rule"): rules.append({"r": nd.rule, "cd": 0.0, "n": 0})
-	for j in 4: # ranks come last, so they add to whatever form the skill has taken
-		var k := "s%d_1" % (j + 1); for i in int(Game.hero().nodes.get(k, 0)): if T.has(k) and T[k].has("mod"): sk[j] = bend(sk[j], T[k].mod)
-	arm()
+	for j in all.size(): # ranks come last, so they add to whatever form the skill has taken
+		var k := "s%d_1" % (j + 1); for i in int(Game.hero().nodes.get(k, 0)): if T.has(k) and T[k].has("mod"): all[j] = bend(all[j], T[k].mod)
+	sk = kit.map(func(q): return all[int(q) - 1]); arm()
+func ready(k: int, t_: float) -> void: var i := kit.find(k); if i >= 0 and i < 3: h.cds[i] = minf(h.cds[i], t_) ## track number in, button out
 func arm() -> void: ## the weapon in hand, held the way this stance holds it
 	var w: Dictionary = Db.t.weapons[Game.hero().equip.weapon.base].duplicate(true); h.weapon = w; if style.is_empty(): return
 	for i in w.combo.size():
@@ -78,7 +81,7 @@ func slain(o: Dictionary, p: Vector3) -> void: ## something died to a skill that
 	var k: Dictionary = o.kill
 	if k.has("heal"): h.hp = minf(h.st.max_hp, h.hp + h.st.max_hp * k.heal)
 	if k.has("res"): h.gain(k.res)
-	if k.has("cut") and int(o.get("skill", 0)) in [1, 2, 3]: h.cds[int(o.skill) - 1] -= k.cut
+	if k.has("cut"): var i := kit.find(int(o.get("skill", 0))); if i >= 0 and i < 3: h.cds[i] -= k.cut
 	if k.has("spin") and not h.spin.is_empty() and h.spin.get("more", 0.0) < h.spin.dur: h.spin.t += k.spin; h.spin.more = h.spin.get("more", 0.0) + k.spin
 	if k.has("pop") and randf() < float(k.get("p", 1.0)): run.later(0.08, func(): run.fx.burst(p + Vector3.UP * 0.6, Color(1, 0.55, 0.25), 8, 8, 0.4); run.hit_area(p, k.pop[0], h.power() * k.pop[1], {"kb": 4, "proc": true, "quiet": true}))
 static func vs(o: Dictionary, burn: float, frz: float) -> float: var q: Dictionary = o.vs; return (q.get("burn", 1.0) if burn > 0 else 1.0) * (q.get("freeze", 1.0) if frz > 0 else 1.0)

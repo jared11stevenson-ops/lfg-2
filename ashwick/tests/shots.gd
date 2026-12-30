@@ -30,6 +30,21 @@ func run(cls: String, bio: String, lvl: int, stage: String) -> void:
 	if bo != "": r.crowd.clear_all(); r.arn.t = 4.2; r.boss.hp = 1e9; r.boss.max_hp = 1e9; r.boss.warded = false; n = 480 if bo in ["ferry", "oldwick", "mire"] else 400
 	if stage == "lamps": r.kills = 400; r._cleared(); r.ev.start({"k": "ev_lamps", "p": r.hero.pos}); n = 60
 	if stage == "omen": r.auto = false
+	if stage == "arts": # each of the four new skills in a crowd, part way through
+		Game.hero().kit = [5, 6, 7, 8]; r.hero.craft.build(); r.grit = null; r.auto = true; var at := r.hero.pos; var ago := OS.get_environment("AGO").split(",", false)
+		for ak in 4:
+			r.crowd.clear_all(); for a in r.arts.L: r.arts._gone(a)
+			r.arts.L.clear(); r.zones.clear(); r.shots.clear(); r.crowd.hpmul = 12.0; r.hero.pos = at; r.hero.dash = {}; r.hero.in_atk = false
+			for i in 70: var q := i * 2.4; var rr := 2.0 + sqrt(i) * 1.15; r.crowd.spawn(["shambler", "ghoul"][i % 2], at.x + cos(q) * rr, at.z + sin(q) * rr)
+			for i in 6: r.step(1 / 60.0, 1 / 60.0)
+			r.hero.cds = [0.0, 0.0, 0.0]; r.hero.ult = 100; r.hero.res = 90; r.hero.hp = r.hero.st.max_hp; r.hero.skill(ak); var fr := int(ago[ak]) if ak < ago.size() else 55
+			for i in fr:
+				if i % 20 == 5: r.arts.absorb(10)
+				if i > 25 and r.hero.craft.part.get(ak + 5, 0) > 0 and r.hero.cds[ak] <= 0: r.hero.skill(ak)
+				if ak == 2 and i % 4 == 0: r.kills += 1
+				r.hero.queued = r.arts.L.any(func(q): return q.k in ["double", "nail"]); r.hero.hp = r.hero.st.max_hp; r.step(1 / 60.0, 1 / 60.0)
+			r.fx.shake = 0; r.cam_p = r.hero.pos; r._camera(0.0); await save("%s_a%d" % [cls, ak + 5])
+		return
 	if stage in ["wear", "found"]: r.crowd.clear_all(); n = 90
 	if stage == "wear": for k in ["digger", "weight", "wolf", "nails", "toll", "cinder"]: var it := Boons.make(k, lvl); Game.give(it); Game.equip(it)
 	if stage == "wear": r.hero.st = Game.stats(); r.hero.ac.weapon(Game.hero().equip.weapon.base); Boons.dress(r.hero.ac); r.grit.hush = true
@@ -73,6 +88,7 @@ func ui(q: PackedStringArray) -> void:
 		match s:
 			"title": m.title()
 			"choose": m.enter("arms"); m._choose(Lessons.tracks("arms")[1], "s2_4")
+			"carry": m.enter("arms"); m._carry(0)
 			"swap": m.enter("arms"); m._choose(Lessons.tracks("arms")[0], "s1_4")
 			"forms": m.enter("arms"); m._road(Lessons.tracks("arms")[0])
 			"class": m.sel = "watchman"; m.classes()

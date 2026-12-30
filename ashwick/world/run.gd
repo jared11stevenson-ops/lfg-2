@@ -3,7 +3,7 @@ class_name Run extends Node3D
 signal finished(result: Dictionary)
 enum P { HORDE, LOOT, BOSS, DONE, DEAD }
 const CLEAR := 300.0; const LOOT_T := 180.0
-var mode := "forest"; var biome: Dictionary; var bid := ""; var phase := P.HORDE; var forest: Forest; var crowd: Crowd; var fx: Fx; var hero: Hero; var allies: Allies; var hud: Control; var cam: Camera3D
+var mode := "forest"; var biome: Dictionary; var bid := ""; var phase := P.HORDE; var forest: Forest; var crowd: Crowd; var fx: Fx; var hero: Hero; var allies: Allies; var arts: Arts; var hud: Control; var cam: Camera3D
 var foes: Array[Foe] = []; var shots: Array = []; var eshots: Array = []; var hazards: Array = []; var zones: Array = []; var waves: Array = []; var drops: Array = []; var q: Array = []; var buf := PackedInt32Array(); var buf2 := PackedInt32Array()
 var time := 0.0; var kills := 0; var elites := 0; var meter := 0.0; var timer := LOOT_T; var hits := 0; var hide_dist := 34.0; var near_n := 0; var marked := 0; var hs := 0.0; var slow := 0.0; var flash := 0.0; var hud_hurt := 0.0; var msg := ""; var msg_t := 0.0; var lvl := 1; var boss: Foe = null; var next_elite := 45; var spawn_acc := 0.0; var drum := 0.0; var act_node := {}; var act_t := 0.0; var wall := 100.0; var arena := false; var fader := 0.0; var streak := 0; var streak_t := 0.0; var rival := {}
 var loot := {"res": {}, "items": [], "surv": [], "lore": [], "xp": 0.0, "levels": 0}; var run_boss := ""; var over := false; var paused := false; var auto := false; var danger := 0; var cam_p := Vector3.ZERO; var leader: Foe = null; var omens: Omens; var cine := 0.0; var arn: Arena; var ev: Events; var dv: Delve; var sg: Siege = null; var wg: Wagon = null; var qu: Quest; var grit: Grit = null; var co: Company; var hp0 := 1.0; var salt := randi() % 9999
@@ -15,7 +15,7 @@ func start(cfg: Dictionary) -> void:
 	fx = Fx.new(); add_child(fx); forest = Forest.new(); add_child(forest); forest.build(biome, int(cfg.get("seed", randi())), mode); hide_dist = 46.0
 	crowd = Crowd.new(); add_child(crowd); crowd.setup(self, biome.fodder + (["bats", "ghoul", "shambler", "crawler", "imp"] if mode == "forest" else [])); crowd.hpmul = (28.0 if mode == "forest" else 5.0) * scale_hp(); crowd.dmgmul = (lerpf(0.5, 1.05, minf(1, (lvl - 1) / 12.0)) if mode == "forest" else 1.0) * (1.0 + 0.07 * (lvl - 1))
 	hp0 = crowd.hpmul; for bk in biome.get("bosses", []): for ph in Db.t.bosses[bk].phases: for at in ph: if at.has("who"): crowd._type(at.who)
-	co = Company.new(); co.run = self; dv = Delve.new(); dv.run = self; ev = Events.new(); ev.run = self; omens = Omens.new(); omens.run = self; allies = Allies.new(); allies.run = self; add_child(allies); hero = Hero.new(); add_child(hero); var p0: Vector3 = forest.zones[7].c if mode == "forest" else Vector3(0, 0, 11 if mode == "raid" else 0); hero.setup(self, p0); cam = Camera3D.new(); cam.fov = 48; cam.far = 130; add_child(cam); forest.motes(cam); cam.make_current(); cam_p = p0
+	co = Company.new(); co.run = self; dv = Delve.new(); dv.run = self; ev = Events.new(); ev.run = self; omens = Omens.new(); omens.run = self; allies = Allies.new(); allies.run = self; add_child(allies); hero = Hero.new(); add_child(hero); var p0: Vector3 = forest.zones[7].c if mode == "forest" else Vector3(0, 0, 11 if mode == "raid" else 0); hero.setup(self, p0); arts = Arts.new(); add_child(arts); arts.setup(self); cam = Camera3D.new(); cam.fov = 48; cam.far = 130; add_child(cam); forest.motes(cam); cam.make_current(); cam_p = p0
 	if mode == "siege": sg = Siege.new(); sg.setup(self)
 	co.setup(self); _warm(); hud = load("res://ui/hud.gd").new(); hud.run = self; var cl := CanvasLayer.new(); add_child(cl); cl.add_child(hud); qu = Quest.new(); qu.run = self; qu.place()
 	Sfx.music("m_horde"); say({"forest": biome.name, "siege": "Hold the wall", "raid": rival.get("name", "Raid")}[mode]); if cfg.has("road"): wg = Wagon.new(); wg.setup(self, cfg.road)
@@ -144,7 +144,7 @@ func sentence(dmg: float, er: float, o: Dictionary, col: Color) -> void:
 func crowd_pull(c: Vector3, r: float) -> void: var k := crowd.near(c.x, c.z, r, buf); for a in k: var i := buf[a]; crowd.vx[i] += (c.x - crowd.px[i]) * 3.2; crowd.vz[i] += (c.z - crowd.pz[i]) * 3.2
 func enemy_shot(p: Vector3, dir: Vector3, spd: float, dmg: float, col: Color) -> void: if eshots.size() < 90: eshots.append({"p": p, "v": dir * spd, "t": 4.0, "dmg": dmg, "col": col})
 func _shots(d: float) -> void:
-	fx.orb_begin(); omens.tick(d)
+	fx.orb_begin(); omens.tick(d); arts.tick(d)
 	for i in range(shots.size() - 1, -1, -1):
 		var s: Dictionary = shots[i]; s.p += s.v * d; s.life -= d; fx.orb(s.p, 0.35 + s.r * 0.5, s.col); var k := crowd.near(s.p.x, s.p.z, s.r + 0.3, buf); var ids := buf.slice(0, k); var dead: bool = s.life <= 0
 		for j in ids:

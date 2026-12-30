@@ -70,14 +70,14 @@ func _mid(l: Label) -> Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENT
 func show_pause() -> void:
 	if pause or run.over: return
 	run.paused = true; pause = ColorRect.new(); pause.color = Color(0, 0, 0, 0.72); add_child(pause); Kit.fill(pause); pause.mouse_filter = MOUSE_FILTER_STOP; var c := CenterContainer.new(); pause.add_child(c); Kit.fill(c)
-	var kl := Kit.col([], 10); for s: String in run.hero.c.skills + [run.hero.c.ult]: var sk: Dictionary = Db.t.skills[s]; var fm := _form_of((run.hero.c.skills + [run.hero.c.ult]).find(s)); var im := Kit.pic("sk_" + s, 66); im.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var tx := Kit.col([Kit.label(sk.name, 23, Kit.TEXT, true), Kit.wrap(sk.desc if fm.is_empty() else "%s: %s" % [fm.name, fm.desc], 19, Kit.DIM if fm.is_empty() else Color("ffd88a"))], 0); tx.custom_minimum_size.x = 430; kl.add_child(Kit.row([im, tx], 14))
+	var kl := Kit.col([], 10); for i in 4: var s: String = Game.pool()[run.hero.craft.kit[i] - 1]; var sk: Dictionary = Db.t.skills[s]; var fm := _form_of(i); var im := Kit.pic("sk_" + s, 66); im.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var tx := Kit.col([Kit.label(sk.name, 23, Kit.TEXT, true), Kit.wrap(sk.desc if fm.is_empty() else "%s: %s" % [fm.name, fm.desc], 19, Kit.DIM if fm.is_empty() else Color("ffd88a"))], 0); tx.custom_minimum_size.x = 430; kl.add_child(Kit.row([im, tx], 14))
 	var T: Dictionary = Db.t.trees[Game.s.cls]; var sr := Kit.row([], 10)
 	for i in 3:
 		if Game.rank("t%d_0" % i) < 1: continue
 		var on: bool = int(Game.hero().get("stance", -1)) == i; var sb := Kit.button(T["t%d_0" % i].school, func(): Game.hero().stance = i; run.hero.craft.build(); run.hero.combo = 0; run.hero.chain = 0; pause.queue_free(); pause = null; show_pause(), 0, on); sb.custom_minimum_size.y = 52; sb.add_theme_font_size_override("font_size", 19); sb.size_flags_horizontal = SIZE_EXPAND_FILL; sr.add_child(sb)
 	if sr.get_child_count() > 0: kl.add_child(Kit.label("How you stand", 22, Kit.GOLD, true)); kl.add_child(sr)
 	var two := Kit.row([kl], 50); c.add_child(two); two.add_child(Kit.col([Kit.label("Paused", 44, Kit.GOLD, true), Kit.button("Resume", _resume, 380, true), Kit.button("Abandon run (half of loot lost)", func(): _resume(); run.hero.dead = true; run._end({"win": false, "dead": true}), 380) if run.sg == null else (Kit.button("Give up the wall, hold the square", func(): _resume(); run.sg.breach(false), 380) if run.sg.stage == 0 else Kit.label("There is nowhere left to fall back to", 22, Color("ff8a6a")))], 16))
-func _form_of(i: int) -> Dictionary: var k: String = run.hero.craft.form[i]; return Db.t.trees[Game.s.cls].get(k, {}) if k != "" else {}
+func _form_of(i: int) -> Dictionary: var k: String = run.hero.craft.form[run.hero.craft.kit[i] - 1]; return Db.t.trees[Game.s.cls].get(k, {}) if k != "" else {}
 func _resume() -> void: if pause: pause.queue_free(); pause = null; run.paused = false
 func _notification(w: int) -> void: if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_GO_BACK_REQUEST: show_pause()
 func _process(d: float) -> void:
@@ -180,8 +180,8 @@ func _draw() -> void:
 		match k:
 			"atk": ic = "a_" + Game.hero().equip.weapon.base if run.act_node.is_empty() else "hand"; fr = run.act_t / run.need() if not run.act_node.is_empty() else 0.0
 			"dodge": on = h.dodge_cd <= 0
-			"s0", "s1", "s2": var i := int(k[1]); var sk: Dictionary = h.craft.sk[i]; ic = sk.kind; on = h.cds[i] <= 0 and h.res >= sk.cost; col = Color(sk.col); art = "sk_" + str(h.c.skills[i])
-			"ult": var sk: Dictionary = Db.t.skills[h.c.ult]; ic = sk.kind; on = h.ult >= 100; fr = h.ult / 100.0; col = Color(sk.col); art = "sk_" + str(h.c.ult)
+			"s0", "s1", "s2": var i := int(k[1]); var sk: Dictionary = h.craft.sk[i]; ic = sk.kind; on = h.cds[i] <= 0 and h.res >= sk.cost; col = Color(sk.col); art = "sk_" + str(Game.pool()[h.craft.kit[i] - 1])
+			"ult": var sk: Dictionary = h.craft.sk[3]; ic = sk.kind; on = h.ult >= 100; fr = h.ult / 100.0; col = Color(sk.col); art = "sk_" + str(Game.pool()[h.craft.kit[3] - 1])
 			"lock": if h.mech == "": pass
 		if k == "ride": if not run.co.can_ride(): continue
 		if k == "ride": col = Kit.GOLD; on = run.co.riding or h.pos.distance_to(run.co.ba.p) < 16

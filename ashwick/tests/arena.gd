@@ -249,26 +249,35 @@ func boons2() -> void: ## every special piece, on every class that can hold it
 func bell() -> void: ## the boss arriving while you stand at the bell must not leave a hand on the attack button
 	fresh("nazarite"); r._cleared(); r.act_node = {"k": "bell", "p": r.hero.pos}; r.ring_bell(); ok(r.act_node.is_empty() and r.phase == Run.P.BOSS, "attack is attack again")
 func forms() -> void: ## every form of every skill: it casts, it changes something, and it is not absurd
-	var only := OS.get_cmdline_user_args().slice(1)
+	var only := OS.get_cmdline_user_args().slice(1); var more := OS.get_environment("MORE") != ""
 	for cls in Db.t.classes:
 		if not only.is_empty() and not cls in only: continue
-		for j in 4:
-			var line := "%-9s s%d " % [cls, j + 1]; var base := 1.0; var L := [[], ["4"], ["4", "6"], ["5"], ["5", "7"]]
+		for j0 in 4:
+			var tk: int = j0 + (5 if more else 1); var j: int = j0 if j0 < 3 else 3
+			var line := "%-9s s%d %-9s" % [cls, tk, Db.t.skills[Game.pool(cls)[tk - 1]].kind]; var base := 1.0; var L := [[], ["4"], ["4", "6"], ["5"], ["5", "7"]]
 			for q in L:
-				fresh(cls, {}, 20); var h := r.hero; r.grit = null; r.crowd.clear_all(); for f in r.foes: f.queue_free()
-				r.foes.clear(); Game.hero().nodes = {}; for x in q: Game.hero().nodes["s%d_%s" % [j + 1, x]] = 1
-				h.craft.build(); h.res = 60; h.in_atk = false; r.crowd.hpmul = 60; pack(90); h.yaw = 0; var e := r._foe("thrall", h.pos + Vector3(0, 0, 4)); r.foes.append(e); e.intro = 0; e.max_hp = 1e6; e.hp = 1e6; h.st.regen = 0; h.st.crit = 0; h.st.lifesteal = 0; r.crowd.step(0.001)
+				fresh(cls, {}, 30); var h := r.hero; r.grit = null; r.crowd.clear_all(); for f in r.foes: f.queue_free()
+				r.foes.clear(); Game.hero().nodes = {}; for x in q: Game.hero().nodes["s%d_%s" % [tk, x]] = 1
+				var K := [1, 2, 3, 4]; K[j] = tk; Game.hero().kit = K; h.craft.build(); h.res = 60; h.in_atk = false; r.crowd.hpmul = 60; pack(90); h.yaw = 0; var e := r._foe("thrall", h.pos + Vector3(0, 0, 4)); r.foes.append(e); e.intro = 0; e.max_hp = 1e6; e.hp = 1e6; h.st.regen = 0; h.st.crit = 0; h.st.lifesteal = 0; r.crowd.step(0.001)
 				if cls == "judge" and j == 2: for i in r.crowd.n: r.crowd.mark[i] = 1
 				var t0 := 0.0; var low := []; for i in r.crowd.n: low.append(r.crowd.hp[i] if r.crowd.st[i] == 1 else 0.0); t0 += low[i]
-				h.hp = h.st.max_hp * 0.5; h.ult = 100; h.cds = [0.0, 0.0, 0.0]; ok(h.skill(j), "%s s%d %s casts" % [cls, j + 1, q]); var healed := 0.0; var was := h.hp; var sh := h.shield
+				h.hp = h.st.max_hp * 0.5; h.ult = 100; h.cds = [0.0, 0.0, 0.0]; var kd: String = h.craft.sk[j].kind; ok(h.skill(j), "%s s%d %s casts" % [cls, tk, q]); var healed := 0.0; var was := h.hp; var sh := h.shield
 				for i in 60 * (8 if j == 3 else 6):
 					h.iframe = 1; h.ult = 0; h.still = 0
 					if h.craft.again[mini(j, 2)] and h.cds[mini(j, 2)] <= 0 and j < 3 and h.craft.sk[j].has("charges") and i < 60: h.res = 60; h.skill(j)
+					if more: # some answer to blows, given or taken
+						if kd in ["veil", "nail", "double", "dare", "share", "jar", "echo", "doom"]: h.queued = h.act_t <= 0
+						if i % 30 == 10: r.arts.absorb(h.st.max_hp * 0.1)
+						if kd == "stages" and h.craft.part.get(tk, 0) > 0 and h.cds[j] <= 0: h.skill(j)
+						if kd == "echo" and i == 5: h.res = 60; h.skill(1)
+						if kd in ["dare", "jar"] and i % 6 == 0 and i < 240: r.kills += 1
+						if kd == "trail": h.vel = Vector3(4, 0, 0); h.pos.x += sin(i * 0.05) * 0.1
 					r.step(1 / 60.0, 1 / 60.0); for x in low.size(): low[x] = minf(low[x], maxf(0, r.crowd.hp[x]) if r.crowd.st[x] == 1 else 0.0)
 					healed += maxf(0, h.hp - was); was = h.hp
 				var t1: float = low.reduce(func(a, b): return a + b, 0.0)
 				var dmg: float = (t0 - t1) / h.st.power; var ed: float = (e.max_hp - e.hp) / h.st.power; if q.is_empty(): base = dmg + ed * 2
 				line += "| %s %4d+%3d x%.1f%s " % ["".join(q) if q else "base", dmg, ed, (dmg + ed * 2) / maxf(1, base), " H%d" % (healed / h.st.max_hp * 100) if healed > h.st.max_hp * 0.01 else ""]
+			if more: ok(base > 2.0 or Db.t.skills[Game.pool(cls)[tk - 1]].kind in ["echo"], "%s s%d does something" % [cls, tk]); ok(r.arts.L.all(func(q): return q.age < 14), "it ends")
 			print(line)
 func crafts() -> void: ## every rule answers to what it says it answers to
 	for cls in Db.t.classes:

@@ -182,6 +182,17 @@ func gain_xp(n: float) -> int:
 	return up
 func rank(n: String) -> int: return int(hero().nodes.get(n, 0))
 func spent() -> int: return hero().nodes.values().reduce(func(a, b): return a + int(b), 0)
+func pool(c := "") -> Array: ## every skill a hero can carry, by track: three, the Ultimate, three more, the other Ultimate
+	var d: Dictionary = Db.t.classes[c if c != "" else s.cls]; return d.skills + [d.ult] + d.get("more", []) + ([d.ult2] if d.has("ult2") else [])
+const OPENS := {5: 4, 6: 8, 7: 12, 8: 14}
+func kit() -> Array: ## the four tracks being carried, in button order; anything odd in an old save falls back to the first four
+	var k: Array = hero().get("kit", [1, 2, 3, 4]).map(func(x): return int(x)); var n := pool().size(); var u := {}; for x in k: u[x] = 1
+	if k.size() != 4 or u.size() != 4 or k.any(func(x): return x < 1 or x > n or int(hero().level) < int(OPENS.get(x, 1))) or not k[3] in [4, 8] or k.slice(0, 3).any(func(x): return x in [4, 8]): return [1, 2, 3, 4]
+	return k
+func carry(slot: int, track: int) -> bool: ## put a skill on a button. If it is already on another, the two change places
+	if int(hero().level) < int(OPENS.get(track, 1)) or (slot == 3) != (track in [4, 8]): return false
+	var k := kit(); var was := k.find(track); if was >= 0: k[was] = k[slot]
+	k[slot] = track; hero().kit = k; save(); return true
 func points() -> int: var h := hero(); return (int(h.level) - 1) * 2 + int(h.level) / 5 + int(s.town.level) - 1 - spent()
 func why_not(tree: String, n: String) -> String: ## what stands between the hero and the next rank, or "" if nothing does
 	var T: Dictionary = Db.t.trees[tree]; var nd: Dictionary = T[n]; var r := rank(n); var lv := int(nd.get("lv", 1)) + int(nd.get("step", 0)) * r

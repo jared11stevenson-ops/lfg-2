@@ -670,6 +670,681 @@
    "icon": "clock",
    "col": "ffc04a"
   },
+  "s5_0": {
+   "name": "Green Withes",
+   "desc": "Seven Bowstrings hits 9% harder",
+   "stats": {
+    "s5_dmg": 0.09
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "d8283a"
+  },
+  "s5_1": {
+   "name": "More Rope",
+   "desc": "Two more ropes",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a",
+   "mod": {
+    "p": {
+     "n": 2
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "Never Used",
+   "desc": "Six ropes, but thick ones. They hold elites, and snap twice as hard.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "ruin",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "snap": 2.0
+    },
+    "s": {
+     "n": 6,
+     "big": 1.5
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "As a Thread",
+   "desc": "When they snap, everyone they held is stunned for 2 seconds.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "d8283a",
+   "mod": {
+    "s": {
+     "stun": 2.0
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "Woven Into the Loom",
+   "desc": "They swing round you like flails as you walk, hitting whoever is near.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "spin",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "mult": 1.5
+    },
+    "s": {
+     "flail": 1
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "Pin and Beam",
+   "desc": "Ten more, and it lasts half as long again.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "spin",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "dur": 1.5
+    },
+    "p": {
+     "n": 10
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Wet Them Again",
+   "desc": "Seven Bowstrings returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
+  },
+  "s6_0": {
+   "name": "Bend the Knees",
+   "desc": "Down From the Rock hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "ffc04a"
+  },
+  "s6_1": {
+   "name": "A Bigger Hole",
+   "desc": "The landing is 10% wider",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "r": 1.1
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "And Again",
+   "desc": "You bounce. Three smaller landings, each on somebody else.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "repeat",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "mult": 0.55,
+     "r": 0.85
+    },
+    "s": {
+     "hops": 3
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "Cannot Seem to Stop",
+   "desc": "Five.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "repeat",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "hops": 5
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "The Rock Comes Too",
+   "desc": "Where you land, the ground stays broken. It slows and grinds them.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "bind",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "crater": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 4.5,
+      "dur": 5,
+      "mult": 0.6,
+      "tick": 0.4,
+      "freeze": 0.5
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "Rock Etam",
+   "desc": "You are 50 armor tougher in the hole you made.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "bind",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "crater": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 5.0,
+      "dur": 6,
+      "mult": 0.7,
+      "tick": 0.4,
+      "freeze": 0.5,
+      "aura": {
+       "armor": 50
+      }
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Climb Back Up",
+   "desc": "Down From the Rock returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s7_0": {
+   "name": "Thirty Garments",
+   "desc": "A Riddle at the Wedding returns 5% sooner",
+   "stats": {
+    "s7_cd": 0.05
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
+  "s7_1": {
+   "name": "A Kinder Riddle",
+   "desc": "You get half a second longer",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ff7a22",
+   "mod": {
+    "p": {
+     "dur": 0.5
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "Out of the Eater",
+   "desc": "A harder riddle, twenty-two. It pays a fifth of your health and a third of your Ultimate.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "lifesteal",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "need": 22,
+     "win": [
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 9.0,
+       "mult": 5.0,
+       "kb": 12
+      },
+      {
+       "kind": "mend",
+       "t": 0.0,
+       "heal": 0.2,
+       "ult": 33
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "Something Sweet",
+   "desc": "While the riddle stands, you hit 25% harder.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "lifesteal",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "buff": {
+      "dmg": 0.25
+     },
+     "bdur": 7
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "Plowed With My Heifer",
+   "desc": "An easier one, nine. Winning gives every skill back.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "clock",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "need": 9,
+     "win": [
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 6.0,
+       "mult": 2.6,
+       "kb": 9
+      },
+      {
+       "kind": "rush",
+       "t": 0.0,
+       "v": 9
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "Double or Nothing",
+   "desc": "Win, and it asks itself again at once.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "again": 1
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Ask Another",
+   "desc": "A Riddle at the Wedding returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
+  "s8_0": {
+   "name": "Dry Brand",
+   "desc": "Three Hundred Foxes hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "ff7a22"
+  },
+  "s8_1": {
+   "name": "More Foxes",
+   "desc": "One more pair of foxes",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ff7a22",
+   "mod": {
+    "p": {
+     "n": 1
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "Into the Standing Corn",
+   "desc": "They leave fire wherever they run.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "burn",
+   "col": "ff7a22",
+   "mod": {
+    "x": {
+     "mult": 0.85
+    },
+    "s": {
+     "lay": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 1.8,
+      "dur": 2.2,
+      "mult": 0.4,
+      "tick": 0.4,
+      "burn": 2.0
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "And the Olives",
+   "desc": "The fires are wider and burn for longer.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "burn",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "lay": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 2.4,
+      "dur": 3.2,
+      "mult": 0.5,
+      "tick": 0.4,
+      "burn": 3.0
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "Tail to Tail",
+   "desc": "Fewer, faster foxes with a burning rope between each pair. It cuts.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "chain",
+   "col": "ff7a22",
+   "mod": {
+    "x": {
+     "spd": 1.25
+    },
+    "s": {
+     "rope": 1,
+     "n": 6
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "Knotted Wet",
+   "desc": "The rope drags them along.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "chain",
+   "col": "ff7a22",
+   "mod": {
+    "x": {
+     "mult": 1.3
+    },
+    "s": {
+     "rope": 2
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "Knot the Tails",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
   "t0_0": {
    "name": "Open Hands",
    "desc": "Short, quick blows that drag people into your arms. Hold Attack to slam the ground and stun everyone near.",
@@ -1954,6 +2629,660 @@
    "no": "",
    "icon": "clock",
    "col": "6ab0ff"
+  },
+  "s5_0": {
+   "name": "Thorn on Top",
+   "desc": "The Sheepfold hits 9% harder",
+   "stats": {
+    "s5_dmg": 0.09
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "6ab0ff"
+  },
+  "s5_1": {
+   "name": "A Wider Fold",
+   "desc": "The fold stands 15% longer",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "dur": 1.15
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "I Am the Door",
+   "desc": "Inside, you mend quickly and your spirits hit 25% harder with you.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "heal",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "mend": 0.025,
+     "aura": {
+      "dmg": 0.25
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "And Find Pasture",
+   "desc": "When it falls, it falls outward, hard.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "end": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 8.0,
+      "mult": 3.4,
+      "kb": 13
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "The Slaughter Pen",
+   "desc": "The other way about. It goes up round them, and they cannot leave.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 2.6
+    },
+    "s": {
+     "side": "in",
+     "fwd": 5
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "Shut It Behind You",
+   "desc": "It closes in, slowly.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "shrink": 0.55
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Quick With Hurdles",
+   "desc": "The Sheepfold returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s6_0": {
+   "name": "Hard Teeth",
+   "desc": "Come By hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "fff2d8"
+  },
+  "s6_1": {
+   "name": "Wider Circle",
+   "desc": "Each lands 10% wider",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "r": 1.1
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "Away to Me",
+   "desc": "You arrive with them, and nothing touches you on the way.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "dodge",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "mult": 1.2
+    },
+    "s": {
+     "ride": 1
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "That'll Do",
+   "desc": "Each one that lands shields you for 3% of your health.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "dodge",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "ward": 0.03
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "Lambs Among Wolves",
+   "desc": "You always have six more than you can see.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "host",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "min": 9
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "Stay",
+   "desc": "They leave a cold spot where they land.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "crater": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 3.5,
+      "dur": 3,
+      "mult": 0.4,
+      "tick": 0.4,
+      "freeze": 1.0
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Whistle Again",
+   "desc": "Come By returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s7_0": {
+   "name": "It Knew",
+   "desc": "Lay Down His Life hits 9% harder",
+   "stats": {
+    "s7_dmg": 0.09
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "6ab0ff"
+  },
+  "s7_1": {
+   "name": "Another Lamb",
+   "desc": "Lasts 1.5 seconds longer",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "mod": {
+    "p": {
+     "dur": 1.5
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "Without Blemish",
+   "desc": "Three lambs, and each one that goes heals you for 7%.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "heal",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "n": 3,
+     "heal": 0.07
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "Passed Over",
+   "desc": "While any are left you move and strike 15% faster.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "buff": {
+      "speed": 0.15,
+      "aspd": 0.15
+     },
+     "bdur": 12
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "A Ram in the Thicket",
+   "desc": "Each one bursts far harder, and stuns.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "thorns",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 2.0
+    },
+    "s": {
+     "r": 6.0,
+     "stun": 1.0
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "Brought Another",
+   "desc": "Eight of them.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "thorns",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "n": 8
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Bring Them Early",
+   "desc": "Lay Down His Life returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s8_0": {
+   "name": "Hoof and Horn",
+   "desc": "Ninety and Nine hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "fff2d8"
+  },
+  "s8_1": {
+   "name": "Wider Still",
+   "desc": "Two more in every row",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8",
+   "mod": {
+    "p": {
+     "n": 2
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "And the One",
+   "desc": "The last of them is enormous.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "host",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "last": [
+      {
+       "kind": "call",
+       "t": 2.2,
+       "model": "sheep",
+       "n": 1,
+       "dur": 16,
+       "mult": 4.5,
+       "scale": 2.8,
+       "spd": 9,
+       "r": 4.6,
+       "hp": 4.0,
+       "kb": 12
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "Rejoice With Me",
+   "desc": "It brings you back a quarter of your health.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "last": [
+      {
+       "kind": "call",
+       "t": 2.2,
+       "model": "sheep",
+       "n": 1,
+       "dur": 20,
+       "mult": 5.5,
+       "scale": 3.1,
+       "spd": 9,
+       "r": 5.0,
+       "hp": 5.0,
+       "kb": 12
+      },
+      {
+       "kind": "mend",
+       "t": 0.0,
+       "heal": 0.25
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "Over the Cliff",
+   "desc": "They do not turn aside. They cross four times, and carry people off with them.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "ruin",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "mult": 0.8,
+     "kb": 1.7
+    },
+    "s": {
+     "rows": 4
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "Forty Feet Down",
+   "desc": "What they carry off is stunned.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "stun": 1.6
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "They Are Coming",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
   },
   "t0_0": {
    "name": "Hook and Turn",
@@ -3266,6 +4595,692 @@
    "icon": "clock",
    "col": "b06aff"
   },
+  "s5_0": {
+   "name": "Good Rope",
+   "desc": "The Gallows returns 5% sooner",
+   "stats": {
+    "s5_cd": 0.05
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s5_1": {
+   "name": "Higher",
+   "desc": "It reaches 12% further",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "r": 1.12
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "Three at a Time",
+   "desc": "It takes three at once.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "host",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "hang",
+       "t": 0.0,
+       "n": 3,
+       "r": 9.0,
+       "mult": 5.0
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "Public Holiday",
+   "desc": "And marks everybody watching.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "hang",
+       "t": 0.0,
+       "n": 3,
+       "r": 9.0,
+       "mult": 5.0
+      },
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 8.0,
+       "mult": 0.2,
+       "mark": 1,
+       "kb": 0,
+       "quiet": 1
+      }
+     ],
+     "cyc": 0
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "Built for One",
+   "desc": "It only wants big men: elites and lords, for three times as much.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "hang",
+       "t": 0.0,
+       "n": 1,
+       "r": 11.0,
+       "mult": 15.0,
+       "big": 1
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "The Drop",
+   "desc": "What it does not kill, it stuns.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "hang",
+       "t": 0.0,
+       "n": 1,
+       "r": 12.0,
+       "mult": 16.0,
+       "big": 1,
+       "stun": 1.4
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Leave the Beam Up",
+   "desc": "The Gallows returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s6_0": {
+   "name": "In Contempt",
+   "desc": "Overruled returns 5% sooner",
+   "stats": {
+    "s6_cd": 0.05
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s6_1": {
+   "name": "Louder",
+   "desc": "The hand stays up 0.2 seconds longer",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "p": {
+     "dur": 0.2
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "On Reflection",
+   "desc": "The answer hits twice as hard, and names eight more.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "thorns",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 6.5,
+       "mult": 7.0,
+       "mark": 1,
+       "kb": 11
+      },
+      {
+       "kind": "chain",
+       "t": 0.2,
+       "n": 8,
+       "mult": 2.0,
+       "mark": 1
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "So Ordered",
+   "desc": "And gives your other skills back 3 seconds.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "thorns",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 6.5,
+       "mult": 7.5,
+       "mark": 1,
+       "kb": 11
+      },
+      {
+       "kind": "chain",
+       "t": 0.2,
+       "n": 8,
+       "mult": 2.4,
+       "mark": 1
+      },
+      {
+       "kind": "rush",
+       "t": 0.1,
+       "v": 3
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "Sustained",
+   "desc": "You keep the hand up for 3 seconds, and refuse everything.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "armor",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "cd": 1.4
+    },
+    "s": {
+     "dur": 3.0,
+     "keep": 1
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "I Will Hear No More",
+   "desc": "Each refusal heals you for 3%.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "armor",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "heal": 0.03
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Objection",
+   "desc": "Overruled returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s7_0": {
+   "name": "Known Associates",
+   "desc": "Guilty by Association hits 9% harder",
+   "stats": {
+    "s7_dmg": 0.09
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "b06aff"
+  },
+  "s7_1": {
+   "name": "A Longer List",
+   "desc": "Two more names",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff",
+   "mod": {
+    "p": {
+     "n": 2
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "All of Them, Then",
+   "desc": "Eight only, but they feel all of it.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "n": 8,
+     "part": 0.95
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "Aiding and Abetting",
+   "desc": "When one dies, the rest bleed.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "bleed": 4.0
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "The Whole Village",
+   "desc": "Thirty-five of them. A little each.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "area",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "r": 1.3
+    },
+    "s": {
+     "n": 35,
+     "part": 0.3
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "It Was in the Paper",
+   "desc": "When it ends, anyone still tied is struck at once.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "end_mult": 2.6
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Reopen the Case",
+   "desc": "Guilty by Association returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s8_0": {
+   "name": "Last Meal",
+   "desc": "Hanged at Dawn hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "ffc04a"
+  },
+  "s8_1": {
+   "name": "Seen From Further",
+   "desc": "It is read 8% further off",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "r": 1.08
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "The Clock Is Wrong",
+   "desc": "Dawn comes in 2 seconds. It is a little less thorough.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "clock",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "mult": 0.8
+    },
+    "s": {
+     "dur": 2.0
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "It Is Always Wrong",
+   "desc": "And then it comes again.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "twice": 1
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "A Long Night",
+   "desc": "Eight seconds, but by then anyone below 60% health simply goes.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "ruin",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "mult": 1.5
+    },
+    "s": {
+     "dur": 8.0,
+     "exec": 0.6
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "Nobody Slept in the Cells",
+   "desc": "While they wait they are slow, and you hit 20% harder.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "freeze": 8.0,
+     "buff": {
+      "dmg": 0.2
+     },
+     "bdur": 8
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "No Stay",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
   "t0_0": {
    "name": "Take Your Time",
    "desc": "Your swings are slower and land 60% harder. Hold Attack for a single falling gavel that marks all it touches.",
@@ -4574,6 +6589,813 @@
    "no": "",
    "icon": "clock",
    "col": "ff7a22"
+  },
+  "s5_0": {
+   "name": "Full of Eyes",
+   "desc": "A Wheel in a Wheel hits 9% harder",
+   "stats": {
+    "s5_dmg": 0.09
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "ffc04a"
+  },
+  "s5_1": {
+   "name": "Wider Rims",
+   "desc": "They turn for 0.8 seconds longer",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "p": {
+     "dur": 0.8
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "Lifted Up",
+   "desc": "The rings keep widening until they are gone.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "mult": 1.7,
+     "r": 1.2
+    },
+    "s": {
+     "grow": 1.1
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "As for Their Height",
+   "desc": "They come back in again.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "dur": 1.4
+    },
+    "s": {
+     "back": 1
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "Close to the Skin",
+   "desc": "One tight wheel, twice as many eyes. While it turns you are 40 armor tougher.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "armor",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "mult": 1.35
+    },
+    "s": {
+     "n": 12,
+     "rad": 2.6,
+     "buff": {
+      "armor": 40
+     },
+     "bdur": 6
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "They Were Dreadful",
+   "desc": "Whatever it touches burns.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "armor",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "burn": 3.0
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Whither It Goes",
+   "desc": "A Wheel in a Wheel returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s6_0": {
+   "name": "Weeping",
+   "desc": "Boils hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "8aff5a"
+  },
+  "s6_1": {
+   "name": "They Shared a Cup",
+   "desc": "It begins on two more",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "8aff5a",
+   "mod": {
+    "p": {
+     "n": 2
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "Of Man and Beast",
+   "desc": "It jumps to three when one dies, not two.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "host",
+   "col": "8aff5a",
+   "mod": {
+    "x": {
+     "mult": 0.9
+    },
+    "s": {
+     "jump": 3
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "No House Without",
+   "desc": "It does not wear off while there is anybody left to catch it.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "8aff5a",
+   "mod": {
+    "p": {
+     "dur": 6
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "The Darkness Which May Be Felt",
+   "desc": "The sick go blind and slow, and burst when they go.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "possess",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "freeze": 2.0,
+     "pop": [
+      2.6,
+      1.1
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "Three Days",
+   "desc": "The burst spreads it as well.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "possess",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "pop": [
+      3.2,
+      1.5
+     ],
+     "jump": 3
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Dust to the Wind",
+   "desc": "Boils returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s7_0": {
+   "name": "Tongs",
+   "desc": "A Live Coal hits 9% harder",
+   "stats": {
+    "s7_dmg": 0.09
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "ff7a22"
+  },
+  "s7_1": {
+   "name": "A Broader Theme",
+   "desc": "It is 12% broader",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ff7a22",
+   "mod": {
+    "x": {
+     "w": 1.12
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "Two-Edged",
+   "desc": "It comes out behind you as well.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "repeat",
+   "col": "ff7a22",
+   "mod": {
+    "x": {
+     "mult": 0.85
+    },
+    "s": {
+     "sides": 2
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "Four Corners",
+   "desc": "And to either side.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "repeat",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "sides": 4
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "Woe Is Me",
+   "desc": "It narrows, and gets worse the longer you go on: three times as hard by the end.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "ruin",
+   "col": "ff7a22",
+   "mod": {
+    "x": {
+     "w": 0.7
+    },
+    "s": {
+     "ramp": 2.0
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "How Long",
+   "desc": "Two seconds longer.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "ff7a22",
+   "mod": {
+    "p": {
+     "dur": 2.0
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Here Am I",
+   "desc": "A Live Coal returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
+  "s8_0": {
+   "name": "To the Dregs",
+   "desc": "Seven Bowls hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "b06aff"
+  },
+  "s8_1": {
+   "name": "Deep Bowls",
+   "desc": "Every bowl spreads 7% wider",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "r": 1.07
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "All at Once",
+   "desc": "Nobody waits for the next one.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "and": [
+      {
+       "kind": "nova",
+       "t": 0.1,
+       "r": 9,
+       "mult": 2.0,
+       "bleed": 5.0,
+       "kb": 0
+      },
+      {
+       "kind": "nova",
+       "t": 0.2,
+       "r": 10,
+       "mult": 2.0,
+       "burn": 5.0,
+       "kb": 0
+      },
+      {
+       "kind": "nova",
+       "t": 0.3,
+       "r": 11,
+       "mult": 2.0,
+       "freeze": 3.0,
+       "kb": 0
+      },
+      {
+       "kind": "nova",
+       "t": 0.4,
+       "r": 12,
+       "mult": 2.0,
+       "stun": 1.5,
+       "kb": 0
+      },
+      {
+       "kind": "pull",
+       "t": 0.5,
+       "r": 15.0
+      },
+      {
+       "kind": "nova",
+       "t": 0.7,
+       "r": 14,
+       "mult": 7.0,
+       "kb": 15
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "It Is Done",
+   "desc": "What is left, below a third of its health, is not.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "and": [
+      {
+       "kind": "nova",
+       "t": 0.1,
+       "r": 9,
+       "mult": 2.0,
+       "bleed": 5.0,
+       "kb": 0
+      },
+      {
+       "kind": "nova",
+       "t": 0.2,
+       "r": 10,
+       "mult": 2.0,
+       "burn": 5.0,
+       "kb": 0
+      },
+      {
+       "kind": "nova",
+       "t": 0.3,
+       "r": 11,
+       "mult": 2.0,
+       "freeze": 3.0,
+       "kb": 0
+      },
+      {
+       "kind": "nova",
+       "t": 0.4,
+       "r": 12,
+       "mult": 2.0,
+       "stun": 1.5,
+       "kb": 0
+      },
+      {
+       "kind": "pull",
+       "t": 0.5,
+       "r": 15.0
+      },
+      {
+       "kind": "nova",
+       "t": 0.7,
+       "r": 15,
+       "mult": 7.0,
+       "kb": 15,
+       "exec": 0.33
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "Poured on the Ground",
+   "desc": "Each bowl stays where it fell.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "pool",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "and": [
+      {
+       "kind": "pool",
+       "t": 0.5,
+       "r": 5,
+       "dur": 8,
+       "mult": 0.6,
+       "tick": 0.4,
+       "bleed": 2.0,
+       "fwd": 4
+      },
+      {
+       "kind": "pool",
+       "t": 1.0,
+       "r": 5,
+       "dur": 8,
+       "mult": 0.6,
+       "tick": 0.4,
+       "burn": 2.0,
+       "fwd": -4
+      },
+      {
+       "kind": "pool",
+       "t": 1.5,
+       "r": 5,
+       "dur": 8,
+       "mult": 0.5,
+       "tick": 0.4,
+       "freeze": 1.0,
+       "fwd": 7
+      },
+      {
+       "kind": "pool",
+       "t": 2.0,
+       "r": 6,
+       "dur": 8,
+       "mult": 0.6,
+       "tick": 0.4,
+       "burn": 2.0,
+       "fwd": -7
+      },
+      {
+       "kind": "nova",
+       "t": 3.0,
+       "r": 13,
+       "mult": 5.0,
+       "kb": 12
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "And the Sea Gave Up",
+   "desc": "The pools drag them in.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "pool",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "and": [
+      {
+       "kind": "pool",
+       "t": 0.5,
+       "r": 5,
+       "dur": 9,
+       "mult": 0.7,
+       "tick": 0.4,
+       "bleed": 2.0,
+       "fwd": 4,
+       "suck": 7.0
+      },
+      {
+       "kind": "pool",
+       "t": 1.0,
+       "r": 5,
+       "dur": 9,
+       "mult": 0.7,
+       "tick": 0.4,
+       "burn": 2.0,
+       "fwd": -4,
+       "suck": 7.0
+      },
+      {
+       "kind": "pool",
+       "t": 1.5,
+       "r": 5,
+       "dur": 9,
+       "mult": 0.6,
+       "tick": 0.4,
+       "freeze": 1.0,
+       "fwd": 7,
+       "suck": 7.0
+      },
+      {
+       "kind": "pool",
+       "t": 2.0,
+       "r": 6,
+       "dur": 9,
+       "mult": 0.7,
+       "tick": 0.4,
+       "burn": 2.0,
+       "fwd": -7,
+       "suck": 7.0
+      },
+      {
+       "kind": "nova",
+       "t": 3.0,
+       "r": 13,
+       "mult": 6.0,
+       "kb": 12
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "Pour",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
   },
   "t0_0": {
    "name": "Shut Up in My Bones",
@@ -5888,6 +8710,697 @@
    "key": 0,
    "ranks": 3,
    "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s5_0": {
+   "name": "Read Slowly",
+   "desc": "The Long Form returns 5% sooner",
+   "stats": {
+    "s5_cd": 0.05
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s5_1": {
+   "name": "A Bigger Room",
+   "desc": "Every part reaches 8% further",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "r": 1.08
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "In the Wrong Order",
+   "desc": "The candle comes first and last.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "ruin",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "stages": [
+      {
+       "kind": "banish",
+       "t": 0.0,
+       "r": 7,
+       "mult": 2.4,
+       "exec": 0.35,
+       "col": "b06aff"
+      },
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 8,
+       "mult": 1.0,
+       "bleed": 5.0,
+       "kb": 0,
+       "mark": 0
+      },
+      {
+       "kind": "banish",
+       "t": 0.0,
+       "r": 9,
+       "mult": 3.4,
+       "exec": 0.45,
+       "col": "b06aff"
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "Unread",
+   "desc": "And there is a fourth candle.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "stages": [
+      {
+       "kind": "banish",
+       "t": 0.0,
+       "r": 7,
+       "mult": 2.4,
+       "exec": 0.35,
+       "col": "b06aff"
+      },
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 8,
+       "mult": 1.0,
+       "bleed": 5.0,
+       "kb": 0
+      },
+      {
+       "kind": "banish",
+       "t": 0.0,
+       "r": 9,
+       "mult": 3.4,
+       "exec": 0.45,
+       "col": "b06aff"
+      },
+      {
+       "kind": "banish",
+       "t": 0.0,
+       "r": 11,
+       "mult": 4.0,
+       "exec": 0.5,
+       "col": "b06aff"
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "Sung",
+   "desc": "Each part heals you for 4% and gives back Faith.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "heal",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "stages": [
+      {
+       "kind": "wave",
+       "t": 0.0,
+       "r": 8,
+       "mult": 0.7,
+       "stun": 1.8,
+       "kb": 1
+      },
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 8,
+       "mult": 1.4,
+       "bleed": 5.0,
+       "kb": 0
+      },
+      {
+       "kind": "banish",
+       "t": 0.0,
+       "r": 8.5,
+       "mult": 3.4,
+       "exec": 0.35
+      }
+     ],
+     "verse": {
+      "kind": "mend",
+      "t": 0.0,
+      "heal": 0.04,
+      "res": 9
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "With Responses",
+   "desc": "Those you have turned join in: three more turn at each part.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "verse2": {
+      "kind": "possess",
+      "t": 0.1,
+      "n": 3,
+      "dur": 7,
+      "r": 9.0
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Know It by Heart",
+   "desc": "The Long Form returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s6_0": {
+   "name": "Bad Fit",
+   "desc": "Somebody Else's Shoes hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "b06aff"
+  },
+  "s6_1": {
+   "name": "More Shoes",
+   "desc": "Two more of them make the trip",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff",
+   "mod": {
+    "p": {
+     "n": 2
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "You First",
+   "desc": "What was waiting for them is much worse.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "mult": 1.9
+    },
+    "s": {
+     "stun": 1.0
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "Mind the Step",
+   "desc": "And it goes off again a second later.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "late": 1
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "Left Something Behind",
+   "desc": "Half of those you trade with arrive as somebody else, and fight for you.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "possess",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "turned": 8.0
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "Lost Property",
+   "desc": "You take a shield of 10% of your health out of it.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "possess",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "ward": 0.1
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Trade Back",
+   "desc": "Somebody Else's Shoes returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s7_0": {
+   "name": "Tight Lid",
+   "desc": "Hold It In hits 9% harder",
+   "stats": {
+    "s7_dmg": 0.09
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "6ab0ff"
+  },
+  "s7_1": {
+   "name": "A Bigger Jar",
+   "desc": "It holds three more",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "mod": {
+    "p": {
+     "max": 3
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "It Rattles",
+   "desc": "You can hold twice as many, for 9 seconds.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "clock",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "max": 2.0
+    },
+    "s": {
+     "dur": 9.0
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "Do Not Shake",
+   "desc": "Each one in the jar gives you 1.5% damage while you carry it.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "carry": 0.015
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "One at a Time",
+   "desc": "They come out one by one as they go in, at whoever is nearest.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "lock",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 1.25
+    },
+    "s": {
+     "leak": 1
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "They Remember Her",
+   "desc": "Each hits elites and lords twice as hard.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "lock",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "big": 2.0
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Rinse It Out",
+   "desc": "Hold It In returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s8_0": {
+   "name": "Off the Latch",
+   "desc": "Something Left the Door Open hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "b06aff"
+  },
+  "s8_1": {
+   "name": "Wider",
+   "desc": "It stays open 10% longer",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "dur": 1.1
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "And It Looked Back",
+   "desc": "What it takes in, it throws out again at the end, all at once.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "spit": 0.35
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "It Knows the House",
+   "desc": "And it takes a bite out of anything too big to fit.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "bite": 2.2
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "Two Doors",
+   "desc": "Another opens behind you.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "repeat",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "suck": 0.85
+    },
+    "s": {
+     "n": 2
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "And a Window",
+   "desc": "Three.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "repeat",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "n": 3
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "It Was Locked",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
    "step": 4,
    "no": "",
    "icon": "clock",
@@ -7280,6 +10793,660 @@
    "icon": "clock",
    "col": "ffc04a"
   },
+  "s5_0": {
+   "name": "Sharpened",
+   "desc": "Shut the Gate hits 9% harder",
+   "stats": {
+    "s5_dmg": 0.09
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "6ab0ff"
+  },
+  "s5_1": {
+   "name": "Longer Timber",
+   "desc": "It is 12% longer",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "len": 1.12
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "Boiling Oil",
+   "desc": "The far side is on fire.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "burn",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 2.2
+    },
+    "s": {
+     "burn": 4.0
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "And the Pot After It",
+   "desc": "When it falls, it goes up.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "burn",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "end": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 7.0,
+      "mult": 3.6,
+      "burn": 4.0,
+      "kb": 10
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "Portcullis",
+   "desc": "It comes down on them, then walks forward.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 1.4
+    },
+    "s": {
+     "walk": 2.4
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "Drive Them Off the Bridge",
+   "desc": "Faster, and those it shoves are stunned.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "walk": 4.0,
+     "stun": 0.8
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Prop It Up",
+   "desc": "Shut the Gate returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s6_0": {
+   "name": "Shot From the Wrist",
+   "desc": "Down the Rope hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "fff2d8"
+  },
+  "s6_1": {
+   "name": "A Longer Rope",
+   "desc": "You go 10% further",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "dist": 1.1
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "Left You a Present",
+   "desc": "Where you were standing there are four traps.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "trap",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "start": {
+      "kind": "trap",
+      "t": 0.0,
+      "n": 4,
+      "r": 3.0,
+      "mult": 2.4,
+      "stun": 1.2,
+      "dur": 14,
+      "fwd": -3
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "And One for the Children",
+   "desc": "Eight.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "trap",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "start": {
+      "kind": "trap",
+      "t": 0.0,
+      "n": 8,
+      "r": 3.0,
+      "mult": 2.4,
+      "stun": 1.2,
+      "dur": 14,
+      "fwd": -3
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "Off the Top",
+   "desc": "You land with a clear eye: 35% more crit for 4 seconds.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "critd",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "buff": {
+      "crit": 0.35
+     },
+     "bdur": 4
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "Never Heard Him",
+   "desc": "And the arrows go through everything.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "critd",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "land": {
+      "kind": "shot",
+      "t": 0.0,
+      "n": 7,
+      "spread": 50,
+      "spd": 32,
+      "mult": 2.4,
+      "pierce": 99,
+      "r": 0.9,
+      "life": 0.8,
+      "kb": 5
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Coil It Again",
+   "desc": "Down the Rope returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s7_0": {
+   "name": "Good Ash",
+   "desc": "Every Arrow He Had hits 9% harder",
+   "stats": {
+    "s7_dmg": 0.09
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "ffc04a"
+  },
+  "s7_1": {
+   "name": "Two Quivers",
+   "desc": "Three more arrows",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "p": {
+     "n": 3
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "All Into That One",
+   "desc": "Every one of them goes into the biggest thing there.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "lock",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "mult": 1.15
+    },
+    "s": {
+     "focus": 1
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "And the Bow",
+   "desc": "The last arrow hits eight times as hard.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "lock",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "final": 8.0
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "Broken Heads",
+   "desc": "Each bursts where it lands.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "end": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 2.2,
+      "mult": 0.3,
+      "kb": 2,
+      "quiet": 1
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "Pitch and Tow",
+   "desc": "And burns there.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "end": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 2.8,
+      "mult": 0.42,
+      "burn": 3.0,
+      "kb": 2,
+      "quiet": 1
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Pick Them Out After",
+   "desc": "Every Arrow He Had returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s8_0": {
+   "name": "Rank and File",
+   "desc": "What of the Night hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "6ab0ff"
+  },
+  "s8_1": {
+   "name": "A Longer Wall",
+   "desc": "Another man in each rank",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "mod": {
+    "p": {
+     "n": 1
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "And Also the Night",
+   "desc": "The arrows are black, and what they touch goes cold.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "freeze",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 1.1
+    },
+    "s": {
+     "freeze": 2.5
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "Dumah",
+   "desc": "Three more ranks.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "freeze",
+   "col": "6ab0ff",
+   "mod": {
+    "p": {
+     "rows": 3
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "Loosed Both Ways",
+   "desc": "The wall behind you answers too.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "repeat",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 0.8
+    },
+    "s": {
+     "both": 1
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "If Ye Will Enquire",
+   "desc": "Elites and lords take twice as much.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "repeat",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "big": 2.0
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "Morning Cometh",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
   "t0_0": {
    "name": "Slow Breath",
    "desc": "One heavy shot at a time, through everything. Hold Attack for a shot that kills.",
@@ -8610,6 +12777,675 @@
    "no": "",
    "icon": "clock",
    "col": "fff2d8"
+  },
+  "s5_0": {
+   "name": "Low in the Saddle",
+   "desc": "Round and Round hits 9% harder",
+   "stats": {
+    "s5_dmg": 0.09
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "d8283a"
+  },
+  "s5_1": {
+   "name": "A Wider Ring",
+   "desc": "The ring is 10% wider",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "rad": 1.1
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "Drawing the Noose",
+   "desc": "You ride inward, and end on top of whoever is left.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "pull",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "end_mult": 1.8
+    },
+    "s": {
+     "close": 1
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "Three Laps",
+   "desc": "Three.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "pull",
+   "col": "d8283a",
+   "mod": {
+    "s": {
+     "laps": 3
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "Leave It Burning",
+   "desc": "The ring stays lit after you have gone.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "burn",
+   "col": "d8283a",
+   "mod": {
+    "s": {
+     "lay": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 2.0,
+      "dur": 5,
+      "mult": 0.5,
+      "tick": 0.4,
+      "burn": 2.0
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "Walls of the City",
+   "desc": "Nothing crosses the fire without stopping.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "burn",
+   "col": "d8283a",
+   "mod": {
+    "s": {
+     "lay": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 2.2,
+      "dur": 6,
+      "mult": 0.6,
+      "tick": 0.4,
+      "burn": 2.0,
+      "stun": 0.5
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Same Again",
+   "desc": "Round and Round returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
+  },
+  "s6_0": {
+   "name": "Weighted",
+   "desc": "It Comes Back hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "fff2d8"
+  },
+  "s6_1": {
+   "name": "Broad Head",
+   "desc": "It flies 12% further",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "dist": 1.12
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "With Company",
+   "desc": "Three lances, fanned.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "host",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "mult": 0.7
+    },
+    "s": {
+     "n": 3,
+     "spread": 50
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "One Each",
+   "desc": "Five.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "n": 5,
+     "spread": 90
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "It Took Its Time",
+   "desc": "It hangs at the far end, turning, before it comes home.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "spin",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "hang": 1.4
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "Hungry",
+   "desc": "While it hangs, it drags them in.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "spin",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "hang": 1.4
+    },
+    "s": {
+     "suck": 8.0
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Ready Hand",
+   "desc": "It Comes Back returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s7_0": {
+   "name": "Hot Iron",
+   "desc": "The Road Behind Him returns 5% sooner",
+   "stats": {
+    "s7_cd": 0.05
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
+  "s7_1": {
+   "name": "A Wider Road",
+   "desc": "You burn it for 0.8 seconds longer",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ff7a22",
+   "mod": {
+    "p": {
+     "dur": 0.8,
+     "bdur": 0.8
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "Pale Hoofprints",
+   "desc": "Not fire. Frost, and what is slow in it takes the lance badly.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "freeze",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "col": "6ab0ff",
+     "lay": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 2.6,
+      "dur": 4.5,
+      "mult": 0.45,
+      "tick": 0.4,
+      "freeze": 1.4
+     },
+     "buff": {
+      "speed": 0.3,
+      "crit": 0.2
+     },
+     "bdur": 6
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "Hell Followed",
+   "desc": "When you stop, every print bursts.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "freeze",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "lay": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 2.6,
+      "dur": 4.5,
+      "mult": 0.45,
+      "tick": 0.4,
+      "freeze": 1.4,
+      "end": {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 3.2,
+       "mult": 1.3,
+       "kb": 6
+      }
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "Nothing Grew There",
+   "desc": "Wider, and it burns for twice as long. You ride no faster.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "ruin",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "lay": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 3.6,
+      "dur": 7,
+      "mult": 0.6,
+      "tick": 0.4,
+      "burn": 3.0
+     },
+     "buff": {
+      "armor": 25
+     },
+     "bdur": 6
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "Not for Forty Years",
+   "desc": "You mend while you ride your own road.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "ff7a22",
+   "mod": {
+    "s": {
+     "lay": {
+      "kind": "pool",
+      "t": 0.0,
+      "r": 3.8,
+      "dur": 8,
+      "mult": 0.65,
+      "tick": 0.4,
+      "burn": 3.0,
+      "mend": 0.012
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Shod Again",
+   "desc": "The Road Behind Him returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ff7a22"
+  },
+  "s8_0": {
+   "name": "Heavy Horse",
+   "desc": "The Plain of Megiddo hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "d8283a"
+  },
+  "s8_1": {
+   "name": "A Longer Line",
+   "desc": "One more rider in each line",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "d8283a",
+   "mod": {
+    "p": {
+     "n": 1
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "Up to the Bridles",
+   "desc": "Everything they ride over bleeds, and heals you.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "bleed",
+   "col": "d8283a",
+   "mod": {
+    "s": {
+     "bleed": 6.0,
+     "kill": {
+      "heal": 0.004
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "Sixteen Hundred Furlongs",
+   "desc": "Two more lines.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "bleed",
+   "col": "d8283a",
+   "mod": {
+    "p": {
+     "rows": 2
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "Wheel and Return",
+   "desc": "They go through, turn, and come back.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "repeat",
+   "col": "d8283a",
+   "mod": {
+    "x": {
+     "mult": 0.75
+    },
+    "s": {
+     "both": 1
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "No Quarter",
+   "desc": "They trample anything below a quarter of its health.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "repeat",
+   "col": "d8283a",
+   "mod": {
+    "s": {
+     "exec": 0.25
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "Sound It Again",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "d8283a"
   },
   "t0_0": {
    "name": "Straight Seat",
@@ -9969,6 +14805,699 @@
    "icon": "clock",
    "col": "ffc04a"
   },
+  "s5_0": {
+   "name": "Small Print",
+   "desc": "Put It on My Account hits 9% harder",
+   "stats": {
+    "s5_dmg": 0.09
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "6ab0ff"
+  },
+  "s5_1": {
+   "name": "A Longer Column",
+   "desc": "The account stays open 0.4 seconds longer",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "mod": {
+    "p": {
+     "dur": 0.4
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "With Interest",
+   "desc": "It pays out twice as hard. A quarter of what you were spared comes back to you.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "rate": 2.0
+    },
+    "s": {
+     "owed": 0.25
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "Compound",
+   "desc": "And what it kills pays a little health.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "kill": {
+      "heal": 0.012
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "Forgive Us Our Debts",
+   "desc": "A smaller blast, but you are healed for half of what they tried to do.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "heal",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "rate": 0.6
+    },
+    "s": {
+     "heal": 0.5
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "As We Forgive",
+   "desc": "It lasts 2 seconds longer.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "6ab0ff",
+   "mod": {
+    "p": {
+     "dur": 2.0
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "New Page",
+   "desc": "Put It on My Account returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
+  "s6_0": {
+   "name": "He Goes On",
+   "desc": "Three Friends hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "fff2d8"
+  },
+  "s6_1": {
+   "name": "Carrying Voices",
+   "desc": "They talk for 0.8 seconds longer",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8",
+   "mod": {
+    "p": {
+     "dur": 0.8
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "Shall Vain Words Have an End",
+   "desc": "When the crowd has heard enough, it is dreadful.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "ruin",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "end": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 8.5,
+      "mult": 6.5,
+      "stun": 1.0,
+      "kb": 12
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "Physicians of No Value",
+   "desc": "They talk for a shorter time, and it is worse.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "dur": 0.75
+    },
+    "s": {
+     "end": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 9.5,
+      "mult": 9.0,
+      "stun": 1.4,
+      "kb": 13
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "And Elihu",
+   "desc": "A fourth, younger one. Whoever listens grows slow and weak.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "clock",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "n": 4,
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 7.0,
+      "mult": 0.35,
+      "freeze": 1.4,
+      "kb": 0,
+      "quiet": 1
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "I Am Full of Matter",
+   "desc": "Every word hurts.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "do": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 8.0,
+      "mult": 0.9,
+      "freeze": 1.4,
+      "bleed": 2.0,
+      "kb": 0,
+      "quiet": 1
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "They Come Back",
+   "desc": "Three Friends returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s7_0": {
+   "name": "Bones Like Brass",
+   "desc": "Behold Now Behemoth returns 5% sooner",
+   "stats": {
+    "s7_cd": 0.05
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s7_1": {
+   "name": "A Heavier Tread",
+   "desc": "It walks for 0.6 seconds longer",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "8aff5a",
+   "mod": {
+    "p": {
+     "dur": 0.6
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "He Moveth His Tail",
+   "desc": "Every other step, the tail comes round: a much wider blow.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "spin",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 5.0,
+       "mult": 2.2,
+       "kb": 8,
+       "stun": 0.4
+      },
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 9.0,
+       "mult": 2.4,
+       "kb": 13
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "Like a Cedar",
+   "desc": "Both hit harder.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "spin",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 5.5,
+       "mult": 3.0,
+       "kb": 8,
+       "stun": 0.4
+      },
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 10.0,
+       "mult": 3.4,
+       "kb": 14
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "Under the Shady Trees",
+   "desc": "It does not walk far. It lies down with you, and you mend beside it.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "heal",
+   "col": "8aff5a",
+   "mod": {
+    "x": {
+     "dur": 1.5
+    },
+    "s": {
+     "walk": 0.6,
+     "mend": 0.02
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "Trusteth He Can Draw Up Jordan",
+   "desc": "Everything nearby is dragged toward it.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "pull",
+       "t": 0.0,
+       "r": 10.0
+      },
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 5.5,
+       "mult": 2.6,
+       "kb": 5,
+       "stun": 0.5
+      }
+     ],
+     "rate": 0.45
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "He Eateth Grass",
+   "desc": "Behold Now Behemoth returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s8_0": {
+   "name": "Proud Waves",
+   "desc": "The Doors of the Sea hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "6ab0ff"
+  },
+  "s8_1": {
+   "name": "Deeper Water",
+   "desc": "It reaches 7% further",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "r": 1.07
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "Leviathan",
+   "desc": "Something is in it. The last wave has teeth.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "final": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 13,
+      "mult": 9.0,
+      "kb": 16,
+      "bleed": 6.0
+     }
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "His Eyes Are Like the Morning",
+   "desc": "Below a third of its health, nothing gets out.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "final": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 14,
+      "mult": 10.0,
+      "kb": 16,
+      "bleed": 6.0,
+      "exec": 0.33
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "The Springs of the Deep",
+   "desc": "Each time it goes out it takes a little of the hurt with it: 7% of your health.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "heal",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "mend": 0.07
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "Treasures of the Snow",
+   "desc": "And it is freezing.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "freeze": 2.5
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "Garment of Cloud",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
+  },
   "t0_0": {
    "name": "Down to the Quick",
    "desc": "Faster, crueler swings, and every finisher costs you a little skin. Hold Attack to cut deep, harder the worse off you are.",
@@ -11221,6 +16750,670 @@
    "icon": "clock",
    "col": "b06aff"
   },
+  "s5_0": {
+   "name": "The Preacher",
+   "desc": "Say It Twice returns 5% sooner",
+   "stats": {
+    "s5_cd": 0.05
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s5_1": {
+   "name": "He Repeats Himself",
+   "desc": "The echoes are 8% stronger",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "mult": 1.08
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "And a Third Time",
+   "desc": "Four echoes, each a little fainter.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "repeat",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "mult": 0.8
+    },
+    "s": {
+     "n": 4
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "Of Making Many Books",
+   "desc": "While you wait to speak, you hit 25% harder.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "repeat",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "buff": {
+      "dmg": 0.25
+     },
+     "bdur": 8
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "A Word Fitly Spoken",
+   "desc": "One echo, but as loud as the first. The skill also comes back in half the time.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "clock",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "n": 1,
+     "mult": 1.0,
+     "half": 1
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "Apples of Gold",
+   "desc": "The skill is free.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "free": 1
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Under the Sun",
+   "desc": "Say It Twice returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s6_0": {
+   "name": "Seventh Day",
+   "desc": "The Shamir hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "8aff5a"
+  },
+  "s6_1": {
+   "name": "Barley and Wool",
+   "desc": "It works 0.8 seconds longer",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "8aff5a",
+   "mod": {
+    "p": {
+     "dur": 0.8
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "It Divides",
+   "desc": "Whenever it finishes one off, there are two of it. Up to six.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "host",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "split": 6
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "Then There Were More",
+   "desc": "Up to twelve.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "split": 12
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "Through the Foundation",
+   "desc": "One, much slower to turn, that goes for the biggest thing it can find and stays there.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "ruin",
+   "col": "8aff5a",
+   "mod": {
+    "x": {
+     "mult": 1.6
+    },
+    "s": {
+     "hunt": 1
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "No Iron Was Heard",
+   "desc": "It bites elites and lords 60% harder, and they bleed.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "big": 1.6,
+     "bleed": 5.0
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Lead Box",
+   "desc": "The Shamir returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s7_0": {
+   "name": "Vapor",
+   "desc": "Vanity returns 5% sooner",
+   "stats": {
+    "s7_cd": 0.05
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s7_1": {
+   "name": "A Better Likeness",
+   "desc": "He lasts 1 second longer",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "b06aff",
+   "mod": {
+    "p": {
+     "dur": 1.0
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "Which of Us",
+   "desc": "There are two of him, each a little weaker.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "repeat",
+   "col": "b06aff",
+   "mod": {
+    "x": {
+     "part": 0.7
+    },
+    "s": {
+     "n": 2
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "All Is",
+   "desc": "When they go, they burst.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "repeat",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "boom": [
+      6.0,
+      3.6
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "He Sat in the Throne Too",
+   "desc": "He also repeats your skills, at a third of their strength.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "host",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "skills": 0.34
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "And Wrote the Book",
+   "desc": "At half.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "host",
+   "col": "b06aff",
+   "mod": {
+    "s": {
+     "skills": 0.5
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Vexation of Spirit",
+   "desc": "Vanity returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "b06aff"
+  },
+  "s8_0": {
+   "name": "Cedar and Gold",
+   "desc": "Seven Years in Building returns 5% sooner",
+   "stats": {
+    "s8_cd": 0.05
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s8_1": {
+   "name": "A Larger Court",
+   "desc": "It stands 10% longer",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "dur": 1.1
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "Fire on the Altar",
+   "desc": "Fire comes down inside it, over and over.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "burn",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 3.4,
+       "mult": 1.6,
+       "kb": 4
+      },
+      {
+       "kind": "rain",
+       "t": 0.0,
+       "n": 5,
+       "spread": 7,
+       "r": 2.4,
+       "mult": 1.8,
+       "over": 0.5,
+       "beam": 1,
+       "burn": 3.0
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "It Consumed the Offering",
+   "desc": "And elites and lords burn twice as badly.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "burn",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "do": [
+      {
+       "kind": "nova",
+       "t": 0.0,
+       "r": 3.6,
+       "mult": 1.9,
+       "kb": 4
+      },
+      {
+       "kind": "rain",
+       "t": 0.0,
+       "n": 7,
+       "spread": 7,
+       "r": 2.6,
+       "mult": 2.1,
+       "over": 0.5,
+       "beam": 1,
+       "burn": 4.0,
+       "big": 2.0
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "Boaz",
+   "desc": "Inside, you are 60 armor tougher and mend, and your servants never tire of it.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "armor",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "and": [
+      {
+       "kind": "pool",
+       "t": 0.0,
+       "r": 8.5,
+       "dur": 12,
+       "mult": 0.35,
+       "tick": 0.4,
+       "seal": 1,
+       "aura": {
+        "armor": 60,
+        "dmg": 0.2,
+        "aspd": 0.1
+       },
+       "mend": 0.02
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "Jachin",
+   "desc": "When it comes down, it comes down on them.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "armor",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "end": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 12,
+      "mult": 8.0,
+      "kb": 14,
+      "stun": 1.5
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "Hewn Before",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
   "t0_0": {
    "name": "Let It Be Done",
    "desc": "You barely strike. Every fourth blow a lesser spirit steps up to do it for you. Hold Attack to send for one.",
@@ -12466,6 +18659,649 @@
    "no": "",
    "icon": "clock",
    "col": "8aff5a"
+  },
+  "s5_0": {
+   "name": "Good Heavy Cloth",
+   "desc": "Behind the Curtain returns 5% sooner",
+   "stats": {
+    "s5_cd": 0.05
+   },
+   "x": 10,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 4,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s5_1": {
+   "name": "Let It Fall Slowly",
+   "desc": "Hidden for 0.4 seconds longer",
+   "stats": {},
+   "x": 10,
+   "y": 1,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 5,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "8aff5a",
+   "mod": {
+    "p": {
+     "dur": 0.4
+    }
+   },
+   "what": "grow"
+  },
+  "s5_4": {
+   "name": "Who Was It at the Door",
+   "desc": "You may strike three times before they notice.",
+   "stats": {},
+   "x": 9.75,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_5",
+   "icon": "finish",
+   "col": "8aff5a",
+   "mod": {
+    "x": {
+     "boost": 0.8
+    },
+    "s": {
+     "n": 3
+    }
+   },
+   "what": "form"
+  },
+  "s5_6": {
+   "name": "Nobody",
+   "desc": "You are 40% faster while hidden.",
+   "stats": {},
+   "x": 9.75,
+   "y": 4,
+   "req": "s5_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "finish",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "quick": 0.4
+    }
+   },
+   "what": "deep"
+  },
+  "s5_5": {
+   "name": "She Watched Them Look",
+   "desc": "Hidden for twice as long, and you mend the whole time.",
+   "stats": {},
+   "x": 10.25,
+   "y": 2,
+   "req": "s5_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 7,
+   "step": 0,
+   "no": "s5_4",
+   "icon": "heal",
+   "col": "8aff5a",
+   "mod": {
+    "x": {
+     "dur": 2.0
+    },
+    "s": {
+     "regen": 6.0
+    }
+   },
+   "what": "form"
+  },
+  "s5_7": {
+   "name": "Is There Any Man Here",
+   "desc": "When you are seen, everyone is stunned.",
+   "stats": {},
+   "x": 10.25,
+   "y": 4,
+   "req": "s5_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "",
+   "icon": "heal",
+   "col": "8aff5a",
+   "mod": {
+    "s": {
+     "reveal": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 7.0,
+      "mult": 1.0,
+      "stun": 2.0,
+      "kb": 0
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s5_2": {
+   "name": "Draw It Again",
+   "desc": "Behind the Curtain returns 6% sooner",
+   "stats": {
+    "s5_cd": 0.06
+   },
+   "x": 10,
+   "y": 3,
+   "req": "s5_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "8aff5a"
+  },
+  "s6_0": {
+   "name": "Wet Knots",
+   "desc": "Tent Cords hits 9% harder",
+   "stats": {
+    "s6_dmg": 0.09
+   },
+   "x": 11,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 8,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "fff2d8"
+  },
+  "s6_1": {
+   "name": "A Bigger Tent",
+   "desc": "They hold 15% longer",
+   "stats": {},
+   "x": 11,
+   "y": 1,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 9,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "dur": 1.15
+    }
+   },
+   "what": "grow"
+  },
+  "s6_4": {
+   "name": "And Drew Them Tight",
+   "desc": "The ring closes, and takes everyone with it.",
+   "stats": {},
+   "x": 10.75,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_5",
+   "icon": "pull",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "mult": 1.4
+    },
+    "s": {
+     "shrink": 0.3
+    }
+   },
+   "what": "form"
+  },
+  "s6_6": {
+   "name": "Ends in the Middle",
+   "desc": "Then all the pegs come out at once.",
+   "stats": {},
+   "x": 10.75,
+   "y": 4,
+   "req": "s6_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "pull",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "end": {
+      "kind": "nova",
+      "t": 0.0,
+      "r": 6.5,
+      "mult": 4.4,
+      "kb": 9
+     }
+    }
+   },
+   "what": "deep"
+  },
+  "s6_5": {
+   "name": "Razor Wire",
+   "desc": "They do not trip. They bleed, badly.",
+   "stats": {},
+   "x": 11.25,
+   "y": 2,
+   "req": "s6_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 11,
+   "step": 0,
+   "no": "s6_4",
+   "icon": "bleed",
+   "col": "fff2d8",
+   "mod": {
+    "x": {
+     "mult": 2.4
+    },
+    "s": {
+     "stun": 0.15,
+     "bleed": 6.0
+    }
+   },
+   "what": "form"
+  },
+  "s6_7": {
+   "name": "A Second Line",
+   "desc": "There is another ring outside the first.",
+   "stats": {},
+   "x": 11.25,
+   "y": 4,
+   "req": "s6_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 19,
+   "step": 0,
+   "no": "",
+   "icon": "bleed",
+   "col": "fff2d8",
+   "mod": {
+    "s": {
+     "rings": 2
+    }
+   },
+   "what": "deep"
+  },
+  "s6_2": {
+   "name": "Strike Camp",
+   "desc": "Tent Cords returns 6% sooner",
+   "stats": {
+    "s6_cd": 0.06
+   },
+   "x": 11,
+   "y": 3,
+   "req": "s6_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "fff2d8"
+  },
+  "s7_0": {
+   "name": "Longer Nail",
+   "desc": "The Other Nail hits 9% harder",
+   "stats": {
+    "s7_dmg": 0.09
+   },
+   "x": 12,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 12,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "ffc04a"
+  },
+  "s7_1": {
+   "name": "Set It Deep",
+   "desc": "It hits 8% harder when it goes in",
+   "stats": {},
+   "x": 12,
+   "y": 1,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 13,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "through": 1.08
+    }
+   },
+   "what": "grow"
+  },
+  "s7_4": {
+   "name": "One Will Do",
+   "desc": "Four blows, not eight. It hurts a little less.",
+   "stats": {},
+   "x": 11.75,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_5",
+   "icon": "clock",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "through": 0.7
+    },
+    "s": {
+     "need": 4
+    }
+   },
+   "what": "form"
+  },
+  "s7_6": {
+   "name": "Then Another",
+   "desc": "It sets itself in somebody else at once.",
+   "stats": {},
+   "x": 11.75,
+   "y": 4,
+   "req": "s7_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "again": 1
+    }
+   },
+   "what": "deep"
+  },
+  "s7_5": {
+   "name": "Right Through the Floor",
+   "desc": "Twelve blows, and everything round it goes as well.",
+   "stats": {},
+   "x": 12.25,
+   "y": 2,
+   "req": "s7_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 14,
+   "step": 0,
+   "no": "s7_4",
+   "icon": "ruin",
+   "col": "ffc04a",
+   "mod": {
+    "x": {
+     "through": 1.7
+    },
+    "s": {
+     "need": 12,
+     "r": 8.0
+    }
+   },
+   "what": "form"
+  },
+  "s7_7": {
+   "name": "He Lay Down",
+   "desc": "It also stuns whatever it is in, every third blow.",
+   "stats": {},
+   "x": 12.25,
+   "y": 4,
+   "req": "s7_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 21,
+   "step": 0,
+   "no": "",
+   "icon": "ruin",
+   "col": "ffc04a",
+   "mod": {
+    "s": {
+     "jolt": 1
+    }
+   },
+   "what": "deep"
+  },
+  "s7_2": {
+   "name": "Another in Her Apron",
+   "desc": "The Other Nail returns 6% sooner",
+   "stats": {
+    "s7_cd": 0.06
+   },
+   "x": 12,
+   "y": 3,
+   "req": "s7_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "ffc04a"
+  },
+  "s8_0": {
+   "name": "In Spate",
+   "desc": "That Ancient River hits 9% harder",
+   "stats": {
+    "s8_dmg": 0.09
+   },
+   "x": 13,
+   "y": 0,
+   "req": "",
+   "flag": "",
+   "key": 0,
+   "ranks": 4,
+   "lv": 14,
+   "step": 4,
+   "no": "",
+   "icon": "dmg",
+   "col": "6ab0ff"
+  },
+  "s8_1": {
+   "name": "Over the Banks",
+   "desc": "Each wave is 8% stronger",
+   "stats": {},
+   "x": 13,
+   "y": 1,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 15,
+   "step": 4,
+   "no": "",
+   "icon": "area",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 1.08
+    }
+   },
+   "what": "grow"
+  },
+  "s8_4": {
+   "name": "The Stars in Their Courses",
+   "desc": "And the stars come down into it.",
+   "stats": {},
+   "x": 12.75,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_5",
+   "icon": "rain",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "last": [
+      {
+       "kind": "rain",
+       "t": 0.0,
+       "n": 16,
+       "spread": 11,
+       "r": 2.8,
+       "mult": 2.6,
+       "over": 1.2,
+       "beam": 1
+      }
+     ]
+    }
+   },
+   "what": "form"
+  },
+  "s8_6": {
+   "name": "They Fought From Heaven",
+   "desc": "Twice as many.",
+   "stats": {},
+   "x": 12.75,
+   "y": 4,
+   "req": "s8_4",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "rain",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "last": [
+      {
+       "kind": "rain",
+       "t": 0.0,
+       "n": 32,
+       "spread": 12,
+       "r": 2.8,
+       "mult": 2.6,
+       "over": 1.8,
+       "beam": 1
+      }
+     ]
+    }
+   },
+   "what": "deep"
+  },
+  "s8_5": {
+   "name": "It Gave Them Back",
+   "desc": "It goes out, and then it comes in again.",
+   "stats": {},
+   "x": 13.25,
+   "y": 2,
+   "req": "s8_0",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 17,
+   "step": 0,
+   "no": "s8_4",
+   "icon": "repeat",
+   "col": "6ab0ff",
+   "mod": {
+    "x": {
+     "mult": 0.8
+    },
+    "s": {
+     "both": 1
+    }
+   },
+   "what": "form"
+  },
+  "s8_7": {
+   "name": "Drowned",
+   "desc": "It holds them under: anything below 30% health stays there.",
+   "stats": {},
+   "x": 13.25,
+   "y": 4,
+   "req": "s8_5",
+   "flag": "",
+   "key": 0,
+   "ranks": 1,
+   "lv": 23,
+   "step": 0,
+   "no": "",
+   "icon": "repeat",
+   "col": "6ab0ff",
+   "mod": {
+    "s": {
+     "exec": 0.3,
+     "freeze": 2.0
+    }
+   },
+   "what": "deep"
+  },
+  "s8_2": {
+   "name": "Rain Upstream",
+   "desc": "Your Ultimate fills 8% faster",
+   "stats": {
+    "ult_gain": 0.08
+   },
+   "x": 13,
+   "y": 3,
+   "req": "s8_1",
+   "flag": "",
+   "key": 0,
+   "ranks": 3,
+   "lv": 16,
+   "step": 4,
+   "no": "",
+   "icon": "clock",
+   "col": "6ab0ff"
   },
   "t0_0": {
    "name": "Soft Voice",

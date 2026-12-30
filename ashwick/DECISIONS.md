@@ -228,14 +228,24 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.3.0, code 15. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.4.0, code 16. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
+
+## Skills to carry (2.4)
+- Each hero has 6 skills and 2 Ultimates and carries 3 and 1. That is 20 sets of skills x 2 Ultimates x 3 styles = 120 builds per hero, before forms, keystones and Paths. The logic test counts them.
+- New skills open at levels 4, 8 and 12, the second Ultimate at 14. Opening is free. Swapping is free, in town only, so a run is a commitment.
+- Points spent on a skill that is not carried do nothing until it is carried again. They are not refunded.
+- Each class tree is now 77 nodes. The arms teacher only shows the four carried skills, to keep the screen short.
+- The 40 new skills use 32 new mechanics, run by `combat/arts.gd`. Where two heroes share a mechanic (a herd, a fence, a totem, a leap, runners) the shape and rules differ.
+- A raised guard (sheep, Overruled, Put It on My Account) swallows the whole blow, bosses included. Job's lasts 3 s on a 16 s cooldown, because at 4 s and 13 s he was never hurt.
+- Runners such as foxes do 35% damage to elites and bosses when there are three or more, because eight of them on one body did five times what any other Ultimate does.
+- Dying enemies count for a skill only from the moment it is cast.
 
 ## Fighting styles (2.3)
 - Three per class, 30 in all, written in `tools/style_text.py`. Lessons open at levels 3, 6, 10, 15 and 21. The first is the stance; the fourth and fifth only work in it; the second and third work in any stance.
 - One stance is worn at a time. Switching is free, at the teacher or from the pause screen, because the point is to try them.
 - A stance bends every step of whatever weapon is held, and replaces the four held attacks with one of its own, which grows 14% for each combo hit before it (up to 4).
-- Each class tree is 49 nodes: 28 for skills, 15 for styles, 4 keystones, 2 Path lessons. The ten stat nodes and four resource nodes of 2.2 are gone. The second step on each skill is written per skill.
+- In 2.3 each class tree was 49 nodes: 28 for skills, 15 for styles, 4 keystones, 2 Path lessons. The ten stat nodes and four resource nodes of 2.2 are gone. The second step on each skill is written per skill.
 
 - From level 9, common enemies slowly learn to shrug off stuns and freezes (never below 62% of the time), keep a leap going through one or two heavy blows, and gain 55% health a level past 7 (was 30%). Early on, being swarmed hurts less often, and fragile heroes face one leap fewer at a time.
 - Known: in test fights the Exorcist and the Prophet usually lose the Ashen Grove at level 6, and level 14 is still easy for most styles.

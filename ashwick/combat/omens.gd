@@ -21,7 +21,7 @@ func roll() -> Array: ## three different cards: a fusion if one is ready, often 
 	var fus: Array = Db.t.omens.keys().filter(func(k): var o: Dictionary = Db.t.omens[k]; return o.has("need") and rank(k) == 0 and o.need.all(func(q): return rank(q) > 0))
 	if fus.size() > 0: out.append(card(fus.pick_random()))
 	var T: Dictionary = Db.t.trees[Game.s.cls]
-	var cl: Array = T.keys().filter(func(k): return (T[k].has("mod") and int(T[k].y) == 2 and run.hero.craft.form[int(k[1]) - 1] == "") or (k.begins_with("k_") and Game.rank(k) == 0 and Game.rank(T[k].no) == 0 and not run.hero.craft.extra.has(k) and not run.hero.craft.extra.has(T[k].no)))
+	var cl: Array = T.keys().filter(func(k): return (T[k].has("mod") and int(T[k].y) == 2 and int(k[1]) in run.hero.craft.kit and run.hero.craft.form[int(k[1]) - 1] == "") or (k.begins_with("k_") and Game.rank(k) == 0 and Game.rank(T[k].no) == 0 and not run.hero.craft.extra.has(k) and not run.hero.craft.extra.has(T[k].no)))
 	if cl.size() > 0 and randf() < 0.6: var nk: String = cl.pick_random(); var n: Dictionary = T[nk]; out.append({"id": "", "node": nk, "flag": n.flag, "name": n.name, "desc": n.desc, "col": Game.cls().res.col, "kind": Game.cls().name + " omen", "rank": 0, "max": 1})
 	var wg: Array = open_ids(1)
 	if wg.size() > 0 and out.size() < 2 and picked.size() > 0 and randf() < 0.25: out.append(card(wg.pick_random()))

@@ -43,7 +43,13 @@
    }
   ],
   "mech": "vow",
-  "desc": "Unstoppable brawler. Every kill stacks Vow; Vow is strength. The hair is never cut."
+  "desc": "Unstoppable brawler. Every kill stacks Vow; Vow is strength. The hair is never cut.",
+  "more": [
+   "naz_ropes",
+   "naz_leap",
+   "naz_riddle"
+  ],
+  "ult2": "naz_foxes"
  },
  "shepherd": {
   "name": "Shepherd",
@@ -89,7 +95,13 @@
    }
   ],
   "mech": "flock",
-  "desc": "Protector. Kills fill the Flock, and the Flock walks as spirits that stand between you and the dark."
+  "desc": "Protector. Kills fill the Flock, and the Flock walks as spirits that stand between you and the dark.",
+  "more": [
+   "she_pen",
+   "she_come",
+   "she_ward"
+  ],
+  "ult2": "she_ninety"
  },
  "judge": {
   "name": "Judge",
@@ -134,7 +146,13 @@
    }
   ],
   "mech": "verdict",
-  "desc": "Heavy hitter. Blows mark the guilty; one sentence falls on all of them at once."
+  "desc": "Heavy hitter. Blows mark the guilty; one sentence falls on all of them at once.",
+  "more": [
+   "jud_gallows",
+   "jud_overrule",
+   "jud_share"
+  ],
+  "ult2": "jud_dawn"
  },
  "prophet": {
   "name": "Prophet",
@@ -179,7 +197,13 @@
    }
   ],
   "mech": "fervor",
-  "desc": "Caster. Fervor swells as you strike and wanes as you call. The fuller it is, the wider the ruin."
+  "desc": "Caster. Fervor swells as you strike and wanes as you call. The fuller it is, the wider the ruin.",
+  "more": [
+   "pro_wheel",
+   "pro_boils",
+   "pro_coal"
+  ],
+  "ult2": "pro_bowls"
  },
  "exorcist": {
   "name": "Exorcist",
@@ -224,7 +248,13 @@
    }
   ],
   "mech": "faith",
-  "desc": "Anti-demon specialist. Banish the weak, turn the strong, and let Legion eat Legion."
+  "desc": "Anti-demon specialist. Banish the weak, turn the strong, and let Legion eat Legion.",
+  "more": [
+   "exo_rite",
+   "exo_trade",
+   "exo_jar"
+  ],
+  "ult2": "exo_door"
  },
  "watchman": {
   "name": "Watchman",
@@ -269,7 +299,13 @@
    }
   ],
   "mech": "vigil",
-  "desc": "Ranged guardian. Standing watch builds Vigil: reach, precision, and patience made lethal."
+  "desc": "Ranged guardian. Standing watch builds Vigil: reach, precision, and patience made lethal.",
+  "more": [
+   "wat_wall",
+   "wat_rope",
+   "wat_quiver"
+  ],
+  "ult2": "wat_night"
  },
  "horseman": {
   "name": "Horseman",
@@ -314,7 +350,13 @@
    }
   ],
   "mech": "charge",
-  "desc": "Mounted rider. Keep moving: Charge builds with every stride and the crowd goes under the hooves."
+  "desc": "Mounted rider. Keep moving: Charge builds with every stride and the crowd goes under the hooves.",
+  "more": [
+   "hor_ring",
+   "hor_return",
+   "hor_road"
+  ],
+  "ult2": "hor_plain"
  },
  "job": {
   "name": "Job",
@@ -359,7 +401,13 @@
    }
   ],
   "mech": "patience",
-  "desc": "The sufferer. Every wound makes him stronger. A killing blow begins the Trial instead: slay enough before it ends and all his health is restored."
+  "desc": "The sufferer. Every wound makes him stronger. A killing blow begins the Trial instead: slay enough before it ends and all his health is restored.",
+  "more": [
+   "job_account",
+   "job_friends",
+   "job_behemoth"
+  ],
+  "ult2": "job_sea"
  },
  "solomon": {
   "name": "Solomon",
@@ -404,7 +452,13 @@
    }
   ],
   "mech": "wisdom",
-  "desc": "The king who commands demons. Wound an elite, bind it with the Ring, and walk home with a monster at each shoulder."
+  "desc": "The king who commands demons. Wound an elite, bind it with the Ring, and walk home with a monster at each shoulder.",
+  "more": [
+   "sol_twice",
+   "sol_shamir",
+   "sol_double"
+  ],
+  "ult2": "sol_temple"
  },
  "jael": {
   "name": "Jael",
@@ -449,6 +503,12 @@
    }
   ],
   "mech": "still",
-  "desc": "Quick and precise. She invites them in, nails them down and finishes it. Stillness builds while nothing touches you, and sharpens every blow."
+  "desc": "Quick and precise. She invites them in, nails them down and finishes it. Stillness builds while nothing touches you, and sharpens every blow.",
+  "more": [
+   "jae_veil",
+   "jae_cords",
+   "jae_nail"
+  ],
+  "ult2": "jae_kishon"
  }
 }

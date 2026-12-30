@@ -62,7 +62,7 @@ func tick(d: float) -> void:
 				a.a += d * 0.6; goal = near if a.k == "dog" and near != Vector3.INF and a.p.distance_to(h.pos) < 13 else h.pos + Vector3(cos(a.a), 0, sin(a.a)) * 3.2
 				var to: Vector3 = goal - a.p; var l := to.length(); if l > 0.9: a.p += to / l * minf(l * 4, 9.0 if a.k == "dog" else 6.5) * d; a.n.rotation.y = lerp_angle(a.n.rotation.y, atan2(to.x, to.z), d * 9)
 				a.n.move(l > 1.2, 1.3); a.n.position = a.p
-				if a.cd <= 0 and near != Vector3.INF and near.distance_to(a.p) < 2.6: a.cd = 0.7; a.n.act("atk1", 0.35); run.hit_area(a.p, 2.3, h.power() * a.m, {"kb": 5, "st": Skills.opts(h, h.craft.sk[1 if a.k == "dog" else 0], 0).st})
+				if a.cd <= 0 and near != Vector3.INF and near.distance_to(a.p) < 2.6: a.cd = 0.7; a.n.act("atk1", 0.35); run.hit_area(a.p, 2.3, h.power() * a.m, {"kb": 5, "st": Skills.opts(h, h.craft.all[1 if a.k == "dog" else 0], 0).st})
 				if a.k == "sheep": blockers.append(a.p); bl.append(a)
 			"bound", "call": _fight(a, d, buf); blockers.append(a.p); bl.append(a)
 			"turret":
