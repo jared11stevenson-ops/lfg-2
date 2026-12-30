@@ -11,6 +11,8 @@ Catch bugs, arm them, and send them into the pit. A landscape mobile game for Go
 - **Habitats.** One per region. Bugs that live there train a little with every bout, hunt and watch, faster on home ground and at a built-up station. Lead a drill or hold a spar once a day.
 - **Den works.** Six lasting improvements, bought with amber.
 - **Ledger and circuits.** Daily bounties, feats, a codex and records; beat the Emperor and a harder circuit opens.
+- **Partners.** A second bug waits at the rail and leaps in when you call. Strike, snare, shield or mend, by species.
+- **Broods.** Two residents lay an egg; the young one carries both lines.
 - **Wi-Fi duel.** Two phones on one network, real stakes on both sides.
 
 ## Controls
@@ -30,13 +32,18 @@ Open the folder in Godot 4.7. For Android, install the export templates, set the
 
     godot --headless --path . --export-debug Android build/carapace.apk
 
+The phone build that ships uses half-size textures, from a generated copy of the project. The browser build uses the same copy:
+
+    tools/light.sh <dir>                        # then --import and --export-debug Android from <dir>
+    GODOT=/path/to/godot tools/web.sh <dir>     # packed page in <dir>/page; needs the web_nothreads_release template
+
 A store release needs your own upload key and an `.aab` export.
 
 ## Tests
 
     godot --headless -s tests/compile.gd      # every script compiles; no dangling else
     godot --headless -s tests/rules.gd        # saves, economy, whole circuit, hostile network data
-    godot tests/play.tscn -- <journey> <out>  # new menus pit loss resume yard comfort molt night second ledger books feed field works habitat spar keepers; lan_host with lan_guest
+    godot tests/play.tscn -- <journey> <out>  # new menus pit loss resume yard comfort molt night second ledger books feed field works habitat spar keepers brood mate; lan_host with lan_guest
     godot --headless -s tests/lanstress.gd -- 200   # connect and drop a Wi-Fi duel in every way, 200 times
     godot --headless -s tests/sound.gd        # every cue exists, fight layers match
     godot tests/audit.tscn -- quick           # draw calls, triangles, memory, leaks (leave out quick for every region)

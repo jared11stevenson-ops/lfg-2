@@ -38,6 +38,7 @@ static func clean(b: Variant) -> Dictionary:
 		var tr := {}; var left := Data.TRAIN_ALL
 		for k in Data.TRAIN: var v := clampi(int(b.trained.get(k, 0)) if (b.trained.get(k, 0) is int or b.trained.get(k, 0) is float) else 0, 0, mini(Data.TRAIN_EACH, left)); left -= v; if v: tr[k] = v
 		o.trained = tr
+	if b.get("blood") is String and Data.SPECIES.has(b.blood) and b.blood != b.species: o.blood = b.blood
 	if b.get("molts") is Array:
 		var ms := []; for m in b.molts: if m is String and Data.MOLTS.has(m) and m not in ms and ms.size() < Data.MOLT_AT.filter(func(l): return o.level >= l).size(): ms.append(m)
 		o.molts = ms

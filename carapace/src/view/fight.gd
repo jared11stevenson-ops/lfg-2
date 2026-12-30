@@ -68,7 +68,7 @@ func _events(evs: Array) -> void:
 	for e in evs:
 		var w: int = e.w; var q := sim.f[w]; var r := rigs[w]; var mine := w == me; var mid := chest(0).lerp(chest(1), .5); var glow: Color = Data.SPECIES[bugs[w].species].glow
 		if mode == "ai" and e.has("w"):   # the ledger counts only bouts with something at stake
-			if e.w == me and e.e in ["parry", "ko", "evade", "frenzy"]: Game.bump(e.e)
+			if e.w == me and e.e in ["parry", "ko", "evade", "frenzy", "call"]: Game.bump(e.e)
 			elif e.w == me and e.e == "rout": Game.bump("captain")
 			elif (e.e == "broken" and e.w != me) or (e.e == "throw" and e.w == me): Game.bump("broken")
 		match e.e:
@@ -223,12 +223,13 @@ const DRILLS := [
 	{"act": "light", "need": 2, "t": "Tap DODGE as a blow lands. Push the stick to choose the way.", "d": "Evades"},
 	{"act": "swarm", "need": 12, "t": "Tap LOCK to turn from the duel, then sweep through the swarm.", "d": "Swarm KO"},
 	{"act": "swarm", "need": 1, "t": "Frenzy is full. Tap FRENZY.", "d": "Frenzy"},
+	{"act": "open", "need": 1, "t": "A partner waits at the rail, and the horn is full. Tap PARTNER to call it in.", "d": "Calls"},
 ]
 var drill := 0; var got := 0; var drill_t := 0.0
 func _yard(evs: Array) -> void:
 	if drill >= DRILLS.size(): return
 	if sim.tick > 9000: sim.tick -= 6000   # no clock in the yard
-	sim.swarm_on = drill >= 8; swarm.visible = sim.swarm_on
+	sim.swarm_on = drill in [8, 9]; swarm.visible = sim.swarm_on
 	var w: Dictionary = DRILLS[drill]; brains[1].act = w.act; drill_t += 1 / 60.0; var add := 0
 	if drill == 0 and sim.f[me].locked: add = 1
 	for e in evs:
@@ -242,9 +243,11 @@ func _yard(evs: Array) -> void:
 			7: if e.e == "evade" and e.w == me: add += 1
 			8: if e.e == "ko" and e.w == me: add += 1
 			9: if e.e == "frenzy" and e.w == me: add += 1
+			10: if e.e == "mate_land" and e.w == me: add += 1
 	got += add
 	if got >= int(w.need): next_drill(); return
 	if drill == 9: sim.f[me].gauge = 100.0
+	if sim.f[me].mt < 0: sim.f[me].horn = 100.0 if drill == 10 else 0.0
 	hud.task = {"t": w.t, "d": w.d, "n": got, "of": w.need, "i": drill + 1, "all": DRILLS.size()}
 func next_drill() -> void:
 	drill += 1; got = 0; drill_t = 0; Sfx.play("link_done", -8); Sfx.haptic(40); hud.task = {}; brains[1].cd = 90

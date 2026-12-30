@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6 Kinship
+- Play in a browser: the whole game runs on a web page, on a phone or a computer, with nothing to install. Wi-Fi duels are the one thing it leaves out.
+- Partners: a second bug waits at the rail. Its horn fills as you fight, and one tap calls it in. Strikers and snarers leap on the foe through any guard, shields break you out of a beating, menders patch you up.
+- Keepers past the first region bring a partner whenever you do. A guard will not stop it. A dodge will.
+- A partner is never at stake, and earns a full share of a win. Partners work in Wi-Fi duels too.
+- Broods: two residents of a habitat can lay an egg. Five days later it hatches as one parent's kind, with a gift from the other's blood and part of what both had learned. Two of the same kind always give a better link.
+- A new drill in the yard, three new feats.
+- The app download is about half the size.
+
 ## 1.5 Menagerie
 - Six new species, sculpted from scratch, each with its own trait, Frenzy, voice and keeper: Akridon the locust, Scarabast the scarab, Phasmora the stick insect, Scolopex the centipede, Lampyra the firefly and Odonax the dragonfly. Sixteen in all, one for every keeper.
 - Habitats: one in each region, opened as you reach it. Bugs you move in live there, eat, rest and work, and are safe from the pit.

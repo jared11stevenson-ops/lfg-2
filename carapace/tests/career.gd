@@ -19,7 +19,7 @@ func _go() -> void:
 		if streak[id] > S.wall: S.wall = streak[id]; S.wallat = id
 		for k in 4: if g.unlocked_region(k) and not region_at.has(k): region_at[k] = secs / 60
 	var by := []; for k in region_at: by.append("%d" % region_at[k])
-	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d works=%d trained=%d/%d back=%d drills=%d" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size(), g.p.get("works", {}).values().reduce(func(a, b): return int(a) + int(b), 0), g.points(g.active()), S.get("pts", 0), S.get("back", 0), S.get("drills", 0)]); quit()
+	print("CAREER %s circuit=%d first=%d seed=%d done=%s beaten=%d min=%d regions@%s bouts=%d loss=%d dead=%d taken=%d home=%d hunts=%d caught=%d empties=%d wall=%dx%s tight=%d rout=%d amber=%d lv=%d roster=%d gear=%d works=%d trained=%d/%d back=%d drills=%d hatched=%d" % [a[2], g.p.circuit + 1, first_at, sd, "emperor" in g.p.beaten, g.p.beaten.size(), secs / 60, "/".join(by), S.bouts, S.loss, S.dead, S.taken, S.home, S.hunts, S.caught, S.empty, S.wall, S.wallat, S.tight, S.rout, g.p.amber, g.active().get("level", 0), g.p.roster.size(), g.active().get("gear", {}).size(), g.p.get("works", {}).values().reduce(func(a, b): return int(a) + int(b), 0), g.points(g.active()), S.get("pts", 0), S.get("back", 0), S.get("drills", 0), S.get("hatched", 0)]); quit()
 var habs := OS.get_environment("NOHAB") == ""; var circuits := 1; var first_at := 0.0
 func done_() -> bool:
 	if "emperor" not in g.p.beaten: return false
@@ -50,6 +50,7 @@ func hunt(i: int, first: bool) -> void:
 	keep()
 	if g.p.roster.size() >= g.MAX_ROSTER - 1: var w: Array = g.p.roster.duplicate(); w.sort_custom(func(x, y): return Data.power(x) < Data.power(y)); for k in 3: g.release(w[k].id)
 func _bare(b: Dictionary) -> float: var c := b.duplicate(); c.gear = {}; return Data.power(c)
+var broods := OS.get_environment("NOBROOD") == ""
 func keep() -> void:   # bench the den's weaker bugs in habitats, drill now and then, fetch home whoever has outgrown the bench
 	if not habs: return
 	for i in 4:
@@ -59,11 +60,13 @@ func keep() -> void:   # bench the den's weaker bugs in habitats, drill now and 
 			if g.p.roster.size() < g.MAX_ROSTER and (g.points(b) >= Data.TRAIN_ALL or g.p.roster.size() < 2 or _bare(b) > top * 1.03):
 				if _bare(b) > top and g.p.roster.size(): for sl in g.active().gear.keys(): g.unequip(g.active(), sl)   # the new main bug gets the good gear
 				g.call_home(b, i); S.back = S.get("back", 0) + 1; secs += 6
-		while g.p.roster.size() > 4 and g.hab(i).bugs.size() < g.hab_room(i):
+		while g.p.roster.size() > 4 and g.hab_used(i) < g.hab_room(i):
 			var ws: Array = g.p.roster.filter(func(b): return g.points(b) < Data.TRAIN_ALL and b.id != g.p.active); if ws.is_empty(): break
 			ws.sort_custom(func(x, y): return Data.power(x) < Data.power(y)); if not g.settle_in(ws[0], i): break
 			secs += 6
 		if g.hab_cost(i) > 0 and g.p.amber > g.hab_cost(i) + 900 and g.hab(i).bugs.size(): g.hab_build(i); secs += 5
+		if g.egg_ready(i): g.hatch(i); S.hatched = S.get("hatched", 0) + 1; secs += 8
+		if broods and g.p.amber > 300 and g.can_brood(i) == "": var par: Array = g.hab(i).bugs.filter(func(b): return b.level >= Data.EGG_LEVEL); par.sort_custom(func(x, y): return Data.power(x) > Data.power(y)); g.brood(i, par[0].id, par[1].id); secs += 10
 		if g.session_ready(i) and rng.randf() < .35: var sh := {}; g.hab(i).bugs.map(func(b): sh[b.id] = .15 + .45 * clampf(.45 + sk * .5, 0, 1)); g.session(i, sh); secs += 30; S.drills = S.get("drills", 0) + 1
 	S.pts = 0; for b in g.residents() + g.p.roster: S.pts += g.points(b)
 func outfit(id: String) -> void:   # strongest bug, best gear by power, temper with spare amber

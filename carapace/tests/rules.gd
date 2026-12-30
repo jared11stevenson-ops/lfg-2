@@ -83,6 +83,18 @@ func _mate_rules() -> void:
 	for r in Data.RIVALS: var m: Dictionary = g.rival_mate(r.id); ok(m.is_empty() if r.region == 0 else (Data.SPECIES.has(m.species) and m.species != r.species), "%s's partner" % r.id)
 	var xp := [g.p.roster[1].xp, g.p.roster[1].level]; g.begin_bout("moss"); g.win_bout("moss", "spare", 0, false); ok(g.p.roster[1].level > xp[1] or g.p.roster[1].xp > xp[0], "a partner learns"); g.p.partner = -1; ok(g.partner().is_empty() and g.rival_mate("khepra").is_empty(), "alone by choice, and so is the rival")
 	g.p.partner = 0; g.begin_bout("moss"); var pal: int = g.p.pending.mate; g.lose_bout("moss"); ok(g.bug(pal).size() > 0, "losing never costs the partner")
+func _brood_rules() -> void:
+	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_brood.save"; g.p = g.fresh(); g.rng.seed = 9; g.p.amber = 5000; for sp in ["goliarch", "vespyr", "formaul", "goliarch"]: g.add_bug(g.new_bug(sp, 8))
+	var r: Array = g.p.roster.duplicate(); r[0].trained = {"might": 5, "hp": 4}; r[1].trained = {"might": 3, "swift": 4}; r[3].grade = 1
+	ok(g.can_brood(0) != "", "an empty habitat broods nothing"); g.settle_in(r[0], 0); r[1].level = 3; g.settle_in(r[1], 0); ok(g.can_brood(0) != "" and not g.brood(0, r[0].id, r[1].id), "too young"); r[1].level = 8; ok(not g.brood(0, r[0].id, r[0].id), "it takes two")
+	var am: int = g.p.amber; ok(g.brood(0, r[0].id, r[1].id) and g.p.amber == am - Data.EGG_COST and g.hab_used(0) == 3, "an egg is laid and takes a nest"); ok(not g.settle_in(r[2], 0) and g.can_brood(0) != "" and g.vacancy("") != 0, "the nest is taken")
+	var k: Dictionary = g.hab(0).egg.kid.duplicate(true); ok(k.species in ["goliarch", "vespyr"] and k.blood in ["goliarch", "vespyr"] and k.blood != k.species and k.level == 6, "one parent's kind, the other's blood"); ok(k.trained == {"might": 2, "hp": 1, "swift": 1}, "part of what both learned")
+	ok(g.hatch(0).is_empty(), "not before time"); g.save(); g.load_game(); for d in Data.EGG_DAYS: g.pass_day()
+	ok(g.egg_ready(0) and g.p.news.any(func(n): return "egg" in n), "ready after %d days" % Data.EGG_DAYS); var h: Dictionary = g.hatch(0); ok(h.id == k.id and h.name == k.name and typeof(h.level) == TYPE_INT and g.hab(0).bugs.size() == 3 and not g.hab(0).has("egg"), "what was laid is what hatches, across a save"); ok(g.feat_count("hatch") == 1, "and it counts")
+	var plain: Dictionary = h.duplicate(true); plain.erase("blood"); var gs: String = Data.GIFT[h.blood]; ok(absf(Data.stats(h)[gs] / Data.stats(plain)[gs] - Data.GIFT_BY[gs]) < .001, "blood is worth what it says"); ok(Data.GIFT.size() == Data.SPECIES.size(), "every species has a gift")
+	g.call_home(h, 0); g.p.active = h.id; ok(g.partner().get("id", -1) != h.id, "a hatchling can fight")
+	var pure: Dictionary = {}; for z in 6: g.hab(0).bugs = [g.new_bug("lunath", 6), g.new_bug("lunath", 6)]; g.hab(0).erase("egg"); g.brood(0, g.hab(0).bugs[0].id, g.hab(0).bugs[1].id); pure = g.hab(0).egg.kid; ok(pure.species == "lunath" and pure.grade == 1 and not pure.has("blood"), "a pure line is stronger")
+	var lan: GDScript = load("res://src/net/lan.gd"); ok(lan.clean(h).blood == h.blood and not lan.clean({"species": "vespyr", "blood": "vespyr"}).has("blood") and not lan.clean({"species": "vespyr", "blood": "dragon"}).has("blood"), "blood is checked on the wire"); g.free()
 func _works_rules() -> void:
 	var g: Node = load("res://src/core/game.gd").new(); g.path = "user://test_works.save"; g.p = g.fresh(); g.rng.seed = 2; g.add_bug(g.new_bug("goliarch", 9)); g.p.amber = 100000; var it: Dictionary = g.item("bronze_helm", 1); var c0: int = g.temper_cost(it); g.begin_bout("moss"); var p0: int = g.win_bout("moss", "claim", 0, false).purse; g.p.beaten = []
 	for k in Data.WORKS: for i in 3: ok(g.build(k), "%s %d built" % [k, i + 1])
@@ -127,7 +139,7 @@ func _go() -> void:
 	var sb := {"species": "goliarch", "level": 5, "gear": {}}; for z in [["helm", "bark_helm"], ["plate", "bark_plate"]]: sb.gear[z[0]] = {"key": z[1], "rarity": 0}
 	ok(Data.set_of(sb.gear) == "", "two pieces are no set"); sb.gear.greaves = {"key": "bark_greave", "rarity": 0}; ok(Data.set_of(sb.gear) == "bark", "three pieces are")
 	ok(not lan.clean({"species": "goliarch", "gear": {"helm": {"key": "bark_helm", "rarity": 2, "etch": "keen"}}}).gear.helm.has("etch"), "weapon etching refused on a helm")
-	ok(true, "malformed payloads survive"); _works_rules(); _species_rules(); _habitat_rules(); _sim_rules(); _hunt_rules()
+	ok(true, "malformed payloads survive"); _works_rules(); _mate_rules(); _brood_rules(); _species_rules(); _habitat_rules(); _sim_rules(); _hunt_rules()
 	var gv: Node = load("res://src/view/gov.gd").new(); gv.level = 0
 	for z in 9: gv.level = gv.judge(28.0 - gv.level * 3.5, 20.0)
 	ok(gv.level == 3, "slow phone settles at step 3 (%d)" % gv.level)

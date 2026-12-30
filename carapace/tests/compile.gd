@@ -7,7 +7,7 @@ func _go() -> void:
 		for f in DirAccess.get_files_at("res://src/" + d):
 			if f.ends_with(".gd"): var s: GDScript = load("res://src/%s/%s" % [d, f]); if s == null or not s.can_instantiate(): bad += 1; print("BAD ", f)
 	# GDScript binds else/elif to the LAST inline `if` on the line above; refuse that shape everywhere
-	var head := RegEx.create_from_string("^(\\t*)(if|elif|else|for|while)\\b"); var tail := RegEx.create_from_string("^(\\t*)(else|elif)\\b"); var ifs := RegEx.create_from_string("(^\\t*|[;:] *)(if|elif) [^;]*?:")
+	var head := RegEx.create_from_string("^(\\t*)(if|elif|else|for|while)\\b"); var tail := RegEx.create_from_string("^(\\t*)(else|elif)\\b"); var ifs := RegEx.create_from_string("(^\\t*|[;:] *)(if|elif) [^;]*?(?=:)")
 	for d in ["src/core", "src/sim", "src/view", "src/ui", "src/net", "tests"]:
 		for f in DirAccess.get_files_at("res://" + d):
 			if not f.ends_with(".gd"): continue

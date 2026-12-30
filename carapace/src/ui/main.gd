@@ -111,15 +111,22 @@ func settings() -> void:
 
 # ------------------------------------------------------------------ den
 func stat_line(p: Control, n: String, v: float, mx: float, txt := "") -> void:
-	var h := hb(10); h.add_child(Ui.wrap(n, 22, Ui.DIM, 92)); var b := ProgressBar.new(); b.max_value = mx; b.value = v; b.show_percentage = false; b.custom_minimum_size = Vector2(170, 12); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); h.add_child(Ui.label(txt if txt != "" else str(int(round(v))), 22)); p.add_child(h)
+	var h := hb(10); h.add_child(Ui.wrap(n, 22, Ui.DIM, 92)); var b := ProgressBar.new(); b.max_value = mx; b.value = v; b.show_percentage = false; b.custom_minimum_size = Vector2(170 if not p is GridContainer else 78, 12); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); h.add_child(Ui.label(txt if txt != "" else str(int(round(v))), 22)); p.add_child(h)
 func bug_card(b: Dictionary) -> VBoxContainer:
-	var sp: Dictionary = Data.SPECIES[b.species]; var s := Data.stats(b); var v := vb(5); v.add_child(Ui.label(b.name, 46, Ui.BONE, true)); if b.has("morph"): v.add_child(Ui.label("%s morph" % Data.MORPHS[b.morph].name, 24, (Data.MORPHS[b.morph].col as Color).lerp(Ui.BONE, .45)))
+	var sp: Dictionary = Data.SPECIES[b.species]; var s := Data.stats(b); var busy: bool = b.has("blood") or b.get("molts", []).size() > 0; var v := vb(4 if busy else 5); var nr := hb(10); v.add_child(nr); nr.add_child(Ui.label(b.name, 42, Ui.BONE, true)); if b.has("morph"): gap(nr); nr.add_child(Ui.label("%s morph" % Data.MORPHS[b.morph].name, 21, (Data.MORPHS[b.morph].col as Color).lerp(Ui.BONE, .45)))
 	v.add_child(Ui.label("%s, level %d%s" % [sp.name, b.level, ["", "  Silver link", "  Gold link"][b.get("grade", 0)]], 24, Ui.AMBER)); v.add_child(Ui.label("%s  %s" % [sp.role, sp.kind], 21, Ui.DIM))
-	var tr := Game.points(b); if tr: v.add_child(Ui.label("Trained %d of %d points" % [tr, Data.TRAIN_ALL], 21, Ui.LEAF))
+	var tr := Game.points(b); var ln := []
+	if tr: ln.append("Trained %d/%d" % [tr, Data.TRAIN_ALL])
+	if b.has("blood"): ln.append("%s blood, %s +%d%%" % [Data.SPECIES[b.blood].name, Data.TRAIN[Data.GIFT[b.blood]].name.to_lower(), roundi((Data.GIFT_BY[Data.GIFT[b.blood]] - 1.0) * 100)])
+	if ln.size(): v.add_child(Ui.label(".  ".join(ln), 20, Ui.LEAF))
+	var wide := 460 if busy else 350
+	if busy: var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 18); g.add_theme_constant_override("v_separation", 2); v.add_child(g); stat_line(g, "Vitality", s.hp, 280); stat_line(g, "Might", s.might * s.dmg, 36); stat_line(g, "Guard", s.guard, 34); stat_line(g, "Swift", s.swift, 20); stat_line(g, "Stamina", s.stam, 170); if b.has("xp") and b.level < Data.MAX_LEVEL: stat_line(g, "Next", b.xp, Game.xp_need(b.level), "%d%%" % int(100.0 * b.xp / Game.xp_need(b.level)))
+	if not busy: _stats_tall(v, b, s)
+	v.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 20, Ui.BONE, wide)); v.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 20, Ui.AMBER.lerp(Ui.BONE, .4), wide)); if b.get("molts", []).size(): v.add_child(Ui.wrap("Molts: %s" % ", ".join(b.molts.map(func(m): return Data.MOLTS[m].name)), 20, Ui.ICE, wide))
+	return v
+func _stats_tall(v: Control, b: Dictionary, s: Dictionary) -> void:
 	stat_line(v, "Vitality", s.hp, 280); stat_line(v, "Might", s.might * s.dmg, 36); stat_line(v, "Guard", s.guard, 34); stat_line(v, "Swift", s.swift, 20); stat_line(v, "Stamina", s.stam, 170)
 	if b.has("xp") and b.level < Data.MAX_LEVEL: stat_line(v, "Next level", b.xp, Game.xp_need(b.level), "%d / %d" % [b.xp, Game.xp_need(b.level)])
-	v.add_child(Ui.wrap("%s. %s" % [sp.trait, sp.trait_text], 20, Ui.BONE, 350)); v.add_child(Ui.wrap("%s. %s" % [sp.art, sp.art_text], 20, Ui.AMBER.lerp(Ui.BONE, .4), 350)); if b.get("molts", []).size(): v.add_child(Ui.wrap("Molts: %s" % ", ".join(b.molts.map(func(m): return Data.MOLTS[m].name)), 20, Ui.ICE, 350))
-	return v
 func den() -> void:
 	warm_up()
 	if Game.p.roster.is_empty(): empty_den(); return
@@ -130,10 +137,11 @@ func den() -> void:
 	for y in [[["Hunt", hunts], ["Habitats", habitats]], [["Train", yard], ["Long Night", night_gate]]]:
 		var r1 := hb(10); act.add_child(r1); for x in y: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(bt)
 	var r2 := hb(10); act.add_child(r2)
-	for x in [["Works", works], ["Ledger", ledger], ["Wi-Fi", lan_menu]]: var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(bt)
+	for x in [["Works", works], ["Ledger", ledger]] + ([] if OS.has_feature("web") else [["Wi-Fi", lan_menu]]): var bt := Ui.button(x[0], x[1], false, 66); bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(bt)
 	v.add_child(roster_strip(func(x): Game.p.active = x.id; Game.save(); Sfx.play("voice_" + str(x.species), -7); den()))
 	var paid := Game.settle(); if paid.size(): toast("\n".join(paid.slice(0, 3)) + ("\nand %d more in the ledger" % (paid.size() - 3) if paid.size() > 3 else "")); Sfx.play("coin")
 	elif not Game.p.seen.has("habitat") and not Game.p.seen.has("hab_hint") and Game.p.roster.size() > 2: Game.p.seen.hab_hint = true; Game.save(); toast("You have bugs to spare. Move one into a habitat and it trains while you fight.")
+	elif Game.p.roster.size() > 1 and Game.p.wins > 0 and not Game.p.seen.has("mate_hint"): Game.p.seen.mate_hint = true; Game.save(); toast("Your other bugs can help now. One waits at the rail each bout: tap PARTNER to call it in.")
 	elif Game.p.get("news", []).size(): toast("\n".join(Game.p.news)); Game.p.news = []; Game.save()
 	if Game.p.wins == 0 and Game.p.bouts == 0: toast("Your first bout is waiting. New to this? Tap Train first; nothing is at stake there.")
 func works() -> void:
@@ -269,16 +277,43 @@ func habitats(i := -1) -> void:
 	var hs2: Habitat = stage; hs2.select(hab_sel); hs2.drill = false
 	for p in hs2.pets.duplicate(): if not h.bugs.any(func(b): return b.id == p.b.id): hs2.remove_pet(p.b.id)
 	for b in h.bugs: if not hs2.pets.any(func(p): return p.b.id == b.id): hs2.add_pet(b)
+	hs2.set_egg(h.get("egg", {}))
 	var v := header(margin(ui), info.name, "Day %d.  %s" % [int(Game.p.get("days", 0)) + 1, info.text], den); v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := hb(12); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(row); var left := vb(10); left.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(left); var right := vb(10); right.custom_minimum_size.x = 440; row.add_child(right); var tabs := HFlowContainer.new(); tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE; left.add_child(tabs)
 	for k in Data.HABITATS.size():
-		var open := Game.hab_open(k); var tb := Ui.button("%s  %d/%d" % [Data.HABITATS[k].name, Game.hab(k).bugs.size(), Game.hab_room(k)] if open else "%s, locked" % Data.REGIONS[k].name, habitats.bind(k), false, 56); tb.disabled = not open; tb.add_theme_font_size_override("font_size", 22); if k == i: tb.add_theme_stylebox_override("normal", Ui.box(Color("3a2a18"), Ui.AMBER, 3, 5, 12))
+		var open := Game.hab_open(k); var tb := Ui.button("%s  %d/%d" % [Data.HABITATS[k].name, Game.hab_used(k), Game.hab_room(k)] if open else "%s, locked" % Data.REGIONS[k].name, habitats.bind(k), false, 56); tb.disabled = not open; tb.add_theme_font_size_override("font_size", 22); if k == i: tb.add_theme_stylebox_override("normal", Ui.box(Color("3a2a18"), Ui.AMBER, 3, 5, 12))
 		tabs.add_child(tb)
 	gap(right); right.add_child(panel(_hab_card(i) if hab_sel < 0 else _hab_bug(i), Color(Ui.PANEL, .90))); gap(left); var ft := HFlowContainer.new(); ft.mouse_filter = Control.MOUSE_FILTER_IGNORE; ft.add_theme_constant_override("h_separation", 10); left.add_child(ft)
 	for x in h.bugs: ft.add_child(_face_button(x, x.id == hab_sel, _hab_pick.bind(x.id)))
-	for k in Game.hab_room(i) - h.bugs.size(): var e := Ui.button("+", _hab_choose, false, 104); e.custom_minimum_size.x = 104; e.add_theme_font_size_override("font_size", 44); ft.add_child(e)
-	var ready := Game.session_ready(i); var sb := Ui.button("Hold a session" if ready or h.bugs.is_empty() else "Session done today", _session_menu, ready, 72); sb.disabled = not ready; right.add_child(sb)
+	if h.has("egg"): ft.add_child(_egg_button(i))
+	for k in Game.hab_room(i) - Game.hab_used(i): var e := Ui.button("+", _hab_choose, false, 104); e.custom_minimum_size.x = 104; e.add_theme_font_size_override("font_size", 44); ft.add_child(e)
+	var ready := Game.session_ready(i); var sb := Ui.button("Hold a session" if ready or h.bugs.is_empty() else "Session done today", _session_menu, ready, 72); sb.disabled = not ready; var acts := hb(10); right.add_child(acts); sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; acts.add_child(sb)
+	var hatchable := Game.egg_ready(i); var eb := Ui.button("Hatch" if hatchable else "Brood", _hatch if hatchable else _brood, hatchable, 72); eb.disabled = h.has("egg") and not hatchable; eb.custom_minimum_size.x = 150; acts.add_child(eb)
 	if not Game.p.seen.has("hab_tip"): Game.p.seen.hab_tip = true; Game.save(); toast("Tap + to move a bug in. It trains a little with every bout and hunt.")
+func _egg_button(i: int) -> Button:
+	var e: Dictionary = Game.hab(i).egg; var ready := Game.egg_ready(i); var bt := Button.new(); bt.custom_minimum_size = Vector2(104, 104); bt.add_theme_stylebox_override("normal", Ui.box(Color(Ui.PANEL, .9), Ui.AMBER if ready else Ui.EDGE, 3 if ready else 2, 6, 4)); var l := Ui.label("Hatch" if ready else "Egg\n%d day%s" % [e.left, "" if int(e.left) == 1 else "s"], 24, Ui.AMBER if ready else Ui.BONE); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; bt.add_child(l); Ui.full(l)
+	bt.pressed.connect(func(): if ready: _hatch() else: toast("An egg from %s and %s. It hatches after %d more bout%s or hunts." % [e.kid.of[0], e.kid.of[1], e.left, "" if int(e.left) == 1 else "s"])); return bt
+func _brood(a := -1, b := -1) -> void:
+	var why := Game.can_brood(hab_i); if why != "": toast(why); return
+	close_modal(); var fit: Array = Game.hab(hab_i).bugs.filter(func(x): return x.level >= Data.EGG_LEVEL); var v := vb(12); v.add_child(Ui.label("Start a brood", 40, Ui.BONE, true)); v.add_child(Ui.wrap("Pick two residents. The young one is one parent's kind, carries a gift from the other's blood, and keeps part of what both have learned. The egg takes one nest for %d days." % Data.EGG_DAYS, 23, Ui.DIM, 740)); var g := hb(10); v.add_child(g)
+	for x in fit:
+		var pick := func() -> void: _brood(x.id if a < 0 or x.id == b else (-1 if x.id == a else a), -1 if a < 0 or x.id == b or x.id == a else x.id)
+		var c := vb(2); c.add_child(_face_button(x, x.id in [a, b], pick)); var l := Ui.label(x.name, 20, Ui.BONE); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(l); g.add_child(c)
+	var two: Array = fit.filter(func(x): return x.id in [a, b])
+	if two.size() == 2:
+		var s: Array = two.map(func(x): return Data.SPECIES[x.species].name); var gift := func(o: Dictionary) -> String: return "%d%% more %s" % [roundi((Data.GIFT_BY[Data.GIFT[o.species]] - 1.0) * 100), Data.TRAIN[Data.GIFT[o.species]].name.to_lower()]
+		v.add_child(Ui.wrap("%s of level %d, with a better link than its parents." % [s[0], Game.brood_level(two[0], two[1])] if s[0] == s[1] else "Level %d. Either %s with %s, or %s with %s." % [Game.brood_level(two[0], two[1]), s[0], gift.call(two[1]), s[1], gift.call(two[0])], 25, Ui.LEAF, 740))
+	else: v.add_child(Ui.label("Two of the same kind always give a better link.", 23, Ui.DIM))
+	var h := hb(); gap(h); h.add_child(Ui.button("Not now", close_modal)); var go := Ui.button("Lay the egg for %d" % Data.EGG_COST, func(): close_modal(); if Game.brood(hab_i, a, b): hab_sel = -1; Sfx.play("link_done", -4); habitats(hab_i); toast("There is an egg in the nest. Every bout and hunt brings it a day closer."), true); go.disabled = two.size() != 2; h.add_child(go); v.add_child(h); open_modal(v)
+func _hatch() -> void:
+	var k := Game.hatch(hab_i); if k.is_empty(): return
+	hab_sel = k.id; if stage is Habitat: stage.hatch_fx(k)
+	Sfx.play("break", -4, 1.4); Sfx.play("link_done", 0); Sfx.sting("sting_win"); Sfx.haptic(80); clear_ui("hatch"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; await get_tree().create_timer(1.6).timeout; if screen != "hatch": return
+	Sfx.play("voice_" + str(k.species), -4, 1.25); habitats(hab_i); var v := vb(8); var row := hb(20); row.add_child(icon("res://assets/icons/%s.png" % k.species, 210)); var tx := vb(4); tx.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(tx); v.add_child(row); tx.add_child(Ui.label("%s hatches" % k.name, 44, Ui.BONE, true)); tx.add_child(Ui.label("%s, level %d%s" % [Data.SPECIES[k.species].name, k.level, ["", ", silver link", ", gold link"][k.grade]], 26, Ui.AMBER)); tx.add_child(Ui.label("Young of %s and %s" % [k.of[0], k.of[1]], 23, Ui.DIM))
+	if k.has("morph"): tx.add_child(Ui.label("%s morph" % Data.MORPHS[k.morph].name, 26, (Data.MORPHS[k.morph].col as Color).lerp(Ui.BONE, .45)))
+	if k.has("blood"): tx.add_child(Ui.label(Data.blood_text(k), 24, Ui.LEAF))
+	if Game.points(k): tx.add_child(Ui.label("Born knowing: " + ", ".join(k.trained.keys().map(func(t): return "%s +%d" % [Data.TRAIN[t].name.to_lower(), k.trained[t]])), 24, Ui.LEAF))
+	var bt := Ui.button("Welcome", close_modal, true); v.add_child(bt); open_modal(v)
 func _face_button(x: Dictionary, on: bool, fn: Callable) -> Button:
 	var bt := Button.new(); bt.custom_minimum_size = Vector2(104, 104); bt.add_theme_stylebox_override("normal", Ui.box(Color(Ui.PANEL, .9), Ui.AMBER if on else Ui.EDGE, 3 if on else 2, 6, 4)); bt.pressed.connect(func(): Sfx.play("tick"); fn.call()); var ic := icon("res://assets/icons/%s.png" % x.species, 92); bt.add_child(ic); Ui.full(ic); var l := Ui.label("%d" % x.level, 22, Ui.BONE); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color.BLACK); l.position = Vector2(10, 4); bt.add_child(l)
 	if x.has("morph"): var dm := ColorRect.new(); dm.color = Data.MORPHS[x.morph].col; dm.size = Vector2(14, 14); dm.pivot_offset = Vector2(7, 7); dm.rotation = PI / 4; dm.position = Vector2(82, 10); dm.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(dm)
@@ -371,7 +406,7 @@ func partner_pick(id: String) -> void:
 	var h := hb(); h.add_child(Ui.button("Fight without one", pick.bind(-1))); gap(h); h.add_child(Ui.button("Back", func(): close_modal(); stakes(id))); v.add_child(h); open_modal(v)
 func yard() -> void:   # no stakes: nothing here touches the profile except the "seen" flag
 	var b := Game.active(); clear_stage(); clear_ui("fight"); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; fight = Fight.new(); stage = fight; fight.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(fight)
-	fight.start(Data.REGIONS[0], b, {"id": -1, "species": "formaul", "name": "Old Moss", "level": maxi(1, b.level), "gear": {}}, b.name, "Old Moss", {"mode": "yard", "seed": 5}); fight.pause_pressed.connect(pause); Game.p.seen.yard = true
+	fight.start(Data.REGIONS[0], b, {"id": -1, "species": "formaul", "name": "Old Moss", "level": maxi(1, b.level), "gear": {}}, b.name, "Old Moss", {"mode": "yard", "seed": 5, "mates": [Game.partner() if Game.partner().size() else {"species": "lunath", "level": 3, "gear": {}, "name": "The yard moth"}, {}]}); fight.pause_pressed.connect(pause); Game.p.seen.yard = true
 	fight.lesson_done.connect(func(all): if all: Game.p.seen.trained = true; Game.save(); fight.hud.call_out("You are ready", Ui.AMBER, true); await get_tree().create_timer(2.0).timeout; if screen == "fight" and fight and fight.mode == "yard": den(); toast("Training done. The pit is open."))
 # ------------------------------------------------------------------ the Long Night
 func night_gate() -> void:

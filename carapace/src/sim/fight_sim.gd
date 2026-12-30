@@ -360,16 +360,18 @@ func _mate(i: int) -> void:
 	if swarm_on: for g in gp.size(): if g / PER_SIDE != i and gs[g] < 3 and gp[g].distance_to(q.maim) < 3.0: _mob_hit(g, i, 3.0, (gp[g] - q.maim).normalized() * 7.0)
 	match m.role:
 		"shield":
-			q.ward = maxi(q.ward, 200)
+			q.ward = maxi(q.ward, 170)
 			if q.st in [St.STUN, St.HELD, St.BROKEN]: q.set_st(St.FREE, 0); q.lift = 0; if o.st == St.BREAK: o.set_st(St.RECOIL, 20)
 			if dist() < 5.0 and not _untouchable(o) and o.st not in [St.FALLEN, St.DOWN]: o.set_st(St.RECOIL, 28); o.chain = 0; o.vel = (o.pos - q.pos).normalized() * 9.0
 			return
 		"mend": q.hp = minf(q.hpmax, q.hp + q.hpmax * .055); q.stam = q.s.stam; q.spent = false; q.venom = 0; q.bleed = 0; q.mire = 0; q.dazzle = 0; return
-	if o.pos.distance_to(q.maim) > MATE_R or o.st == St.FALLEN or _untouchable(o): if o.st == St.DODGE or o.pos.distance_to(q.maim) > MATE_R: ev("mate_miss", i); o.gauge = minf(100, o.gauge + 6)
+	var wide := o.pos.distance_to(q.maim) > MATE_R
+	if wide or o.st == St.FALLEN or _untouchable(o):
+		if wide or o.st == St.DODGE: ev("mate_miss", i); o.gauge = minf(100, o.gauge + 6)
 	else:
 		var strike: bool = m.role == "strike"; var dm: float = (10.5 if strike else 7.0) * (.52 + float(m.might) * .04) * (22.0 / (12.0 + o.s.guard)); var away := (o.pos - q.mpos).normalized() if o.pos.distance_to(q.mpos) > .1 else fwd(q.yaw)
 		if strike and o.st != St.DOWN: o.set_st(St.STUN, 34); o.vel = away * 4.0; o.chain = 0; o.riposte = 0
-		elif not strike: o.mire = maxi(o.mire, 170); _spend(o, 24.0); if o.st in [St.FREE, St.ATTACK, St.RECOIL]: o.set_st(St.STUN, 18); o.chain = 0
+		elif not strike: o.mire = maxi(o.mire, 210); _spend(o, 28.0); if o.st in [St.FREE, St.ATTACK, St.RECOIL]: o.set_st(St.STUN, 24); o.chain = 0
 		hitstop = 6; ev("hit", 1 - i, {"h": strike, "d": 0, "a": dm, "mate": true}); _hurt(1 - i, dm)
 
 func st_near(i: int) -> bool: return dist() < 4.5 and f[1 - i].st != St.FALLEN

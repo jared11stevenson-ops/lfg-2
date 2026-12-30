@@ -80,6 +80,31 @@ func hab(i: int) -> Dictionary:
 	return p.habitats[str(i)]
 func hab_open(i: int) -> bool: return unlocked_region(i) or p.get("habitats", {}).has(str(i))   # stays open when a new circuit shuts the gates
 func hab_room(i: int) -> int: return Data.HAB_ROOM + int(hab(i).level)
+func hab_used(i: int) -> int: return hab(i).bugs.size() + int(hab(i).has("egg"))   # an egg keeps a nest to itself
+# ---- broods
+func can_brood(i: int) -> String:   # "" when it can go ahead, or why not
+	if hab(i).has("egg"): return "One egg at a time."
+	if hab(i).bugs.filter(func(b): return b.level >= Data.EGG_LEVEL).size() < 2: return "Needs two residents of level %d or more." % Data.EGG_LEVEL
+	if hab_used(i) >= hab_room(i): return "Needs a free nest."
+	return "" if p.amber >= Data.EGG_COST else "Needs %d amber." % Data.EGG_COST
+func brood_level(a: Dictionary, b: Dictionary) -> int: return maxi(1, roundi((a.level + b.level) * .38))
+## Everything about the young one is settled when the egg is laid, so there is nothing to gain by quitting and trying again.
+func brood(i: int, ia: int, ib: int) -> bool:
+	if can_brood(i) != "" or ia == ib: return false
+	var two: Array = hab(i).bugs.filter(func(x): return x.id in [ia, ib] and x.level >= Data.EGG_LEVEL); if two.size() < 2: return false
+	if rng.randf() < .5: two.reverse()
+	var a: Dictionary = two[0]; var b: Dictionary = two[1]; var k := new_bug(a.species, brood_level(a, b), maxi(int(a.get("grade", 0)), int(b.get("grade", 0)))); p.amber -= Data.EGG_COST
+	if a.species != b.species: k.blood = b.species
+	if a.species == b.species or rng.randf() < .30: k.grade = mini(2, k.grade + 1)   # a pure line always comes out stronger
+	var ms: Array = two.filter(func(x): return x.has("morph")); if ms.size() and rng.randf() < .5: k.morph = ms[0].morph
+	elif rng.randf() < .12: k.morph = Data.MORPHS.keys()[rng.randi() % Data.MORPHS.size()]
+	var tr := {}; for t in Data.TRAIN: var n := (int(a.get("trained", {}).get(t, 0)) + int(b.get("trained", {}).get(t, 0))) / 3; if n: tr[t] = n
+	if tr.size(): k.trained = tr
+	k.of = [a.name, b.name]; hab(i).egg = {"left": Data.EGG_DAYS, "kid": k}; save(); return true
+func egg_ready(i: int) -> bool: return hab(i).has("egg") and int(hab(i).egg.left) <= 0
+func hatch(i: int) -> Dictionary:
+	if not egg_ready(i): return {}
+	var k: Dictionary = hab(i).egg.kid; hab(i).erase("egg"); _house(k, i); bump("hatch"); note(k.species, "linked"); save(); return k
 func residents() -> Array:
 	var o := []; for k in p.get("habitats", {}): o.append_array(p.habitats[k].bugs)
 	return o
@@ -99,7 +124,7 @@ func train_rate(b: Dictionary, i: int) -> float:   # share of a point a day
 	var k: String = b.get("task", ""); if k == "" or not can_train(b, k): return 0.0
 	return .4 * (1.0 + (.30 * int(hab(i).level) if Data.HABITATS[i].stat == k else 0.0)) * (1.5 if at_home(b, i) else 1.0)
 func settle_in(b: Dictionary, i: int) -> bool:   # den -> habitat. The last bug, and one in the middle of a bout, stay put.
-	if not hab_open(i) or hab(i).bugs.size() >= hab_room(i) or p.roster.size() < 2 or b not in p.roster or p.pending.get("bug", -9) == b.id or p.night.get("bug", -9) == b.id: return false
+	if not hab_open(i) or hab_used(i) >= hab_room(i) or p.roster.size() < 2 or b not in p.roster or p.pending.get("bug", -9) == b.id or p.night.get("bug", -9) == b.id: return false
 	p.roster.erase(b); _house(b, i); if p.active == b.id: p.active = p.roster[0].id
 	save(); return true
 func _house(b: Dictionary, i: int) -> void: hab(i).bugs.append(b); b.task = best_task(b, i); b.prog = 0.0
@@ -116,7 +141,7 @@ func hab_build(i: int) -> bool:
 func full() -> bool: return p.roster.size() >= MAX_ROSTER and vacancy("") < 0
 func vacancy(species: String) -> int:   # a free place, its own ground first
 	var ks := range(Data.HABITATS.size()); if species != "": ks.sort_custom(func(a, b): return int(Data.REGIONS[a].wild.get(species, 0)) > int(Data.REGIONS[b].wild.get(species, 0)))
-	for i in ks: if hab_open(i) and hab(i).bugs.size() < hab_room(i): return i
+	for i in ks: if hab_open(i) and hab_used(i) < hab_room(i): return i
 	return -1
 func _teach(b: Dictionary, share: float) -> int:   # returns points gained
 	var k: String = b.get("task", ""); if k == "" or not can_train(b, k): return 0
@@ -128,7 +153,8 @@ func _teach(b: Dictionary, share: float) -> int:   # returns points gained
 func pass_day() -> void:   # called once for every bout, hunt and watch
 	p.days = int(p.get("days", 0)) + 1; var news: Array = p.get("news", [])
 	for s in p.get("habitats", {}):
-		var i := int(s); for b in hab(i).bugs:
+		var i := int(s); if hab(i).has("egg") and int(hab(i).egg.left) > 0: hab(i).egg.left = int(hab(i).egg.left) - 1; if int(hab(i).egg.left) == 0: news.append("The egg in %s is ready to hatch" % Data.HABITATS[i].name)
+		for b in hab(i).bugs:
 			var k: String = b.get("task", ""); if _teach(b, train_rate(b, i)): news.append("%s trained %s in %s" % [b.name, Data.TRAIN[k].name.to_lower(), Data.HABITATS[i].name])
 			if b.get("task", "") == "": var t := best_task(b, i); if t != "": b.task = t; b.prog = 0.0   # nobody idles for want of being told
 			if b.level < feed_cap(): give_xp(b, 30 + feed_cap() * 9)

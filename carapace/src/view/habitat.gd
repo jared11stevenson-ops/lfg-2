@@ -28,6 +28,19 @@ func start(i: int, bugs: Array, level: int, room: int) -> void:
 func _back(n: int, rad: float, s: float) -> Array:
 	var o := []; for k in n: o.append(ArenaSet.at(PI + lerpf(-1.5, 1.5, (k + rng.randf_range(.2, .8)) / n), rad + rng.randf_range(-.6, 1.2), s * rng.randf_range(.75, 1.25), 0, false, rng.randf() * TAU))
 	return o
+## The egg: grown in code, lit from inside, and livelier the closer it is.
+var egg: MeshInstance3D; var egg_m: StandardMaterial3D; var egg_k := 0.0; const EGG := Vector3(1.1, 0, -4.4)
+func set_egg(e: Dictionary) -> void:
+	if e.is_empty(): if egg: egg.queue_free(); egg = null
+	if e.is_empty(): return
+	egg_k = 1.0 - float(e.left) / Data.EGG_DAYS; if egg: return
+	var sp: Dictionary = Data.SPECIES[e.kid.species]; egg = MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = .52; sm.height = 1.36; sm.radial_segments = 32; sm.rings = 18; egg.mesh = sm; egg_m = StandardMaterial3D.new(); egg_m.albedo_color = Color("f1e3c4").lerp(sp.film_a, .35); egg_m.roughness = .28; egg_m.normal_enabled = true; egg_m.normal_texture = load("res://assets/tex/ground_nrm.png"); egg_m.normal_scale = .5; egg_m.uv1_scale = Vector3(2, 1, 1); egg_m.rim_enabled = true; egg_m.rim = .7; egg_m.emission_enabled = true; egg_m.emission = sp.glow; egg.material_override = egg_m; add_child(egg)
+func hatch_fx(b: Dictionary) -> void:
+	var g: Color = Data.SPECIES[b.species].glow; var at := EGG + Vector3(0, .8, 0); fx.burst("star", at, Color(1, .95, .8), Vector3.UP, 3.0); fx.burst("petal", at, Color(g, .9), Vector3.UP, 1.6); fx.burst("dust", at, Color("f1e3c4"), Vector3.UP, 1.4); fx.ring(EGG + Vector3(0, .1, 0), g, 7, .8); set_egg({})
+	add_pet(b); var p: Dictionary = pets[-1]; p.rig.position = EGG + Vector3(0, 0, 1.0); p.rig.prev_pos = p.rig.position; select(b.id, true)
+func _egg(_d: float) -> void:
+	if egg == null: return
+	var beat := pow(maxf(0.0, sin(clock * (2.0 + 3.0 * egg_k))), 6.0); egg_m.emission_energy_multiplier = .10 + egg_k * .5 + beat * (.25 + egg_k * .9); var w := .10 * egg_k * sin(clock * 11.0) * maxf(0.0, sin(clock * 1.3)); egg.transform = Transform3D(Basis(Vector3.BACK, w) * Basis(Vector3.RIGHT, .16) * Basis.from_scale(Vector3(1, 1, 1) * (1.0 + .02 * beat)), EGG + Vector3(0, .74, 0))
 func add_pet(b: Dictionary) -> void:
 	var r := BugRig.new(); add_child(r); r.build(b); r.scale *= .78; var n := pets.size(); var p := Vector3(rng.randf_range(-3.5, 3.5), 0, rng.randf_range(-1.5, 2.2)); r.position = p; r.prev_pos = p; r.clock = rng.randf() * 9
 	var l := Label3D.new(); Ui.fonts(); l.text = b.name; l.font = Ui.bold; l.font_size = 44; l.pixel_size = .0062; l.outline_size = 14; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.modulate = Ui.BONE; add_child(l)
@@ -100,7 +113,7 @@ func _live(p: Dictionary, d: float) -> void:
 			_: r.idle(false); if p.t > 2.0 + p.lap * .4: _next(p)
 func _process(d: float) -> void:
 	clock += d; var at := Vector3(shift + sin(clock * .13) * .25, 5.1, 11.6); low = move_toward(low, 2.1 if drill else 0.0, d * 3.0); cam.look_at_from_position(at, Vector3(shift, .75 - low, -.6))
-	mark.visible = false
+	mark.visible = false; _egg(d)
 	for p in pets:
 		_live(p, minf(d, .05)); var r: BugRig = p.rig; r.animate(maxf(d, .0001)); p.label.position = r.bone_pos("head") + Vector3(0, .62, 0); p.label.visible = not drill; p.label.modulate = Ui.AMBER if p.b.id == sel else Color(Ui.BONE, .75)
 		if p.b.id == sel: mark.visible = true; mark.position = r.position + Vector3(0, .05, 0)

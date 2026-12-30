@@ -150,6 +150,7 @@ class YardBot:
 					for g in s.gp.size(): if g >= FightSim.PER_SIDE and s.gs[g] < 3 and s.gp[g].distance_to(q.pos) < b.distance_to(q.pos): b = s.gp[g]
 					c.move = (b - q.pos).normalized() if b != Vector2.INF else Vector2.ZERO; if free and b.distance_to(q.pos) < 1.8: c.press = FightSim.LIGHT
 			9: if free and s.tick % 30 == 0: c.press = FightSim.FRENZY
+			10: if s.can_call(0) and s.tick % 20 == 0: c.press = FightSim.CALL
 		return c
 ## losing for real: one bug killed, one taken, one bout quit after the final blow
 func loss() -> void:
@@ -196,6 +197,21 @@ func spar() -> void:   # two residents, no stakes
 	Game.p.seen.hab_tip = true; var h: Dictionary = Game.hab(0); await press("Continue"); main.habitats(0); await press("Hold a session"); await press("Hold a spar"); await wait(.1); var f2: Array = main.modal.find_children("*", "Button", true, false); await tap(f2[0].get_global_rect().get_center()); await wait(.3); ok(main.fight != null and main.fight.mode == "spar", "spar begins"); var n: int = Game.p.graves.size() + Game.p.bouts; await until(func(): return main.fight.phase == "fight"); await shot("spar")
 	main.pause(); await wait(.1); await press("Call it off"); ok(main.screen == "habitat" and Game.session_ready(0), "calling it off costs nothing"); await press("Hold a session"); await press("Hold a spar"); await wait(.1); f2 = main.modal.find_children("*", "Button", true, false); await tap(f2[0].get_global_rect().get_center()); await wait(.2)
 	main.fight.brains[0] = AiBrain.new(0, .9, 4); ok(await until(func(): return main.screen == "habitat" and main.modal != null, 95), "spar ends"); await shot("sparred"); await press("Done"); ok(h.bugs.size() == 2 and Game.p.graves.size() + Game.p.bouts == n and Game.p.pending.is_empty(), "nobody was hurt")
+func brood() -> void:   # two residents, an egg, five days, a young one
+	for k in 2: Game.settle_in(Game.p.roster[1], 0)
+	Game.p.seen.hab_tip = true; Game.p.amber = 900; var h: Dictionary = Game.hab(0); for b in h.bugs: b.level = 8; b.trained = {"might": 4, "swift": 3}
+	await press("Continue"); main.habitats(0); await wait(.2); await press("Brood"); await wait(.1)
+	for k in 2: var f: Array = main.modal.find_children("*", "Button", true, false); await tap(f[k].get_global_rect().get_center()); await wait(.15)
+	await shot("pick"); await press("Lay the egg for 60"); await wait(.3); ok(h.has("egg") and Game.hab_used(0) == 3 and main.stage.egg != null, "an egg in the nest"); await wait(2.0); await shot("egg"); var kid: Dictionary = h.egg.kid
+	for k in Data.EGG_DAYS: Game.pass_day()
+	main.habitats(0); await wait(1.0); await press("Hatch"); await wait(.4); await shot("hatching"); ok(await until(func(): return main.modal != null, 8), "it hatches"); await wait(.2); await shot("hatched"); await press("Welcome"); ok(h.bugs.size() == 3 and h.bugs[-1].id == kid.id and main.stage.pets.size() == 3 and main.stage.egg == null, "and moves in"); await press("Bring home"); ok(Game.bug(kid.id).size() > 0, "home it comes"); Game.p.active = kid.id; Game.bug(kid.id).morph = Data.MORPHS.keys()[0]; Game.bug(kid.id).blood = "phasmora"; Game.bug(kid.id).trained = {"might": 5}; Game.bug(kid.id).level = 24; Game.bug(kid.id).molts = Data.MOLTS.keys().slice(0, 4); main.den(); await wait(.4); await shot("den"); var strip: Button = find("Enter the pit"); ok(strip != null and get_viewport().get_visible_rect().encloses(strip.get_global_rect()), "the fullest card still fits"); var cards: Array = main.ui.find_children("*", "Control", true, false).filter(func(c): return c.is_visible_in_tree() and c.get_global_rect().end.y > get_viewport().get_visible_rect().end.y + 1); ok(cards.is_empty(), "nothing hangs off the bottom (%d)" % cards.size())
+func mate() -> void:   # choose who waits at the rail, call them in, get called on
+	var id: String = Data.RIVALS.filter(func(r): return r.region == 1)[0].id; await press("Continue"); main.stakes(id); await wait(.2); ok(Game.rival_mate(id).size() > 0, "the rival brings one"); await shot("stakes"); await press("Change"); await wait(.2); await shot("rail")
+	var f: Array = main.modal.find_children("*", "Button", true, false); await tap(f[1].get_global_rect().get_center()); await wait(.2); var pal: Dictionary = Game.partner(); ok(pal.id == int(Game.p.get("partner", 0)), "picked %s" % pal.species)
+	await press("Fight"); await wait(.2); var fi: Fight = main.fight; ok(fi.mates[0].id == pal.id and fi.hud.face != null, "waiting at the rail"); await until(func(): return fi.phase == "fight"); fi.brains[1] = YardBrain.new(); fi.sim.f[0].horn = 100; await tap(fi.hud._bpos("call")); await wait(.15); ok(fi.sim.f[0].mt >= 0 and fi.mrigs[0].visible, "one tap and it leaps")
+	await until(func(): return fi.sim.f[0].mt > 30, 5); await shot("leap"); ok(await until(func(): return fi.sim.f[0].mt < 0 and not fi.mrigs[0].visible, 12), "and leaves again")
+	fi.sim.f[0].pos = Vector2(0, 1.6); fi.sim.f[1].pos = Vector2(0, -1.6); fi.sim.f[1].horn = 100; fi.sim._call(1); ok(fi.sim.f[1].mt == 0, "theirs comes too"); await until(func(): return fi.sim.f[1].mt > 14, 5); await shot("warning")
+	fi.brains = [AiBrain.new(0, .95, 3), AiBrain.new(1, .1, 4)]; fi.sim.f[1].hp *= .3; ok(await until(func(): return fi.phase == "hold", 60), "bout ends")
 func keepers() -> void:   # every tab of the four habitats, full of the new species
 	for k in ["root", "saff", "twins", "marrow", "khepra", "wick", "hush", "ulm", "nyx"]: if k not in Game.p.beaten: Game.p.beaten.append(k)
 	Game.p.days = 12; Game.p.seen.hab_tip = true; var ks := ["phasmora", "goliarch", "akridon", "scarabast", "skorvane", "scolopex", "lampyra", "lunath", "odonax", "cicadon", "vespyr"]; var at := [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3]

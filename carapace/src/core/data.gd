@@ -112,6 +112,7 @@ const BOUNTIES := [
 
 ## Feats: once each, paid in amber. k is a tally, or a name Game.feat_count works out.
 const FEATS := [
+	{"id": "hatch", "name": "Small Beginnings", "t": "Hatch an egg", "k": "hatch", "n": 1, "pay": 80}, {"id": "brood", "name": "House of Many", "t": "Hatch 8 eggs", "k": "hatch", "n": 8, "pay": 300}, {"id": "mate", "name": "Good Company", "t": "Call a partner in 40 times", "k": "call", "n": 40, "pay": 200},
 	{"id": "blood", "name": "First Blood", "t": "Win a bout", "k": "wins", "n": 1, "pay": 40}, {"id": "fifty", "name": "Fixture of the Pit", "t": "Win 50 bouts", "k": "wins", "n": 50, "pay": 400},
 	{"id": "parry", "name": "Answer in Kind", "t": "Parry 50 blows", "k": "parry", "n": 50, "pay": 150}, {"id": "ko", "name": "Broom", "t": "Cut down 500 of the swarm", "k": "ko", "n": 500, "pay": 150},
 	{"id": "captain", "name": "Officer Class", "t": "Kill 15 swarm captains", "k": "captain", "n": 15, "pay": 180}, {"id": "gold", "name": "Perfect Pitch", "t": "Make 8 gold links", "k": "gold", "n": 8, "pay": 200},
@@ -238,6 +239,11 @@ static func rival(id: String) -> Dictionary:
 
 const CIRCUIT_NAMES := ["First Circuit", "Second Circuit", "Third Circuit"]
 ## Combat-ready numbers for a bug: species + level + link quality + everything it wears.
+## Broods: two residents, one egg. The young one is one parent's kind and carries a gift from the other's blood.
+const EGG_DAYS := 5; const EGG_COST := 60; const EGG_LEVEL := 4
+const GIFT := {"goliarch": "might", "vespyr": "swift", "bastillid": "guard", "manthrax": "might", "skorvane": "hp", "stagmaw": "might", "formaul": "stam", "lunath": "stam", "threnody": "swift", "cicadon": "hp", "akridon": "swift", "scarabast": "guard", "phasmora": "hp", "scolopex": "stam", "lampyra": "guard", "odonax": "swift"}
+const GIFT_BY := {"hp": 1.05, "might": 1.05, "guard": 1.06, "swift": 1.08, "stam": 1.10}
+static func blood_text(b: Dictionary) -> String: return "" if not b.has("blood") else "%s blood: %d%% more %s" % [SPECIES[b.blood].name, roundi((GIFT_BY[GIFT[b.blood]] - 1.0) * 100), TRAIN[GIFT[b.blood]].name.to_lower()]
 ## What a species does when its keeper's other bug calls it in.
 const MATES := {"goliarch": "strike", "stagmaw": "strike", "scarabast": "strike", "akridon": "strike", "odonax": "strike", "vespyr": "strike", "manthrax": "strike", "threnody": "snare", "scolopex": "snare", "phasmora": "snare", "skorvane": "snare", "bastillid": "shield", "lampyra": "shield", "cicadon": "shield", "lunath": "mend", "formaul": "mend"}
 const MATE_TEXT := {"strike": ["Striker", "Leaps onto the foe and stuns it. A guard will not stop it."], "snare": ["Snarer", "Leaps onto the foe, slows it and drains its stamina."], "shield": ["Shield", "Breaks you out of a beating, shoves the foe off and halves damage for a while."], "mend": ["Mender", "Restores vitality and all stamina, and clears venom, bleeding and webs."]}
@@ -248,6 +254,7 @@ static func stats(bug: Dictionary) -> Dictionary:
 		"dmg": 1.0, "speed": 1.0, "reach": 2.0, "chip": 0.0, "leech": 0.0, "frenzy": 0.0, "thorns": 0.0, "sweep": 0.0, "species": bug.species, "molts": bug.get("molts", [])}
 	var worn: Dictionary = bug.get("gear", {})
 	for k in bug.get("trained", {}): if TRAIN.has(k): s[k] += TRAIN[k].per * int(bug.trained[k])
+	if bug.has("blood"): var gf: String = GIFT[bug.blood]; s[gf] *= GIFT_BY[gf]
 	for slot in SLOTS:
 		var it: Variant = worn.get(slot); var key: String = it.key if it else ("claws" if slot == "weapon" else "")
 		if key == "": continue
