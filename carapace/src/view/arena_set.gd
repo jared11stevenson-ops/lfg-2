@@ -40,6 +40,7 @@ func light(r: Dictionary) -> void:
 	var sky := Sky.new(); sky.radiance_size = Sky.RADIANCE_SIZE_128; var pm := ProceduralSkyMaterial.new(); sky.sky_material = pm; pm.sky_top_color = r.sky_top; pm.sky_horizon_color = r.sky_hor; pm.ground_horizon_color = r.sky_hor * .7; pm.ground_bottom_color = r.ground_a; pm.sky_curve = .12; pm.sun_angle_max = 18
 	env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = r.amb; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.05; env.glow_enabled = true; env.glow_intensity = .55; env.glow_bloom = .04; env.glow_hdr_threshold = 1.1
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility": env.tonemap_exposure = .80   # browsers and old phones add light more brightly
 	env.fog_enabled = true; env.fog_light_color = r.fog; env.fog_density = r.fog_d; env.fog_sky_affect = .25; env.fog_aerial_perspective = .2
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.08; env.adjustment_saturation = 1.06
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = r.sun_rot; sun.light_color = r.sun; sun.light_energy = r.sun_e; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 24; sun.shadow_blur = 1.2; add_child(sun)

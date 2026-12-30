@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carapace</title>
+<meta name="claude:search" content="Carapace, a bug-catching gladiator game played in the browser, held sideways on a phone or on a computer. Catch giant armoured insects on a tile field, arm them, raise them in habitats and duel in a swarm-filled pit with three guard directions. Dark, amber-lit 3D look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Barlow+Condensed:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0806;color:#f1e4c8;font:17px/1.5 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:fixed;inset:0;background:#0b0806}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#gate{position:absolute;inset:0;display:grid;place-items:end center;padding:24px 20px 9vh;background:#0b0806 url(cover.jpg) center/cover;text-align:center}
+#gate::before{content:"";position:absolute;inset:0;background:linear-gradient(#0b080622 35%,#0b0806f2 88%)}
+#gate>div{position:relative;width:min(460px,100%)}
+h1{margin:0 0 4px;font:600 clamp(40px,9vw,64px)/1 "Grenze Gotisch",Georgia,serif;color:#f4c15d}
+p{margin:0 0 16px}
+button{width:100%;min-height:60px;border:0;border-radius:6px;background:#eda63a;color:#1a0f05;font:600 24px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#bar{height:10px;border-radius:5px;background:#ffffff26;overflow:hidden;margin:6px 0 10px}#fill{height:100%;width:0;background:#eda63a}
+#turn{position:absolute;inset:0;display:none;place-items:center;text-align:center;background:#0b0806ee;padding:32px;font-size:22px}
+@media(orientation:portrait) and (pointer:coarse){#stage.on #turn{display:grid}}
+#turn button{width:auto;padding:0 28px;min-height:48px;font-size:18px;background:#3a2a18;color:#f1e4c8;margin-top:18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="turn"><div>Turn your phone sideways to play.<br><button id="anyway">Play like this</button></div></div>
+<div id="gate"><div>
+<h1>Carapace</h1>
+<p id="say">Catch bugs. Arm them. Send them into the pit.</p>
+<div id="load" hidden><div id="bar"><div id="fill"></div></div><span id="pct"></span></div>
+<button id="play">Play</button>
+</div></div>
+</div>
+<script src="engine.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), MANIFEST=/*MANIFEST*/{}/*END*/;
+const real=window.fetch.bind(window);
+let got=0,all=1,last=0;
+const tell=t=>{$('say').textContent=t};
+const step=()=>{const n=Date.now();if(n-last<80&&got<all)return;last=n;$('fill').style.width=Math.min(100,got/all*100)+'%';$('pct').textContent=got<all?`${(got/1e6).toFixed(0)} of ${(all/1e6).toFixed(0)} MB`:'Lighting the braziers. The first start takes a little while.'};
+// The engine asks for two big files; each is served as compressed parts, joined and unpacked on the way in.
+function joined(parts,type){
+  let k=0,rd=null;
+  const src=new ReadableStream({async pull(c){
+    for(;;){
+      if(!rd){if(k>=parts.length){c.close();return}
+        let r;for(let t=0;t<3;t++){try{r=await real(parts[k].f);if(r.ok)break}catch(e){if(t==2)throw e}await new Promise(z=>setTimeout(z,700*(t+1)))}
+        if(!r||!r.ok)throw new Error('Part of the game did not arrive.');k++;rd=r.body.getReader()}
+      const {done,value}=await rd.read();if(done){rd=null;continue}
+      got+=value.byteLength;step();c.enqueue(value);return}
+  }});
+  return new Response(src.pipeThrough(new DecompressionStream('deflate')),{headers:{'Content-Type':type}});
+}
+const gl=(()=>{const g=document.createElement('canvas').getContext('webgl2');return g})();
+const astc=gl&&!!gl.getExtension('WEBGL_compressed_texture_astc');
+const data=astc?MANIFEST.phone:MANIFEST.desk;
+window.fetch=(u,o)=>{const n=String(u&&u.url||u);
+  if(n.endsWith('carapace.wasm'))return Promise.resolve(joined(MANIFEST.engine.parts,'application/wasm'));
+  if(n.endsWith('carapace.pck'))return Promise.resolve(joined(data.parts,'application/octet-stream'));
+  return real(u,o)};
+const fail=e=>{console.error(e);$('gate').hidden=false;$('load').hidden=true;$('play').hidden=false;$('play').textContent='Try again';$('play').onclick=()=>location.reload();tell(String(e&&e.message||e||'The game stopped.'))};
+$('anyway').onclick=()=>{$('turn').style.display='none'};
+$('play').onclick=async()=>{
+  if(!gl){tell('This browser has no WebGL 2, which the game needs. Try the current Chrome or Safari.');return}
+  if(!window.DecompressionStream){tell('This browser is too old to unpack the game. Please update it.');return}
+  $('play').hidden=true;$('load').hidden=false;
+  try{await $('stage').requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){}
+  $('stage').classList.add('on');
+  all=MANIFEST.engine.z+data.z;step();
+  const engine=new Engine({args:[],canvas:$('canvas'),canvasResizePolicy:2,executable:'carapace',mainPack:'carapace.pck',focusCanvas:true,fileSizes:{'carapace.pck':data.n,'carapace.wasm':MANIFEST.engine.n},onExit:()=>fail('The game closed.')});
+  try{await engine.startGame();$('gate').hidden=true;window.started=true}catch(e){fail(e)}
+};
+}
+</script>
+</body>
+</html>

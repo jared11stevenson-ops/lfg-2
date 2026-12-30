@@ -89,3 +89,21 @@ Built as planned. What the playtests (bots and scripted touches, no people) chan
 | The selected bug's panel pushed the bottom row off the screen. | Two columns, checked at 20:9 and 4:3. |
 
 Twelve matched bot careers each way: 10.6 lost bouts a circuit with habitats, 12.8 without. All nine two-circuit careers finish, each with a fully trained champion.
+
+# 1.6.0 "Kinship": get it into hands, and give the whole den a job
+
+## Ideas weighed
+| Idea | Verdict |
+|---|---|
+| **Play in a phone browser** from a private link, and a much smaller APK. Nobody has held this game yet; the 161 MB file would not download. | First. Nothing else matters as much. |
+| **Partners.** Pokken fighters bring support. A second bug waits at the gate and leaps in once its horn is full; each species helps in its own way. | Build. Makes the den a team, not a queue. |
+| **Broods.** Two residents of a habitat lay an egg. It inherits a parent's body, points of training and sometimes a trait of the other. | Build. Gives habitats a long game and softens permadeath. |
+| **Titans.** One colossal wild bug per region, fought in parts. | Next pass. Wants its own rig, camera and arena. |
+| Tag duels, three against three | Later, once partners prove the controls have room. |
+| Online play beyond Wi-Fi | Needs a server; out of scope. |
+
+## Work, in order
+1. Browser build: compatibility renderer, light textures, packed engine, touch, saves. Same light textures for a small APK.
+2. Partners in the simulation, then the button, the leap, the bots and rivals, and the choice in the den.
+3. Broods: rules, the nest, hatching.
+4. Bots, balance, playtests, ship.
