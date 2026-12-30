@@ -13,6 +13,7 @@ def sk(c):
 T['skills']='\n\n'.join(sk(c) for c in C)
 import sys; sys.path.insert(0,R+'/tools'); import style_text as ST
 T['styles']=tab(['Hero','Three ways to fight'],[(C[c]['name'],'; '.join(f"**{q['name']}**" if isinstance(q,dict) and 'name' in q else str(q)[:40] for q in v)) for c,v in ST.ST_.items()])
+PL=g('places'); T['places']=tab(['Place','Forest','What happens when you touch it','Page'],[(v['name'],BI[v['forest']]['name'],v['stir'],v['title']) for v in PL.values()])
 T['biomes']=tab(['Forest','Opens at town level','Common enemies','Lords'],[(v['name'],v.get('town',1),', '.join(nm(E,e) for e in v['fodder']),', '.join(nm(BO,b) for b in v['bosses'])) for v in BI.values()])
 T['elites']=tab(['Name','Kind','Behavior'],[(v['name'],'mini boss' if v.get('mini') else v['tier'],v.get('behavior') or 'several attacks of its own') for v in E.values()])
 T['buildings']=tab(['Building','What it is for'],[(v['name'],v.get('desc','')) for v in B.values()])

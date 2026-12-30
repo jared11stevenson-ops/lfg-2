@@ -33,6 +33,8 @@ If you die you lose half of that run's resources and any survivors you found. Ge
 
 **Company.** On the road screen, choose a survivor and a beast to walk with you. If either goes down, stand beside them. Green paws on the map are dens: wear the beast down, then hold Attack beside it. The paw button rides an elk, bear or lion. Your house and kennel are in town.
 
+**Named places.** Each walk passes five places with names. When the forest is cleared they show as pale diamonds on the map. Hold your hand on what you find there.
+
 **Promises.** Survivors with a speech mark over them want to ask you something. Promise, and the place is marked in gold in that forest once the horde is cleared. You have six days. Each promise ends in a choice between two permanent gifts. Break one and they change.
 
 **The long road.** Beat a lord in all three forests, then build a wagon from the road screen. Cross forest after forest without going home. Your loot rides on the wagon: stand by it to mend it with wood. After each lord, turn back or push on.

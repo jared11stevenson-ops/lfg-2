@@ -1,0 +1,207 @@
+{
+ "pews": {
+  "forest": "pines",
+  "name": "The Choir Stalls",
+  "prompt": "Hold to press a key",
+  "stir": "Somebody turned the page for you",
+  "spoils": {
+   "cloth": 6,
+   "gold": 20
+  },
+  "title": "Seating Plan"
+ },
+ "supper": {
+  "forest": "pines",
+  "name": "The Long Supper",
+  "prompt": "Hold to sit down",
+  "stir": "Every candle leans toward you",
+  "spoils": {
+   "food": 30
+  },
+  "title": "Hire of Chairs"
+ },
+ "fold": {
+  "forest": "pines",
+  "name": "Eli's Fold",
+  "prompt": "Hold to count them",
+  "stir": "They all turn round",
+  "spoils": {
+   "cloth": 10,
+   "food": 8
+  },
+  "title": "Pebbles in a Coat Pocket"
+ },
+ "ribbons": {
+  "forest": "pines",
+  "name": "The Wishing Tree",
+  "prompt": "Hold to tie one on",
+  "stir": "There is already one with your name",
+  "spoils": {
+   "herbs": 8,
+   "gold": 25
+  },
+  "title": "The Ribbons You Can Still Read"
+ },
+ "beds": {
+  "forest": "pines",
+  "name": "The Turned-Down Beds",
+  "prompt": "Hold to feel the sheets",
+  "stir": "One of them has been slept in",
+  "spoils": {
+   "cloth": 8,
+   "herbs": 4
+  },
+  "title": "Notes for the New Girl"
+ },
+ "cross": {
+  "forest": "pines",
+  "name": "Fingerpost Cross",
+  "prompt": "Hold to read the arms",
+  "stir": "It was not pointing that way before",
+  "spoils": {
+   "wood": 12,
+   "gold": 15
+  },
+  "title": "A Complaint About a Signpost"
+ },
+ "ferry": {
+  "forest": "marsh",
+  "name": "The Landing",
+  "prompt": "Hold to untie the boat",
+  "stir": "It knows the way",
+  "spoils": {
+   "wood": 8,
+   "gold": 30
+  },
+  "title": "Table of Fares"
+ },
+ "yard": {
+  "forest": "marsh",
+  "name": "Hester Cobb's Yard",
+  "prompt": "Hold to feel if they are dry",
+  "stir": "The line goes tight",
+  "spoils": {
+   "cloth": 14
+  },
+  "title": "Peg Bag"
+ },
+ "school": {
+  "forest": "marsh",
+  "name": "The Drowned Schoolroom",
+  "prompt": "Hold to pick up the chalk",
+  "stir": "Somebody is waiting for the answer",
+  "spoils": {
+   "salt": 8,
+   "cloth": 6
+  },
+  "title": "Lines"
+ },
+ "steeple": {
+  "forest": "marsh",
+  "name": "The Sunk Church",
+  "prompt": "Hold to listen at the slates",
+  "stir": "They are on the second verse",
+  "spoils": {
+   "iron": 8,
+   "gold": 30
+  },
+  "title": "From the Verger, on the Subsidence"
+ },
+ "nursery": {
+  "forest": "marsh",
+  "name": "The Reed Nursery",
+  "prompt": "Hold to rock one",
+  "stir": "Something settles",
+  "spoils": {
+   "herbs": 8,
+   "cloth": 6
+  },
+  "title": "Night Nurse's Book"
+ },
+ "mill": {
+  "forest": "marsh",
+  "name": "Marrow Mill",
+  "prompt": "Hold to stop the wheel",
+  "stir": "It would rather not",
+  "spoils": {
+   "food": 24,
+   "seeds": 4
+  },
+  "title": "Miller's Reckoning"
+ },
+ "shoes": {
+  "forest": "marsh",
+  "name": "The Last Dry Place",
+  "prompt": "Hold to kneel down",
+  "stir": "They were facing the water",
+  "spoils": {
+   "gold": 20,
+   "herbs": 6
+  },
+  "title": "Cobbler's Tickets"
+ },
+ "foundry": {
+  "forest": "ashen",
+  "name": "Goode's Foundry",
+  "prompt": "Hold to put your hand on the bell",
+  "stir": "It has been ringing the whole time",
+  "spoils": {
+   "iron": 18
+  },
+  "title": "Goode's Second Daybook"
+ },
+ "row": {
+  "forest": "ashen",
+  "name": "Lamplighters' Row",
+  "prompt": "Hold to warm your hands",
+  "stir": "The fires come up, one house at a time",
+  "spoils": {
+   "iron": 8,
+   "wood": 10
+  },
+  "title": "Rent Book"
+ },
+ "burners": {
+  "forest": "ashen",
+  "name": "The Burners' Camp",
+  "prompt": "Hold to ask them the time",
+  "stir": "They had been waiting for somebody to ask",
+  "spoils": {
+   "wood": 20,
+   "salt": 4
+  },
+  "title": "How to Mind a Mound"
+ },
+ "king": {
+  "forest": "ashen",
+  "name": "The King's Bed",
+  "prompt": "Hold to touch the bone",
+  "stir": "Somewhere, something gets up",
+  "spoils": {
+   "bone": 18
+  },
+  "title": "Butcher's Bill"
+ },
+ "ring": {
+  "forest": "ashen",
+  "name": "The Shooting Party",
+  "prompt": "Hold to stand on the mark",
+  "stir": "You hear them all take a breath",
+  "spoils": {
+   "gold": 35,
+   "bone": 6
+  },
+  "title": "Arrangements for the Day"
+ },
+ "hands": {
+  "forest": "ashen",
+  "name": "The Show of Hands",
+  "prompt": "Hold to put yours up",
+  "stir": "All but one of them go down",
+  "spoils": {
+   "stone": 14,
+   "iron": 6
+  },
+  "title": "Teller's Sheet"
+ }
+}

@@ -32,7 +32,7 @@ func rebuild() -> void:
 		var sp: Array = Lessons.SPOT[r]; var o := Models.inst({"arms": "dummy", "body": "log", "calling": "f_altar"}[r]); br.add_child(o); o.top_level = true; o.global_position = Vector3(sp[0], 0, sp[1]) + ({"arms": Vector3(1.7, 0, -0.4), "body": Vector3(-1.6, 0, -0.6), "calling": Vector3(1.6, 0, -1.0)}[r] as Vector3); forest.block(o.global_position.x, o.global_position.z, 0.6)
 	for k: String in Game.s.town.defs: # the field beyond the gate
 		var d: Dictionary = Game.s.town.defs[k]; var sp := Siege.spot(k); var o := Models.inst(Db.t.defenses[d.k].model); blds.walls.add_child(o); o.position = Vector3(sp.x, 0, 3.4 + int(k.split(",")[1]) * 2.9); if d.hp < 0.35: o.rotation.z = 0.25
-	_mood(); mark()
+	_mood(); mark(); _life()
 	if TownSim.lvl("walls") == 0: var g := Models.inst("gate"); blds.walls.add_child(g)
 func _dress() -> void: ## small things that make it lived in; they stay whatever is built
 	var r := RandomNumberGenerator.new(); r.seed = 41
@@ -54,6 +54,24 @@ func smoke(on: Node3D, k: String) -> void:
 		_puff = QuadMesh.new(); _puff.size = Vector2(1.7, 1.7); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.vertex_color_use_as_albedo = true
 		var rt := GradientTexture2D.new(); rt.width = 64; rt.height = 64; rt.fill = GradientTexture2D.FILL_RADIAL; rt.fill_from = Vector2(0.5, 0.5); rt.fill_to = Vector2(0.5, 0.0); var g2 := Gradient.new(); g2.offsets = [0.0, 0.45, 1.0]; g2.colors = [Color.WHITE, Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)]; rt.gradient = g2; mt.albedo_texture = rt; _puff.material = mt
 	var g := GPUParticles3D.new(); g.amount = 14; g.lifetime = 5; g.preprocess = 5; g.process_material = _smoke; g.draw_pass_1 = _puff; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var c: Array = CHIMNEY[k]; on.add_child(g); g.position = Vector3(c[0] * 0.55, c[1] + 2.95, -c[2] * 0.5)
+var hens: Array = []; var birds: Array = []; const HENS := ["Hat", "Mrs Pike", "Sunday", "The Other One", "Governor", "Soup"]
+func _life() -> void: ## what goes on whether or not you are looking: hens, washing, a stall, and what you have brought home and nailed up
+	for q in [["laundry", -14.6, 0.4, 0.5, "bunkhouse"], ["laundry", -23.5, -7.5, 1.4, "bunkhouse"], ["stall", 9.4, -0.4, -1.45, "kitchen"], ["scarecrow", -21.5, 9.0, 0.7, "farm"], ["pew", -3.4, -12.2, 2.2, "chapel"], ["pew", 3.6, -12.4, -2.2, "chapel"], ["fold", -26.4, -0.2, 0.2, "kennel"], ["highseat", 13.5, 21.0, 3.1, "watchtower"]]:
+		if TownSim.lvl(q[4]) == 0: continue
+		var o := Models.inst(q[0]); blds.walls.add_child(o); o.top_level = true; o.position = Vector3(q[1], 0, q[2]); o.rotation.y = q[3]; if q[0] != "laundry": forest.block(q[1], q[2], 0.8)
+	var sl: Dictionary = Game.s.stats.get("slain", {}); var gx := {"pale": ["crook", -2.32, 3.0], "mire": ["wreath", 2.32, 3.3], "stag": ["stagskull", 0.0, 5.25]}
+	for k in gx: if sl.get(k, 0) > 0: var o := Models.inst(gx[k][0]); blds.walls.add_child(o); o.position = Vector3(gx[k][1], gx[k][2], -0.66); o.rotation.y = PI; o.scale = Vector3.ONE * 1.25
+	var sg := Models.inst("sign"); blds.walls.add_child(sg); sg.position = Vector3(4.6, 0, 4.2); sg.rotation.y = 0.4
+func _fowl(d: float) -> void:
+	if hens.is_empty() and TownSim.lvl("kitchen") > 0 or hens.is_empty() and TownSim.lvl("farm") > 0:
+		for i in 6: var o := Models.inst("hen"); add_child(o); o.scale = Vector3.ONE * (1.15 if i != 4 else 1.4); o.position = Vector3(-14.5 + randf_range(-3, 3), 0, 9 + randf_range(-3, 3)); hens.append({"n": o, "to": o.position, "w": randf() * 4, "fast": 0.0})
+	for k in hens:
+		var o: Node3D = k.n; var away := o.position - pos; away.y = 0
+		if away.length() < 1.9 and k.fast <= 0 and mv.length() > 0.1: k.fast = 1.3; k.to = o.position + away.normalized().rotated(Vector3.UP, randf_range(-0.8, 0.8)) * 5.0; Sfx.play("cluck", -9, 0.2, 260)
+		var to: Vector3 = k.to - o.position; to.y = 0; k.fast -= d; k.w -= d
+		if to.length() > 0.25: var v := to.normalized() * (5.2 if k.fast > 0 else 0.75) * d; var q := forest.push(o.position.x + v.x, o.position.z + v.z, 0.25); o.position = Vector3(q.x, absf(sin(t * (22 if k.fast > 0 else 9))) * (0.13 if k.fast > 0 else 0.03), q.y); o.rotation.y = lerp_angle(o.rotation.y, atan2(to.x, to.z), minf(1, d * 9)); o.rotation.x = 0.0
+		else: o.rotation.x = maxf(0.0, sin(t * 5.0 + float(o.get_instance_id() % 7))) * 0.5
+		if k.w <= 0: k.w = randf_range(2, 7); k.to = Vector3(-13.5 + randf_range(-6, 5), 0, 8 + randf_range(-5, 6))
 func _mood() -> void: ## what the town looks like when it is losing its mind
 	if blds.has("mood"): blds.mood.queue_free()
 	var root := Node3D.new(); add_child(root); blds.mood = root; var T: Dictionary = Game.s.town; var S: float = T.sanity; seed(int(T.day))
@@ -151,6 +169,7 @@ func door(k: String) -> Vector3: ## where to stand to go in
 func _process(d: float) -> void:
 	d = minf(d, 0.05); t += d; RenderingServer.global_shader_parameter_set("fx_time", t); forest.air.tick(d); hero.tick(d); var v := Vector3(mv.x, 0, mv.y); pos += v * 6.2 * d; pos = pos.limit_length(34); var c := forest.push(pos.x, pos.z, 0.5); pos = Vector3(c.x, 0, c.y); hero.position = pos; hero.move(v.length() > 0.1, v.length()); if v.length() > 0.1: yaw = lerp_angle(yaw, atan2(v.x, v.z), d * 12)
 	hero.rotation.y = yaw; RenderingServer.global_shader_parameter_set("player_pos", pos); cp = cp.lerp(pos, minf(1, d * 5)); cam.position = cp + Vector3(0, 17.5, 13.6); cam.rotation_degrees = Vector3(-49, 0, 0)
+	_fowl(d)
 	for a in pack:
 		a.tick(d); if a.get_meta("me"): var to: Vector3 = pos - a.position; to.y = 0; if to.length() > 2.6: a.position += to.normalized() * minf(6.0, to.length() * 2.2) * d; a.rotation.y = lerp_angle(a.rotation.y, atan2(to.x, to.z), d * 7); a.move(true, 1.0)
 		if a.get_meta("me") and pos.distance_to(a.position) <= 2.6: a.move(false)

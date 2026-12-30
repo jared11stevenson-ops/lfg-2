@@ -228,7 +228,7 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 
 ## Technical
 - Fodder: one MultiMesh per type, animated in the vertex shader, simulated in flat arrays with a spatial hash (1.6 m cells). No nodes per enemy.
-- Package `com.ashwick.roadsthatreturn`, version 2.5.0, code 18. The only permission is vibration.
+- Package `com.ashwick.roadsthatreturn`, version 2.6.0, code 19. The only permission is vibration.
 - Save format 3, with a backup file. Older formats are migrated.
 
 ## Skills to carry (2.4)
@@ -280,3 +280,13 @@ Low and Medium use soft blob shadows under the crowd instead of real ones.
 - Over 60 simulated days: a player who sits with people and goes out at night loses about 2 of the 9. One who never does loses about 5. Ordinary town survival is unchanged from 2.4.1.
 - Scenes are stills with a slow camera, played once and always skippable. The voice is Kokoro, English, mixed from two British male voices and slowed. Every line was read back by a speech recogniser. Voice volume is in Settings.
 - Paintings are 1408 x 815, portraits 520 x 640, WebP.
+
+## Named places (2.6)
+- 19 places: 6 in Hollow Pines, 7 in Weeping Marsh, 6 in Ashen Grove. Each run picks 5 of its forest's own, plus a cabin yard, water, and one older landmark.
+- The name shows for 4.2 s, once per run, within 13.5 m. Touching the place takes 1 second, works after the forest is cleared, and works once per run.
+- Spoils grow 5% per enemy level. The first touch ever gives a Codex page and XP (30, plus 14 per enemy level).
+- 10 flocks of 4 to 8 crows (7 on Low), 6 hares (3 on Low, none in the ash). Crows go up at 8 m. The far lamp stands 17 to 21 m off and goes out at 9.5 m.
+- **Enemy level** is 85% of the hero's level up to level 6, rising to 100% at 14, never below the forest's own level, and never more than 3 above the hero. Before this the Ashen Grove put level 12 enemies on a level 6 hero, and a level 14 hero met level 11 enemies in the Pines.
+- Story paintings are packed as lossy images at quality 0.86.
+- In town: hens once there is a kitchen or a farm, washing by the bunkhouse, a stall by the kitchen, and one trophy on the gate for the first lord of each forest you have beaten.
+- Scenes you have seen can be watched again from the Codex. The opening is always listed.

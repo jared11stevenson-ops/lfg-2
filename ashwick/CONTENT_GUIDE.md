@@ -78,6 +78,9 @@ Written in `tools/town_text.py`. A seat has `ways`, one per temper, each with `s
 ### Scenes (`scenes.json`, written in `tools/scene_text.py`)
 A list of `pic`, `move` (in, out, left, right, up, down), `who` and `text`; `|` is a pause. Paint `assets/story/<pic>.webp`, record with `tools/voice.py`, then call `await Story.once(ui, "<id>")`.
 
+### Named places (`places.json`, written in `tools/place_text.py`)
+A name, a prompt, one line for what happens, spoils and a Codex page. The layout and the event are a branch each in `build` and `_stir` in `world/places.gd`. Models are in `tools/props_places.py`. A forest picks 5 of its own each run. See one with `PLACE=<id>`, or `godot res://tests/places.tscn -- <folder> <id>`.
+
 ### The game bible
 `GAME_BIBLE.md` is built. Edit `tools/bible.md` and run `python3 tools/make_bible.py` after `tools/gen_data.py`.
 
@@ -110,5 +113,6 @@ Never rename or reuse an id. To change the save shape, raise `V` in `core/game.g
 godot --headless res://tests/logic.tscn                      # rules, content counts, saves, town
 godot --headless res://tests/flow.tscn                       # every screen, touch input, loot rules
 godot --headless res://tests/bot.tscn -- judge ashen forest 14   # full run by a bot, with timing
+godot --headless res://tests/places.tscn -- check             # walks into every named place
 python3 tools/lint.py                                        # one-line if/else traps
 ```

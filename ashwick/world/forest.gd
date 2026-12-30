@@ -4,14 +4,14 @@ const Z := 80.0; const HALF := 120.0; const TC := 4.0; const TN := 64; const MS 
 var rng := RandomNumberGenerator.new(); var b: Dictionary; var grid := {}; var mask: Image; var noise_tex: NoiseTexture2D; var zones := []; var nodes: Array = []; var bell := Vector3.ZERO; var density := 1.0; var env: Environment; var sun: DirectionalLight3D; var clear := []
 func build(biome: Dictionary, sd: int, kind := "forest") -> void:
 	b = biome; rng.seed = sd; density = [0.6, 0.85, 1.0][int(Game.setting("gfx", 1))]; mask = Image.create(260, 260, false, Image.FORMAT_RGB8)
-	var kinds := ["camp", "ruins", "cabins", "graves", "water", "stones", "deep", "camp", "cabins"]; for i in range(kinds.size() - 1, 0, -1): var j := rng.randi() % (i + 1); var tmp = kinds[i]; kinds[i] = kinds[j]; kinds[j] = tmp
-	for i in 9: zones.append({"c": Vector3((i % 3 - 1) * Z + (0.0 if i == 4 else rng.randf_range(-14, 14)), 0, (i / 3 - 1) * Z + (0.0 if i == 4 else rng.randf_range(-14, 14))), "kind": "arena" if i == 4 else kinds[i]})
+	var kinds := Places.pick(b, rng) if kind == "forest" else ["camp", "ruins", "cabins", "graves", "water", "stones", "deep", "camp"]
+	for i in 9: zones.append({"c": Vector3((i % 3 - 1) * Z + (0.0 if i == 4 else rng.randf_range(-14, 14)), 0, (i / 3 - 1) * Z + (0.0 if i == 4 else rng.randf_range(-14, 14))), "kind": "arena" if i == 4 else kinds[i if i < 4 else i - 1]})
 	for i in 9: # paths: grid edges, a few dropped
 		if i % 3 < 2: _path(zones[i].c, zones[i + 1].c)
 		if i < 6 and (rng.randf() < 0.8 or i in [1, 3, 4]): _path(zones[i].c, zones[i + 3].c)
 	for i in [1, 3, 5, 7]: _path(zones[i].c, zones[i].c + (zones[i].c - zones[4].c).normalized() * 60)
 	_blob(Vector3.ZERO, 21, 2)
-	for z in zones: if z.kind != "arena": _blob(z.c, 12, 2); if z.kind == "water" or (b.name.contains("Marsh") and rng.randf() < 0.6): z.w = z.c + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(12, 18)); _blob(z.w, 8, 1)
+	for z in zones: if z.kind != "arena": _blob(z.c, 12, 2); if z.kind == "water" or z.kind in Places.WET or (b.name.contains("Marsh") and not z.kind in ["yard", "cabins"] and rng.randf() < 0.6): z.w = z.c + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(12, 18) * (-1.0 if z.kind == "steeple" else 1.0)); _blob(z.w, 8, 1)
 	_ground(); _atmos()
 	if kind == "forest": _landmarks()
 	elif kind == "raid": _raid()
@@ -63,7 +63,7 @@ func push(x: float, z: float, r: float) -> Vector2:
 func _landmarks() -> void:
 	prop("shrine", Vector3(0, 0, -7), 0, 2.2); bell = Vector3(0, 0, -7); for i in 6: var a := i * TAU / 6 + 0.3; prop("pillar", Vector3(cos(a), 0, sin(a)) * 21.5, a, 0.6)
 	for z in zones:
-		var c: Vector3 = z.c
+		var c: Vector3 = z.c; if Db.t.places.has(z.kind): Places.build(self, z); continue
 		match z.kind:
 			"camp": litter(c, ["crate", "barrel", "crate", "bucket", "lantern", "barrel", "log"], 5, 9); prop("camp", c + Vector3(3, 0, 0), rng.randf() * TAU, 1.0); prop("cart", c + Vector3(-5, 0, 4), rng.randf() * TAU, 1.0); prop("camp", c + Vector3(-4, 0, -5), rng.randf() * TAU, 1.0)
 			"ruins":
@@ -150,7 +150,7 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 		if m.r > 0.25 or m.g > 0.2 or m.b > 0.15 or not _open(p): continue
 		var v := fn.get_noise_2d(p.x, p.z)
 		if out or v > -0.05: if out or rng.randf() < 0.72: var s := rng.randf_range(0.8, 1.35); put.call(b.trees[rng.randi() % b.trees.size()], p, s); block(p.x, p.z, 0.42 * s)
-		if v > -0.05 and not out and rng.randf() < 0.5 and not b.ember: for q in 3: var a := rng.randf() * TAU; put.call(["fern", "bush", "pebbles", "grass1", "mushroom"][rng.randi() % 5], p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.6, 1.5), rng.randf_range(0.5, 1.0)) # things gather at the foot of a tree
+		if v > -0.05 and not out and rng.randf() < 0.5 and not b.ember: for q in 3: var a := rng.randf() * TAU; put.call(["fern", "bush", "pebbles", "grass1", "fern", "grass1", "pebbles", "bush", "mushroom"][rng.randi() % 9], p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.6, 1.5), rng.randf_range(0.5, 1.0)) # things gather at the foot of a tree
 		if not out and v < 0.1 and rng.randf() < 0.16: var s := rng.randf_range(0.5, 1.2); put.call(SMALL[rng.randi() % SMALL.size()], p + Vector3(1.6, 0, 1), s)
 		elif not out and rng.randf() < 0.05: var n: String = BIG[rng.randi() % BIG.size()]; var s := rng.randf_range(0.8, 1.25); put.call(n, p, s); block(p.x, p.z, {"log": 0.5, "roots": 0.9, "stump": 0.7}.get(n, 1.3) * s)
 	for i in int(8000 * density): var p := Vector3(rng.randf_range(-124, 124), 0, rng.randf_range(-124, 124)); var m := at(p.x, p.z); if m.r < 0.4 and m.g < 0.3: if fn.get_noise_2d(p.x * 3.0, p.z * 3.0) > -0.12: var z := rng.randf(); put.call("fern" if z < b.get("ferns", 0.1) * 0.6 else ("flowers" if z > 0.985 else ("grass1" if z > 0.8 else "grass")), p, rng.randf_range(0.8, 1.6))
@@ -164,7 +164,7 @@ func _scatter() -> void: # chunked MultiMeshes: frustum + distance culled, grass
 			elif tree: m.set_shader_parameter("dull", 0.0)
 			else: m.set_shader_parameter("dull", 0.35); m.set_shader_parameter("hue", Color(b.get("stone", "ffffff")))
 			mats[n] = m
-		mi.material_override = mats[n]; mi.visibility_range_end = 70 if tree else (34 if n in ["grass", "grass1", "flowers", "pebbles", "mushroom"] else 50); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree or n in BIG else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+		mi.material_override = mats[n]; mi.visibility_range_end = 56 if tree else (34 if n in ["grass", "grass1", "flowers", "pebbles", "mushroom", "fern"] else 50); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tree or n in BIG else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 func _open(p: Vector3) -> bool:
 	for c: Vector3 in clear: if Vector2(p.x - c.x, p.z - c.y).length_squared() < c.z * c.z: return false
 	return true

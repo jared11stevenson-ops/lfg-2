@@ -4,7 +4,7 @@ Everything about the game in one place. **Spoilers from the first page.** The ta
 
 Where to look for more: `LORE_BIBLE.md` (the full truth, and rules for writers), `DECISIONS.md` (every number and why), `CONTENT_GUIDE.md` (how to add things), `README.md` (how to build).
 
-**In the game now:** 10 heroes, 80 skills, 38 enemies and mini bosses, 6 lords, 16 weapons, 13 armor sets, 30 traits, 36 omens, 16 buildings, 41 trades, 25 flaws, 25 secrets, 28 town decisions, 9 people with stories, 80 Codex pages
+**In the game now:** 10 heroes, 80 skills, 38 enemies and mini bosses, 6 lords, 16 weapons, 13 armor sets, 30 traits, 36 omens, 16 buildings, 41 trades, 25 flaws, 25 secrets, 28 town decisions, 9 people with stories, 99 Codex pages
 
 ---
 
@@ -224,6 +224,32 @@ Ten, from scripture and its edges. A hero is defined by a power nobody else has.
 | Weeping Marsh | 2 | Drowned, Bog Crawler, Bat Swarm, Road Leech, Drowned, Shambler, Wickling | Mother of the Mire, The Ferryman |
 | Ashen Grove | 3 | Ash Imp, Ghoul, Cinder Hound, Shambler, Wickling, Hanged Man | The Cinder Stag, Old Wick, First Lamplighter |
 
+**Named places.** Nineteen of them. Five of a forest's own places turn up on each walk, in a different spot every time, so no walk shows them all. The name comes up as you arrive. Put your hand on the one thing that asks for it and something happens, once: the sheep all turn round, the choir's lamps go out one at a time, the mill wheel starts turning the wrong way. You come away with supplies, and the first time with a page for the Codex.
+
+| Place | Forest | What happens when you touch it | Page |
+|---|---|---|---|
+| The Choir Stalls | Hollow Pines | Somebody turned the page for you | Seating Plan |
+| The Long Supper | Hollow Pines | Every candle leans toward you | Hire of Chairs |
+| Eli's Fold | Hollow Pines | They all turn round | Pebbles in a Coat Pocket |
+| The Wishing Tree | Hollow Pines | There is already one with your name | The Ribbons You Can Still Read |
+| The Turned-Down Beds | Hollow Pines | One of them has been slept in | Notes for the New Girl |
+| Fingerpost Cross | Hollow Pines | It was not pointing that way before | A Complaint About a Signpost |
+| The Landing | Weeping Marsh | It knows the way | Table of Fares |
+| Hester Cobb's Yard | Weeping Marsh | The line goes tight | Peg Bag |
+| The Drowned Schoolroom | Weeping Marsh | Somebody is waiting for the answer | Lines |
+| The Sunk Church | Weeping Marsh | They are on the second verse | From the Verger, on the Subsidence |
+| The Reed Nursery | Weeping Marsh | Something settles | Night Nurse's Book |
+| Marrow Mill | Weeping Marsh | It would rather not | Miller's Reckoning |
+| The Last Dry Place | Weeping Marsh | They were facing the water | Cobbler's Tickets |
+| Goode's Foundry | Ashen Grove | It has been ringing the whole time | Goode's Second Daybook |
+| Lamplighters' Row | Ashen Grove | The fires come up, one house at a time | Rent Book |
+| The Burners' Camp | Ashen Grove | They had been waiting for somebody to ask | How to Mind a Mound |
+| The King's Bed | Ashen Grove | Somewhere, something gets up | Butcher's Bill |
+| The Shooting Party | Ashen Grove | You hear them all take a breath | Arrangements for the Day |
+| The Show of Hands | Ashen Grove | All but one of them go down | Teller's Sheet |
+
+**Wild things.** Crows go up when you get close. Hares run. After a fight, a street lamp stands a long way off between the trees, and goes out if you walk up to it. Nobody explains the lamp.
+
 **Hollow trees.** The optional dungeons. Usually a lair: two rooms, a mini boss, very good loot, and the timer does not stop. Sometimes a quiet place that should not be there. Sometimes a door to a different forest.
 
 **Everything that walks out of the trees**
@@ -436,6 +462,7 @@ Some nights the lamps go out, one at a time, furthest from you first. Three to s
 | Ashwick, Before | The Same First Morning, Names Under the Whitewash, What the Gate Keeps |
 | The One Who Left | Notebook, First Page, A Stake in the Pines, A Stake in the Water, A Stake in the Ash, What the Caller Hasn't Got, What the Gray Lady Said, What the Thin Man Counts, The Lid, The Last Leaf of the Register, The Box With the Boots In, Forty-Two, Your Hand on the Gate, The Stone You Can Walk Past, What You Heard Through the Lid, One Left Over |
 | What They Left | Maud's Shopping List, The Back of a Drawing, A Joint, Drawn Full Size, Last Page of the Notebook, Case Notes, Final, A Tune, Unfinished, Bess's Turnip List, Things to Remember (in a tin), To Whom It May Concern, Marrow Ford |
+| Places | Seating Plan, Hire of Chairs, Pebbles in a Coat Pocket, The Ribbons You Can Still Read, Notes for the New Girl, A Complaint About a Signpost, Table of Fares, Peg Bag, Lines, From the Verger, on the Subsidence, Night Nurse's Book, Miller's Reckoning, Cobbler's Tickets, Goode's Second Daybook, Rent Book, How to Mind a Mound, Butcher's Bill, Arrangements for the Day, Teller's Sheet |
 
 **How it is told.** In found pages, in what people let slip, in four lines from each lord, and in painted scenes. Never by a narrator who explains. See *Rules for writers* in `LORE_BIBLE.md`.
 
@@ -484,7 +511,7 @@ Paintings, a slow camera and a voice. They play once, can be skipped, and always
 
 - **Engine.** Godot 4.5, GDScript, Mobile renderer. Android arm64.
 - **Everything is data.** `tools/gen_data.py` writes `data/*.json`. Content packs in `content_updates/` are laid over the top.
-- **Words** live in `tools/`: `lore_text.py` and `way_text.py` (Codex), `souls_text.py` (the nine people and the three things), `scene_text.py` (scenes), `town_text.py`, `tree_text.py`, `skill_text.py`, `style_text.py`.
+- **Words** live in `tools/`: `lore_text.py` and `way_text.py` (Codex), `souls_text.py` (the nine people and the three things), `scene_text.py` (scenes), `place_text.py` (the named places), `town_text.py`, `tree_text.py`, `skill_text.py`, `style_text.py`.
 - **Code by place.** `core/` (saves, menus), `combat/`, `world/` (forests, sieges, events), `town/` (the simulation, leaders, people, night, the way out), `ui/`.
 - **The new parts.** `town/souls.gd`, `town/night.gd`, `town/way.gd`, `world/signs.gd`, `ui/tale.gd`, `ui/story.gd`.
 - **Crowd.** One draw call per kind of creature, moved on the graphics chip. Cap 300.
@@ -511,17 +538,20 @@ These came up, and the answer was no. Don't bring them back without a new reason
 
 **Offered, and still open** (nobody has said yes to these): two heroes in one run; the lions' den; the stranger at the river; carrying something holy home; the walls that fall on the seventh lap; the tower with no top; being swallowed; three hundred against a camp; the flood; the wager; Thorne as a hero you can play.
 
+**What would lift the quality most** (written down in 2.6): real numbers from the phone; music played on instruments, not made by a program; heroes who move in more than one way when they stand still; a first ten minutes that teaches by doing; more places in each forest; and one long playtest by somebody who has never seen the game.
+
 **Held back in the story, in order:** the street under the tavern; the salt road; the forty-one children; the other wall; the sixth nail; what rings below; the hunt day; the second vote; the one who was never counted. The way out touches the sixth nail and the uncounted. Each is described in `LORE_BIBLE.md`.
 
 **Known weak spots**
-- Level 14 and up is too easy for most heroes.
-- The Exorcist and the Prophet die fast in the Ashen Grove around level 6.
+- Late fights are closer since 2.6, but still uneven: the same hero can win easily in one forest and barely in another.
+- The Exorcist in the Ashen Grove at level 6 is winnable now, not safe.
 - Speed on a real phone has not been measured since 1.9.
 
 ---
 
 # 16. Every version so far
 
+- **2.6.0** Somebody Lived Here
 - **2.5.0** The Ones Who Wave
 - **2.4.1** Clean Glass
 - **2.4.0** What You Carry

@@ -143,7 +143,7 @@ func roads() -> void:
 	if Game.s.town.siege: siege_warning(); return
 	close_panel(); var a := [Kit.row([Kit.label("Which road?", 38, Kit.GOLD, true), _right("A day passes when you return")])]; var r := Kit.row([], 16)
 	for k in Db.t.biomes:
-		var b: Dictionary = Db.t.biomes[k]; var ok: bool = Game.s.town.level >= b.town; var bo: Dictionary = Db.t.bosses[b.boss]; var c := Kit.card([_view_of(k, ok), Kit.label(b.name, 29, Kit.TEXT if ok else Kit.DIM, true), Kit.wrap(b.desc, 20, Kit.DIM), Kit.label("Enemy level %d" % maxi(b.level, int(Game.hero().level * 0.85)), 20), Kit.label(bo.name, 20, Color(bo.col).lightened(0.3)), Kit.button("Walk" if ok else "Town level %d" % b.town, func(): go({"biome": k}), 0, ok)], Color(b.sun).darkened(0.4)); c.custom_minimum_size.x = 330; c.get_child(0).get_child(2).custom_minimum_size.y = 80; c.get_child(0).get_child(5).disabled = not ok; r.add_child(c)
+		var b: Dictionary = Db.t.biomes[k]; var ok: bool = Game.s.town.level >= b.town; var bo: Dictionary = Db.t.bosses[b.boss]; var c := Kit.card([_view_of(k, ok), Kit.label(b.name, 29, Kit.TEXT if ok else Kit.DIM, true), Kit.wrap(b.desc, 20, Kit.DIM), Kit.label("Enemy level %d" % Run.level_for(b, int(Game.hero().level)), 20), Kit.label(bo.name, 20, Color(bo.col).lightened(0.3)), Kit.button("Walk" if ok else "Town level %d" % b.town, func(): go({"biome": k}), 0, ok)], Color(b.sun).darkened(0.4)); c.custom_minimum_size.x = 330; c.get_child(0).get_child(2).custom_minimum_size.y = 80; c.get_child(0).get_child(5).disabled = not ok; r.add_child(c)
 		for q in Promises.on(): if q.biome == k: var ql := Kit.wrap("Promised to %s: %s" % [q.an, Promises.d(q).name], 19, Color("ffd890")); c.get_child(0).add_child(ql); c.get_child(0).move_child(ql, 5)
 		if ok: var hb := Kit.button("Walk it at midnight  (+4 levels, better odds)", func(): go({"biome": k, "danger": 1}), 0); hb.add_theme_font_size_override("font_size", 18); c.get_child(0).add_child(hb)
 	a.append(r); var pr := party(); a.append(pr); if not Game.s.town.rivals.is_empty(): var rb := Kit.button("Rival towns (%d)" % Game.s.town.rivals.size(), func(): place = "watchtower"; tab = "rivals"; town_panel("rivals"), 230); pr.add_child(rb)
@@ -354,6 +354,7 @@ func _p_rivals() -> void:
 		bs.get_child(1).disabled = r.grudge > 60; A.add_child(Kit.card([Kit.label(r.name, 28, Color("efe3c8"), true), Kit.label("Led by %s. %d people." % [r.leader.name, r.pop], 21), Kit.label("Grudge: %s" % ("bitter" if r.grudge > 60 else ("wary" if r.grudge > 25 else "fading")), 21, Kit.DIM), Kit.bar(r.grudge, 100, Color("b3202c")), bs]))
 	two(map, A, 0.8, 1.2)
 func note(s: String) -> void: again(); popup([Kit.wrap(s, 25)], 560, "So be it")
+const SCENES := {"intro": "The first morning", "night": "When the lamps go out", "caller": "The one who calls", "grey": "The gray lady", "counter": "The thin man", "siege": "The wall", "burial": "On the hill", "wedding": "The wedding", "note": "The notebook", "box": "The box", "told": "What you told her", "funeral": "The other funeral", "straight": "The straight road", "fall": "The morning after"}
 func _p_codex() -> void:
 	var L := Kit.col([], 6); var D := Kit.col([], 12); var cats := {}; for k in Db.t.lore: var c: String = Db.t.lore[k].cat; if not cats.has(c): cats[c] = []
 	for k in Db.t.lore: cats[Db.t.lore[k].cat].append(k)
@@ -361,6 +362,8 @@ func _p_codex() -> void:
 	if Way.on(): var nb := Kit.button("Thorne's Notebook", func(): sel = "note"; again(), 0, sel is String and sel == "note"); L.add_child(nb)
 	if not (sel is String and (Game.s.codex.has(sel) or sel == "note")): var ks: Array = Game.s.codex.keys().filter(func(q): return Db.t.lore.has(q)); if not ks.is_empty(): sel = ks[-1] # open at the newest page
 	for c in cats: var got: Array = cats[c].filter(func(q): return Game.s.codex.has(q)); L.add_child(Kit.row([Kit.label(c, 26, Kit.GOLD if not got.is_empty() else Kit.DIM, true), _right("%d of %d" % [got.size(), cats[c].size()])])); for k in got: var b := Kit.button(Db.t.lore[k].name, func(): sel = k; again(), 0, sel == k); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48; L.add_child(b)
+	L.add_child(Kit.label("Seen again", 26, Kit.GOLD, true))
+	for k in SCENES: if k == "intro" or Story.seen(k): var b := Kit.button(SCENES[k], func(): Story.play(ui, k), 0); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 48; L.add_child(b)
 	if sel is String and sel == "note": tale.notebook(D)
 	elif sel is String and Db.t.lore.has(sel): var e: Dictionary = Db.t.lore[sel]; D.add_child(Kit.label(e.name, 38, Color("efe3c8"), true)); D.add_child(Kit.label("%s. Found on day %d." % [e.cat, Game.s.codex[sel]], 20, Kit.DIM)); D.add_child(Kit.page(e.text))
 	else: D.add_child(Kit.wrap("Relics in the forest, the dying words of its lords, and the secrets your own people keep. Every fragment is part of one question: why does every road return?", 25, Kit.DIM))

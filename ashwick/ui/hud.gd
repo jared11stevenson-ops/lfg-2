@@ -152,6 +152,7 @@ func _draw() -> void:
 	var sy := 176.0 if run.mode == "siege" or (run.boss and not run.boss.dead) else 128.0; if run.streak > 29: _t("%d" % run.streak, Vector2(cx - 100, sy), 30 + mini(run.streak / 10, 20), Color(Kit.GOLD, minf(1, run.streak_t) * 0.9), HORIZONTAL_ALIGNMENT_CENTER, 200)
 	if h.trial > 0: var w := 420.0; _t("%.1f" % h.trial, Vector2(cx - w / 2, s.y * 0.44), 56, Color("bfe0ff"), HORIZONTAL_ALIGNMENT_CENTER, w); _bar(Rect2(cx - w / 2, s.y * 0.46, w, 16), minf(1, h.trial_n / Hero.TRIAL_N), Kit.GOLD); _t("Fill it, or fall", Vector2(cx - w / 2, s.y * 0.46 + 46), 23, Kit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, w)
 	if run.quote_t > 0: draw_multiline_string_outline(Kit.ital, Vector2(s.x * 0.22, s.y * 0.80), run.quote, HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.56, 34, 2, 9, Color(0, 0, 0, 0.8 * minf(1, run.quote_t * 2))); draw_multiline_string(Kit.ital, Vector2(s.x * 0.22, s.y * 0.80), run.quote, HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.56, 34, 2, Color(run.quote_c.lerp(Color("fff3dc"), 0.7), minf(1, run.quote_t * 2)))
+	if run.places.show_t > 0 and run.msg_t <= 0: _place(s)
 	if run.msg_t > 0: _t(run.msg, Vector2(0, s.y * 0.34), 50, Color(Kit.TEXT, minf(1, run.msg_t)), HORIZONTAL_ALIGNMENT_CENTER, s.x)
 	for i in toasts.size(): _t(toasts[i][0], Vector2(28, 330 + i * 27), 21, Color(toasts[i][1], minf(1, toasts[i][2])))
 	if run.phase == Run.P.LOOT or run.sg or run.co.has("scout"): _map(Vector2(s.x - 172, 106), 80)
@@ -198,7 +199,7 @@ func _draw() -> void:
 		if k == "pause": draw_rect(Rect2(c + Vector2(-9, -10), Vector2(6, 20)), Kit.TEXT); draw_rect(Rect2(c + Vector2(3, -10), Vector2(6, 20)), Kit.TEXT); continue
 		if pic == null: Kit.icon(self, ic, c, r * 0.74, Color(col, 1.0 if on else 0.3))
 		if k in ["s0", "s1", "s2"]: var i := int(k[1]); if h.cds[i] > 0: _t("%d" % ceili(h.cds[i]), c + Vector2(-r, 11), 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
-	if not run.act_node.is_empty(): _say = _prompt(run.act_node.k)
+	if not run.act_node.is_empty(): _say = _prompt(run.act_node.k) if run.act_node.k != "place" else Db.t.places[run.act_node.id].prompt
 	if not run.act_node.is_empty(): var nm: String = _say; var c: Vector2 = btn.atk[0]; _t(nm, Vector2(c.x - 780, c.y - btn.atk[1] - 172) if not Game.setting("left", false) else Vector2(c.x - 100, c.y - btn.atk[1] - 172), 24, Kit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT if not Game.setting("left", false) else HORIZONTAL_ALIGNMENT_LEFT, 900)
 func _pill(cx: float) -> void:
 	var w := font.get_string_size(TIPS[hint], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56; var x := cx; var a := minf(1, minf(hint_t * 2.5, (7.0 - hint_t) * 4)); var y := size.y - 130
@@ -212,6 +213,10 @@ func _points() -> void: ## three at most: what threatens or calls you first, the
 	_pts.sort_custom(func(a, b): return a[0] < b[0]); var h := run.hero
 	for e in _pts.slice(0, 3): var p: Vector3 = e[1]; var col: Color = e[2]; var sz: float = e[3]; var v := Vector2(p.x - h.pos.x, p.z - h.pos.z).normalized(); var c := size * 0.5 + v * Vector2(size.x * 0.30, size.y * 0.33); var o := v.orthogonal(); draw_colored_polygon(PackedVector2Array([c + v * sz * 0.6, c - v * sz * 0.3 + o * sz * 0.4, c - v * sz * 0.1, c - v * sz * 0.3 - o * sz * 0.4]), Color(col, 0.85)); if run.phase == Run.P.LOOT: _t("%d m" % h.pos.distance_to(p), c - v * sz * 1.1 + Vector2(-40, 6), 16, Color(col, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80)
 	_pts.clear()
+func _place(s: Vector2) -> void: ## where you are, for as long as it takes to read
+	var k := clampf(run.places.show_t, 0, 1) * clampf((4.2 - run.places.show_t) * 1.6, 0, 1); var y := s.y * 0.30; _t(run.places.name_, Vector2(0, y), 44, Color(Color("f0e4c8"), k), HORIZONTAL_ALIGNMENT_CENTER, s.x); var w := 60.0 + 110.0 * k
+	for q in [-1, 1]: draw_line(Vector2(s.x / 2 + q * 14, y + 24), Vector2(s.x / 2 + q * w, y + 24), Color(Color("c9a45c"), k * 0.8), 2.0)
+	draw_circle(Vector2(s.x / 2, y + 24), 3.5, Color(Color("c9a45c"), k))
 func _map(c: Vector2, r: float) -> void:
 	draw_circle(c, r, Color(0.03, 0.035, 0.05, 0.66)); draw_texture_rect(Kit.tex("ring"), Rect2(c - Vector2.ONE * (r + 5), Vector2.ONE * (r + 5) * 2), false, Color(0.75, 0.63, 0.41, 0.9)); var h := run.hero; var sc := r / (62.0 if run.phase == Run.P.LOOT else 34.0)
 	var to := func(p: Vector3) -> Vector2: return Vector2(p.x - h.pos.x, p.z - h.pos.z) * sc
@@ -219,6 +224,7 @@ func _map(c: Vector2, r: float) -> void:
 	if run.phase == Run.P.LOOT or run.co.has("scout"):
 		for n in run.forest.nodes: if not n.done: var q: Vector2 = to.call(n.p); var sv: bool = n.k in ["cage", "cabin", "ev_quest"]; var big: bool = sv or n.k in ["relic", "chest"] or n.k.begins_with("ev_"); if q.length() < r - 4 or sv: q = q.limit_length(r - 5); draw_circle(c + q, 5.0 if big else 3.0, Color("ffe070") if n.k == "ev_quest" else Color("7fe0a0") if sv else Color("ff9a4a") if n.k.begins_with("ev_") else (Color("9fc8ff") if n.k == "relic" else (Kit.GOLD if n.k == "chest" else Color(0.8, 0.75, 0.6, 0.8))))
 		for n in run.forest.nodes: if not n.done and n.k in ["den", "vault"]: var q: Vector2 = (to.call(n.p) as Vector2).limit_length(r - 7); draw_circle(c + q, 9, Color(0, 0, 0, 0.85)); Kit.icon(self, "ride" if n.k == "den" else "defend", c + q, 9, Color("9fe05a") if n.k == "den" else Color("e8c060"))
+		for n in run.forest.nodes: if not n.done and n.k == "place": var q: Vector2 = to.call(n.p); if q.length() < r - 8: q += c; draw_colored_polygon(PackedVector2Array([q + Vector2(0, -8), q + Vector2(7, 0), q + Vector2(0, 8), q + Vector2(-7, 0)]), Color.BLACK); draw_colored_polygon(PackedVector2Array([q + Vector2(0, -6), q + Vector2(5, 0), q + Vector2(0, 6), q + Vector2(-5, 0)]), Color("f0e4c8"))
 		for n in run.forest.nodes: if not n.done and n.k == "hollow": var q: Vector2 = (to.call(n.p) as Vector2).limit_length(r - 6); draw_circle(c + q, 7, Color.BLACK); draw_circle(c + q, 5.5, Color("c89aff"))
 		if not run.dv.inside(): var bq: Vector2 = to.call(run.forest.bell); bq = bq.limit_length(r - 5); draw_circle(c + bq, 6, Color("ff7a5a"))
 	if run.sg:

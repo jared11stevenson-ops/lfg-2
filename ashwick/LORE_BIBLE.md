@@ -115,6 +115,11 @@ The road loops and the measurements are impossible (l01, l02, l10, l14). The gat
 | 9. The Vote | Town-wide choice | The word *Tally*. The town may vote again. Each result changes the next season. | The vicar |
 | 10. Miscounted | New class: the Uncounted | Someone has arrived who was never in the count, and so could leave. They stay. | The Uncounted |
 
+## Named places (2.6)
+Nineteen places, written in `tools/place_text.py`. Each is a room of Ashwick, or a trade, or a kindness, still going on without the people. None may explain the count.
+
+What they hint at: somebody in the choir is not following the others (l35); a chair, a sheep and a tenant too many, always one over; the forty-one children have been walking ever since and have gone on growing (the shoes); Hester Cobb sews for a grown man she has never met, who is Tam; the cracks in Goode's bells draw the way from his door to the well; the King's bones are growing back; the only vote against was a child who had a question. Never say who the child was. The schoolroom is only a room for now: its names are held for update 4.
+
 ## Rules for writers
 - Every new kind of survivor brings one piece of the mystery.
 - Fragments are found objects: short, specific, one hard image. No narrator explains them.

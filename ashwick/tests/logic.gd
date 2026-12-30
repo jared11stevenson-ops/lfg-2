@@ -23,7 +23,7 @@ func _ready() -> void:
 		var a: Array = cr.mesh.surface_get_arrays(0); var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var good := 0
 		for i in range(0, ix.size(), 3): var p: Vector3 = a[Mesh.ARRAY_VERTEX][ix[i]]; good += int((a[Mesh.ARRAY_VERTEX][ix[i + 2]] - p).cross(a[Mesh.ARRAY_VERTEX][ix[i + 1]] - p).dot(a[Mesh.ARRAY_NORMAL][ix[i]]) >= 0)
 		ok(good > ix.size() / 3 * 0.8, "%s is drawn inside out" % e)
-	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "2.5.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
+	ok(T.enemies.has("husk") and "husk" in T.biomes.pines.fodder and T.lore.has("ex01") and T.items.has("wickkeeper"), "example pack merged"); ok(Db.version() == "2.6.0", "version"); ok(Game.make_unique("wickkeeper", 5).traits.has("burn"), "unique item")
 	# heroes
 	for c in T.classes:
 		Game.pick_class(c); var h := Game.hero(); var p0: float = Game.stats().power; h.level = 30; ok(Game.points() >= 58, "points"); var k := 0

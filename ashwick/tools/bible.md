@@ -90,6 +90,12 @@ Ten, from scripture and its edges. A hero is defined by a power nobody else has.
 
 {{biomes}}
 
+**Named places.** Nineteen of them. Five of a forest's own places turn up on each walk, in a different spot every time, so no walk shows them all. The name comes up as you arrive. Put your hand on the one thing that asks for it and something happens, once: the sheep all turn round, the choir's lamps go out one at a time, the mill wheel starts turning the wrong way. You come away with supplies, and the first time with a page for the Codex.
+
+{{places}}
+
+**Wild things.** Crows go up when you get close. Hares run. After a fight, a street lamp stands a long way off between the trees, and goes out if you walk up to it. Nobody explains the lamp.
+
 **Hollow trees.** The optional dungeons. Usually a lair: two rooms, a mini boss, very good loot, and the timer does not stop. Sometimes a quiet place that should not be there. Sometimes a door to a different forest.
 
 **Everything that walks out of the trees**
@@ -253,7 +259,7 @@ Paintings, a slow camera and a voice. They play once, can be skipped, and always
 
 - **Engine.** Godot 4.5, GDScript, Mobile renderer. Android arm64.
 - **Everything is data.** `tools/gen_data.py` writes `data/*.json`. Content packs in `content_updates/` are laid over the top.
-- **Words** live in `tools/`: `lore_text.py` and `way_text.py` (Codex), `souls_text.py` (the nine people and the three things), `scene_text.py` (scenes), `town_text.py`, `tree_text.py`, `skill_text.py`, `style_text.py`.
+- **Words** live in `tools/`: `lore_text.py` and `way_text.py` (Codex), `souls_text.py` (the nine people and the three things), `scene_text.py` (scenes), `place_text.py` (the named places), `town_text.py`, `tree_text.py`, `skill_text.py`, `style_text.py`.
 - **Code by place.** `core/` (saves, menus), `combat/`, `world/` (forests, sieges, events), `town/` (the simulation, leaders, people, night, the way out), `ui/`.
 - **The new parts.** `town/souls.gd`, `town/night.gd`, `town/way.gd`, `world/signs.gd`, `ui/tale.gd`, `ui/story.gd`.
 - **Crowd.** One draw call per kind of creature, moved on the graphics chip. Cap 300.
@@ -280,11 +286,13 @@ These came up, and the answer was no. Don't bring them back without a new reason
 
 **Offered, and still open** (nobody has said yes to these): two heroes in one run; the lions' den; the stranger at the river; carrying something holy home; the walls that fall on the seventh lap; the tower with no top; being swallowed; three hundred against a camp; the flood; the wager; Thorne as a hero you can play.
 
+**What would lift the quality most** (written down in 2.6): real numbers from the phone; music played on instruments, not made by a program; heroes who move in more than one way when they stand still; a first ten minutes that teaches by doing; more places in each forest; and one long playtest by somebody who has never seen the game.
+
 **Held back in the story, in order:** the street under the tavern; the salt road; the forty-one children; the other wall; the sixth nail; what rings below; the hunt day; the second vote; the one who was never counted. The way out touches the sixth nail and the uncounted. Each is described in `LORE_BIBLE.md`.
 
 **Known weak spots**
-- Level 14 and up is too easy for most heroes.
-- The Exorcist and the Prophet die fast in the Ashen Grove around level 6.
+- Late fights are closer since 2.6, but still uneven: the same hero can win easily in one forest and barely in another.
+- The Exorcist in the Ashen Grove at level 6 is winnable now, not safe.
 - Speed on a real phone has not been measured since 1.9.
 
 ---

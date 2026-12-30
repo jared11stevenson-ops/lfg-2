@@ -6,10 +6,10 @@ const CLEAR := 300.0; const LOOT_T := 180.0
 var mode := "forest"; var biome: Dictionary; var bid := ""; var phase := P.HORDE; var forest: Forest; var crowd: Crowd; var fx: Fx; var hero: Hero; var allies: Allies; var arts: Arts; var hud: Control; var cam: Camera3D
 var foes: Array[Foe] = []; var shots: Array = []; var eshots: Array = []; var hazards: Array = []; var zones: Array = []; var waves: Array = []; var drops: Array = []; var q: Array = []; var buf := PackedInt32Array(); var buf2 := PackedInt32Array()
 var time := 0.0; var kills := 0; var elites := 0; var meter := 0.0; var timer := LOOT_T; var hits := 0; var hide_dist := 34.0; var near_n := 0; var marked := 0; var hs := 0.0; var slow := 0.0; var flash := 0.0; var hud_hurt := 0.0; var msg := ""; var msg_t := 0.0; var lvl := 1; var boss: Foe = null; var next_elite := 45; var spawn_acc := 0.0; var drum := 0.0; var act_node := {}; var act_t := 0.0; var wall := 100.0; var arena := false; var fader := 0.0; var streak := 0; var streak_t := 0.0; var rival := {}
-var loot := {"res": {}, "items": [], "surv": [], "lore": [], "xp": 0.0, "levels": 0}; var run_boss := ""; var over := false; var paused := false; var auto := false; var danger := 0; var cam_p := Vector3.ZERO; var leader: Foe = null; var omens: Omens; var cine := 0.0; var arn: Arena; var ev: Events; var dv: Delve; var sg: Siege = null; var wg: Wagon = null; var qu: Quest; var grit: Grit = null; var co: Company; var signs: Signs; var hp0 := 1.0; var salt := randi() % 9999
+var loot := {"res": {}, "items": [], "surv": [], "lore": [], "xp": 0.0, "levels": 0}; var run_boss := ""; var over := false; var paused := false; var auto := false; var danger := 0; var cam_p := Vector3.ZERO; var leader: Foe = null; var omens: Omens; var cine := 0.0; var arn: Arena; var ev: Events; var dv: Delve; var sg: Siege = null; var wg: Wagon = null; var qu: Quest; var grit: Grit = null; var co: Company; var signs: Signs; var places: Places; var wild: Wild = null; var hp0 := 1.0; var salt := randi() % 9999
 func start(cfg: Dictionary) -> void:
-	mode = cfg.get("mode", "forest"); bid = cfg.get("biome", "pines"); biome = Db.t.biomes[bid].duplicate(true); run_boss = cfg.get("boss", ""); rival = cfg.get("rival", {}); danger = int(cfg.get("danger", 0)); var hl: int = Game.hero().level; lvl = maxi(int(biome.level), int(hl * 0.85)) + int(cfg.get("danger", 0)) * 4
-	if cfg.has("road"): danger = mini(4, int(cfg.road.leg) - 1); lvl = maxi(int(biome.level), int(hl * 0.85)) + 2 + 3 * (int(cfg.road.leg) - 1)
+	mode = cfg.get("mode", "forest"); bid = cfg.get("biome", "pines"); biome = Db.t.biomes[bid].duplicate(true); run_boss = cfg.get("boss", ""); rival = cfg.get("rival", {}); danger = int(cfg.get("danger", 0)); var hl: int = Game.hero().level; lvl = level_for(biome, hl) + int(cfg.get("danger", 0)) * 4
+	if cfg.has("road"): danger = mini(4, int(cfg.road.leg) - 1); lvl = level_for(biome, hl) + 2 + 3 * (int(cfg.road.leg) - 1)
 	if mode == "raid": biome.fodder = ["rogue", "rogue", "rogue", "rogue", "rogue", "rogue_archer"]; biome.elites = ["captain"]; lvl = maxi(lvl, int(rival.get("strength", 1)) * 3)
 	if mode == "siege" and cfg.get("raiders", false): biome.fodder = ["rogue", "rogue_archer", "rogue"]
 	fx = Fx.new(); add_child(fx); forest = Forest.new(); add_child(forest); forest.build(biome, int(cfg.get("seed", randi())), mode); hide_dist = 46.0
@@ -19,7 +19,7 @@ func start(cfg: Dictionary) -> void:
 	if mode == "siege": sg = Siege.new(); sg.setup(self)
 	co.setup(self); _warm(); hud = load("res://ui/hud.gd").new(); hud.run = self; var cl := CanvasLayer.new(); add_child(cl); cl.add_child(hud); qu = Quest.new(); qu.run = self; qu.place()
 	Sfx.music("m_horde"); say({"forest": biome.name, "siege": "Hold the wall", "raid": rival.get("name", "Raid")}[mode]); if cfg.has("road"): wg = Wagon.new(); wg.setup(self, cfg.road)
-	signs = Signs.new(); signs.run = self; signs.setup()
+	signs = Signs.new(); signs.run = self; signs.setup(); places = Places.new(); places.run = self; if mode == "forest": wild = Wild.new(); add_child(wild); wild.setup(self)
 	if Grit.on(cfg): grit = Grit.new(); grit.setup(self); grit.begin()
 	for i in 0 if grit else (150 if mode == "forest" else (80 if mode == "raid" else 45)): _spawn()
 func _warm() -> void: ## load everything this road can throw at you now, not in the middle of the fight
@@ -34,6 +34,8 @@ func drops_home() -> void: ## nothing on the ground is lost when the ground chan
 		if o.has("item"): loot.items.append(o.item)
 		else: got(o.k, o.n)
 	drops.clear()
+static func level_for(b: Dictionary, hl: int) -> int: ## how hard a forest is for this hero: never far above them, and never below them once they know what they are doing
+	return mini(maxi(int(b.level), roundi(hl * lerpf(0.85, 1.0, clampf((hl - 6) / 8.0, 0, 1)))), hl + 3 if b.level > 1 else 99)
 func scale_hp() -> float: return 1.0 + 0.15 * (lvl - 1) + 0.012 * (lvl - 1) * (lvl - 1)
 func dm() -> float: return 1.0 + 0.07 * (lvl - 1)
 var quote := ""; var quote_t := 0.0; var quote_c := Color.WHITE
@@ -57,7 +59,8 @@ func step(d: float, rd: float) -> void:
 	for i in range(q.size() - 1, -1, -1): q[i][0] -= d; if q[i][0] <= 0: var f: Callable = q[i][1]; q.remove_at(i); f.call()
 	if over: return
 	hero.tick(d); if grit: grit.tick(d)
-	signs.tick(d); crowd.step(d); allies.tick(d); co.tick(d); if wg: wg.tick(d)
+	signs.tick(d); places.tick(rd); if wild: wild.tick(d)
+	crowd.step(d); allies.tick(d); co.tick(d); if wg: wg.tick(d)
 	for i in range(foes.size() - 1, -1, -1):
 		if foes[i].dead: foes.remove_at(i)
 		else: foes[i].tick(d)
@@ -314,7 +317,7 @@ func _interact(d: float) -> void:
 	elif not best.is_empty() and (act_new or not best.k in ["hollow", "hollow_out", "bell", "home"]): # leaving takes a fresh press, not the tail of a fight
 		act_t += d; if act_t >= need(): act_t = 0; _collect(best)
 var act_new := true
-func need() -> float: return {"cage": 2.0, "cabin": 2.0, "bell": 1.0, "home": 0.7, "ev_shrine": 1.2, "ev_chest": 1.0, "ev_hunt": 1.0, "ev_caravan": 1.0, "ev_lamps": 0.8, "hollow": 0.8, "hollow_out": 1.4, "echo": 1.0, "tame": 1.4, "ev_quest": 1.0, "mend": 0.9, "den": 0.9, "vault": 2.0}.get(act_node.get("k", ""), 0.5)
+func need() -> float: return {"cage": 2.0, "cabin": 2.0, "bell": 1.0, "home": 0.7, "ev_shrine": 1.2, "ev_chest": 1.0, "ev_hunt": 1.0, "ev_caravan": 1.0, "ev_lamps": 0.8, "hollow": 0.8, "hollow_out": 1.4, "echo": 1.0, "tame": 1.4, "ev_quest": 1.0, "mend": 0.9, "place": 1.0, "den": 0.9, "vault": 2.0}.get(act_node.get("k", ""), 0.5)
 func _collect(n: Dictionary) -> void:
 	if n.k == "bell": ring_bell(); return
 	if n.k == "tame": co.tame(); act_node = {}; return
@@ -328,6 +331,7 @@ func _collect(n: Dictionary) -> void:
 	if n.k.begins_with("ev_"): n.done = true; act_node = {}; ev.start(n); return
 	if n.k == "mend": wg.mend(); return
 	if n.k in ["stake", "mile", "straight"]: signs.take(n); return
+	if n.k == "place": places.take(n); return
 	if n.k == "home":
 		if wg and not wg.dead: wg.choose()
 		else: _end({"win": true})

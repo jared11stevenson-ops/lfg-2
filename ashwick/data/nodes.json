@@ -1,4 +1,9 @@
 {
+ "place": {
+  "event": 1,
+  "name": "A named place",
+  "prompt": "Hold to touch it"
+ },
  "berries": {
   "res": "food",
   "n": [

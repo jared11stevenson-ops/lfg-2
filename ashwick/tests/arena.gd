@@ -219,6 +219,7 @@ func grit() -> void: ## the rebuilt fight: where it applies, what blows do to bo
 	Game.s.stats.erase("shapes"); fresh("nazarite", {}, 9); geared("nazarite", 9); ok(r.grit != null and r.fx.plain, "on"); ok(Game.s.stats.shapes.size() == 3, "shapes come in turn")
 	r.grit.shape = "plain"; r.grit.hush = false; r.crowd.clear_all(); run_for(3); r.crowd.hpmul = 1000.0; r.grit.cd = 99
 	var h := r.hero; var c := r.crowd; var i := c.spawn("shambler", h.pos.x + 1.5, h.pos.z); c.hurt(i, 1, 2, 0); ok(c.stun[i] > 0.1 and c.tilt[i] > 0.2, "a light blow makes it flinch"); c.hurt(i, 1, 12, 0, Color.WHITE, 6); ok(c.py[i] > 0, "a heavy one lifts it")
+	r.forest.grid.clear() # open ground: a cart in the way stops a flying body, as it should
 	i = c.spawn("shambler", h.pos.x + 2, h.pos.z); var j := c.spawn("shambler", h.pos.x + 3.6, h.pos.z); var hp0: float = c.hp[j]; c.hurt(i, 1e12, 14, 0); ok(c.st[i] == 2, "dead"); var far := 0.0; for k in 40: c.step(1 / 60.0); far = maxf(far, c.px[i] - h.pos.x)
 	ok(far > 3.5, "thrown %.1f" % far); ok(c.hp[j] < hp0 or c.st[j] != 1, "and it took one with it"); ok(c.st[i] == 2, "the body stays a moment"); for k in 200: c.step(1 / 60.0)
 	ok(c.st[i] == 0, "and then it is gone"); c.clear_all(); run_for(3)
