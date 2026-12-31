@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset=utf8><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
+// ?c=eddie,nobody&view=body|head&yaw=0,90&n=frames
+import {Renderer} from '../src/renderer.js';import {Geo,mt} from '../src/geo.js';import {norm,mat4,quat} from '../src/math.js';import {loadChar} from '../src/charmesh.js';
+const q=new URLSearchParams(location.search);
+try{const r=new Renderer(document.getElementById('c'),q.get('q')||'medium');window.R=r;await r.init((a,b)=>window.prog=a+b);
+const cs=q.get('c').split(','),yaws=(q.get('yaw')||'20').split(',').map(Number),head=q.get('view')=='head';
+const at=document.createElement('canvas');at.width=at.height=1024;const cx=at.getContext('2d');const A=await import('../src/atlas.js').catch(()=>null);if(A)A.drawAtlas(at);r.setAtlas(at);
+const g=new Geo();g.box([0,-.5,0],[30,.5,30],mt('concrete',[.5,.5,.5]),{bevel:0});g.box([0,3,-5],[30,4,.5],mt('concrete',[.42,.4,.4]));
+g.light([-3,3.6,3.4],[16,14.5,13],14);g.light([3.6,2.2,1.6],[3,3.6,4.6],12);g.light([0,3.2,-3],[9,5,3.4],10);
+const m=g.finish();r.gi.setScene(g.giPrims(),.2,.6);
+const chars=[];let i=0;const N=cs.length*yaws.length,sp=head?.36:1.05;
+for(const c of cs){const {mesh,meta}=await loadChar(c);for(const y of yaws){const x=(i++-(N-1)/2)*sp;const Q=quat.axis([0,1,0],y*Math.PI/180);const b=new Float32Array(32*12);const M=mat4.trs([x,0,0],Q);for(let k=0;k<32;k++)for(let r=0;r<3;r++)for(let cc=0;cc<4;cc++)b[k*12+r*4+cc]=M[cc*4+r];window.top0=meta.top;chars.push({mesh,bones:b,prev:b,center:[x,1,0],rad:2,emblem:c=='nobody',wet:+(q.get('wet')||0),dirt:.2,hy:meta.bones[4].p[1]+.12});}}
+const env={sunDir:norm([.45,.8,.5]),sunCol:[.5,.48,.45],skyA:[.12,.13,.15,1],skyB:[.2,.2,.2,1],skyC:[.05,.05,.05,1],fog:[.0,.1,0,.5],fogCol:[0,0,0,0],wet:[0,0,0,0],mode:1,ink:+(q.get('ink')||.6),shadowR:[4,12,40]};
+const scene={statics:[m],dynamics:[],chars,lights:g.lights,particles:[]};
+const hy=chars[0].hy,big=+(q.get('dist')||0);const cam=head?{pos:[0,hy,big||N*.36/innerWidth*innerHeight/.42+.14],fwd:norm([0,0,-1]),fov:.42}:{pos:[0,1.15,big||Math.max(3.6,N*1.05/innerWidth*innerHeight/.62)],fwd:norm([0,-.045,-1]),fov:.62};
+window.frames=0;const loop=()=>{r.resize(innerWidth,innerHeight);r.render(scene,cam,env,.1,window.frames*.03);window.frames++;if(window.frames<(+q.get('n')||20))setTimeout(loop,0);else window.done=1};loop();}catch(e){window.err=e.message+e.stack;console.error(e)}
+</script>

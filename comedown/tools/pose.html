@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset=utf8><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
+// ?i=nobody:GUARD:30;mara:walk@.3@1.5:90;eddie:c.jab@.18:60  &view=body|head &rows=1
+import {Renderer} from '../src/renderer.js';import {Geo,mt} from '../src/geo.js';import {norm} from '../src/math.js';import {loadChar} from '../src/charmesh.js';import {Animator,sample} from '../src/skeleton.js';import * as K from '../src/clips.js';
+const q=new URLSearchParams(location.search);
+try{const r=new Renderer(document.getElementById('c'),q.get('q')||'medium');window.R=r;await r.init((a,b)=>window.prog=a+b);
+const at=document.createElement('canvas');at.width=at.height=2048;const A=await import('../src/atlas.js').catch(()=>null);if(A){await A.ready?.();A.drawAtlas(at);}r.setAtlas(at);
+const g=new Geo();g.box([0,-.5,0],[30,.5,30],mt('cobble',[.7,.7,.7]),{bevel:0});g.box([0,3,-6],[30,4,.5],mt('brick',[.6,.55,.5]));g.light([-3,3.6,3.4],[20,17,14],14);g.light([4,2.4,1.6],[4,5,7],12);g.light([0,3.6,-3.4],[16,6,3],10);const m=g.finish();r.gi.setScene(g.giPrims(),.2,.6);
+const its=q.get('i').split(';'),head=q.get('view')=='head',sp=+(q.get('sp')||(head?.42:1.15)),chars=[];let hy=1.65;
+for(let i=0;i<its.length;i++){const [c,ps='STAND',yaw='20']=its[i].split(':');const {mesh,meta}=await loadChar(c);const a=new Animator(meta);a.fade=0;const x=(i-(its.length-1)/2)*sp;const [n,t='0',s='1.5']=ps.split('@');
+ if(n==='walk'){a.idle=K.STAND;a.speed=+s;a.phase=+t;a.blinkT=2;}else if(n.startsWith('c.')){const cl=K.CL[n.slice(2)];a.play(cl,{fade:.0001,rate:1e-6,at:+t});}else a.idle=K[n]||K.STAND;a.breath=0;a.blinkT=2;
+ for(let k=0;k<30;k++)a.update(n==='walk'?.0001:.016,{pos:[x,0,0],yaw:+yaw*Math.PI/180});if(i===0)hy=a.rig.at('head')[1]+.11;const b=a.rig.out.slice();chars.push({mesh,bones:b,prev:b,center:[x,1,0],rad:2,emblem:c=='nobody',wet:+(q.get('wet')||0),dirt:.2,caps:a.rig.caps(true)});}
+const env={sunDir:norm([.45,.8,.5]),sunCol:[.5,.48,.45],skyA:[.12,.13,.15,1],skyB:[.2,.2,.2,1],skyC:[.05,.05,.05,1],fog:[.0,.1,0,.5],fogCol:[0,0,0,0],wet:[+(q.get('wet')||0),0,.7,0],mode:1,ink:+(q.get('ink')||.7),shadowR:[4,12,40]};
+const scene={statics:[m],dynamics:[],chars,lights:g.lights,particles:[]},N=its.length;const asp=innerHeight/innerWidth;
+const cam=head?{pos:[0,hy,N*sp*asp/.42+.14],fwd:norm([0,0,-1]),fov:.42}:{pos:[0,+(q.get('cy')||1.2),Math.max(3.4,N*sp*asp/.6)],fwd:norm([0,-.05,-1]),fov:.6};
+window.frames=0;const loop=()=>{r.resize(innerWidth,innerHeight);r.render(scene,cam,env,.1,window.frames*.03);window.frames++;if(window.frames<(+q.get('n')||14))setTimeout(loop,0);else window.done=1};loop();}catch(e){window.err=e.message+e.stack;console.error(e)}
+</script>
