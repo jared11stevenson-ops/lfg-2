@@ -1,6 +1,6 @@
 <!DOCTYPE html><meta charset=utf8><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
 // ?i=nobody:GUARD:30;mara:walk@.3@1.5:90;eddie:c.jab@.18:60  &view=body|head &rows=1
-import {Renderer} from '../src/renderer.js';import {Geo,mt} from '../src/geo.js';import {norm} from '../src/math.js';import {loadChar} from '../src/charmesh.js';import {Animator,sample} from '../src/skeleton.js';import * as K from '../src/clips.js';
+import {Renderer} from '../src/renderer.js';import {Geo,mt} from '../src/geo.js';import {norm} from '../src/math.js';import {loadChar} from '../src/charmesh.js';import {Animator,sample} from '../src/skeleton.js';import * as K0 from '../src/clips.js';import * as K1 from '../src/combatclips.js';const K={...K0,...K1};
 const q=new URLSearchParams(location.search);
 try{const r=new Renderer(document.getElementById('c'),q.get('q')||'medium');window.R=r;await r.init((a,b)=>window.prog=a+b);
 const at=document.createElement('canvas');at.width=at.height=2048;const A=await import('../src/atlas.js').catch(()=>null);if(A){await A.ready?.();A.drawAtlas(at);}r.setAtlas(at);

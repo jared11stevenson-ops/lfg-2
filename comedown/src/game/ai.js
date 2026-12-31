@@ -1,20 +1,43 @@
 // Enemy, ally and civilian behaviour. Melee attackers share a small pool of turns so a crowd reads as a crowd, not a blender.
 import { sub, norm, mul, mad, add, dirYaw, yawDir, wrapPi, clamp, dampAngle } from '../math.js';
-import { AIM, COWER, STAND, ARMSX, HIPS, LEAN, CL } from '../clips.js';
-import { flat } from './actor.js';
+import { AIM, COWER, STAND, ARMSX, HIPS, LEAN } from '../clips.js';
+import { CL } from '../combatclips.js';
+import { flat, MOVES } from './actor.js';
+import { GUARDS } from './moves.js';
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
-const KIT = { breaker: ['ePunch', 'eHook', 'ePipe', 'ePipe'], hook: ['ePipe', 'eYank', 'eHook'], brute: ['eOver', 'eCharge', 'eOver'], shield: ['eBash', 'ePunch'], gunner: ['ePunch'] };
+const KIT = { breaker: ['ePunch', 'eHook', 'ePipe', 'ePipe', 'eQuick'], hook: ['ePipe', 'eYank', 'eHook', 'eQuick'], brute: ['eOver', 'eCharge', 'eSwat', 'eSwat'], shield: ['eBash', 'ePunch', 'eQuick'], gunner: ['ePunch'] };
+const TAUNT = ['Come on, then.', 'That all of it?', 'Look at him. He is tired.', 'Go round. Go round him.', 'Somebody hold his arms.', 'He bleeds. See that?'];
+// Called when the player swings at this one. Experience, and being hit the same way twice, gets a guard up.
+export function guardUp(m, same) { const a = this, G = a.G; if (!a.fighting || a.scripted || a.armor || m.brk >= 1 || a.ai?.st === 'swing') return; const p = (GUARDS[a.id] || 0) * (.55 + G.skill * .9) + same * .16 - (a.stag > a.pm * .6 ? .15 : 0); if (Math.random() < p) { a.goal = null; a.want = null; a.blkN = 0; a.set('guard'); a.guardT = .75 + Math.random() * .5; const P = G.player; a.yaw = dirYaw(sub(P.pos, a.pos)); a.face = P; } }
 export function foe(a, dt) {
-  const G = a.G, A = a.ai ||= { st: 'wait', t: 0, cd: rnd(.6, 2.2), side: Math.random() < .5 ? 1 : -1 }; A.t += dt; A.cd -= dt * (G.aggro || 1); a.blk = a.id === 'shield' && A.st !== 'swing' ? 1 : 0; if (!a.fighting || a.state === 'held') { G.tokens.delete(a); return; }
+  const G = a.G, A = a.ai ||= { st: 'wait', t: 0, cd: rnd(.6, 2), side: Math.random() < .5 ? 1 : -1, back: 0, say: rnd(3, 9) }; a.guardUp ||= guardUp; A.t += dt; A.cd -= dt * (G.aggro || 1); A.back -= dt; a.blk = a.id === 'shield' && A.st !== 'swing' ? 1 : 0; if (!a.fighting || a.state === 'held') { G.tokens.delete(a); return; }
   const T = G.foeTarget(a); if (!T || !G.foesActive) { a.want = null; a.combat = false; return; } a.combat = true; a.lookAt = T; const d = flat(a.pos, T.pos), to = norm([T.pos[0] - a.pos[0], 0, T.pos[2] - a.pos[2]]);
-  if (a.state !== 'free' && a.state !== 'attack') { if (A.st === 'swing' || A.st === 'aim') { A.st = 'wait'; A.cd = rnd(.8, 1.6); a.keepIdle = false; } G.tokens.delete(a); return; } if (a.state === 'attack') return;
-  if (A.st === 'swing') { G.tokens.delete(a); A.st = 'wait'; A.cd = rnd(1.1, 2.7); A.side *= -1; }
+  if (a.state !== 'free' && a.state !== 'attack') { if (a.state === 'guard') a.want = null; if (A.st === 'swing' || A.st === 'aim' || A.st === 'go') { A.st = 'wait'; A.cd = rnd(.5, 1.2); A.lock = null; a.keepIdle = false; } G.tokens.delete(a); return; } if (a.state === 'attack') return;
+  // Hurt badly and angry: the big one stops being careful.
+  if (a.id === 'brute' && !A.rage && a.hp < a.maxhp * .45) { A.rage = 1; A.cd = .5; a.run = 4.6; G.audio?.effort(a.pos, .5); G.shake(.3); }
+  const pace = (G.pace || 1) * (A.rage ? 1.18 : 1) * (.96 + G.skill * .16);
+  if (A.st === 'swing') { // follow up while he is still in reach
+    const nx = MOVES[a.mn]?.next; if (nx && (A.str = (A.str || 0) + 1) < 3 && !['down', 'rise', 'finish', 'ko'].includes(T.state) && d < 2.7 + a.r && Math.random() < .28 + G.skill * .5) { a.attack(nx, T, pace); return; } A.str = 0; G.tokens.delete(a); A.st = 'wait'; A.cd = rnd(.7, 1.9) * (1.12 - G.skill * .45); A.side *= -1; A.back = rnd(.25, .8);
+  }
   if (a.id === 'gunner') {
     if (A.st === 'aim') { a.want = null; a.yaw = dampAngle(a.yaw, dirYaw(to), 9, dt); const p0 = add(a.at('handR'), mul(yawDir(a.yaw), .5)), p1 = T.at('chest'); const los = G.sight(p0, p1); A.aim = A.t; if (!A.lock && A.t > .75) { A.lock = add(p1, [0, .02, 0]); G.audio?.click(a.pos); } const tgt = A.lock || p1; G.fx.line(p0, tgt, A.lock ? [5, .9, .5] : [1.6, .3, .2], .006, A.lock ? .9 : .35); if (!los && A.t > .5 && !A.lock) { A.st = 'wait'; A.cd = .8; a.keepIdle = false; G.tokens.delete(a); return; } if (A.t > 1.15) { a.an.play(CL.shoot, { fade: .03 }); G.shoot(a, p0, tgt); A.st = 'wait'; A.cd = rnd(1.6, 3); A.lock = null; a.keepIdle = false; G.tokens.delete(a); } return; }
-    a.face = T; if (d < 5.5) { a.path = null; a.want = mul(to, -1); a.wantSpeed = 2.6; } else if (d > 15 || !G.sight(a.at('chest'), T.at('chest'))) a.goTo(T, 3.2, 9); else { a.goal = null; a.want = [to[2] * A.side, 0, -to[0] * A.side]; a.wantSpeed = 1; } if (A.cd < 0 && d > 3 && d < 20 && G.takeToken(a, 'gun') && G.sight(a.at('chest'), T.at('chest'))) { A.st = 'aim'; A.t = 0; A.lock = null; a.want = null; a.goal = null; a.keepIdle = true; a.an.setIdle(AIM, .3); } return;
+    a.face = T; if (d < 1.7 && A.cd < .6) { a.attack('ePunch', T, pace); A.st = 'swing'; return; } if (d < 5.5) { a.path = null; a.goal = null; a.want = mul(to, -1); a.wantSpeed = 2.6; } else if (d > 15 || !G.sight(a.at('chest'), T.at('chest'))) a.goTo(T, 3.2, 9); else { a.goal = null; a.want = [to[2] * A.side, 0, -to[0] * A.side]; a.wantSpeed = 1; if (A.t > 3) { A.t = 0; A.side *= -1; } } if (A.cd < 0 && d > 3 && d < 20 && G.takeToken(a, 'gun') && G.sight(a.at('chest'), T.at('chest'))) { A.st = 'aim'; A.t = 0; A.lock = null; a.want = null; a.goal = null; a.keepIdle = true; a.an.setIdle(AIM, .3); } return;
   }
-  if (A.st === 'go') { a.face = null; const m = A.m, reach = m === 'eCharge' ? 7 : m === 'eYank' ? 4 : 1.55 + a.r; if (d < reach) { a.goal = null; a.want = null; if (a.attack(m, T, G.pace || 1)) { A.st = 'swing'; if (m === 'eCharge') a.hitWall = false; } } else { a.goTo(T, a.run, reach * .8); if (A.t > 5) { A.st = 'wait'; A.cd = 1; G.tokens.delete(a); } } return; }
-  a.face = T; const R = 3 + (a.uid % 3) * .75 + (a.id === 'brute' ? .8 : 0); if (d > R + 1.6) { a.goTo(T, d > 8 ? a.run : 2.4, R); a.face = d > 8 ? null : T; } else { a.goal = null; const s = A.side, back = d < R - .5 ? -1 : d > R + .5 ? .7 : 0; a.want = norm([to[2] * s * .8 + to[0] * back, 0, -to[0] * s * .8 + to[2] * back]); a.wantSpeed = 1.15; if (A.t > rnd(2, 6)) { A.t = 0; A.side *= -1; } } if (A.cd < 0 && G.takeToken(a, 'melee')) { A.st = 'go'; A.t = 0; A.m = pick(KIT[a.id] || KIT.breaker); if (A.m === 'eCharge' && d < 4) A.m = 'eOver'; }
+  if (A.st === 'go' && T.isPlayer && ['down', 'rise', 'finish', 'ko'].includes(T.state)) { A.st = 'wait'; A.cd = rnd(.35, .9); A.back = .5; a.goal = null; G.tokens.delete(a); return; }
+  if (A.st === 'go') {
+    a.face = null; const m = A.m, reach = m === 'eCharge' ? 7 : m === 'eYank' ? 4 : (MOVES[m].reach || 1.1) + .55 + a.r - .3; if (d < reach) { a.goal = null; a.want = null; if (T.isPlayer && G.lastSwing && G.time - G.lastSwing < .28) return; if (a.attack(m, T, pace)) { G.lastSwing = G.time; A.st = 'swing'; A.str = 0; G.audio?.tell(a.pos, MOVES[m].heavy); if (m === 'eCharge') a.hitWall = false; } } else { a.goTo(T, a.run, reach * .8); if (A.t > 5) { A.st = 'wait'; A.cd = 1; G.tokens.delete(a); } } return;
+  }
+  // Waiting: hold a distance, keep moving, and spread out so he cannot face everyone at once.
+  a.face = T; const R = 2.7 + (a.uid % 3) * .55 + (a.id === 'brute' ? .8 : 0) + (a.hp < a.maxhp * .35 ? .9 : 0);
+  if (d > R + 1.6) { a.goTo(T, d > 8 ? a.run : 2.7, R); a.face = d > 8 ? null : T; }
+  else {
+    a.goal = null; let gap = 9, sg = A.side; for (const b of G.actors) if (b !== a && b.team === 'foe' && b.fighting && b.combat && b.state !== 'down' && flat(b.pos, T.pos) < 7) { const q = wrapPi(dirYaw(sub(a.pos, T.pos)) - dirYaw(sub(b.pos, T.pos))); if (Math.abs(q) < gap) { gap = Math.abs(q); sg = q >= 0 ? 1 : -1; } } const crowd = gap < 1.15, s = crowd ? -sg : A.side; const back = A.back > 0 ? -1 : d < R - .5 ? -.9 : d > R + .5 ? .7 : 0; a.want = norm([to[2] * s * .8 + to[0] * back, 0, -to[0] * s * .8 + to[2] * back]); a.wantSpeed = crowd || A.back > 0 ? 2 : 1.2; if (!crowd && A.t > rnd(2, 6)) { A.t = 0; A.side *= -1; }
+    if ((A.say -= dt) < 0) { A.say = rnd(9, 20); if (T.isPlayer && a.id !== 'shield' && G.time - (G.lastBark || -9) > 5 && !a.an.playing) { G.lastBark = G.time; a.an.play(CL.taunt, { fade: .15 }); G.bark(a, pick(TAUNT)); } }
+  }
+  // Fairness: nobody swings from outside the picture while somebody in it is already swinging.
+  if (A.cd < 0 && T.isPlayer && G.offscreen(a) && (G.attackers.length || A.off === undefined)) { A.off = 1; A.cd = .35; return; }
+  if (A.cd < 0 && T.isPlayer && ['down', 'rise', 'finish'].includes(T.state)) { A.cd = rnd(.3, .7); return; }
+  if (A.cd < 0 && G.takeToken(a, 'melee')) { A.off = undefined; A.st = 'go'; A.t = 0; A.m = pick(KIT[a.id] || KIT.breaker); if (!a.prop && /Pipe|Yank|Over|Swat/.test(A.m)) A.m = 'eHook'; if (A.m === 'eCharge' && d < 4) A.m = 'eSwat'; }
 }
 export function ally(a, dt) { // Mara fights to open a path, never to win alone
   const G = a.G, A = a.ai ||= { cd: 1, t: 0 }; A.cd -= dt; if (!a.alive || a.state !== 'free' || a.scripted) return; const P = G.player; let b = null, bd = 9; for (const f of G.actors) if (f.team === 'foe' && f.fighting && f.combat) { const d = flat(a.pos, f.pos); if (d < bd) { bd = d; b = f; } } a.combat = !!b;

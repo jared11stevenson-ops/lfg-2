@@ -51,3 +51,35 @@ The plan for all six sessions was written first (`PLAN.md`). Session 1's "before
 **During.** Faults found and fixed: a Shield who had not seen the player crashed the chase; a grabbed enemy knocked out mid-throw froze the player; collectors could spawn inside scenery, able to hit but not be reached; a "caught" flag survived into the next patrol; Issue 04 crashed on a malformed light only when drawn; several cutscene cameras sat inside walls; the hand close-ups were framed in world space, so most of them showed coat.
 
 **After.** See the test list in the README. Not proven here: frame rate on real hardware, how the combat feels in the hand, and how the sound mixes, since this container has no graphics card, no controller and no speakers.
+
+## Session 7: combat
+**Before.** What is weak, from reading the code: one three-punch string that always plays in the same order; one heavy; no way to defend except dodging; a grab that is only a throw; enemies that never defend, wait in a loose ring and swing one hit at a time; punches that slide or fall short because the lunge ignores distance; one global freeze for every hit; no use of walls or dropped weapons, although the bible says he "fights dirty, uses terrain, learns by losing".
+
+**Plan**
+1. **Offence:** light strings that branch into heavies, a charged haymaker, sprint attacks, strikes that close the exact distance to the target.
+2. **Defence:** a guard, a timed parry, attacks that must be dodged, and damage you can win back by hitting straight back.
+3. **Close work:** a clinch with knees, a headbutt, throws and a human shield; disarms; pipes you can pick up until they bend.
+4. **Terrain:** bodies hit walls and each other; finishers use the nearest wall.
+5. **Enemies:** posture that breaks, guards, two-hit strings, flanking, fair off-screen attacks, morale.
+6. **Readability:** target state, off-screen warnings, two telegraph shapes (guardable and not), lock-on, a camera that keeps the fight in frame.
+7. **Practice:** a fight-practice mode from the title screen.
+
+**Canon limits.** No killing blows shown, no gore, no supernatural strikes. The Belljaw is still survived, not killed. Slow motion stays "rapid spatial reading". Nothing is signalled by colour alone.
+
+**Measure.** Run the same fight with a player who only mashes and one who defends, before and after. Mashing should get worse and skill should pay.
+
+**During.** The mechanics went in as data (`src/game/moves.js`) and one rules module (`src/game/combat.js`). A check per mechanic found what the duels hid: a held guard cancelled its own shove; a guard pressed during a swing was dropped; a tapped guard fell one frame before contact; quick presses skipped a step in the string. Drawn frames found the rest: the hit flash turned men into white cut-outs, his own back hid the man he was fighting, and the target bar and the off-screen arrows never appeared.
+
+Older faults found on the way and fixed: replaying Issue 01 after finishing it left him unable to hit the Belljaw; route finding compared 32-bit costs with 64-bit ones and gave up on some long routes (6 of 39 random ones, now 0 of 299; worst search 139 ms, now 10 ms); the title text sat on the logo on phones held sideways.
+
+**After.** Average health lost per fight, automated players, normal difficulty:
+
+| Fight | Mashing, old | Skilled, old | Mashing, new | Skilled, new |
+|---|---|---|---|---|
+| Two breakers and a hook | 6 | 0 | 33 | 9 |
+| Carrow, breaker, hook | not measured | not measured | 110 (lost 1 of 8) | 26 |
+| Five, one with a rivet gun | not measured | not measured | 103 (lost 1 of 8) | 62 |
+
+These totals can pass 100 because lost health can be won back. A player who only dodges still takes nothing from the three-man fight, on a machine's timing; people will not dodge that well, but it is the first thing to watch when somebody plays.
+
+Not proven here: how it feels in the hand, how it sounds, and frame rate. There is still no graphics card, controller or speaker in this container.

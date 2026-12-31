@@ -11,9 +11,24 @@ export class Audio {
   tone(pos, { f = 200, f2, type = 'sine', g = .3, a = .003, d = .2, bus, at = 0, vib }) { if (!this.on) return; const c = this.c, t = c.currentTime + at, o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); if (vib) { const v = c.createOscillator(), vg = c.createGain(); v.frequency.value = vib[0]; vg.gain.value = vib[1]; v.connect(vg).connect(o.frequency); v.start(t); v.stop(t + a + d); } const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.0003, t + a + d); o.connect(e).connect(bus || this.dest(pos)); o.start(t); o.stop(t + a + d + .05); }
   step(p, sp, surf, g) { const r = .8 + Math.random() * .4; this.nz(p, { f: (surf === 'wood' ? 380 : 900) * r, g: .1 * g * Math.min(1.5, .5 + sp * .2), d: .06, q: 1.1 }); this.tone(p, { f: (surf === 'wood' ? 120 : 80) * r, f2: 48, g: .11 * g, d: .07 }); }
   whoosh(p, r = 1) { this.nz(p, { f: 500 * r, f2: 1500 * r, g: .13, a: .05, d: .15, q: 1.6 }); }
-  hit(p, d = 10) { const k = Math.min(1.5, .6 + d / 28); this.nz(p, { f: 1500, f2: 300, g: .5 * k, d: .09, q: .6 }); this.tone(p, { f: 170, f2: 46, g: .7 * k, d: .17 }); this.nz(p, { f: 260, g: .4 * k, d: .15, type: 'lowpass' }); }
+  // Contact by what was struck: head, body, armor, block, wall. w is the weight of the blow.
+  hit(p, d = 10, kind, w = 1) {
+    if (!kind) return this.hit0(p, d); const r = .92 + Math.random() * .16, k = .62 + w * .22;
+    if (kind === 'block') { this.nz(p, { f: 900 * r, f2: 260, g: .34 * k, d: .07, q: .8 }); this.tone(p, { f: 130 * r, f2: 62, g: .3 * k, d: .09 }); return; }
+    if (kind === 'armor') { this.tone(p, { f: 240 * r, f2: 90, g: .3 * k, d: .12, type: 'triangle' }); this.nz(p, { f: 2200, f2: 700, g: .2 * k, d: .06 }); this.tone(p, { f: 96, f2: 40, g: .5 * k, d: .15 }); return; }
+    if (kind === 'wall') { this.nz(p, { f: 340, f2: 90, g: .8, d: .3, type: 'lowpass' }); this.tone(p, { f: 74, f2: 26, g: .9, d: .34 }); for (let i = 0; i < 4; i++) this.nz(p, { f: 1800 + Math.random() * 1600, g: .1, a: .02 + i * .03, d: .05 }); return; }
+    const B = kind === 'body'; this.nz(p, { f: (B ? 620 : 2100) * r, f2: B ? 160 : 420, g: (B ? .5 : .46) * k, d: B ? .11 : .06, q: .55 }); this.tone(p, { f: (B ? 118 : 190) * r, f2: B ? 38 : 52, g: .74 * k, d: .12 + w * .05 }); this.nz(p, { f: 210, g: .42 * k, d: .1 + w * .05, type: 'lowpass' }); if (w >= 2) { this.tone(p, { f: 58, f2: 24, g: .7, d: .3 }); this.nz(p, { f: 3600, f2: 1200, g: .2, d: .035 }); }
+  }
+  parry(p) { for (const [f, g, d] of [[784, .16, .7], [1568, .13, .5], [2637, .09, .4], [3951, .05, .25]]) this.tone(p, { f: f * (.99 + Math.random() * .02), g, d, type: 'triangle' }); this.nz(p, { f: 5200, f2: 2400, g: .3, d: .05 }); this.tone(p, { f: 90, f2: 34, g: .6, d: .25 }); }
+  // The scuff and breath before a blow, so an unseen one can be heard coming.
+  tell(p, heavy) { this.nz(p, { f: heavy ? 300 : 700, f2: heavy ? 620 : 1300, g: heavy ? .3 : .16, a: .06, d: .2, q: 2.4 }); if (heavy) this.tone(p, { f: 66, f2: 98, g: .3, a: .05, d: .3 }); }
+  crack(p) { this.nz(p, { f: 2600, f2: 500, g: .3, d: .08, q: .5 }); this.tone(p, { f: 330, f2: 110, g: .22, d: .28, type: 'triangle' }); }
+  // Breath and effort: shaped noise, not words.
+  effort(p, k = 1) { this.nz(p, { f: 760 * k, f2: 420 * k, g: .17, a: .02, d: .14, q: 3.4 }); this.nz(p, { f: 1250 * k, f2: 900 * k, g: .08, a: .02, d: .12, q: 4 }); }
+  grunt(p, k = 1) { const r = k * (.86 + Math.random() * .3); this.nz(p, { f: 520 * r, f2: 300 * r, g: .15, a: .006, d: .13, q: 4 }); this.tone(p, { f: 128 * r, f2: 84 * r, g: .07, d: .12, type: 'sawtooth' }); }
+  hit0(p, d = 10) { const k = Math.min(1.5, .6 + d / 28); this.nz(p, { f: 1500, f2: 300, g: .5 * k, d: .09, q: .6 }); this.tone(p, { f: 170, f2: 46, g: .7 * k, d: .17 }); this.nz(p, { f: 260, g: .4 * k, d: .15, type: 'lowpass' }); }
   thud(p, k = 1) { this.tone(p, { f: 85, f2: 28, g: .9 * k, d: .5 }); this.nz(p, { f: 220, g: .6 * k, d: .35, type: 'lowpass' }); }
-  clang(p) { for (const [f, g] of [[523, .16], [1181, .14], [1874, .1], [2963, .07]]) this.tone(p, { f: f * (.97 + Math.random() * .06), g, d: .5, type: 'triangle' }); this.nz(p, { f: 4000, g: .2, d: .05 }); }
+  clang(p, k = 1) { for (const [f, g] of [[523, .16], [1181, .14], [1874, .1], [2963, .07]]) this.tone(p, { f: f * (.97 + Math.random() * .06), g: g * k, d: .5, type: 'triangle' }); this.nz(p, { f: 4000, g: .2, d: .05 }); }
   click(p) { this.nz(p, { f: 3000, g: .25, d: .03 }); } shot(p) { this.nz(p, { f: 1800, f2: 240, g: .8, d: .16, q: .4 }); this.tone(p, { f: 260, f2: 60, g: .5, d: .12, type: 'square' }); } read() { this.tone(null, { f: 220, f2: 880, g: .16, d: .35 }); this.tone(null, { f: 1320, g: .09, d: .6 }); }
   beast(k, p) { if (!this.on) return; const L = k === 'roar' ? 2 : .8; for (const [f, g, t] of [[62, .5, 'sawtooth'], [93, .34, 'sawtooth'], [31, .6, 'sine']]) this.tone(p, { f: f * (k === 'roar' ? 1.4 : 1), f2: f * .7, g, a: .18, d: L, type: t, vib: [17 + Math.random() * 6, f * .16] }); this.nz(p, { f: 420, f2: 160, g: .4, a: .12, d: L, q: .7 }); }
   bell(p, n = 1) { for (let i = 0; i < n; i++) for (const [f, g, d] of [[196, .3, 3], [392, .16, 2.2], [587, .1, 1.5], [1046, .05, .9]]) this.tone(p, { f, g, d, at: i * 1.1 }); }

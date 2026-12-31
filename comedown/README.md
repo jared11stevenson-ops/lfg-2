@@ -14,12 +14,16 @@ It needs WebGL 2 with float render targets, and a real graphics card. Start at *
 |---|---|---|
 | Move / look | WASD / mouse | sticks |
 | Strike, heavy | left click or J, K | X, Y |
+| Guard (press late to catch a blow and open a counter) | hold right click or C | LB |
 | Dodge (late = perfect: slow motion and a counter) | Space | A |
-| Read (spend Nerve, slow time, see what is coming) | Q | LB |
-| Grab and throw | F | B |
-| Throw a deck plate that ricochets | hold right click or R | LT |
-| Use | E | RB |
+| Take hold: then knee, headbutt or throw | F | B |
+| Read (spend Nerve, slow time, see what is coming) | Q | RB, when there is nothing to use |
+| Keep eyes on one man | T or middle click | R3 |
+| Throw a deck plate that ricochets | hold R | LT |
+| Use, pick up a dropped pipe | E | RB |
 | Ledger, pause | L, Esc | View, Start |
+
+**Fighting.** Light blows chain; a heavy ends the chain differently depending on where you press it, and holding it loads a bigger one. A spiked mark means the blow cannot be guarded, so move. Blows wear down a man's posture; when it goes he is open, and a heavy finishes him, using the wall if there is one. Health you have just lost can be won back by hitting straight away. *Fight practice* on the title screen has all of it outside the story.
 
 **The loops.** Brawling; bearing a weight while strength comes and goes; pulling in time with other people; a Bellwether day of three choices (work a manifest shift, see Ruth, eat, pay rent, buy the guitar back); an open patrol where two calls come in and you can answer one; Notice, a wanted level run by the Civic Shields; and a ledger of promises that the later issues remember. Teaching people to manage without Nobody raises district readiness, which decides what happens to the calls you miss and what is said at the end of Issue 06.
 
@@ -48,6 +52,11 @@ Serve this folder on port 8123, then:
     node tests/play.cjs "issue=1" "issue=2&pick=last"      # play issues with the automated player
     node tests/play.cjs "full=1&pick=rand&lim=3000"        # the whole volume, days and patrols included
     node tests/shots.cjs out "issue=1&scene=0&at=4,20"     # draw chosen moments
+    node tests/play.cjs "combat=1"                         # one check per combat mechanic
+    node tests/play.cjs "duel=mash&n=8" "duel=skill&n=8"   # measure a masher against a careful player
+    node tests/soak.cjs 2 1 12 4                           # one scene many times, reports any stall
+    node tests/shots.cjs out "still=parry,finish"          # draw staged fight moments
+    node tests/practice.cjs out                            # Fight practice from the title, with real keys
     node tests/live.cjs out                                # title, live loop, pause, save, continue
 
 The automated player uses the same inputs as a person. It checks for script errors, invalid positions, malformed lights and badly placed cameras. It skips drawing, so pictures are checked separately.
