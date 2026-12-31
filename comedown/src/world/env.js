@@ -2,7 +2,7 @@
 import { norm } from '../math.js';
 const E = (o) => ({ mode: 0, gi: 1.15, farAmb: .55, exposure: 0, key: .2, sat: .98, contrast: .28, vignette: .55, grade: [1, 1, 1, 0], ink: .82, hatch: .3, motionBlur: .45, shadowR: [9, 28, 80], rainCol: [.55, .5, .5, .16], ...o, sunDir: norm(o.sunDir) });
 export const ENV = {
-  storm: E({ sunDir: [-.35, .55, -.62], sunCol: [1.7, .72, .56], skyA: [.05, .02, .024, 1], skyB: [.5, .1, .062, 1], skyC: [.03, .014, .014, 1], fog: [.0095, .05, 0, .5], fogCol: [.6, .27, .22, .006], wet: [1, 1, 1, 0], grade: [1.04, .94, .96, 0], exposure: .1 }),
+  storm: E({ sunDir: [-.35, .55, -.62], sunCol: [1.55, 1.12, .92], skyA: [.03, .058, .066, 1], skyB: [.4, .095, .06, 1], skyC: [.016, .02, .021, 1], fog: [.0088, .05, 0, .5], fogCol: [.44, .33, .3, .006], wet: [1, 1, 1, 0], grade: [1.02, .98, .97, 0], exposure: .15, contrast: .32 }),
   day: E({ mode: 2, sunDir: [.5, .62, .38], sunCol: [3.6, 2.9, 2.1], skyA: [.3, .4, .46, .6], skyB: [.72, .62, .5, 1], skyC: [.14, .12, .1, 1], fog: [.0075, .05, 0, .4], fogCol: [.7, .62, .52, .012], wet: [.5, 0, .75, 0], farAmb: .8, sat: .95, grade: [1.02, 1, .94, 0], hatch: .22, exposure: .25 }),
   dusk: E({ sunDir: [.75, .26, .3], sunCol: [3.2, 1.25, .5], skyA: [.09, .075, .12, .8], skyB: [.78, .3, .12, 1], skyC: [.06, .035, .03, 1], fog: [.014, .05, 0, .6], fogCol: [.8, .5, .32, .012], wet: [.7, 0, .8, 0], exposure: .05 }),
   night: E({ sunDir: [-.4, .6, -.4], sunCol: [.42, .3, .34], skyA: [.018, .016, .026, 1], skyB: [.16, .05, .045, 1], skyC: [.012, .009, .01, 1], fog: [.017, .06, 0, .5], fogCol: [.55, .32, .28, .006], wet: [.9, .35, 1, 0], exposure: .15 }),
