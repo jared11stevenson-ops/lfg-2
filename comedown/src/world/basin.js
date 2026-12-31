@@ -39,7 +39,7 @@ export function buildBasin({ stage = 1, repaired = 0 } = {}) {
   for (let i = 0; i < 16; i++) { const x = r.pick([-1, 1]) * r.range(22, 56), y = r.range(5, 11); r.chance(.5) ? K.laundry(g, [x, y, -6], [x + r.range(-2, 2), y + r.range(-1, 1), 7], r) : g.det(() => g.cable([x, y + 1, -6], [x + 2, y, 7], .7, .02, M.black)); }
   for (const [x, z, yaw] of [[-19, 7, 1.57], [19, 8, -1.57], [-6, 13, 3.14], [6.4, -16.8, 0], [-30, 5.5, 3.14], [-46, -5.4, 0], [32, 5.5, 3.14], [43, -5.4, 0], [-4.7, 27, 1.57], [4.7, 41, -1.57], [-4.7, 54, 1.57], [-22, -32, 3.14], [18, -32, 3.14], [-46, -32, 3.14]]) K.lamp(g, x, z, { yaw });
   // Street market
-  for (const [x, z, yaw] of [[-9, 8.5, 3.14], [-4.5, 9.4, 3.05], [3.6, 9.2, 3.2], [8.6, 8.3, 3.3], [-32, 4.2, 3.14], [-37, 4.4, 3.1], [-44, -4.2, 0], [31, -4, 0], [38, 4.2, 3.14], [45, 4.4, 3.2]]) { if (stage === 1 && Math.abs(x) < 10 && x > 0) continue; K.stall(g, x, z, yaw, r); }
+  for (const [x, z, yaw] of [[-9, 8.5, 3.14], [-4.5, 9.4, 3.05], [3.6, 9.2, 3.2], [8.6, 8.3, 3.3], [-32, 4.2, 3.14], [-37, 4.4, 3.1], [-44, -4.2, 0], [31, -4, 0], [38, 4.2, 3.14], [45, 4.4, 3.2]]) { if (stage === 1 && Math.abs(x) < 10 && x > 0) continue; if (stage > 0 && z > 5 && x < -4 && x > -20) continue; /* keep the memorial wall clear */ K.stall(g, x, z, yaw, r); }
   for (const [x, z] of [[-21.4, -5.6], [21.5, -5.5], [-34, -5.4], [33.5, 6.4], [-5.2, 31], [5.3, 24], [5.3, 46], [-4.9, 44], [48, 6.1], [-48, 6.2], [-24, -32.5], [10, -33], [40, -36]]) K.clutter(g, x, z, r);
   // ---- The Saint Wall: north face of the corner house on the plaza ----
   const wz = 14.93; if (stage === 0) { g.with([-13, 0, wz], Math.PI, () => { g.decal([0, 2.1, .03], 1.5, 1.5, R.emblem, { tint: [.8, .7, .5] }); }); }
