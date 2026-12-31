@@ -26,7 +26,7 @@ export function citizen(a, dt) { // walks the district graph, pauses, looks, and
 }
 export function shieldPatrol(a, dt) { // Civic Shields: they want an answer, not a fight
   const G = a.G, P = G.player, A = a.ai ||= { t: 0, see: 0 }; if (G.noticeMode === 'fight') return foe(a, dt); if (!a.fighting || a.state !== 'free') return; const d = flat(a.pos, P.pos), sees = d < 21 && P.vis && G.sight(a.at('head'), P.at('chest')) && (d < 6 || Math.cos(wrapPi(dirYaw(sub(P.pos, a.pos)) - a.yaw)) > .15); if (sees) { G.seen = 2.5; A.last = [...P.pos]; A.t = 0; } else A.t += dt; a.lookAt = sees ? P : null; a.combat = false;
-  if (G.seen > 0 || (A.last && A.t < 6)) { a.face = null; if (d < 1.7 && sees) { a.goal = null; a.want = null; G.held = Math.min(1, (G.held || 0) + dt * .55); } else a.goTo(sees ? P : { pos: A.last }, G.notice > 2.5 ? 5.3 : 4.1, 1.2); if (sees && G.notice > 2 && d < 6 && (A.call = (A.call || 0) - dt) < 0) { A.call = 5; G.bark(a, pick(['Stop. Assembly business.', 'Mask. Stand still. Please.', 'We only want the statement you owe.', 'Nobody is above a summons. Including you.'])); } } else citizen(a, dt);
+  if (sees || (A.last && (G.seen > 0 || A.t < 6))) { a.face = null; if (d < 1.7 && sees) { a.goal = null; a.want = null; G.held = Math.min(1, (G.held || 0) + dt * .55); } else a.goTo(sees ? P : { pos: A.last }, G.notice > 2.5 ? 5.3 : 4.1, 1.2); if (sees && G.notice > 2 && d < 6 && (A.call = (A.call || 0) - dt) < 0) { A.call = 5; G.bark(a, pick(['Stop. Assembly business.', 'Mask. Stand still. Please.', 'We only want the statement you owe.', 'Nobody is above a summons. Including you.'])); } } else citizen(a, dt);
 }
 export { rnd, pick };
 void clamp; void mad; void LEAN;
