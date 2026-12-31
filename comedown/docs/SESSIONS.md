@@ -83,3 +83,22 @@ Older faults found on the way and fixed: replaying Issue 01 after finishing it l
 These totals can pass 100 because lost health can be won back. A player who only dodges still takes nothing from the three-man fight, on a machine's timing; people will not dodge that well, but it is the first thing to watch when somebody plays.
 
 Not proven here: how it feels in the hand, how it sounds, and frame rate. There is still no graphics card, controller or speaker in this container.
+
+## Session 8: the new opening
+
+**Before.** The creator replaced the opening and said their direction overrides the bible. The change list is in `docs/CANON.md`.
+
+**Plan**
+1. New places and people: the trailer, the park with its commuter lot and scrap yard, Gram, Dutch.
+2. New scenes for Issue 01: trailer, theft and sale, the stranger, the floor, waking as Nobody.
+3. A mechanic for the theft that fits Eddie: no fighting, he can only be quiet.
+4. Carry it through: every later scene that used the apartment, treated the dealer as a friend, or assumed Eddie knew Providence.
+5. Revise the bible to V1.1.
+
+**During**
+- The theft: a torch to stay out of, then hold to work and let go to be quiet. How loud he may be depends on how close the attendant is. Three vehicles, each somebody's, and later scenes remember which.
+- The trailer replaces the apartment in every issue. A Bellwether day can now include Gram's refill.
+- A "Way home" line sits under the objective in Providence and changes with the story.
+- Faults found by looking at it: seated characters were lifted onto their chairs' collision boxes; Eddie could stay see-through in a scripted shot if the play camera had just been close (older fault, every issue); and the on-screen meter for bearing a weight and pulling in time had never been visible at all (older fault, live since Session 6). A test that presses real keys caught the last one, because the automated player never needed to see the meter.
+
+**After.** See the test list in the commit. Not proven here: feel, sound, frame rate.

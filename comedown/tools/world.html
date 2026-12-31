@@ -4,7 +4,7 @@ import {Renderer} from '../src/renderer.js';import {norm,sub} from '../src/math.
 const q=new URLSearchParams(location.search),V=s=>s.split(',').map(Number);
 try{const r=new Renderer(document.getElementById('c'),q.get('q')||'medium');window.R=r;await At.ready();await r.init((a,b)=>window.prog=a+b);
 const at=document.createElement('canvas');At.drawAtlas(at);r.setAtlas(at);
-let t0=performance.now();const wn=q.get('w')||'basin';let w;if(wn==='basin'){w=(await import('../src/world/basin.js')).buildBasin({stage:+(q.get('stage')??1)});}else w=(await import('../src/world/bellwether.js')).buildBellwether(wn,{});
+let t0=performance.now();const wn=q.get('w')||'basin';let w;if(wn==='basin'){w=(await import('../src/world/basin.js')).buildBasin({stage:+(q.get('stage')??1)});}else w=(await import('../src/world/bellwether.js')).buildBellwether(wn,Object.fromEntries((q.get('o')||'').split(',').filter(Boolean).map(k=>[k,true])));
 const t1=performance.now();const m=w.geo.finish();console.info('build',t1-t0|0,'finish',performance.now()-t1|0,'verts',m.verts,'tris',m.tris,'cols',w.geo.col.length,'gi',w.geo.gi.length,'lights',w.geo.lights.length);r.gi.setScene(w.geo.giPrims(),w.vox,w.spacing);
 const chars=[];for(const s of (q.get('chars')||'').split(';').filter(Boolean)){const [c,p,y='0',ps='STAND']=s.split('@');const {mesh,meta}=await loadChar(c);const a=new Animator(meta);a.fade=0;a.idle=K[ps];const P=V(p);for(let i=0;i<20;i++)a.update(.016,{pos:P,yaw:+y});const b=a.rig.out.slice();chars.push({mesh,bones:b,prev:b,center:[P[0],P[1]+1,P[2]],rad:2,emblem:c=='nobody',caps:a.rig.caps(true)});}
 const env={...ENV[q.get('env')||w.env||'day']};const pos=V(q.get('p')||'0,1.7,10'),tg=V(q.get('t')||'0,2,-20');const cam={pos,fwd:norm(sub(tg,pos)),fov:+(q.get('fov')||.95)};

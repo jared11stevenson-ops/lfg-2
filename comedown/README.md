@@ -25,7 +25,9 @@ It needs WebGL 2 with float render targets, and a real graphics card. Start at *
 
 **Fighting.** Light blows chain; a heavy ends the chain differently depending on where you press it, and holding it loads a bigger one. A spiked mark means the blow cannot be guarded, so move. Blows wear down a man's posture; when it goes he is open, and a heavy finishes him, using the wall if there is one. Health you have just lost can be won back by hitting straight away. *Fight practice* on the title screen has all of it outside the story.
 
-**The loops.** Brawling; bearing a weight while strength comes and goes; pulling in time with other people; a Bellwether day of three choices (work a manifest shift, see Ruth, eat, pay rent, buy the guitar back); an open patrol where two calls come in and you can answer one; Notice, a wanted level run by the Civic Shields; and a ledger of promises that the later issues remember. Teaching people to manage without Nobody raises district readiness, which decides what happens to the calls you miss and what is said at the end of Issue 06.
+**The opening.** A trailer, Gram on her oxygen machine, and a mission called Find Some Cash: stay out of the torch, get under a car, keep the noise under the mark, get the part to Dutch. `docs/CANON.md` lists how the story now differs from the first lore bible.
+
+**The loops.** Quiet theft; brawling; bearing a weight while strength comes and goes; pulling in time with other people; a Bellwether day of three choices (work a manifest shift, see Ruth, eat, pay rent, buy the guitar back); an open patrol where two calls come in and you can answer one; Notice, a wanted level run by the Civic Shields; and a ledger of promises that the later issues remember. Teaching people to manage without Nobody raises district readiness, which decides what happens to the calls you miss and what is said at the end of Issue 06.
 
 There is no timer for the return to Bellwether. There are only symptoms.
 

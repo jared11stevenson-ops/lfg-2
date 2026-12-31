@@ -15,4 +15,7 @@ export function* lifted(D, o) { // rescue by force: raise a beam, bear it, peopl
 }
 // Pick up, walk, put down. Used for relief crates, freight and stretchers.
 export function carry(D, box, prop = 'crate') { const { G } = D, P = G.player; const d = box || G.prop(prop, P.at('handR')); G.carry = d; P.set('carry'); P.keepIdle = true; P.idleP = K.CARRY; P.an.setIdle(K.CARRY, .25); P.an.style.armsBusy = true; const f = () => { if (G.carry !== d) return; const L = P.at('handL'), R = P.at('handR'); G.moveProp(d, [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2 + .05, (L[2] + R[2]) / 2], quat.axis([0, 1, 0], P.yaw)); }; const old = G.modeTick; G.modeTick = r => { old?.(r); f(); }; G.endCarry = (pos, yaw = 0) => { G.modeTick = old; G.carry = null; P.an.style.armsBusy = false; P.keepIdle = false; P.idleP = P.id === 'nobody' ? K.HEAVY : K.SLOUCH; P.set('free'); P.an.setIdle(P.idleP, .3); if (pos) G.moveProp(d, pos, quat.axis([0, 1, 0], yaw)); else G.drop(d); return d; }; return d; }
+// The spot on the trailer floor he always wakes up on, and the camera that finds him there.
+export const SITCAM = [[.75, 1.02, -.75], [-1.15, .66, .3]];
+export function floorSit(D, P) { P.goal = null; P.set('script'); P.keepIdle = true; P.idleP = K.SIT; P.an.idle = K.SIT; P.an.cur.set(K.SIT); P.an.fade = 0; P.pos = [-1.15, 0, .3]; P.yaw = 2.5; P.anim(.016); P.prev.set(P.rig.out); }
 export { K, AI, flat, clamp, add, mul, norm, sub, quat, dirYaw };

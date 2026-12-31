@@ -1,9 +1,9 @@
 // Automated player used by the playthrough tests. Presses the same inputs a person would.
 import { flat } from '../src/game/actor.js';
 export class Bot {
-  constructor(G, o = {}) { this.G = G; this.t = 0; this.pick = o.pick || 0; this.trace = []; G.director.bot = this; }
+  constructor(G, o = {}) { this.G = G; this.t = 0; this.pick = o.pick || 0; this.loud = o.loud || 0; this.trace = []; G.director.bot = this; }
   goto(p, r) { this.task = { k: 'go', p, r }; } useAt(u) { this.task = { k: 'use', u }; } fight(f) { this.task = { k: 'fight', f }; }
-  choose(q, o) { this.asked = (this.asked || 0) + 1; if (/book stays open/.test(q)) return 1; const i = this.pick === 'last' ? o.length - 1 : this.pick === 'rand' ? Math.random() * o.length | 0 : 0; return i; } pickAny(l) { return this.pick === 'last' ? l.length - 1 : this.pick === 'rand' ? Math.random() * l.length | 0 : 0; }
+  choose(q, o) { this.asked = (this.asked || 0) + 1; if (/book stays open/.test(q)) return 1; if (/High enough to get under/.test(q)) return this.asked % 3 ? 0 : o.length - 1; const i = this.pick === 'last' ? o.length - 1 : this.pick === 'rand' ? Math.random() * o.length | 0 : 0; return i; } pickAny(l) { return this.pick === 'last' ? l.length - 1 : this.pick === 'rand' ? Math.random() * l.length | 0 : 0; }
   tick(dt) { const G = this.G, P = G.player, I = G.input; if (this.w !== G.world) { this.w = G.world; if (this.task?.w && this.task.w !== G.world) this.task = null; } if (this.task) this.task.w ||= G.world; const T = this.task; this.t += dt; if (!P || !T) return; if (T.k !== 'fight' && this.gt > 0) { this.gt = 0; I.down.delete('guard'); } if (!G.control || G.cine) return; if (P.hp < 45 && P.id === 'nobody' && T.k !== 'fight') P.hp = Math.min(100, P.hp + dt * 4);
     if (T.k === 'go') { const p = T.p.pos || T.p; if (flat(P.pos, p) > T.r * .7) { if (!P.goal && ['free', 'carry'].includes(P.state)) P.goTo(T.p, P.state === 'carry' ? 2 : P.run, T.r * .6); } }
     else if (T.k === 'use') { const p = T.u.pos.pos || T.u.pos; if (!G.uses.includes(T.u)) { this.task = null; I.down.delete('use'); return; } if (flat(P.pos, p) > (T.u.r || 1.7) * .6) { if (!P.goal && ['free', 'carry'].includes(P.state)) P.goTo(p, P.run, .3); } if (G.near === T.u) { if (T.u.hold) I.down.add('use'); else if (this.t > .3) { this.t = 0; I.hit.add('use'); } } }
