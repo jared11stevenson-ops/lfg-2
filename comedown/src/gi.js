@@ -3,6 +3,12 @@ import { gl, Program, texture, target, bind, fullscreen, upload3D, upload2D } fr
 import { FRAME, LIB, SKY, VOLUME, PROBES } from './shaders/common.js';
 
 export class GI {
+  // Some hosts refuse a worker from a file URL; then the same script is started from a blob. Bakes asked for meanwhile wait.
+  startWorker() {
+    const url = new URL('./giworker.js', import.meta.url); this.queue = []; let tried = false; const use = w => { this.worker = w; w.onmessage = e => { this.heard = true; this.onBaked(e.data); }; w.onerror = () => { if (!this.heard) viaBlob(); }; };
+    const viaBlob = async () => { if (tried) return; tried = true; this.worker = null; const src = await (await fetch(url)).text(); use(new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })))); const last = this.queue.at(-1); if (last) this.worker.postMessage(last); };
+    try { use(new Worker(url)); } catch { viaBlob(); }
+  }
   constructor(q) {
     this.q = q; const [vx, vy, vz] = q.vol; this.dims = q.vol;
     const mk = (fmt, data) => texture({ w: vx, h: vz, d: vy, fmt, data });
@@ -12,7 +18,7 @@ export class GI {
     for (let i = 0; i < 4; i++) { const n = [px >> i, py >> i, pz >> i], D = 4 << i, t = texture({ w: n[0] * D, h: n[2] * n[1] * D, fmt: 'RGBA16F' }); this.casc.push({ n, D, t, fb: target([t]) }); }
     this.sh = [0, 1, 2].map(() => texture({ w: px, h: pz, d: py, fmt: 'RGBA16F' })); this.shT = Array.from({ length: py }, (_, i) => target(this.sh.map(t => ({ t, layer: i }))));
     this.cur = 0; this.origin = [0, 0, 0]; this.vox = .5; this.spacing = 1.25; this.pending = false; this.req = 0; this.slice = 0; this.frame = 0; this.prims = null; this.ready = false; this.fresh = 2;
-    this.worker = new Worker(new URL('./giworker.js', import.meta.url)); this.worker.onmessage = e => this.onBaked(e.data);
+    this.startWorker();
 
     const LIGHTS = `uniform vec4 uLP[16];uniform vec4 uLC[16];uniform int uLN;`;
     this.pInject = new Program('gi-inject', null, FRAME + LIB + SKY + VOLUME.replace('uniform sampler3D uRad;', '').replace(/vec3 radAt[^\n]*\n/, '') + PROBES + LIGHTS + `
@@ -63,7 +69,7 @@ export class GI {
     // Cull to the volume before sending.
     const P = this.prims, S = 20, r = d.map(n => n * this.vox), out = []; const m = this.vox * 10;
     for (let k = 0; k < P.length; k += S) { const e = Math.hypot(P[k + 4], P[k + 5], P[k + 6]) + m; if (P[k + 1] + e < o[0] || P[k + 1] - e > o[0] + r[0] || P[k + 2] + e < o[1] || P[k + 2] - e > o[1] + r[1] || P[k + 3] + e < o[2] || P[k + 3] - e > o[2] + r[2]) continue; for (let j = 0; j < S; j++) out.push(P[k + j]); }
-    this.pending = true; this.worker.postMessage({ id: this.req, prims: new Float32Array(out), origin: o, vox: this.vox, dims: d });
+    this.pending = true; const msg = { id: this.req, prims: new Float32Array(out), origin: o, vox: this.vox, dims: d }; this.queue = [msg]; this.worker?.postMessage(msg);
   }
   onBaked(m) {
     if (m.id !== this.req) return; const i = 1 - this.cur; upload3D(this.sdf[i], m.S); upload3D(this.alb[i], m.C); upload2D(this.top[i], m.T);
