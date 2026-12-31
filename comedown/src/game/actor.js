@@ -6,6 +6,7 @@ import { CL, BLOCK, DIZZY, HELDV, CLINCH } from '../combatclips.js';
 import { MOVES, POSTURE, FREEZE } from './moves.js';
 export { MOVES };
 import { props } from './props.js';
+import { follow, strip } from './gear.js';
 export const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const KIND = {
   nobody: { hp: 100, r: .36, walk: 2.1, run: 6.1, idle: HEAVY, col: [.42, .06, .05] }, eddie: { hp: 100, r: .32, walk: 1.65, run: 3.6 }, breaker: { hp: 86, prop: 'pipe', guard: GUARD }, hook: { hp: 74, prop: 'hook', guard: GUARD, run: 4.9 }, gunner: { hp: 52, prop: 'gun', guard: GUARD }, brute: { hp: 230, r: .55, prop: 'club', guard: HEAVY, run: 3.4, walk: 1.3, armor: .55, h: 2.1 }, shield: { hp: 96, prop: 'shield', propL: 1, guard: GUARD }, mara: { hp: 90, guard: GUARD, prop: 'tool' }, danny: { hp: 30, h: 1.45, r: .27, walk: 1.5, run: 3.9 }, heron: { h: 2.2 },
@@ -13,7 +14,7 @@ const KIND = {
 let uid = 0;
 export class Actor {
   constructor(G, id, ch, pos, yaw = 0, o = {}) {
-    const k = KIND[id] || {}; Object.assign(this, { G, id, uid: ++uid, mesh: ch.mesh, pos: [...pos], yaw, hp: k.hp || 40, maxhp: k.hp || 40, r: k.r || .31, h: k.h || 1.75, walk: k.walk || 1.45, run: k.run || 4.4, team: 'civ', state: 'free', t: 0, vel: [0, 0, 0], want: null, wantSpeed: 0, kv: [0, 0, 0], armor: k.armor || 0, tags: {}, guardP: k.guard || GUARD, idleP: k.idle || STAND, turn: 11, vis: true, face: null, brain: null, blk: 0, stag: 0, inv: 0, moveT: 0, frz: 0, rally: 0, rallyT: 0, blkN: 0, pm: POSTURE[id] || 50 }, o);
+    const k = o.kind || KIND[id] || {}; Object.assign(this, { G, id, uid: ++uid, mesh: ch.mesh, pos: [...pos], yaw, hp: k.hp || 40, maxhp: k.hp || 40, r: k.r || .31, h: k.h || 1.75, walk: k.walk || 1.45, run: k.run || 4.4, team: 'civ', state: 'free', t: 0, vel: [0, 0, 0], want: null, wantSpeed: 0, kv: [0, 0, 0], armor: k.armor || 0, tags: {}, guardP: k.guard || GUARD, idleP: k.idle || STAND, turn: 11, vis: true, face: null, brain: null, blk: 0, stag: 0, inv: 0, moveT: 0, frz: 0, rally: 0, rallyT: 0, blkN: 0, pm: POSTURE[id] || 50 }, o);
     this.an = new Animator(ch.meta); this.an.idle = this.idleP; this.an.cur = new Float32Array(this.idleP); this.rig = this.an.rig; this.big = this.h > 2; if (o.hp) this.maxhp = o.hp; this.prev = new Float32Array(32 * 12); this.lateQ = []; this.prop = null; if (o.prop !== null && (o.prop || (k.prop && this.team === 'foe'))) this.hold(o.prop || k.prop);
     this.r3 = { mesh: this.mesh, bones: this.rig.out, prev: this.prev, center: [...pos], rad: 2.2, emblem: id === 'nobody', dirt: o.dirt ?? .25, caps: null, tint: o.tint, fade: 1 }; this.stepPh = 0; this.anim(1 / 60); this.prev.set(this.rig.out);
   }
@@ -97,8 +98,9 @@ export class Actor {
     let fy = [0, 0]; if (this.ground && this.G.phys && this.isPlayer && this.an.speed < 1.2 && this.state === 'free') { for (const [i, S] of [[0, 'footL'], [1, 'footR']]) { const f = this.at(S), g = this.G.phys.ground(f[0], this.pos[1], f[2], .45, .5); fy[i] = g === null ? 0 : clamp(g - this.pos[1], -.22, .3); } } this.fy = [damp(this.fy?.[0] || 0, fy[0], 12, dt), damp(this.fy?.[1] || 0, fy[1], 12, dt)];
     const jt = this.frz > 0 && this.jit ? Math.sin(this.G.time * 160) * this.jit * this.frz : 0; this.an.update(dt, { pos: add(this.pos, [jt, this.lift || 0, jt * .6]), yaw: this.yaw, footY: this.fy, ...(this.ik || {}) }); const r = this.r3; r.center = [this.pos[0], this.pos[1] + 1, this.pos[2]]; r.caps = this.rig.caps(this.isPlayer); r.hidden = !this.vis;
     const G = this.G; if (G.dimLate > 0) { this.lateQ.push(new Float32Array(this.rig.out)); if (this.lateQ.length > 14) this.lateQ.shift(); r.late = this.lateQ[0]; r.lateShadow = true; } else if (this.lateQ.length) { this.lateQ.length = 0; r.lateShadow = false; r.late = null; }
+    if (this.att) follow(this);
     if (this.prop) { const P = this.prop, h = P.left ? 'handL' : 'handR', q = this.rig.rot(h), p = this.rig.at(h), s = P.left ? 1 : -1; P.d.pm.set(P.d.m); let Q, o; if (P.n === 'shield') { Q = quat.mul(quat.axis([0, 1, 0], this.yaw), quat.euler(.05, .15, 0)); o = add(p, quat.rot(Q, [0, .05, .1])); } else { const down = quat.rot(q, [.59 * s, -.81, 0]); o = mad(p, down, .075); const fwd = P.n === 'gun' ? quat.rot(q, [.59 * s, -.81, .15]) : quat.rot(q, [0, .1, 1]); Q = quat.between([0, 0, 1], fwd); } mat4.trs(o, Q, 1, P.d.m); P.d.hidden = !this.vis; }
   }
-  remove() { this.gone = true; this.unhold(); const i = this.G.actors.indexOf(this); if (i >= 0) this.G.actors.splice(i, 1); }
+  remove() { this.gone = true; this.unhold(); if (this.att) strip(this.G, this); const i = this.G.actors.indexOf(this); if (i >= 0) this.G.actors.splice(i, 1); }
 }
 void FREEZE; void COWER; void LIE;

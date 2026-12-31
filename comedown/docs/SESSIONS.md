@@ -102,3 +102,25 @@ Not proven here: how it feels in the hand, how it sounds, and frame rate. There 
 - Faults found by looking at it: seated characters were lifted onto their chairs' collision boxes; Eddie could stay see-through in a scripted shot if the play camera had just been close (older fault, every issue); and the on-screen meter for bearing a weight and pulling in time had never been visible at all (older fault, live since Session 6). A test that presses real keys caught the last one, because the automated player never needed to see the meter.
 
 **After.** See the test list in the commit. Not proven here: feel, sound, frame rate.
+
+## Session 9: one hour is one year
+
+**Before.** New direction from the creator: an hour at home is a year on Alter Earth; gear, armor, weapons and gadgets there; at home, Gram and the fix, with the consequences of being an addict; the only superhero on a corrupt world; an assistant that locates crime; relationships of the player's choosing in both worlds, though at home he is a lowlife nobody.
+
+**Plan**
+1. *Time.* Two clocks in the save. An errand at home costs an hour, which costs a year there. A month there costs five minutes here. Issue 01's "eleven days" becomes eleven hours and eleven years. Mara and Danny get older models, picked by the year. Danny was a baby on the stair, so he is still twelve when he asks his question.
+2. *Home.* Three things pull at each hour: Gram, money, the need. Going without is always possible, always costs something, and is never a dead end.
+3. *Gear.* Weapon, armor, gadget. Real effects in the fight rules and visible on him. Bought with marks at a bell loft.
+4. *SEXTON.* A voice in the mask that finds crime, briefs him on the years he missed, and is dry about it.
+5. *Relationships.* Three people in each world, all adults. Any of them can say no. Danny is never one of them, at any age.
+
+**Limits kept.** No dose, method, sourcing or price guidance for a real drug, and no attractive picture of using. No new powers: gear is equipment. No sexual content.
+
+**During**
+- The clock lives in one file. Scenes ask for their hour; it never runs backwards. All six issues were moved onto it, which changed Danny to a baby on the first night, Kest's funeral to the year the lower stair was drained, and the hearing to a twenty-four-year-old file.
+- Changed from the plan: four people on Alter Earth instead of three, and the bell loft became a bench near where he wakes, so gear is never a walk away.
+- Faults found by testing: an equipped baton was dropped in the street after five calm seconds; the first patrol's bench had two overlapping prompts and the wrong one won, which would have stopped every new player; the off-screen gunner warning could crash before the first frame.
+- Faults found by looking: two new characters had no forearms, Mara looked older at 38 than at 60, the mantle was on backwards, SEXTON's strip sat under the tips.
+- Tuning: the fix rises from $20 to $92 and does less each time; a neglected body now has a consequence (he collapses, and somebody goes through his pockets); the baton and hammer were brought down to near the fists.
+
+**After.** 37 combat checks, 18 checks of the new systems, full campaigns with several sets of choices, start-up, practice, theft, old saves, and both lives through real keys. Not proven here: feel, sound, frame rate, or the claude.ai page itself.

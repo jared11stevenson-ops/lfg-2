@@ -21,13 +21,23 @@ It needs WebGL 2 with float render targets, and a real graphics card. Start at *
 | Keep eyes on one man | T or middle click | R3 |
 | Throw a deck plate that ricochets | hold R | LT |
 | Use, pick up a dropped pipe | E | RB |
+| Ask SEXTON to listen for crime nobody rang about | B | D-pad up |
+| Use the gadget on his belt | G | D-pad down |
 | Ledger, pause | L, Esc | View, Start |
 
 **Fighting.** Light blows chain; a heavy ends the chain differently depending on where you press it, and holding it loads a bigger one. A spiked mark means the blow cannot be guarded, so move. Blows wear down a man's posture; when it goes he is open, and a heavy finishes him, using the wall if there is one. Health you have just lost can be won back by hitting straight away. *Fight practice* on the title screen has all of it outside the story.
 
 **The opening.** A trailer, Gram on her oxygen machine, and a mission called Find Some Cash: stay out of the torch, get under a car, keep the noise under the mark, get the part to Dutch. `docs/CANON.md` lists how the story now differs from the first lore bible.
 
-**The loops.** Quiet theft; brawling; bearing a weight while strength comes and goes; pulling in time with other people; a Bellwether day of three choices (work a manifest shift, see Ruth, eat, pay rent, buy the guitar back); an open patrol where two calls come in and you can answer one; Notice, a wanted level run by the Civic Shields; and a ledger of promises that the later issues remember. Teaching people to manage without Nobody raises district readiness, which decides what happens to the calls you miss and what is said at the end of Issue 06.
+**One hour is one year.** Every hour spent in Bellwether is a year on Alter Earth. Both clocks are on screen. People over there age, move on and die between visits.
+
+**Bellwether.** Three things pull at each hour: Gram's breathing, money, and the need. Work the labor line, sit with Gram, fetch her refill, eat at Ruth's, see somebody, or take something that is not his. At the end of the day he can go and get his fix, which makes him strong over there and costs more each time, or lie down without it, which hurts now and helps later.
+
+**Alter Earth.** SEXTON, the voice in the mask, briefs him on the years he missed and calls out crimes. Two calls come in and he can answer one; a scan finds a third that nobody reported. Three proofs of corruption name an official. A bench sells one weapon, one armor and one gadget at a time, at a price that rises with corruption. Notice is a wanted level run by the Civic Shields. Teaching people to manage without Nobody decides what happens to the calls he misses.
+
+**People.** Four on Alter Earth and three in Bellwether can become close to him, over several visits, or turn him down. The ledger keeps track, along with the promises that later issues remember.
+
+**Also in the story.** Quiet theft, bearing a weight while strength comes and goes, and pulling in time with other people.
 
 There is no timer for the return to Bellwether. There are only symptoms.
 
@@ -42,7 +52,7 @@ Deferred shading into a packed G-buffer. A worker bakes the scene into a signed 
     src/renderer.js, gi.js, ...   renderer; src/shaders/ has the GLSL
     src/world/                    the Basin and four Bellwether locations
     src/game/                     input, navigation, actors, AI, player, boss, director, UI
-    src/story/                    issue1.js to issue6.js, and loops.js for days and patrols
+    src/story/                    issue1.js to issue6.js; clock.js, home.js, loops.js (patrols), hearts.js (people)
     tools/                        character baking and viewers
     tests/                        automated player, camera checks, screenshots
     docs/                         plan and session log
@@ -55,6 +65,8 @@ Serve this folder on port 8123, then:
     node tests/play.cjs "full=1&pick=rand&lim=3000"        # the whole volume, days and patrols included
     node tests/shots.cjs out "issue=1&scene=0&at=4,20"     # draw chosen moments
     node tests/play.cjs "combat=1"                         # one check per combat mechanic
+    node tests/play.cjs "life=1"                           # the clock, home, gear, SEXTON, corruption, people
+    node tests/lives.cjs out                               # both lives through the real page and keys
     node tests/play.cjs "duel=mash&n=8" "duel=skill&n=8"   # measure a masher against a careful player
     node tests/soak.cjs 2 1 12 4                           # one scene many times, reports any stall
     node tests/shots.cjs out "still=parry,finish"          # draw staged fight moments

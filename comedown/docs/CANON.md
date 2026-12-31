@@ -22,3 +22,27 @@ The creator's direction overrides the V1.0 lore bible. A revised bible was deliv
 **Rules for writers**
 - No line may treat the stranger as somebody Eddie knew before that night. Do not explain him, or hint.
 - Nobody in Providence can promise Eddie a way home. He goes home when the connection drops him.
+
+# Canon changes, V1.2
+
+**Set by the creator**
+- One hour in the real world is one year on Alter Earth.
+- On Alter Earth Eddie can equip gear, armor, weapons and gadgets.
+- At home his goals are helping his grandma and getting his fix. The player manages the consequences of being an addict.
+- He is the only superhero on a corrupt Alter Earth.
+- An assistant there helps him locate crime.
+- He can have relationships with whoever he chooses in both worlds. At home he is a lowlife nobody.
+
+**Proposed to make it fit, waiting on the creator**
+- Volume I is about two days at home and forty-seven years there. Issue years: 0 and 11, 16, 24, 32, 39, 42, epilogue 47.
+- Danny is a baby on the first night, so he is still twelve when he asks his question. He is grown from Issue 05.
+- The assistant is SEXTON, a voice in the mask. Who built it is open.
+- Alter Earth is the world; Providence is the city in it.
+- Denise, Nell, and the officials Ames Vell, Corin Pryce and Ilse Onn are new. Marcus was only a name before.
+- Accounts of Saint Nobody are seven years older than Eddie's first night.
+
+**Rules for writers**
+- State both clocks after every jump. `src/story/clock.js` is the only place that does the sum.
+- "The fix" is never named, dosed, sourced or made to look good. Going without is always possible.
+- Gram never dies of the player's neglect. She goes to County and Ruth signs for it.
+- Danny is never a romance option, at any age. Everyone who is can say no.

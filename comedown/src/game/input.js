@@ -1,6 +1,6 @@
 // Keyboard + mouse, gamepad and touch, merged into one action state.
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'dodge', KeyJ: 'light', KeyK: 'heavy', KeyE: 'use', KeyF: 'grab', KeyQ: 'read', KeyR: 'aim', Enter: 'next', KeyL: 'ledger', Tab: 'ledger', Escape: 'pause', KeyP: 'pause', KeyC: 'guard', KeyV: 'guard', KeyT: 'lock', KeyX: 'look' };
-const PAD = ['dodge', 'grab', 'light', 'heavy', 'guard', 'use', 'aim', 'run', 'ledger', 'pause', 'look', 'lock'];
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'dodge', KeyJ: 'light', KeyK: 'heavy', KeyE: 'use', KeyF: 'grab', KeyQ: 'read', KeyR: 'aim', Enter: 'next', KeyL: 'ledger', Tab: 'ledger', Escape: 'pause', KeyP: 'pause', KeyC: 'guard', KeyV: 'guard', KeyT: 'lock', KeyX: 'look', KeyG: 'gadget', KeyB: 'scan' };
+const PAD = ['dodge', 'grab', 'light', 'heavy', 'guard', 'use', 'aim', 'run', 'ledger', 'pause', 'look', 'lock', 'scan', 'gadget'];
 export class Input {
   constructor(el) {
     this.el = el; this.down = new Set(); this.hit = new Set(); this.mx = this.my = 0; this.move = [0, 0]; this.device = matchMedia('(pointer:coarse)').matches ? 'touch' : 'key'; this.sens = 1; this.invert = false; this.touch = { move: null, look: null }; this.locked = false; this.enabled = true; this.padPrev = [];
@@ -25,5 +25,5 @@ export class Input {
   take(a) { const h = this.hit.has(a); this.hit.delete(a); return h; }
   is(a) { return this.down.has(a) || (a === 'run' && this.autoRun); }
   end() { this.hit.clear(); }
-  label(a) { const K = { use: 'E', grab: 'F', light: 'LMB / J', heavy: 'K', dodge: 'SPACE', read: 'Q', aim: 'R', guard: 'RMB / C', lock: 'T / MMB', run: 'SHIFT', next: 'ENTER', ledger: 'L' }, P = { use: 'RB', grab: 'B', light: 'X', heavy: 'Y', dodge: 'A', read: 'RB', aim: 'LT', guard: 'LB', lock: 'R3', run: 'RT', next: 'A', ledger: 'VIEW' }, T = { use: 'HAND', grab: 'GRAB', light: 'HIT', heavy: 'HEAVY', dodge: 'DODGE', read: 'READ', aim: 'THROW', guard: 'GUARD', lock: 'LOCK', run: 'PUSH FAR', next: 'TAP', ledger: 'LEDGER' }; return (this.device === 'pad' ? P : this.device === 'touch' ? T : K)[a] || a; }
+  label(a) { const K = { use: 'E', grab: 'F', light: 'LMB / J', heavy: 'K', dodge: 'SPACE', read: 'Q', aim: 'R', guard: 'RMB / C', lock: 'T / MMB', run: 'SHIFT', next: 'ENTER', ledger: 'L', scan: 'B', gadget: 'G' }, P = { use: 'RB', grab: 'B', light: 'X', heavy: 'Y', dodge: 'A', read: 'RB', aim: 'LT', guard: 'LB', lock: 'R3', run: 'RT', next: 'A', ledger: 'VIEW', scan: 'D-PAD UP', gadget: 'D-PAD DOWN' }, T = { use: 'HAND', grab: 'GRAB', light: 'HIT', heavy: 'HEAVY', dodge: 'DODGE', read: 'READ', aim: 'THROW', guard: 'GUARD', lock: 'LOCK', run: 'PUSH FAR', next: 'TAP', ledger: 'LEDGER', scan: 'SCAN', gadget: 'GADGET' }; return (this.device === 'pad' ? P : this.device === 'touch' ? T : K)[a] || a; }
 }

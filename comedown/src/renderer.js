@@ -140,7 +140,7 @@ export class Renderer {
     G.depthMask(true); this.prevVP = vp; this.prevJit = [jx, jy]; this.reset = false;
   }
   fRainFB() { if (!this._rain || this._rain.src !== this.cmp) { const f = target([this.cmp], this.depth); this.fbs.push(f); this._rain = { f, src: this.cmp }; } return this._rain.f.fb; }
-  project(p) { const r = mat4.proj(this.vp, p); return [r[0] * .5 + .5, .5 - r[1] * .5, r[3]]; }
+  project(p) { if (!this.vp) return null; const r = mat4.proj(this.vp, p); return [r[0] * .5 + .5, .5 - r[1] * .5, r[3]]; }
 }
 const ID = mat4.id(), WHITE = [1, 1, 1, 1];
 
