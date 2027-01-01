@@ -1,0 +1,23 @@
+import { gl as GL } from './gl.js';
+// How fast is this machine, and how is it getting on. One short test on the first visit, then a running measurement the player can read or send.
+const VS = `#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`, FS = `#version 300 es
+precision highp float;uniform int n;out vec4 o;void main(){vec4 v=gl_FragCoord.xyxy*.001,w=v.wzyx;for(int i=0;i<n;i++){v=v*.999+w*.0013;w=w*.998-v*.0011;}o=v+w;}`;
+// Arithmetic per second, in billions. Slow machines are caught by the clock and never held up for more than about a third of a second.
+export function bench() {
+  const out = { gops: 0, gpu: '', ms: 0 }, t0 = performance.now(); let gl; try {
+    const c = document.createElement('canvas'); c.width = c.height = 4; gl = c.getContext('webgl2', { powerPreference: 'high-performance' }); if (!gl) return out; const x = gl.getExtension('WEBGL_debug_renderer_info'); out.gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '').slice(0, 90);
+    const P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(P, h); } gl.linkProgram(P); gl.useProgram(P); const N = 512, T = gl.createTexture(), F = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, T); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); gl.bindFramebuffer(gl.FRAMEBUFFER, F); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T, 0); gl.viewport(0, 0, N, N); const u = gl.getUniformLocation(P, 'n'), b = new Uint8Array(4), run = n => { const t = performance.now(); gl.uniform1i(u, n); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return performance.now() - t; };
+    run(1); let n = 16; for (; performance.now() - t0 < 330;) { const a = run(n), z = run(1), d = Math.max(.02, a - z); if (d > 1) out.gops = Math.max(out.gops, N * N * n * 16 / d / 1e6); if (d > 14 || n >= 4096) break; n *= d < 3 ? 4 : 2; }
+  } catch { } finally { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } out.ms = Math.round(performance.now() - t0); out.gops = Math.round(out.gops); return out;
+}
+// Deliberately cautious: it is easier to ask for more than to forgive a slideshow. Ultra is only ever a choice.
+export const suggest = (b, mobile) => !b.gops ? null : mobile ? (b.gops > 900 ? 'medium' : 'low') : b.gops < 350 ? 'low' : b.gops < 3200 ? 'medium' : 'high';
+export class Meter {
+  constructor(r) { this.r = r; this.f = new Float32Array(900); this.c = new Float32Array(900); this.n = 0; this.gpu = 0; this.q = []; const gl = this.gl = GL; this.x = gl?.getExtension('EXT_disjoint_timer_query_webgl2'); }
+  // Wraps the work of one frame. The graphics time arrives a few frames late, so it is smoothed.
+  begin() { this.t = performance.now(); if (this.x && this.q.length < 4 && !this.open && (this.k = (this.k || 0) + 1) % 8 === 0) { this.open = this.gl.createQuery(); this.gl.beginQuery(this.x.TIME_ELAPSED_EXT, this.open); } }
+  end(dt) { const gl = this.gl; if (dt >= 0) { const i = this.n++ % 900; this.c[i] = performance.now() - this.t; this.f[i] = dt * 1000; } if (this.open) { gl.endQuery(this.x.TIME_ELAPSED_EXT); this.q.push(this.open); this.open = null; } const q = this.q[0]; if (q && gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(this.x.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; this.gpu += (ms - this.gpu) * (this.gpu ? .12 : 1); } gl.deleteQuery(q); this.q.shift(); } }
+  read() { const n = Math.min(this.n, 900); if (n < 30) return null; const s = [...this.f.subarray(0, n)].sort((a, b) => a - b), avg = s.reduce((a, b) => a + b, 0) / n, c = [...this.c.subarray(0, n)].sort((a, b) => a - b); return { fps: 1000 / avg, low: 1000 / s[Math.min(n - 1, Math.floor(n * .99))], cpu: c[n >> 1], cpuHi: c[Math.floor(n * .98)], gpu: this.gpu, n }; }
+  report(o, place) { const m = this.read(), cv = this.r.canvas || this.gl.canvas; return [`COME DOWN, how it runs`, m ? `Frames a second: ${m.fps.toFixed(0)} on average, ${m.low.toFixed(0)} at worst (last ${m.n} frames)` : 'Not enough played yet to say', m ? `Each frame: game ${m.cpu.toFixed(1)} ms (${m.cpuHi.toFixed(1)} at worst)${m.gpu ? `, picture ${m.gpu.toFixed(1)} ms` : ''}` : '', `Picture: ${o.quality}, drawn at ${Math.round((this.r.dyn || 1) * 100)}% of ${cv.width} x ${cv.height}`, `Graphics: ${o.bench?.gpu || 'unknown'}${o.bench?.gops ? ` (test score ${o.bench.gops})` : ''}`, place ? `Where: ${place}` : ''].filter(Boolean).join('\n'); }
+}

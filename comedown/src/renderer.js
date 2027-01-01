@@ -27,7 +27,7 @@ export class Renderer {
     this.atlas = texture({ w: 8, h: 8, fmt: 'SRGBA8', data: new Uint8Array(256).fill(200) });
     this.sm = texture({ w: this.q.sm, h: this.q.sm, d: 3, array: true, fmt: 'D32F', compare: true }); this.smT = [0, 1, 2].map(i => target([], { t: this.sm, layer: i }));
     this.bones = texture({ w: 32 * 3, h: MAXROW * 3, fmt: 'RGBA32F', filter: 'nearest' }); this.bd = new Float32Array(32 * 12 * MAXROW * 3);
-    this.lumT = [0, 1].map(() => { const t = texture({ w: 1, h: 1, fmt: 'R32F', filter: 'nearest' }); return { t, f: target([t]) }; });
+    this.lumT = [0, 1].map(() => { const t = texture({ w: 1, h: 1, fmt: 'RGBA32F', filter: 'nearest' }); return { t, f: target([t]) }; });
     this.pbuf = gl.createBuffer(); this.pvao = gl.createVertexArray(); gl.bindVertexArray(this.pvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.pbuf); this.pd = new Float32Array(12 * 1200); gl.bufferData(gl.ARRAY_BUFFER, this.pd.byteLength, gl.DYNAMIC_DRAW);
     for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null);
     this.stats = { tris: 0, draws: 0 }; this.prevVP = null; this.prevJit = [0, 0]; this.reset = true;
@@ -136,7 +136,7 @@ export class Renderer {
     G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE); for (let i = this.bl.length - 1; i > 0; i--) { bind(this.bl[i - 1].f); p.up.use().tex('uT', this.bl[i].t).set('uP', [.85, 0, 0, 0]); fullscreen(); } G.disable(G.BLEND);
     // Lens effects only when asked for.
     const dof = env.dof || [5, 0], mb = env.motionBlur ?? .5; if (dof[1] > 0 || (mb > 0 && this.qname !== 'low')) { bind(this.fLens); p.lens.use().tex('uT', src).tex('uD', this.depth).tex('uV', this.g3).set('uP', [dof[0], dof[1], mb, .016]); fullscreen(); src = this.lens; }
-    bind(null); p.final.use().tex('uT', src).tex('uB', this.bl[0].t).tex('uE', this.lumT[cur].t).set('uP', [env.key ?? .19, env.sat ?? 1.05, env.contrast ?? .3, env.vignette ?? .5]).set('uGrade', env.grade || [1, 1, 1, 0]).set('uFx', env.fx || [0, 0, 0, 0]).set('uRed', env.red || 0); fullscreen();
+    bind(null); p.final.use().tex('uT', src).tex('uB', this.bl[0].t).tex('uE', this.lumT[cur].t).set('uP', [env.key ?? .19, env.sat ?? 1.05, env.contrast ?? .3, env.vignette ?? .5]).set('uGrade', env.grade || [1, 1, 1, 0]).set('uFx', env.fx || [0, 0, 0, 0]).set('uRed', env.red || 0).set('uPr', [env.print ?? 0, env.splash || 0, Math.max(4.2, this.canvas.height / 190), 0]); fullscreen();
     G.depthMask(true); this.prevVP = vp; this.prevJit = [jx, jy]; this.reset = false;
   }
   fRainFB() { if (!this._rain || this._rain.src !== this.cmp) { const f = target([this.cmp], this.depth); this.fbs.push(f); this._rain = { f, src: this.cmp }; } return this._rain.f.fb; }

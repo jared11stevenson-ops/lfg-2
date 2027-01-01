@@ -300,3 +300,37 @@ Over sixty simulated books, one playthrough sees about 45 to 55 different storie
 ## After
 
 New checks: `tests/stories.cjs` plays every handwritten mission once; `tests/endings.cjs` takes each last choice with each kind of life behind it; `tests/book.cjs` plays stretches of the book; `tests/resume.cjs` closes the page in the middle of an issue; `tests/reader.cjs`, `tests/letgo.cjs`, `tests/comic.cjs`. Every older check still passes. The book has been played in stretches, not in one sitting from 01 to 100. Not known from here: how long the whole thing takes a person, frame rate on a real graphics card, how it feels, what it sounds like.
+
+# Session 15: The Live Game Catches Up With Its Comic
+
+## Before
+
+Asked for: keep going towards the standard. The comic the game prints had become better looking than the game it was printed from, and the sound had not been touched since the second session. Plan: bring the comic's blacks, shadow shapes and dots into live play; turn finishers into panels; replace the sound; let the game find out how fast the machine is; fix what had been seen and not fixed.
+
+## During
+
+**Picture**
+- A print stage at the end of the frame (`FINAL_FS`). The exposure pass now also measures the dark and light ends of the picture, so fog no longer lifts the blacks. Shadows get an edge and a dot. One slider in Settings; the comic turns it off because it does its own.
+- `game/splash.js`: a finisher becomes a panel for a third of a second, with gutters and the same word that will be printed in the comic. Knockouts, throws and catches get a smaller word. It can be turned off.
+- Gram was falling through her chair several times a second, and had been since seats were added. Gravity now leaves seated people alone.
+- Eight family photographs, drawn in the book's own line, replace the ovals on Gram's wall.
+- Balloons took the jaw for the middle of the face. They now keep off the eyes.
+- Missions without a closing line said "Done." They now have one.
+
+**Sound** (`src/audio/`)
+- `inst.js`: ten instruments and about thirty-five noises rendered from small physical models in about two and a half seconds, a slice at a time, while the title is up.
+- `songs.js`: nine pieces and four stings, written out. One idea runs through them: a five-note fall, A G F E D. In Providence the horns finish it. At home the guitar stops one note short, every time, for a hundred issues. It finishes on the last page only if things went well.
+- `audio.js`: parts join as a fight gets worse; music steps back for speech and heavy blows; three rooms to echo in; far things are duller; weather and distant life in both worlds.
+
+**Speed** (`src/perf.js`)
+- A third-of-a-second test on the first visit picks the picture quality. Ultra is never picked for anyone. If it is still slow, the next visit is simpler, unless the player chose the quality. Settings has a plain readout that can be copied.
+- The automatic resolution ignored any frame slower than a quarter of a second, so the slowest machines were never helped.
+
+**Walking map**
+- 154 places where the map ran straight off or up a ledge too high to step. Found because one automated player in a hundred got stuck. `tests/nav.cjs` now walks every pair of squares in the city.
+
+## After
+
+Sound was checked by measurement only: every instrument within a few cents of its note, no clipping, fights between -14 and -17 dB, quiet pieces between -20 and -26 dB, and no more than about a fifth of a fight's energy below 80 Hz, where small speakers cannot follow. Nobody has listened to it. The speed test's thresholds are estimates; only a software renderer was available. `tests/sound.cjs` writes any piece or noise to a file.
+
+`tests/lives.cjs` had fallen behind the new book (it never turned past the title card). It is partly brought up to date; the same steps failed the same way on the version before this one, and what they cover is also checked by `life`, `streets` and `homesoak`.
