@@ -227,6 +227,7 @@ What Alter Earth has now: two calls at a time and nothing in between. The street
 - A closed mouth was a dark slot. It is now a line with lips round it.
 - Balloons could cover the target bar, the case counter and messages.
 - A ragged edge on both braided rugs.
+- A wanted man who had noticed him never gave up, and would follow him across the whole city. The first check for this switched him off by hand and so hid it. He now turns back after about twenty-six metres, goes home and gets his breath back.
 - Two building checks knocked everybody out in one go; a chief with stages no longer allows that. The checks were changed, not the chief.
 
 **Invented, for the author to keep or cut.** The five wanted names and their lines; the four makers; every named find; the three cases and their names; the three sets of lost things, including a page of the Courier with a man in it who looks like Eddie; coat dyes; Ruth having painted her own cupboards; the water tower that has lost the town's name.
