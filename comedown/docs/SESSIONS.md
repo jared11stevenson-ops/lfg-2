@@ -171,6 +171,6 @@ Not proven here: how it feels in the hand, how it sounds, and frame rate. There 
 
 **Found on the way.** A question put its highlight back on the first answer if the computer was slow and the player had already moved it. On touch, pulling with other people had no button. SEXTON could sit on top of the "Way home" line. All fixed.
 
-**After.** `tests/controls.cjs` covers 48 checks over pad, mouse with capture refused, changed keys and touch. Combat, life, the whole volume three ways, start-up, practice, theft, old saves, both lives and sixty days at home were run again.
+**After.** `tests/controls.cjs` covers pad, mouse with capture refused, changed keys and touch. Combat, life, the whole volume three ways, start-up, practice, theft, old saves, both lives and sixty days at home were run again.
 
 **Still short of the bar.** How it feels in the hand is untested: no real pad, phone or frame rate here. Faces, hair and the kitchen are where session 10 left them.
