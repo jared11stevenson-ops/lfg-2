@@ -233,3 +233,38 @@ What Alter Earth has now: two calls at a time and nothing in between. The street
 **Invented, for the author to keep or cut.** The five wanted names and their lines; the four makers; every named find; the three cases and their names; the three sets of lost things, including a page of the Courier with a man in it who looks like Eddie; coat dyes; Ruth having painted her own cupboards; the water tower that has lost the town's name.
 
 **After.** Twenty-six new checks for streets, finds, chiefs and cases (`?streets=1`, parts a, b, c). Combat 58, buildings 36, life 18, controls 51, practice 8, start-up 7, issue endings 3, old saves 2, theft, both lives and sixty days at home all pass. Three full campaigns with real buttons run to the end. Not known from here: frame rate on a real graphics card, how any of it feels in the hands, what it sounds like.
+
+---
+
+# Session 14: One Hundred Issues
+
+**Direction (from the user, overrides the bible):** Issue 01 is the tutorial and the backstory. From Issue 02 to the ending the player's own actions tell the story. One hundred issues, each three to six missions long. Hundreds of side quests. Each issue must produce an actual comic made from what the player did.
+
+## Before
+
+- Six issues exist, joined by days at home and patrols. Issues 02 to 06 are scripted; a handful of flags change a line here and there.
+- The campaign knows nothing about the people he has met. A rescued person is forgotten when the street unloads.
+- The page that closes an issue is a few screenshots of whatever the game camera was doing, usually the back of his head.
+
+## Rules for this session
+
+1. **One week.** The book opens on a Sunday night and closes on the next. 168 hours at home, 168 years over there. Every issue costs an hour or two.
+2. **Nobody is forgotten.** Whoever he saves, fails, beats, lets go or walks past goes into a book of people with a name, a birth year and a reason. Years later they come back, older, or their children do, and say why.
+3. **Three to six missions, always.** The player decides how many: after two, the last one is open, and he can go now or answer something else first. A sixth is always the last.
+4. **Ignoring something is a decision.** A story he walks past twice goes on without him, and there is a different issue about what it turned into.
+5. **The comic is evidence.** Every panel is a moment that happened, staged again from the real positions with a better camera. Every balloon was said. Every caption is true. Nothing is drawn that the player did not do.
+6. **Be honest about the writing.** What is by hand and what is assembled from parts is counted and reported.
+7. Kept from before: he does not kill; no child is harmed; the fix is never named, shown or explained; Leon, the mask's first owner and SEXTON's maker stay open questions.
+
+## Plan
+
+| Part | What | File |
+|---|---|---|
+| Memory | people, ages, grudges, debts | `story/folk.js` |
+| Shapes | the kinds of things a mission can be, both worlds | `story/shapes.js`, `story/home2.js` |
+| Tales | stories by hand, each with sequels that depend on how he left it | `story/tales.js` |
+| Echoes | stories built out of his own record | `story/echoes.js` |
+| Sides | side quests by hand, and a builder | `story/sides.js` |
+| Turns | the fixed points in the calendar, and Issue 100 | `story/turns.js` |
+| Book | picks, offers, counts, remembers, saves | `story/book.js` |
+| Comic | recorder, restaging, inking, pages, long box | `game/comic.js`, `game/pages.js` |

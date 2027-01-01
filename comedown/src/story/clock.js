@@ -8,8 +8,12 @@ export const years = n => `${words(n)} ${n === 1 ? 'year' : 'years'}`;
 // The clock never runs backwards: a scene can only ask for its own hour or later.
 // there: he is on Alter Earth, so the next time he arrives the gap is counted from here.
 export function at(D, h, there) { const S = D.G.save; S.h = Math.max(S.h || 0, h); if (there) S.lastY = year(S); return year(S); }
-// Hour at which each stretch at home begins, and how many hours he has before he is needed somewhere.
-export const HOME = { 2: [11, 3], 3: [20.2, 3], 4: [29, 3], 5: [33, 3], 6: [39.5, 2] };
+// One hundred issues, one week. The book opens on a Sunday night and closes on the next: 168 hours here, 168 years there.
+// The hour each of these issues begins. Everything between them is spaced evenly.
+const MARKS = [[2, 11], [4, 14.6], [5, 20.4], [7, 23.4], [8, 25], [12, 32.2], [13, 33.8], [16, 38.3], [17, 39.6], [19, 42], [20, 47.2], [100, 166]];
+export function due(n) { for (let i = 1; i < MARKS.length; i++) if (n <= MARKS[i][0]) { const [a, x] = MARKS[i - 1], [b, y] = MARKS[i]; return x + (y - x) * (n - a) / (b - a); } return 166 + (n - 100) * 1.4; }
+// How many hours he has at home before this issue needs him.
+export const hoursFor = S => Math.max(1, Math.min(3, Math.round(due(S.issue + 1) - S.h - .55)));
 export const line = (S, there) => there ? `Year ${year(S)}  |  Bellwether ${clock(S.h)}` : `${dayName(S.h).slice(0, 3)} ${clock(S.h)}  |  Alter Earth: year ${year(S)}, day ${1 + Math.floor(S.h % 1 * 365)}`;
 // How old somebody is over there, given their age on the first night. Baked faces are chosen from this.
 export const AGE = { mara: 27, danny: 1, dov: 19, tamm: 6, widow: 14 };
