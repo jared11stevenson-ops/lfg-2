@@ -79,7 +79,8 @@ vec3 bsdf(Surf s,vec3 l,vec3 rad,float shadow){
  if(s.id==7){ // hair: dual-lobe anisotropic along the strand axis carried in par
   vec3 t=normalize(cross(s.n,vec3(s.par*2.-1.,0.,1.))+s.n*.1);float th=dot(t,h),sn=sqrt(max(0.,1.-th*th));o=dif*(.35+.65*NL)*sat(nl*.5+.5)/PI+vec3(.022)*pow(sn,70.)*sat(nl+.3)+s.alb*.35*pow(sn,14.)*sat(nl+.3);return o*rad*shadow;}
  o=(1.-fSchlick(f0,lh))*dif*burley(nv,NL,lh,s.rough)*NL;
- o+=fSchlick(f0,lh)*dGGX(nh,a)*vSmith(nv,NL,a)*ms*NL;o*=shadow;
+ if(s.id==1){float a1=max(a*1.35,.17),a2=max(a*.6,.075);o+=vec3(.028)*(1.+2.*pow(1.-lh,5.)*6.)*(dGGX(nh,a1)*vSmith(nv,NL,a1)*.72+dGGX(nh,a2)*vSmith(nv,NL,a2)*.2)*NL;} // two lobes: broad sheen, faint oil
+ else o+=fSchlick(f0,lh)*dGGX(nh,a)*vSmith(nv,NL,a)*ms*NL;o*=shadow;
  if(s.id==1){ // skin: wrapped subsurface with red bleed plus back transmission
   vec3 w=vec3(.45,.18,.1);vec3 wr=sat((vec3(nl)+w)/((1.+w)*(1.+w)));o+=dif*(wr-NL)*.9/PI*mix(shadow,1.,.15);o+=dif*vec3(1.,.25,.12)*pow(sat(dot(s.v,-normalize(l+s.n*.35))),5.)*.05*s.par*shadow;}
  if(s.id==3){ // thin translucent sheet: diffuse BTDF plus forward-scatter lobe
