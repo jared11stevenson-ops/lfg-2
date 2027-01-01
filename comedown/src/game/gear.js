@@ -7,6 +7,7 @@ export const GEAR = {
     hands: { n: 'Wrapped hands', d: 'The full set of strings. Can pick up what other people drop.', c: 0, s: {} },
     knuckles: { n: 'Rivet knuckles', d: 'The same strings, with more behind them.', c: 40, s: { dmg: 1.2 }, look: [['gKnuck', 'handL', [.05, -.085, .012]], ['gKnuck', 'handR', [-.05, -.085, .012]]] },
     baton: { n: "Lamplighter's baton", d: 'Quick and light. It wins time more than it wins fights.', c: 55, s: { dmg: .44, rate: 1.32, arm: 'baton' }, back: 'baton' },
+    rivet: { n: 'Rivet gun', d: 'Fourteen rivets a night. They nail coats to walls and guns out of hands. Loud, and the Shields come faster.', c: 75, s: { dmg: .9, arm: 'gun' }, back: 'gun' },
     hammer: { n: 'Bell hammer', d: 'Slow. Breaks guards and footing like nothing else.', c: 90, s: { dmg: .74, rate: .82, pz: 1.8, arm: 'hammer' }, back: 'hammer' },
   },
   armor: {
@@ -32,13 +33,13 @@ export const price = (S, it) => Math.round(it.c * (1 + clamp((S.rot || 0) / 100,
 export function buy(S, k, id) { const it = GEAR[k][id], c = price(S, it); if (S.gear.own.includes(id) || S.marks < c) return false; S.marks -= c; S.gear.own.push(id); S.gear[k] = id; return true; }
 // Put it on him: numbers for the fight rules and things you can see.
 export function wear(G, P) {
-  if (!P || P.id !== 'nobody') return; const S = G.save; G.gs = stats(S); strip(G, P); if (P.prop?.eq) P.unhold(); P.run = 6.1 * G.gs.run; P.att = []; const put = (n, b, o, q) => { const d = { mesh: props()[n], m: mat4.id(), pm: mat4.id(), rad: 3 }; G.dynamics.push(d); P.att.push({ d, b, o, q }); };
+  if (!P || P.id !== 'nobody') return; const S = G.save; G.eqRiv = 14; G.gs = stats(S); strip(G, P); if (P.prop?.eq) P.unhold(); P.run = 6.1 * G.gs.run; P.att = []; const put = (n, b, o, q) => { const d = { mesh: props()[n], m: mat4.id(), pm: mat4.id(), rad: 3 }; G.dynamics.push(d); P.att.push({ d, b, o, q }); };
   for (const k of SLOTS) for (const [n, b, o] of item(S, k).look || []) put(n, b, o); const bk = item(S, 'weapon').back; if (bk) { put(bk, 'chest', [.17, -.3, -.2], quat.mul(quat.axis([0, 0, 1], .5), quat.axis([1, 0, 0], -Math.PI / 2))); P.att.at(-1).back = true; } G.charge = item(S, 'gadget').n0 || 0; P.anim?.(.001); for (const a of P.att) a.d.pm.set(a.d.m);
 }
 export function strip(G, P) { for (const a of P?.att || []) { const i = G.dynamics.indexOf(a.d); if (i >= 0) G.dynamics.splice(i, 1); } if (P) P.att = null; }
 export function follow(P) { for (const a of P.att) { a.d.pm.set(a.d.m); const q = P.rig.rot(a.b); mat4.trs(add(P.rig.at(a.b), quat.rot(q, a.o)), a.q ? quat.mul(q, a.q) : q, 1, a.d.m); a.d.hidden = !P.vis || (a.back && !!P.prop); } }
 // The equipped weapon comes to hand when a fight starts and goes back when it is over.
-export function ready(G, P) { const arm = G.gs?.arm; if (!arm) return; if (P.combat && !P.prop && P.state === 'free' && !G.clinch) { P.hold(arm); P.prop.eq = true; P.dur = 1e9; G.audio?.click(P.pos); } }
+export function ready(G, P) { const arm = G.gs?.arm; if (!arm) return; const gun = arm === 'gun'; if (gun && !(G.eqRiv > 0)) return; if ((P.combat || (gun && G.input.is('aim'))) && !P.prop && P.state === 'free' && !G.clinch) { P.hold(arm); P.prop.eq = true; if (gun) G.riv = G.eqRiv; P.dur = 1e9; G.audio?.click(P.pos); } }
 export function gadget(G, P) {
   const id = G.save.gear?.gadget; if (!id || id === 'none') { G.tip('nogad', 'Nothing on the belt. The bench sells gadgets.'); return; } if (G.gadCd > 0 || P.state === 'down' || P.state === 'ko' || G.clinch) return; if (!(G.charge > 0)) { G.tip('empty', 'Spent. It is refilled at the bench, or the next time you wake here.'); return; }
   const near = r => G.actors.filter(a => a.team === 'foe' && a.fighting && flat(a.pos, P.pos) < r), off = a => { G.tokens.delete(a); if (a.state !== 'down' && a.state !== 'held') a.open(a.armor ? 1.1 : 1.9); }; let used = true;

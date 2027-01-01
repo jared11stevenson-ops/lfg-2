@@ -174,3 +174,18 @@ Not proven here: how it feels in the hand, how it sounds, and frame rate. There 
 **After.** `tests/controls.cjs` covers pad, mouse with capture refused, changed keys and touch. Combat, life, the whole volume three ways, start-up, practice, theft, old saves, both lives and sixty days at home were run again.
 
 **Still short of the bar.** How it feels in the hand is untested: no real pad, phone or frame rate here. Faces, hair and the kitchen are where session 10 left them.
+
+## Session 12: the other way of asking
+
+**Before.** "Take inspiration from the ps2 punisher games for the alter earth gameplay." Checked the 2005 game first. What it was known for: questioning men by keeping pressure inside a band, special frightening places to do it in, guns in both hands, men used as shields, one-button quick takedowns, a rage meter that turns the picture black and white, clearing buildings room by room, style points that reward variety, and medals. None of its characters, places, names or art are used here.
+
+What Alter Earth had: street fights and errands. A man in a hold broke free in under three seconds and had nothing to say. Gunners dropped nothing. Nobody was ever unaware of him. There was no indoors.
+
+**Rules.** Nobody does not kill, and the game never asks him to. Questioning is fear and nerve, never gore: nothing is cut, burned or broken, and the men keep their dignity better than they expect to. A man who passes out is a failure and costs something. Everything shown by colour is also shown by shape, word or sound. No new powers: rage is temper.
+
+**Plan**
+1. *Street.* Questioning from any hold; walls, drops and named places change it. Rivet guns taken from gunners, one or two. Men as shields who stay shields. Quiet takedowns on men who have not seen him. Seeing red.
+2. *Indoors.* Three buildings cleared room by room: men who stand, talk and patrol; doors opened quietly or kicked in; a lieutenant; a safe; an official when three proofs have made a name.
+3. *Why.* A questioned man gives up something real: an address, a room, a combination, a friend. Each raid is a proof. Being feared helps him and costs him.
+4. *Score.* Points for variety, lost when hit. A card at the end, three medals, buildings replayable from Fight practice.
+5. *Proof.* A check for every rule, the bot taught to use all of it, everything else again.

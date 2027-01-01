@@ -136,7 +136,7 @@ export class Renderer {
     G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE); for (let i = this.bl.length - 1; i > 0; i--) { bind(this.bl[i - 1].f); p.up.use().tex('uT', this.bl[i].t).set('uP', [.85, 0, 0, 0]); fullscreen(); } G.disable(G.BLEND);
     // Lens effects only when asked for.
     const dof = env.dof || [5, 0], mb = env.motionBlur ?? .5; if (dof[1] > 0 || (mb > 0 && this.qname !== 'low')) { bind(this.fLens); p.lens.use().tex('uT', src).tex('uD', this.depth).tex('uV', this.g3).set('uP', [dof[0], dof[1], mb, .016]); fullscreen(); src = this.lens; }
-    bind(null); p.final.use().tex('uT', src).tex('uB', this.bl[0].t).tex('uE', this.lumT[cur].t).set('uP', [env.key ?? .19, env.sat ?? 1.05, env.contrast ?? .3, env.vignette ?? .5]).set('uGrade', env.grade || [1, 1, 1, 0]).set('uFx', env.fx || [0, 0, 0, 0]); fullscreen();
+    bind(null); p.final.use().tex('uT', src).tex('uB', this.bl[0].t).tex('uE', this.lumT[cur].t).set('uP', [env.key ?? .19, env.sat ?? 1.05, env.contrast ?? .3, env.vignette ?? .5]).set('uGrade', env.grade || [1, 1, 1, 0]).set('uFx', env.fx || [0, 0, 0, 0]).set('uRed', env.red || 0); fullscreen();
     G.depthMask(true); this.prevVP = vp; this.prevJit = [jx, jy]; this.reset = false;
   }
   fRainFB() { if (!this._rain || this._rain.src !== this.cmp) { const f = target([this.cmp], this.depth); this.fbs.push(f); this._rain = { f, src: this.cmp }; } return this._rain.f.fb; }

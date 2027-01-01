@@ -2,7 +2,7 @@
 import { clamp, lerp, damp, dampAngle, wrapPi, sub, add, mul, mad, norm, len, yawDir, dirYaw, quat, mat4, smooth } from '../math.js';
 import { Animator } from '../skeleton.js';
 import { GUARD, STAND, LIE, SURRENDER, HEAVY, COWER } from '../clips.js';
-import { CL, BLOCK, DIZZY, HELDV, CLINCH } from '../combatclips.js';
+import { CL, BLOCK, DIZZY, HELDV, CLINCH, LIFTP, LIFT2, WALLP, GUNQ, HANG } from '../combatclips.js';
 import { MOVES, POSTURE, FREEZE } from './moves.js';
 export { MOVES };
 import { props } from './props.js';
@@ -19,7 +19,8 @@ export class Actor {
     this.r3 = { mesh: this.mesh, bones: this.rig.out, prev: this.prev, center: [...pos], rad: 2.2, emblem: id === 'nobody', dirt: o.dirt ?? .25, caps: null, tint: o.tint, fade: 1 }; this.stepPh = 0; this.anim(1 / 60); this.prev.set(this.rig.out);
   }
   hold(n, left) { this.unhold(); if (!n) return; const m = mat4.id(); this.prop = { n, left: left ?? n === 'shield', d: { mesh: props()[n], m, pm: mat4.id(), rad: 3 } }; this.G.dynamics.push(this.prop.d); }
-  unhold() { if (this.prop) { const i = this.G.dynamics.indexOf(this.prop.d); if (i >= 0) this.G.dynamics.splice(i, 1); this.prop = null; } }
+  hold2(n) { const m = mat4.id(); this.prop2 = { n, left: true, d: { mesh: props()[n], m, pm: mat4.id(), rad: 3 } }; this.G.dynamics.push(this.prop2.d); }
+  unhold() { if (this.prop2) { const i = this.G.dynamics.indexOf(this.prop2.d); if (i >= 0) this.G.dynamics.splice(i, 1); this.prop2 = null; } if (this.prop) { const i = this.G.dynamics.indexOf(this.prop.d); if (i >= 0) this.G.dynamics.splice(i, 1); this.prop = null; } }
   get alive() { return this.state !== 'ko' && !this.gone; }
   get fighting() { return this.alive && this.state !== 'yield'; }
   get dir() { return yawDir(this.yaw); }
@@ -34,13 +35,13 @@ export class Actor {
   }
   // Take a blow. Returns miss | block | parry | armor | stag | down | hit | ko.
   hurt(dmg, from, m, src) {
-    if (!this.alive || this.inv > 0) return 'miss'; const G = this.G, d = norm([this.pos[0] - from[0], 0, this.pos[2] - from[2]]), front = Math.cos(wrapPi(dirYaw(mul(d, -1)) - this.yaw)), at = add(mad(this.pos, d, -.22), [0, this.h * (m.at === 'gut' ? .6 : .86), 0]);
+    if (!this.alive || this.inv > 0) return 'miss'; const G = this.G; if (this.isPlayer && G.red > 0) { this.hp = Math.max(1, this.hp - dmg * .35); this.r3.flash = .6; G.fx.spark(this.at('chest'), [0, 1, 0], 6); return 'armor'; } if (this.ai?.un) G.alarm(this); const d = norm([this.pos[0] - from[0], 0, this.pos[2] - from[2]]), front = Math.cos(wrapPi(dirYaw(mul(d, -1)) - this.yaw)), at = add(mad(this.pos, d, -.22), [0, this.h * (m.at === 'gut' ? .6 : .86), 0]);
     if (this.state === 'guard' && front > -.05 && !m.shot) { const r = this.isPlayer ? G.guarded(this, dmg, d, m, src, at) : this.guarded(dmg, d, m, src, at); if (r) return r; }
     if (this.id === 'shield' && this.state === 'free' && this.blk > 0 && front > .3 && !(m.brk >= 1)) return this.guarded(dmg, d, m, src, at);
     const low = this.state === 'down' || (this.state === 'rise' && !this.isPlayer), open = this.state === 'stag', K = m.w ?? 1, mine = src?.isPlayer;
     let k = this.armor && !open ? 1 - this.armor : open ? 1.25 : 1; if (low && !m.low) k *= .55; this.hp -= dmg * k; this.r3.flash = 1; this.lastHit = src; this.hitAgo = 0;
     this.kv = mul(d, (m.push || 2) * (this.armor && !open ? .3 : 1)); this.walled = false; this.byPlayer = !!mine; if (!this.scripted) this.stag += dmg * (m.pz || 1) * (this.armor && !open ? .75 : 1);
-    if (this.isPlayer) { this.rally = Math.min(this.maxhp - this.hp, this.rally * .5 + dmg * .55); this.rallyT = 2.6; }
+    if (this.isPlayer) { G.styleHit?.(); G.heat?.(dmg * .3); this.rally = Math.min(this.maxhp - this.hp, this.rally * .5 + dmg * .55); this.rallyT = 2.6; }
     G.fx.hit(at, d, dmg, this.id === 'nobody', K); G.audio?.hit(this.pos, dmg, this.armor && !open ? 'armor' : m.at === 'gut' ? 'body' : 'head', K); if (this.team === 'foe' && Math.random() < .5) G.audio?.grunt(this.pos, this.big ? .7 : 1);
     if (this.hp <= 0) { if (this.essential) { this.hp = 1; } else { this.ko(d, m); return 'ko'; } }
     if (low) { if (this.state === 'down' && (this.lowN = (this.lowN || 0) + 1) < 3) this.downT = Math.max(this.downT, this.t + .45); return 'hit'; }
@@ -67,7 +68,7 @@ export class Actor {
   }
   ko(d, m = {}) {
     this.hp = 0; const back = d && Math.cos(wrapPi(dirYaw(mul(d, -1)) - this.yaw)) < -.2, was = this.state === 'down'; this.set('ko'); const n = m.hit === 'spin' ? 'spin' : back ? 'fallF' : m.at === 'gut' || m.hit === 'crumple' ? 'crumple' : 'fall'; if (!was) { if (d) this.yaw = n === 'fallF' || n === 'spin' ? dirYaw(d) : dirYaw(mul(d, -1)); this.prone = n !== 'fall'; this.an.play(CL[n], { fade: .06, hold: true }); } this.an.lid = .9; if ((m.push || 0) >= 8 && this.byPlayer) this.missile = .4; this.G.onKO?.(this);
-    if (this.prop && this.prop.n !== 'shield') { const n = this.prop.n; this.unhold(); this.G.dropArm?.(this.pos, n); if (Math.random() < .5) this.G.dropScrap?.(this.pos); }
+    if (this.prop && this.prop.n !== 'shield' && !this.isPlayer) { const n = this.prop.n; this.unhold(); this.G.dropArm?.(this.pos, n); if (Math.random() < .5) this.G.dropScrap?.(this.pos); }
   }
   yieldUp() { this.set('yield'); this.want = null; this.goal = null; this.unhold(); this.an.setIdle(SURRENDER, .5); this.an.stop(.2); this.G.onYield?.(this); }
   revive(hp = 30) { this.hp = hp; this.rally = 0; this.stag = 0; this.an.lid = 0; this.set('rise'); this.an.play(this.prone ? CL.getupF : CL.getup, { fade: .1 }); }
@@ -89,7 +90,7 @@ export class Actor {
       // Soft separation between bodies.
       if (S !== 'ko' && S !== 'down') for (const b of G.actors) { if (b === this || !b.alive || b.state === 'down' || b.state === 'held' || b.ghost || this.ghost) continue; const d = flat(this.pos, b.pos), m = this.r + b.r + .08; if (d < m && d > 1e-3 && Math.abs(b.pos[1] - this.pos[1]) < 1.5) { const k = (m - d) * (this.isPlayer ? .35 : .5); this.pos[0] += (this.pos[0] - b.pos[0]) / d * k; this.pos[2] += (this.pos[2] - b.pos[2]) / d * k; } } }
     const an = this.an; an.speed = S === 'free' || S === 'carry' || S === 'guard' || S === 'clinch' ? damp(an.speed, Math.min(sp, 8), 14, dt) : S === 'script' ? an.speed : damp(an.speed, 0, 20, dt); if (sp > .1 && (S === 'free' || S === 'carry' || S === 'guard' || S === 'clinch')) { const a = wrapPi(dirYaw(mv) - this.yaw); an.dir = [Math.sin(a), Math.cos(a)]; } else if (S !== 'script') an.dir = [0, 1];
-    if (S === 'guard') an.setIdle(BLOCK, .07); else if (S === 'clinch') an.setIdle(CLINCH, .1); else if (S === 'held') an.setIdle(HELDV, .1); an.style.arm = S === 'guard' || S === 'clinch' ? 0 : this.combat && an.speed < 4.4 ? .25 : 1;
+    if (S === 'guard') an.setIdle(BLOCK, .07); else if (S === 'clinch') an.setIdle(G.ask ? G.ask.spot?.pp || ASKP[G.ask.how] || LIFTP : CLINCH, .1); else if (S === 'held') an.setIdle(G.ask?.T === this ? G.ask.spot?.pose || HANG : HELDV, .1); an.style.arm = S === 'guard' || S === 'clinch' ? 0 : this.combat && an.speed < 4.4 ? .25 : 1;
     if (S === 'free' && !this.keepIdle && this.state !== 'yield') { const foe = this.combat && this.fighting; an.setIdle(foe ? this.guardP : this.idleP, .3); }
     if (this.isPlayer && dt > 0) { // lean into a turn, into a start, and back against a stop
       if (S === 'dodge') this.vv = mul(this.dd || this.dir, this.wantSpeed * .8 || 0); else if (S !== 'free' && S !== 'guard' && S !== 'carry') this.vv = [0, 0, 0];
@@ -102,8 +103,9 @@ export class Actor {
     const jt = this.frz > 0 && this.jit ? Math.sin(this.G.time * 160) * this.jit * this.frz : 0; this.an.update(dt, { pos: add(this.pos, [jt, this.lift || 0, jt * .6]), yaw: this.yaw, footY: this.fy, ...(this.ik || {}) }); const r = this.r3; r.center = [this.pos[0], this.pos[1] + 1, this.pos[2]]; r.caps = this.rig.caps(this.isPlayer); r.hidden = !this.vis;
     const G = this.G; if (G.dimLate > 0) { this.lateQ.push(new Float32Array(this.rig.out)); if (this.lateQ.length > 14) this.lateQ.shift(); r.late = this.lateQ[0]; r.lateShadow = true; } else if (this.lateQ.length) { this.lateQ.length = 0; r.lateShadow = false; r.late = null; }
     if (this.att) follow(this);
-    if (this.prop) { const P = this.prop, h = P.left ? 'handL' : 'handR', q = this.rig.rot(h), p = this.rig.at(h), s = P.left ? 1 : -1; P.d.pm.set(P.d.m); let Q, o; if (P.n === 'shield') { Q = quat.mul(quat.axis([0, 1, 0], this.yaw), quat.euler(.05, .15, 0)); o = add(p, quat.rot(Q, [0, .05, .1])); } else { const down = quat.rot(q, [.59 * s, -.81, 0]); o = mad(p, down, .075); const fwd = P.n === 'gun' ? quat.rot(q, [.59 * s, -.81, .15]) : quat.rot(q, [0, .1, 1]); Q = quat.between([0, 0, 1], fwd); } mat4.trs(o, Q, 1, P.d.m); P.d.hidden = !this.vis; }
+    for (const P of [this.prop, this.prop2]) if (P) { const h = P.left ? 'handL' : 'handR', q = this.rig.rot(h), p = this.rig.at(h), s = P.left ? 1 : -1; P.d.pm.set(P.d.m); let Q, o; if (P.n === 'shield') { Q = quat.mul(quat.axis([0, 1, 0], this.yaw), quat.euler(.05, .15, 0)); o = add(p, quat.rot(Q, [0, .05, .1])); } else { const down = quat.rot(q, [.59 * s, -.81, 0]); o = mad(p, down, .075); const fwd = P.n === 'gun' ? quat.rot(q, [.59 * s, -.81, .15]) : quat.rot(q, [0, .1, 1]); Q = quat.between([0, 0, 1], fwd); } mat4.trs(o, Q, 1, P.d.m); P.d.hidden = !this.vis; }
   }
   remove() { this.gone = true; this.unhold(); if (this.att) strip(this.G, this); const i = this.G.actors.indexOf(this); if (i >= 0) this.G.actors.splice(i, 1); }
 }
+const ASKP = { lift: LIFTP, wall: WALLP, edge: LIFT2, gun: GUNQ, spot: LIFT2 };
 void FREEZE; void COWER; void LIE;
