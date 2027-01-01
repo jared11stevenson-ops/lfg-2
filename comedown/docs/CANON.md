@@ -3,11 +3,13 @@
 The creator's direction, Session 17: there is no bible over the game. What the game says is what is true, and the lore book is written from it. That book is sent to the creator and is not kept in this public repository. The older lists below are history. Where they disagree with this list, or with the game, they lose.
 
 **Decided since**
-- Saint Nobody was Gram first: Loretta Graves, 1961, for eight years of theirs. `src/story/first.js`.
+- Saint Nobody was Eddie's grandfather first: Walter Graves. At home they think that he died of an overdose, in 1998. He was moved somewhere else before it finished him, and Eddie took his place. Gram was never there. `src/story/first.js`.
+- He had ninety-six years of it: a fortnight of nights. The box they buried was empty, and she noticed the weight.
+- Every time Eddie comes down he chooses: go straight back for the fix and let home slide, or put it straight first and let the city wait. `reckon`, `scrape` and `slide` in `src/story/home.js`.
 - The Flood, the wheel, and one line of law: EVERYBODY IS TO BE ASKED. EVERY YEAR. (AND MEAN IT). They did it for seven years. Then it was "postponed until the water goes down". It went down in nine days.
 - Vell, Pryce and Onn are the houses that were each trusted with something that week. None of them thinks that they are wicked.
-- SEXTON was made by Tolliver, to sound like her husband Walter.
-- Leon is the man between places (`src/story/ending.js`). He sent eleven before Eddie. He chooses the year somebody goes in at.
+- SEXTON was made by Tolliver for Walter, and sounds like him, "so there's one that stays where you left it".
+- Leon is the man between places (`src/story/ending.js`). There was one before Eddie. He chooses the year somebody goes in at.
 - Issue 01 can be played or read. Permanent death is a choice, and off until it is chosen.
 
 **Rules for writers**

@@ -12,8 +12,8 @@ export function at(D, h, there) { const S = D.G.save; S.h = Math.max(S.h || 0, h
 // The hour each of these issues begins. Everything between them is spaced evenly.
 const MARKS = [[2, 11], [4, 14.6], [5, 20.4], [7, 23.4], [8, 25], [12, 32.2], [13, 33.8], [16, 38.3], [17, 39.6], [19, 42], [20, 47.2], [100, 166]];
 export function due(n) { for (let i = 1; i < MARKS.length; i++) if (n <= MARKS[i][0]) { const [a, x] = MARKS[i - 1], [b, y] = MARKS[i]; return x + (y - x) * (n - a) / (b - a); } return 166 + (n - 100) * 1.4; }
-// How many hours he has at home before this issue needs him.
-export const hoursFor = S => Math.max(1, Math.min(3, Math.round(due(S.issue + 1) - S.h - .55)));
+// How many hours he has at home before this issue needs him. Two at least, until the week has slipped by six; going straight back wins some of it back.
+export const hoursFor = S => Math.max(S.h - due(S.issue) < 6 ? 2 : 1, Math.min(3, Math.round(due(S.issue + 1) - S.h - .55)));
 // How far along the city is: the Basin is built in six states.
 export const stageOf = S => { const h = S.h; return h < 14 ? 1 : h < 22 ? 2 : h < 38 ? 3 : h < 42 ? 4 : 5; };
 export const num = n => String(n).padStart(2, '0');

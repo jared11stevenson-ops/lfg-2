@@ -398,3 +398,31 @@ Not tested: frame rate, feel and sound by ear; the whole book in one sitting; ke
 
 Invented here, for the author to keep or cut: Gram as the first Nobody, the Flood, the Asking and its line of law, the houses' history, Tolliver, and SEXTON sounding like Walter.
 
+
+# Session 18: his grandfather, and the choice he gets every time he comes down
+
+## Before
+
+Direction: the first Saint Nobody is a family member who is presumed to have died of an overdose, and was really placed somewhere else; Eddie takes that place. And after he comes down he has to go home for his fix, so the player chooses between ruining his life further to play as Saint Nobody, and getting things in order first.
+
+The note says "gram" and then "he", and Gram is alive in the trailer, so this is read as his grandfather, Walter. Said so in the report.
+
+Plan: rewrite `first.js` around Walter and correct every older line that disagrees. Then make coming down a decision with a price on both sides, where neither side is a trap that cannot be climbed out of.
+
+## During
+
+- `story/first.js`: seven clues, the night she tells him what the box weighed, the flood as SEXTON tells it, the minute in the battery seller's pitch, and going home to say so.
+- `story/home.js`: `undone` (five things that go wrong by themselves), `reckon` (go straight back, or put it straight first), `scrape` (where the money comes from when there is none), `slide` (four steps down, one at a time, and back up the same way).
+- Small errands take ten minutes and not an hour. An hour with Gram or Ruth no longer makes the need louder. He has two hours at least, until the week has slipped by six.
+- `story/there.js`: leave with four or five things straight and he arrives steady; leave with one or none and he does not. The more he has used, the sooner it wears off.
+- `world/park.js`: the trailer with the power off.
+- The ledger lists the five things and what it has cost so far. The page at the end of an issue says which way he went.
+- Save version 5. Older saves lose the clues about Gram and start on the new ones.
+
+## After
+
+`tests/life.js` has three new checks: both roads compared, each place the money can come from, and the whole way down and back up. `tests/lore.js` plays the new scenes.
+
+Invented here, for the author to keep or cut: that it was his grandfather, the empty box, the watch, the fortnight, the five things, and what goes wrong in which order.
+
+Not decided: whether anybody gets to see Walter again.

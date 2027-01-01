@@ -6,14 +6,14 @@ import { issue3 } from './issue3.js';
 import { issue4 } from './issue4.js';
 import { issue5 } from './issue5.js';
 import { issue6 } from './issue6.js';
-import { day, leave, tuesday } from './home.js';
+import { day, leave, tuesday, bringBack } from './home.js';
 import { raid } from './raid.js';
 import { there, severed, ink } from './there.js';
 import { T30, T42, T55, T70, T85, T100 } from './turns.js';
 import { truth, truthDue, offer, wayOpen, FIN } from './ending.js';
 import { mine } from './mine.js';
 import { first, firstDue } from './first.js';
-const FIRST = { t: 'Could You Spare an Hour', k: 'scene', r: 'won', home: 1, line: 'He found out who wore it first.' };
+const FIRST = { t: 'What the Box Weighed', k: 'scene', r: 'won', home: 1, line: 'He found out who wore it first.' };
 import { close, story, titleOf, castOf, LAST, year, tell } from './book.js';
 import { due, years, words, num, clock, dayName } from './clock.js';
 function* two(D) { yield* there(D, { n: 2, silent: 1 }); yield* ink(D); }
@@ -28,6 +28,7 @@ export const LOOPS = { n: 0, title: 'Between issues', scenes: [function* day_(D)
 function closing(S, c, gone) {
   // "Title<tab>what came of it". Every line of it is something that happened.
   const L = [`Bellwether: ${dayName(S.h)}, ${clock(S.h)} Alter Earth: year ${words(year(S))}.`], HOW = { won: ['He got there, and it was enough.', 'It held. He checked twice.', 'They walked home on their own feet.', 'Nobody thanked him. Nobody was hurt, either.'], some: ['Most of it. He thinks about the rest.', 'He saved what he could carry.'], lost: ['Not the way he wanted.', 'He was there. It was not enough.'], wrong: ['He got it wrong. He knows he did.'], seen: ['He saw it, and he kept walking.'] }, how = d => { const H = HOW[d.r] || HOW.won; return H[[...d.t].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7) % H.length]; };
+  if (c.way === 'now') L.push(`Straight back\t${S.ruin > 2 ? 'There is hardly anything left at home to go back to.' : 'He did not stop to take his shoes off.'}`); else if (c.way && S.steady >= 4) L.push(`Put straight\t${words(S.steady)[0].toUpperCase() + words(S.steady).slice(1)} things out of five, before he went.`);
   for (const d of c.done) L.push(`${d.t}\t${d.line || how(d)}`); for (const m of (c.mean || []).slice(-2)) { const [a, ...b] = m.split('. '); L.push(`${a}\t${b.join('. ')}`); }
   for (const [t, l] of gone.slice(0, 2)) L.push(`He never went to "${t}"\t${l}`); const wait = S.bk.offers.filter(x => x.ign === 2); if (wait.length) L.push(`"${titleOf(S, wait[0])}" will not wait much longer.`); if (S.flags.leon && !S.flags.shut && wayOpen(S)) L.push('SEXTON has all of it now. It is waiting to be asked.'); L.push(`End of Issue ${num(S.issue)}.`); return L;
 }
@@ -37,7 +38,7 @@ function* freeIssue(D) {
   const t = issueTitle(S, n) || 'Untitled', o = c.lead, gone = close(S); B.past.push({ n, t, y: year(S), k: o?.k, id: o?.id, tag: c.tags?.at(-1), m: c.done.map(d => d.t) }); const E = closing(S, c, gone); G.ui.blackNow(true); G.audio.mood = 'none'; G.audio.sting?.('page'); yield* D.issue(n, t, E); D.log.push(['issue', `${n}|${t}|${o?.k}:${o?.id}|${c.done.length}|${c.done.map(d => d.k + ':' + d.r).join(',')}`]); S.pages = []; B.cur = null; S.issue++; S.scene = 0; G.saveNow?.();
 }
 function* written(D, I) {
-  const { G } = D, S = G.save, n = S.issue, c = S.bk.cur ||= { done: [], n, y: year(S), tags: [] }, L = [...(I.pre || []), ...I.scenes]; for (; S.scene < L.length;) { G.saveNow?.(); if (S.scene === 0) { S.pages = []; G.comic?.issue(n); G.ui.blackNow(true); yield* D.card(`Issue ${num(n)}`, I.title, 3); } const was = c.done.length, tx = D.log.length; G.comic?.begin({ t: '', d: '', cap: '', scene: 1 }); yield* L[S.scene](D); G.comic?.end({}); S.scene++; if (c.done.length === was && L[S.scene - 1] !== porch) c.done.push({ t: D.log.slice(tx).find(l => l[0] === 'mission')?.[1] || I.title, k: 'scene', r: 'won', main: 1 }); D.objective(null); G.modeTick = null; yield* ink(D); G.audio.cut(); }
+  const { G } = D, S = G.save, n = S.issue, c = S.bk.cur ||= { done: [], n, y: year(S), tags: [] }, L = [...(I.pre || []), ...I.scenes]; yield* bringBack(D); for (; S.scene < L.length;) { G.saveNow?.(); if (S.scene === 0) { S.pages = []; G.comic?.issue(n); G.ui.blackNow(true); yield* D.card(`Issue ${num(n)}`, I.title, 3); } const was = c.done.length, tx = D.log.length; G.comic?.begin({ t: '', d: '', cap: '', scene: 1 }); yield* L[S.scene](D); G.comic?.end({}); S.scene++; if (c.done.length === was && L[S.scene - 1] !== porch) c.done.push({ t: D.log.slice(tx).find(l => l[0] === 'mission')?.[1] || I.title, k: 'scene', r: 'won', main: 1 }); D.objective(null); G.modeTick = null; yield* ink(D); G.audio.cut(); }
   const E = typeof I.end === 'function' ? I.end(S) : I.end; G.ui.blackNow(true); G.audio.mood = 'sad'; yield* D.issue(n, I.title, E.map(t => /^End of Issue/.test(t) ? `End of Issue ${num(n)}.` : t)); D.log.push(['issue', `${n}|${I.title}|written|${c.done.length}|`]); S.bk.past.push({ n, t: I.title, y: year(S), k: 'turn', m: c.done.map(d => d.t) }); if (!S.done.includes(n)) S.done.push(n); S.pages = []; S.bk.cur = null; S.issue++; S.scene = 0; S.flags.between = false; G.saveNow?.();
 }
 // How a book can stop: S.flags.over. 'nobody' and 'eddie' are deaths, and ending.js sees to those the moment they happen.
