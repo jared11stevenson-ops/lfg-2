@@ -189,3 +189,15 @@ What Alter Earth had: street fights and errands. A man in a hold broke free in u
 3. *Why.* A questioned man gives up something real: an address, a room, a combination, a friend. Each raid is a proof. Being feared helps him and costs him.
 4. *Score.* Points for variety, lost when hit. A card at the end, three medals, buildings replayable from Fight practice.
 5. *Proof.* A check for every rule, the bot taught to use all of it, everything else again.
+
+**During.** Questioning lives in `src/game/street.js`, with the rage, the rivet guns, the takedowns and the points. The buildings are laid out as rooms and doors in `src/world/raidhouse.js`; walls and openings come from that plan, so a room can be moved by changing four numbers. The night itself is `src/story/raid.js`: who stands where, who has the key, what they say. Points: the same trick twice running is worth less each time; being hit puts the multiplier back to one. Medals start at 1,500, 3,500 and 5,200.
+
+**Found on the way.** One serious and old: the page at the end of every issue was invisible. A person finishing Issue 01 got a black screen and no way on. The automated player skipped that page, so every "finished campaign" in the sessions above hid it. Fixed in the live version the same hour. `tests/pages.cjs` now ends three issues with a real click and a real key, and `hands=1` makes the automated player read every line and press only buttons that are truly on the screen. The new score card had the same fault.
+
+Also: men woken behind a shut door stood against it for ever; they now walk to it and open it.
+
+**Invented here, for the creator to keep or cut.** Nobody does not kill. Hask, Brill and Usher Vane. The three buildings and all the talk in them. The eel rail. A verdict made out to "Nobody", dated before Eddie was born.
+
+**After.** Combat 58 of 58. Buildings 12 checks in each of the three, including one that hunts for corners he could be knocked into and not walk out of (it found four, all closed). The whole volume three ways with real buttons. Issue endings, controls, life, practice, theft, old saves, start-up, both lives and sixty days at home were run again. Medal scores are set from the automated player, which mashes its way to bronze; nobody has yet earned gold by hand.
+
+**Still short of the bar.** Feel, sound, real frame rate and a real pad are untested here. The buildings have the heaviest lighting in the game after the trailer. Faces and hair are where session 10 left them.
