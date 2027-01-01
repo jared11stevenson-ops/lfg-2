@@ -27,7 +27,7 @@ It needs WebGL 2 with float render targets, and a real graphics card. Start at *
 
 **Fighting.** Light blows chain; a heavy ends the chain differently depending on where you press it, and holding it loads a bigger one. A spiked mark means the blow cannot be guarded, so move. Blows wear down a man's posture; when it goes he is open, and a heavy finishes him, using the wall if there is one. Health you have just lost can be won back by hitting straight away. *Fight practice* on the title screen has all of it outside the story.
 
-**The opening.** A trailer, Gram on her oxygen machine, and a mission called Find Some Cash: stay out of the torch, get under a car, keep the noise under the mark, get the part to Dutch. `docs/CANON.md` lists how the story now differs from the first lore bible.
+**The opening.** A trailer, Gram on her oxygen machine, and a mission called Find Some Cash: stay out of the torch, get under a car, keep the noise under the mark, get the part to Dutch. Issue 01 can also be read as a 32-page comic that teaches the same controls. The game is the canon; `docs/CANON.md` keeps the short list.
 
 **One hour is one year.** Every hour spent in Bellwether is a year on Alter Earth. Both clocks are on screen. People over there age, move on and die between visits.
 

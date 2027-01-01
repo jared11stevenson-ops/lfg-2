@@ -5,7 +5,7 @@ export class Shelf {
   constructor() { this.mem = { pic: new Map(), issue: new Map() }; this.db = null; this.ready = open().then(d => { this.db = d; }).catch(() => { this.lost = true; }); }
   async tx(st, mode, f) { await this.ready; if (!this.db) return undefined; return new Promise((ok, no) => { const t = this.db.transaction(st, mode), r = f(t.objectStore(st)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); }
   put(id, blob) { this.mem.pic.set(id, blob); this.tx('pic', 'readwrite', s => s.put(blob, id)).catch(e => this.full(e)); if (this.mem.pic.size > 140) this.mem.pic.delete(this.mem.pic.keys().next().value); }
-  async get(id) { if (!id) return null; return this.mem.pic.get(id) || await this.tx('pic', 'readonly', s => s.get(id)).catch(() => null) || null; }
+  async get(id) { if (!id) return null; if (id.startsWith('assets/')) return new URL('../../' + id, import.meta.url).href; /* drawn in advance, and shipped with the game */ return this.mem.pic.get(id) || await this.tx('pic', 'readonly', s => s.get(id)).catch(() => null) || null; }
   // No room left: the pictures go, oldest first, and the words stay.
   async full() { if (this.trimming) return; this.trimming = true; try { const K = await this.tx('pic', 'readonly', s => s.getAllKeys()) || []; for (const k of K.filter(k => !k.endsWith('/cover')).sort((a, b) => +a.split('/')[1] - +b.split('/')[1]).slice(0, 40)) await this.tx('pic', 'readwrite', s => s.delete(k)); this.trimmed = true; } catch { } this.trimming = false; }
   save(book, I) { const k = `${book}/${String(I.n).padStart(3, '0')}${I.over ? 'x' + I.over : ''}`; this.mem.issue.set(k, I); this.tx('issue', 'readwrite', s => s.put(JSON.parse(JSON.stringify(I)), k)).catch(() => { }); }

@@ -1,3 +1,20 @@
+# The game is the canon
+
+The creator's direction, Session 17: there is no bible over the game. What the game says is what is true, and the lore book is written from it. That book is sent to the creator and is not kept in this public repository. The older lists below are history. Where they disagree with this list, or with the game, they lose.
+
+**Decided since**
+- Saint Nobody was Gram first: Loretta Graves, 1961, for eight years of theirs. `src/story/first.js`.
+- The Flood, the wheel, and one line of law: EVERYBODY IS TO BE ASKED. EVERY YEAR. (AND MEAN IT). They did it for seven years. Then it was "postponed until the water goes down". It went down in nine days.
+- Vell, Pryce and Onn are the houses that were each trusted with something that week. None of them thinks that they are wicked.
+- SEXTON was made by Tolliver, to sound like her husband Walter.
+- Leon is the man between places (`src/story/ending.js`). He sent eleven before Eddie. He chooses the year somebody goes in at.
+- Issue 01 can be played or read. Permanent death is a choice, and off until it is chosen.
+
+**Rules for writers**
+- People say the small thing. Nobody explains the theme, and nobody forgives Eddie to make him feel better.
+- Ordinary people on Alter Earth use contractions. Officials, clerks and SEXTON do not.
+- No line may say who the first Nobody was before `flags.first`, and SEXTON does not say it before `flags.sxKnows`. Hints are one to an issue, and nobody points at them.
+
 # Canon changes, V1.1
 
 The creator's direction overrides the V1.0 lore bible. A revised bible was delivered to the creator separately and is not kept in this public repository.

@@ -368,3 +368,25 @@ Invented here, and listed on page 33 of the bible: Leon's reasons and the eleven
 
 Not tested: how hard the limit on falls feels to a person, the whole book from 1 to an ending in one sitting, frame rate, and sound by ear.
 
+# Session 17: the game is the canon, and Issue 01 is optional
+
+## Before
+
+Direction: permanent death is optional; rewrite the lore in a large pass; let a player read Issue 01 as the tutorial instead of playing it. Then, over that: drop the old bible. The game is the real canon, so shape the lore from it, with dialogue and storylines of a high standard.
+
+Plan: find the one story that is already under all of this and tell it. Gram said "Ask me how I am. And mean it" in the first scene. Make that the law of the other place. Then give the three names on the list a reason, give everybody their own way of talking, print Issue 01 as a comic, and write the lore book last, from the game.
+
+## During
+
+- `story/first.js`: Gram was the first Saint Nobody. Nine small clues, never more than one to an issue; the night she tells him, with her week in the Flood to play; telling SEXTON; carrying the argument between the two of them.
+- `story/loops.js`: naming Vell, Pryce or Onn is a whole scene each, with their side of it. None of them gets a speech about being evil.
+- `tools/voices.py`: 297 lines. Ordinary people got their contractions back. Officials and SEXTON did not.
+- The opening, the endings, Issues 30 to 100, the side quests and the echoes were gone through for lines that disagreed.
+- `story/print01.js`: Issue 01 in 32 pages. The pictures are the game's own, staged by `tests/bake.cjs` and sized by `tools/print01.py`. The controls are taught along the foot of the page, in whatever buttons the reader has set. `readSave()` leaves them where somebody who played it would be.
+- The start screen asks: play it, read it, and whether death is final. Anybody part of the way through playing it can read the rest from the pause menu.
+- The reader shows a page as soon as its own pictures are in, and the left and right arrows turn the page.
+
+## After
+
+RESULTS
+
