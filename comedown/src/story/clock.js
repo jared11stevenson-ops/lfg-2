@@ -3,7 +3,7 @@
 export const year = S => Math.floor(S.h), DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const dayName = h => DAYS[Math.floor(h / 24) % 7], clock = h => { const m = Math.floor((h % 24) * 60 + .5), H = Math.floor(m / 60) % 24, n = m % 60; return `${H % 12 || 12}:${String(n).padStart(2, '0')} ${H < 12 ? 'a.m.' : 'p.m.'}`; };
 const N = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], T = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
-export const words = n => n < 20 ? N[n] : n < 100 ? T[n / 10 | 0] + (n % 10 ? '-' + N[n % 10] : '') : String(n); export const Words = n => { const w = words(n); return w[0].toUpperCase() + w.slice(1); };
+export const words = n => (n = Math.max(0, Math.floor(n))) < 20 ? N[n] : n < 100 ? T[n / 10 | 0] + (n % 10 ? '-' + N[n % 10] : '') : String(n); export const Words = n => { const w = words(n); return w[0].toUpperCase() + w.slice(1); };
 export const years = n => `${words(n)} ${n === 1 ? 'year' : 'years'}`;
 // The clock never runs backwards: a scene can only ask for its own hour or later.
 // there: he is on Alter Earth, so the next time he arrives the gap is counted from here.

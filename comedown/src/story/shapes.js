@@ -3,7 +3,8 @@
 import { crowd, workers, lifted, carry, K, AI, flat, add, mul, norm, sub, quat, dirYaw } from './common.js';
 const pick = AI.pick, rnd = AI.rnd;
 export const near = (G, p, x, z, R = 5) => { const k = G.nav.snap(p[0] + x, p[2] + z, R); if (k < 0) return [...p]; const q = G.nav.pos(k); return !G.player || G.nav.path(G.player.pos, q) ? q : [...p]; };
-export const ring = (G, p, n, r, a0 = Math.random() * 6) => [...Array(n)].map((_, i) => near(G, p, Math.sin(a0 + i / n * 6.283) * r, Math.cos(a0 + i / n * 6.283) * r, 3));
+// Places around a point, none of them on top of another: if the ground at one angle is blocked, it tries others, nearer and further.
+export const ring = (G, p, n, r, a0 = Math.random() * 6) => { const L = []; for (let i = 0; i < n; i++) { let q, far = -1; for (let k = 0; k < 14 && far < 1.8; k++) { const a = a0 + i / n * 6.283 + (k ? rnd(-1.6, 1.6) + k * .5 : 0), m = k ? r * rnd(.45, 1.5) : r, c = near(G, p, Math.sin(a) * m, Math.cos(a) * m, 3), d = L.length ? Math.min(...L.map(o => flat(o, c))) : 9; if (d > far) { far = d; q = c; } } L.push(q); } return L; };
 // Somewhere else in the city he can walk to, between lo and hi metres away.
 export function away(G, p, lo, hi, not = []) { const c = G.world.nav.filter(([x, z]) => { const d = Math.hypot(x - p[0], z - p[2]); return d > lo && d < hi && not.every(q => Math.hypot(x - q[0], z - q[2]) > 12); }).sort(() => Math.random() - .5); for (const [x, z] of c.slice(0, 8)) { const k = G.nav.snap(x, z, 4); if (k >= 0) { const q = G.nav.pos(k); if (G.nav.path(p, q)) return q; } } return near(G, p, lo * .8, lo * .5, 14); }
 const during = (G, f) => { const old = G.modeTick; const me = r => { old?.(r); f(G.dt || r, r); }; G.modeTick = me; return () => { if (G.modeTick === me) G.modeTick = old; }; };

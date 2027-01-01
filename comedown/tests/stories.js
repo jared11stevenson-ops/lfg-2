@@ -1,0 +1,22 @@
+// Plays every mission written by hand, one after the other, in one city: the stories, what becomes of them years later, the
+// people who come back, and the side quests. ?stories=1&part=0&of=3[&pick=0|last|rand]
+import { Bot } from './bot.js';
+import { ALL, castOf, offerTale, sideCast, story } from '../src/story/book.js';
+import { ECHOES, castEcho, fillEcho } from '../src/story/echoes.js';
+import { SIDES, build } from '../src/story/sides.js';
+import { arrive, play } from '../src/story/there.js';
+import { near, SHAPES } from '../src/story/shapes.js';
+import { freshSave } from '../src/game/game.js';
+import { meet } from '../src/story/folk.js';
+import { due } from '../src/story/clock.js';
+export async function runStories({ G, D }, q) {
+  G.nodraw = true; const pk = q.get('pick') ?? '0', bot = new Bot(G, { pick: isNaN(pk) ? pk : +pk }), S = G.save, res = window.res = [], part = +(q.get('part') || 0), of = +(q.get('of') || 1); G.gearScreen = null;
+  const run = async (gen, lim) => { let done = false, out, t = 0, l = 0, lt = 0; D.run((function* () { out = yield* gen; })(), () => { done = true; }); while (!done && t < lim) { if (G.loading || D.w?.pend || !G.player) { await new Promise(r => setTimeout(r, 4)); D.tick(.016); t += .004; continue; } G.rawDt = 1 / 30; G.input.poll(1 / 30); bot.tick(1 / 30); G.step(1 / 30); G.input.end(); t += 1 / 30; if ((t * 30 | 0) % 90 === 0) await new Promise(r => setTimeout(r, 0)); if (window.err) break; } return [done, out, t | 0]; };
+  Object.assign(S, freshSave(), { issue: 50, h: due(50) }); S.flags = { sexton: true, rule: true, sum: true, benched: 50 }; S.bk.cur = { done: [], tags: [], y: 90 }; for (let i = 0; i < 30; i++) meet(S, { w: ['saved', 'failed', 'beat', 'helped'][i % 4], how: 'you were there', age: 20 + i * 1.7 | 0 }); S.flags.sold = 1; for (const k in S.ready) S.ready[k] = 9;
+  for (const p of S.bk.folk) p.y -= 20 + Math.random() * 10 | 0; await run(arrive(D, { silent: 1 }), 60); const L = [], used = new Set(); let noWords = 0;
+  for (const T of ALL) { const o = offerTale(S, T); T.m.forEach((m, i) => L.push([`${T.id}.${i}`, m, () => castOf(S, o), m.d || T.d])); for (const tag in T.then) { const q = { k: 'later', id: T.id, tag, d: T.d, cast: o.cast, y: 40 }; story(S, q).m.forEach((m, i) => L.push([`${T.id}>${tag}.${i}`, m, () => castOf(S, q), m.d || T.d])); } }
+  for (const E of ECHOES) { const c = castEcho(S, E); if (!c) { res.push([`${E.id}: nobody to cast`, 'skip']); continue; } fillEcho(S, E, c); const o = { k: 'echo', id: E.id, v: 0, d: 'grates', cast: { a: c.a?.id, b: c.b?.id }, kin: c.kin }; E.m.forEach((m, i) => L.push([`${E.id}~${i}`, m, () => castOf(S, o), 'grates'])); }
+  for (const s of SIDES) { const [n, g, a, r, m] = s.a; L.push([`side ${s.id}`, s, () => sideCast(S, { def: s, d: s.d || 'grates', mk: { n, g, age: a, r, m, d: 'grates' } }), s.d || 'grates', 1]); } for (let i = 0; i < 12; i++) { const s = build(S, null, []); L.push([`built ${i}`, s, () => sideCast(S, { def: s, d: 'slip', mk: { d: 'slip' } }), 'slip', 1]); }
+  const one = q.get('one'); const mine = one ? L.filter(x => x[0].includes(one)).flatMap(x => Array(+(q.get('n') || 1)).fill(x)) : L.filter((x, i) => i % of === part); window.total = mine.length; for (const [id, m, cast, d, side] of mine) { used.add(m.k); if (m.k === 'raid') { res.push([id, 'raid']); continue; } const c = cast(), n0 = D.log.length; for (const a of [...G.actors]) if (a !== G.player) a.remove(); G.player.hp = 100; S.notice = 0; G.player.set('free'); G.control = true; const at = G.nav.pos(G.nav.snap(-10 + Math.random() * 30, 10 + Math.random() * 50, 9)); const [ok, out, t] = await run(play(D, m, c, near(G, at, 0, 0, 8), { d, side }), 260); const words = D.log.slice(n0).map(l => l.join(' ')).join(' | '), odd = words.match(/\{\w+(\.\w+)?\}|undefined|\[object|NaN/); if (odd) noWords++; res.push([id, !ok ? 'STUCK' : odd ? 'WORDS ' + words.slice(Math.max(0, odd.index - 60), odd.index + 40) : out?.r || 'NO RESULT', m.k, t]); if (!ok) { res.at(-1).push(window.err?.slice(0, 300) || '', G.ui.ot, D.log.at(-1)?.join(': ').slice(0, 120)); res.at(-1).push(JSON.stringify({ P: G.player.pos.map(v => +v.toFixed(1)), st: G.player.state, task: bot.task?.k, tp: bot.task?.p?.pos || bot.task?.p, uses: G.uses.map(u => [u.label, (u.pos.pos || u.pos).map?.(v => +v.toFixed(1)), u.r]), goal: G.player.goal })); window.err = null; D.gen = null; await run(arrive(D, { silent: 1 }), 60); } }
+  window.kinds = [[...used], Object.keys(SHAPES)]; window.done = 1;
+}
