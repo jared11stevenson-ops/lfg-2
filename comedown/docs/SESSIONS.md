@@ -156,3 +156,21 @@ Not proven here: how it feels in the hand, how it sounds, and frame rate. There 
 **After.** Combat 37 of 37, life 18 of 18, three full campaigns, start-up, practice, theft, old saves, home days, both lives. Frame time against the last version, on a processor with no graphics card: the street the same within noise; the trailer close-up about half as slow again, from its lamps and furniture, not the cloth. Not proven here: frame rate on a real card, feel, sound, or that a public link loads (the file type that blocked it is gone).
 
 **Still short of the bar.** Faces are the weakest thing on screen: mouths barely shape words and eyes do not settle on things. Hair is clumps. Ruth's kitchen and the street at home still use hard boxes for soft things.
+
+## Session 11: hands and ink
+
+**Before.** "Better controls, more esthetically pleasing as well." Went through every device. Faults, worst first: a browser that refuses to capture the mouse leaves no way to turn the camera; heavy attack is on K, out of reach of a hand on the mouse; a gamepad cannot work the menus, its sticks jump at the edge of the dead zone, and one button both uses things and slows time; no key can be changed; touch has no visible stick and eleven word buttons at once; prompts sit at the bottom of the screen, away from the thing they are about. To look at: flat dark boxes with a red stripe, next to that cover.
+
+**Plan**
+1. *Input.* Changeable keys and buttons, round dead zones with a curve, mouse without capture, heavy by the left hand, rumble, run as hold or press.
+2. *Response.* Quicker starts, stops and turns; a dodge pressed a moment early still counts; the thing he is facing is the thing he uses; the camera comes round by itself for people who do not steer it.
+3. *Face.* One printed world: bone paper, ink line, oxblood. Real button pictures for the device in use. Prompts on the thing itself. Menus that a pad can work. Settings in four tabs.
+4. *Proof.* A test for each control fault above, then everything else again.
+
+**During.** Button names became tokens (`‹use›`) that turn into a picture of the real key, pad button or touch icon wherever text is drawn. All defaults live at the top of `src/game/input.js`. Heavy moved from K alone to F and K; take hold moved from F to V. Pad: use is A when something is in reach and nobody is fighting, and right on the cross otherwise; RB only slows time now.
+
+**Found on the way.** A question put its highlight back on the first answer if the computer was slow and the player had already moved it. On touch, pulling with other people had no button. SEXTON could sit on top of the "Way home" line. All fixed.
+
+**After.** `tests/controls.cjs` covers 48 checks over pad, mouse with capture refused, changed keys and touch. Combat, life, the whole volume three ways, start-up, practice, theft, old saves, both lives and sixty days at home were run again.
+
+**Still short of the bar.** How it feels in the hand is untested: no real pad, phone or frame rate here. Faces, hair and the kitchen are where session 10 left them.
