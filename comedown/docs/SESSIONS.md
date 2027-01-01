@@ -291,6 +291,7 @@ Over sixty simulated books, one playthrough sees about 45 to 55 different storie
 - Closing the game half way through an issue and opening it again offered the same story a second time.
 - Two people in a search could stand inside each other.
 - Two panels in a row could be drawn from the same place.
+- Errands at home came up in the same order in every playthrough. Each book now has its own order.
 - Fog took the blacks out of the pictures. The inker puts them back.
 - Two style names clashed, and the ledger's progress bars broke the comic reader.
 
