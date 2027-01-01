@@ -14,6 +14,9 @@ const MARKS = [[2, 11], [4, 14.6], [5, 20.4], [7, 23.4], [8, 25], [12, 32.2], [1
 export function due(n) { for (let i = 1; i < MARKS.length; i++) if (n <= MARKS[i][0]) { const [a, x] = MARKS[i - 1], [b, y] = MARKS[i]; return x + (y - x) * (n - a) / (b - a); } return 166 + (n - 100) * 1.4; }
 // How many hours he has at home before this issue needs him.
 export const hoursFor = S => Math.max(1, Math.min(3, Math.round(due(S.issue + 1) - S.h - .55)));
+// How far along the city is: the Basin is built in six states.
+export const stageOf = S => { const h = S.h; return h < 14 ? 1 : h < 22 ? 2 : h < 38 ? 3 : h < 42 ? 4 : 5; };
+export const num = n => String(n).padStart(2, '0');
 export const line = (S, there) => there ? `Year ${year(S)}  |  Bellwether ${clock(S.h)}` : `${dayName(S.h).slice(0, 3)} ${clock(S.h)}  |  Alter Earth: year ${year(S)}, day ${1 + Math.floor(S.h % 1 * 365)}`;
 // How old somebody is over there, given their age on the first night. Baked faces are chosen from this.
 export const AGE = { mara: 27, danny: 1, dov: 19, tamm: 6, widow: 14 };

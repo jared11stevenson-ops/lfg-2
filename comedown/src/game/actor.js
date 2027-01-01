@@ -45,7 +45,7 @@ export class Actor {
     if (this.isPlayer) { G.styleHit?.(); G.heat?.(dmg * .3); this.rally = Math.min(this.maxhp - this.hp, this.rally * .5 + dmg * .55); this.rallyT = 2.6; }
     G.fx.hit(at, d, dmg, this.id === 'nobody', K); G.audio?.hit(this.pos, dmg, this.armor && !open ? 'armor' : m.at === 'gut' ? 'body' : 'head', K); if (this.team === 'foe' && Math.random() < .5) G.audio?.grunt(this.pos, this.big ? .7 : 1);
     if (this.hp <= 0) { if (this.essential) { this.hp = 1; } else { this.ko(d, m); return 'ko'; } }
-    if (low) { if (this.state === 'down' && (this.lowN = (this.lowN || 0) + 1) < 3) this.downT = Math.max(this.downT, this.t + .45); return 'hit'; }
+    if (mine && dmg > 15) G.comic?.beat('hit', { a: src, b: this }); if (low) { if (this.state === 'down' && (this.lowN = (this.lowN || 0) + 1) < 3) this.downT = Math.max(this.downT, this.t + .45); return 'hit'; }
     if (this.armor && !open) { if (this.stag >= this.pm) { this.open(2.6); return 'stag'; } return 'armor'; }
     if (m.hit === 'fall' || m.hit === 'spin' || m.hit === 'crumple') { this.knock(d, m); return 'down'; }
     if (this.stag >= this.pm) { if (this.team === 'foe') { this.open(2.3); return 'stag'; } this.knock(d, m); return 'down'; }
