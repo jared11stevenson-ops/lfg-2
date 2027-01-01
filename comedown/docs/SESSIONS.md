@@ -333,4 +333,6 @@ Asked for: keep going towards the standard. The comic the game prints had become
 
 Sound was checked by measurement only: every instrument within a few cents of its note, no clipping, fights between -14 and -17 dB, quiet pieces between -20 and -26 dB, and no more than about a fifth of a fight's energy below 80 Hz, where small speakers cannot follow. Nobody has listened to it. The speed test's thresholds are estimates; only a software renderer was available. `tests/sound.cjs` writes any piece or noise to a file.
 
-`tests/lives.cjs` had fallen behind the new book (it never turned past the title card). It is partly brought up to date; the same steps failed the same way on the version before this one, and what they cover is also checked by `life`, `streets` and `homesoak`.
+`tests/lives.cjs` had fallen behind the new book: it never turned past the title card, started a day without saying which issue came next, and expected the old calendar. It is up to date again, and can be run in halves (`home`, `there`, `phone`).
+
+Bringing that check up to date showed two faults no measurement had caught: the "Where?" list ran off the screen at eight choices, and the place title sat on the meters at home. Both fixed. `tests/lists.cjs` measures long lists on five screen sizes.
