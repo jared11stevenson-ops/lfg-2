@@ -12,6 +12,8 @@ import { there, severed, ink } from './there.js';
 import { T30, T42, T55, T70, T85, T100 } from './turns.js';
 import { truth, truthDue, offer, wayOpen, FIN } from './ending.js';
 import { mine } from './mine.js';
+import { first, firstDue } from './first.js';
+const FIRST = { t: 'Could You Spare an Hour', k: 'scene', r: 'won', home: 1, line: 'He found out who wore it first.' };
 import { close, story, titleOf, castOf, LAST, year, tell } from './book.js';
 import { due, years, words, num, clock, dayName } from './clock.js';
 function* two(D) { yield* there(D, { n: 2, silent: 1 }); yield* ink(D); }
@@ -30,7 +32,7 @@ function closing(S, c, gone) {
   for (const [t, l] of gone.slice(0, 2)) L.push(`He never went to "${t}"\t${l}`); const wait = S.bk.offers.filter(x => x.ign === 2); if (wait.length) L.push(`"${titleOf(S, wait[0])}" will not wait much longer.`); if (S.flags.leon && !S.flags.shut && wayOpen(S)) L.push('SEXTON has all of it now. It is waiting to be asked.'); L.push(`End of Issue ${num(S.issue)}.`); return L;
 }
 function* freeIssue(D) {
-  const { G } = D, S = G.save, B = S.bk, n = S.issue, c = B.cur ||= { done: [], stage: 'home', n, y: year(S) }; if (c.stage === 'home') { S.h = Math.max(S.h, due(n)); G.comic?.issue(n); G.ui.blackNow(true); yield* D.card(`Issue ${num(n)}`, `${dayName(S.h)}, ${clock(S.h)}`, 2.2); if (truthDue(S)) { G.comic?.begin({ t: '', d: 'Bellwether', cap: '', scene: 1, home: 1 }); yield* truth(D); G.comic?.end({}); yield* ink(D); c.done.push({ t: 'The Man in the Lot', k: 'scene', r: 'won', home: 1, line: 'He found out why it was him.' }); G.saveNow?.(); } yield* day(D, n); c.stage = 'there'; c.y = year(S); G.saveNow?.(); }
+  const { G } = D, S = G.save, B = S.bk, n = S.issue, c = B.cur ||= { done: [], stage: 'home', n, y: year(S) }; if (c.stage === 'home') { S.h = Math.max(S.h, due(n)); G.comic?.issue(n); G.ui.blackNow(true); yield* D.card(`Issue ${num(n)}`, `${dayName(S.h)}, ${clock(S.h)}`, 2.2); if (truthDue(S)) { G.comic?.begin({ t: '', d: 'Bellwether', cap: '', scene: 1, home: 1 }); yield* truth(D); G.comic?.end({}); yield* ink(D); c.done.push({ t: 'The Man in the Lot', k: 'scene', r: 'won', home: 1, line: 'He found out why it was him.' }); G.saveNow?.(); } else if (firstDue(S)) { G.comic?.begin({ t: '', d: 'Bellwether', cap: '', scene: 1, home: 1 }); yield* first(D); G.comic?.end({}); yield* ink(D); c.done.push({ ...FIRST }); G.saveNow?.(); } yield* day(D, n); c.stage = 'there'; c.y = year(S); G.saveNow?.(); }
   if (c.stage === 'there') { yield* there(D, { silent: c.done.some(d => !d.home) }); c.stage = 'out'; yield* severed(D); }
   const t = issueTitle(S, n) || 'Untitled', o = c.lead, gone = close(S); B.past.push({ n, t, y: year(S), k: o?.k, id: o?.id, tag: c.tags?.at(-1), m: c.done.map(d => d.t) }); const E = closing(S, c, gone); G.ui.blackNow(true); G.audio.mood = 'none'; G.audio.sting?.('page'); yield* D.issue(n, t, E); D.log.push(['issue', `${n}|${t}|${o?.k}:${o?.id}|${c.done.length}|${c.done.map(d => d.k + ':' + d.r).join(',')}`]); S.pages = []; B.cur = null; S.issue++; S.scene = 0; G.saveNow?.();
 }
@@ -39,7 +41,7 @@ function* written(D, I) {
   const E = typeof I.end === 'function' ? I.end(S) : I.end; G.ui.blackNow(true); G.audio.mood = 'sad'; yield* D.issue(n, I.title, E.map(t => /^End of Issue/.test(t) ? `End of Issue ${num(n)}.` : t)); D.log.push(['issue', `${n}|${I.title}|written|${c.done.length}|`]); S.bk.past.push({ n, t: I.title, y: year(S), k: 'turn', m: c.done.map(d => d.t) }); if (!S.done.includes(n)) S.done.push(n); S.pages = []; S.bk.cur = null; S.issue++; S.scene = 0; S.flags.between = false; G.saveNow?.();
 }
 // How a book can stop: S.flags.over. 'nobody' and 'eddie' are deaths, and ending.js sees to those the moment they happen.
-function* finish(D) { const { G } = D, S = G.save; yield* written(D, FIN); if (S.flags.end === 'mine') return yield* mine(D); S.flags.over = S.flags.end; G.saveNow?.(); return 'over'; }
+function* finish(D) { const { G } = D, S = G.save; if (!S.flags.first && S.scene === 0) { G.comic?.issue(S.issue); G.comic?.begin({ t: '', d: 'Bellwether', cap: '', scene: 1, home: 1 }); yield* first(D); G.comic?.end({}); yield* ink(D); (S.bk.cur ||= { done: [], n: S.issue, y: year(S), tags: [] }).done.push({ ...FIRST }); S.flags.firstIn = S.issue; G.saveNow?.(); } yield* written(D, FIN); if (S.flags.end === 'mine') return yield* mine(D); S.flags.over = S.flags.end; G.saveNow?.(); return 'over'; }
 export function* campaign(D) {
   const { G } = D, S = G.save; if (S.flags.mine) return yield* mine(D); if (S.flags.fin === S.issue) return yield* finish(D);
   for (; S.issue <= LAST;) { const I = TURN[S.issue], c = S.bk.cur; if (!c || (c.stage === 'home' && !c.done.length)) { G.mark?.(); if (wayOpen(S) && (!I || S.issue === LAST) && !D.noFin) { yield* offer(D); if (S.flags.fin === S.issue) { S.bk.cur = null; S.scene = 0; G.saveNow?.(); return yield* finish(D); } } } if (I) yield* written(D, I); else yield* freeIssue(D); }

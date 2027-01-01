@@ -5,11 +5,12 @@ import { upgrade } from '../src/story/save.js';
 import { due } from '../src/story/clock.js';
 import * as E from '../src/story/ending.js';
 import { DAYS } from '../src/story/mine.js';
+import { first } from '../src/story/first.js';
 import { meet } from '../src/story/folk.js';
 // A book that is already part-written, for starting a run in the middle of it.
 function seed(S) { const h = S.h; for (let i = 0; i < 26; i++) { S.h = Math.max(1, h - 4 - Math.random() * 40); meet(S, { w: ['saved', 'failed', 'beat', 'left', 'helped'][i % 5], how: ['you got me out from under a wall', 'you were not there', 'you put me through a window', 'you went to the other call', 'you held a ladder for me'][i % 5], age: 9 + Math.random() * 25 | 0 }); } S.h = h; S.marks = 200; for (const k in S.ready) S.ready[k] = S.issue / 3 | 0; }
 // ?end=truth, fallen-nobody, fallen-eddie, walking, fin.0, fin.1, mine.0 to mine.5: the endings, for a screenshot.
-const ends = k => { const [a, b] = k.split(/[.-]/); return { n: 0, scenes: [function* (D) { const S = D.G.save; S.bk.cur = { done: [], tags: [], n: S.issue }; yield* a === 'fallen' ? E.fallen(D, b) : a === 'mine' ? DAYS[+b].run(D) : a === 'fin' ? E.FIN.scenes[+b](D) : a === 'night' ? E.FIN.scenes[1](D) : E[a](D); }] }; };
+const ends = k => { const [a, b] = k.split(/[.-]/); return { n: 0, scenes: [function* (D) { const S = D.G.save; S.bk.cur = { done: [], tags: [], n: S.issue }; yield* a === 'first' ? first(D) : a === 'fallen' ? E.fallen(D, b) : a === 'mine' ? DAYS[+b].run(D) : a === 'fin' ? E.FIN.scenes[+b](D) : a === 'night' ? E.FIN.scenes[1](D) : E[a](D); }] }; };
 const issueOf = (I, q) => q.get('end') ? ends(q.get('end')) : q.get('issue') === '0' ? LOOPS : I[+(q.get('issue') || 1)];
 // Presses what a person would see: only buttons that are really on screen.
 export function press(G, bot) { for (const L of [G.ui.l.menu, G.ui.l.choice, G.ui.l.page]) { const B = [...L.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return !b.disabled && r.width > 12 && r.height > 8 && getComputedStyle(b).visibility !== 'hidden'; }); if (!B.length) continue; if (L === G.ui.l.menu) { const buy = B.filter(b => b.dataset.k); if (buy.length && !bot.bought) { bot.bought = 1; buy[buy.length * Math.random() | 0].click(); return; } bot.bought = 0; (L.querySelector('#bk') || B.at(-1)).click(); } else { const h = L.querySelector('h3')?.textContent || ''; B[L === G.ui.l.choice ? bot.choose(h, B) : 0].click(); } (bot.clicks ||= {})[L.className.split(' ')[0]] = (bot.clicks?.[L.className.split(' ')[0]] || 0) + 1; window.clicks = bot.clicks; return; } }

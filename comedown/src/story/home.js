@@ -5,6 +5,7 @@ import { shift, pay } from './loops.js';
 import { openHomes, homeJob } from './home2.js';
 import { year, words, Words, years, clock, dayName, due, hoursFor } from './clock.js';
 import { PEOPLE, about, visit, together } from './hearts.js';
+import { notice, passOn } from './first.js';
 const pick = AI.pick, has = (S, id) => S.promises.find(p => p.id === id), cap01 = v => Math.max(0, Math.min(100, v));
 // What she opens with. Used in order, and nothing is said twice until all of it has been said.
 const GRAM = [
@@ -34,6 +35,7 @@ export function* day(D, next, o = {}) {
   const { G } = D, S = G.save, h1 = S.h, cur = S.bk.cur ||= { done: [] }; S.day++; if (!o.mine) S.h = Math.max(S.h, due(next)); const slept = Math.round(S.h - h1); if (S.flags.locked) { yield* locked(D); return; } let blocks = o.mine ? 3 : hoursFor(S), said = false; S.med = S.day % 4 === 2 ? 60 : S.med || 0; S.spare = 0;
   yield* D.load('trailer', { dusk: S.h % 24 > 17 || S.h % 24 < 6 }, ['eddie', 'gram', 'ruth', 'foreman', 'pawn', 'civA', 'civB', 'civC', 'watch', 'denise', 'nell', 'marcus']); G.mode = 'day'; G.audio.mood = 'bell';
   if (true) { const P = G.hero('eddie', G.world.anchors.wake); gramIn(D, 1); G.ui.show(true); yield* D.fade(0, .6); const open = o.mine ? `${dayName(S.h)}. ${clock(S.h)} ${pick(['Nobody is waiting for him to lie down.', 'There is a whole day here. He had forgotten how long they are.', 'He has written a list. It says MILK, and RUTH, and nothing else.', 'The floor is only where the rug goes.'])}` : next > 2 ? `${dayName(S.h)}. ${clock(S.h)}${slept > 0 ? ` He has slept for ${slept === 1 ? 'an hour' : words(slept) + ' hours'}.` : ''} Year ${year(S)}, somewhere else.` : `He does the sum on the back of an envelope. He went down at midnight. He was gone eleven hours. She said eleven years.`; G.comic?.begin({ t: '', d: 'Bellwether', cap: open, intro: 1, home: 1 }); G.comic?.beat('place', { a: P, b: G.actors.find(a => a.id === 'gram') }); G.comic?.end({}); yield* D.cap(open, { at: 'tl' }); S.flags.sum = true; if (next === 2) yield* D.cap(`An hour is a year. He looks at the clock on the stove, and it is moving.`, { at: 'tl' }); G.tip('hours', 'Everything you do here takes an hour, and an hour here is a year there. Leave early and there is time for more over there.'); }
+  if (!o.mine) { const N = G.actors.find(a => a.id === 'gram'); yield* passOn(D, N); yield* notice(D, 'here', N); }
   while (blocks > 0) {
     if (G.world.name !== 'trailer' || !G.player || (!S.flags.gramRuth && !G.actors.some(a => a.id === 'gram'))) { yield* D.load('trailer', { dusk: S.h % 24 > 17 || S.h % 24 < 6 }, []); G.hero('eddie', G.world.anchors.wake); gramIn(D, 1); G.ui.show(true); yield* D.fade(0, .6); }
     const P = G.player, A = G.world.anchors; G.mode = 'day'; G.ui.blackNow(false); D.free(P); G.ui.where(`${dayName(S.h)}, ${clock(S.h)}`); const N = G.actors.find(a => a.id === 'gram'); if (S.need > 70 && !P.sick) { P.sick = 1; P.idleP = K.TIRED; P.an.setIdle(K.TIRED, .5); G.later(1.5, () => G.ui.balloon(P, pick(TALK), { dur: 3.6, whisper: true })); }
