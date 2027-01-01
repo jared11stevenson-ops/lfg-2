@@ -268,3 +268,34 @@ What Alter Earth has now: two calls at a time and nothing in between. The street
 | Turns | the fixed points in the calendar, and Issue 100 | `story/turns.js` |
 | Book | picks, offers, counts, remembers, saves | `story/book.js` |
 | Comic | recorder, restaging, inking, pages, long box | `game/comic.js`, `game/pages.js` |
+
+## During
+
+Built in the order above. Also new: `story/home2.js` (thirty-six small jobs in Bellwether), `story/hearts2.js` (four people to love later in the century), `game/reader.js` and `game/shelf.js` (reading a finished issue, the long box, saving a copy), `story/save.js` (old saves are carried over).
+
+**What is by hand and what is not**
+
+| | Count |
+|---|---|
+| Issues written as fixed scenes | 12 (01, 04, 07, 12, 16, 19, 30, 42, 55, 70, 85, 100) |
+| Stories by hand | 27, with 62 follow-ups between them |
+| Returns, written once and filled in from his record | 18 |
+| Side quests by hand | 58 there, 36 at home |
+| Everything else | put together from written parts |
+
+Over sixty simulated books, one playthrough sees about 45 to 55 different stories in its 88 free issues. No story was offered more than three times.
+
+**Found and fixed**
+- Control never came back after a building; the book stopped there.
+- Calls got harder with the issue number and, by the fifties, one could not be done at all. They now stop getting harder at the level the old sixth issue had.
+- Closing the game half way through an issue and opening it again offered the same story a second time.
+- Two people in a search could stand inside each other.
+- Two panels in a row could be drawn from the same place.
+- Fog took the blacks out of the pictures. The inker puts them back.
+- Two style names clashed, and the ledger's progress bars broke the comic reader.
+
+**Invented, for the author to keep or cut.** Listed on page 30 of the bible, V1.5: the one-week calendar, when Mara and Danny die, the six fixed nights, the endings, every story title and new name.
+
+## After
+
+New checks: `tests/stories.cjs` plays every handwritten mission once; `tests/endings.cjs` takes each last choice with each kind of life behind it; `tests/book.cjs` plays stretches of the book; `tests/resume.cjs` closes the page in the middle of an issue; `tests/reader.cjs`, `tests/letgo.cjs`, `tests/comic.cjs`. Every older check still passes. The book has been played in stretches, not in one sitting from 01 to 100. Not known from here: how long the whole thing takes a person, frame rate on a real graphics card, how it feels, what it sounds like.
