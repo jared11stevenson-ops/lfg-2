@@ -1,0 +1,7 @@
+// Proves the packed characters decode to what was baked. Usage: node check_pack.mjs
+import { readFileSync, readdirSync } from 'node:fs'; import { inflateRawSync } from 'node:zlib';
+let worst = 0, bad = 0, n = 0; for (const fn of readdirSync('baked').filter(f => f.endsWith('.bin'))) {
+  const { meta, data } = await import('../src/cast/' + fn.replace('.bin', '.js')), b = inflateRawSync(Buffer.from(data, 'base64')), q = readFileSync('baked/' + fn), R = q.buffer.slice(q.byteOffset, q.byteOffset + q.length); let o = 0, s = 8 + new DataView(R).getUint32(4, true); n++;
+  for (const l of meta.lods) { const F = new Float32Array(R, s, l.v * 8), U = new Uint8Array(R, s, l.v * 32); s += l.v * 32; const X = new Uint16Array(R, s, l.i); s += l.i * 2 + (4 - l.i * 2 % 4) % 4, 0; const word = (m, put) => { let p = 0; for (let i = 0; i < m; i++) { const e = b[o + i] | b[o + m + i] << 8; p = p + ((e >> 1) ^ -(e & 1)) & 65535; put(i, p); } o += m * 2; };
+    for (let a = 0; a < 3; a++) word(l.v, (i, p) => { worst = Math.max(worst, Math.abs(F[i * 8 + a] - l.mn[a] - p / 65535 * l.sz[a])); }); for (let k = 12; k < 32; k++) { let p = 0; for (let i = 0; i < l.v; i++) if (U[i * 32 + k] !== (p = p + b[o + i] & 255)) bad++; o += l.v; } word(l.i, (i, p) => { if (X[i] !== p) bad++; }); } if (o !== b.length) bad++; }
+console.log(n, 'characters, worst position error', (worst * 1000).toFixed(3), 'mm, wrong bytes', bad); process.exit(bad || worst > 1e-4 ? 1 : 0);

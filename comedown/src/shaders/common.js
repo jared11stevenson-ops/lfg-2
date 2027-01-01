@@ -81,7 +81,7 @@ vec3 bsdf(Surf s,vec3 l,vec3 rad,float shadow){
  o=(1.-fSchlick(f0,lh))*dif*burley(nv,NL,lh,s.rough)*NL;
  o+=fSchlick(f0,lh)*dGGX(nh,a)*vSmith(nv,NL,a)*ms*NL;o*=shadow;
  if(s.id==1){ // skin: wrapped subsurface with red bleed plus back transmission
-  vec3 w=vec3(.45,.18,.1);vec3 wr=sat((vec3(nl)+w)/((1.+w)*(1.+w)));o+=dif*(wr-NL)*.9/PI*mix(shadow,1.,.15);o+=dif*vec3(1.,.25,.12)*pow(sat(dot(s.v,-normalize(l+s.n*.35))),4.)*.25*s.par*shadow;}
+  vec3 w=vec3(.45,.18,.1);vec3 wr=sat((vec3(nl)+w)/((1.+w)*(1.+w)));o+=dif*(wr-NL)*.9/PI*mix(shadow,1.,.15);o+=dif*vec3(1.,.25,.12)*pow(sat(dot(s.v,-normalize(l+s.n*.35))),5.)*.05*s.par*shadow;}
  if(s.id==3){ // thin translucent sheet: diffuse BTDF plus forward-scatter lobe
   o+=dif*s.par*(sat(-nl)*.8+pow(sat(dot(s.v,-l)),6.)*1.2)/PI*mix(shadow,1.,.2);}
  if(s.id==4){ // clear coat

@@ -124,3 +124,35 @@ Not proven here: how it feels in the hand, how it sounds, and frame rate. There 
 - Tuning: the fix rises from $20 to $92 and does less each time; a neglected body now has a consequence (he collapses, and somebody goes through his pockets); the baton and hammer were brought down to near the fists.
 
 **After.** 37 combat checks, 18 checks of the new systems, full campaigns with several sets of choices, start-up, practice, theft, old saves, and both lives through real keys. Not proven here: feel, sound, frame rate, or the claude.ai page itself.
+
+## Session 10: the look
+
+**Before.** "Continue towards triple aaa quality." Looked at the game cold, at high quality. The systems are ahead of the picture. Worst first:
+
+1. Clothes read as clay: no weave, no folds, blotches, sleeves that look stuck on.
+2. Soft furniture is a bevelled box with a weave fifteen millimetres wide.
+3. Fighters sink into the street at night. Nothing separates them from it.
+4. The trailer is the first thing anyone sees, and its window looks out on a grey block.
+5. Character files do not load for anybody on a public link, so the game cannot be shown to anyone.
+
+**Plan**
+1. *Surfaces.* Cloth with real weave scale, folds that follow the limb and deepen where a joint bends, seams. Skin and hair to match.
+2. *Sculpt.* Finer bake, set-in sleeves, folds cut into the form. Every character rebaked.
+3. *Sets.* Soft shapes for soft things; dress the trailer and its view.
+4. *Light.* Separation for people, cooler night, warmer lamps.
+5. *Delivery.* Characters packed smaller and in a form a public link can load.
+6. Look again at the same shots, run every test, update the live game.
+
+**During.**
+- Cloth folds are worked out in the bind pose from where a point sits on the limb, tighten where a joint bends, and turn with the body. Mirrored folds met in a V down every chest until the torso stopped being mirrored.
+- The opening says it is Sunday night but was lit like noon. It is now night: her lamp, one bare bulb, the television.
+- `geo.js` has `cushion`, `drape` and `curve`. The trailer went from 6,500 triangles to 61,000, all of it furniture and forty years of things.
+- Street night was brown soup. Moonlight is cool now, lamps are warm, fog is thinner, and people carry a rim of sky light.
+- Rust, stains and streaks moved from the tiling textures into world space, so they no longer repeat.
+- The freight yard has a skyline, a bank, a water tower and poles.
+- Balloons choose the spot that hides least of a face. SEXTON moves to the lower bar during scenes.
+- Characters are script modules in `src/cast/`: `tools/bakeall.sh` bakes to `tools/baked/` (not committed), packs and checks. 19.2 MB became 10.7 MB. Every byte checked against the bake; positions are within a tenth of a millimetre.
+
+**After.** Combat 37 of 37, life 18 of 18, three full campaigns, start-up, practice, theft, old saves, home days, both lives. Frame time against the last version, on a processor with no graphics card: the street the same within noise; the trailer close-up about half as slow again, from its lamps and furniture, not the cloth. Not proven here: frame rate on a real card, feel, sound, or that a public link loads (the file type that blocked it is gone).
+
+**Still short of the bar.** Faces are the weakest thing on screen: mouths barely shape words and eyes do not settle on things. Hair is clumps. Ruth's kitchen and the street at home still use hard boxes for soft things.

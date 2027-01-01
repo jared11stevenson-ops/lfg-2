@@ -44,3 +44,5 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-a
 @media(max-height:480px) and (orientation:landscape){.title nav{padding:14px 26px}.sub{font-size:20px;margin-bottom:8px}.title nav button{padding:5px 12px}.title nav button b{font-size:22px}.title nav .note{margin:4px 12px}}
 @media(max-width:760px){.two{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+.bal.up .tail{bottom:auto;top:-26px;transform:scaleY(-1)}.sx.cine{top:auto!important;bottom:12px;left:clamp(14px,2.4vw,38px);transform:none}
+@media(max-height:480px){.bal{font-size:calc(15px*var(--ts));padding:6px 13px 8px;max-width:min(290px,62vw)}.bal b{font-size:calc(11px*var(--ts))}.sx p{font-size:calc(15px*var(--ts))}}
