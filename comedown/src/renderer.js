@@ -98,7 +98,7 @@ export class Renderer {
     bind(this.fG); G.clearBufferfv(G.DEPTH, 0, [1]); G.clearBufferfv(G.COLOR, 0, [0, 0, 0, 1]); G.clearBufferfv(G.COLOR, 1, [0, 0, 1, 0]); G.clearBufferfv(G.COLOR, 2, [0, 0, 0, 0]); G.clearBufferfv(G.COLOR, 3, [0, 0, 0, 0]);
     const gm = P => this.gi.bindVol(P).tex('uMA', this.mats.A).tex('uMB', this.mats.B).tex('uAtlas', this.atlas).set('uFade', 1);
     gm(p.gk.use()).tex('uBones', this.bones);
-    for (const c of chars) { if (c.row < 0 || c.hidden || !boxInFrustum(pl, sub(c.center, [c.rad, c.rad, c.rad]), add(c.center, [c.rad, c.rad, c.rad]))) continue; const far = Math.hypot(...sub(c.center, cam.pos)) > (q.detail * .45) && !c.big, m = far ? c.mesh.lod || c.mesh : c.mesh; p.gk.set('uRow', c.row).set('uPRow', c.row + 1).set('uCh', [c.flash || 0, c.wet ?? env.wet[0], c.dirt ?? .3, c.emblem ? 1 : 0]).set('uCh2', c.tint || WHITE).set('uFade', c.fade ?? 1); G.bindVertexArray(m.vao); G.drawElements(G.TRIANGLES, m.n, m.it, 0); this.stats.tris += m.n / 3; this.stats.draws++; }
+    for (const c of chars) { if (c.row < 0 || c.hidden || !boxInFrustum(pl, sub(c.center, [c.rad, c.rad, c.rad]), add(c.center, [c.rad, c.rad, c.rad]))) continue; const far = Math.hypot(...sub(c.center, cam.pos)) > (q.detail * .45) && !c.big, m = far ? c.mesh.lod || c.mesh : c.mesh; p.gk.set('uRow', c.row).set('uPRow', c.row + 1).set('uCh', [c.flash || 0, c.wet ?? env.wet[0], c.dirt ?? .3, c.emblem ? 1 : 0]).set('uCh2', c.tint || WHITE).set('uDye', c.dye ? [...c.dye, 1] : ZERO).set('uFade', c.fade ?? 1); const fc = c.face, fo = fc?.on && !far; p.gk.set('uF0', fo ? fc.u0 : ZERO); if (fo) p.gk.set('uF1', fc.u1).set('uF2', fc.u2).set('uFa', fc.a).set('uFb', fc.b).set('uEye', fc.eye).set('uBrow', fc.brow).set('uLip', fc.lip); G.bindVertexArray(m.vao); G.drawElements(G.TRIANGLES, m.n, m.it, 0); this.stats.tris += m.n / 3; this.stats.draws++; }
     gm(p.gd.use());
     for (const d of scene.dynamics) { if (d.hidden) continue; if (d.rad) { const c = [d.m[12], d.m[13], d.m[14]], r = d.rad; if (!boxInFrustum(pl, [c[0] - r, c[1] - r, c[2] - r], [c[0] + r, c[1] + r, c[2] + r])) continue; } p.gd.set('uM', d.m).set('uPM', d.pm || d.m).set('uTint', d.tint || WHITE).set('uFade', d.fade ?? 1); G.bindVertexArray(d.mesh.vao); G.drawElements(G.TRIANGLES, d.mesh.n, d.mesh.it, 0); this.stats.tris += d.mesh.n / 3; this.stats.draws++; }
     gm(p.gs.use()).set('uM', ID).set('uPM', ID).set('uTint', WHITE); this.drawStatic(scene, pl, cam.pos, q.detail);
@@ -142,7 +142,7 @@ export class Renderer {
   fRainFB() { if (!this._rain || this._rain.src !== this.cmp) { const f = target([this.cmp], this.depth); this.fbs.push(f); this._rain = { f, src: this.cmp }; } return this._rain.f.fb; }
   project(p) { if (!this.vp) return null; const r = mat4.proj(this.vp, p); return [r[0] * .5 + .5, .5 - r[1] * .5, r[3]]; }
 }
-const ID = mat4.id(), WHITE = [1, 1, 1, 1];
+const ID = mat4.id(), WHITE = [1, 1, 1, 1], ZERO = [0, 0, 0, 0];
 
 // GPU mesh from interleaved static data (28 bytes) or skinned data (32 bytes).
 export function uploadStatic(vb, ib) {

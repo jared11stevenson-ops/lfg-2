@@ -201,3 +201,18 @@ Also: men woken behind a shut door stood against it for ever; they now walk to i
 **After.** Combat 58 of 58. Buildings 12 checks in each of the three, including one that hunts for corners he could be knocked into and not walk out of (it found four, all closed). The whole volume three ways with real buttons. Issue endings, controls, life, practice, theft, old saves, start-up, both lives and sixty days at home were run again. Medal scores are set from the automated player, which mashes its way to bronze; nobody has yet earned gold by hand.
 
 **Still short of the bar.** Feel, sound, real frame rate and a real pad are untested here. The buildings have the heaviest lighting in the game after the trailer. Faces and hair are where session 10 left them.
+
+## Session 13: a street that goes on without him
+
+**Before.** "After take inspiration from dcuo specifically their city encounters, missions, and loot system then do a large polishing pass." Checked DC Universe Online first. What is borrowed is structure: streets where people are already fighting when you get there; named bounties; missions that run street, then hideout, then boss, and close on a comic strip; drops with tiers and sets; taking unwanted things apart for parts; a choice from a picker instead of only luck; looks that stay yours once found. None of its characters, places, names or art are used, and nothing here is ever for sale for money.
+
+What Alter Earth has now: two calls at a time and nothing in between. The street between calls is scenery. Gear is twelve things in a shop, all seen by the second visit. A building begins with an address and ends with a score.
+
+**Rules.** Everything dropped was somebody's. Things are made, mended and named by people there; no magic, no new powers. Tiers are shown by pips and a word as well as colour. Luck never decides whether a fight can be won. A missed encounter is not a punishment. He can only carry one of each.
+
+**Plan**
+1. *Finds.* Drops on the street and in buildings; four tiers; traits; four makers with a bonus for wearing two or three of theirs; a fourth slot for small things people gave him; parts from what he takes apart, spent on making a thing better; looks and coat dyes kept for good; a proper screen for it all.
+2. *Streets.* Crews already in a fight that he can join; men standing on corners who have not seen him; named bounties; a lamplighter's round against the clock; lost things that belong to sets. Crates that break.
+3. *Cases.* A count to fill in the street, a building that is emptier the better that went, a chief with stages and floor he has to keep off, a comic strip made of pictures from the night, a choice of three finds.
+4. *Polish.* Faces and hair, the kitchen, the street at home, words that overlap, whatever the look at every screen turns up.
+5. *Proof.* A check for each rule, the whole volume with real buttons, everything else again.

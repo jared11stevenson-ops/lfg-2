@@ -18,6 +18,7 @@ export const ICON = {
   run: svg('<path d="M3 5l7 7-7 7zM12 5l7 7-7 7z"/>'),
   next: svg('<path d="M5 4l13 8-13 8z"/>'),
   pause: svg('<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>'),
+  bag: svg('<path d="M4 9h16l-1.500 13h-13z"/><path class="l" d="M8.500 9V6.500a3.500 3.500 0 017 0V9"/><path class="c" d="M9 14h6"/>'),
   ledger: svg('<path d="M5 2h12a2 2 0 012 2v18H7a2 2 0 01-2-2z"/><path class="c" d="M8.5 7h7M8.5 11h7M8.5 15h4"/>'),
 };
 const NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt', Enter: 'Enter', Tab: 'Tab', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps', Backspace: 'Back', Mouse0: 'Left click', Mouse1: 'Wheel click', Mouse2: 'Right click', Mouse3: 'Mouse back', Mouse4: 'Mouse forward' };

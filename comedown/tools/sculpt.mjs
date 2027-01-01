@@ -74,7 +74,7 @@ export async function build(parts, targetTris) {
   for (const pt of parts) {
     const m = mesh(pt.groups, pt.cell, pt.mn, pt.mx), n = m.V.length, pos = new Float32Array(n * 3), att = new Float32Array(n * 6);
     m.V.forEach((v, i) => { pos.set(v.p, i * 3); att.set([...v.n, v.g * 2, Math.sqrt(lum(v.c)) * 2.2, 0], i * 6); });
-    [pt.tris, pt.lod].forEach((t, L) => { if (!t) return; t = Math.min(t, m.I.length / 3 | 0); const [ix] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(m.I), pos, 3, att, 6, [.35, .35, .35, 1, 1, 0], null, Math.min(t * 3, m.I.length), L ? .12 : .012, []); const map = new Map(), o = out[L]; for (const i of ix) { if (!map.has(i)) { map.set(i, o.V.length); o.V.push(m.V[i]); } o.I.push(map.get(i)); } });
+    [pt.tris, pt.lod].forEach((t, L) => { if (!t) return; t = Math.min(t, m.I.length / 3 | 0); const [ix] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(m.I), pos, 3, att, 6, [.35, .35, .35, 1, 1, 0], !L && pt.keep ? Uint8Array.from(m.V, v => pt.keep(v.p) ? 1 : 0) : null, Math.min(t * 3, m.I.length), L ? .12 : .012, []); const map = new Map(), o = out[L]; for (const i of ix) { if (!map.has(i)) { map.set(i, o.V.length); o.V.push(m.V[i]); } o.I.push(map.get(i)); } });
     pt.stat = `${m.I.length / 3 | 0} raw`;
   }
   return out;

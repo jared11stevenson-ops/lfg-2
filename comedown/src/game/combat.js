@@ -13,7 +13,7 @@ export const combat = {
   trail(a, m) { if (!m.w && !m.arm) return; const h = m.clip === 'kick' ? 'footR' : m.clip === 'hook' || m.clip === 'bash' ? 'handL' : 'handR'; let p = a.at(h); if (m.arm && a.prop) { const x = a.prop.d.m; p = [x[12] + x[8] * .75, x[13] + x[9] * .75, x[14] + x[10] * .75]; } const q = a.trP && a.trM === a.hits ? a.trP : p; a.trP = p; a.trM = a.hits; const L = len(sub(p, q)), n = Math.min(6, Math.ceil(L / .07)), c = a.isPlayer ? [.5, .42, .36] : m.heavy ? [.75, .2, .12] : [.2, .19, .18]; for (let i = 0; i < n; i++) this.fx.put({ p: mad(q, sub(p, q), (i + 1) / n), life: .13, s0: .05 + m.w * .014, s1: .012, c, a: .3, drag: 0 }); },
   // ---- contact ----
   strike(a) {
-    a.hits ||= new Set(); if (!a.move?.dmg) return; const P = a.isPlayer, gs = this.gs || {}, rd = P && this.red > 0, m = P && (gs.pz > 1 || rd) ? { ...a.move, pz: (a.move.pz || 1) * (gs.pz || 1) * (rd ? 1.6 : 1), brk: rd ? 1 : a.move.brk } : a.move, B = this.boss;
+    a.hits ||= new Set(); if (!a.move?.dmg) return; if (a.isPlayer && this.breaks?.length) this.smash(a, a.move); const P = a.isPlayer, gs = this.gs || {}, rd = P && this.red > 0, m = P && (gs.pz > 1 || rd) ? { ...a.move, pz: (a.move.pz || 1) * (gs.pz || 1) * (rd ? 1.6 : 1), brk: rd ? 1 : a.move.brk } : a.move, B = this.boss;
     if (P && B?.active && !a.hits.has(B)) { const p = mad(a.pos, a.dir, .8); if (B.near(p, m.range * .62)) { a.hits.add(B); a.landed = true; B.hurt(m.dmg * this.force * (a.dmgK || 1) * (gs.dmg || 1), a.pos, m); this.freeze(a, FREEZE[m.w]); this.shake(.2 + m.w * .12); this.kick(a.dir, .012 + m.w * .008); this.gainNerve(3); this.rallyBack(a, m.dmg); this.wear(a); } }
     for (const b of this.actors) {
       if (a.state !== 'attack') return; if (b === a || a.hits.has(b) || !b.fighting || b.state === 'held') continue; const hostile = (a.team === 'foe') !== (b.team === 'foe') && b.team !== 'civ' && a.team !== 'civ'; if (!hostile) continue;
@@ -26,7 +26,7 @@ export const combat = {
       } else if (b.isPlayer && r !== 'parry' && r !== 'block') { this.hurtV = 1; this.freeze(b, .07); this.freeze(a, .06, 0); this.shake(.35 + dmg * .012); this.kick(dir, .03); this.learn(m.name); if (b.rally > 6) this.tip('rally', 'Hit back quickly and you win some of that back.'); }
     }
   },
-  rallyBack(P, dmg) { if (!P.isPlayer || !(P.rally > 0)) return; const g = Math.min(P.rally, dmg * .3); P.hp = Math.min(P.maxhp, P.hp + g); P.rally -= g; },
+  rallyBack(P, dmg) { if (!P.isPlayer || !(P.rally > 0)) return; const g = Math.min(P.rally, dmg * .3 * (this.gs?.rally || 1)); P.hp = Math.min(P.maxhp, P.hp + g); P.rally -= g; },
   onSwing(P, T, m) { // the man he is swinging at may get his guard up; a repeated opening is easier to read
     this.lastTgt = T || this.lastTgt; if (!T?.guardUp || T.state !== 'free') return; P.same = P.lastOpen === m.id ? (P.same || 0) + 1 : 0; P.lastOpen = m.id; T.guardUp(m, P.same);
   },

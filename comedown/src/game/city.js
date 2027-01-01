@@ -1,0 +1,30 @@
+// What the floor does in a fight: places about to be hit, crates that break, and chiefs who do not go down in one piece.
+import { add, mul, sub, norm, mad, lerp, quat, yawDir, wrapPi, dirYaw } from '../math.js';
+import { CL } from '../combatclips.js';
+const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+// kind: what arrives. The ring closes while it is on its way; when the ring is full, it lands.
+const HAZ = { steam: { name: 'steam', c: [1.25, .2, .07] }, crate: { name: 'falling crate', prop: 'wcrate', s: 1.35, c: [1.25, .2, .07] }, books: { name: 'falling ledger', prop: 'account', s: 2.6, c: [1.25, .2, .07] } };
+export const city = {
+  hazard(p, kind = 'crate', o = {}) { const g = this.phys.ground(p[0], p[1] + .5, p[2], .3, 2) ?? p[1]; (this.haz ||= []).push({ p: [p[0], g, p[2]], r: o.r || 1.45, d: o.d || 1.35, t: -(o.wait || 0), kind, dmg: o.dmg || 15 }); this.tip('haz', 'Something is about to land where the ring is. Be somewhere else.'); },
+  tickHaz(dt) {
+    const L = this.haz; if (!L?.length) return; const P = this.player; for (const h of [...L]) {
+      const K = HAZ[h.kind]; h.t += dt; if (h.t < 0) continue; const u = h.t / h.d; if (!h.done) { const o = this.fx.out; o.push({ d: [h.p[0], h.p[1] + .07, h.p[2], h.r, ...K.c, .9, 0, 0, 0, 3] }); o.push({ d: [h.p[0], h.p[1] + .06, h.p[2], h.r * u, ...K.c.map(v => v * 1.3), .5 + .35 * u, 0, 0, 0, 3] }); if (!h.told) { h.told = 1; this.audio?.tell?.(h.p, 1); }
+        if (K.prop) { const k = Math.max(0, (u - .55) / .45); if (k > 0) { h.obj ||= this.prop(K.prop, [h.p[0], h.p[1] + 5, h.p[2]], rnd(0, 6), { s: K.s }); this.moveProp(h.obj, [h.p[0], h.p[1] + lerp(5, .32, k * k), h.p[2]], quat.euler(k * 2, h.p[0], k * 1.2), K.s); } } else if (Math.random() < .5) this.fx.dust([h.p[0] + rnd(-.5, .5) * h.r, h.p[1], h.p[2] + rnd(-.5, .5) * h.r], 1, 1); }
+      if (u >= 1 && !h.done) { h.done = 1; this.stats.landed = (this.stats.landed || 0) + 1; this.shake(.35); if (K.prop) { this.fx.dust(h.p, 10); this.audio?.thud(h.p, .9); if (h.obj) this.moveProp(h.obj, [h.p[0], h.p[1] + .2, h.p[2]], quat.euler(.2, h.p[0], .12), K.s); } else { for (let i = 0; i < 16; i++) this.fx.put({ p: [h.p[0] + rnd(-.5, .5) * h.r, h.p[1], h.p[2] + rnd(-.5, .5) * h.r], v: [rnd(-.4, .4), rnd(3, 7), rnd(-.4, .4)], life: rnd(.5, 1.1), s0: .2, s1: .9, c: [.62, .64, .64], a: .34, drag: 1.4 }); this.audio?.nz?.(h.p, { f: 2600, f2: 900, g: .5, d: .7, q: .5 }); }
+        for (const a of [...this.actors]) if (a.fighting && a.team !== 'civ' && !a.beast && !a.chief && flat(a.pos, h.p) < h.r + a.r * .5 && Math.abs(a.pos[1] - h.p[1]) < 1.5) { const r = a.hurt(a.isPlayer ? h.dmg * (this.easy ? .55 : 1) * (this.gs?.def || 1) : 30, mad(h.p, [1, 0, .3], .02), { hit: 'fall', push: 4, w: 3, at: 'head', shot: 1, name: K.name }, null); if (a.isPlayer && r !== 'miss') { this.hurtV = 1; this.learn(K.name); } } }
+      if (h.done && h.t > h.d + 2.6) { L.splice(L.indexOf(h), 1); if (h.obj) { this.fx.dust(h.p, 4, 1); this.drop(h.obj); } }
+    }
+  },
+  // ---- crates ----
+  crate(p, o = {}) { const y = this.phys.ground(p[0], p[1] + .6, p[2], .4, 2) ?? p[1], s = 1.35, d = this.prop('wcrate', [p[0], y + .24 * s, p[2]], Math.random() * 6.28, { s, solid: [.3 * s, .24 * s, .24 * s] }); d.hp = 1; d.hold = o; (this.breaks ||= []).push(d); return d; },
+  smash(a, m) { for (const d of [...this.breaks || []]) { const k = flat(a.pos, d.pos); if (k > (m.range || 1.2) + .35) continue; if (Math.abs(wrapPi(dirYaw(sub(d.pos, a.pos)) - a.yaw)) > 1.15 && k > .8) continue; this.breakCrate(d, a); } },
+  breakCrate(d, a) { const i = this.breaks.indexOf(d); if (i < 0) return; this.breaks.splice(i, 1); const p = [...d.pos]; this.drop(d); const D = a ? norm([p[0] - a.pos[0], 0, p[2] - a.pos[2]]) : [0, 0, 1]; for (let k = 0; k < 14; k++) this.fx.put({ p: add(p, [rnd(-.3, .3), rnd(-.1, .4), rnd(-.3, .3)]), v: add(mul(D, rnd(1, 4)), [rnd(-2, 2), rnd(1.5, 4), rnd(-2, 2)]), g: 10, life: rnd(.5, 1), s0: rnd(.05, .12), s1: .04, c: [.09, .05, .025], a: 1 }); this.fx.dust(p, 6); this.audio?.thud(p, .7); this.shake(.15); this.noise?.(p, 7); this.stats.crates = (this.stats.crates || 0) + 1; if (this.bagOn) { const g = [p[0], p[1] - .3, p[2]]; if (d.hold.f) this.spill(g, { f: d.hold.f }); this.spill(g, Math.random() < .55 ? { parts: 1 + (Math.random() < .3) } : { marks: 1 + Math.random() * 3 | 0 }); } this.onCrate?.(d); },
+  // ---- chiefs: three stages. He cannot be finished past one; he gets up, throws everybody off, and it gets worse. ----
+  chief(c, o) { c.stages = [.66, .33]; c.stN = 0; c.gate = c.maxhp * .66; c.ch = o; o.cd = 4; },
+  tickChief(c, dt) {
+    const o = c.ch, P = this.player; if (!o || c.gone) return; if (!c.fighting || c.ai?.un) { return; }
+    if (c.gate > 0 && c.hp <= c.gate + .01 && c.state !== 'held' && P.state !== 'finish') { c.stN++; c.gate = c.stages[c.stN] ? c.maxhp * c.stages[c.stN] : 0; if (c.state !== 'free') { c.set('free'); c.an.stop(.12); } c.inv = 1.7; c.stag = 0; c.an.play(CL.taunt, { fade: .1 }); this.tokens.delete(c); if (c.ai) { c.ai.st = 'wait'; c.ai.cd = 1.5; c.ai.rage = c.stN > 1 ? 1 : c.ai.rage; } this.bark(c, o.say[c.stN - 1]); this.shake(.7); this.audio?.effort(c.pos, .5); this.fx.ring(add(c.pos, [0, .1, 0]), 2.6, [2.4, .7, .4], .5); this.fx.dust(c.pos, 12); this.slow(.35, .5); const d = flat(c.pos, P.pos); if (d < 3.6 && P.state !== 'finish' && !(P.inv > 0)) { const v = norm([P.pos[0] - c.pos[0], 0, P.pos[2] - c.pos[2]]); if (this.clinch) this.letGo(); P.kv = mul(v, 9); P.set('hit'); P.hitT = .4; P.an.play(CL.hitF, { fade: .05 }); } o.next?.(c.stN); o.cd = 1.6; }
+    if (c.stN && (o.cd -= dt) < 0) { o.cd = c.stN > 1 ? 4.2 : 6; const n = c.stN + 1, q = [[...P.pos]]; for (let i = 1; i < n; i++) { const a = rnd(0, 6.28), r = rnd(1.8, 3.4), x = P.pos[0] + Math.sin(a) * r, z = P.pos[2] + Math.cos(a) * r; if (!this.nav || this.nav.ok(x, z)) q.push([x, P.pos[1], z]); } q.forEach((p, i) => this.hazard(p, o.kind, { wait: i * .22 })); if (Math.random() < .6 && o.calls) this.bark(c, pick(o.calls)); }
+  },
+};
+void yawDir;
