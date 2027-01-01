@@ -336,3 +336,35 @@ Sound was checked by measurement only: every instrument within a few cents of it
 `tests/lives.cjs` had fallen behind the new book: it never turned past the title card, started a day without saying which issue came next, and expected the old calendar. It is up to date again, and can be run in halves (`home`, `there`, `phone`).
 
 Bringing that check up to date showed two faults no measurement had caught: the "Where?" list ran off the screen at eight choices, and the place title sat on the meters at home. Both fixed. `tests/lists.cjs` measures long lists on five screen sizes.
+
+# Session 16: who Leon is, and the endings the player writes
+
+## Before
+
+Direction: the dealer moves between realities and years and places people by what a reality needs. Alter Earth's government is corrupt and was done to it; Eddie's world is free, so what he did wrong was his own choice. The player writes the ending: die as either man, save Alter Earth, or save it and then go on to make Eddie's life better.
+
+Plan: say it once, late, in Leon's own mouth, after the player has had a chance to notice him. Make each ending something the player does, never a roll of the dice, and always warned about first.
+
+## During
+
+- `story/ending.js`: Leon's sightings (six issues, SEXTON has no entry for him), the truth at the air pump (two names, or Issue 50), what saving the city takes, the offer, the last night (`Read It Out`), both deaths, and the scene after them.
+- `story/mine.js`: the book after that one. Six issues across thirty-one days with no other world, then open days. A slip costs him, and does not end it.
+- Falls count. `Game.carriers()` is how many people would still come for him tonight: two, one more in the first issues, one more once he has built something, two more on softer fights. It is on the screen and SEXTON says it. At none, the next fall is the end.
+- Collapses at home count: two warnings in plain words, then the end. Eating back to 70 or eight nights without clears them. Going out at 17 or less is asked twice.
+- A copy of the save is kept at the start of every issue. After a death the title offers that night again; "Death is final" in Settings takes the offer away. The comic of a death is kept next to the issue it ended.
+- The ledger lists what it would take, once Leon has said.
+- One line of Leon's in Issue 01 would have been a lie. He does not lie. Changed.
+
+Found on the way
+- `refill` in `book.js`: a comment had swallowed the code after it, so offers from people who had died since were never withdrawn. Fixed.
+- "Light the round" and the bench could sit exactly on top of something a mission needed, and always won the button. Both now give way. Checked in `tests/combat.js`.
+- The check for routes picked sixty squares at random and failed now and then. It now walks the whole map: 0.5% is closed off, and every mission spot can be reached.
+
+Invented here, and listed on page 33 of the bible: Leon's reasons and the eleven before Eddie, the numbers, the charter, Speaker Cassian Vell, the vote with lamps, the thirty-one days.
+
+## After
+
+`tests/ends.cjs` plays all of it: 13 parts. `tests/ends-ui.cjs` checks the title, going back, the ledger and the count on a desk and a phone. Combat, streets, raids, stories, book stretches, home, old saves, resume, reader, lists, controls and start-up all pass. The touch drag check failed once with two other suites running and passed alone.
+
+Not tested: how hard the limit on falls feels to a person, the whole book from 1 to an ending in one sitting, frame rate, and sound by ear.
+

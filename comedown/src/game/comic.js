@@ -94,7 +94,7 @@ export class Comic {
   }
   // ---- the finished issue ----
   *bind(D, n, title, lines) {
-    const G = this.G, S = G.save; this.cur = null; if (this.due) yield* this.develop(D); this.ensure(); const I = { n, t: title, y: Math.floor(S.h), h: S.h, pages: this.pages, cover: this.cover, list: [...new Set((S.bk.cur?.done || []).map(d => d.t))], lines: lines.filter(Boolean), hook: null, at: Date.now() }; (S.bk.made ||= []).push([n, title, this.pages.length]); this.last = I; if (!G.replay && !G.trial) this.shelf.save(this.book, I); this.reset(); if (D.bot && !D.bot.hands) { yield .02; return; } G.control = false; G.input.unlock(); let d = false; if (G.reader) { G.reader.open(I, { end: () => d = true, btn: n < 100 ? 'Next issue' : 'Close the book' }); yield () => d; } else yield* D.page(`Issue ${n}`, title, lines.map(l => l.replace('\t', ': ')), {});
+    const G = this.G, S = G.save; this.cur = null; if (this.due) yield* this.develop(D); this.ensure(); const I = { n, t: title, y: Math.floor(S.h), h: S.h, pages: this.pages, cover: this.cover, list: [...new Set((S.bk.cur?.done || []).map(d => d.t))], lines: lines.filter(Boolean), hook: null, at: Date.now(), ...(this.ending ? { over: this.ending } : {}) }; this.ending = null; (S.bk.made ||= []).push([n, title, this.pages.length]); this.last = I; if (!G.replay && !G.trial) this.shelf.save(this.book, I); this.reset(); if (D.bot && !D.bot.hands) { yield .02; return; } G.control = false; G.input.unlock(); let d = false; if (G.reader) { G.reader.open(I, { end: () => d = true, btn: I.over || n >= 100 && !S.flags.mine ? 'Close the book' : 'Next issue' }); yield () => d; } else yield* D.page(`Issue ${n}`, title, lines.map(l => l.replace('\t', ': ')), {});
   }
 }
 // A face that has stopped moving.
