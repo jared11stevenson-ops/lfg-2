@@ -388,5 +388,13 @@ Plan: find the one story that is already under all of this and tell it. Gram sai
 
 ## After
 
-RESULTS
+Two new checks: `tests/begin.cjs` (the start screen, reading, and going on to Issue 02) and `tests/rest.cjs` (part of the way through playing, read the rest). `tests/lore.cjs` plays the new story, all three houses, and compares the save of somebody who read Issue 01 with the save of somebody who played it: they match. `tests/print01.cjs` draws every page.
+
+Everything else was run again: combat (60), streets, raids, the handwritten missions, every ending, both lives, home, routes, old saves, resume, letting go, the page between issues, the reader, pad, mouse, keys, touch, theft, practice, start-up, and five stretches of the book.
+
+Found on the way: the close-up at the moment he lets go was behind his own arm. It is in front of his face now. The printed lessons named the wrong button for "use" on a pad.
+
+Not tested: frame rate, feel and sound by ear; the whole book in one sitting; keeping a copy as a PDF on the live page.
+
+Invented here, for the author to keep or cut: Gram as the first Nobody, the Flood, the Asking and its line of law, the houses' history, Tolliver, and SEXTON sounding like Walter.
 

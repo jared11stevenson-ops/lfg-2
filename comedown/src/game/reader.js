@@ -1,7 +1,7 @@
 // Reading what he has made: turn the pages, look closer on a small screen, keep a copy.
 import { draw, order, inWords, setKeys, PW, PH } from './pages.js';
 // What a lesson calls each button: the real one, on whatever is in their hands.
-export const names = I => a => { const t = I.device === 'touch', p = I.device === 'pad', N = k => I.name(k); if (a === 'move') { if (t) return ['Left thumb']; if (p) return ['Left stick']; const K = ['up', 'left', 'down', 'right'].map(N); return [K.every(k => k.length === 1) ? K.join('') : K.join(' ')]; } if (a === 'eyes') return [t ? 'Right thumb' : p ? 'Right stick' : 'Mouse']; if (a === 'level') return t ? ['Left thumb'] : p ? ['Left stick'] : [N('left'), N('right')]; if (t && a === 'look') return ['Small push']; if (t && a === 'run') return ['Big push']; if (p && a === 'run' && N(a) === 'Not set') return ['Left stick']; return [N(a)]; };
+export const names = I => a => { const t = I.device === 'touch', p = I.device === 'pad', N = k => I.name(k); if (a === 'move') { if (t) return ['Left thumb']; if (p) return ['Left stick']; const K = ['up', 'left', 'down', 'right'].map(N); return [K.every(k => k.length === 1) ? K.join('') : K.join(' ')]; } if (a === 'eyes') return [t ? 'Right thumb' : p ? 'Right stick' : 'Mouse']; if (a === 'level') return t ? ['Left thumb'] : p ? ['Left stick'] : [N('left'), N('right')]; if (t && a === 'look') return ['Small push']; if (t && a === 'run') return ['Big push']; if (p && a === 'run' && N(a) === 'Not set') return ['Left stick']; if (p && a === 'use') { const w = I.useA; I.useA = true; const n = N(a); I.useA = w; return [n]; } return [N(a)]; };
 import { trim } from './comic.js';
 import { esc } from './ui.js';
 import { num } from '../story/clock.js';
