@@ -36,7 +36,7 @@ export const DYES = { ox: { n: 'Oxblood', c: null }, coal: { n: 'Coal', c: '#2b2
 export const freshBag = () => ({ bag: [], eq: {}, parts: 0, looks: [], look: null, dyes: ['ox'], dye: 'ox', things: {}, got: {}, uid: 1, dry: 0 });
 const pct = (t, f) => { const T = TRAITS[t], s = 1 + (f.lv || 0) * .25; return T.add ? (T.flat ? T.v : T.v * s) : T.v * s; };
 export const traitText = (t, f) => { const T = TRAITS[t], v = pct(t, f); return T.d(T.add ? Math.round(v) : Math.round(Math.abs(v) * 100)); };
-export const base = f => GEAR[f.k][f.b], title = f => f.s ? STORIED[f.s].n : `${f.m ? MAKERS[f.m].n + ' ' : ''}${f.m ? base(f).n.replace(/^The /, '').toLowerCase() : base(f).n}`, blurb = f => f.s ? STORIED[f.s].d : f.m ? MAKERS[f.m].of + '.' : base(f).d;
+export const base = f => GEAR[f.k][f.b], title = f => f.s ? STORIED[f.s].n : `${f.m ? MAKERS[f.m].n + ' ' : ''}${f.m ? base(f).n.replace(/^The /, '').toLowerCase().replace(/^lamplighter's /, '') : base(f).n}`, blurb = f => f.s ? STORIED[f.s].d : f.m ? MAKERS[f.m].of + '.' : base(f).d;
 // One number for comparing two things at a glance. Bought things count for a little; nothing counts for nothing.
 export const grade = (S, k, f) => f ? 12 + f.q * 9 + (f.lv || 0) * 4 : GEAR[k][S.gear[k]]?.c ? 8 : 0;
 export const worn = (S, k) => { const u = S.loot?.eq[k]; return u ? S.loot.bag.find(f => f.u === u) || null : null; };
