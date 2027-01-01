@@ -216,3 +216,19 @@ What Alter Earth has now: two calls at a time and nothing in between. The street
 3. *Cases.* A count to fill in the street, a building that is emptier the better that went, a chief with stages and floor he has to keep off, a comic strip made of pictures from the night, a choice of three finds.
 4. *Polish.* Faces and hair, the kitchen, the street at home, words that overlap, whatever the look at every screen turns up.
 5. *Proof.* A check for each rule, the whole volume with real buttons, everything else again.
+
+**During.** Built in the planned order. New files: `src/game/loot.js` (finds), `src/game/city.js` (crates, places about to be hit, chiefs in stages), `src/story/streets.js` (what goes on between calls), `src/game/face.js` (mouths, brows, eyes), `src/world/hometown.js` (Ruth's kitchen, cars, houses, trees). The whole cast was sculpted again with finer heads, thinner hair and one clean sheet of lips.
+
+**Found and fixed**
+- Men on a corner stood in a ring facing each other, so the hint to come from behind was never true. They now look one way.
+- Two calls off the same side of the screen printed their names on top of each other.
+- The camera under the van sat inside the car next to it once the cars had a real shape. It now looks out from under that car.
+- Skin shone like plastic on darker faces. It now has a broad sheen and a faint one.
+- A closed mouth was a dark slot. It is now a line with lips round it.
+- Balloons could cover the target bar, the case counter and messages.
+- A ragged edge on both braided rugs.
+- Two building checks knocked everybody out in one go; a chief with stages no longer allows that. The checks were changed, not the chief.
+
+**Invented, for the author to keep or cut.** The five wanted names and their lines; the four makers; every named find; the three cases and their names; the three sets of lost things, including a page of the Courier with a man in it who looks like Eddie; coat dyes; Ruth having painted her own cupboards; the water tower that has lost the town's name.
+
+**After.** Twenty-six new checks for streets, finds, chiefs and cases (`?streets=1`, parts a, b, c). Combat 58, buildings 36, life 18, controls 51, practice 8, start-up 7, issue endings 3, old saves 2, theft, both lives and sixty days at home all pass. Three full campaigns with real buttons run to the end. Not known from here: frame rate on a real graphics card, how any of it feels in the hands, what it sounds like.
