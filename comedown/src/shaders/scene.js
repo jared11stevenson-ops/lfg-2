@@ -190,7 +190,7 @@ float inkAt(vec2 uv,float w){vec2 e=uRes.zw*w;vec4 c=gn(uv),l=gn(uv-vec2(e.x,0))
 void main(){vec3 c=textureLod(uHDR,vUV,0.).rgb;float d=textureLod(uD,vUV,0.).r;vec3 P=worldPos(vUV,d);float z=linZ(d);
  if(d<1.&&uDim.w>0.){float w=1.+.7*vnoise(P*3.)*step(z,30.);float k=inkAt(vUV,w*uRes.y/1000.+.35)*(1.-smoothstep(25.,90.,z));
   if(uDim.z>.01){vec2 of=vec2(cos(uDim.y),sin(uDim.y)*.4)*uDim.z*.03;k=max(k,inkAt(vUV+of,w)*.7*sat(uDim.z*2.));}
-  float l=lum(c);c*=1.-k*uDim.w*.88;
+  float l=lum(c);if(floor(textureLod(uG2,vUV,0.).g*16.)==7.)k*=mix(.8,.22,smoothstep(.15,.5,texture(uG0,vUV).g));c*=1.-k*uDim.w*.88;
   if(uMisc.w>0.&&z<40.){vec3 n=octDec(textureLod(uG1,vUV,0.).xy);vec3 an=abs(n);vec2 q=an.y>.6?P.xz:an.x>an.z?P.zy:P.xy;float hs=sin((q.x+q.y+vnoise(vec3(q*2.,1.))*.12)*120.);float id=floor(textureLod(uG2,vUV,0.).g*16.);float dark=(1.-smoothstep(.0,.03,l*.19/pow(max(texelFetch(uE,ivec2(0),0).r,.012),.72)))*(id==1.||id==7.||id==4.?0.:1.);float ln=smoothstep(.2,.7,hs)*dark*(1.-smoothstep(10.,28.,z));c*=1.-ln*uMisc.w;}}
  vec4 f=textureLod(uFogT,vUV,0.);c=c*f.a+f.rgb;o=vec4(max(c,0.),1.);}`;
 

@@ -123,7 +123,7 @@ export class Renderer {
     bind(this.fFG[2]); const f = p.fog.use().tex('uD', this.depth).tex('uSM', this.sm).set('uLP', LP.subarray(0, 64)).set('uLC', LC.subarray(0, 64)).set('uLD', LD.subarray(0, 64)).set('uLN', Math.min(16, n)); this.gi.bindSH(f); fullscreen();
     bind(this.fFG[cur]); p.tmp.use().tex('uT', this.fg[2]).tex('uH', this.fg[prev]).tex('uV', this.g3).tex('uD', this.depth).set('uK', this.reset ? 0 : .88); fullscreen();
     // Composite with ink, then forward effects.
-    bind(this.fCMP); p.comp.use().tex('uHDR', this.hdr).tex('uFogT', this.fg[cur]).tex('uD', this.depth).tex('uG1', this.g1).tex('uG2', this.g2).tex('uE', this.lumT[prev].t); fullscreen();
+    bind(this.fCMP); p.comp.use().tex('uHDR', this.hdr).tex('uG0', this.g0).tex('uFogT', this.fg[cur]).tex('uD', this.depth).tex('uG1', this.g1).tex('uG2', this.g2).tex('uE', this.lumT[prev].t); fullscreen();
     G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
     if (scene.particles?.length) { let k = 0; for (const a of scene.particles) { if (k >= 1200) break; this.pd.set(a.d, k++ * 12); } G.bindBuffer(G.ARRAY_BUFFER, this.pbuf); G.bufferSubData(G.ARRAY_BUFFER, 0, this.pd.subarray(0, k * 12)); p.part.use().tex('uD', this.depth); G.bindVertexArray(this.pvao); G.drawArraysInstanced(G.TRIANGLES, 0, 6, k); }
     if (env.wet[1] > .01) { G.enable(G.DEPTH_TEST); const r = p.rain.use().set('uR', [env.rainT || 0, env.rainHang || 0, 0, 0]); this.gi.bindVol(r); r.set('uRC', env.rainCol || [.5, .5, .55, .1]); G.bindFramebuffer(G.FRAMEBUFFER, this.fRainFB()); quads(Math.floor(5200 * env.wet[1] * (this.qname === 'low' ? .4 : 1))); G.disable(G.DEPTH_TEST); }
