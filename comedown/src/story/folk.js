@@ -15,6 +15,7 @@ export function meet(S, o = {}) {
   // The book keeps the ones with a story in them. Strangers he has not seen for a long life fall off the back of it.
   if (B.folk.length > 90) { const i = B.folk.findIndex(f => typeof f.id === 'number' && !f.hot && (f.u || !alive(S, f))); if (i >= 0) B.folk.splice(i, 1); } return p;
 }
+export function nameFor(S, g, l) { let n; for (let i = 0; !n || i < 9 && (S.bk.folk.some(f => f.n === n) || (S.rivals || []).some(r => r.n === n)); i++) n = `${pick(g === 'f' ? F : g === 'm' ? M : [...F, ...M])} ${l || pick(L)}`; return n; }
 export const who = (S, id) => S.bk.folk.find(f => f.id === id);
 export function modelOf(S, p) { if (p.m && (typeof p.m === 'string')) return p.m; const a = age(S, p), h = hash(p.n); if (p.w === 'beat' && p.fm && a < 62) return p.fm; if (p.g === 'f') return a < 32 ? 'civC' : a < 52 ? 'civB' : h % 3 ? 'aunt' : 'civA'; if (p.g === 'm') return a < 30 ? 'civC' : a < 52 ? ['watch', 'civB', 'dov'][h % 3] : ['civA', 'pawn', 'foreman'][h % 3]; return a < 40 ? 'civC' : ['glim', 'heron', 'civA'][h % 3]; }
 export const TINTS = [[1, 1, 1, 1], [.86, .94, 1.08, 1], [1.1, .95, .8, 1], [.82, .9, .8, 1], [1.12, .84, .82, 1], [.78, .78, .9, 1], [1.08, 1.04, .9, 1]];

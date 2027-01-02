@@ -42,7 +42,7 @@ export class Actor {
     const low = this.state === 'down' || (this.state === 'rise' && !this.isPlayer), open = this.state === 'stag', K = m.w ?? 1, mine = src?.isPlayer;
     let k = this.armor && !open ? 1 - this.armor : open ? 1.25 : 1; if (low && !m.low) k *= .55; this.hp -= dmg * k; this.r3.flash = .62; this.lastHit = src; this.hitAgo = 0;
     this.kv = mul(d, (m.push || 2) * (this.armor && !open ? .3 : 1)); this.walled = false; this.byPlayer = !!mine; if (!this.scripted) this.stag += dmg * (m.pz || 1) * (this.armor && !open ? .75 : 1);
-    if (this.isPlayer) { G.styleHit?.(); G.heat?.(dmg * .3); this.rally = Math.min(this.maxhp - this.hp, this.rally * .5 + dmg * .55); this.rallyT = 2.6; }
+    if (this.isPlayer) { if (dmg >= 17 && Math.random() < .2) G.injure?.(m.at === 'gut' ? 'rib' : 'hand'); G.styleHit?.(); G.heat?.(dmg * .3); this.rally = Math.min(this.maxhp - this.hp, this.rally * .5 + dmg * .55); this.rallyT = 2.6; }
     G.fx.hit(at, d, dmg, this.id === 'nobody', K); G.audio?.hit(this.pos, dmg, this.armor && !open ? 'armor' : m.at === 'gut' ? 'body' : 'head', K); if (this.team === 'foe' && Math.random() < .5) G.audio?.grunt(this.pos, this.big ? .7 : 1);
     if (this.hp <= 0) { if (this.essential) { this.hp = 1; } else { this.ko(d, m); return 'ko'; } }
     if (mine && dmg > 15) G.comic?.beat('hit', { a: src, b: this }); if (low) { if (this.state === 'down' && (this.lowN = (this.lowN || 0) + 1) < 3) this.downT = Math.max(this.downT, this.t + .45); return 'hit'; }
@@ -50,6 +50,7 @@ export class Actor {
     if (m.hit === 'fall' || m.hit === 'spin' || m.hit === 'crumple') { this.knock(d, m); return 'down'; }
     if (this.stag >= this.pm) { if (this.team === 'foe') { this.open(2.3); return 'stag'; } this.knock(d, m); return 'down'; }
     if (open) { this.an.play(CL[m.hit] || CL.hitF, { fade: .04 }); this.stT = Math.max(this.stT, this.t + .5); return 'hit'; }
+    if (this.isPlayer && this.state === 'attack' && this.move?.big && G.sk?.('bell', 3)) return 'hit';
     this.set('hit'); this.hitT = this.isPlayer ? .26 : .34 + K * .07; this.an.play(CL[m.hit] || CL.hitF, { fade: .03, rate: this.isPlayer ? 1.2 : 1 }); return 'hit';
   }
   // Posture gone: hands down, open to anything.

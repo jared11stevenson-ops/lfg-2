@@ -3,6 +3,7 @@ import { add, sub, mul, norm, quat, mat4, mad, clamp, hex } from '../math.js';
 import { props } from './props.js';
 import { bonus, freshBag, DYES, look } from './loot.js';
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+import { styled } from './styles.js';
 export const GEAR = {
   weapon: {
     hands: { n: 'Wrapped hands', d: 'The full set of strings. Can pick up what other people drop.', c: 0, s: {} },
@@ -37,7 +38,7 @@ export const SLOTS = ['weapon', 'armor', 'gadget', 'charm'], LABEL = { weapon: '
 export const freshGear = () => ({ weapon: 'hands', armor: 'coat', gadget: 'none', charm: 'bare', own: ['hands', 'coat', 'none', 'bare'] });
 export { freshBag };
 export const item = (S, k) => GEAR[k][S.gear?.[k]] || Object.values(GEAR[k])[0];
-export function stats(S) { const o = { dmg: 1, rate: 1, pz: 1, def: 1, run: 1, dodge: 1, nerve: 1, chip: 1, fade: 1, arm: null }; for (const k of SLOTS) { const s = item(S, k).s; for (const q in s) o[q] = q === 'arm' ? s[q] : (o[q] ?? 1) * s[q]; } return S.loot ? bonus(S, o) : o; }
+export function stats(S) { const o = { dmg: 1, rate: 1, pz: 1, def: 1, run: 1, dodge: 1, nerve: 1, chip: 1, fade: 1, arm: null }; for (const k of SLOTS) { const s = item(S, k).s; for (const q in s) o[q] = q === 'arm' ? s[q] : (o[q] ?? 1) * s[q]; } return styled(S, S.loot ? bonus(S, o) : o); }
 // Marks buy it; a corrupt city charges more.
 export const price = (S, it) => Math.round(it.c * (1 + clamp((S.rot || 0) / 100, 0, 1) * .5) / 5) * 5;
 export function buy(S, k, id) { const it = GEAR[k][id], c = price(S, it); if (S.gear.own.includes(id) || S.marks < c) return false; S.marks -= c; S.gear.own.push(id); S.gear[k] = id; if (S.loot) { S.loot.eq[k] = null; if (k === 'armor') look(S, id); } return true; }

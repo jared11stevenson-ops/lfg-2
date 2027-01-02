@@ -8,7 +8,11 @@ const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() *
 const KIT = { breaker: ['ePunch', 'eHook', 'ePipe', 'ePipe', 'eQuick'], hook: ['ePipe', 'eYank', 'eHook', 'eQuick'], brute: ['eOver', 'eCharge', 'eSwat', 'eSwat'], shield: ['eBash', 'ePunch', 'eQuick'], gunner: ['ePunch'] };
 const TAUNT = ['Come on, then.', 'That all of it?', 'Look at him. He is tired.', 'Go round. Go round him.', 'Somebody hold his arms.', 'He bleeds. See that?'];
 // Called when the player swings at this one. Experience, and being hit the same way twice, gets a guard up.
-export function guardUp(m, same) { const a = this, G = a.G; if (!a.fighting || a.scripted || a.armor || m.brk >= 1 || a.ai?.st === 'swing') return; const p = (GUARDS[a.id] || 0) * (.55 + G.skill * .9) + same * .16 - (a.stag > a.pm * .6 ? .15 : 0); if (Math.random() < p) { a.goal = null; a.want = null; a.blkN = 0; a.set('guard'); a.guardT = .75 + Math.random() * .5; const P = G.player; a.yaw = dirYaw(sub(P.pos, a.pos)); a.face = P; } }
+export function guardUp(m, same) {
+  const a = this, G = a.G; if (!a.fighting || a.scripted || a.armor || a.ai?.st === 'swing') return; const kn = G.know?.(G.catOf(m)) || 0;
+  // Something they have been told about: they are not there when it lands.
+  if (kn > 0 && m.w >= 1 && Math.random() < kn * .7) { const P = G.player, v = norm([a.pos[0] - P.pos[0], 0, a.pos[2] - P.pos[2]]), s = Math.random() < .5 ? 1 : -1; a.goal = null; a.want = null; a.kv = mul(norm([v[0] * .7 + v[2] * s, 0, v[2] * .7 - v[0] * s]), 9.5); a.an.play(CL[s > 0 ? 'stepL' : 'stepR'], { fade: .04, rate: 1.1 }); a.inv = .34; if (a.ai) a.ai.cd = Math.min(a.ai.cd, rnd(.25, .5)); G.stats.read = (G.stats.read || 0) + 1; G.tip('read', 'He knew that was coming. They talk to each other. Do something you have not been doing.'); return; }
+  if (m.brk >= 1) return; const p = (GUARDS[a.id] || 0) * (.55 + G.skill * .9) + same * .16 + kn * .55 - (a.stag > a.pm * .6 ? .15 : 0); if (Math.random() < p) { a.goal = null; a.want = null; a.blkN = 0; a.set('guard'); a.guardT = .75 + Math.random() * .5; const P = G.player; a.yaw = dirYaw(sub(P.pos, a.pos)); a.face = P; } }
 export function foe(a, dt) {
   const G = a.G, A = a.ai ||= { st: 'wait', t: 0, cd: rnd(.6, 2), side: Math.random() < .5 ? 1 : -1, back: 0, say: rnd(3, 9) }; a.guardUp ||= guardUp; A.t += dt; A.cd -= dt * (G.aggro || 1); A.back -= dt; a.blk = a.id === 'shield' && A.st !== 'swing' ? 1 : 0; if (!a.fighting || a.state === 'held') { G.tokens.delete(a); return; }
   const T = G.foeTarget(a); if (!T || !G.foesActive) { a.want = null; a.combat = false; return; } a.combat = true; a.lookAt = T; const d = flat(a.pos, T.pos), to = norm([T.pos[0] - a.pos[0], 0, T.pos[2] - a.pos[2]]);
@@ -21,7 +25,7 @@ export function foe(a, dt) {
   if (a.id === 'brute' && !A.rage && a.hp < a.maxhp * .45) { A.rage = 1; A.cd = .5; a.run = 4.6; G.audio?.effort(a.pos, .5); G.shake(.3); }
   const pace = (G.pace || 1) * (A.rage ? 1.18 : 1) * (.96 + G.skill * .16);
   if (A.st === 'swing') { // follow up while he is still in reach
-    const nx = MOVES[a.mn]?.next; if (nx && (A.str = (A.str || 0) + 1) < 3 && !['down', 'rise', 'finish', 'ko'].includes(T.state) && d < 2.7 + a.r && Math.random() < .28 + G.skill * .5) { a.attack(nx, T, pace); return; } A.str = 0; G.tokens.delete(a); A.st = 'wait'; A.cd = rnd(.7, 1.9) * (1.12 - G.skill * .45); A.side *= -1; A.back = rnd(.25, .8);
+    const nx = MOVES[a.mn]?.next; if (nx && (A.str = (A.str || 0) + 1) < 3 && !['down', 'rise', 'finish', 'ko'].includes(T.state) && d < 2.7 + a.r && Math.random() < .28 + G.skill * .5 + (T.isPlayer ? (G.know?.('dodge') || 0) * .3 : 0)) { a.attack(nx, T, pace); return; } A.str = 0; G.tokens.delete(a); A.st = 'wait'; A.cd = rnd(.7, 1.9) * (1.12 - G.skill * .45); A.side *= -1; A.back = rnd(.25, .8);
   }
   if (a.id === 'gunner') {
     if (A.st === 'aim') { a.want = null; a.yaw = dampAngle(a.yaw, dirYaw(to), 9, dt); const p0 = add(a.at('handR'), mul(yawDir(a.yaw), .5)), p1 = T.at('chest'); const los = G.sight(p0, p1); A.aim = A.t; if (!A.lock && A.t > .75) { A.lock = add(p1, [0, .02, 0]); G.audio?.click(a.pos); } const tgt = A.lock || p1; G.fx.line(p0, tgt, A.lock ? [5, .9, .5] : [1.6, .3, .2], .006, A.lock ? .9 : .35); if (!los && A.t > .5 && !A.lock) { A.st = 'wait'; A.cd = .8; a.keepIdle = false; G.tokens.delete(a); return; } if (A.t > 1.15) { a.an.play(CL.shoot, { fade: .03 }); G.shoot(a, p0, tgt); A.st = 'wait'; A.cd = rnd(1.6, 3); A.lock = null; a.keepIdle = false; G.tokens.delete(a); } return; }
@@ -41,7 +45,7 @@ export function foe(a, dt) {
   // Fairness: nobody swings from outside the picture while somebody in it is already swinging.
   if (A.cd < 0 && T.isPlayer && G.offscreen(a) && (G.attackers.length || A.off === undefined)) { A.off = 1; A.cd = .35; return; }
   if (A.cd < 0 && T.isPlayer && ['down', 'rise', 'finish'].includes(T.state)) { A.cd = rnd(.3, .7); return; }
-  if (A.cd < 0 && G.takeToken(a, 'melee')) { A.off = undefined; A.st = 'go'; A.t = 0; A.m = pick(KIT[a.id] || KIT.breaker); if (!a.prop && /Pipe|Yank|Over|Swat/.test(A.m)) A.m = 'eHook'; if (A.m === 'eCharge' && d < 4) A.m = 'eSwat'; }
+  if (A.cd < 0 && G.takeToken(a, 'melee')) { A.off = undefined; A.st = 'go'; A.t = 0; A.m = pick(KIT[a.id] || KIT.breaker); if (T.isPlayer && !a.armor && a.prop?.n === 'pipe' && Math.random() < (G.know?.('catch') || 0) * .6) A.m = 'eOver'; if (!a.prop && /Pipe|Yank|Over|Swat/.test(A.m)) A.m = 'eHook'; if (A.m === 'eCharge' && d < 4) A.m = 'eSwat'; }
 }
 // Somebody at work who has not seen him. Eyes in front, ears all round, and a beat to walk.
 export function sentry(a, dt) {
