@@ -2,6 +2,7 @@
 import { Geo, mt } from '../geo.js';
 import { hex, quat } from '../math.js';
 import { M, truss } from '../world/kit.js';
+import { car } from '../world/hometown.js';
 import { R } from '../atlas.js';
 const X90 = quat.axis([1, 0, 0], Math.PI / 2), Z90 = quat.axis([0, 0, 1], Math.PI / 2); let cache = null;
 export function props() {
@@ -62,6 +63,7 @@ export function props() {
   // ---- what the city carries about with it ----
   { const dk = mt('flat', hex('#55585e'), { rough: .7 }), lt = mt('flat', hex('#8d9199'), { rough: .7 }), wh = mt('flat', hex('#d9d8d2'), { rough: .7 }), or = mt('flat', hex('#b5713c')), fur = mt('flat', hex('#3a3634'), { rough: .95 }), cl = mt('fabric', hex('#8a8f98'));
     const bird = (g, b, h, k, w) => { g.sphere([0, .1 * k, 0], .062 * k, b, { seg: 7, sc: [.85, .8, 1.5] }); g.sphere([0, .17 * k, .085 * k], .034 * k, h, { seg: 6 }); g.box([0, .166 * k, .125 * k], [.007 * k, .006 * k, .014 * k], or, { bevel: 0 }); g.box([0, .1 * k, -.125 * k], [.03 * k, .006 * k, .05 * k], h, { bevel: 0 }); if (w === undefined) { for (const s of [-1, 1]) g.cyl([s * .02 * k, .025 * k, 0], .005 * k, .025 * k, or, { seg: 4 }); return; } for (const s of [-1, 1]) g.box([s * .15 * k, (.12 + w * .07) * k, 0], [.13 * k, .006 * k, .05 * k], b, { bevel: 0, q: quat.euler(0, 0, s * w * .55) }); };
+    mk('auto', g => car(g, 0, 0, 0, '#f2f0ea', { on: true }));
     mk('pig0', g => bird(g, lt, dk, 1)); mk('pigU', g => bird(g, lt, dk, 1, 1)); mk('pigD', g => bird(g, lt, dk, 1, -.7)); mk('gull0', g => bird(g, wh, wh, 2, .35)); mk('gull1', g => bird(g, wh, wh, 2, -.35));
     mk('tom', g => { g.sphere([0, .13, -.03], .1, fur, { seg: 9, sc: [.85, 1.25, 1] }); g.sphere([0, .2, .03], .07, fur, { seg: 8, sc: [.85, 1.2, .9] }); g.sphere([0, .325, .065], .058, fur, { seg: 9 }); for (const s of [-1, 1]) { g.cyl([s * .032, .385, .06], .02, .02, fur, { r2: .002, seg: 5 }); g.cyl([s * .032, .06, .075], .016, .06, fur, { seg: 6 }); g.sphere([s * .02, .332, .116], .007, mt('flat', hex('#c9d36a'), { e: .5 }), { seg: 5 }); } g.tube([[0, .03, -.12], [.1, .025, -.12], [.15, .03, -.02], [.12, .04, .06]], .017, fur, { seg: 6 }); });
     mk('tomR', g => { g.sphere([0, .2, 0], .075, fur, { seg: 9, sc: [.9, .95, 2.3] }); g.sphere([0, .27, .2], .055, fur, { seg: 8 }); for (const s of [-1, 1]) { g.cyl([s * .03, .325, .195], .018, .018, fur, { r2: .002, seg: 5 }); g.rod([s * .04, .18, .12], [s * .04, .02, .2], .014, fur); g.rod([s * .045, .18, -.12], [s * .045, .02, -.2], .016, fur); } g.tube([[0, .23, -.16], [0, .3, -.27], [0, .42, -.31]], .015, fur, { seg: 6 }); });

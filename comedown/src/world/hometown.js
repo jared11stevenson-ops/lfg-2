@@ -3,6 +3,7 @@ import { mt } from '../geo.js';
 import { hex, rng, quat, cross, norm, sub } from '../math.js';
 import * as K from './kit.js';
 import { R } from '../atlas.js';
+import { shrub, meadow, LEAF } from './green.js';
 const { M, tint } = K, RX = Math.PI / 2, Y = a => quat.axis([0, 1, 0], a), X90 = quat.axis([1, 0, 0], RX), Z90 = quat.axis([0, 0, 1], RX);
 const pt = (h, rough = .45) => mt('flat', hex(h), { rough }), fb = h => mt('fabric', hex(h), { f: 2 }), wd = h => mt('planks', hex(h));
 // Skin a run of closed rings. Each ring is a list of points; the two ends are closed.
@@ -32,7 +33,7 @@ export function car(g, x, z, yaw, col, o = {}) {
 const W = { rub: pt('#1d1e20', .7), chr: M.steel, lens: pt('#e6e4da', .1), trim: pt('#dcd3bd'), glassd: pt('#20282a', .1) };
 // A tree that has lost most of it.
 export function tree(g, r, x, z, h, leaf) { g.det(() => { const bark = tint(M.plankD, '#4d443a'), L = []; const b = (p, d, l, w, n) => { const e = [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l]; g.rod(p, e, w, bark, { r2: w * .65, seg: n > 1 ? 7 : 4 }); if (n) for (let i = 0; i < 3; i++) { const a = r.range(0, 6.28), s = r.range(.45, .85), q = [d[0] + Math.sin(a) * s, d[1] + r.range(-.05, .3), d[2] + Math.cos(a) * s], k = Math.hypot(...q); b(e, q.map(v => v / k), l * r.range(.5, .92), w * .62, n - 1); } if (n < 2) L.push(e); }; b([x, -.1, z], [r.range(-.08, .08), 1, 0], h * .3, h * .021, 4); if (leaf) for (const e of L) if (r.chance(.34)) g.sphere([e[0] + r.range(-.15, .15), e[1] + r.range(-.1, .15), e[2] + r.range(-.15, .15)], h * r.range(.014, .034), leaf[Math.floor(r() * leaf.length)], { seg: 5, sc: [1.3, .75, 1.1] }); }); }
-const bush = (g, r, x, y, z, w, m) => g.det(() => { for (let i = 0; i < 5; i++) g.sphere([x + r.range(-.5, .5) * w, y + r.range(.12, .3), z + r.range(-.14, .14)], r.range(.2, .32), m, { seg: 7, sc: [1, .85, .9] }); });
+const bush = (g, r, x, y, z, w) => shrub(g, r, x, y, z, w * .75, .55, LEAF, 90);
 // A house somebody lives in: clapboard, porch, a light left on. Faces local +Z.
 export function house(g, x, z, yaw, col, r, { lit = 0, e = 1, roof = '#6d6a66', door = '#7a3b32', porch = true } = {}) {
   g.with([x, 0, z], yaw, () => {
@@ -59,6 +60,7 @@ export function street(g, r, { night, lit, e }) {
   // The far side of the back yards: other people's roofs, then the water tower with the town's name worn off it.
   for (let i = 0; i < 9; i++) { const x = -64 + i * 16; g.with([x, 0, 50 + (i % 3) * 3], 0, () => { g.solid = false; g.box([0, 1.6, 0], [4, 1.6, 4], wd(['#b9b3a2', '#9faaa8', '#c2b08c'][i % 3]), { bevel: 0 }); for (const s of [-1, 1]) g.box([s * 2.2, 4.3, 0], [2.9, .08, 4.3], tint(M.slate, '#77736e'), { q: quat.axis([0, 0, 1], -s * .62), bevel: 0 }); g.sheet([-4, 3.2, -4], [4, 3.2, -4], [.01, 5.7, -4], [-.01, 5.7, -4], wd('#a9a392')); g.solid = true; }); }
   g.with([-14, 0, 66], 0, () => { g.solid = false; const st = pt('#a9aca4', .6); for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.rod([sx * 3, 0, sz * 3], [sx * 2, 15, sz * 2], .15, M.steel, { seg: 6 }); g.cyl([0, 17.5, 0], 3.6, 2.6, st, { seg: 22 }); g.sphere([0, 20, 0], 3.6, st, { seg: 22, sc: [1, .36, 1] }); g.solid = true; });
+  { const q = rng(903); meadow(g, q, -56, 56, 9.4, 15.5, 190, x => Math.abs(x - 9) < 2.6, .1); meadow(g, q, -56, 56, 16, 25, 90, null, .1); }
   // Kerbs, joints, drains, leaves in the gutter, somebody's bins.
   const kerb = tint(M.conc, '#dad6cc'); g.det(() => { for (const s of [-1, 1]) { g.box([0, .07, s * 5.24], [60, .085, .09], kerb, { bevel: 0 }); for (let x = -58; x < 60; x += 2.4) g.box([x, .142, s * 7], [.012, .002, 1.75], M.concD, { bevel: 0 }); }
     for (const x of [-38, -3, 31]) for (const s of [-1, 1]) { g.box([x, .012, s * 4.95], [.42, .012, .2], M.iron, { bevel: 0 }); for (let i = -4; i < 5; i++) g.box([x + i * .09, .026, s * 4.95], [.012, .004, .17], M.black, { bevel: 0 }); } for (const [x, z] of [[-20, 1.3], [17, -1.5]]) { g.cyl([x, .01, z], .36, .01, M.iron, { seg: 20 }); g.cyl([x, .016, z], .28, .01, M.plateD, { seg: 20 }); }
