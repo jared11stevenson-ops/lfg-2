@@ -43,6 +43,8 @@ It needs WebGL 2 with float render targets, and a real graphics card. Start at *
 
 **The opening.** A trailer, Gram on her oxygen machine, and a mission called Find Some Cash: stay out of the torch, get under a car, keep the noise under the mark, get the part to Dutch. Issue 01 can also be read as a 32-page comic that teaches the same controls. The game is the canon; `docs/CANON.md` keeps the short list.
 
+**Places.** Twelve of them are worth walking to, and twenty-six notices can be read; about half say something else years later. Five bells can be rung, and there is a right order.
+
 **One hour is one year.** Every hour spent in Bellwether is a year on Alter Earth. Both clocks are on screen. People over there age, move on and die between visits.
 
 **Bellwether.** Three things pull at each hour: Gram's breathing, money, and the need. Work the labor line, sit with Gram, fetch her refill, eat at Ruth's, see somebody, or take something that is not his. At the end of the day he can go and get his fix, which makes him strong over there and costs more each time, or lie down without it, which hurts now and helps later.

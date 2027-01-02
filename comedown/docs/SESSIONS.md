@@ -457,3 +457,28 @@ Not proven: how climbing and the home jobs feel in the hand, how hard the rescue
 Open: once, in issue 14, the automated player stood in a street fight for more than four minutes without the mission moving on. It did not happen again in several hours of game time at the same place, so the cause is not known. Letting go of the mission from the pause menu gets a player out of anything like it.
 
 Also fixed: starting at a written issue could stop the game because somebody at home had not been loaded; a new building could stand where nobody could walk up to it.
+
+# Sessions 20 and 21: a city with people in it, and a better Eddie
+
+## Before
+
+Direction: keep building, make Alter Earth feel alive, better character models with Eddie first, then another large world building and polishing pass.
+
+Plan: Eddie, then the rest of the cast, because everything else is looked at past a face. Then streets that fill themselves. Then places worth walking to. Then the same for Bellwether.
+
+## During
+
+- `tools/strands.mjs`, `cast.mjs`: Eddie resculpted (face, hair in strands, hands, seams and wear in his clothes), and the rest of the cast rebaked with the same hair and seams.
+- `game/life.js`: the crowd. People have a place and a job (stalls, carts, nets, brooms, a queue, a band), talk to each other, put umbrellas up in the rain, run from a fight and come back. Birds, cats, steam, weather that changes. The crowd shrinks by itself when the picture slows down, and when the city is badly bought or frightened of him.
+- `world/districts.js`: twelve new places. The Low Kettle, the Fish Steps, the Tide Office, the riggers' canteen, a ship nobody has finished, the Listening Room, the Ear, the Queue Office, the Petitions desk, the plinths, the press house, and a scarecrow in his coat.
+- `game/words.js`: twenty-six things to read. Eleven or so say something else after enough years. They are kept in the ledger. Five bells can be rung; the order is the tune.
+- `game/town.js`, `world/green.js`: Bellwether gets passing cars that stop for anybody, people walking past on ordinary days (never in a told scene), crows on the wire, leaves, and real bushes and grass. The court has washing out, a bicycle, a paddling pool. The yard has a forklift.
+- Plaster peels by where it is in the world and not by a repeating picture. Night in Bellwether is lighter, because it could not be walked.
+
+## After
+
+New checks in `tests/crowd.js`: `lifeTest`, `placesTest` (every notice and bell can be walked to, and nothing stands where a mission starts) and `townTest`.
+
+Invented here, for the author to keep or cut: every place, notice and name on a notice, the three statues and the empty fourth plinth, and what the bells do.
+
+Not proven: frame rate with the streets full, and how any of it sounds.
