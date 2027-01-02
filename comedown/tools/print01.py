@@ -1,12 +1,16 @@
 # tools/print01.py BAKED_DIR : takes the pictures that src/story/print01.js asks for out of a tests/bake.cjs run, sizes them for the page,
-# turns the parking lot back into night, and writes assets/issue01/*.webp and src/story/print01.pics.js.
+# refuses a picture that is not of the moment its page was lettered for (tools/print01.want.json), turns the parking lot back into night, and writes assets/issue01/*.webp and src/story/print01.pics.js.
 import sys,re,json,glob,os
 import numpy as np
 from PIL import Image,ImageFilter
 src=sys.argv[1]; need=sorted(set(re.findall(r"x\('(\d+\.\d+)'",open('src/story/print01.js').read())),key=lambda k:[int(v) for v in k.split('.')]); os.makedirs('assets/issue01',exist_ok=True); out={}; miss=[]
 H={}
+WANT=json.load(open('tools/print01.want.json')); sig=lambda q:[q['k'],q['who'],q['text'].split(' ')[0] if q['k']=='play' else q['text']]; odd=[]
 for f in sorted(glob.glob(src+'/*/*.json')):
-    for q in json.load(open(f)): H[f"{os.path.basename(f)[:-5]}.{q['i']}"]=(q,f"{os.path.dirname(f)}/{os.path.basename(f)[:-5]}_{q['i']:03d}.webp")
+    for q in json.load(open(f)):
+        k=f"{os.path.basename(f)[:-5]}.{q['i']}"
+        if k in need and k in WANT and sig(q)!=WANT[k]: odd.append(k); continue # a moment that is not the one the page was lettered for
+        H[f"{os.path.basename(f)[:-5]}.{q['i']}"]=(q,f"{os.path.dirname(f)}/{os.path.basename(f)[:-5]}_{q['i']:03d}.webp")
 def night(im,h):
     # Cool and dark, except for what a lamp would catch: warm highlights, and a soft pool round each head so skin stays skin.
     a=np.asarray(im).astype(float)/255; H,W=a.shape[:2]; l=a.max(2,keepdims=True); warm=np.clip((l-.74)/.2,0,1)*np.clip((a[...,:1]-a[...,2:])*6-.35,0,1)
@@ -17,6 +21,8 @@ def night(im,h):
         if (h or {}).get(i):
             d=np.hypot((x-h[i][0]*W)/1.0,(y-h[i][1]*H+s*.25)/1.25)/s; warm=np.maximum(warm,(np.clip(1.5-d,0,1)*.9)[...,None])
     c=a**1.15*np.array([.56,.64,.84]); lit=a*np.array([.93,.88,.86]); return Image.fromarray(((c*(1-warm)+lit*warm).clip(0,1)*255).astype('uint8'))
+bad=[k for k in need if k not in H]
+if bad: sys.exit(f'nothing written. missing {bad} of which taken at the wrong moment {odd}')
 for k in need:
     if k not in H: miss.append(k); continue
     q,f=H[k]; im=Image.open(f).convert('RGB')

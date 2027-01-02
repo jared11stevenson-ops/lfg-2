@@ -484,3 +484,8 @@ Invented here, for the author to keep or cut: every place, notice and name on a 
 Fixed, and it had been there since session 13: in a street brawl everybody's health was refilled on every frame once he was 17 m from where it began, so a man who followed him that far could not be beaten. This is the stall in issue 14 that session 19 could not explain. `brawlTest` covers it.
 
 Not proven: frame rate with the streets full, and how any of it sounds.
+
+### Last fixes before this went live
+- Pale hair: the scalp under it was painted dark and every strand was inked. The scalp now follows the hair colour, and hair gets a lighter pen the paler it is.
+- The printed Issue 01: numbers for moments move when a fight runs longer or the timed snapshots are switched on (only scenes 1, 3 and 4 use them). `tools/print01.want.json` says what each number should be a picture of, and `tools/print01.py` writes nothing if one does not match.
+- `tests/theft.cjs` waits on frames, not timers: with no graphics card the browser starves page timers and the check never saw the game get there.
