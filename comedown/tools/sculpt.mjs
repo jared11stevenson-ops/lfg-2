@@ -42,7 +42,7 @@ export class Group {
 }
 function mesh(groups, cell, mn, mx) {
   const N = [0, 1, 2].map(a => Math.ceil((mx[a] - mn[a]) / cell) + 1), [X, Y, Z] = N, F = new Float32Array(X * Y * Z).fill(1), G = new Uint8Array(X * Y * Z), at = (i, j, k) => i + X * (j + Y * k), S = 4;
-  const ev = (x, y, z) => { let d = 1e3, g = 0; for (let i = 0; i < groups.length; i++) { const e = groups[i].dist(x, y, z); if (e < d) { d = e; g = i; } } ev.g = g; return d; };
+  const ev = (x, y, z) => { let d = 1e3, g = 0; for (let i = 0; i < groups.length; i++) { const bb = groups[i].bb; if (bb) { const a = Math.max(bb[0] - x, x - bb[3], 0), b = Math.max(bb[1] - y, y - bb[4], 0), c = Math.max(bb[2] - z, z - bb[5], 0), h = Math.sqrt(a * a + b * b + c * c); if (h > .012) { if (h < d) { d = h; g = i; } continue; } } const e = groups[i].dist(x, y, z); if (e < d) { d = e; g = i; } } ev.g = g; return d; };
   for (let k = 0; k < Z; k += S) for (let j = 0; j < Y; j += S) for (let i = 0; i < X; i += S) {
     const c = ev(mn[0] + (i + 1.5) * cell, mn[1] + (j + 1.5) * cell, mn[2] + (k + 1.5) * cell), far = Math.abs(c) > cell * S * 1.9;
     for (let c2 = k; c2 < Math.min(k + S, Z); c2++) for (let b = j; b < Math.min(j + S, Y); b++) for (let a = i; a < Math.min(i + S, X); a++) { const n = at(a, b, c2); if (far) F[n] = c; else { F[n] = ev(mn[0] + a * cell, mn[1] + b * cell, mn[2] + c2 * cell); G[n] = ev.g; } }
@@ -63,18 +63,21 @@ function mesh(groups, cell, mn, mx) {
   const nv = P.length / 3, V = []; for (let v = 0; v < nv; v++) {
     let x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; const e = cell * .45; let g = null, d0;
     for (let it = 0; it < 2; it++) { d0 = ev(x, y, z); const gi = ev.g; g = [ev(x + e, y, z) - ev(x - e, y, z), ev(x, y + e, z) - ev(x, y - e, z), ev(x, y, z + e) - ev(x, y, z - e)]; const l = len(g) || 1; g = g.map(c => c / l); if (it < 1) { const m = clamp(d0, -cell, cell) * .8; x -= g[0] * m; y -= g[1] * m; z -= g[2] * m; } ev.g = gi; }
-    ev(x, y, z); const gr = groups[ev.g]; let ao = 1; for (const [h, w] of [[.012, .9], [.035, .7], [.08, .45]]) ao -= Math.max(0, h - ev(x + g[0] * h, y + g[1] * h, z + g[2] * h)) / h * w * .5;
+    ev(x, y, z); const gr = groups[ev.g];
     const pt = gr.paint ? gr.paint(x, y, z, g) : null; const c = pt?.c || gr.col, pr = pt || gr;
-    V.push({ p: [x, y, z], n: g, c, L: pr.L ?? gr.L, r: pr.rough ?? gr.rough, m: pr.metal ?? gr.metal, id: pr.id ?? gr.id, ao: gr.noAO ? 1 : clamp(ao, gr.id === 1 ? .5 : .2, 1), w: gr.bonesAt(x, y, z), g: ev.g });
+    V.push({ p: [x, y, z], n: g, c, L: pr.L ?? gr.L, r: pr.rough ?? gr.rough, m: gr.seam && (pr.id ?? gr.id) === 2 ? clamp(1 - gr.seam(x, y, z) / .02) : pr.metal ?? gr.metal, id: pr.id ?? gr.id, gr, g: ev.g });
   }
-  return { V, I };
+  // Shade and weights, only for the vertices that are kept.
+  const late = v => { if (v.w) return v; const [x, y, z] = v.p, g = v.n, gr = v.gr; let ao = 1; for (const [h, w] of [[.012, .9], [.035, .7], [.08, .45]]) ao -= Math.max(0, h - ev(x + g[0] * h, y + g[1] * h, z + g[2] * h)) / h * w * .5; v.ao = gr.noAO ? 1 : clamp(ao, gr.id === 1 ? .5 : .2, 1); v.w = gr.bonesAt(x, y, z); delete v.gr; return v; };
+  return { V, I, late };
 }
-export async function build(parts, targetTris) {
+export async function build(parts) {
   await MeshoptSimplifier.ready; MeshoptSimplifier.useExperimentalFeatures = true; const out = [0, 1].map(() => ({ V: [], I: [] }));
   for (const pt of parts) {
+    if (pt.cards) { const o = out[0], b = o.V.length; for (const v of pt.cards.V) o.V.push(v); for (const i of pt.cards.I) o.I.push(i + b); pt.stat = `${pt.cards.I.length / 3} card`; continue; }
     const m = mesh(pt.groups, pt.cell, pt.mn, pt.mx), n = m.V.length, pos = new Float32Array(n * 3), att = new Float32Array(n * 6);
-    m.V.forEach((v, i) => { pos.set(v.p, i * 3); att.set([...v.n, v.g * 2, Math.sqrt(lum(v.c)) * 2.2, 0], i * 6); });
-    [pt.tris, pt.lod].forEach((t, L) => { if (!t) return; t = Math.min(t, m.I.length / 3 | 0); const [ix] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(m.I), pos, 3, att, 6, [.35, .35, .35, 1, 1, 0], !L && pt.keep ? Uint8Array.from(m.V, v => pt.keep(v.p) ? 1 : 0) : null, Math.min(t * 3, m.I.length), L ? .12 : .012, []); const map = new Map(), o = out[L]; for (const i of ix) { if (!map.has(i)) { map.set(i, o.V.length); o.V.push(m.V[i]); } o.I.push(map.get(i)); } });
+    m.V.forEach((v, i) => { pos.set(v.p, i * 3); att.set([...v.n, v.g * 2, Math.sqrt(lum(v.c)) * 2.2, v.id === 2 ? v.m * 3 : 0], i * 6); });
+    [pt.tris, pt.lod].forEach((t, L) => { if (!t) return; t = Math.min(t, m.I.length / 3 | 0); const [ix] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(m.I), pos, 3, att, 6, [.35, .35, .35, 1, 1, 1], !L && pt.keep ? Uint8Array.from(m.V, v => pt.keep(v.p) ? 1 : 0) : null, Math.min(t * 3, m.I.length), L ? .12 : pt.err || .012, pt.slab ? ['LockBorder'] : []); const map = new Map(), o = out[L]; for (const i of ix) { if (!map.has(i)) { map.set(i, o.V.length); o.V.push(m.late(m.V[i])); } o.I.push(map.get(i)); } });
     pt.stat = `${m.I.length / 3 | 0} raw`;
   }
   return out;

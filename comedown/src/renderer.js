@@ -11,7 +11,7 @@ export const QUALITY = {
   high: { scale: 1, matSize: 1024, sm: 2048, vol: [160, 56, 160], probes: [40, 16, 40], slices: 8, giPeriod: 2, fogSteps: 20, reflDiv: 2, maxLights: 48, detail: 48, bloom: 6 },
   ultra: { scale: 1, matSize: 1024, sm: 3072, vol: [192, 64, 192], probes: [48, 16, 48], slices: 12, giPeriod: 1, fogSteps: 32, reflDiv: 1, maxLights: 64, detail: 70, bloom: 6 },
 };
-const MAXROW = 48, HALTON = Array.from({ length: 16 }, (_, i) => { const h = (n, b) => { let f = 1, r = 0; while (n) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; }; return [h(i + 1, 2) - .5, h(i + 1, 3) - .5]; });
+const MAXROW = 84, HALTON = Array.from({ length: 16 }, (_, i) => { const h = (n, b) => { let f = 1, r = 0; while (n) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; }; return [h(i + 1, 2) - .5, h(i + 1, 3) - .5]; });
 
 export class Renderer {
   constructor(canvas, qname) {
