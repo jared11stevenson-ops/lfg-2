@@ -36,7 +36,7 @@ const CAT = { kick: 'kick', tackle: 'charge', gSweep: 'kick', body: 'heavy', upp
 export const KNOWN = { kick: 'the kick', charge: 'the running start', heavy: 'the big swing', light: 'the quick hands', arm: 'the pipe', throw: 'being taken hold of', catch: 'having their blows caught', dodge: 'the sidestep', drop: 'the roofs', dark: 'the lamps going out', gun: 'the rivets', hush: 'somebody behind them' };
 const WEIGHT = { light: .42, heavy: .9, gun: .5 };
 // Men who remember him. Scars are told apart by shape.
-const SCAR = { eye: { n: 'the eye', a: [['rPatch', 'head', [0, 0, 0]]] }, jaw: { n: 'the jaw', a: [['rJaw', 'head', [0, 0, 0]]] }, brow: { n: 'the head', a: [['rBand', 'head', [0, 0, 0]]] }, arm: { n: 'the arm', a: [['rBrace', 'foreR', [0, 0, 0]], ['rBrace', 'foreL', [0, 0, 0]]] } };
+const SCAR = { eye: { n: 'the eye', a: [['rPatch', 'head', [-.006, .052, .002]]] }, jaw: { n: 'the jaw', a: [['rJaw', 'head', [0, .05, .004]]] }, brow: { n: 'the head', a: [['rBand', 'head', [0, .052, .002]]] }, arm: { n: 'the arm', a: [['rBrace', 'foreR', [0, 0, 0]], ['rBrace', 'foreL', [0, 0, 0]]] } };
 export const RANK = ['a hand', 'a corner man', 'a captain', 'a boss', 'the one they all answer to'];
 const BACK = {
   won: [r => `You fell down. I was THERE. I have dined on it for ${years(r.gap)}.`, r => `It is you. It is really you. I told my wife that I put you on the ground, and she said, "Of course you did, dear."`, r => `${r.Gap} years. I kept the coat I was wearing. There is a bit of you on it.`],
