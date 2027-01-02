@@ -13,19 +13,33 @@ It needs WebGL 2 with float render targets, and a real graphics card. Start at *
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
 | Move / look | WASD / mouse | sticks |
-| Strike, heavy | left click or J, K | X, Y |
+| Strike, heavy | left click or J, F or K | X, Y |
+| Climb, vault, drop, catch a wire | Space at a wall, a ledge or a wire | A |
+| Change how he fights | H | L3 |
 | Guard (press late to catch a blow and open a counter) | hold right click or C | LB |
 | Dodge (late = perfect: slow motion and a counter) | Space | A |
-| Take hold: then knee, headbutt or throw | F | B |
-| Read (spend Nerve, slow time, see what is coming) | Q | RB, when there is nothing to use |
+| Take hold: then knee, headbutt or throw | V | B |
+| Read (spend Nerve, slow time, see what is coming) | Q | RB |
 | Keep eyes on one man | T or middle click | R3 |
 | Throw a deck plate that ricochets | hold R | LT |
-| Use, pick up a dropped pipe | E | RB |
+| Use, pick up a dropped pipe | E | A when something is in reach |
 | Ask SEXTON to listen for crime nobody rang about | B | D-pad up |
 | Use the gadget on his belt | G | D-pad down |
 | Ledger, pause | L, Esc | View, Start |
 
 **Fighting.** Light blows chain; a heavy ends the chain differently depending on where you press it, and holding it loads a bigger one. A spiked mark means the blow cannot be guarded, so move. Blows wear down a man's posture; when it goes he is open, and a heavy finishes him, using the wall if there is one. Health you have just lost can be won back by hitting straight away. *Fight practice* on the title screen has all of it outside the story.
+
+**Up.** Walls, ledges, rooftops, wires and trams. Land on a man to start a fight, kick a crate down on one, or cut the lights and come in quietly.
+
+**Three ways to fight.** Brawler, Bell Ringer and Ghost each have their own blows and get better by being used. Crews notice a move he leans on and start to answer it; using other things makes them forget. A man who beats him or gets away comes back years later with a name, a mark and a better job. What he does to his hands, ribs and leg follows him home.
+
+**Rescues.** Everybody trapped has their own clock, shown over them. Fire spreads, water rises, cellar boards hold a walking man once. Opening the standpipe or the storm drain buys everybody time and costs him some.
+
+**Take back the city.** From Issue 3: look a district over, cut its supplies, open its locks, face who runs it, then build a clinic, a watch post or a school. It grows while he is at home, or somebody comes for it. The bench has the map.
+
+**The Night Watch.** People he has helped ask to join. They take the calls he cannot, get better, get hurt, retire, and hand the bell to their children.
+
+**The scrap business.** At home: find junk, mend it by hand, sell it, and people come back. Or take things that belong to somebody: faster money, less trust, and a knock at the door.
 
 **The opening.** A trailer, Gram on her oxygen machine, and a mission called Find Some Cash: stay out of the torch, get under a car, keep the noise under the mark, get the part to Dutch. Issue 01 can also be read as a 32-page comic that teaches the same controls. The game is the canon; `docs/CANON.md` keeps the short list.
 

@@ -426,3 +426,34 @@ Plan: rewrite `first.js` around Walter and correct every older line that disagre
 Invented here, for the author to keep or cut: that it was his grandfather, the empty box, the watch, the fortnight, the five things, and what goes wrong in which order.
 
 Not decided: whether anybody gets to see Walter again.
+
+
+# Session 19: more to do with his hands, on both worlds
+
+## Before
+
+Direction: lore on pause. Ten improvements and three loops were proposed; the author asked for all of them except team fights (6) and difficulty levels (10), so neither is here.
+
+Plan: climbing first, because it changes every minute on Alter Earth; then fighting styles, crews that learn, rivals and injuries; then rescues and work at home; then the three loops, which only work if the years between visits do something to them.
+
+## During
+
+- `game/climb.js`: vault, climb, ledges, wires, trams, drop attacks, crates to kick down, lights to cut.
+- `game/styles.js`: three ways of fighting with five ranks, what crews have learned (0 to 1 per move, and it fades), injuries, rivals. `story/rivals.js` is the meeting.
+- `story/perils.js`: fire, flood and cellar boards. The clocks come from a route that is known to be possible, so there is always an order that saves everybody, and it is often not nearest first.
+- `story/hands.js`: finding a fault by sound, letting a gauge up slowly, keeping a pan at the right heat. Need and a bad hand make all three harder.
+- `story/land.js`: districts and the Night Watch. Nothing is rolled: the choice shows what will happen before it is made. Somebody already hurt can be sent on something too hard, and the screen says they would not come back from it.
+- `story/shop.js`: the scrap business, customers, orders, heat, the knock.
+- The bench has two new pages, Fighting and City. Save version 6.
+
+## After
+
+New checks: `tests/climb.js`, `fight2.js`, `perils.js`, `loops.js`, run with `node tests/one.cjs file:function`.
+
+Invented here, for the author to keep or cut: the names of the ways of fighting, the five marks of rank a rival climbs through, who runs each district, and the deputy at the door.
+
+Not proven: how climbing and the home jobs feel in the hand, how hard the rescues are for a person, and frame rate with more on screen.
+
+Open: once, in issue 14, the automated player stood in a street fight for more than four minutes without the mission moving on. It did not happen again in several hours of game time at the same place, so the cause is not known. Letting go of the mission from the pause menu gets a player out of anything like it.
+
+Also fixed: starting at a written issue could stop the game because somebody at home had not been loaded; a new building could stand where nobody could walk up to it.
