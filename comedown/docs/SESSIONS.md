@@ -481,4 +481,6 @@ New checks in `tests/crowd.js`: `lifeTest`, `placesTest` (every notice and bell 
 
 Invented here, for the author to keep or cut: every place, notice and name on a notice, the three statues and the empty fourth plinth, and what the bells do.
 
+Fixed, and it had been there since session 13: in a street brawl everybody's health was refilled on every frame once he was 17 m from where it began, so a man who followed him that far could not be beaten. This is the stall in issue 14 that session 19 could not explain. `brawlTest` covers it.
+
 Not proven: frame rate with the streets full, and how any of it sounds.
